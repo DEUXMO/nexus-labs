@@ -35,6 +35,8 @@ async function medirPagina(browser, perfil, pagina) {
   if (pagina.sesion) {
     const correo = `medidor-${Date.now()}-${Math.random().toString(36).slice(2)}@prueba.com`;
     const r = await ctx.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Medidor', correo, clave: 'una frase larga para medir' }, maxRedirects: 0 });
+    // 404: esta versión (por ejemplo main antes de unir la fase 1) aún no tiene cuentas.
+    if (r.status() === 404) { await ctx.close(); return null; }
     if (r.status() !== 303) throw new Error(`no se pudo crear la cuenta de prueba: ${r.status()}`);
   }
   const page = await ctx.newPage();
@@ -59,7 +61,9 @@ async function medirPagina(browser, perfil, pagina) {
       .observe({ type: 'layout-shift', buffered: true });
   });
 
-  await page.goto(BASE + pagina.ruta, { waitUntil: 'networkidle' });
+  const respuesta = await page.goto(BASE + pagina.ruta, { waitUntil: 'networkidle' });
+  // Página que esta versión todavía no tiene (al medir main para comparar): no se mide.
+  if (respuesta && respuesta.status() === 404 && pagina.ruta !== '/') { await ctx.close(); return null; }
   await page.waitForTimeout(500);
   const { lcp, cls } = await page.evaluate(() => ({ lcp: window.__lcp, cls: window.__cls }));
 
@@ -112,10 +116,13 @@ async function medirServidor(ruta, total = 400, paralelas = 10) {
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const resultado = { url: BASE, fecha: new Date().toISOString(), paginas: {}, servidor: {} };
 for (const pagina of PAGINAS) {
-  resultado.paginas[pagina.nombre] = {};
+  const medidas = {};
   for (const perfil of Object.keys(PERFILES)) {
-    resultado.paginas[pagina.nombre][perfil] = await medirPagina(browser, perfil, pagina);
+    const m = await medirPagina(browser, perfil, pagina);
+    if (m) medidas[perfil] = m;
   }
+  if (!Object.keys(medidas).length) { console.error(`(${pagina.ruta} no existe en ${BASE}: no se mide)`); continue; }
+  resultado.paginas[pagina.nombre] = medidas;
   // Las páginas con sesión no se miden con peticiones sueltas (sin cookie redirigen a Entrar).
   if (!pagina.sesion) resultado.servidor[pagina.nombre] = await medirServidor(pagina.ruta);
 }

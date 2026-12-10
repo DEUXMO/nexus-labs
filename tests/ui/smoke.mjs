@@ -74,6 +74,8 @@ for (const vista of vistas) {
 // Recorrido de cuentas como un alumno: crear cuenta, inicio, salir, fallar al entrar y bloqueo.
 // Las respuestas 401/422/429 de los formularios son esperadas; el navegador las anota en consola
 // como «Failed to load resource», así que esas no cuentan como error.
+// autofocus lo aplica el navegador un instante después de cargar: se espera hasta 2 s.
+const foco = (page, id) => page.waitForFunction((i) => document.activeElement?.id === i, id, { timeout: 2000 }).then(() => true, () => false);
 const esperado = (t) => /Failed to load resource: the server responded with a status of (401|422|429)/.test(t);
 for (const vista of vistas) {
   const ctx = await browser.newContext({ viewport: vista.viewport, isMobile: vista.isMobile, hasTouch: vista.hasTouch, colorScheme: 'dark' });
@@ -92,7 +94,7 @@ for (const vista of vistas) {
   await page.fill('#clave', 'corta');
   await page.click('button[type=submit]');
   ok(`${id}: avisa del correo mal escrito`, (await page.locator('#correo[aria-invalid="true"]').count()) === 1);
-  ok(`${id}: el foco va al primer campo con error`, (await page.evaluate(() => document.activeElement?.id)) === 'correo');
+  ok(`${id}: el foco va al primer campo con error`, await foco(page, 'correo'));
   ok(`${id}: conserva el nombre escrito`, (await page.inputValue('#nombre')) === 'Ana');
   await page.screenshot({ path: `${OUT}${id}-errores.png`, fullPage: true });
 
@@ -117,7 +119,7 @@ for (const vista of vistas) {
   await page.fill('#clave', 'mala mala mala');
   await page.click('button[type=submit]');
   ok(`${id}: contraseña mala da aviso claro`, (await page.textContent('[role="alert"]')).includes('no coinciden'));
-  ok(`${id}: el foco vuelve a la contraseña`, (await page.evaluate(() => document.activeElement?.id)) === 'clave');
+  ok(`${id}: el foco vuelve a la contraseña`, await foco(page, 'clave'));
   await page.screenshot({ path: `${OUT}${id}-entrar-error.png` });
   for (let i = 0; i < 4; i++) { await page.fill('#clave', 'mala mala mala'); await page.click('button[type=submit]'); }
   ok(`${id}: al 5.º fallo se bloquea el botón`, await page.isDisabled('button[type=submit]'));

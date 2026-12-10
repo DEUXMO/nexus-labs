@@ -34,3 +34,12 @@
 
 - Producción real: Google Cloud aún no está configurado (falta facturación y Neon).
 - Cookie `__Host-` en un navegador por HTTPS (solo probada con la prueba de Go).
+
+## Corrección tras la primera CI del PR #9
+
+- **Métricas**: al medir `main` para comparar, las páginas nuevas daban 404 y el medidor se paraba.
+  Ahora una página que no existe en esa versión no se mide, y la tabla muestra «sin dato».
+- **Clasificación**: al relanzar una comprobación antigua, GitHub usaba la descripción del PR del
+  momento en que se abrió (vacía). Ahora lee la descripción actual por la API.
+- **Prueba de pantalla en móvil**: comprobaba el foco antes de que el navegador aplicara `autofocus`;
+  ahora espera hasta 2 s.

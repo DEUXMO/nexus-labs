@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   clasificacion:
@@ -16,9 +17,14 @@ jobs:
     steps:
       - name: El PR dice qué tipo de cambio es
         env:
-          BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
         run: |
           # skill safe-shipping-feature-flags: cada PR se clasifica antes de unirse.
+          # Se lee la descripción ACTUAL del PR (no la del evento): así, al relanzar una
+          # comprobación antigua, se usa lo que el PR dice ahora y no lo que decía al abrirse.
+          BODY="$(gh api "repos/$REPO/pulls/$PR" --jq '.body // ""')"
           N="$(printf '%s' "$BODY" | grep -cE '^- \[[xX]\] \*\*(Mantenimiento verificable|Cambio visible para el alumno|Alto riesgo)\*\*' || true)"
           if [ "$N" = "1" ]; then echo "Clasificación correcta."; exit 0; fi
           echo "::error::Marca exactamente un tipo de cambio en la descripción del PR (hay $N). Al guardar la descripción se comprueba otra vez."
