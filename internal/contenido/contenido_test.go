@@ -42,7 +42,29 @@ func TestCargarProgramacion(t *testing.T) {
 	if c.Siguiente(c.Reto("LOG-1.1.1")).ID != "LOG-1.1.2" {
 		t.Error("después de LOG-1.1.1 va LOG-1.1.2")
 	}
-	if c.Siguiente(c.Reto("LOG-1.4.3")) != nil {
+	// Al terminar un nivel se pasa al siguiente nivel publicado, en el orden del curso.
+	if s := c.Siguiente(c.Reto("LOG-1.4.3")); s == nil || s.ID != "LOG-11.1.1" {
+		t.Errorf("después de LOG-1 va LOG-11, no %v", s)
+	}
+	var ultimo *Reto
+	for _, n := range c.Niveles {
+		if len(n.Retos) == 0 {
+			continue
+		}
+		ultimo = n.Retos[len(n.Retos)-1]
+		// Cada nivel publicado: 4 pasos de 3 retos (base, trampa y caso), en orden.
+		if len(n.Pasos) != 4 || len(n.Retos) != 12 {
+			t.Errorf("%s debe tener 12 retos en 4 pasos: %d en %d", n.ID, len(n.Retos), len(n.Pasos))
+			continue
+		}
+		for i, r := range n.Retos {
+			paso, tipo := i/3+1, []string{"base", "trampa", "caso"}[i%3]
+			if want := n.ID + "." + strconv.Itoa(paso) + "." + strconv.Itoa(i%3+1); r.ID != want || r.Paso != paso || r.Tipo != tipo {
+				t.Errorf("%s: el reto %d debería ser %s (paso %d, %s)", r.ID, i+1, want, paso, tipo)
+			}
+		}
+	}
+	if c.Siguiente(ultimo) != nil {
 		t.Error("tras el último reto publicado no hay siguiente")
 	}
 	if p := c.PrimeroPendiente(map[string]bool{"LOG-1.1.1": true, "LOG-1.1.2": true}); p.ID != "LOG-1.1.3" {
