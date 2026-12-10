@@ -4,7 +4,8 @@
 // Un reto se comprueba con una lista de casos, escritos como datos (internal/contenido):
 //   { entradas: { var: valor }, variables: { var: valor }, tipos: { var: 'texto'|'entero'|'decimal'|'numero'|'booleano' },
 //     muestra: [texto | {py, js}], no_muestra: [...], mayusculas_da_igual: bool, mensaje: 'si falla',
-//     ayuda: 'se añade al motivo' (o { py, js }), ocultar_esperado: bool }
+//     ayuda: 'se añade al motivo' (o { py, js }), ocultar_esperado: bool,
+//     si_nada: 'qué decir si una llamada devuelve None o undefined' (también en cada llamada) }
 // Sin «mensaje», si una variable no vale lo esperado se dice cuánto vale y cuánto debería valer
 // (salvo con «ocultar_esperado», en los retos de predecir un resultado).
 // «entradas» cambia el valor inicial de esas variables en el código del alumno, para comprobar que
@@ -28,7 +29,8 @@
   function literal(v, lang) {
     if (v === true) return lang === 'py' ? 'True' : 'true';
     if (v === false) return lang === 'py' ? 'False' : 'false';
-    if (v === null || v === undefined) return lang === 'py' ? 'None' : 'null';
+    if (v === null) return lang === 'py' ? 'None' : 'null';
+    if (v === undefined) return lang === 'py' ? 'None' : 'undefined';
     if (Array.isArray(v)) return '[' + v.map(function (x) { return literal(x, lang); }).join(', ') + ']';
     if (typeof v === 'object') {
       return '{' + Object.keys(v).map(function (k) { return JSON.stringify(k) + ': ' + literal(v[k], lang); }).join(', ') + '}';
@@ -64,6 +66,13 @@
     if (b === null) return a === null || a === undefined;
     if (Array.isArray(a) && Array.isArray(b)) {
       return a.length === b.length && a.every(function (x, i) { return igual(x, b[i]); });
+    }
+    // Diccionarios (objetos en JavaScript): mismas claves y mismos valores, en cualquier orden.
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+      var ka = Object.keys(a), kb = Object.keys(b);
+      return ka.length === kb.length && kb.every(function (k) {
+        return Object.prototype.hasOwnProperty.call(a, k) && igual(a[k], b[k]);
+      });
     }
     return JSON.stringify(a) === JSON.stringify(b);
   }
@@ -118,7 +127,10 @@
       var ayuda = enLang(lls[i].ayuda || caso.ayuda, lang);
       ayuda = ayuda ? ' ' + ayuda : '';
       if (want !== null && (got === null || got === undefined)) {
-        return d + ' no devolvió nada. ¿Te falta el return? Con ' + (lang === 'py' ? 'print' : 'console.log') + ' el valor se muestra, pero la función no lo devuelve.' + ayuda;
+        var siNada = enLang(lls[i].si_nada || caso.si_nada, lang);
+        if (siNada) return d + ' ' + siNada;
+        // Aquí no se añade la ayuda: habla de la lógica, y el problema aún es que no hay return.
+        return d + ' no devolvió nada. ¿Te falta el return? Con ' + (lang === 'py' ? 'print' : 'console.log') + ' el valor se muestra, pero la función no lo devuelve.';
       }
       if (!igual(got, want)) {
         if (caso.mensaje) return caso.mensaje;
@@ -320,6 +332,9 @@
       }
       return 'Hay algo mal escrito' + donde + '. Revisa comillas, paréntesis y que cada instrucción esté completa.';
     }
+    if (e.tipo === 'TypeError' && /Cannot read properties of (undefined|null)|undefined is not an object/.test(msg)) {
+      return 'Intentaste leer dentro de algo que no existe' + donde + ': vale undefined. Suele pasar al pedir una posición fuera de la lista: van de 0 a length - 1.';
+    }
     if (e.tipo === 'TypeError') {
       if (/can only concatenate str|unsupported operand type\(s\) for \+: 'int' and 'str'/.test(msg)) {
         return 'Intentaste sumar un texto y un número' + donde + '. Convierte el texto a número con int(...) o el número a texto con str(...).';
@@ -341,6 +356,14 @@
         return 'Intentaste cambiar una variable creada con const' + donde + '. Si su valor va a cambiar, créala con let.';
       }
       return 'Usaste un dato de un tipo que no sirve para esa operación' + donde + '. Revisa si es texto o número.';
+    }
+    if (e.tipo === 'KeyError') {
+      return 'Buscaste la clave ' + msg + ' y no existe en el diccionario' + donde + '. Revisa antes con in, o usa .get(clave, valor_si_no_existe).';
+    }
+    if (e.tipo === 'IndexError') {
+      return /string/.test(msg)
+        ? 'Pediste una posición que el texto no tiene' + donde + '. Las posiciones van de 0 a len(texto) - 1.'
+        : 'Pediste una posición que la lista no tiene' + donde + '. Las posiciones van de 0 a len(lista) - 1.';
     }
     if (e.tipo === 'ZeroDivisionError') return 'Tu programa intentó dividir entre cero' + donde + '.';
     if (e.tipo === 'ValueError' && /invalid literal for int/.test(msg)) {

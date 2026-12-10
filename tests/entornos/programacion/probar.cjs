@@ -72,6 +72,10 @@ const filtro = process.argv[2] || '';
     ['py', 'def f(a, b):\n    return a\nf(1)', /A la llamada de f le falta el dato b \(línea 3\)/],
     ['py', 'x = 0\ndef f():\n    x = x + 1\nf()', /x es una variable nueva \(local\).*\(línea 3\)/],
     ['py', 'def f(a=1, b):\n    return a', /valor por defecto/],
+    ['py', 'd = {"a": 1}\nx = d["b"]', /clave 'b' y no existe en el diccionario \(línea 2\)/],
+    ['py', 'l = [1, 2]\nx = l[2]', /posición que la lista no tiene \(línea 2\)/],
+    ['py', 't = "hola"\nx = t[9]', /posición que el texto no tiene/],
+    ['js', 'const m = [[1]];\nconst x = m[3][0];', /leer dentro de algo que no existe.*length - 1/],
     ['py', 'n = 3\nn(2)', /no es una función.*sin paréntesis/],
     ['js', 'const n = 3;\nn(2);', /no es una función.*sin paréntesis/],
   ];

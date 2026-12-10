@@ -1,0 +1,909 @@
+{
+ "id": "LOG-15",
+ "nombre": "Texto a fondo",
+ "pasos": [
+  "Recorrer y cortar textos",
+  "Buscar y reemplazar",
+  "Limpiar y revisar datos",
+  "Dar formato a lo que se muestra"
+ ],
+ "retos": [
+  {
+   "id": "LOG-15.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Letra por letra",
+   "explicacion": {
+    "py": "Un texto es una fila de caracteres (letras, números, espacios, signos). Con un `for` puedes recorrerlo **letra por letra**: en cada vuelta, la variable vale un carácter.\n\n`len(texto)` dice cuántos caracteres tiene. Y `letra in \"aeiou\"` pregunta si la letra está dentro de ese texto.",
+    "js": "Un texto es una fila de caracteres (letras, números, espacios, signos). Con `for (const letra of texto)` puedes recorrerlo **letra por letra**: en cada vuelta, `letra` vale un carácter.\n\n`texto.length` dice cuántos caracteres tiene. Y `\"aeiou\".includes(letra)` pregunta si la letra está dentro de ese texto."
+   },
+   "ejemplo": {
+    "py": "espacios = 0\nfor letra in \"hola a todos\":\n    if letra == \" \":\n        espacios = espacios + 1\nprint(espacios)   # 2",
+    "js": "let espacios = 0;\nfor (const letra of \"hola a todos\") {\n  if (letra === \" \") {\n    espacios = espacios + 1;\n  }\n}\nconsole.log(espacios); // 2"
+   },
+   "tarea": {
+    "py": "Escribe `contar_vocales(texto)`: devuelve cuántas vocales sin tilde tiene (a, e, i, o, u), en mayúscula o en minúscula.",
+    "js": "Escribe `contarVocales(texto)`: devuelve cuántas vocales sin tilde tiene (a, e, i, o, u), en mayúscula o en minúscula."
+   },
+   "pista": {
+    "py": "Usa un contador. Dentro del `for`, `if letra in \"aeiouAEIOU\":` súmale 1.",
+    "js": "Usa un contador. Dentro del `for`, `if (\"aeiouAEIOU\".includes(letra))` súmale 1."
+   },
+   "inicial": {
+    "py": "def contar_vocales(texto):\n    # Recorre el texto y cuenta las vocales\n    pass\n\nprint(contar_vocales(\"Murciélago\"))\n",
+    "js": "function contarVocales(texto) {\n  // Recorre el texto y cuenta las vocales\n}\n\nconsole.log(contarVocales(\"Murciélago\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_vocales",
+        "args": [
+         "hola"
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "contar_vocales",
+        "args": [
+         "Murciélago"
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "contar_vocales",
+        "args": [
+         "xyz"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "contar_vocales",
+        "args": [
+         ""
+        ],
+        "devuelve": 0
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_vocales",
+        "args": [
+         "AEIOU"
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "contar_vocales",
+        "args": [
+         "Ana Uribe"
+        ],
+        "devuelve": 5
+       }
+      ],
+      "ayuda": "Las mayúsculas también cuentan."
+     }
+    ],
+    "nombres": {
+     "contar_vocales": "contarVocales"
+    }
+   },
+   "exito": "Recorriste un texto como si fuera una fila de cajitas. «Murciélago» tiene 4 vocales sin tilde: la é no cuenta aquí."
+  },
+  {
+   "id": "LOG-15.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "La primera letra está en la posición 0",
+   "explicacion": {
+    "py": "Cada carácter tiene una **posición**, y se empieza a contar desde **0**: en `\"gato\"`, la `g` es la 0 y la `o` es la 3. `texto[0]` es la primera letra.\n\nPara cortar un trozo se escribe `texto[desde:hasta]`: incluye `desde` y se detiene **antes** de `hasta`, como `range`. `texto[0:3]` (o `texto[:3]`) son los 3 primeros caracteres.",
+    "js": "Cada carácter tiene una **posición**, y se empieza a contar desde **0**: en `\"gato\"`, la `g` es la 0 y la `o` es la 3. `texto[0]` es la primera letra.\n\nPara cortar un trozo se usa `texto.slice(desde, hasta)`: incluye `desde` y se detiene **antes** de `hasta`. `texto.slice(0, 3)` son los 3 primeros caracteres."
+   },
+   "ejemplo": {
+    "py": "t = \"gato\"\nprint(t[0])     # g\nprint(t[1:3])   # at\nprint(t[:2])    # ga",
+    "js": "const t = \"gato\";\nconsole.log(t[0]);          // g\nconsole.log(t.slice(1, 3)); // at\nconsole.log(t.slice(0, 2)); // ga"
+   },
+   "tarea": {
+    "py": "`recortar(texto, n)` debería devolver los primeros `n` caracteres y añadir `\"...\"` solo si el texto era más largo. Pero empieza a cortar en la posición 1 y se come la primera letra. Arréglala.",
+    "js": "`recortar(texto, n)` debería devolver los primeros `n` caracteres y añadir `\"...\"` solo si el texto era más largo. Pero empieza a cortar en la posición 1 y se come la primera letra. Arréglala."
+   },
+   "pista": {
+    "py": "El trozo correcto es `texto[0:n]` (o `texto[:n]`).",
+    "js": "El trozo correcto es `texto.slice(0, n)`."
+   },
+   "inicial": {
+    "py": "def recortar(texto, n):\n    if len(texto) > n:\n        return texto[1:n + 1] + \"...\"\n    return texto\n\nprint(recortar(\"Programación\", 5))\n",
+    "js": "function recortar(texto, n) {\n  if (texto.length > n) {\n    return texto.slice(1, n + 1) + \"...\";\n  }\n  return texto;\n}\n\nconsole.log(recortar(\"Programación\", 5));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "recortar",
+        "args": [
+         "Programación",
+         5
+        ],
+        "devuelve": "Progr..."
+       },
+       {
+        "funcion": "recortar",
+        "args": [
+         "Hola mundo",
+         4
+        ],
+        "devuelve": "Hola..."
+       },
+       {
+        "funcion": "recortar",
+        "args": [
+         "Sol",
+         5
+        ],
+        "devuelve": "Sol",
+        "ayuda": "Si el texto cabe, se devuelve igual, sin puntos."
+       },
+       {
+        "funcion": "recortar",
+        "args": [
+         "Luna",
+         4
+        ],
+        "devuelve": "Luna",
+        "ayuda": "Si el texto cabe justo, se devuelve igual, sin puntos."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ya no se pierde la primera letra. Cuando cortes un texto, cuenta desde 0."
+  },
+  {
+   "id": "LOG-15.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Palabras que se leen igual al revés",
+   "explicacion": {
+    "py": "Un **palíndromo** es una palabra que se lee igual de izquierda a derecha que de derecha a izquierda: «oso», «reconocer», «ana».\n\nPara darle la vuelta a un texto puedes recorrerlo y poner cada letra **delante** de las que ya tienes: `al_reves = letra + al_reves`. Empieza con un texto vacío, `\"\"`.",
+    "js": "Un **palíndromo** es una palabra que se lee igual de izquierda a derecha que de derecha a izquierda: «oso», «reconocer», «ana».\n\nPara darle la vuelta a un texto puedes recorrerlo y poner cada letra **delante** de las que ya tienes: `alReves = letra + alReves`. Empieza con un texto vacío, `\"\"`."
+   },
+   "ejemplo": {
+    "py": "palabra = \"\"\nfor letra in \"abc\":\n    palabra = palabra + letra + \"-\"\nprint(palabra)   # a-b-c-",
+    "js": "let palabra = \"\";\nfor (const letra of \"abc\") {\n  palabra = palabra + letra + \"-\";\n}\nconsole.log(palabra); // a-b-c-"
+   },
+   "tarea": {
+    "py": "Escribe `invertir(texto)`, que devuelve el texto al revés, y `es_palindromo(palabra)`, que dice si la palabra es igual a ella misma al revés. Las palabras llegan en minúsculas.",
+    "js": "Escribe `invertir(texto)`, que devuelve el texto al revés, y `esPalindromo(palabra)`, que dice si la palabra es igual a ella misma al revés. Las palabras llegan en minúsculas."
+   },
+   "pista": {
+    "py": "En `es_palindromo`, usa la otra función: `return palabra == invertir(palabra)`.",
+    "js": "En `esPalindromo`, usa la otra función: `return palabra === invertir(palabra);`."
+   },
+   "inicial": {
+    "py": "# Escribe aquí invertir y es_palindromo\n\n\nprint(invertir(\"hola\"), es_palindromo(\"oso\"))\n",
+    "js": "// Escribe aquí invertir y esPalindromo\n\n\nconsole.log(invertir(\"hola\"), esPalindromo(\"oso\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "invertir",
+        "args": [
+         "hola"
+        ],
+        "devuelve": "aloh"
+       },
+       {
+        "funcion": "invertir",
+        "args": [
+         "a"
+        ],
+        "devuelve": "a"
+       },
+       {
+        "funcion": "invertir",
+        "args": [
+         ""
+        ],
+        "devuelve": ""
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "es_palindromo",
+        "args": [
+         "oso"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "es_palindromo",
+        "args": [
+         "reconocer"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "es_palindromo",
+        "args": [
+         "casa"
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "es_palindromo",
+        "args": [
+         "ab"
+        ],
+        "devuelve": false
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "es_palindromo": "esPalindromo"
+    }
+   },
+   "exito": "«Reconocer» al revés sigue siendo «reconocer». Usaste una función dentro de otra para no repetir trabajo.",
+   "despues": {
+    "py": "Python también tiene un atajo para darle la vuelta: `texto[::-1]`.",
+    "js": "JavaScript no tiene un atajo directo para darle la vuelta a un texto; el ciclo que escribiste es la forma más clara."
+   }
+  },
+  {
+   "id": "LOG-15.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "¿Dice «urgente»?",
+   "explicacion": {
+    "py": "Los textos traen **métodos**: acciones que se escriben con un punto después del texto.\n\n`texto.lower()` devuelve el texto en minúsculas y `texto.upper()`, en mayúsculas. Con `in` preguntas si un texto está dentro de otro: `\"sol\" in \"girasol\"` es `True`.\n\nPara buscar sin importar las mayúsculas, pasa todo a minúsculas antes de buscar.",
+    "js": "Los textos traen **métodos**: acciones que se escriben con un punto después del texto.\n\n`texto.toLowerCase()` devuelve el texto en minúsculas y `texto.toUpperCase()`, en mayúsculas. Con `includes` preguntas si un texto está dentro de otro: `\"girasol\".includes(\"sol\")` es `true`.\n\nPara buscar sin importar las mayúsculas, pasa todo a minúsculas antes de buscar."
+   },
+   "ejemplo": {
+    "py": "frase = \"Me gusta el CAFÉ\"\nprint(\"café\" in frase)           # False\nprint(\"café\" in frase.lower())   # True",
+    "js": "const frase = \"Me gusta el CAFÉ\";\nconsole.log(frase.includes(\"café\"));\n// false\nconst baja = frase.toLowerCase();\nconsole.log(baja.includes(\"café\"));\n// true"
+   },
+   "tarea": {
+    "py": "Escribe `es_urgente(asunto)`: devuelve si el asunto de un correo contiene la palabra «urgente», escrita en mayúsculas, minúsculas o mezcladas.",
+    "js": "Escribe `esUrgente(asunto)`: devuelve si el asunto de un correo contiene la palabra «urgente», escrita en mayúsculas, minúsculas o mezcladas."
+   },
+   "pista": {
+    "py": "`return \"urgente\" in asunto.lower()`.",
+    "js": "`return asunto.toLowerCase().includes(\"urgente\");`."
+   },
+   "inicial": {
+    "py": "def es_urgente(asunto):\n    # ¿Aparece \"urgente\", sin importar mayúsculas?\n    pass\n\nprint(es_urgente(\"URGENTE: reunión\"))\n",
+    "js": "function esUrgente(asunto) {\n  // ¿Aparece \"urgente\", sin importar mayúsculas?\n}\n\nconsole.log(esUrgente(\"URGENTE: reunión\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "es_urgente",
+        "args": [
+         "Pedido urgente"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "es_urgente",
+        "args": [
+         "URGENTE: reunión"
+        ],
+        "devuelve": true,
+        "ayuda": "Pasa el asunto a minúsculas antes de buscar."
+       },
+       {
+        "funcion": "es_urgente",
+        "args": [
+         "Es UrGeNtE"
+        ],
+        "devuelve": true,
+        "ayuda": "Pasa el asunto a minúsculas antes de buscar."
+       },
+       {
+        "funcion": "es_urgente",
+        "args": [
+         "Hola, ¿cómo vas?"
+        ],
+        "devuelve": false
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "es_urgente": "esUrgente"
+    }
+   },
+   "exito": "Tu búsqueda no se deja engañar por las mayúsculas."
+  },
+  {
+   "id": "LOG-15.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "El texto original no cambia",
+   "explicacion": {
+    "py": "Los métodos de texto **no cambian** el texto: devuelven uno **nuevo**. `texto.replace(\"a\", \"b\")` no toca `texto`; da otro texto con el cambio. Si no lo guardas, se pierde.\n\nPor eso se escribe `texto = texto.replace(...)`.",
+    "js": "Los métodos de texto **no cambian** el texto: devuelven uno **nuevo**. `texto.replaceAll(\"a\", \"b\")` no toca `texto`; da otro texto con el cambio. Si no lo guardas, se pierde.\n\nOjo también: `replace` solo cambia **la primera** aparición; `replaceAll` las cambia todas."
+   },
+   "ejemplo": {
+    "py": "t = \"casa\"\nt.upper()        # se pierde\nprint(t)         # casa\nt = t.upper()\nprint(t)         # CASA",
+    "js": "let t = \"casa\";\nt.toUpperCase();     // se pierde\nconsole.log(t);      // casa\nt = t.toUpperCase();\nconsole.log(t);      // CASA"
+   },
+   "tarea": {
+    "py": "`censurar(texto)` debería devolver el texto con todas las apariciones de «malo» cambiadas por `\"****\"`. Pero llama a `replace` y no guarda lo que devuelve. Arréglala.",
+    "js": "`censurar(texto)` debería devolver el texto con todas las apariciones de «malo» cambiadas por `\"****\"`. Pero llama a `replace`, no guarda lo que devuelve y, además, solo cambiaría la primera. Arréglala."
+   },
+   "pista": {
+    "py": "Guarda el resultado: `texto = texto.replace(\"malo\", \"****\")`, o devuélvelo directamente.",
+    "js": "Usa `replaceAll` y guarda el resultado: `return texto.replaceAll(\"malo\", \"****\");`."
+   },
+   "inicial": {
+    "py": "def censurar(texto):\n    texto.replace(\"malo\", \"****\")\n    return texto\n\nprint(censurar(\"Un día malo, muy malo\"))\n",
+    "js": "function censurar(texto) {\n  texto.replace(\"malo\", \"****\");\n  return texto;\n}\n\nconsole.log(censurar(\"Un día malo, muy malo\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "censurar",
+        "args": [
+         "Un día malo"
+        ],
+        "devuelve": "Un día ****"
+       },
+       {
+        "funcion": "censurar",
+        "args": [
+         "Un día malo, muy malo"
+        ],
+        "devuelve": "Un día ****, muy ****"
+       },
+       {
+        "funcion": "censurar",
+        "args": [
+         "Todo bien"
+        ],
+        "devuelve": "Todo bien"
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora el cambio se guarda, y se cambian todas las apariciones."
+  },
+  {
+   "id": "LOG-15.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "El dominio de un correo",
+   "explicacion": {
+    "py": "Para saber **dónde** está algo dentro de un texto:\n\n`texto.find(\"x\")` da la posición de la **primera** `x`, y `texto.rfind(\"x\")` la de la **última**. Si no está, dan `-1`.\n\nCon la posición puedes cortar: `texto[pos + 1:]` es todo lo que hay después de ella.",
+    "js": "Para saber **dónde** está algo dentro de un texto:\n\n`texto.indexOf(\"x\")` da la posición de la **primera** `x`, y `texto.lastIndexOf(\"x\")` la de la **última**. Si no está, dan `-1`.\n\nCon la posición puedes cortar: `texto.slice(pos + 1)` es todo lo que hay después de ella."
+   },
+   "ejemplo": {
+    "py": "archivo = \"foto.de.playa.jpg\"\npunto = archivo.rfind(\".\")\nprint(archivo[punto + 1:])   # jpg",
+    "js": "const archivo = \"foto.de.playa.jpg\";\nconst punto = archivo.lastIndexOf(\".\");\nconsole.log(archivo.slice(punto + 1));\n// jpg"
+   },
+   "tarea": "Escribe `dominio(correo)`: devuelve, en minúsculas, lo que hay después del **último** `@`. Si no hay `@`, devuelve `\"\"`.",
+   "pista": {
+    "py": "Busca con `rfind(\"@\")`. Si da `-1`, devuelve `\"\"`. Si no, corta desde la posición siguiente y pásalo a minúsculas.",
+    "js": "Busca con `lastIndexOf(\"@\")`. Si da `-1`, devuelve `\"\"`. Si no, corta desde la posición siguiente y pásalo a minúsculas."
+   },
+   "inicial": {
+    "py": "def dominio(correo):\n    # Lo que va después del último @, en minúsculas\n    pass\n\nprint(dominio(\"ana@Correo.com\"))\n",
+    "js": "function dominio(correo) {\n  // Lo que va después del último @, en minúsculas\n}\n\nconsole.log(dominio(\"ana@Correo.com\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "dominio",
+        "args": [
+         "ana@correo.com"
+        ],
+        "devuelve": "correo.com"
+       },
+       {
+        "funcion": "dominio",
+        "args": [
+         "Luis@EMPRESA.co"
+        ],
+        "devuelve": "empresa.co"
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "dominio",
+        "args": [
+         "sin-arroba.com"
+        ],
+        "devuelve": ""
+       }
+      ],
+      "ayuda": "Si no hay @, devuelve un texto vacío: \"\"."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "dominio",
+        "args": [
+         "\"raro@nombre\"@sitio.org"
+        ],
+        "devuelve": "sitio.org"
+       }
+      ],
+      "ayuda": "Busca el último @, no el primero."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "dominio",
+        "args": [
+         "ana@"
+        ],
+        "devuelve": ""
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Encontraste la posición y cortaste desde ahí. Así se sacan trozos de cualquier texto con forma conocida."
+  },
+  {
+   "id": "LOG-15.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Limpiar lo que escribe la gente",
+   "explicacion": {
+    "py": "Lo que escribe una persona casi nunca llega limpio: espacios de más al principio o al final, mayúsculas por aquí y por allá.\n\n`texto.strip()` devuelve el texto sin espacios (ni tabuladores, ni saltos de línea) al principio y al final. Los del medio se quedan.\n\nLos métodos se pueden encadenar: `texto.strip().lower()`.",
+    "js": "Lo que escribe una persona casi nunca llega limpio: espacios de más al principio o al final, mayúsculas por aquí y por allá.\n\n`texto.trim()` devuelve el texto sin espacios (ni tabuladores, ni saltos de línea) al principio y al final. Los del medio se quedan.\n\nLos métodos se pueden encadenar: `texto.trim().toLowerCase()`."
+   },
+   "ejemplo": {
+    "py": "nombre = \"   Ana María  \"\nprint(\"[\" + nombre.strip() + \"]\")\n# [Ana María]",
+    "js": "const nombre = \"   Ana María  \";\nconsole.log(\"[\" + nombre.trim() + \"]\");\n// [Ana María]"
+   },
+   "tarea": {
+    "py": "Escribe `normalizar_usuario(texto)`: devuelve el nombre de usuario sin espacios al principio ni al final, y todo en minúsculas.",
+    "js": "Escribe `normalizarUsuario(texto)`: devuelve el nombre de usuario sin espacios al principio ni al final, y todo en minúsculas."
+   },
+   "pista": {
+    "py": "`return texto.strip().lower()`.",
+    "js": "`return texto.trim().toLowerCase();`."
+   },
+   "inicial": {
+    "py": "def normalizar_usuario(texto):\n    # Sin espacios en los extremos y en minúsculas\n    pass\n\nprint(normalizar_usuario(\"  AnaG  \"))\n",
+    "js": "function normalizarUsuario(texto) {\n  // Sin espacios en los extremos y en minúsculas\n}\n\nconsole.log(normalizarUsuario(\"  AnaG  \"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "normalizar_usuario",
+        "args": [
+         "  AnaG  "
+        ],
+        "devuelve": "anag"
+       },
+       {
+        "funcion": "normalizar_usuario",
+        "args": [
+         "PEDRO"
+        ],
+        "devuelve": "pedro"
+       },
+       {
+        "funcion": "normalizar_usuario",
+        "args": [
+         "\tluz\n"
+        ],
+        "devuelve": "luz"
+       },
+       {
+        "funcion": "normalizar_usuario",
+        "args": [
+         " mi usuario "
+        ],
+        "devuelve": "mi usuario"
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "normalizar_usuario": "normalizarUsuario"
+    }
+   },
+   "exito": "Con una línea, cualquier forma de escribir el usuario queda igual."
+  },
+  {
+   "id": "LOG-15.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Comparar sin limpiar",
+   "explicacion": "Para el programa, `\"Ana\"`, `\"ana\"` y `\"ana \"` son tres textos **distintos**: compara carácter por carácter, y una mayúscula o un espacio ya lo cambian todo.\n\nAntes de comparar datos que escribió una persona, límpialos de la misma forma a los dos lados.",
+   "ejemplo": {
+    "py": "# False\nprint(\"Ana\" == \"ana\")\nprint(\"Ana\".lower() == \"ana\")           # True",
+    "js": "console.log(\"Ana\" === \"ana\");\n// false\nconsole.log(\"Ana\".toLowerCase() === \"ana\");\n// true"
+   },
+   "tarea": {
+    "py": "`mismo_correo(a, b)` dice que `\"Ana@Correo.com \"` y `\"ana@correo.com\"` son distintos, porque los compara tal como llegan. Arréglala para que compare los dos limpios: sin espacios en los extremos y en minúsculas.",
+    "js": "`mismoCorreo(a, b)` dice que `\"Ana@Correo.com \"` y `\"ana@correo.com\"` son distintos, porque los compara tal como llegan. Arréglala para que compare los dos limpios: sin espacios en los extremos y en minúsculas."
+   },
+   "pista": {
+    "py": "Compara `a.strip().lower() == b.strip().lower()`: hay que limpiar los dos.",
+    "js": "Compara `a.trim().toLowerCase() === b.trim().toLowerCase()`: hay que limpiar los dos."
+   },
+   "inicial": {
+    "py": "def mismo_correo(a, b):\n    return a == b\n\nprint(mismo_correo(\"Ana@Correo.com \", \"ana@correo.com\"))\n",
+    "js": "function mismoCorreo(a, b) {\n  return a === b;\n}\n\nconsole.log(mismoCorreo(\"Ana@Correo.com \", \"ana@correo.com\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mismo_correo",
+        "args": [
+         "Ana@Correo.com ",
+         "ana@correo.com"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "mismo_correo",
+        "args": [
+         "luis@correo.com",
+         "  LUIS@correo.com"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "mismo_correo",
+        "args": [
+         "ana@correo.com",
+         "ana@correo.co"
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "mismo_correo",
+        "args": [
+         "a@b.com",
+         "a@b.com"
+        ],
+        "devuelve": true
+       }
+      ],
+      "ayuda": "Limpia los dos correos, no solo uno."
+     }
+    ],
+    "nombres": {
+     "mismo_correo": "mismoCorreo"
+    }
+   },
+   "exito": "Los dos lados pasan por la misma limpieza antes de compararse."
+  },
+  {
+   "id": "LOG-15.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "¿El código de producto está bien escrito?",
+   "explicacion": {
+    "py": "Revisar que un dato tenga la forma correcta antes de usarlo evita muchos problemas. Se revisa por partes:\n\n`texto.startswith(\"ABC\")` dice si el texto empieza así. `len(texto)` dice cuántos caracteres tiene. Y con un `for` puedes revisar que cada carácter de un trozo sea un dígito: `c in \"0123456789\"`.",
+    "js": "Revisar que un dato tenga la forma correcta antes de usarlo evita muchos problemas. Se revisa por partes:\n\n`texto.startsWith(\"ABC\")` dice si el texto empieza así. `texto.length` dice cuántos caracteres tiene. Y con un `for` puedes revisar que cada carácter de un trozo sea un dígito: `\"0123456789\".includes(c)`."
+   },
+   "ejemplo": {
+    "py": "placa = \"ABC123\"\nletras = placa[:3]\nfor c in placa[3:]:\n    if c not in \"0123456789\":\n        print(\"No es un número:\", c)",
+    "js": "const placa = \"ABC123\";\nconst letras = placa.slice(0, 3);\nfor (const c of placa.slice(3)) {\n  if (!\"0123456789\".includes(c)) {\n    console.log(\"No es un número:\", c);\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `codigo_valido(codigo)`. Después de quitar los espacios de los extremos, el código es válido si empieza exactamente por `\"PRD-\"` y le siguen exactamente 4 dígitos. Devuelve `True` o `False`.",
+    "js": "Escribe `codigoValido(codigo)`. Después de quitar los espacios de los extremos, el código es válido si empieza exactamente por `\"PRD-\"` y le siguen exactamente 4 dígitos. Devuelve `true` o `false`."
+   },
+   "pista": {
+    "py": "Limpia con `strip()`. Si no empieza por `\"PRD-\"` o su largo no es 8, devuelve `False`. Después revisa cada carácter de `codigo[4:]`; si alguno no es dígito, `False`. Al final, `True`.",
+    "js": "Limpia con `trim()`. Si no empieza por `\"PRD-\"` o su largo no es 8, devuelve `false`. Después revisa cada carácter de `codigo.slice(4)`; si alguno no es dígito, `false`. Al final, `true`."
+   },
+   "inicial": {
+    "py": "def codigo_valido(codigo):\n    # \"PRD-\" y 4 dígitos, sin contar espacios de los extremos\n    pass\n\nprint(codigo_valido(\"PRD-0042\"))\n",
+    "js": "function codigoValido(codigo) {\n  // \"PRD-\" y 4 dígitos, sin contar espacios de los extremos\n}\n\nconsole.log(codigoValido(\"PRD-0042\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         "PRD-0042"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         " PRD-1234 "
+        ],
+        "devuelve": true,
+        "ayuda": "Quita primero los espacios de los extremos."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         "prd-0042"
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         "PRD-42"
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         "PRD-12345"
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         "PRD-12A4"
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "codigo_valido",
+        "args": [
+         "XPRD-123"
+        ],
+        "devuelve": false
+       }
+      ],
+      "ayuda": "Tiene que empezar por \"PRD-\" en mayúsculas y llevar exactamente 4 dígitos."
+     }
+    ],
+    "nombres": {
+     "codigo_valido": "codigoValido"
+    }
+   },
+   "exito": "Revisaste un dato por partes: el comienzo, el largo y cada carácter."
+  },
+  {
+   "id": "LOG-15.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Un mensaje con datos dentro",
+   "explicacion": {
+    "py": "Para armar un texto con datos, en vez de sumar pedazos con `+` y `str(...)`, puedes usar una **f-string**: pon una `f` antes de las comillas y escribe las variables entre llaves `{ }`.",
+    "js": "Para armar un texto con datos, en vez de sumar pedazos con `+`, puedes usar una **plantilla**: escribe el texto entre comillas invertidas `` ` `` y pon las variables dentro de `${ }`."
+   },
+   "ejemplo": {
+    "py": "producto = \"pan\"\nprecio = 1200\nprint(f\"El {producto} cuesta {precio}.\")\n# El pan cuesta 1200.",
+    "js": "const producto = \"pan\";\nconst precio = 1200;\nconsole.log(`El ${producto} cuesta ${precio}.`);\n// El pan cuesta 1200."
+   },
+   "tarea": {
+    "py": "Escribe `mensaje_bienvenida(nombre, puntos)`: devuelve `\"Hola, Ana. Tienes 120 puntos.\"` con los datos recibidos. Si los puntos son exactamente 1, va en singular: `\"Tienes 1 punto.\"`",
+    "js": "Escribe `mensajeBienvenida(nombre, puntos)`: devuelve `\"Hola, Ana. Tienes 120 puntos.\"` con los datos recibidos. Si los puntos son exactamente 1, va en singular: `\"Tienes 1 punto.\"`"
+   },
+   "pista": {
+    "py": "Guarda en una variable `\"punto\"` o `\"puntos\"` según el caso, y devuelve `f\"Hola, {nombre}. Tienes {puntos} {palabra}.\"`.",
+    "js": "Guarda en una variable `\"punto\"` o `\"puntos\"` según el caso, y devuelve `` `Hola, ${nombre}. Tienes ${puntos} ${palabra}.` ``."
+   },
+   "inicial": {
+    "py": "def mensaje_bienvenida(nombre, puntos):\n    # \"Hola, Ana. Tienes 120 puntos.\"\n    pass\n\nprint(mensaje_bienvenida(\"Ana\", 120))\n",
+    "js": "function mensajeBienvenida(nombre, puntos) {\n  // \"Hola, Ana. Tienes 120 puntos.\"\n}\n\nconsole.log(mensajeBienvenida(\"Ana\", 120));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mensaje_bienvenida",
+        "args": [
+         "Ana",
+         120
+        ],
+        "devuelve": "Hola, Ana. Tienes 120 puntos."
+       },
+       {
+        "funcion": "mensaje_bienvenida",
+        "args": [
+         "Luis",
+         0
+        ],
+        "devuelve": "Hola, Luis. Tienes 0 puntos."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "mensaje_bienvenida",
+        "args": [
+         "Sara",
+         1
+        ],
+        "devuelve": "Hola, Sara. Tienes 1 punto."
+       }
+      ],
+      "ayuda": "Con 1, la palabra va en singular: punto."
+     }
+    ],
+    "nombres": {
+     "mensaje_bienvenida": "mensajeBienvenida"
+    }
+   },
+   "exito": "El mensaje se arma solo con cualquier nombre y cualquier cantidad, y hasta cuida el singular."
+  },
+  {
+   "id": "LOG-15.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Un precio con dos decimales",
+   "explicacion": {
+    "py": "Los números con decimales no siempre se ven como esperas: `12.5` se muestra con un solo decimal, y `0.1 + 0.2` da `0.30000000000000004` (el ordenador guarda los decimales de forma aproximada).\n\nPara mostrar dinero, pide siempre 2 decimales: dentro de una f-string, `{valor:.2f}` redondea a 2 decimales y completa con ceros.",
+    "js": "Los números con decimales no siempre se ven como esperas: `12.5` se muestra con un solo decimal, y `0.1 + 0.2` da `0.30000000000000004` (el ordenador guarda los decimales de forma aproximada).\n\nPara mostrar dinero, pide siempre 2 decimales: `valor.toFixed(2)` devuelve un texto con el número redondeado a 2 decimales y completado con ceros."
+   },
+   "ejemplo": {
+    "py": "v = 0.1 + 0.2\nprint(v)            # 0.30000000000000004\nprint(f\"{v:.2f}\")   # 0.30",
+    "js": "const v = 0.1 + 0.2;\n// 0.30000000000000004\nconsole.log(v);\nconsole.log(v.toFixed(2)); // 0.30"
+   },
+   "tarea": {
+    "py": "`formato_precio(valor)` devuelve `\"$ 12.5\"` y `\"$ 0.30000000000000004\"`. Arréglala para que devuelva siempre `\"$ \"` y el valor con exactamente 2 decimales: `\"$ 12.50\"`.",
+    "js": "`formatoPrecio(valor)` devuelve `\"$ 12.5\"` y `\"$ 0.30000000000000004\"`. Arréglala para que devuelva siempre `\"$ \"` y el valor con exactamente 2 decimales: `\"$ 12.50\"`."
+   },
+   "pista": {
+    "py": "`return f\"$ {valor:.2f}\"`.",
+    "js": "`return \"$ \" + valor.toFixed(2);`."
+   },
+   "inicial": {
+    "py": "def formato_precio(valor):\n    return \"$ \" + str(valor)\n\nprint(formato_precio(12.5))\nprint(formato_precio(0.1 + 0.2))\n",
+    "js": "function formatoPrecio(valor) {\n  return \"$ \" + valor;\n}\n\nconsole.log(formatoPrecio(12.5));\nconsole.log(formatoPrecio(0.1 + 0.2));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "formato_precio",
+        "args": [
+         12.5
+        ],
+        "devuelve": "$ 12.50"
+       },
+       {
+        "expr": {
+         "py": "formato_precio(0.1 + 0.2)",
+         "js": "formatoPrecio(0.1 + 0.2)"
+        },
+        "devuelve": "$ 0.30"
+       },
+       {
+        "funcion": "formato_precio",
+        "args": [
+         7
+        ],
+        "devuelve": "$ 7.00"
+       },
+       {
+        "funcion": "formato_precio",
+        "args": [
+         1999.999
+        ],
+        "devuelve": "$ 2000.00"
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "formato_precio": "formatoPrecio"
+    }
+   },
+   "exito": "Todos los precios salen con sus dos decimales, aunque el número por dentro sea aproximado."
+  },
+  {
+   "id": "LOG-15.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Una línea de factura en columnas",
+   "explicacion": {
+    "py": "En una factura de caja, cada dato ocupa un ancho fijo para que todo quede en columnas. Para eso:\n\n`texto.ljust(10)` rellena con espacios a la **derecha** hasta 10 caracteres, y `texto.rjust(3)` rellena a la **izquierda** (alinea a la derecha). Si el texto ya es más largo, lo dejan igual, así que para que no se pase, córtalo antes con `texto[:10]`.\n\nCon números, conviértelos antes a texto: `str(5).rjust(3)`.",
+    "js": "En una factura de caja, cada dato ocupa un ancho fijo para que todo quede en columnas. Para eso:\n\n`texto.padEnd(10)` rellena con espacios a la **derecha** hasta 10 caracteres, y `texto.padStart(3)` rellena a la **izquierda** (alinea a la derecha). Si el texto ya es más largo, lo dejan igual, así que para que no se pase, córtalo antes con `texto.slice(0, 10)`.\n\nCon números, conviértelos antes a texto: `String(5).padStart(3)`."
+   },
+   "ejemplo": {
+    "py": "# [pan   ]\nprint(\"[\" + \"pan\".ljust(6) + \"]\")\n# [   42]\nprint(\"[\" + str(42).rjust(5) + \"]\")",
+    "js": "console.log(\"[\" + \"pan\".padEnd(6) + \"]\");\n// [pan   ]\nconsole.log(\"[\" + String(42).padStart(5) + \"]\");\n// [   42]"
+   },
+   "tarea": {
+    "py": "Escribe `linea_factura(producto, cantidad, precio)`. La línea tiene, en este orden:\n\n1. El producto en 12 caracteres (cortado si es más largo, con espacios a la derecha si es más corto).\n\n2. `\" x\"` y la cantidad alineada a la derecha en 3 caracteres.\n\n3. `\" = \"` y el total (cantidad × precio) con 2 decimales, alineado a la derecha en 10 caracteres.\n\nPor ejemplo: `\"Café         x  2 =       7.00\"`.",
+    "js": "Escribe `lineaFactura(producto, cantidad, precio)`. La línea tiene, en este orden:\n\n1. El producto en 12 caracteres (cortado si es más largo, con espacios a la derecha si es más corto).\n\n2. `\" x\"` y la cantidad alineada a la derecha en 3 caracteres.\n\n3. `\" = \"` y el total (cantidad × precio) con 2 decimales, alineado a la derecha en 10 caracteres.\n\nPor ejemplo: `\"Café         x  2 =       7.00\"`."
+   },
+   "pista": {
+    "py": "Arma tres trozos: `producto[:12].ljust(12)`, `str(cantidad).rjust(3)` y `f\"{cantidad * precio:.2f}\".rjust(10)`. Únelos con `\" x\"` y `\" = \"`.",
+    "js": "Arma tres trozos: `producto.slice(0, 12).padEnd(12)`, `String(cantidad).padStart(3)` y `(cantidad * precio).toFixed(2).padStart(10)`. Únelos con `\" x\"` y `\" = \"`."
+   },
+   "inicial": {
+    "py": "def linea_factura(producto, cantidad, precio):\n    # Producto (12) + \" x\" + cantidad (3) + \" = \" + total (10)\n    pass\n\nprint(linea_factura(\"Café\", 2, 3.5))\nprint(linea_factura(\"Pan integral\", 10, 1250))\n",
+    "js": "function lineaFactura(producto, cantidad, precio) {\n  // Producto (12) + \" x\" + cantidad (3) + \" = \" + total (10)\n}\n\nconsole.log(lineaFactura(\"Café\", 2, 3.5));\nconsole.log(lineaFactura(\"Pan integral\", 10, 1250));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "linea_factura",
+        "args": [
+         "Café",
+         2,
+         3.5
+        ],
+        "devuelve": "Café         x  2 =       7.00"
+       },
+       {
+        "funcion": "linea_factura",
+        "args": [
+         "Pan integral",
+         10,
+         1250
+        ],
+        "devuelve": "Pan integral x 10 =   12500.00"
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "linea_factura",
+        "args": [
+         "Mermelada de fresa",
+         1,
+         8900
+        ],
+        "devuelve": "Mermelada de x  1 =    8900.00"
+       }
+      ],
+      "ayuda": "Si el producto tiene más de 12 caracteres, córtalo."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "linea_factura",
+        "args": [
+         "Agua",
+         125,
+         0.8
+        ],
+        "devuelve": "Agua         x125 =     100.00"
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "linea_factura": "lineaFactura"
+    }
+   },
+   "exito": "Terminaste el nivel: tus líneas de factura quedan en columnas, como las de una caja registradora."
+  }
+ ]
+}
