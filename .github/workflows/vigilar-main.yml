@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read   # sin esto, en un repo privado GitHub responde «ningún PR» y salta una falsa alarma
       issues: write
     steps:
       - uses: actions/checkout@v5
@@ -25,7 +26,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          OWNER: ${{ github.repository_owner }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
         run: |
@@ -37,6 +37,11 @@ jobs:
             MSG="$(git log -1 --format=%s "$SHA")"
             PRS="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)] | length' 2>/dev/null || echo 0)"
             if [ "${PRS:-0}" -gt 0 ]; then echo "OK      $SHA (Pull Request) $MSG"; continue; fi
+            # Segundo control: un merge de GitHub dice «Merge pull request #N»; se confirma que #N está unido.
+            N="$(printf '%s' "$MSG" | sed -n 's/^Merge pull request #\([0-9][0-9]*\) .*/\1/p')"
+            if [ -n "$N" ] && [ "$(gh api "repos/$REPO/pulls/$N" --jq '.merged_at != null' 2>/dev/null)" = "true" ]; then
+              echo "OK      $SHA (Pull Request #$N) $MSG"; continue
+            fi
             echo "ALERTA  $SHA $MSG"
             SOSPECHOSOS="$SOSPECHOSOS $SHA"
           done
@@ -50,7 +55,6 @@ jobs:
 
           Revisa si eran esperados. Si no, deshazlos con un Pull Request de reversión.
           Este aviso cuenta en el informe semanal."
-          gh api "repos/$REPO/issues" -f title="Cambio directo en main sin Pull Request" -f body="$BODY" -f "labels[]=vigilancia" -f "assignees[]=$OWNER" >/dev/null \
-            || gh api "repos/$REPO/issues" -f title="Cambio directo en main sin Pull Request" -f body="$BODY" >/dev/null
+          gh api "repos/$REPO/issues" -f title="Cambio directo en main sin Pull Request" -f body="$BODY" -f "labels[]=vigilancia" >/dev/null
           echo "::error::Cambio directo en main sin Pull Request. Se abrió un aviso."
           exit 1
