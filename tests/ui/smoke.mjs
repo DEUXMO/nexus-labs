@@ -129,6 +129,67 @@ for (const vista of vistas) {
   await ctx.close();
 }
 
+// Aula (interruptores aula y entorno-programacion). La CI arranca el servidor con AULA=1 y los enciende.
+for (const vista of vistas) {
+  const ctx = await browser.newContext({ viewport: vista.viewport, isMobile: vista.isMobile, hasTouch: vista.hasTouch, colorScheme: 'dark' });
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+  page.on('pageerror', (e) => errores.push(e.message));
+  const id = `aula-${vista.nombre}`;
+  await page.goto(BASE + '/crear-cuenta');
+  await page.fill('#nombre', 'Ana');
+  await page.fill('#correo', `aula-${vista.nombre}-${Date.now()}@correo.com`);
+  await page.fill('#clave', 'una frase larga');
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/inicio**');
+  const res = await page.goto(BASE + '/aula/programacion');
+  if (res.status() === 404 && process.env.AULA !== '1') {
+    console.log(`- ${id}: el aula está apagada en este servidor; se salta (AULA=1 para exigirla)`);
+    await ctx.close();
+    continue;
+  }
+  ok(`${id}: empieza en el primer reto`, page.url().endsWith('/aula/programacion/LOG-1.1.1'), page.url());
+  const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+  await page.screenshot({ path: `${OUT}${id}-reto.png` });
+  if (vista.isMobile) {
+    ok(`${id}: en móvil se ve primero el reto`, await page.isVisible('#titulo-reto') && !(await page.isVisible('#entorno')));
+    await page.click('#escribir');
+    ok(`${id}: «Escribir el código» abre el editor`, await page.isVisible('#entorno'));
+  }
+  const editor = page.frameLocator('#entorno').locator('textarea');
+  await editor.waitFor();
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+  await editor.fill('# Escribe aquí tu saludo:\nprint(Hola)\n');
+  await page.click('#comprobar');
+  await page.waitForSelector('.aula-resultado-error', { timeout: 90000 });
+  const error = await page.textContent('#resultado');
+  ok(`${id}: el error dice la línea y lo explica`, error.includes('línea 2') && error.includes('entre comillas'), error);
+  await page.screenshot({ path: `${OUT}${id}-error.png` });
+  await editor.fill('# Escribe aquí tu saludo:\nprint("Hola, soy Ana")\n');
+  await page.click('#comprobar');
+  await page.waitForSelector('.aula-resultado-exito', { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('xp').textContent === '10', null, { timeout: 5000 }).catch(() => {});
+  ok(`${id}: reto superado suma 10 XP`, (await page.textContent('#xp')) === '10' && (await page.textContent('#resultado')).includes('+10 XP'));
+  ok(`${id}: aparece «Siguiente reto»`, await page.isVisible('#siguiente'));
+  await page.screenshot({ path: `${OUT}${id}-acierto.png` });
+  await page.click('.selector-lenguaje [data-lenguaje=js]');
+  await editor.fill('while (true) {}\n');
+  await page.click('#ejecutar');
+  await page.waitForSelector('.aula-resultado-error', { timeout: 15000 });
+  ok(`${id}: un bucle infinito se corta sin colgar la página`, (await page.textContent('#resultado')).includes('tardó demasiado'));
+  await editor.fill('console.log("Hola");\n');
+  await page.click('#comprobar');
+  await page.waitForSelector('.aula-resultado-exito', { timeout: 15000 });
+  ok(`${id}: JavaScript también aprueba`, true);
+  await page.click('#siguiente');
+  await page.waitForURL('**/LOG-1.1.2');
+  ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
+  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(fallos ? `\n${fallos} comprobaciones fallaron` : '\nTodas las comprobaciones pasaron');
 process.exit(fallos ? 1 : 0);

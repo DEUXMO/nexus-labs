@@ -1,0 +1,135 @@
+package web
+
+import (
+	"bytes"
+	"compress/gzip"
+	"io/fs"
+	"net/http"
+	"path"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Los entornos de práctica (docs/ENTORNOS.md) se cargan en un <iframe sandbox="allow-scripts">
+// sin allow-same-origin: dentro no hay cookie ni acceso al aula. Por eso sus archivos llevan
+// cabeceras propias:
+//   - CSP que permite ejecutar el código del alumno (eval, WebAssembly) y crear su trabajador
+//     desde un blob. Solo vale DENTRO de la caja: el resto del sitio sigue con la CSP estricta.
+//   - Se pueden incrustar en el propio sitio (frame-ancestors 'self'), no en webs ajenas.
+//   - Access-Control-Allow-Origin: la caja tiene origen «null» y necesita CORS para descargar
+//     Python (Pyodide) y las fuentes. Son archivos públicos: no hay nada privado que proteger.
+const cspEntorno = "default-src 'self'; " +
+	"script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
+	"worker-src blob:; " +
+	"style-src 'self'; " +
+	"img-src 'self' data:; " +
+	"font-src 'self'; " +
+	"connect-src 'self'; " +
+	"object-src 'none'; " +
+	"base-uri 'none'; " +
+	"form-action 'none'; " +
+	"frame-ancestors 'self'"
+
+const prefijoEntornos = "entornos/"
+
+// Archivos grandes que se comprimen una vez y se guardan en memoria (Pyodide: 13 MB → 6 MB).
+var comprimibles = map[string]bool{".wasm": true, ".mjs": true, ".js": true, ".json": true, ".zip": true, ".css": true, ".html": true}
+
+const minimoComprimir = 32 << 10
+
+type comprimido struct {
+	once sync.Once
+	gz   []byte
+	err  error
+}
+
+type cacheGzip struct {
+	mu       sync.Mutex
+	archivos map[string]*comprimido
+}
+
+func (c *cacheGzip) obtener(fsys fs.FS, nombre string) ([]byte, error) {
+	c.mu.Lock()
+	if c.archivos == nil {
+		c.archivos = map[string]*comprimido{}
+	}
+	e := c.archivos[nombre]
+	if e == nil {
+		e = &comprimido{}
+		c.archivos[nombre] = e
+	}
+	c.mu.Unlock()
+	e.once.Do(func() {
+		var crudo []byte
+		crudo, e.err = fs.ReadFile(fsys, nombre)
+		if e.err != nil {
+			return
+		}
+		var buf bytes.Buffer
+		w, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+		_, _ = w.Write(crudo)
+		_ = w.Close()
+		e.gz = buf.Bytes()
+	})
+	return e.gz, e.err
+}
+
+// servirEntorno pone las cabeceras de la caja aislada y, si el navegador acepta gzip, sirve la
+// versión comprimida de los archivos grandes.
+func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre string, siguiente http.Handler) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", cspEntorno)
+	h.Set("X-Frame-Options", "SAMEORIGIN")
+	if strings.Contains(nombre, "/pyodide-") {
+		// La carpeta lleva la versión de Pyodide en el nombre: si cambia, cambia la URL.
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
+	if !aceptaGzip(r) || !comprimibles[path.Ext(nombre)] {
+		siguiente.ServeHTTP(w, r)
+		return
+	}
+	info, err := fs.Stat(s.static, nombre)
+	if err != nil || info.IsDir() || info.Size() < minimoComprimir {
+		siguiente.ServeHTTP(w, r)
+		return
+	}
+	gz, err := s.gzip.obtener(s.static, nombre)
+	if err != nil {
+		siguiente.ServeHTTP(w, r)
+		return
+	}
+	h.Set("Content-Encoding", "gzip")
+	h.Add("Vary", "Accept-Encoding")
+	if ct := tipoPorExtension(nombre); ct != "" {
+		h.Set("Content-Type", ct)
+	}
+	http.ServeContent(w, r, nombre, time.Time{}, bytes.NewReader(gz))
+}
+
+func aceptaGzip(r *http.Request) bool {
+	for _, parte := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		if strings.TrimSpace(strings.SplitN(parte, ";", 2)[0]) == "gzip" {
+			return true
+		}
+	}
+	return false
+}
+
+func tipoPorExtension(nombre string) string {
+	switch path.Ext(nombre) {
+	case ".wasm":
+		return "application/wasm"
+	case ".mjs", ".js":
+		return "text/javascript; charset=utf-8"
+	case ".json":
+		return "application/json"
+	case ".zip":
+		return "application/zip"
+	case ".css":
+		return "text/css; charset=utf-8"
+	case ".html":
+		return "text/html; charset=utf-8"
+	}
+	return ""
+}

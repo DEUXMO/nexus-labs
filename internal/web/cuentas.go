@@ -10,7 +10,6 @@ import (
 
 // Niveles de Programación que se muestran en el inicio personal. Los IDs LOG-n
 // de la app anterior se conservan; aquí solo van los nombres de los 5 primeros.
-var nivelesProgramacion = []string{"Salida y variables", "Lógica booleana", "Del enunciado al algoritmo", "Decisiones", "Ciclos"}
 
 const limiteFormulario = 16 << 10 // 16 KB: de sobra para nombre, correo y contraseña
 
@@ -146,7 +145,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
-	res, err := s.cuentas.Resumen(r.Context(), u.ID)
+	res, err := s.progreso.Resumen(r.Context(), u.ID)
 	if err != nil {
 		s.errorInterno(w, "resumen", err)
 		return
@@ -158,7 +157,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		Usuario:     u,
 		Bienvenida:  r.URL.Query().Get("bienvenida") == "1",
 		Resumen:     res,
-		Niveles:     nivelesProgramacion,
+		Niveles:     s.primerosNiveles("programacion", 5),
 		Rutas:       Rutas,
 		Primera:     Rutas[0],
 		AulaAbierta: s.flags.On("aula"),

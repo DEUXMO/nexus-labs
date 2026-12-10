@@ -11,11 +11,10 @@ import (
 // Memoria es un Almacen que vive solo mientras corre el proceso. Se usa en las pruebas
 // y al arrancar en local sin DATABASE_URL. En producción no se permite (config lo exige).
 type Memoria struct {
-	mu        sync.Mutex
-	usuarios  map[string]memUsuario // por correo
-	sesiones  map[string]memSesion  // por hash del token
-	fallos    map[string][]time.Time
-	completos map[string][]memReto // por usuario
+	mu       sync.Mutex
+	usuarios map[string]memUsuario // por correo
+	sesiones map[string]memSesion  // por hash del token
+	fallos   map[string][]time.Time
 }
 
 type memUsuario struct {
@@ -28,18 +27,12 @@ type memSesion struct {
 	vence     time.Time
 }
 
-type memReto struct {
-	xp  int
-	dia time.Time
-}
-
 // NuevaMemoria crea un almacén vacío.
 func NuevaMemoria() *Memoria {
 	return &Memoria{
-		usuarios:  map[string]memUsuario{},
-		sesiones:  map[string]memSesion{},
-		fallos:    map[string][]time.Time{},
-		completos: map[string][]memReto{},
+		usuarios: map[string]memUsuario{},
+		sesiones: map[string]memSesion{},
+		fallos:   map[string][]time.Time{},
 	}
 }
 
@@ -119,24 +112,4 @@ func (m *Memoria) BorrarFallos(_ context.Context, correo string) error {
 	defer m.mu.Unlock()
 	delete(m.fallos, correo)
 	return nil
-}
-
-func (m *Memoria) Resumen(_ context.Context, usuarioID string, hoy time.Time) (Resumen, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	var r Resumen
-	var dias []time.Time
-	for _, c := range m.completos[usuarioID] {
-		r.XP += c.xp
-		dias = append(dias, c.dia)
-	}
-	r.Racha = racha(dias, hoy)
-	return r, nil
-}
-
-// completar anota un reto completado (solo para pruebas, hasta que exista el aula).
-func (m *Memoria) completar(usuarioID string, xp int, dia time.Time) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.completos[usuarioID] = append(m.completos[usuarioID], memReto{xp: xp, dia: dia})
 }

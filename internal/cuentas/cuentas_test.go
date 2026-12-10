@@ -133,10 +133,6 @@ func probarAlmacen(t *testing.T, a Almacen) {
 		t.Errorf("correo inexistente: esperaba ErrCredenciales, llegó %v", err)
 	}
 
-	r, err := s.Resumen(ctx, u.ID)
-	if err != nil || r.XP != 0 || r.Racha != 0 {
-		t.Errorf("una cuenta nueva empieza con 0 XP y 0 días: %+v %v", r, err)
-	}
 }
 
 func TestServicioEnMemoria(t *testing.T) { probarAlmacen(t, NuevaMemoria()) }
@@ -165,34 +161,5 @@ func limpiar(t *testing.T, pool *pgxpool.Pool) {
 	if _, err := pool.Exec(context.Background(),
 		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com')`); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestRacha(t *testing.T) {
-	hoy := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
-	d := func(n int) time.Time { return hoy.AddDate(0, 0, -n) }
-	casos := []struct {
-		nombre string
-		dias   []time.Time
-		want   int
-	}{
-		{"sin retos", nil, 0},
-		{"solo hoy", []time.Time{d(0)}, 1},
-		{"ayer y anteayer, hoy aún no", []time.Time{d(1), d(2)}, 2},
-		{"hueco rompe la racha", []time.Time{d(0), d(1), d(3)}, 2},
-		{"hace tres días no cuenta", []time.Time{d(3)}, 0},
-		{"varios retos el mismo día", []time.Time{d(0), d(0), d(1)}, 2},
-	}
-	for _, c := range casos {
-		if got := racha(c.dias, hoy); got != c.want {
-			t.Errorf("%s: %d, esperaba %d", c.nombre, got, c.want)
-		}
-	}
-	m := NuevaMemoria()
-	m.completar("u1", 10, d(0))
-	m.completar("u1", 15, d(1))
-	r, _ := m.Resumen(context.Background(), "u1", hoy)
-	if r.XP != 25 || r.Racha != 2 {
-		t.Errorf("resumen en memoria: %+v", r)
 	}
 }

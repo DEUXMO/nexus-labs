@@ -31,12 +31,6 @@ type Usuario struct {
 	Nombre string
 }
 
-// Resumen es el progreso que se muestra en el inicio personal.
-type Resumen struct {
-	XP    int
-	Racha int // días seguidos con al menos un reto completado
-}
-
 // Errores que las pantallas traducen a mensajes claros.
 var (
 	ErrCorreoUsado     = errors.New("ya existe una cuenta con ese correo")
@@ -57,7 +51,6 @@ type Almacen interface {
 	ContarFallos(ctx context.Context, correo string, desde time.Time) (int, error)
 	AnotarFallo(ctx context.Context, correo string, cuando time.Time) error
 	BorrarFallos(ctx context.Context, correo string) error
-	Resumen(ctx context.Context, usuarioID string, hoy time.Time) (Resumen, error)
 }
 
 // Servicio aplica las reglas de las cuentas sobre un Almacen.
@@ -192,11 +185,6 @@ func (s *Servicio) Salir(ctx context.Context, token string) error {
 	return s.A.BorrarSesion(ctx, h)
 }
 
-// Resumen devuelve XP y racha del alumno.
-func (s *Servicio) Resumen(ctx context.Context, usuarioID string) (Resumen, error) {
-	return s.A.Resumen(ctx, usuarioID, s.Ahora())
-}
-
 func (s *Servicio) abrirSesion(ctx context.Context, usuarioID string) (string, error) {
 	b := make([]byte, largoTokenSesion)
 	if _, err := rand.Read(b); err != nil {
@@ -219,23 +207,4 @@ func hashToken(tok string) ([]byte, bool) {
 	}
 	h := sha256.Sum256([]byte(tok))
 	return h[:], true
-}
-
-// racha cuenta días seguidos con retos completados, terminando hoy o ayer
-// (si hoy todavía no has practicado, la racha de ayer sigue viva).
-func racha(dias []time.Time, hoy time.Time) int {
-	hechos := map[string]bool{}
-	for _, d := range dias {
-		hechos[d.Format(time.DateOnly)] = true
-	}
-	dia := hoy
-	if !hechos[dia.Format(time.DateOnly)] {
-		dia = dia.AddDate(0, 0, -1)
-	}
-	n := 0
-	for hechos[dia.Format(time.DateOnly)] {
-		n++
-		dia = dia.AddDate(0, 0, -1)
-	}
-	return n
 }

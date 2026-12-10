@@ -83,25 +83,3 @@ func (p Postgres) BorrarFallos(ctx context.Context, correo string) error {
 	_, err := p.Pool.Exec(ctx, `DELETE FROM login_failures WHERE email = $1`, correo)
 	return err
 }
-
-func (p Postgres) Resumen(ctx context.Context, usuarioID string, hoy time.Time) (Resumen, error) {
-	var r Resumen
-	if err := p.Pool.QueryRow(ctx,
-		`SELECT coalesce(sum(xp), 0) FROM progress WHERE user_id = $1::uuid AND status = 'completado'`,
-		usuarioID).Scan(&r.XP); err != nil {
-		return r, err
-	}
-	rows, err := p.Pool.Query(ctx,
-		`SELECT DISTINCT (updated_at AT TIME ZONE 'UTC')::date FROM progress
-		  WHERE user_id = $1::uuid AND status = 'completado' AND updated_at > $2`,
-		usuarioID, hoy.AddDate(-1, 0, 0))
-	if err != nil {
-		return r, err
-	}
-	dias, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
-	if err != nil {
-		return r, err
-	}
-	r.Racha = racha(dias, hoy.UTC())
-	return r, nil
-}

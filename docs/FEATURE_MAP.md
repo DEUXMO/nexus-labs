@@ -20,6 +20,10 @@ Al añadir una función, añade su fila.
 | Interruptores | `internal/flags` | `flags_test.go`, guardrail de fechas | funciones nuevas, variable `FLAGS` |
 | Cuentas: contraseñas, sesiones, freno de intentos | `internal/cuentas` (argon2id, `Postgres` y `Memoria`), migración `0002_intentos_entrada.sql` | `cuentas_test.go` (memoria y PostgreSQL real con `TEST_DATABASE_URL`) | **datos de alumnos**, inicio de sesión de todos |
 | Pantallas Crear cuenta, Entrar e Inicio personal | `internal/web/cuentas.go`, `templates/crear-cuenta.html`, `entrar.html`, `inicio.html`, `partes.html`, `static/js/clave.js` | `internal/web/cuentas_test.go` (recorrido, CSRF, bloqueo, cookie), `make ui`, `make metricas` | cabecera (nombre y Salir), estilos compartidos |
+| Contenido de los cursos (niveles y retos como datos) | `internal/contenido` (`contenido.go`, `programacion/indice.json`, `programacion/LOG-n.json`) | `contenido_test.go` (18 niveles, orden, formato seguro), `tests/entornos/programacion/probar.cjs` | aula, inicio (nombres de nivel) |
+| Progreso: retos completados, XP y racha | `internal/progreso` (`Postgres` y `Memoria`; única dueña de la tabla `progress`) | `progreso_test.go` (memoria y PostgreSQL real) | inicio, aula, **datos de alumnos** |
+| Aula (pantalla del reto), interruptor `aula` | `internal/web/aula.go`, `templates/aula.html`, `static/js/aula.js`, `static/css/aula.css`, cabecera en `layout.html` | `aula_test.go`, `make ui`, `make metricas` | inicio (enlace «Empezar nivel 1»), cabecera |
+| Entorno de Programación (editor Python y JavaScript), interruptor `entorno-programacion` | `internal/web/static/entornos/programacion/` (`entorno.html/js/css`, `trabajador.js`, `correr.js`, `comprobar.js`, `pyodide-314.0.8/`), cabeceras en `internal/web/entornos.go` | `make entornos` (cada reto aprueba con su solución y no con el código inicial, en los dos lenguajes; errores típicos explicados), `TestCabecerasDelEntorno`, guardrail `TestEntornosAislados` | solo el aula, por mensajes (`docs/ENTORNOS.md`) |
 | Arranque y apagado | `cmd/server/main.go` | imagen Docker en CI | despliegue |
 
 ## Zonas delicadas
@@ -32,6 +36,8 @@ Al añadir una función, añade su fila.
 | IDs `LOG-n` / `DOCK-n` | El progreso de la app anterior se migra con ellos | Nunca renombrar (guardrail) |
 | `static/css/app.css` (tokens) | Afecta a todas las pantallas y al contraste medido | Medir contraste de cualquier color nuevo; propuesta visual primero |
 | `.github/workflows/deploy.yml` | Publica y vuelve atrás en producción | **Alto riesgo**; probar con `workflow_dispatch` |
+| `internal/web/entornos.go` (CSP de los entornos) | Permite `eval` y WebAssembly dentro de la caja aislada | Solo para `/static/entornos/`; el iframe sin `allow-same-origin` (guardrail). **Alto riesgo** |
+| `internal/contenido/programacion/*.json` | Lo que lee el alumno y cómo se comprueba | Las soluciones viven en `tests/entornos/`, nunca en el contenido servido; `make entornos` tras cualquier cambio |
 | `scripts/gcp-setup.sh` | Permisos de Google Cloud | Mínimo privilegio; solo desde `main` del repo |
 
 ## Flujos de verificación
@@ -40,5 +46,6 @@ Al añadir una función, añade su fila.
 |---|---|---|
 | `make check` | formato, vet, pruebas, guardrails | siempre |
 | `TEST_DATABASE_URL=… make test-db` | además, migraciones reales | al tocar `internal/db` |
+| `make entornos` | los retos de Programación con el mismo comprobador del navegador (Node + Pyodide) | al tocar contenido o un entorno |
 | `make ui` | ruta real del alumno en escritorio y móvil | al tocar pantallas o estilos |
 | `make metricas` | LCP, CLS, peso, axe y p95 contra el presupuesto | al tocar pantallas, estáticos o el servidor |

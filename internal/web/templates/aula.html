@@ -1,0 +1,82 @@
+{{define "contenido"}}
+{{with .Aula}}
+<div class="aula" id="aula" data-lenguaje-activo="py" data-vista="reto"
+  data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
+  data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
+
+  <div class="aula-pestanas" role="tablist" aria-label="Qué quieres ver">
+    <button type="button" role="tab" id="pestana-reto" aria-controls="aula-leccion" aria-selected="true">Reto</button>
+    <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">Código</button>
+  </div>
+
+  <section class="aula-leccion" id="aula-leccion" aria-labelledby="titulo-reto">
+    <nav aria-label="Retos del nivel {{.Nivel.Numero}}">
+      <ol class="retos-nodos">
+        {{range .Nodos}}
+        <li class="reto-nodo{{if .Hecho}} reto-hecho{{end}}{{if .Actual}} reto-actual{{end}}{{if .InicioPaso}} reto-inicio-paso{{end}}">
+          <a href="{{.URL}}" aria-label="{{.Etiqueta}}"{{if .Actual}} aria-current="step"{{end}}><span class="nodo" aria-hidden="true"></span></a>
+        </li>
+        {{end}}
+      </ol>
+    </nav>
+    <p class="aula-posicion">Paso {{.Reto.Paso}} de {{len .Nivel.Pasos}} · Reto {{.RetoEnPaso}} de {{.RetosPaso}}</p>
+    <h1 id="titulo-reto">{{.Reto.Titulo}}</h1>
+
+    {{$reto := .Reto}}
+    {{range .Lenguajes}}
+    <div class="por-lenguaje" data-lenguaje="{{.ID}}">
+      <div class="aula-texto">{{texto (index $reto.Explicacion .ID)}}</div>
+      {{with index $reto.Ejemplo .ID}}<pre class="aula-ejemplo"><code>{{.}}</code></pre>{{end}}
+      {{with index $reto.Despues .ID}}<div class="aula-texto">{{texto .}}</div>{{end}}
+      <div class="aula-tarea">
+        <h2>Tu tarea</h2>
+        {{texto (index $reto.Tarea .ID)}}
+      </div>
+      <details class="aula-pista">
+        <summary>Ver una pista</summary>
+        <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index $reto.Pista .ID)}}</div>
+      </details>
+    </div>
+    {{end}}
+  </section>
+
+  <section class="aula-practica" id="aula-practica" aria-label="Escribe y prueba tu código">
+    <div class="practica-cabeza">
+      <div class="selector-lenguaje" role="group" aria-label="Lenguaje">
+        {{range $i, $l := .Lenguajes}}
+        <button type="button" data-lenguaje="{{$l.ID}}" aria-pressed="{{if eq $i 0}}true{{else}}false{{end}}">{{$l.Nombre}}</button>
+        {{end}}
+      </div>
+      <p class="guardado">Tu código se guarda solo</p>
+    </div>
+
+    {{if .Entorno}}
+    <div class="marco-editor">
+      <iframe id="entorno" class="entorno" sandbox="allow-scripts" title="Editor de código" src="{{.Entorno}}"></iframe>
+      <noscript><p class="aula-aviso">Para escribir y probar código hace falta activar JavaScript en tu navegador.</p></noscript>
+    </div>
+    {{else}}
+    <div class="marco-editor marco-apagado">
+      <p class="aula-aviso">Este entorno está en mantenimiento. Puedes leer el reto y volver en un rato para practicar.</p>
+    </div>
+    {{end}}
+
+    <div class="aula-resultado" id="resultado" role="status" aria-live="polite" hidden></div>
+
+    <section class="consola" aria-labelledby="titulo-consola">
+      <h2 id="titulo-consola">Lo que muestra tu programa</h2>
+      <pre id="consola" class="consola-salida" tabindex="0"></pre>
+    </section>
+
+    <button type="button" class="boton-texto" id="reiniciar"{{if not .Entorno}} hidden{{end}}>Volver al código inicial</button>
+  </section>
+
+  <div class="aula-acciones">
+    <button type="button" class="boton boton-principal boton-escribir" id="escribir">Escribir el código</button>
+    <button type="button" class="boton boton-secundario" id="ejecutar" disabled>Ejecutar</button>
+    <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
+    {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>Siguiente reto</a>{{end}}
+  </div>
+</div>
+{{end}}
+{{end}}

@@ -2,7 +2,7 @@
 PORT ?= 3000
 BASE_URL ?= http://localhost:$(PORT)
 
-.PHONY: run build fmt vet test test-db ui metricas check
+.PHONY: run build fmt vet test test-db entornos ui metricas check
 
 run:            ## Arranca el servidor (sin DATABASE_URL solo muestra pantallas)
 	go run ./cmd/server
@@ -24,10 +24,13 @@ test-db:        ## Pruebas con PostgreSQL real: TEST_DATABASE_URL=postgres://...
 	@test -n "$$TEST_DATABASE_URL" || (echo "Define TEST_DATABASE_URL"; exit 1)
 	go test -count=1 ./...
 
+entornos:       ## Cada reto aprueba con su solución y no con el código inicial (Python y JavaScript)
+	node tests/entornos/programacion/probar.cjs
+
 ui:             ## Prueba de pantalla con Playwright contra un servidor ya arrancado
 	BASE_URL=$(BASE_URL) node tests/ui/smoke.mjs
 
 metricas:       ## Mide la experiencia real contra tests/metricas/presupuesto.json (servidor ya arrancado)
 	BASE_URL=$(BASE_URL) node tests/metricas/medir.mjs /tmp/metricas.json
 
-check: vet test ## Verificación mínima antes de subir una rama
+check: vet test entornos ## Verificación mínima antes de subir una rama

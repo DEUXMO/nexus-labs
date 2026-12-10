@@ -55,14 +55,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Retos de Programación (solución aprueba, código inicial no; Python y JavaScript)
+        run: make entornos
       - run: npx playwright install --with-deps chromium
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 ./bin/server > server.log 2>&1 &
+          PORT=3000 FLAGS=aula,entorno-programacion ./bin/server > server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs localhost:3000/healthz && break; sleep 1; done
       - name: Prueba de pantalla
-        run: BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+        run: AULA=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@v4

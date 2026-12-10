@@ -1,0 +1,284 @@
+// Entorno de Programación: editor + ejecución en un trabajador. Corre dentro de un
+// <iframe sandbox="allow-scripts"> y solo habla con el aula por mensajes (docs/ENTORNOS.md):
+//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, tema}, ejecutar, comprobar, tema {tema}
+//   entorno → aula: listo, cambio {codigo}, salida {texto, error}, resultado {...}, error {mensaje}
+(function () {
+  'use strict';
+
+  var TIEMPO_MAXIMO = { js: 5000, py: 10000 };
+  var SANGRIA = { py: '    ', js: '  ' };
+  var BASE = new URL('.', location.href).href;
+
+  var texto = document.getElementById('codigo');
+  var colores = document.getElementById('colores');
+  var numeros = document.getElementById('numeros');
+  var estado = document.getElementById('estado');
+  var simbolos = document.querySelectorAll('.simbolos button');
+
+  var lenguaje = 'py';
+  var comprobacion = null;
+  var lineaError = null;
+  var salirConTab = false;
+
+  function avisar(tipo, datos) {
+    var m = datos || {};
+    m.tipo = tipo;
+    // La caja aislada no tiene origen propio, así que no puede comprobar el del aula: solo se envía
+    // el código del propio alumno, nada secreto.
+    parent.postMessage(m, '*');
+  }
+
+  // ---------- Colores del código ----------
+
+  var REGLAS = {
+    py: /(#.*$)|([rbfRBF]{0,2}"(?:[^"\\\n]|\\.)*"?|[rbfRBF]{0,2}'(?:[^'\\\n]|\\.)*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|def|return|in|and|or|not|is|True|False|None|print|import|from|as|class|break|continue|pass|int|str|float|bool|len|range|input|type|list|dict|try|except|finally|raise|with|lambda)\b/gm,
+    js: /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|Number|String|Boolean|Math|switch|case|default|try|catch|finally|throw)\b/gm
+  };
+
+  function escapar(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function colorear(codigo) {
+    var re = REGLAS[lenguaje];
+    re.lastIndex = 0;
+    var html = '';
+    var ultimo = 0;
+    var m;
+    while ((m = re.exec(codigo))) {
+      if (m[0] === '') { re.lastIndex++; continue; }
+      html += escapar(codigo.slice(ultimo, m.index));
+      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : 't-clave';
+      html += '<span class="' + clase + '">' + escapar(m[0]) + '</span>';
+      ultimo = re.lastIndex;
+    }
+    html += escapar(codigo.slice(ultimo));
+    return html;
+  }
+
+  function pintar() {
+    var codigo = texto.value;
+    var lineas = codigo.split('\n');
+    var html = colorear(codigo).split('\n');
+    if (lineaError && html[lineaError - 1] !== undefined) {
+      html[lineaError - 1] = '<span class="linea-error">' + (html[lineaError - 1] || ' ') + '</span>';
+    }
+    // El salto final extra mantiene la última línea vacía con altura, igual que en el textarea.
+    colores.innerHTML = html.join('\n') + '\n';
+    var n = '';
+    for (var i = 1; i <= lineas.length; i++) {
+      n += '<span' + (i === lineaError ? ' class="con-error"' : '') + '>' + i + '</span>';
+    }
+    numeros.innerHTML = n;
+  }
+
+  // ---------- Escritura ----------
+
+  function insertar(trozo) {
+    texto.focus();
+    // execCommand conserva el «deshacer» del navegador; si no existe, se inserta a mano.
+    if (!document.execCommand || !document.execCommand('insertText', false, trozo)) {
+      texto.setRangeText(trozo, texto.selectionStart, texto.selectionEnd, 'end');
+      alCambiar();
+    }
+  }
+
+  var esperaCambio = null;
+  function alCambiar() {
+    if (lineaError) { lineaError = null; }
+    pintar();
+    clearTimeout(esperaCambio);
+    esperaCambio = setTimeout(function () { avisar('cambio', { codigo: texto.value }); }, 300);
+  }
+
+  texto.addEventListener('input', alCambiar);
+  texto.addEventListener('input', function () {
+    if (lenguaje === 'py') prepararPython().catch(function () { /* se avisa en el estado */ });
+  });
+  texto.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { salirConTab = true; return; }
+    if (e.key === 'Tab' && !e.shiftKey && !salirConTab && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      insertar(SANGRIA[lenguaje]);
+      return;
+    }
+    salirConTab = false;
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+      // Al saltar de línea se conserva la sangría y se añade una más tras «:» (Python) o «{» (JavaScript).
+      var antes = texto.value.slice(0, texto.selectionStart);
+      var linea = antes.slice(antes.lastIndexOf('\n') + 1);
+      var sangria = linea.match(/^[ \t]*/)[0];
+      var abre = lenguaje === 'py' ? /:\s*(#.*)?$/ : /[{(\[]\s*$/;
+      if (abre.test(linea)) sangria += SANGRIA[lenguaje];
+      e.preventDefault();
+      insertar('\n' + sangria);
+    }
+  });
+
+  Array.prototype.forEach.call(simbolos, function (b) {
+    // pointerdown evita que el botón le quite el foco al editor (y que se cierre el teclado del móvil).
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () {
+      insertar(b.getAttribute('data-texto') === '    ' ? SANGRIA[lenguaje] : b.getAttribute('data-texto'));
+    });
+  });
+
+  function mostrarSimbolos() {
+    Array.prototype.forEach.call(simbolos, function (b) {
+      var solo = b.getAttribute('data-lenguaje');
+      b.hidden = !!solo && solo !== lenguaje;
+    });
+  }
+
+  // ---------- Trabajador ----------
+
+  var trabajador = null;
+  var pythonListo = null; // promesa: Python cargado en el trabajador actual
+  var pendientes = {};
+  var siguienteId = 1;
+
+  function crearTrabajador() {
+    // El trabajador se crea desde un blob porque la caja aislada no tiene origen propio.
+    var arranque = 'self.BASE = ' + JSON.stringify(BASE) + '; importScripts(self.BASE + "trabajador.js");';
+    var url = URL.createObjectURL(new Blob([arranque], { type: 'text/javascript' }));
+    trabajador = new Worker(url);
+    URL.revokeObjectURL(url);
+    pythonListo = null;
+    trabajador.onmessage = function (e) {
+      var m = e.data || {};
+      var p = pendientes[m.id];
+      if (!p) return;
+      delete pendientes[m.id];
+      clearTimeout(p.reloj);
+      if (m.fallo) p.mal(new Error(m.fallo)); else p.bien(m.resultado);
+    };
+    trabajador.onerror = function (e) {
+      e.preventDefault();
+      Object.keys(pendientes).forEach(function (id) {
+        clearTimeout(pendientes[id].reloj);
+        pendientes[id].mal(new Error(e.message || 'el trabajador falló'));
+        delete pendientes[id];
+      });
+    };
+  }
+
+  function pedir(mensaje, tiempo) {
+    var id = siguienteId++;
+    mensaje.id = id;
+    return new Promise(function (bien, mal) {
+      var p = { bien: bien, mal: mal, reloj: null };
+      if (tiempo) {
+        p.reloj = setTimeout(function () {
+          // Bucle infinito o programa demasiado lento: se para el trabajador y se crea otro.
+          delete pendientes[id];
+          trabajador.terminate();
+          crearTrabajador();
+          bien({ tiempoAgotado: true });
+        }, tiempo);
+      }
+      pendientes[id] = p;
+      trabajador.postMessage(mensaje);
+    });
+  }
+
+  function prepararPython() {
+    if (!pythonListo) {
+      estado.textContent = 'Preparando Python… La primera vez tarda unos segundos; las siguientes es inmediato.';
+      pythonListo = pedir({ tipo: 'preparar' }).then(function () {
+        estado.textContent = '';
+      }, function (err) {
+        pythonListo = null;
+        estado.textContent = 'No se pudo preparar Python. Revisa tu conexión y vuelve a intentarlo.';
+        throw err;
+      });
+    }
+    return pythonListo;
+  }
+
+  function correr(tipo) {
+    var lang = lenguaje;
+    // Antes de ejecutar se guarda lo último escrito, por si el alumno pasa enseguida al siguiente reto.
+    clearTimeout(esperaCambio);
+    avisar('cambio', { codigo: texto.value });
+    var listo = lang === 'py' ? prepararPython() : Promise.resolve();
+    return listo.then(function () {
+      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion }, TIEMPO_MAXIMO[lang]);
+    }).then(function (r) {
+      if (r && r.tiempoAgotado) {
+        return { tiempoAgotado: true };
+      }
+      return r;
+    });
+  }
+
+  function marcarLinea(n) {
+    lineaError = n || null;
+    pintar();
+  }
+
+  var MENSAJE_TIEMPO = 'Tu programa tardó demasiado y se detuvo. Suele pasar con un bucle que nunca termina: revisa que su condición llegue a cumplirse.';
+
+  function detenido() {
+    return 'Detenido: tardó más de ' + (TIEMPO_MAXIMO[lenguaje] / 1000) + ' segundos.';
+  }
+
+  function ejecutar() {
+    correr('ejecutar').then(function (r) {
+      if (r.tiempoAgotado) {
+        marcarLinea(null);
+        avisar('salida', { texto: '', error: { mensaje: MENSAJE_TIEMPO, linea: null, original: detenido() } });
+        return;
+      }
+      marcarLinea(r.error ? r.error.linea : null);
+      avisar('salida', { texto: r.salida.join('\n'), error: r.error });
+    }, function (err) {
+      avisar('error', { mensaje: 'No se pudo ejecutar tu código: ' + err.message });
+    });
+  }
+
+  function comprobar() {
+    if (!comprobacion) return;
+    correr('comprobar').then(function (r) {
+      if (r.tiempoAgotado) {
+        marcarLinea(null);
+        avisar('resultado', { aprobado: false, mensaje: MENSAJE_TIEMPO, linea: null, original: detenido(), detalle: [], salida: [] });
+        return;
+      }
+      marcarLinea(r.aprobado ? null : r.linea);
+      avisar('resultado', r);
+    }, function (err) {
+      avisar('error', { mensaje: 'No se pudo comprobar tu código: ' + err.message });
+    });
+  }
+
+  // ---------- Mensajes del aula ----------
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== parent) return;
+    var m = e.data || {};
+    if (m.tema === 'claro' || m.tema === 'oscuro') document.documentElement.setAttribute('data-theme', m.tema);
+    switch (m.tipo) {
+      case 'cargar':
+        lenguaje = m.lenguaje === 'js' ? 'js' : 'py';
+        comprobacion = m.comprobar || null;
+        texto.value = typeof m.codigo === 'string' ? m.codigo : '';
+        texto.setAttribute('aria-label', 'Tu código en ' + (lenguaje === 'py' ? 'Python' : 'JavaScript'));
+        texto.disabled = false;
+        lineaError = null;
+        mostrarSimbolos();
+        pintar();
+        // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando
+        // el alumno escribe o pulsa Ejecutar/Comprobar. Así leer el reto no gasta datos del móvil.
+        estado.textContent = '';
+        avisar('listo', { lenguaje: lenguaje });
+        break;
+      case 'ejecutar': ejecutar(); break;
+      case 'comprobar': comprobar(); break;
+      case 'enfocar': texto.focus(); break;
+    }
+  });
+
+  crearTrabajador();
+  pintar();
+  avisar('listo', { lenguaje: null });
+})();
