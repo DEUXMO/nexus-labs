@@ -18,6 +18,8 @@ Al añadir una función, añade su fila.
 | Configuración | `internal/config` | `config_test.go` | arranque, despliegue |
 | Base de datos y migraciones | `internal/db`, `migrations/*.sql` | `TestMigrateTwice` (con PostgreSQL), guardrail de migraciones | **datos de alumnos** |
 | Interruptores | `internal/flags` | `flags_test.go`, guardrail de fechas | funciones nuevas, variable `FLAGS` |
+| Cuentas: contraseñas, sesiones, freno de intentos | `internal/cuentas` (argon2id, `Postgres` y `Memoria`), migración `0002_intentos_entrada.sql` | `cuentas_test.go` (memoria y PostgreSQL real con `TEST_DATABASE_URL`) | **datos de alumnos**, inicio de sesión de todos |
+| Pantallas Crear cuenta, Entrar e Inicio personal | `internal/web/cuentas.go`, `templates/crear-cuenta.html`, `entrar.html`, `inicio.html`, `partes.html`, `static/js/clave.js` | `internal/web/cuentas_test.go` (recorrido, CSRF, bloqueo, cookie), `make ui`, `make metricas` | cabecera (nombre y Salir), estilos compartidos |
 | Arranque y apagado | `cmd/server/main.go` | imagen Docker en CI | despliegue |
 
 ## Zonas delicadas
@@ -26,6 +28,7 @@ Al añadir una función, añade su fila.
 |---|---|---|
 | `internal/db/migrations/` | Cambia datos reales de alumnos | Nunca editar ni borrar una publicada; solo añadir. Cambio de **alto riesgo** |
 | `internal/web/security.go` | Abrir la CSP expone a ataques | Solo con prueba y motivo en el PR. **Alto riesgo** |
+| `internal/cuentas` y `internal/web/cuentas.go` | Contraseñas y sesiones de alumnos | Nunca guardar contraseñas ni tokens en claro, ni registrarlos en logs. Cookie `HttpOnly`, `__Host-` y `Secure` en producción. **Alto riesgo** |
 | IDs `LOG-n` / `DOCK-n` | El progreso de la app anterior se migra con ellos | Nunca renombrar (guardrail) |
 | `static/css/app.css` (tokens) | Afecta a todas las pantallas y al contraste medido | Medir contraste de cualquier color nuevo; propuesta visual primero |
 | `.github/workflows/deploy.yml` | Publica y vuelve atrás en producción | **Alto riesgo**; probar con `workflow_dispatch` |

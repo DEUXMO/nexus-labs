@@ -7,14 +7,17 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
 	"path"
 	"sort"
+	"strings"
 	"time"
 
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
@@ -33,6 +36,7 @@ type Pinger interface {
 type Server struct {
 	log        *slog.Logger
 	db         Pinger // puede ser nil si se arranca sin base de datos
+	cuentas    *cuentas.Servicio
 	flags      flags.Set
 	production bool
 	pages      map[string]*template.Template
@@ -44,6 +48,7 @@ type Server struct {
 type Options struct {
 	Logger     *slog.Logger
 	DB         Pinger
+	Cuentas    *cuentas.Servicio // nil: cuentas en memoria (pruebas y local sin base)
 	Flags      flags.Set
 	Production bool
 }
@@ -59,7 +64,10 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, flags: o.Flags, production: o.Production, assetVer: ver, static: static}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, flags: o.Flags, production: o.Production, assetVer: ver, static: static}
+	if s.cuentas == nil {
+		s.cuentas = cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	}
 	if s.log == nil {
 		s.log = slog.Default()
 	}
@@ -70,10 +78,26 @@ func New(o Options) (*Server, error) {
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el
 		// navegador descarga la versión nueva sin tener que subir números a mano.
 		"asset": func(p string) string { return "/static/" + p + "?v=" + s.assetVer },
+		// dict pasa varios valores a una plantilla parcial: dict "Clave" valor ...
+		"dict": func(kv ...any) (map[string]any, error) {
+			if len(kv)%2 != 0 {
+				return nil, errors.New("dict necesita pares clave valor")
+			}
+			m := make(map[string]any, len(kv)/2)
+			for i := 0; i < len(kv); i += 2 {
+				k, ok := kv[i].(string)
+				if !ok {
+					return nil, errors.New("dict: las claves deben ser texto")
+				}
+				m[k] = kv[i+1]
+			}
+			return m, nil
+		},
+		"minuscula": strings.ToLower,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound"} {
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/"+page+".html")
+	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio"} {
+		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
 		}
@@ -88,12 +112,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.handleHome)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("GET /crear-cuenta", s.handleCrearCuentaForm)
+	mux.HandleFunc("POST /crear-cuenta", s.handleCrearCuenta)
+	mux.HandleFunc("GET /entrar", s.handleEntrarForm)
+	mux.HandleFunc("POST /entrar", s.handleEntrar)
+	mux.HandleFunc("POST /salir", s.handleSalir)
+	mux.HandleFunc("GET /inicio", s.handleInicio)
 	mux.Handle("GET /static/", s.staticHandler())
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/static/img/isotipo.svg", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("/", s.handleNotFound)
-	return s.logRequests(s.securityHeaders(mux))
+	// CrossOriginProtection (Go 1.25) rechaza los envíos de formulario que llegan desde
+	// otra web (CSRF) mirando las cabeceras Sec-Fetch-Site y Origin del navegador.
+	csrf := http.NewCrossOriginProtection()
+	return s.logRequests(s.securityHeaders(csrf.Handler(mux)))
 }
 
 func (s *Server) staticHandler() http.Handler {
@@ -118,7 +151,9 @@ func (s *Server) render(w http.ResponseWriter, status int, page string, data any
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
+	if w.Header().Get("Cache-Control") == "" { // las páginas personales ya ponen no-store
+		w.Header().Set("Cache-Control", "no-cache")
+	}
 	w.WriteHeader(status)
 	_, _ = w.Write(buf.Bytes())
 }

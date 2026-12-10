@@ -14,8 +14,14 @@ const SALIDA = process.argv[2] || 'metricas.json';
 const presupuesto = JSON.parse(readFileSync(new URL('./presupuesto.json', import.meta.url)));
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-// Páginas que se miden. Al añadir pantallas nuevas (aula, inicio personal), se añaden aquí.
-const PAGINAS = [{ nombre: 'portada', ruta: '/' }];
+// Páginas que se miden. Al añadir pantallas nuevas (aula...), se añaden aquí.
+// sesion: true crea una cuenta de prueba antes de medir (la página exige haber entrado).
+const PAGINAS = [
+  { nombre: 'portada', ruta: '/' },
+  { nombre: 'crear-cuenta', ruta: '/crear-cuenta' },
+  { nombre: 'entrar', ruta: '/entrar' },
+  { nombre: 'inicio', ruta: '/inicio', sesion: true },
+];
 
 // Móvil de gama media con red lenta: es el peor caso realista de un alumno.
 const PERFILES = {
@@ -26,6 +32,13 @@ const PERFILES = {
 async function medirPagina(browser, perfil, pagina) {
   const p = PERFILES[perfil];
   const ctx = await browser.newContext({ viewport: p.viewport, isMobile: p.isMobile, hasTouch: p.hasTouch, deviceScaleFactor: p.deviceScaleFactor });
+  if (pagina.sesion) {
+    const correo = `medidor-${Date.now()}-${Math.random().toString(36).slice(2)}@prueba.com`;
+    const r = await ctx.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Medidor', correo, clave: 'una frase larga para medir' }, maxRedirects: 0 });
+    // 404: esta versión (por ejemplo main antes de unir la fase 1) aún no tiene cuentas.
+    if (r.status() === 404) { await ctx.close(); return null; }
+    if (r.status() !== 303) throw new Error(`no se pudo crear la cuenta de prueba: ${r.status()}`);
+  }
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable');
@@ -48,7 +61,9 @@ async function medirPagina(browser, perfil, pagina) {
       .observe({ type: 'layout-shift', buffered: true });
   });
 
-  await page.goto(BASE + pagina.ruta, { waitUntil: 'networkidle' });
+  const respuesta = await page.goto(BASE + pagina.ruta, { waitUntil: 'networkidle' });
+  // Página que esta versión todavía no tiene (al medir main para comparar): no se mide.
+  if (respuesta && respuesta.status() === 404 && pagina.ruta !== '/') { await ctx.close(); return null; }
   await page.waitForTimeout(500);
   const { lcp, cls } = await page.evaluate(() => ({ lcp: window.__lcp, cls: window.__cls }));
 
@@ -101,11 +116,15 @@ async function medirServidor(ruta, total = 400, paralelas = 10) {
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const resultado = { url: BASE, fecha: new Date().toISOString(), paginas: {}, servidor: {} };
 for (const pagina of PAGINAS) {
-  resultado.paginas[pagina.nombre] = {};
+  const medidas = {};
   for (const perfil of Object.keys(PERFILES)) {
-    resultado.paginas[pagina.nombre][perfil] = await medirPagina(browser, perfil, pagina);
+    const m = await medirPagina(browser, perfil, pagina);
+    if (m) medidas[perfil] = m;
   }
-  resultado.servidor[pagina.nombre] = await medirServidor(pagina.ruta);
+  if (!Object.keys(medidas).length) { console.error(`(${pagina.ruta} no existe en ${BASE}: no se mide)`); continue; }
+  resultado.paginas[pagina.nombre] = medidas;
+  // Las páginas con sesión no se miden con peticiones sueltas (sin cookie redirigen a Entrar).
+  if (!pagina.sesion) resultado.servidor[pagina.nombre] = await medirServidor(pagina.ruta);
 }
 await browser.close();
 

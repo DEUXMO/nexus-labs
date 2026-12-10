@@ -1,0 +1,29 @@
+{{define "contenido"}}
+<div class="cuenta">
+  {{template "cuenta-lado" .}}
+  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
+    <h1 id="titulo-cuenta">Crea tu cuenta</h1>
+    <p class="cuenta-entrada">Es gratis. Solo necesitas un correo.</p>
+    {{template "aviso" .}}
+    <form method="post" action="/crear-cuenta" novalidate>
+      <div class="campo">
+        <label for="nombre">Cómo te llamamos</label>
+        <input id="nombre" name="nombre" type="text" required maxlength="60" autocomplete="nickname" value="{{.Form.Nombre}}"
+          {{- with (index .Errores "nombre")}} aria-invalid="true" aria-describedby="nombre-error" autofocus{{end}}>
+        {{with (index .Errores "nombre")}}<p class="campo-ayuda campo-ayuda-error" id="nombre-error">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="correo">Correo</label>
+        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" value="{{.Form.Correo}}"
+          {{- with (index .Errores "correo")}} aria-invalid="true" aria-describedby="correo-error"{{if not (index $.Errores "nombre")}} autofocus{{end}}{{end}}>
+        {{with (index .Errores "correo")}}<p class="campo-ayuda campo-ayuda-error" id="correo-error">{{.}}</p>{{end}}
+      </div>
+      {{$ayuda := "Al menos 10 caracteres. Una frase fácil de recordar sirve."}}
+      {{with (index .Errores "clave")}}{{$ayuda = .}}{{end}}
+      {{template "campo-clave" (dict "Autocompletar" "new-password" "Minimo" true "Ayuda" $ayuda "Invalido" (ne (index .Errores "clave") "") "Foco" (and (ne (index .Errores "clave") "") (eq (index .Errores "nombre") "") (eq (index .Errores "correo") "")))}}
+      <button class="boton boton-principal boton-ancho" type="submit">Crear cuenta</button>
+    </form>
+    <p class="cuenta-cambio">¿Ya tienes cuenta? <a href="/entrar">Entrar</a></p>
+  </section>
+</div>
+{{end}}

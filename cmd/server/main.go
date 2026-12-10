@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/DEUXMO/nexus-labs/internal/config"
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/db"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/web"
@@ -46,6 +47,7 @@ func run() error {
 	defer stop()
 
 	var pinger web.Pinger
+	var servicio *cuentas.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -60,11 +62,12 @@ func run() error {
 			log.Info("migraciones aplicadas", "nombres", applied)
 		}
 		pinger = pool
+		servicio = cuentas.NuevoServicio(cuentas.Postgres{Pool: pool})
 	} else {
 		if *onlyMigrate {
 			return errors.New("-migrate necesita DATABASE_URL")
 		}
-		log.Warn("arrancando sin base de datos: /readyz responderá 503")
+		log.Warn("arrancando sin base de datos: /readyz responderá 503 y las cuentas viven en memoria (se pierden al reiniciar)")
 	}
 	if *onlyMigrate {
 		return nil
@@ -73,6 +76,7 @@ func run() error {
 	site, err := web.New(web.Options{
 		Logger:     log,
 		DB:         pinger,
+		Cuentas:    servicio,
 		Flags:      flags.Parse(cfg.Flags),
 		Production: cfg.Production(),
 	})
