@@ -1,0 +1,1808 @@
+{
+ "id": "LOG-16",
+ "nombre": "Matrices",
+ "pasos": [
+  "Crear y recorrer una matriz",
+  "Vecinos y bordes",
+  "Transponer y girar",
+  "Tableros y mapas"
+ ],
+ "retos": [
+  {
+   "id": "LOG-16.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Una tabla de filas y columnas",
+   "explicacion": "Una **matriz** es una lista de listas: cada lista de adentro es una **fila**. Sirve para todo lo que tiene forma de tabla: una hoja de cálculo, un tablero, los píxeles de una imagen.\n\n`m[f][c]` es el dato de la fila `f` y la columna `c` (las dos empiezan en 0). Para recorrerla toda se usan **dos ciclos, uno dentro del otro**: el de afuera pasa por las filas y el de adentro por cada dato de la fila.",
+   "ejemplo": {
+    "py": "m = [\n    [1, 2, 3],\n    [4, 5, 6],\n]\nprint(m[1][0])   # 4: fila 1, columna 0\nfor fila in m:\n    for dato in fila:\n        print(dato)",
+    "js": "const m = [\n  [1, 2, 3],\n  [4, 5, 6],\n];\nconsole.log(m[1][0]); // 4: fila 1, columna 0\nfor (const fila of m) {\n  for (const dato of fila) {\n    console.log(dato);\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `suma_total(matriz)`: devuelve la suma de todos los números de la matriz.",
+    "js": "Escribe `sumaTotal(matriz)`: devuelve la suma de todos los números de la matriz."
+   },
+   "pista": "Un acumulador antes de los dos ciclos y, en el ciclo de adentro, súmale cada dato.",
+   "inicial": {
+    "py": "def suma_total(matriz):\n    # Recorre filas y, dentro, cada dato\n    pass\n\nprint(suma_total([[1, 2, 3], [4, 5, 6]]))\n",
+    "js": "function sumaTotal(matriz) {\n  // Recorre filas y, dentro, cada dato\n}\n\nconsole.log(sumaTotal([[1, 2, 3], [4, 5, 6]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "suma_total",
+        "args": [
+         [
+          [
+           1,
+           2,
+           3
+          ],
+          [
+           4,
+           5,
+           6
+          ]
+         ]
+        ],
+        "devuelve": 21
+       },
+       {
+        "funcion": "suma_total",
+        "args": [
+         [
+          [
+           5
+          ]
+         ]
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "suma_total",
+        "args": [
+         [
+          [
+           1,
+           -1
+          ],
+          [
+           2,
+           -2
+          ],
+          [
+           3,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "suma_total",
+        "args": [
+         [
+          []
+         ]
+        ],
+        "devuelve": 0
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "suma_total": "sumaTotal"
+    }
+   },
+   "exito": "Dos ciclos, uno dentro del otro: así se recorre cualquier tabla."
+  },
+  {
+   "id": "LOG-16.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Todas las filas son la misma",
+   "explicacion": {
+    "py": "Para crear un tablero vacío es tentador escribir `[[0] * columnas] * filas`. Pero eso repite **la misma fila** varias veces (como en el reto de «dos nombres para la misma lista»): al cambiar una casilla, cambia en todas las filas.\n\nLa forma segura es crear cada fila **por separado**, dentro de un ciclo.",
+    "js": "Para crear un tablero vacío es tentador escribir `Array(filas).fill(Array(columnas).fill(0))`. Pero eso repite **la misma fila** varias veces (como en el reto de «dos nombres para la misma lista»): al cambiar una casilla, cambia en todas las filas.\n\nLa forma segura es crear cada fila **por separado**, dentro de un ciclo."
+   },
+   "ejemplo": {
+    "py": "# [0, 0, 0]: esto sí está bien\nfila = [0] * 3\nt = []\nfor f in range(2):\n    # una fila nueva cada vez\n    t.append([0] * 3)",
+    "js": "const fila = Array(3).fill(0); // [0, 0, 0]\nconst t = [];\nfor (let f = 0; f < 2; f++) {\n  t.push(Array(3).fill(0)); // una fila nueva\n}"
+   },
+   "tarea": {
+    "py": "`crear_tablero(filas, columnas)` debe devolver una matriz de ceros. Pero al hacer `t[0][0] = 5`, cambia toda la primera columna. Arréglala para que cada fila sea una lista distinta.",
+    "js": "`crearTablero(filas, columnas)` debe devolver una matriz de ceros. Pero al hacer `t[0][0] = 5`, cambia toda la primera columna. Arréglala para que cada fila sea una lista distinta."
+   },
+   "pista": {
+    "py": "Empieza con `tablero = []` y, en un `for` de `filas` vueltas, añade `[0] * columnas`.",
+    "js": "Empieza con `const tablero = [];` y, en un `for` de `filas` vueltas, añade `Array(columnas).fill(0)`."
+   },
+   "inicial": {
+    "py": "def crear_tablero(filas, columnas):\n    return [[0] * columnas] * filas\n\nt = crear_tablero(2, 3)\nt[0][0] = 5\nprint(t)\n",
+    "js": "function crearTablero(filas, columnas) {\n  return Array(filas).fill(Array(columnas).fill(0));\n}\n\nconst t = crearTablero(2, 3);\nt[0][0] = 5;\nconsole.log(t);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "crear_tablero",
+        "args": [
+         2,
+         3
+        ],
+        "devuelve": [
+         [
+          0,
+          0,
+          0
+         ],
+         [
+          0,
+          0,
+          0
+         ]
+        ]
+       },
+       {
+        "funcion": "crear_tablero",
+        "args": [
+         1,
+         1
+        ],
+        "devuelve": [
+         [
+          0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "t",
+         "js": "t"
+        },
+        "devuelve": [
+         [
+          5,
+          0,
+          0
+         ],
+         [
+          0,
+          0,
+          0
+         ]
+        ],
+        "texto": {
+         "py": "el tablero de 2 × 3 después de poner t[0][0] = 5",
+         "js": "el tablero de 2 × 3 después de poner t[0][0] = 5"
+        },
+        "antes": {
+         "py": "t = crear_tablero(2, 3)\nt[0][0] = 5",
+         "js": "const t = crearTablero(2, 3);\nt[0][0] = 5;"
+        }
+       },
+       {
+        "expr": {
+         "py": "u",
+         "js": "u"
+        },
+        "devuelve": [
+         [
+          0,
+          0
+         ],
+         [
+          0,
+          7
+         ],
+         [
+          0,
+          0
+         ]
+        ],
+        "texto": {
+         "py": "el tablero de 3 × 2 después de poner u[1][1] = 7",
+         "js": "el tablero de 3 × 2 después de poner u[1][1] = 7"
+        },
+        "antes": {
+         "py": "u = crear_tablero(3, 2)\nu[1][1] = 7",
+         "js": "const u = crearTablero(3, 2);\nu[1][1] = 7;"
+        }
+       }
+      ],
+      "ayuda": "Solo debe cambiar esa casilla: cada fila tiene que ser una lista distinta."
+     }
+    ],
+    "nombres": {
+     "crear_tablero": "crearTablero"
+    }
+   },
+   "exito": "Ahora cada fila es independiente y cambiar una casilla no toca las demás."
+  },
+  {
+   "id": "LOG-16.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Ventas por día de varias tiendas",
+   "explicacion": {
+    "py": "A veces hay que recorrer una matriz **por columnas** en vez de por filas. Para eso, el ciclo de afuera va por las columnas y el de adentro por las filas, y se usan posiciones: `m[f][c]`.\n\n`len(m)` es el número de filas y `len(m[0])` el de columnas.",
+    "js": "A veces hay que recorrer una matriz **por columnas** en vez de por filas. Para eso, el ciclo de afuera va por las columnas y el de adentro por las filas, y se usan posiciones: `m[f][c]`.\n\n`m.length` es el número de filas y `m[0].length` el de columnas."
+   },
+   "ejemplo": {
+    "py": "for c in range(len(m[0])):\n    for f in range(len(m)):\n        print(m[f][c])",
+    "js": "for (let c = 0; c < m[0].length; c++) {\n  for (let f = 0; f < m.length; f++) {\n    console.log(m[f][c]);\n  }\n}"
+   },
+   "tarea": {
+    "py": "Cada fila de `ventas` es una tienda y cada columna, un día. Escribe `totales_por_dia(ventas)`: devuelve una lista con el total de cada día (la suma de cada columna).",
+    "js": "Cada fila de `ventas` es una tienda y cada columna, un día. Escribe `totalesPorDia(ventas)`: devuelve una lista con el total de cada día (la suma de cada columna)."
+   },
+   "pista": "Para cada columna `c`: empieza un total en 0, súmale `ventas[f][c]` de cada fila y añade ese total a la lista resultado.",
+   "inicial": {
+    "py": "def totales_por_dia(ventas):\n    # La suma de cada columna\n    pass\n\nprint(totales_por_dia([[10, 20], [5, 1], [0, 4]]))\n",
+    "js": "function totalesPorDia(ventas) {\n  // La suma de cada columna\n}\n\nconsole.log(totalesPorDia([[10, 20], [5, 1], [0, 4]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "totales_por_dia",
+        "args": [
+         [
+          [
+           10,
+           20
+          ],
+          [
+           5,
+           1
+          ],
+          [
+           0,
+           4
+          ]
+         ]
+        ],
+        "devuelve": [
+         15,
+         25
+        ]
+       },
+       {
+        "funcion": "totales_por_dia",
+        "args": [
+         [
+          [
+           1,
+           2,
+           3
+          ],
+          [
+           4,
+           5,
+           6
+          ]
+         ]
+        ],
+        "devuelve": [
+         5,
+         7,
+         9
+        ]
+       },
+       {
+        "funcion": "totales_por_dia",
+        "args": [
+         [
+          [
+           3,
+           4,
+           5
+          ]
+         ]
+        ],
+        "devuelve": [
+         3,
+         4,
+         5
+        ]
+       }
+      ],
+      "ayuda": "Es la suma de cada columna, no de cada fila."
+     }
+    ],
+    "nombres": {
+     "totales_por_dia": "totalesPorDia"
+    }
+   },
+   "exito": "Recorriste la tabla de lado: columna por columna."
+  },
+  {
+   "id": "LOG-16.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "¿La casilla está en el borde?",
+   "explicacion": {
+    "py": "En un tablero, la primera fila es la 0 y la última es `len(m) - 1`. Lo mismo con las columnas: de 0 a `len(m[0]) - 1`.\n\nSaber si una casilla está en el borde sirve, por ejemplo, para no salirse del tablero al moverse.",
+    "js": "En un tablero, la primera fila es la 0 y la última es `m.length - 1`. Lo mismo con las columnas: de 0 a `m[0].length - 1`.\n\nSaber si una casilla está en el borde sirve, por ejemplo, para no salirse del tablero al moverse."
+   },
+   "ejemplo": {
+    "py": "ultima_fila = len(m) - 1\nultima_col = len(m[0]) - 1",
+    "js": "const ultimaFila = m.length - 1;\nconst ultimaCol = m[0].length - 1;"
+   },
+   "tarea": {
+    "py": "Escribe `es_borde(matriz, f, c)`: devuelve si la casilla (`f`, `c`) está en la primera o la última fila, o en la primera o la última columna.",
+    "js": "Escribe `esBorde(matriz, f, c)`: devuelve si la casilla (`f`, `c`) está en la primera o la última fila, o en la primera o la última columna."
+   },
+   "pista": {
+    "py": "Son cuatro preguntas unidas con `or`: `f == 0`, `f == len(matriz) - 1`, `c == 0` y `c == len(matriz[0]) - 1`.",
+    "js": "Son cuatro preguntas unidas con `||`: `f === 0`, `f === matriz.length - 1`, `c === 0` y `c === matriz[0].length - 1`."
+   },
+   "inicial": {
+    "py": "def es_borde(matriz, f, c):\n    # ¿Primera/última fila o columna?\n    pass\n\nm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]\nprint(es_borde(m, 1, 1))\n",
+    "js": "function esBorde(matriz, f, c) {\n  // ¿Primera/última fila o columna?\n}\n\nconst m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];\nconsole.log(esBorde(m, 1, 1));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ],
+         1,
+         1
+        ],
+        "devuelve": false
+       },
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ],
+         0,
+         1
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ],
+         2,
+         1
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ],
+         1,
+         0
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ],
+         1,
+         2
+        ],
+        "devuelve": true
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0
+          ]
+         ],
+         0,
+         2
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "es_borde(tablero de 2 × 4, 0, 2)",
+         "js": "esBorde(tablero de 2 × 4, 0, 2)"
+        }
+       },
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ]
+         ],
+         2,
+         3
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "es_borde(tablero de 4 × 5, 2, 3)",
+         "js": "esBorde(tablero de 4 × 5, 2, 3)"
+        }
+       },
+       {
+        "funcion": "es_borde",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0
+          ]
+         ],
+         3,
+         2
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "es_borde(tablero de 4 × 5, 3, 2)",
+         "js": "esBorde(tablero de 4 × 5, 3, 2)"
+        }
+       }
+      ],
+      "ayuda": "El tablero no siempre es cuadrado: usa el número de filas para f y el de columnas para c."
+     }
+    ],
+    "nombres": {
+     "es_borde": "esBorde"
+    }
+   },
+   "exito": "Con cuatro preguntas sabes si estás en la orilla, sea cual sea el tamaño del tablero."
+  },
+  {
+   "id": "LOG-16.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Leer fuera del tablero",
+   "explicacion": {
+    "py": "Si pides una casilla que no existe, el programa falla (`IndexError`). Y con números negativos es peor: Python **no falla**, sino que cuenta desde el final, así que `m[-1][0]` te da un dato de la última fila sin avisar.\n\nAntes de leer una casilla, revisa que `f` y `c` estén dentro: de 0 hasta el tamaño menos 1.",
+    "js": "Si pides una casilla que no existe, JavaScript devuelve `undefined` o, si la fila no existe, el programa falla al leer dentro de ella.\n\nAntes de leer una casilla, revisa que `f` y `c` estén dentro: de 0 hasta el tamaño menos 1."
+   },
+   "ejemplo": {
+    "py": "fila_ok = 0 <= f < len(m)\ncol_ok = 0 <= c < len(m[0])\ndentro = fila_ok and col_ok",
+    "js": "const filaOk = f >= 0 && f < m.length;\nconst colOk = c >= 0 && c < m[0].length;\nconst dentro = filaOk && colOk;"
+   },
+   "tarea": {
+    "py": "`valor_seguro(matriz, f, c)` debería devolver el dato de la casilla, o `None` si `f` o `c` están fuera de la matriz. Pero lee sin revisar. Arréglala.",
+    "js": "`valorSeguro(matriz, f, c)` debería devolver el dato de la casilla, o `null` si `f` o `c` están fuera de la matriz. Pero lee sin revisar. Arréglala."
+   },
+   "pista": {
+    "py": "Antes de leer: `if f < 0 or f >= len(matriz) or c < 0 or c >= len(matriz[0]):` devuelve `None`.",
+    "js": "Antes de leer: `if (f < 0 || f >= matriz.length || c < 0 || c >= matriz[0].length)` devuelve `null`."
+   },
+   "inicial": {
+    "py": "def valor_seguro(matriz, f, c):\n    return matriz[f][c]\n\nm = [[1, 2], [3, 4]]\nprint(valor_seguro(m, 1, 1), valor_seguro(m, -1, 0))\n",
+    "js": "function valorSeguro(matriz, f, c) {\n  return matriz[f][c];\n}\n\nconst m = [[1, 2], [3, 4]];\nconsole.log(valorSeguro(m, 1, 1), valorSeguro(m, -1, 0));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "valor_seguro",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         1,
+         1
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "valor_seguro",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         0,
+         1
+        ],
+        "devuelve": 2
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "valor_seguro",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         -1,
+         0
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "valor_seguro",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         0,
+         -1
+        ],
+        "devuelve": null
+       }
+      ],
+      "ayuda": {
+       "py": "Los negativos también están fuera: Python los contaría desde el final.",
+       "js": "Los negativos también están fuera."
+      }
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "valor_seguro",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         2,
+         0
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "valor_seguro",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         0,
+         2
+        ],
+        "devuelve": null
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "valor_seguro": "valorSeguro"
+    }
+   },
+   "exito": "Tu función revisa antes de leer: ya no se rompe ni devuelve datos de otro sitio."
+  },
+  {
+   "id": "LOG-16.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Contar minas alrededor",
+   "explicacion": "En el juego de las minas, cada casilla dice cuántas minas tiene **alrededor**: en las 8 casillas vecinas (arriba, abajo, a los lados y en diagonal).\n\nLas vecinas de (`f`, `c`) están entre `f - 1` y `f + 1`, y entre `c - 1` y `c + 1`. Se recorren con dos ciclos pequeños, saltando la propia casilla y las que quedan fuera del mapa.",
+   "ejemplo": {
+    "py": "for df in [-1, 0, 1]:\n    for dc in [-1, 0, 1]:\n        print(f + df, c + dc)",
+    "js": "for (const df of [-1, 0, 1]) {\n  for (const dc of [-1, 0, 1]) {\n    console.log(f + df, c + dc);\n  }\n}"
+   },
+   "tarea": {
+    "py": "En `mapa`, un 1 es una mina y un 0 está libre. Escribe `contar_minas(mapa, f, c)`: devuelve cuántas minas hay en las 8 casillas vecinas de (`f`, `c`), sin contar la propia casilla y sin salirse del mapa.",
+    "js": "En `mapa`, un 1 es una mina y un 0 está libre. Escribe `contarMinas(mapa, f, c)`: devuelve cuántas minas hay en las 8 casillas vecinas de (`f`, `c`), sin contar la propia casilla y sin salirse del mapa."
+   },
+   "pista": {
+    "py": "Dentro de los dos ciclos: calcula `nf = f + df` y `nc = c + dc`. Salta si `df == 0 and dc == 0` (es la misma casilla) o si `nf`, `nc` están fuera. Si no, suma `mapa[nf][nc]`.",
+    "js": "Dentro de los dos ciclos: calcula `nf = f + df` y `nc = c + dc`. Salta con `continue` si `df === 0 && dc === 0` (es la misma casilla) o si `nf`, `nc` están fuera. Si no, suma `mapa[nf][nc]`."
+   },
+   "inicial": {
+    "py": "def contar_minas(mapa, f, c):\n    # Las 8 vecinas, sin salirse\n    pass\n\nmapa = [[0, 1, 0], [1, 0, 0], [0, 0, 1]]\nprint(contar_minas(mapa, 1, 1))\n",
+    "js": "function contarMinas(mapa, f, c) {\n  // Las 8 vecinas, sin salirse\n}\n\nconst mapa = [[0, 1, 0], [1, 0, 0], [0, 0, 1]];\nconsole.log(contarMinas(mapa, 1, 1));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_minas",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           1
+          ]
+         ],
+         1,
+         1
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "contar_minas",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           1
+          ]
+         ],
+         2,
+         1
+        ],
+        "devuelve": 2
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_minas",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           1
+          ]
+         ],
+         0,
+         0
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "contar_minas",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           1
+          ]
+         ],
+         2,
+         2
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "contar_minas",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           1
+          ]
+         ],
+         0,
+         2
+        ],
+        "devuelve": 1
+       }
+      ],
+      "ayuda": "En las esquinas y bordes hay menos vecinas: no te salgas del mapa, y no cuentes la propia casilla."
+     }
+    ],
+    "nombres": {
+     "contar_minas": "contarMinas"
+    }
+   },
+   "exito": "Revisaste las 8 vecinas con dos ciclos pequeños y sin salirte del mapa. Es la base de muchos juegos de tablero.",
+   "despues": {
+    "py": "`continue` salta al siguiente giro del ciclo sin hacer lo que queda de esta vuelta.",
+    "js": "`continue` salta al siguiente giro del ciclo sin hacer lo que queda de esta vuelta."
+   }
+  },
+  {
+   "id": "LOG-16.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Las filas pasan a ser columnas",
+   "explicacion": "**Transponer** una matriz es cambiar filas por columnas: la fila 0 nueva es la columna 0 de la original, y así. Si la original tiene 2 filas y 3 columnas, la nueva tiene 3 filas y 2 columnas.\n\nEs como girar una tabla de una hoja de cálculo para leerla de lado.",
+   "ejemplo": {
+    "py": "# [[1, 2, 3],        [[1, 4],\n#  [4, 5, 6]]   →     [2, 5],\n#                     [3, 6]]",
+    "js": "// [[1, 2, 3],       [[1, 4],\n//  [4, 5, 6]]   →    [2, 5],\n//                    [3, 6]]"
+   },
+   "tarea": "Escribe `transponer(m)`: devuelve una matriz nueva donde la fila `i` es la columna `i` de `m`.",
+   "pista": {
+    "py": "Recorre las columnas `c` de `m`; para cada una, arma una fila nueva con `m[f][c]` de cada fila `f`, y añádela al resultado.",
+    "js": "Recorre las columnas `c` de `m`; para cada una, arma una fila nueva con `m[f][c]` de cada fila `f`, y añádela al resultado."
+   },
+   "inicial": {
+    "py": "def transponer(m):\n    # Fila nueva i = columna i\n    pass\n\nprint(transponer([[1, 2, 3], [4, 5, 6]]))\n",
+    "js": "function transponer(m) {\n  // Fila nueva i = columna i\n}\n\nconsole.log(transponer([[1, 2, 3], [4, 5, 6]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "transponer",
+        "args": [
+         [
+          [
+           1,
+           2,
+           3
+          ],
+          [
+           4,
+           5,
+           6
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          1,
+          4
+         ],
+         [
+          2,
+          5
+         ],
+         [
+          3,
+          6
+         ]
+        ]
+       },
+       {
+        "funcion": "transponer",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          1,
+          3
+         ],
+         [
+          2,
+          4
+         ]
+        ]
+       },
+       {
+        "funcion": "transponer",
+        "args": [
+         [
+          [
+           7,
+           8,
+           9
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          7
+         ],
+         [
+          8
+         ],
+         [
+          9
+         ]
+        ]
+       }
+      ],
+      "ayuda": "Si la matriz tiene 2 filas y 3 columnas, el resultado tiene 3 filas y 2 columnas."
+     }
+    ]
+   },
+   "exito": "Lo que eran filas ahora son columnas. Es el mismo recorrido por columnas del paso 1, guardando cada columna como fila."
+  },
+  {
+   "id": "LOG-16.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Reflejar sin dañar la original",
+   "explicacion": {
+    "py": "`lista.reverse()` da la vuelta a una lista, pero **cambiando la original**, igual que `append`. Si la usas en las filas de una matriz que recibiste, quien llamó a la función se queda con su matriz cambiada.\n\nPara una fila al revés **nueva**, usa `fila[::-1]` (el mismo atajo de los textos).",
+    "js": "`lista.reverse()` da la vuelta a una lista, pero **cambiando la original**, igual que `push`. Si la usas en las filas de una matriz que recibiste, quien llamó a la función se queda con su matriz cambiada.\n\nPara una fila al revés **nueva**, copia antes: `[...fila].reverse()`."
+   },
+   "ejemplo": {
+    "py": "a = [1, 2, 3]\nb = a[::-1]\nprint(a, b)   # [1, 2, 3] [3, 2, 1]",
+    "js": "const a = [1, 2, 3];\nconst b = [...a].reverse();\nconsole.log(a, b);\n// [ 1, 2, 3 ] [ 3, 2, 1 ]"
+   },
+   "tarea": "`reflejar(m)` debe devolver una matriz **nueva** con cada fila al revés (un espejo de izquierda a derecha), sin cambiar `m`. Pero cambia `m`. Arréglala.",
+   "pista": {
+    "py": "Crea `nueva = []` y, para cada fila, añade `fila[::-1]`.",
+    "js": "Crea `const nueva = [];` y, para cada fila, añade `[...fila].reverse()`."
+   },
+   "inicial": {
+    "py": "def reflejar(m):\n    for fila in m:\n        fila.reverse()\n    return m\n\nfoto = [[1, 2, 3], [4, 5, 6]]\nprint(reflejar(foto), foto)\n",
+    "js": "function reflejar(m) {\n  for (const fila of m) {\n    fila.reverse();\n  }\n  return m;\n}\n\nconst foto = [[1, 2, 3], [4, 5, 6]];\nconsole.log(reflejar(foto), foto);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "reflejar",
+        "args": [
+         [
+          [
+           1,
+           2,
+           3
+          ],
+          [
+           4,
+           5,
+           6
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          3,
+          2,
+          1
+         ],
+         [
+          6,
+          5,
+          4
+         ]
+        ]
+       },
+       {
+        "funcion": "reflejar",
+        "args": [
+         [
+          [
+           1,
+           2
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          2,
+          1
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[reflejar(m), m]",
+         "js": "[reflejar(m), m]"
+        },
+        "devuelve": [
+         [
+          [
+           3,
+           2,
+           1
+          ],
+          [
+           6,
+           5,
+           4
+          ]
+         ],
+         [
+          [
+           1,
+           2,
+           3
+          ],
+          [
+           4,
+           5,
+           6
+          ]
+         ]
+        ],
+        "texto": {
+         "py": "reflejar(m) y después m",
+         "js": "reflejar(m) y después m"
+        },
+        "antes": {
+         "py": "m = [[1, 2, 3], [4, 5, 6]]",
+         "js": "const m = [[1, 2, 3], [4, 5, 6]];"
+        }
+       }
+      ],
+      "ayuda": "La matriz original tiene que quedar como estaba: [[1, 2, 3], [4, 5, 6]]."
+     }
+    ]
+   },
+   "exito": "El espejo sale en una matriz nueva y la original queda intacta."
+  },
+  {
+   "id": "LOG-16.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Girar una imagen 90 grados",
+   "explicacion": "Una imagen digital es una matriz de puntos de color (píxeles). Girarla 90° hacia la derecha, como hace el celular, es un cálculo con matrices.\n\nTruco: girar a la derecha es **transponer** y después **reflejar** cada fila. Ya escribiste las dos ideas; aquí las juntas.",
+   "ejemplo": {
+    "py": "# [[1, 2, 3],        [[4, 1],\n#  [4, 5, 6]]   →     [5, 2],\n#                     [6, 3]]",
+    "js": "// [[1, 2, 3],       [[4, 1],\n//  [4, 5, 6]]   →    [5, 2],\n//                    [6, 3]]"
+   },
+   "tarea": "Escribe `rotar90(m)`: devuelve una matriz nueva con la imagen girada 90° en el sentido de las agujas del reloj, sin cambiar `m`.",
+   "pista": {
+    "py": "Para cada columna `c`, la fila nueva es esa columna leída **de abajo hacia arriba**: recorre `f` desde `len(m) - 1` hasta 0 con `range(len(m) - 1, -1, -1)`.",
+    "js": "Para cada columna `c`, la fila nueva es esa columna leída **de abajo hacia arriba**: recorre `f` desde `m.length - 1` hasta 0 con `for (let f = m.length - 1; f >= 0; f--)`."
+   },
+   "inicial": {
+    "py": "def rotar90(m):\n    # Girar a la derecha\n    pass\n\nprint(rotar90([[1, 2, 3], [4, 5, 6]]))\n",
+    "js": "function rotar90(m) {\n  // Girar a la derecha\n}\n\nconsole.log(rotar90([[1, 2, 3], [4, 5, 6]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "rotar90",
+        "args": [
+         [
+          [
+           1,
+           2,
+           3
+          ],
+          [
+           4,
+           5,
+           6
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          4,
+          1
+         ],
+         [
+          5,
+          2
+         ],
+         [
+          6,
+          3
+         ]
+        ]
+       },
+       {
+        "funcion": "rotar90",
+        "args": [
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          3,
+          1
+         ],
+         [
+          4,
+          2
+         ]
+        ]
+       },
+       {
+        "funcion": "rotar90",
+        "args": [
+         [
+          [
+           5
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          5
+         ]
+        ]
+       }
+      ],
+      "ayuda": "Gira hacia la derecha: la primera columna, leída de abajo hacia arriba, es la primera fila nueva."
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[rotar90(m), m]",
+         "js": "[rotar90(m), m]"
+        },
+        "devuelve": [
+         [
+          [
+           3,
+           1
+          ],
+          [
+           4,
+           2
+          ]
+         ],
+         [
+          [
+           1,
+           2
+          ],
+          [
+           3,
+           4
+          ]
+         ]
+        ],
+        "texto": {
+         "py": "rotar90(m) y después m",
+         "js": "rotar90(m) y después m"
+        },
+        "antes": {
+         "py": "m = [[1, 2], [3, 4]]",
+         "js": "const m = [[1, 2], [3, 4]];"
+        }
+       }
+      ],
+      "ayuda": "La matriz original no debe cambiar."
+     }
+    ]
+   },
+   "exito": "Giraste una imagen con dos ciclos. Los editores de fotos hacen exactamente esto, con millones de píxeles."
+  },
+  {
+   "id": "LOG-16.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Contar fichas en un tablero",
+   "explicacion": "Un tablero de tres en raya es una matriz de 3 × 3 con `\"X\"`, `\"O\"` o `\"\"` (vacío). Contar cuántas fichas tiene cada jugador es un recorrido completo con un contador.",
+   "ejemplo": {
+    "py": "vacias = 0\nfor fila in tablero:\n    for casilla in fila:\n        if casilla == \"\":\n            vacias = vacias + 1",
+    "js": "let vacias = 0;\nfor (const fila of tablero) {\n  for (const casilla of fila) {\n    if (casilla === \"\") {\n      vacias = vacias + 1;\n    }\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `contar_ficha(tablero, ficha)`: devuelve cuántas casillas tienen esa ficha.",
+    "js": "Escribe `contarFicha(tablero, ficha)`: devuelve cuántas casillas tienen esa ficha."
+   },
+   "pista": "Igual que el ejemplo, pero comparando cada casilla con `ficha`.",
+   "inicial": {
+    "py": "def contar_ficha(tablero, ficha):\n    # Cuántas casillas tienen esa ficha\n    pass\n\nt = [[\"X\", \"O\", \"\"], [\"\", \"X\", \"O\"], [\"X\", \"\", \"X\"]]\nprint(contar_ficha(t, \"X\"))\n",
+    "js": "function contarFicha(tablero, ficha) {\n  // Cuántas casillas tienen esa ficha\n}\n\nconst t = [[\"X\", \"O\", \"\"], [\"\", \"X\", \"O\"], [\"X\", \"\", \"X\"]];\nconsole.log(contarFicha(t, \"X\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_ficha",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "",
+           "X",
+           "O"
+          ],
+          [
+           "X",
+           "",
+           "X"
+          ]
+         ],
+         "X"
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "contar_ficha",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "",
+           "X",
+           "O"
+          ],
+          [
+           "X",
+           "",
+           "X"
+          ]
+         ],
+         "O"
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "contar_ficha",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "",
+           "X",
+           "O"
+          ],
+          [
+           "X",
+           "",
+           "X"
+          ]
+         ],
+         ""
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "contar_ficha",
+        "args": [
+         [
+          [
+           "",
+           "",
+           ""
+          ],
+          [
+           "",
+           "",
+           ""
+          ],
+          [
+           "",
+           "",
+           ""
+          ]
+         ],
+         "X"
+        ],
+        "devuelve": 0
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "contar_ficha": "contarFicha"
+    }
+   },
+   "exito": "Un recorrido completo con un contador: la base para saber de quién es el turno o si el tablero está lleno."
+  },
+  {
+   "id": "LOG-16.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "No solo hay líneas horizontales",
+   "explicacion": "En tres en raya se gana con tres fichas iguales en una **fila**, en una **columna** o en una de las dos **diagonales**. Es fácil revisar solo las filas y olvidar el resto.\n\nLa diagonal principal son las casillas (0,0), (1,1) y (2,2); la otra, (0,2), (1,1) y (2,0).",
+   "ejemplo": {
+    "py": "# Columna c llena de la ficha:\nllena = (t[0][c] == ficha and\n         t[1][c] == ficha and\n         t[2][c] == ficha)",
+    "js": "// Columna c llena de la ficha:\nconst llena = t[0][c] === ficha &&\n  t[1][c] === ficha &&\n  t[2][c] === ficha;"
+   },
+   "tarea": {
+    "py": "`hay_linea(tablero, ficha)` debe devolver si la ficha llena una fila, una columna o una diagonal del tablero de 3 × 3. Pero solo revisa las filas. Complétala.",
+    "js": "`hayLinea(tablero, ficha)` debe devolver si la ficha llena una fila, una columna o una diagonal del tablero de 3 × 3. Pero solo revisa las filas. Complétala."
+   },
+   "pista": "Después del ciclo de las filas, añade otro para las columnas y dos preguntas más para las diagonales. Devuelve el valor falso solo al final, cuando nada coincidió.",
+   "inicial": {
+    "py": "def hay_linea(tablero, ficha):\n    for f in range(3):\n        if tablero[f][0] == ficha and tablero[f][1] == ficha and tablero[f][2] == ficha:\n            return True\n    return False\n\nt = [[\"X\", \"O\", \"\"], [\"X\", \"O\", \"\"], [\"X\", \"\", \"\"]]\nprint(hay_linea(t, \"X\"))\n",
+    "js": "function hayLinea(tablero, ficha) {\n  for (let f = 0; f < 3; f++) {\n    if (tablero[f][0] === ficha && tablero[f][1] === ficha && tablero[f][2] === ficha) {\n      return true;\n    }\n  }\n  return false;\n}\n\nconst t = [[\"X\", \"O\", \"\"], [\"X\", \"O\", \"\"], [\"X\", \"\", \"\"]];\nconsole.log(hayLinea(t, \"X\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "O",
+           "O",
+           "O"
+          ],
+          [
+           "X",
+           "X",
+           ""
+          ],
+          [
+           "",
+           "",
+           "X"
+          ]
+         ],
+         "O"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "O",
+           "O",
+           "O"
+          ],
+          [
+           "X",
+           "X",
+           ""
+          ],
+          [
+           "",
+           "",
+           "X"
+          ]
+         ],
+         "X"
+        ],
+        "devuelve": false
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "X",
+           "",
+           ""
+          ]
+         ],
+         "X"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "",
+           "O",
+           "X"
+          ]
+         ],
+         "O"
+        ],
+        "devuelve": true
+       }
+      ],
+      "ayuda": "Revisa también las columnas."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           ""
+          ],
+          [
+           "O",
+           "X",
+           ""
+          ],
+          [
+           "",
+           "",
+           "X"
+          ]
+         ],
+         "X"
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "X",
+           "",
+           "O"
+          ],
+          [
+           "",
+           "O",
+           ""
+          ],
+          [
+           "O",
+           "",
+           "X"
+          ]
+         ],
+         "O"
+        ],
+        "devuelve": true
+       }
+      ],
+      "ayuda": "Revisa también las dos diagonales."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "hay_linea",
+        "args": [
+         [
+          [
+           "X",
+           "O",
+           "X"
+          ],
+          [
+           "X",
+           "O",
+           "O"
+          ],
+          [
+           "O",
+           "X",
+           "X"
+          ]
+         ],
+         "X"
+        ],
+        "devuelve": false
+       }
+      ],
+      "ayuda": "Si no hay ninguna línea, devuelve falso."
+     }
+    ],
+    "nombres": {
+     "hay_linea": "hayLinea"
+    }
+   },
+   "exito": "Ahora tu juego reconoce las 8 formas de ganar: 3 filas, 3 columnas y 2 diagonales."
+  },
+  {
+   "id": "LOG-16.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Cómo avanza un incendio",
+   "explicacion": {
+    "py": "Las simulaciones (del clima, del tráfico, de un incendio) avanzan **paso a paso** sobre un mapa: el estado nuevo de cada casilla depende de sus vecinas en el paso anterior.\n\nPor eso se lee el mapa **viejo** y se escribe en uno **nuevo**. Si cambiaras el mismo mapa mientras lo recorres, el fuego que acabas de poner se seguiría extendiendo en el mismo paso.\n\nPara copiar una matriz, copia cada fila: `nuevo.append(fila.copy())`.",
+    "js": "Las simulaciones (del clima, del tráfico, de un incendio) avanzan **paso a paso** sobre un mapa: el estado nuevo de cada casilla depende de sus vecinas en el paso anterior.\n\nPor eso se lee el mapa **viejo** y se escribe en uno **nuevo**. Si cambiaras el mismo mapa mientras lo recorres, el fuego que acabas de poner se seguiría extendiendo en el mismo paso.\n\nPara copiar una matriz, copia cada fila: `nuevo.push([...fila]);`."
+   },
+   "ejemplo": {
+    "py": "# [cambio de fila, cambio de columna]\n# arriba, abajo, izquierda, derecha\nvecinas = [[-1, 0], [1, 0],\n           [0, -1], [0, 1]]",
+    "js": "// [cambio de fila, cambio de columna]\n// arriba, abajo, izquierda, derecha\nconst vecinas = [\n  [-1, 0], [1, 0], [0, -1], [0, 1],\n];"
+   },
+   "tarea": {
+    "py": "En `mapa`, `\"F\"` es fuego, `\"A\"` un árbol y `\"-\"` suelo sin plantas. Escribe `propagar(mapa)`: devuelve un mapa **nuevo** donde cada árbol que tiene fuego arriba, abajo, a la izquierda o a la derecha pasa a `\"F\"`. Todo lo demás queda igual, y `mapa` no cambia.",
+    "js": "En `mapa`, `\"F\"` es fuego, `\"A\"` un árbol y `\"-\"` suelo sin plantas. Escribe `propagar(mapa)`: devuelve un mapa **nuevo** donde cada árbol que tiene fuego arriba, abajo, a la izquierda o a la derecha pasa a `\"F\"`. Todo lo demás queda igual, y `mapa` no cambia."
+   },
+   "pista": {
+    "py": "Copia el mapa fila por fila. Recorre cada casilla del mapa **original**; si es `\"A\"`, revisa sus 4 vecinas (sin salirte): para cada par `d` de `vecinas`, la vecina está en `f + d[0]`, `c + d[1]`. Si alguna es `\"F\"` en el original, pon `\"F\"` en la copia.",
+    "js": "Copia el mapa fila por fila. Recorre cada casilla del mapa **original**; si es `\"A\"`, revisa sus 4 vecinas (sin salirte): para cada par `d` de `vecinas`, la vecina está en `f + d[0]`, `c + d[1]`. Si alguna es `\"F\"` en el original, pon `\"F\"` en la copia."
+   },
+   "inicial": {
+    "py": "def propagar(mapa):\n    # Un paso del incendio, en un mapa nuevo\n    pass\n\nbosque = [\n    [\"A\", \"A\", \"-\"],\n    [\"A\", \"F\", \"A\"],\n    [\"-\", \"A\", \"A\"],\n]\nprint(propagar(bosque))\n",
+    "js": "function propagar(mapa) {\n  // Un paso del incendio, en un mapa nuevo\n}\n\nconst bosque = [\n  [\"A\", \"A\", \"-\"],\n  [\"A\", \"F\", \"A\"],\n  [\"-\", \"A\", \"A\"],\n];\nconsole.log(propagar(bosque));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "propagar",
+        "args": [
+         [
+          [
+           "A",
+           "A",
+           "-"
+          ],
+          [
+           "A",
+           "F",
+           "A"
+          ],
+          [
+           "-",
+           "A",
+           "A"
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          "A",
+          "F",
+          "-"
+         ],
+         [
+          "F",
+          "F",
+          "F"
+         ],
+         [
+          "-",
+          "F",
+          "A"
+         ]
+        ],
+        "texto": "propagar(bosque del ejemplo)",
+        "ayuda": "Solo se queman los árboles con fuego justo al lado (no en diagonal), y solo un paso: la esquina de abajo a la derecha sigue siendo árbol."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "propagar",
+        "args": [
+         [
+          [
+           "F",
+           "A",
+           "A",
+           "A"
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          "F",
+          "F",
+          "A",
+          "A"
+         ]
+        ],
+        "texto": "propagar([[\"F\", \"A\", \"A\", \"A\"]])",
+        "ayuda": "El fuego avanza una sola casilla por paso: lee el mapa viejo y escribe en el nuevo."
+       },
+       {
+        "funcion": "propagar",
+        "args": [
+         [
+          [
+           "A",
+           "-"
+          ],
+          [
+           "-",
+           "A"
+          ]
+         ]
+        ],
+        "devuelve": [
+         [
+          "A",
+          "-"
+         ],
+         [
+          "-",
+          "A"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[propagar(m), m]",
+         "js": "[propagar(m), m]"
+        },
+        "devuelve": [
+         [
+          [
+           "F",
+           "F"
+          ]
+         ],
+         [
+          [
+           "F",
+           "A"
+          ]
+         ]
+        ],
+        "texto": "propagar(m) y después m",
+        "antes": {
+         "py": "m = [[\"F\", \"A\"]]",
+         "js": "const m = [[\"F\", \"A\"]];"
+        }
+       }
+      ],
+      "ayuda": "El mapa original no debe cambiar."
+     }
+    ]
+   },
+   "exito": "Terminaste el nivel: una simulación de verdad, paso a paso, sobre un mapa. Así funcionan los juegos de la vida y muchos modelos científicos."
+  }
+ ]
+}
