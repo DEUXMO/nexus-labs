@@ -3,17 +3,22 @@
 //
 // Un reto se comprueba con una lista de casos, escritos como datos (internal/contenido):
 //   { entradas: { var: valor }, variables: { var: valor }, tipos: { var: 'texto'|'entero'|'decimal'|'numero'|'booleano' },
-//     muestra: [texto | {py, js}], no_muestra: [...], mayusculas_da_igual: bool, mensaje: 'si falla' }
+//     muestra: [texto | {py, js}], no_muestra: [...], mayusculas_da_igual: bool, mensaje: 'si falla',
+//     ayuda: 'se añade al motivo', ocultar_esperado: bool }
+// Sin «mensaje», si una variable no vale lo esperado se dice cuánto vale y cuánto debería valer
+// (salvo con «ocultar_esperado», en los retos de predecir un resultado).
 // «entradas» cambia el valor inicial de esas variables en el código del alumno, para comprobar que
 // el programa funciona con otros datos y no solo con los del enunciado.
-// Los nombres de variable se escriben como en Python; «nombres» da el equivalente en JavaScript.
+// Los nombres de variable se escriben como en Python; «nombres» da el equivalente en JavaScript
+// ({ es_mayor: 'esMayor' }) o en cada lenguaje ({ x: { py: 'x', js: 'equis' } }).
 (function (raiz) {
   'use strict';
 
   function nombreEn(spec, nombre, lang) {
     var n = (spec.nombres || {})[nombre];
     if (!n) return nombre;
-    return typeof n === 'string' ? n : (n[lang] || nombre);
+    if (typeof n === 'string') return lang === 'js' ? n : nombre;
+    return n[lang] || nombre;
   }
 
   function literal(v, lang) {
@@ -51,6 +56,12 @@
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
+  // Un valor tal como lo escribiría el alumno en su lenguaje («True», "hola", 3.5).
+  function mostrar(v, lang) {
+    if (v === undefined) return lang === 'py' ? 'None' : 'undefined';
+    return literal(v, lang);
+  }
+
   function textoDe(v, lang) {
     if (v && typeof v === 'object' && !Array.isArray(v)) return v[lang];
     return String(v);
@@ -65,7 +76,7 @@
 
   // Revisa un caso ya ejecutado. Devuelve '' si está bien o el motivo si falla.
   function revisarCaso(caso, r, lang, spec) {
-    if (r.error) return explicarError(r.error, lang);
+    if (r.error) return faltaCrear(caso, r.error, lang, spec) || explicarError(r.error, lang);
     var salida = (r.salida || []).join('\n');
     var comparar = caso.mayusculas_da_igual ? salida.toLowerCase() : salida;
     var tipos = caso.tipos || {};
@@ -80,13 +91,21 @@
     for (var clave in vars) {
       var n = nombreEn(spec, clave, lang);
       if (!(n in r.vars)) return 'Falta la variable ' + n + '.';
-      if (!igual(r.vars[n], vars[clave])) return caso.mensaje || (n + ' no tiene el valor esperado.');
+      if (!igual(r.vars[n], vars[clave])) {
+        if (caso.mensaje) return caso.mensaje;
+        return (caso.ocultar_esperado
+          ? n + ' no tiene el valor correcto.'
+          : n + ' vale ' + mostrar(r.vars[n], lang) + ' y debería valer ' + mostrar(vars[clave], lang) + '.') +
+          (caso.ayuda ? ' ' + caso.ayuda : '');
+      }
     }
     var muestra = caso.muestra || [];
     for (var i = 0; i < muestra.length; i++) {
       var m = textoDe(muestra[i], lang);
       if (caso.mayusculas_da_igual) m = m.toLowerCase();
-      if (comparar.indexOf(m) < 0) return caso.mensaje || ('Tu programa no muestra «' + textoDe(muestra[i], lang) + '».');
+      if (comparar.indexOf(m) < 0) {
+        return caso.mensaje || ('Tu programa no muestra «' + textoDe(muestra[i], lang) + '».' + (caso.ayuda ? ' ' + caso.ayuda : ''));
+      }
     }
     var nada = caso.no_muestra || [];
     for (var j = 0; j < nada.length; j++) {
@@ -95,6 +114,18 @@
       if (comparar.indexOf(x) >= 0) return caso.mensaje || ('Tu programa muestra «' + textoDe(nada[j], lang) + '» y no debería.');
     }
     return '';
+  }
+
+  // Si el programa se detuvo porque usa una variable que el reto pide crear y aún no existe,
+  // se dice eso en vez de sugerir comillas.
+  function faltaCrear(caso, e, lang, spec) {
+    var m = (e.mensaje || '').match(lang === 'py' ? /name '([^']+)' is not defined/ : /^(\S+) is not defined/);
+    if (!m || (e.tipo !== 'NameError' && e.tipo !== 'ReferenceError')) return '';
+    var pedidas = Object.keys(caso.variables || {}).concat(Object.keys(caso.tipos || {}))
+      .map(function (k) { return nombreEn(spec, k, lang); });
+    if (pedidas.indexOf(m[1]) < 0) return '';
+    return 'Todavía no creaste la variable ' + m[1] + (e.linea ? ': la línea ' + e.linea + ' la usa' : '') +
+      ', pero no existe. Créala antes de esa línea.';
   }
 
   function describirEntradas(caso, lang, spec) {
@@ -149,6 +180,10 @@
         (e.tipo === 'ReferenceError' && (m = msg.match(/^(\S+) is not defined/)))) {
       return (py ? 'Python' : 'JavaScript') + ' buscó algo llamado ' + m[1] + donde + ' y no lo encontró. ' +
         'Si querías mostrar ese texto, ponlo entre comillas: "' + m[1] + '". Si es una variable, revisa que esté escrita igual que donde la creaste.';
+    }
+    if (e.tipo === 'ReferenceError' && (m = msg.match(/Cannot access '([^']+)' before initialization/))) {
+      return 'Usaste ' + m[1] + donde + ' antes de crearla. El programa se lee de arriba abajo: pon la línea que crea ' +
+        m[1] + ' más arriba.';
     }
     if (e.tipo === 'IndentationError' || e.tipo === 'TabError') {
       return 'La sangría no está bien' + donde + '. Dentro de un if, else o bucle, las líneas van 4 espacios a la derecha, todas iguales.';

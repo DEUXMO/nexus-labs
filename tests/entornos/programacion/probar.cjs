@@ -1,6 +1,7 @@
 // Prueba de los retos de Programación con el MISMO comprobador que usa el navegador.
-// Para cada reto y cada lenguaje: la solución de referencia aprueba y el código inicial no.
-// Uso: node tests/entornos/programacion/probar.cjs [LOG-1]
+// Para cada reto y cada lenguaje: la solución de referencia aprueba, y ni el código inicial ni las
+// respuestas con errores típicos (campo «mal» de las soluciones) aprueban.
+// Uso: node tests/entornos/programacion/probar.cjs [LOG-n]   (sin nivel: todos)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +29,7 @@ const filtro = process.argv[2] || '';
   const ejecutar = (codigo, lang, leer) =>
     lang === 'py' ? correrPY(correrPython, codigo, leer) : correrJS(codigo, leer);
 
-  const niveles = fs.readdirSync(contenido).filter((f) => /^LOG-\d+\.json$/.test(f) && f.startsWith(filtro));
+  const niveles = fs.readdirSync(contenido).filter((f) => /^LOG-\d+\.json$/.test(f) && (!filtro || f === filtro + '.json'));
   let fallos = 0;
   let total = 0;
   for (const archivo of niveles) {
@@ -44,6 +45,13 @@ const filtro = process.argv[2] || '';
         if (!bien.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] la solución no aprueba: ${bien.mensaje}`); }
         if (mal.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] el código inicial ya aprueba`); }
         if (bien.aprobado && !mal.aprobado) console.log(`✓ ${reto.id} [${lang}] — inicial: ${mal.mensaje}`);
+        // Respuestas con un error típico: tampoco deben aprobar.
+        for (const codigo of ((soluciones[reto.id].mal || {})[lang] || [])) {
+          total++;
+          const r = await evaluar(reto.comprobar, codigo, lang, ejecutar);
+          if (r.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] aprueba una respuesta con error típico:\n${codigo}`); }
+          else console.log(`✓ ${reto.id} [${lang}] — error típico: ${r.mensaje}`);
+        }
       }
     }
   }
@@ -52,6 +60,7 @@ const filtro = process.argv[2] || '';
     ['py', 'print(Hola)', /buscó algo llamado Hola \(línea 1\)/],
     ['js', 'console.log(Hola);', /buscó algo llamado Hola \(línea 1\)/],
     ['js', 'const a = 1;\na = 2;', /creada con const \(línea 2\).*let/],
+    ['js', 'const b = a + 1;\nconst a = 1;', /Usaste a \(línea 1\) antes de crearla/],
     ['py', 'print("hola)', /texto sin cerrar/],
     ['js', 'console.log("hola);', /texto sin cerrar/],
     ['py', 'if 1 > 0\n    print(1)', /dos puntos/],

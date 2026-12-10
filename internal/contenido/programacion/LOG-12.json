@@ -1,0 +1,753 @@
+{
+ "id": "LOG-12",
+ "nombre": "Del enunciado al algoritmo",
+ "pasos": [
+  "Qué entra, qué se calcula y qué sale",
+  "Pseudocódigo",
+  "Diagramas de flujo",
+  "Seguir un programa a mano"
+ ],
+ "retos": [
+  {
+   "id": "LOG-12.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Entradas, proceso y salida",
+   "explicacion": "Un **algoritmo** es una lista de pasos, en orden, que resuelve un problema. Un programa es ese algoritmo escrito para el ordenador.\n\nAntes de escribir código, conviene separar el problema en tres partes:\n\n**Entradas**: los datos que recibes. **Proceso**: las cuentas que haces con ellos. **Salida**: el resultado que entregas.\n\nPor ejemplo, para el área de un terreno: entradas = largo y ancho; proceso = multiplicarlos; salida = el área.",
+   "ejemplo": {
+    "py": "# Entradas\nprecio = 20\ncantidad = 3\n# Proceso\ntotal = precio * cantidad\n# Salida\nprint(\"Total:\", total)",
+    "js": "// Entradas\nconst precio = 20;\nconst cantidad = 3;\n// Proceso\nconst total = precio * cantidad;\n// Salida\nconsole.log(\"Total:\", total);"
+   },
+   "tarea": "Un terreno mide `largo` por `ancho` metros. Completa el proceso: calcula su `area` (largo por ancho).",
+   "pista": {
+    "py": "En la parte del proceso escribe `area = largo * ancho`.",
+    "js": "En la parte del proceso escribe `const area = largo * ancho;`."
+   },
+   "inicial": {
+    "py": "# Entradas\nlargo = 20\nancho = 15\n\n# Proceso: calcula area\n\n# Salida\nprint(\"Área:\", area, \"m²\")\n",
+    "js": "// Entradas\nlet largo = 20;\nlet ancho = 15;\n\n// Proceso: calcula area\n\n// Salida\nconsole.log(\"Área:\", area, \"m²\");\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "area": 300
+      },
+      "muestra": [
+       "300"
+      ]
+     },
+     {
+      "entradas": {
+       "largo": 7,
+       "ancho": 3
+      },
+      "variables": {
+       "area": 21
+      }
+     },
+     {
+      "entradas": {
+       "largo": 100,
+       "ancho": 1
+      },
+      "variables": {
+       "area": 100
+      }
+     },
+     {
+      "entradas": {
+       "largo": 0,
+       "ancho": 9
+      },
+      "variables": {
+       "area": 0
+      }
+     }
+    ]
+   },
+   "exito": "Entradas, proceso y salida: así se ordena cualquier problema antes de programarlo."
+  },
+  {
+   "id": "LOG-12.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Usar un dato antes de tenerlo",
+   "explicacion": "El ordenador no lee todo el programa y luego calcula: **ejecuta una línea detrás de otra**, de arriba abajo. Si una línea usa una variable que todavía no existe, el programa se detiene.\n\nPor eso, al pasar de un enunciado a un programa, ordena los pasos: primero lo que no depende de nada, y al final lo que depende de lo anterior.",
+   "ejemplo": {
+    "py": "# Bien: primero el precio, después lo que depende de él\nprecio = 100\nimpuesto = precio * 0.19\ntotal = precio + impuesto",
+    "js": "// Bien: primero el precio, después lo que depende de él\nconst precio = 100;\nconst impuesto = precio * 0.19;\nconst total = precio + impuesto;"
+   },
+   "tarea": "El programa calcula el `total` antes de tener el `descuento`, y se detiene. Ordena los pasos: primero el `descuento` (la décima parte del `subtotal`) y después el `total`.",
+   "pista": "Cambia de lugar las dos líneas del medio: la del descuento tiene que ir antes que la del total.",
+   "inicial": {
+    "py": "subtotal = 100\n\n# total usa descuento antes de que exista\ntotal = subtotal - descuento\ndescuento = subtotal / 10\n\nprint(\"Descuento:\", descuento, \"| Total:\", total)\n",
+    "js": "let subtotal = 100;\n\n// total usa descuento antes de que exista\nconst total = subtotal - descuento;\nconst descuento = subtotal / 10;\n\nconsole.log(\"Descuento:\", descuento, \"| Total:\", total);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "descuento": 10,
+       "total": 90
+      },
+      "muestra": [
+       "10",
+       "90"
+      ]
+     },
+     {
+      "entradas": {
+       "subtotal": 250
+      },
+      "variables": {
+       "descuento": 25,
+       "total": 225
+      }
+     },
+     {
+      "entradas": {
+       "subtotal": 75
+      },
+      "variables": {
+       "descuento": 7.5,
+       "total": 67.5
+      }
+     },
+     {
+      "entradas": {
+       "subtotal": 0
+      },
+      "variables": {
+       "descuento": 0,
+       "total": 0
+      }
+     }
+    ]
+   },
+   "exito": "Cada línea usa solo datos que ya existen. Así se evita uno de los errores más frecuentes."
+  },
+  {
+   "id": "LOG-12.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "La factura de la luz",
+   "explicacion": "Las facturas de luz, agua o gas siguen siempre los mismos pasos. Si el impuesto se calculara sobre el total en vez de sobre el subtotal, se cobraría impuesto también sobre el cargo fijo, y la factura saldría mal para miles de clientes.\n\nAntes de escribir, separa: entradas (consumo, tarifa y cargo fijo), proceso (tres cuentas en orden) y salidas (subtotal, impuesto y total).",
+   "ejemplo": {
+    "py": "# El impuesto se calcula sobre el subtotal:\nsubtotal = 1000\nimpuesto = subtotal * 19 / 100   # 190.0",
+    "js": "// El impuesto se calcula sobre el subtotal:\nconst subtotal = 1000;\nconst impuesto = subtotal * 19 / 100; // 190"
+   },
+   "tarea": {
+    "py": "Calcula, en este orden:\n\n`subtotal` = `consumo_kwh` por `tarifa`.\n\n`iva` = el 19 % del subtotal (`subtotal * 19 / 100`).\n\n`total` = subtotal más iva más `cargo_fijo`.",
+    "js": "Calcula, en este orden:\n\n`subtotal` = `consumoKwh` por `tarifa`.\n\n`iva` = el 19 % del subtotal (`subtotal * 19 / 100`).\n\n`total` = subtotal más iva más `cargoFijo`."
+   },
+   "pista": "Son tres líneas, una por cada salida. El `iva` usa el `subtotal`, y el `total` usa los dos.",
+   "inicial": {
+    "py": "consumo_kwh = 150\ntarifa = 800\ncargo_fijo = 5000\n\n# subtotal, iva y total (en ese orden):\n\nprint(\"Subtotal:\", subtotal, \"| IVA:\", iva, \"| Total:\", total)\n",
+    "js": "let consumoKwh = 150;\nlet tarifa = 800;\nlet cargoFijo = 5000;\n\n// subtotal, iva y total (en ese orden):\n\nconsole.log(\"Subtotal:\", subtotal, \"| IVA:\", iva, \"| Total:\", total);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "subtotal": 120000,
+       "iva": 22800,
+       "total": 147800
+      },
+      "muestra": [
+       "120000"
+      ],
+      "ayuda": "El IVA se calcula sobre el subtotal, no sobre el total."
+     },
+     {
+      "entradas": {
+       "consumo_kwh": 0,
+       "tarifa": 800,
+       "cargo_fijo": 5000
+      },
+      "variables": {
+       "subtotal": 0,
+       "iva": 0,
+       "total": 5000
+      },
+      "ayuda": "El IVA se calcula sobre el subtotal, no sobre el total."
+     },
+     {
+      "entradas": {
+       "consumo_kwh": 37,
+       "tarifa": 500,
+       "cargo_fijo": 3000
+      },
+      "variables": {
+       "subtotal": 18500,
+       "iva": 3515,
+       "total": 25015
+      },
+      "ayuda": "El IVA se calcula sobre el subtotal, no sobre el total."
+     },
+     {
+      "entradas": {
+       "consumo_kwh": 210,
+       "tarifa": 700,
+       "cargo_fijo": 0
+      },
+      "variables": {
+       "subtotal": 147000,
+       "iva": 27930,
+       "total": 174930
+      },
+      "ayuda": "El IVA se calcula sobre el subtotal, no sobre el total."
+     }
+    ],
+    "nombres": {
+     "consumo_kwh": "consumoKwh",
+     "cargo_fijo": "cargoFijo"
+    }
+   },
+   "exito": "La factura sigue los pasos de la empresa con cualquier consumo."
+  },
+  {
+   "id": "LOG-12.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "De pseudocódigo a programa",
+   "explicacion": {
+    "py": "El **pseudocódigo** es un algoritmo escrito con palabras sencillas, sin preocuparse por las reglas de ningún lenguaje. Sirve para pensar la solución y para explicársela a otra persona.\n\n`LEER` es una entrada, `ESCRIBIR` es una salida y la flecha `←` significa «guardar en». En Python, la flecha se escribe `=`.",
+    "js": "El **pseudocódigo** es un algoritmo escrito con palabras sencillas, sin preocuparse por las reglas de ningún lenguaje. Sirve para pensar la solución y para explicársela a otra persona.\n\n`LEER` es una entrada, `ESCRIBIR` es una salida y la flecha `←` significa «guardar en». En JavaScript, la flecha se escribe `=`."
+   },
+   "ejemplo": "INICIO\n  LEER celsius\n  fahrenheit ← celsius * 9 / 5 + 32\n  ESCRIBIR fahrenheit\nFIN",
+   "tarea": "Traduce el pseudocódigo de arriba: a partir de `celsius`, calcula `fahrenheit`.",
+   "pista": {
+    "py": "La línea del medio es casi igual: cambia `←` por `=`.",
+    "js": "La línea del medio es casi igual: escribe `const fahrenheit = ...;` con la misma cuenta."
+   },
+   "inicial": {
+    "py": "celsius = 100\n\n# Traduce: fahrenheit ← celsius * 9 / 5 + 32\n\nprint(celsius, \"°C =\", fahrenheit, \"°F\")\n",
+    "js": "let celsius = 100;\n\n// Traduce: fahrenheit ← celsius * 9 / 5 + 32\n\nconsole.log(celsius, \"°C =\", fahrenheit, \"°F\");\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "fahrenheit": 212
+      },
+      "muestra": [
+       "212"
+      ]
+     },
+     {
+      "entradas": {
+       "celsius": 0
+      },
+      "variables": {
+       "fahrenheit": 32
+      }
+     },
+     {
+      "entradas": {
+       "celsius": -40
+      },
+      "variables": {
+       "fahrenheit": -40
+      }
+     },
+     {
+      "entradas": {
+       "celsius": 37
+      },
+      "variables": {
+       "fahrenheit": 98.6
+      }
+     },
+     {
+      "entradas": {
+       "celsius": 25
+      },
+      "variables": {
+       "fahrenheit": 77
+      }
+     }
+    ]
+   },
+   "exito": "El pseudocódigo se convirtió en un programa que funciona con cualquier temperatura."
+  },
+  {
+   "id": "LOG-12.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Intercambiar dos valores",
+   "explicacion": {
+    "py": "`a ← b` no quiere decir «a y b son iguales». Quiere decir «guarda en `a` lo que vale `b`». Lo que tenía `a` antes **se pierde**.\n\nPor eso, para intercambiar dos variables hace falta una tercera, una **auxiliar**, que guarde un valor mientras tanto. Es como cambiar el contenido de dos vasos: necesitas un tercer vaso.\n\n(Python también permite `a, b = b, a`, que hace lo mismo en una línea.)",
+    "js": "`a ← b` no quiere decir «a y b son iguales». Quiere decir «guarda en `a` lo que vale `b`». Lo que tenía `a` antes **se pierde**.\n\nPor eso, para intercambiar dos variables hace falta una tercera, una **auxiliar**, que guarde un valor mientras tanto. Es como cambiar el contenido de dos vasos: necesitas un tercer vaso."
+   },
+   "ejemplo": "INICIO\n  aux ← a\n  a ← b\n  b ← aux\n  ESCRIBIR a, b\nFIN",
+   "tarea": "El programa quiere intercambiar `a` y `b`, pero pierde un valor y los dos terminan iguales. Arréglalo siguiendo el pseudocódigo.",
+   "pista": {
+    "py": "Antes de `a = b`, guarda el valor de `a` en `aux`. Al final, `b = aux`.",
+    "js": "Antes de `a = b;`, guarda el valor de `a` en `const aux = a;`. Al final, `b = aux;`."
+   },
+   "inicial": {
+    "py": "a = 3\nb = 8\n\n# El valor original de a se pierde\na = b\nb = a\n\nprint(\"a:\", a, \"| b:\", b)\n",
+    "js": "let a = 3;\nlet b = 8;\n\n// El valor original de a se pierde\na = b;\nb = a;\n\nconsole.log(\"a:\", a, \"| b:\", b);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "a": 8,
+       "b": 3
+      },
+      "muestra": [
+       "a: 8 | b: 3"
+      ]
+     },
+     {
+      "entradas": {
+       "a": 5,
+       "b": 5
+      },
+      "variables": {
+       "a": 5,
+       "b": 5
+      }
+     },
+     {
+      "entradas": {
+       "a": -1,
+       "b": 0
+      },
+      "variables": {
+       "a": 0,
+       "b": -1
+      }
+     },
+     {
+      "entradas": {
+       "a": 100,
+       "b": 7
+      },
+      "variables": {
+       "a": 7,
+       "b": 100
+      }
+     }
+    ]
+   },
+   "exito": "La variable auxiliar guardó el valor antes de perderlo."
+  },
+  {
+   "id": "LOG-12.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "El cambio de un cajero",
+   "explicacion": {
+    "py": "Un cajero entrega el dinero con la menor cantidad de billetes y monedas. En pseudocódigo se usan dos operaciones:\n\n`DIV` es la **división entera** (cuántas veces cabe): en Python, `//`. `MOD` es el **resto** (lo que sobra): en Python, `%`.\n\nCon 185: caben 3 billetes de 50 (150) y sobran 35. De esos 35 salen 3 monedas de 10 (30) y sobran 5.",
+    "js": "Un cajero entrega el dinero con la menor cantidad de billetes y monedas. En pseudocódigo se usan dos operaciones:\n\n`DIV` es la **división entera** (cuántas veces cabe): en JavaScript, `Math.floor(a / b)`. `MOD` es el **resto** (lo que sobra): en JavaScript, `%`.\n\nCon 185: caben 3 billetes de 50 (150) y sobran 35. De esos 35 salen 3 monedas de 10 (30) y sobran 5."
+   },
+   "ejemplo": "INICIO\n  LEER monto\n  billetes50 ← monto DIV 50\n  resto ← monto MOD 50\n  monedas10 ← resto DIV 10\n  sobrante ← resto MOD 10\n  ESCRIBIR billetes50, monedas10, sobrante\nFIN",
+   "tarea": {
+    "py": "Traduce el pseudocódigo: a partir de `monto`, calcula `billetes_50`, `monedas_10` y `sobrante`.",
+    "js": "Traduce el pseudocódigo: a partir de `monto`, calcula `billetes50`, `monedas10` y `sobrante`."
+   },
+   "pista": {
+    "py": "Son cuatro líneas, en el mismo orden que el pseudocódigo. Las monedas salen del `resto`, no del monto completo.",
+    "js": "Son cuatro líneas, en el mismo orden que el pseudocódigo. Las monedas salen del `resto`, no del monto completo. Ejemplo: `const billetes50 = Math.floor(monto / 50);`"
+   },
+   "inicial": {
+    "py": "monto = 185\n\n# Traduce el pseudocódigo (billetes_50, resto, monedas_10, sobrante):\n\nprint(\"Billetes de 50:\", billetes_50, \"| Monedas de 10:\", monedas_10, \"| Sobrante:\", sobrante)\n",
+    "js": "let monto = 185;\n\n// Traduce el pseudocódigo (billetes50, resto, monedas10, sobrante):\n\nconsole.log(\"Billetes de 50:\", billetes50, \"| Monedas de 10:\", monedas10, \"| Sobrante:\", sobrante);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "billetes_50": 3,
+       "monedas_10": 3,
+       "sobrante": 5
+      },
+      "muestra": [
+       {
+        "py": "Billetes de 50: 3 | Monedas de 10: 3 | Sobrante: 5",
+        "js": "Billetes de 50: 3 | Monedas de 10: 3 | Sobrante: 5"
+       }
+      ],
+      "ayuda": "Los billetes y las monedas se cuentan enteros (división entera), y las monedas salen de lo que sobra después de los billetes."
+     },
+     {
+      "entradas": {
+       "monto": 50
+      },
+      "variables": {
+       "billetes_50": 1,
+       "monedas_10": 0,
+       "sobrante": 0
+      },
+      "ayuda": "Los billetes y las monedas se cuentan enteros (división entera), y las monedas salen de lo que sobra después de los billetes."
+     },
+     {
+      "entradas": {
+       "monto": 9
+      },
+      "variables": {
+       "billetes_50": 0,
+       "monedas_10": 0,
+       "sobrante": 9
+      },
+      "ayuda": "Los billetes y las monedas se cuentan enteros (división entera), y las monedas salen de lo que sobra después de los billetes."
+     },
+     {
+      "entradas": {
+       "monto": 0
+      },
+      "variables": {
+       "billetes_50": 0,
+       "monedas_10": 0,
+       "sobrante": 0
+      },
+      "ayuda": "Los billetes y las monedas se cuentan enteros (división entera), y las monedas salen de lo que sobra después de los billetes."
+     },
+     {
+      "entradas": {
+       "monto": 1234
+      },
+      "variables": {
+       "billetes_50": 24,
+       "monedas_10": 3,
+       "sobrante": 4
+      },
+      "ayuda": "Los billetes y las monedas se cuentan enteros (división entera), y las monedas salen de lo que sobra después de los billetes."
+     },
+     {
+      "entradas": {
+       "monto": 49
+      },
+      "variables": {
+       "billetes_50": 0,
+       "monedas_10": 4,
+       "sobrante": 9
+      },
+      "ayuda": "Los billetes y las monedas se cuentan enteros (división entera), y las monedas salen de lo que sobra después de los billetes."
+     }
+    ],
+    "nombres": {
+     "billetes_50": "billetes50",
+     "monedas_10": "monedas10"
+    }
+   },
+   "exito": "El cajero entrega el cambio exacto con cualquier monto."
+  },
+  {
+   "id": "LOG-12.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Leer un diagrama de flujo",
+   "explicacion": "Un **diagrama de flujo** dibuja un algoritmo. Cada figura significa algo:\n\n`( )` óvalo: inicio o fin. `/ /` paralelogramo: un dato que entra o sale. `[ ]` rectángulo: una cuenta. Las líneas marcan el orden: se sigue de arriba abajo.\n\nPara programarlo, cada rectángulo se convierte en una línea de código.",
+   "ejemplo": "           ( Inicio )\n               │\n        / Leer precio /\n               │\n[ impuesto ← precio * 19 / 100 ]\n               │\n [ total ← precio + impuesto ]\n               │\n       / Mostrar total /\n               │\n            ( Fin )",
+   "tarea": "Programa el diagrama: a partir de `precio`, calcula `impuesto` y `total`.",
+   "pista": "Hay dos rectángulos, así que son dos líneas: primero el impuesto y después el total.",
+   "inicial": {
+    "py": "precio = 1000\n\n# impuesto y total, según el diagrama:\n\nprint(\"Total a pagar:\", total)\n",
+    "js": "let precio = 1000;\n\n// impuesto y total, según el diagrama:\n\nconsole.log(\"Total a pagar:\", total);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "impuesto": 190,
+       "total": 1190
+      },
+      "muestra": [
+       "1190"
+      ]
+     },
+     {
+      "entradas": {
+       "precio": 0
+      },
+      "variables": {
+       "impuesto": 0,
+       "total": 0
+      }
+     },
+     {
+      "entradas": {
+       "precio": 2500
+      },
+      "variables": {
+       "impuesto": 475,
+       "total": 2975
+      }
+     },
+     {
+      "entradas": {
+       "precio": 300
+      },
+      "variables": {
+       "impuesto": 57,
+       "total": 357
+      }
+     }
+    ]
+   },
+   "exito": "Cada figura del diagrama se convirtió en una línea de código."
+  },
+  {
+   "id": "LOG-12.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "El diagrama manda el orden",
+   "explicacion": "Las mismas cuentas en otro orden dan otro resultado. Con 10 puntos y una compra de 5000: si primero sumas y después duplicas, (10 + 5) × 2 = **30**. Si primero duplicas y después sumas, 10 × 2 + 5 = **25**.\n\nEl diagrama dice el orden, y el programa tiene que seguirlo.",
+   "ejemplo": "             ( Inicio )\n                 │\n      / Leer puntos, compra /\n                 │\n[ puntos ← puntos + compra / 1000 ]\n                 │\n      [ puntos ← puntos * 2 ]\n                 │\n         / Mostrar puntos /\n                 │\n              ( Fin )",
+   "tarea": "El programa hace las dos cuentas al revés del diagrama. Ponlas en el orden correcto.",
+   "pista": "Cambia de lugar las dos líneas de cálculo: primero se suma la compra, después se duplica.",
+   "inicial": {
+    "py": "puntos = 10\ncompra = 5000\n\n# El orden no sigue el diagrama\npuntos = puntos * 2\npuntos = puntos + compra / 1000\n\nprint(\"Puntos finales:\", puntos)\n",
+    "js": "let puntos = 10;\nlet compra = 5000;\n\n// El orden no sigue el diagrama\npuntos = puntos * 2;\npuntos = puntos + compra / 1000;\n\nconsole.log(\"Puntos finales:\", puntos);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "puntos": 30
+      },
+      "ayuda": "Primero se suma la compra dividida entre 1000 y después se duplica."
+     },
+     {
+      "entradas": {
+       "puntos": 0,
+       "compra": 1000
+      },
+      "variables": {
+       "puntos": 2
+      },
+      "ayuda": "Primero se suma la compra dividida entre 1000 y después se duplica."
+     },
+     {
+      "entradas": {
+       "puntos": 7,
+       "compra": 0
+      },
+      "variables": {
+       "puntos": 14
+      },
+      "ayuda": "Primero se suma la compra dividida entre 1000 y después se duplica."
+     },
+     {
+      "entradas": {
+       "puntos": 25,
+       "compra": 3000
+      },
+      "variables": {
+       "puntos": 56
+      },
+      "ayuda": "Primero se suma la compra dividida entre 1000 y después se duplica."
+     }
+    ]
+   },
+   "exito": "El programa sigue el orden exacto del diagrama."
+  },
+  {
+   "id": "LOG-12.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "El rombo es una pregunta",
+   "explicacion": {
+    "py": "En un diagrama, el **rombo** `< >` es una pregunta. Tiene una entrada y **dos salidas**: «Sí» y «No». Después, los dos caminos se juntan otra vez.\n\nUna bodega revisa al cerrar el día si debe pedir más mercancía. Aquí las dos salidas del rombo solo guardan `True` o `False`, así que basta con guardar la comparación. En el próximo nivel cada camino hará cosas distintas con `if` y `else`.",
+    "js": "En un diagrama, el **rombo** `< >` es una pregunta. Tiene una entrada y **dos salidas**: «Sí» y «No». Después, los dos caminos se juntan otra vez.\n\nUna bodega revisa al cerrar el día si debe pedir más mercancía. Aquí las dos salidas del rombo solo guardan `true` o `false`, así que basta con guardar la comparación. En el próximo nivel cada camino hará cosas distintas con `if` y `else`."
+   },
+   "ejemplo": {
+    "py": "           ( Inicio )\n               │\n / Leer stock, ventas, minimo /\n               │\n[ stock_final ← stock - ventas ]\n               │\n   < ¿stock_final < minimo? >\n     Sí │                │ No\n        │                │\n [ reabastecer ]  [ reabastecer ]\n [   ← True    ]  [   ← False   ]\n        │                │\n        └──────┬─────────┘\n               │\n    / Mostrar stock_final /\n               │\n    / Mostrar reabastecer /\n               │\n            ( Fin )",
+    "js": "           ( Inicio )\n               │\n / Leer stock, ventas, minimo /\n               │\n[ stockFinal ← stock - ventas ]\n               │\n   < ¿stockFinal < minimo? >\n     Sí │                │ No\n        │                │\n [ reabastecer ]  [ reabastecer ]\n [   ← true    ]  [   ← false   ]\n        │                │\n        └──────┬─────────┘\n               │\n    / Mostrar stockFinal /\n               │\n    / Mostrar reabastecer /\n               │\n            ( Fin )"
+   },
+   "tarea": {
+    "py": "Programa el diagrama: calcula `stock_final` (stock menos ventas) y guarda en `reabastecer` la respuesta del rombo.",
+    "js": "Programa el diagrama: calcula `stockFinal` (stock menos ventas) y guarda en `reabastecer` la respuesta del rombo."
+   },
+   "pista": {
+    "py": "`stock_final = stock - ventas` y después `reabastecer = stock_final < minimo`.",
+    "js": "`const stockFinal = stock - ventas;` y después `const reabastecer = stockFinal < minimo;`."
+   },
+   "inicial": {
+    "py": "stock = 40\nventas = 35\nminimo = 10\n\n# stock_final y reabastecer, según el diagrama:\n\nprint(\"Stock final:\", stock_final, \"| ¿Reabastecer?\", reabastecer)\n",
+    "js": "let stock = 40;\nlet ventas = 35;\nlet minimo = 10;\n\n// stockFinal y reabastecer, según el diagrama:\n\nconsole.log(\"Stock final:\", stockFinal, \"| ¿Reabastecer?\", reabastecer);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "stock_final": 5,
+       "reabastecer": true
+      },
+      "muestra": [
+       "5",
+       {
+        "py": "True",
+        "js": "true"
+       }
+      ]
+     },
+     {
+      "entradas": {
+       "stock": 40,
+       "ventas": 30,
+       "minimo": 10
+      },
+      "variables": {
+       "stock_final": 10,
+       "reabastecer": false
+      },
+      "ayuda": "Si el stock final es igual al mínimo, todavía no hace falta pedir más."
+     },
+     {
+      "entradas": {
+       "stock": 100,
+       "ventas": 0,
+       "minimo": 20
+      },
+      "variables": {
+       "stock_final": 100,
+       "reabastecer": false
+      }
+     },
+     {
+      "entradas": {
+       "stock": 15,
+       "ventas": 15,
+       "minimo": 1
+      },
+      "variables": {
+       "stock_final": 0,
+       "reabastecer": true
+      }
+     },
+     {
+      "entradas": {
+       "stock": 50,
+       "ventas": 41,
+       "minimo": 10
+      },
+      "variables": {
+       "stock_final": 9,
+       "reabastecer": true
+      }
+     }
+    ],
+    "nombres": {
+     "stock_final": "stockFinal"
+    }
+   },
+   "exito": "El diagrama, con su pregunta, quedó convertido en programa."
+  },
+  {
+   "id": "LOG-12.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Seguir una variable línea por línea",
+   "explicacion": "Una **prueba de escritorio** es ejecutar un programa a mano, con lápiz y papel. Se hace una tabla y, después de cada línea, se apunta cuánto vale cada variable.\n\nSirve para encontrar errores sin ejecutar nada y para entender programas que escribió otra persona.\n\nSigue a mano el programa de abajo. Después de la línea 1, `x` vale 5. ¿Y después de la línea 2?",
+   "ejemplo": {
+    "py": "x = 5\nx = x + 3\nx = x * 2\ny = x - 4",
+    "js": "let x = 5;\nx = x + 3;\nx = x * 2;\nconst y = x - 4;"
+   },
+   "tarea": {
+    "py": "Escribe en `x_final` y `y_final` cuánto valen `x` e `y` al terminar ese programa. Piénsalo primero sin ejecutarlo.",
+    "js": "Escribe en `xFinal` e `yFinal` cuánto valen `x` e `y` al terminar ese programa. Piénsalo primero sin ejecutarlo."
+   },
+   "pista": "Apunta el valor de `x` después de cada línea: empieza en 5, luego 5 + 3…",
+   "inicial": {
+    "py": "# Escribe tus respuestas (cuánto valen al terminar):\nx_final = 0\ny_final = 0\n",
+    "js": "// Escribe tus respuestas (cuánto valen al terminar):\nconst xFinal = 0;\nconst yFinal = 0;\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "x_final": 16,
+       "y_final": 12
+      },
+      "ayuda": "Anota el valor de x después de cada línea: 5, luego 8, luego…",
+      "ocultar_esperado": true
+     }
+    ],
+    "nombres": {
+     "x_final": "xFinal",
+     "y_final": "yFinal"
+    }
+   },
+   "exito": "Exacto: x pasó por 5, 8 y 16, e y quedó en 12."
+  },
+  {
+   "id": "LOG-12.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Una variable no se actualiza sola",
+   "explicacion": "Cuando escribes `b = a * 3`, en `b` se guarda el **resultado de ese momento**. Si después cambias `a`, `b` no se vuelve a calcular.\n\nUna variable no es una fórmula de hoja de cálculo: es una caja con un valor dentro, y ese valor solo cambia si le guardas otro.",
+   "ejemplo": {
+    "py": "a = 2\nb = a * 3\na = 10",
+    "js": "let a = 2;\nconst b = a * 3;\na = 10;"
+   },
+   "tarea": {
+    "py": "Escribe en `a_final` y `b_final` cuánto valen `a` y `b` al terminar el programa de arriba.",
+    "js": "Escribe en `aFinal` y `bFinal` cuánto valen `a` y `b` al terminar el programa de arriba."
+   },
+   "pista": "`b` se calculó cuando `a` todavía valía 2.",
+   "inicial": {
+    "py": "# Escribe tus respuestas (cuánto valen al terminar):\na_final = 0\nb_final = 0\n",
+    "js": "// Escribe tus respuestas (cuánto valen al terminar):\nconst aFinal = 0;\nconst bFinal = 0;\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "a_final": 10,
+       "b_final": 6
+      },
+      "ayuda": "b se calculó cuando a valía 2, y cambiar a después no la recalcula.",
+      "ocultar_esperado": true
+     }
+    ],
+    "nombres": {
+     "a_final": "aFinal",
+     "b_final": "bFinal"
+    }
+   },
+   "exito": "Exacto: `b` quedó en 6. Cambiar `a` después no la recalcula."
+  },
+  {
+   "id": "LOG-12.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Revisar los movimientos de una cuenta",
+   "explicacion": "Un cliente dice que su saldo no cuadra. El equipo de soporte sigue a mano el programa del banco con los datos del cliente para ver en qué paso cambia el valor.\n\nOjo: la comisión se calcula sobre el saldo **después** del depósito.",
+   "ejemplo": {
+    "py": "saldo = 1000\ndeposito = 250\nsaldo = saldo + deposito\ncomision = saldo * 2 / 100\nsaldo = saldo - comision\nretiro = 300\nsaldo = saldo - retiro",
+    "js": "let saldo = 1000;\nconst deposito = 250;\nsaldo = saldo + deposito;\nconst comision = saldo * 2 / 100;\nsaldo = saldo - comision;\nconst retiro = 300;\nsaldo = saldo - retiro;"
+   },
+   "tarea": {
+    "py": "Escribe en `comision_final` y `saldo_final` cuánto valen la comisión y el saldo al terminar el programa de arriba.",
+    "js": "Escribe en `comisionFinal` y `saldoFinal` cuánto valen la comisión y el saldo al terminar el programa de arriba."
+   },
+   "pista": "Después del depósito el saldo es 1250. La comisión es el 2 % de 1250, no de 1000.",
+   "inicial": {
+    "py": "# Escribe tus respuestas (cuánto valen al terminar):\ncomision_final = 0\nsaldo_final = 0\n",
+    "js": "// Escribe tus respuestas (cuánto valen al terminar):\nconst comisionFinal = 0;\nconst saldoFinal = 0;\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "comision_final": 25,
+       "saldo_final": 925
+      },
+      "ayuda": "Sigue el saldo línea por línea: 1000, luego 1250…",
+      "ocultar_esperado": true
+     }
+    ],
+    "nombres": {
+     "comision_final": "comisionFinal",
+     "saldo_final": "saldoFinal"
+    }
+   },
+   "exito": "Terminaste el nivel: el saldo pasó por 1250, la comisión fue 25, quedó en 1225 y al final en 925."
+  }
+ ]
+}
