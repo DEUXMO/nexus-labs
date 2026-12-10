@@ -10,14 +10,19 @@ El aula y los entornos **no se tocan por dentro**. Solo se hablan con mensajes f
 
 ```
 Aula (código principal)                      Entorno (caja aislada)
-  ── cargar {reto, lenguaje, codigo} ──────▶
+  ── cargar {reto, lenguaje, codigo, comprobar, tema} ─▶
   ── ejecutar ─────────────────────────────▶
-  ◀──────────────── salida {texto} ────────
+  ◀──────────────── salida {texto, error} ─
   ── comprobar ────────────────────────────▶
-  ◀── resultado {aprobado, mensaje, detalle} ─
+  ◀── resultado {aprobado, mensaje, detalle, salida, linea, original} ─
   ◀──────────────── cambio {codigo} ───────   (para guardar el código del alumno)
   ◀──────────────── listo / error ─────────
+  ── tema {tema} ──────────────────────────▶   (claro u oscuro: la caja no puede leer el del aula)
+  ── enfocar ──────────────────────────────▶   (pasa el foco al editor, p. ej. en móvil)
 ```
+
+`tema` y `enfocar` se añadieron con el primer entorno (Programación, fase 2). Un entorno que no los
+necesite puede ignorarlos.
 
 ## Requisitos de cada entorno
 
