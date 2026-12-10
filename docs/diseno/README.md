@@ -37,8 +37,8 @@ Rediseño del lobby y del aula de la app anterior, en escritorio y móvil.
 |---|---|
 | [Identidad-Actual](3-identidad/Identidad-Actual.png) | El logo de la app anterior, como punto de partida |
 | [Identidad-A](3-identidad/Identidad-A.png) | **A · La ruta desde cero:** la N como camino de un nodo vacío a uno encendido |
-| [Identidad-B](3-identidad/Identidad-B.png) | Alternativa B |
-| [Identidad-C](3-identidad/Identidad-C.png) | Alternativa C |
+| [Identidad-B](3-identidad/Identidad-B.png) | **B · El laboratorio** |
+| [Identidad-C](3-identidad/Identidad-C.png) | **C · Siete rutas, un centro** |
 
 **Decisión:** se eligió la **A**, recomendada porque el nodo vacío del inicio la distingue y sirve para mostrar el progreso.
 
