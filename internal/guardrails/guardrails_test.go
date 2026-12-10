@@ -168,3 +168,22 @@ func TestFeatureMapMentionsEveryPackage(t *testing.T) {
 		}
 	}
 }
+
+// Las máquinas de GitHub van fijadas a una versión de Ubuntu. «ubuntu-latest» cambió a 26.04 sin aviso
+// y rompió la instalación del navegador de pruebas (PR #8). Subir de versión es una decisión, en su PR.
+func TestWorkflowsPinRunnerVersion(t *testing.T) {
+	root := repoRoot(t)
+	files, _ := filepath.Glob(filepath.Join(root, ".github", "workflows", "*.yml"))
+	if len(files) == 0 {
+		t.Fatal("no se encontraron workflows")
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "ubuntu-latest") {
+			t.Errorf("%s usa ubuntu-latest: fija la versión (por ejemplo ubuntu-24.04)", filepath.Base(f))
+		}
+	}
+}
