@@ -79,3 +79,20 @@ Programadas en la rama `feat/fase-1-cuentas`. Diferencias con el mockup, a prop�
 
 Se dibujó cada tablero del lienzo a 1440 px (390 px los de móvil) con Playwright, a partir de su archivo en `fuente/`.
 Son fieles al contenido, pero el lienzo de Claude es la referencia si hay diferencias de detalle.
+
+## 6. Fase 2 · Aula de Programación
+
+El molde común de todos los cursos: a la izquierda la explicación y la tarea; a la derecha la **zona de práctica**
+(aquí, el editor de Programación); abajo, «Comprobar», con XP y racha. Los textos del nivel 1 ya están
+reescritos en lenguaje sencillo, sin jerga ni ciberseguridad.
+
+| Pantalla | Qué muestra |
+|---|---|
+| [Escribir y ejecutar](6-fase-2-aula/Aula-Escribir.png) | Explicación con ejemplo, «Tu tarea», editor con Python/JavaScript y «Lo que muestra tu programa» |
+| [Comprobar con error](6-fase-2-aula/Aula-Error.png) | El error de Python traducido a una explicación clara; la pista, solo si se pide |
+| [Reto superado](6-fase-2-aula/Aula-Acierto.png) | +10 XP, la racha empieza y el botón principal pasa a «Siguiente reto» |
+| [Móvil](6-fase-2-aula/Aula-Movil.png) | Pestañas «Reto» y «Código», botones abajo y fila de símbolos difíciles de teclear |
+
+**Decisión:** aprobado por el dueño el 2026-12-10, junto con el plan de entornos aislados
+([ENTORNOS.md](../ENTORNOS.md)) y la arquitectura ([ARQUITECTURA.md](../ARQUITECTURA.md)).
+Se mantienen Python y JavaScript, y los textos de los niveles 1 a 8 se reescriben (el dueño revisa cada nivel).

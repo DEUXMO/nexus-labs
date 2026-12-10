@@ -21,6 +21,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/db"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
 	"github.com/DEUXMO/nexus-labs/internal/web"
 )
 
@@ -48,6 +49,7 @@ func run() error {
 
 	var pinger web.Pinger
 	var servicio *cuentas.Servicio
+	var avance *progreso.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -63,6 +65,7 @@ func run() error {
 		}
 		pinger = pool
 		servicio = cuentas.NuevoServicio(cuentas.Postgres{Pool: pool})
+		avance = progreso.NuevoServicio(progreso.Postgres{Pool: pool})
 	} else {
 		if *onlyMigrate {
 			return errors.New("-migrate necesita DATABASE_URL")
@@ -77,6 +80,7 @@ func run() error {
 		Logger:     log,
 		DB:         pinger,
 		Cuentas:    servicio,
+		Progreso:   avance,
 		Flags:      flags.Parse(cfg.Flags),
 		Production: cfg.Production(),
 	})
@@ -89,7 +93,7 @@ func run() error {
 		Handler:           site.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
+		WriteTimeout:      120 * time.Second, // Python del aula pesa ~6 MB: en un móvil lento tarda
 		IdleTimeout:       60 * time.Second,
 	}
 

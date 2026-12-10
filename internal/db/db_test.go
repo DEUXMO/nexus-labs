@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -31,13 +32,39 @@ func TestMigrateTwice(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL no definida")
 	}
 	ctx := context.Background()
-	pool, err := Open(ctx, url)
+	// Esquema propio y vacío: las pruebas de otros paquetes migran a la vez la misma base, y sin
+	// esto esta prueba a veces encontraba las tablas ya hechas (y la cobertura variaba entre ejecuciones).
+	const esquema = "prueba_migraciones"
+	admin, err := Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(admin.Close) // se cierra después de borrar el esquema (orden inverso)
+	limpiar := func() {
+		if _, err := admin.Exec(ctx, `DROP SCHEMA IF EXISTS `+esquema+` CASCADE`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	limpiar()
+	t.Cleanup(limpiar)
+	if _, err := admin.Exec(ctx, `CREATE SCHEMA `+esquema); err != nil {
+		t.Fatal(err)
+	}
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	pool, err := Open(ctx, url+sep+"search_path="+esquema)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	if _, err := Migrate(ctx, pool); err != nil {
+	applied, err := Migrate(ctx, pool)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if names, _ := Migrations(); len(applied) != len(names) {
+		t.Fatalf("en un esquema vacío deben aplicarse todas las migraciones: %v", applied)
 	}
 	again, err := Migrate(ctx, pool)
 	if err != nil {
@@ -47,7 +74,7 @@ func TestMigrateTwice(t *testing.T) {
 		t.Fatalf("la segunda vez no debería aplicar nada, aplicó %v", again)
 	}
 	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_name IN ('users','sessions','progress')`).Scan(&n); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_schema = $1 AND table_name IN ('users','sessions','progress')`, esquema).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 3 {

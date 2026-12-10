@@ -1,0 +1,205 @@
+package web
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/DEUXMO/nexus-labs/internal/flags"
+)
+
+func navegadorConFlags(t *testing.T, f string) *navegador {
+	t.Helper()
+	s, err := New(Options{Flags: flags.Parse(f)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &navegador{t: t, h: s.Handler()}
+}
+
+func (n *navegador) entrarComoAna() {
+	n.t.Helper()
+	res, _ := n.post("/crear-cuenta", url.Values{"nombre": {"Ana"}, "correo": {"ana@correo.com"}, "clave": {"una frase larga"}})
+	if res.StatusCode != http.StatusSeeOther || n.cookie == nil {
+		n.t.Fatalf("no se pudo crear la cuenta: %d", res.StatusCode)
+	}
+}
+
+func TestAulaApagadaNoExiste(t *testing.T) {
+	n := navegadorConFlags(t, "")
+	n.entrarComoAna()
+	for _, p := range []string{"/aula/programacion", "/aula/programacion/LOG-1.1.1", "/aula/programacion/LOG-1.1.1/datos"} {
+		if res, _ := n.get(p); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con el interruptor apagado: %d, esperaba 404", p, res.StatusCode)
+		}
+	}
+	if _, body := n.get("/inicio"); strings.Contains(body, `href="/aula/`) {
+		t.Error("con el aula apagada, el inicio no debe enlazarla")
+	}
+}
+
+func TestRecorridoAula(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-programacion")
+
+	if res, _ := n.get("/aula/programacion/LOG-1.1.1"); res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/entrar" {
+		t.Fatalf("sin sesión el aula manda a Entrar: %d", res.StatusCode)
+	}
+	n.entrarComoAna()
+
+	res, _ := n.get("/aula/programacion")
+	if res.Header.Get("Location") != "/aula/programacion/LOG-1.1.1" {
+		t.Fatalf("un alumno nuevo empieza en LOG-1.1.1, no en %q", res.Header.Get("Location"))
+	}
+	res, body := n.get("/aula/programacion/LOG-1.1.1")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("pantalla del reto: %d", res.StatusCode)
+	}
+	for _, want := range []string{
+		"Tu primer programa", "Paso 1 de 4 · Reto 1 de 3", "Nivel 1 · Salida y variables",
+		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Lo que muestra tu programa",
+		`<code>print</code>`, `<code>console.log</code>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("a la pantalla del reto le falta %q", want)
+		}
+	}
+	if strings.Contains(body, "allow-same-origin") {
+		t.Error("el entorno no puede tener allow-same-origin: podría leer la sesión del alumno")
+	}
+	if strings.Count(body, "reto-nodo") != 12 {
+		t.Errorf("la barra del nivel debe tener 12 retos")
+	}
+	if res.Header.Get("Cache-Control") != "private, no-store" {
+		t.Error("la pantalla del reto es personal: no se guarda en cachés")
+	}
+
+	res, body = n.get("/aula/programacion/LOG-1.1.1/datos")
+	var d datosReto
+	if err := json.Unmarshal([]byte(body), &d); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("datos del reto: %d %v", res.StatusCode, err)
+	}
+	if d.Inicial["py"] == "" || d.Inicial["js"] == "" || len(d.Comprobar) == 0 {
+		t.Errorf("faltan código inicial o comprobación: %+v", d)
+	}
+	if strings.Contains(body, "Hola, soy Ana") {
+		t.Error("los datos del reto no deben incluir la solución")
+	}
+
+	// Completar suma XP una sola vez.
+	var r respuestaCompletado
+	_, body = n.post("/aula/programacion/LOG-1.1.1/completado", nil)
+	if err := json.Unmarshal([]byte(body), &r); err != nil || !r.Nuevo || r.XP != 10 || r.Racha != 1 || r.Suma != 10 {
+		t.Fatalf("primera vez: %s %v", body, err)
+	}
+	_, body = n.post("/aula/programacion/LOG-1.1.1/completado", nil)
+	if err := json.Unmarshal([]byte(body), &r); err != nil || r.Nuevo || r.XP != 10 || r.Suma != 0 {
+		t.Fatalf("repetir no suma: %s %v", body, err)
+	}
+	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/LOG-1.1.2" {
+		t.Errorf("tras completar el primero, continúa en LOG-1.1.2, no en %q", res.Header.Get("Location"))
+	}
+	if _, body := n.get("/inicio"); !strings.Contains(body, ">10<") {
+		t.Error("el inicio debe mostrar los 10 XP")
+	}
+	if res, _ := n.get("/aula/programacion/LOG-99.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Error("un reto que no existe da 404")
+	}
+}
+
+func TestCompletadoRechazaOtrasWebs(t *testing.T) {
+	n := navegadorConFlags(t, "aula")
+	n.entrarComoAna()
+	req, _ := http.NewRequest(http.MethodPost, "/aula/programacion/LOG-1.1.1/completado", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	if res, _ := n.hacer(req); res.StatusCode != http.StatusForbidden {
+		t.Errorf("otra web no puede marcar retos como completados: %d", res.StatusCode)
+	}
+}
+
+func TestEntornoApagadoMuestraMantenimiento(t *testing.T) {
+	n := navegadorConFlags(t, "aula")
+	n.entrarComoAna()
+	_, body := n.get("/aula/programacion/LOG-1.1.1")
+	if !strings.Contains(body, "Este entorno está en mantenimiento") || strings.Contains(body, "<iframe") {
+		t.Error("con entorno-programacion apagado no se carga el editor")
+	}
+}
+
+func TestCabecerasDelEntorno(t *testing.T) {
+	h := newTestServer(t, nil)
+	res, _ := get(t, h, "/static/entornos/programacion/entorno.html")
+	csp := res.Header.Get("Content-Security-Policy")
+	if !strings.Contains(csp, "'wasm-unsafe-eval'") || !strings.Contains(csp, "frame-ancestors 'self'") {
+		t.Errorf("CSP del entorno: %s", csp)
+	}
+	if res.Header.Get("X-Frame-Options") != "SAMEORIGIN" {
+		t.Error("el entorno solo se incrusta en el propio sitio")
+	}
+	// El resto del sitio conserva la CSP estricta.
+	res, _ = get(t, h, "/")
+	if strings.Contains(res.Header.Get("Content-Security-Policy"), "unsafe-eval") || res.Header.Get("X-Frame-Options") != "DENY" {
+		t.Error("la portada no debe heredar los permisos del entorno")
+	}
+	// Python se sirve comprimido y con caché larga.
+	req, _ := http.NewRequest(http.MethodGet, "/static/entornos/programacion/pyodide-314.0.8/pyodide.asm.wasm", nil)
+	req.Header.Set("Accept-Encoding", "gzip, br")
+	n := &navegador{t: t, h: h}
+	res, body := n.hacer(req)
+	if res.Header.Get("Content-Encoding") != "gzip" || res.Header.Get("Content-Type") != "application/wasm" ||
+		!strings.Contains(res.Header.Get("Cache-Control"), "immutable") || len(body) > 4<<20 {
+		t.Errorf("wasm: %v, %d bytes", res.Header, len(body))
+	}
+}
+
+func TestAulaSinSesionNiReto(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-programacion")
+	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/entrar" {
+		t.Error("sin sesión, /aula/programacion manda a Entrar")
+	}
+	if res, _ := n.get("/aula/programacion/LOG-1.1.1/datos"); res.StatusCode != http.StatusNotFound {
+		t.Error("sin sesión no hay datos del reto")
+	}
+	if res, _ := n.post("/aula/programacion/LOG-1.1.1/completado", nil); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("sin sesión no se guarda progreso: %d", res.StatusCode)
+	}
+	if res, _ := n.get("/aula/otro-curso"); res.StatusCode != http.StatusNotFound {
+		t.Error("un curso que no existe da 404")
+	}
+	n.entrarComoAna()
+	if res, _ := n.post("/aula/programacion/LOG-9.9.9/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Error("no se completa un reto que no existe")
+	}
+	if res, _ := n.get("/aula/programacion/LOG-9.9.9/datos"); res.StatusCode != http.StatusNotFound {
+		t.Error("no hay datos de un reto que no existe")
+	}
+}
+
+func TestEntornoSinGzipYArchivosPequenos(t *testing.T) {
+	h := newTestServer(t, nil)
+	n := &navegador{t: t, h: h}
+	// Sin gzip se sirve el archivo tal cual.
+	req, _ := http.NewRequest(http.MethodGet, "/static/entornos/programacion/pyodide-314.0.8/pyodide-lock.json", nil)
+	res, body := n.hacer(req)
+	if res.Header.Get("Content-Encoding") != "" || len(body) < 32<<10 {
+		t.Errorf("sin Accept-Encoding: %v %d", res.Header.Get("Content-Encoding"), len(body))
+	}
+	// Con gzip, dos veces: la segunda sale de la memoria.
+	for i := 0; i < 2; i++ {
+		req, _ = http.NewRequest(http.MethodGet, "/static/entornos/programacion/pyodide-314.0.8/pyodide-lock.json", nil)
+		req.Header.Set("Accept-Encoding", "deflate, gzip;q=0.9")
+		if res, _ = n.hacer(req); res.Header.Get("Content-Encoding") != "gzip" || res.Header.Get("Content-Type") != "application/json" {
+			t.Errorf("con gzip: %v", res.Header)
+		}
+	}
+	// Un archivo pequeño no se comprime (no compensa).
+	req, _ = http.NewRequest(http.MethodGet, "/static/entornos/programacion/ficha.json", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	if res, _ = n.hacer(req); res.Header.Get("Content-Encoding") != "" {
+		t.Error("ficha.json es pequeño: no se comprime")
+	}
+	if tipoPorExtension("a.zip") != "application/zip" || tipoPorExtension("a.txt") != "" {
+		t.Error("tipos de archivo")
+	}
+}

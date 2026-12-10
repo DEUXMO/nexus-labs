@@ -3,6 +3,7 @@
 package guardrails
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -185,5 +186,67 @@ func TestWorkflowsPinRunnerVersion(t *testing.T) {
 		if strings.Contains(string(b), "ubuntu-latest") {
 			t.Errorf("%s usa ubuntu-latest: fija la versión (por ejemplo ubuntu-24.04)", filepath.Base(f))
 		}
+	}
+}
+
+// Entornos aislados (docs/ENTORNOS.md): cada uno tiene su ficha, su interruptor y sus pruebas, y el resto
+// del código solo conoce su página de entrada (entorno.html). Así un entorno se puede cambiar o retirar
+// sin tocar el aula.
+func TestEntornosAislados(t *testing.T) {
+	root := repoRoot(t)
+	dir := filepath.Join(root, "internal", "web", "static", "entornos")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var nombres []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			t.Errorf("static/entornos/%s: aquí solo van carpetas, una por entorno", e.Name())
+			continue
+		}
+		n := e.Name()
+		nombres = append(nombres, n)
+		ficha, err := os.ReadFile(filepath.Join(dir, n, "ficha.json"))
+		if err != nil {
+			t.Errorf("el entorno %s no tiene ficha.json", n)
+			continue
+		}
+		var f struct {
+			Nombre      string `json:"nombre"`
+			Interruptor string `json:"interruptor"`
+			Pagina      string `json:"pagina"`
+		}
+		if err := json.Unmarshal(ficha, &f); err != nil || f.Nombre != n || f.Pagina != "entorno.html" {
+			t.Errorf("ficha.json de %s: nombre igual a la carpeta y pagina \"entorno.html\" (%v)", n, err)
+		}
+		if _, ok := flags.Known[f.Interruptor]; !ok || f.Interruptor != "entorno-"+n {
+			t.Errorf("el entorno %s necesita el interruptor entorno-%s en internal/flags", n, n)
+		}
+		if _, err := os.Stat(filepath.Join(dir, n, "entorno.html")); err != nil {
+			t.Errorf("el entorno %s no tiene entorno.html", n)
+		}
+		if _, err := os.Stat(filepath.Join(root, "tests", "entornos", n)); err != nil {
+			t.Errorf("el entorno %s no tiene pruebas en tests/entornos/%s", n, n)
+		}
+	}
+	// Fuera de su carpeta (y de sus pruebas), nadie usa sus archivos internos.
+	interno := regexp.MustCompile(`entornos/([a-z0-9-]+)/([A-Za-z0-9._/-]+)`)
+	walk(t, filepath.Join(root, "internal"), func(p string, b []byte) {
+		rel, _ := filepath.Rel(root, p)
+		rel = filepath.ToSlash(rel)
+		for _, m := range interno.FindAllStringSubmatch(string(b), -1) {
+			if strings.HasPrefix(rel, "internal/web/static/entornos/"+m[1]+"/") || strings.HasPrefix(rel, "internal/guardrails/") ||
+				strings.HasSuffix(rel, "_test.go") || m[2] == "entorno.html" {
+				continue
+			}
+			t.Errorf("%s usa %s, que es interno del entorno %s. Habla con él por mensajes (docs/ENTORNOS.md)", rel, m[0], m[1])
+		}
+		if strings.HasPrefix(rel, "internal/web/templates/") && strings.Contains(string(b), "allow-same-origin") {
+			t.Errorf("%s: un entorno nunca lleva allow-same-origin (podría leer la sesión del alumno)", rel)
+		}
+	})
+	if len(nombres) == 0 {
+		t.Error("no hay ningún entorno: si se retiraron todos, borra también esta prueba")
 	}
 }

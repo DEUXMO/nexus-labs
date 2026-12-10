@@ -7,19 +7,38 @@
   <meta name="description" content="{{.Description}}">
   <meta name="color-scheme" content="dark light">
   <link rel="icon" href="{{asset "img/isotipo.svg"}}" type="image/svg+xml">
-  <link rel="preload" href="{{asset "fonts/plus-jakarta-sans.woff2"}}" as="font" type="font/woff2" crossorigin>
+  {{/* La URL de la precarga es la misma que pide app.css (sin ?v=): si no, la fuente se descarga dos veces. */}}
+  <link rel="preload" href="/static/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{asset "css/app.css"}}">
+  {{if .Aula}}<link rel="stylesheet" href="{{asset "css/aula.css"}}">{{end}}
   <script src="{{asset "js/tema.js"}}"></script>
   <script src="{{asset "js/clave.js"}}" defer></script>
+  {{if .Aula}}<script src="{{asset "js/aula.js"}}" defer></script>{{end}}
 </head>
-<body>
+<body{{if .Aula}} class="pagina-aula"{{end}}>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <header class="cabecera">
     <div class="contenedor cabecera-fila">
+      {{if .Aula}}
+      <a class="aula-volver" href="/inicio" aria-label="Volver a tu inicio"><span aria-hidden="true">‹</span></a>
+      <div class="aula-marca">{{template "marca"}}</div>
+      {{with .Aula}}
+      <nav class="migas" aria-label="Estás en">
+        <a href="/inicio">{{.Curso.Nombre}}</a><span class="migas-sep" aria-hidden="true">/</span><span aria-current="page">Nivel {{.Nivel.Numero}} · {{.Nivel.Nombre}}</span>
+      </nav>
+      <p class="migas-movil" aria-hidden="true"><strong>Nivel {{.Nivel.Numero}} · Reto {{.NumeroReto}} de {{.TotalRetos}}</strong><span>Paso {{.Reto.Paso}} de {{len .Nivel.Pasos}}</span></p>
+      {{end}}
+      {{else}}
       {{template "marca"}}
+      {{end}}
       <div class="cabecera-acciones">
+        {{if .Aula}}
+        <p class="marcador-mini"><span class="marcador-mini-racha"><strong id="racha">{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</strong> de racha</span> <span class="marcador-mini-xp"><strong id="xp">{{.Resumen.XP}}</strong> XP</span></p>
+        {{end}}
         <button class="boton-tema" type="button" id="boton-tema" aria-pressed="false">Tema claro</button>
-        {{if .Usuario}}
+        {{if .Aula}}
+        <form class="form-salir" method="post" action="/salir"><button class="boton-salir" type="submit">Salir</button></form>
+        {{else if .Usuario}}
         <a class="cabecera-nombre" href="/inicio">{{.Usuario.Nombre}}</a>
         <form class="form-salir" method="post" action="/salir"><button class="boton-salir" type="submit">Salir</button></form>
         {{else if eq .Nav "crear-cuenta"}}
@@ -33,10 +52,12 @@
   <main id="contenido">
     {{template "contenido" .}}
   </main>
+  {{if not .Aula}}
   <footer class="pie">
     <div class="contenedor">
       <p>NEXUS LABS es una academia para aprender programación desde cero.</p>
     </div>
   </footer>
+  {{end}}
 </body>
 </html>

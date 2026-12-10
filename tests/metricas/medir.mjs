@@ -21,6 +21,7 @@ const PAGINAS = [
   { nombre: 'crear-cuenta', ruta: '/crear-cuenta' },
   { nombre: 'entrar', ruta: '/entrar' },
   { nombre: 'inicio', ruta: '/inicio', sesion: true },
+  { nombre: 'aula', ruta: '/aula/programacion/LOG-1.1.1', sesion: true },
 ];
 
 // Móvil de gama media con red lenta: es el peor caso realista de un alumno.

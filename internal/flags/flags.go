@@ -26,6 +26,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 18 retos LOG se completan en móvil y escritorio sin errores, dentro del presupuesto de métricas, y el dueño lo prueba una semana",
 		Revisar:     "2027-03-31",
 	},
+	"entorno-programacion": {
+		Descripcion: "Editor de Python y JavaScript dentro del aula (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los retos publicados se ejecutan y comprueban en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
+		Revisar:     "2027-03-31",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",

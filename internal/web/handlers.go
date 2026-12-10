@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
 type pageData struct {
@@ -25,9 +26,12 @@ type pageData struct {
 
 	// Inicio personal
 	Bienvenida  bool
-	Resumen     cuentas.Resumen
+	Resumen     progreso.Resumen
 	Niveles     []string
 	AulaAbierta bool
+
+	// Aula (pantalla del reto)
+	Aula *vistaAula
 }
 
 type formCuenta struct {

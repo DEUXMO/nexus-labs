@@ -1,0 +1,255 @@
+/* Aula (pantalla del reto). Solo se carga en /aula/... Usa los tokens de app.css. */
+.pagina-aula { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.pagina-aula main { display: flex; min-height: 0; }
+.pagina-aula .cabecera-fila { max-width: none; padding-inline: 2.25rem; }
+
+/* Cabecera del aula */
+.aula-volver { display: none; }
+.migas { flex: 1; display: flex; align-items: center; gap: 0.75rem; min-width: 0; margin-left: 1.5rem; font-size: 0.9375rem; }
+.migas a { color: var(--secundario); text-decoration: none; }
+.migas a:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 4px; }
+.migas-sep { color: var(--secundario); }
+.migas [aria-current] { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.migas-movil { display: none; }
+.marcador-mini { display: flex; gap: 1.25rem; font-size: 0.9375rem; color: var(--secundario); white-space: nowrap; }
+.marcador-mini strong { color: var(--texto); font-weight: 700; }
+.marcador-mini-xp strong { color: var(--logro); }
+
+/* Dos columnas: lección (520 px) y práctica */
+.aula {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 32.5rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.aula-pestanas { display: none; }
+.aula-leccion {
+  grid-row: 1 / 3;
+  overflow-y: auto;
+  padding: 2.25rem 2.25rem 3rem;
+  border-right: 1px solid var(--linea);
+}
+.aula-practica {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1.5rem 2rem 0;
+}
+
+/* Barra de retos del nivel */
+.retos-nodos { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; flex-wrap: wrap; row-gap: 0.5rem; }
+.reto-nodo { display: flex; align-items: center; }
+.reto-nodo + .reto-nodo::before { content: ""; width: 0.75rem; height: 2px; background: var(--linea); }
+.reto-nodo.reto-inicio-paso { margin-left: 0.75rem; }
+.reto-nodo.reto-inicio-paso::before { display: none; }
+.reto-nodo a { display: inline-flex; padding: 0.25rem; border-radius: 50%; }
+.reto-nodo .nodo { width: 1rem; height: 1rem; border-width: 2px; border-color: var(--secundario); }
+.reto-hecho .nodo { background: var(--senal); border-color: var(--senal); }
+.reto-actual .nodo { border-color: var(--senal); background: radial-gradient(circle, var(--senal) 0 35%, var(--fondo) 40%); }
+.reto-hecho.reto-actual .nodo { background: var(--senal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--senal) 35%, transparent); }
+
+.aula-posicion { margin-top: 0.75rem; color: var(--secundario); font-size: 0.875rem; }
+.aula-leccion h1 { font-size: var(--t-31); margin-top: 0.5rem; }
+.aula-texto { margin-top: 1.25rem; display: grid; gap: 0.875rem; }
+.aula-texto code, .aula-tarea code, .aula-pista code, .aula-resultado code {
+  font-size: 0.9em;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 0.05em 0.35em;
+}
+.aula-ejemplo {
+  margin: 1.25rem 0 0;
+  padding: 1rem 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+  overflow-x: auto;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.aula-tarea {
+  margin-top: 1.75rem;
+  padding: 0.25rem 0 0.25rem 1.125rem;
+  border-left: 3px solid var(--senal);
+}
+.aula-tarea h2, .aula-pista h2 { font-size: var(--t-16); margin-bottom: 0.375rem; }
+.aula-pista { margin-top: 1.75rem; }
+.aula-pista summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--senal);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.aula-pista summary::-webkit-details-marker { display: none; }
+.aula-pista[open] summary { display: none; }
+.aula-pista-texto {
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  color: var(--secundario);
+}
+.aula-pista-texto h2 { color: var(--texto); }
+
+/* Solo se ve el texto del lenguaje elegido */
+.aula[data-lenguaje-activo="py"] .por-lenguaje[data-lenguaje="js"],
+.aula[data-lenguaje-activo="js"] .por-lenguaje[data-lenguaje="py"] { display: none; }
+
+/* Práctica */
+.practica-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.selector-lenguaje {
+  display: inline-flex;
+  padding: 0.25rem;
+  gap: 0.25rem;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+}
+.selector-lenguaje button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--secundario);
+  cursor: pointer;
+}
+.selector-lenguaje button[aria-pressed="true"] { background: var(--superficie); border-color: var(--linea); color: var(--texto); font-weight: 700; }
+.guardado { color: var(--secundario); font-size: 0.875rem; }
+
+.marco-editor {
+  flex: 1;
+  min-height: 12rem;
+  display: flex;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+  overflow: hidden;
+  background: var(--superficie);
+}
+.entorno { flex: 1; width: 100%; border: 0; display: block; }
+.marco-apagado { align-items: center; justify-content: center; padding: 2rem; }
+.aula-aviso { color: var(--secundario); text-align: center; padding: 1.5rem; }
+
+.aula-resultado {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radio-bloque);
+  border: 1px solid var(--linea);
+  display: grid;
+  gap: 0.375rem;
+}
+.aula-resultado[hidden] { display: none; }
+.aula-resultado-titulo { font-weight: 700; font-size: 1.0625rem; }
+.aula-resultado-error { background: var(--error-fondo); border-color: var(--error-borde); }
+.aula-resultado-error .aula-resultado[hidden] { display: none; }
+.aula-resultado-titulo { color: var(--error); }
+.aula-resultado-exito { background: color-mix(in srgb, var(--exito) 12%, var(--fondo)); border-color: var(--exito); }
+.aula-resultado-exito .aula-resultado[hidden] { display: none; }
+.aula-resultado-titulo { color: var(--texto); }
+.aula-xp { color: var(--logro); margin-left: 0.25rem; }
+.aula-resultado-nota { color: var(--secundario); font-size: 0.875rem; }
+.aula-original summary { cursor: pointer; color: var(--secundario); font-size: 0.875rem; min-height: 2rem; display: flex; align-items: center; }
+.aula-original pre { margin: 0.25rem 0 0; font-family: var(--mono); font-size: 0.8125rem; white-space: pre-wrap; color: var(--secundario); }
+
+.consola {
+  padding: 0.875rem 1.25rem 1rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+}
+.consola h2 { font-size: 0.875rem; font-weight: 700; color: var(--secundario); }
+.consola-salida {
+  margin: 0.5rem 0 0;
+  min-height: 3rem;
+  max-height: 9rem;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  white-space: pre-wrap;
+}
+.boton-texto {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--secundario);
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.boton-texto:hover { color: var(--texto); }
+
+.aula-acciones {
+  grid-column: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.75rem 2rem 1.5rem;
+}
+.boton-secundario { background: transparent; color: var(--texto); border: 1px solid var(--linea); }
+.boton-secundario:hover:not(:disabled) { border-color: var(--secundario); }
+.boton-escribir { display: none; }
+.aula-acciones [hidden] { display: none; }
+
+/* Pantallas medianas: columna de lección más estrecha */
+@media (max-width: 1100px) {
+  .aula { grid-template-columns: 24rem minmax(0, 1fr); }
+  .aula-leccion { padding: 1.75rem 1.5rem 2.5rem; }
+  .aula-practica { padding: 1.25rem 1.5rem 0; }
+  .aula-acciones { padding-inline: 1.5rem; }
+  .migas { display: none; }
+}
+
+/* Móvil: pestañas Reto / Código y botones abajo */
+@media (max-width: 760px) {
+  .pagina-aula .cabecera-fila { padding-inline: 0.5rem 1rem; min-height: 3.75rem; gap: 0.5rem; }
+  .aula-volver {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.75rem; height: 2.75rem; color: var(--texto); text-decoration: none; font-size: 1.5rem;
+  }
+  .aula-marca, .boton-tema, .form-salir, .marcador-mini-racha { display: none; }
+  .migas-movil { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; font-size: 0.9375rem; }
+  .migas-movil span { color: var(--secundario); font-size: 0.8125rem; }
+
+  .aula { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .aula-con-js .aula-pestanas { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); }
+  .aula-pestanas button {
+    font: inherit; font-weight: 600; min-height: 3rem; background: none; border: 0;
+    color: var(--secundario); border-bottom: 3px solid transparent; cursor: pointer;
+  }
+  .aula-pestanas [aria-selected="true"] { color: var(--texto); font-weight: 700; border-bottom-color: var(--senal); }
+  .aula-leccion { grid-row: 2; border-right: 0; padding: 1.25rem 1.25rem 2rem; }
+  .aula-leccion h1 { font-size: var(--t-25); }
+  /* Los 12 retos caben en una línea a partir de 360 px de ancho. */
+  .retos-nodos { flex-wrap: nowrap; }
+  .reto-nodo + .reto-nodo::before { width: 0.25rem; }
+  .reto-nodo.reto-inicio-paso { margin-left: 0.5rem; }
+  .reto-nodo a { padding: 0.1875rem; }
+  .aula-practica { grid-row: 2; padding: 1.25rem 1.25rem 0.5rem; overflow-y: auto; }
+  .aula-con-js[data-vista="reto"] .aula-practica,
+  .aula-con-js[data-vista="codigo"] .aula-leccion { display: none; }
+  .guardado { display: none; }
+  .marco-editor { min-height: 15rem; flex: 0 0 auto; height: 45vh; }
+  .aula-acciones { grid-column: 1; grid-row: 3; padding: 0.75rem 1rem 1rem; border-top: 1px solid var(--linea); }
+  .aula-acciones .boton { flex: 1; }
+  .aula-con-js[data-vista="reto"] .aula-acciones > :not(.boton-escribir) { display: none; }
+  .aula-con-js[data-vista="reto"] .boton-escribir { display: inline-flex; }
+  .aula-con-js[data-vista="codigo"] #ejecutar { flex: 0.8; }
+}
+@media (max-width: 760px) {
+  /* Sin JavaScript el editor no funciona: en móvil se muestra solo la lección. */
+  .aula:not(.aula-con-js) .aula-practica { display: none; }
+}
+.consola-error { color: var(--error); }

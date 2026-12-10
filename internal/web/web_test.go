@@ -95,6 +95,15 @@ func TestAssetsResolveAndAreCachedByVersion(t *testing.T) {
 		if res.StatusCode != http.StatusOK {
 			t.Errorf("%s devuelve %d", m[1], res.StatusCode)
 		}
+		// La fuente precargada va sin versión a propósito: tiene que ser la misma URL que pide app.css,
+		// o el navegador la descarga dos veces.
+		if strings.HasPrefix(m[1], "/static/fonts/") {
+			_, css := get(t, h, "/static/css/app.css")
+			if !strings.Contains(css, `url("../fonts/`+strings.TrimPrefix(m[1], "/static/fonts/")+`")`) {
+				t.Errorf("la precarga %s no coincide con la URL de la fuente en app.css", m[1])
+			}
+			continue
+		}
 		if !strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
 			t.Errorf("%s con versión debería ser immutable", m[1])
 		}

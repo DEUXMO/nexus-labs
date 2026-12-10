@@ -17,8 +17,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
 //go:embed templates/*.html
@@ -42,13 +44,17 @@ type Server struct {
 	pages      map[string]*template.Template
 	assetVer   string
 	static     fs.FS
+	gzip       cacheGzip
+	progreso   *progreso.Servicio
+	cursos     map[string]*contenido.Curso
 }
 
 // Options configura New.
 type Options struct {
 	Logger     *slog.Logger
 	DB         Pinger
-	Cuentas    *cuentas.Servicio // nil: cuentas en memoria (pruebas y local sin base)
+	Cuentas    *cuentas.Servicio  // nil: cuentas en memoria (pruebas y local sin base)
+	Progreso   *progreso.Servicio // nil: progreso en memoria
 	Flags      flags.Set
 	Production bool
 }
@@ -64,9 +70,16 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, flags: o.Flags, production: o.Production, assetVer: ver, static: static}
+	cursos, err := contenido.Cargar()
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, flags: o.Flags, production: o.Production, assetVer: ver, static: static}
 	if s.cuentas == nil {
 		s.cuentas = cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	}
+	if s.progreso == nil {
+		s.progreso = progreso.NuevoServicio(progreso.NuevaMemoria())
 	}
 	if s.log == nil {
 		s.log = slog.Default()
@@ -94,9 +107,10 @@ func New(o Options) (*Server, error) {
 			return m, nil
 		},
 		"minuscula": strings.ToLower,
+		"texto":     contenido.HTML,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio"} {
+	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -118,6 +132,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /entrar", s.handleEntrar)
 	mux.HandleFunc("POST /salir", s.handleSalir)
 	mux.HandleFunc("GET /inicio", s.handleInicio)
+	mux.HandleFunc("GET /aula/{curso}", s.handleAulaCurso)
+	mux.HandleFunc("GET /aula/{curso}/{reto}", s.handleAulaReto)
+	mux.HandleFunc("GET /aula/{curso}/{reto}/datos", s.handleAulaDatos)
+	mux.HandleFunc("POST /aula/{curso}/{reto}/completado", s.handleAulaCompletado)
 	mux.Handle("GET /static/", s.staticHandler())
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/static/img/isotipo.svg", http.StatusMovedPermanently)
@@ -136,6 +154,13 @@ func (s *Server) staticHandler() http.Handler {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else {
 			w.Header().Set("Cache-Control", "public, max-age=300")
+		}
+		// Los estáticos son públicos; la caja aislada de los entornos (origen «null») los pide con CORS.
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		nombre := strings.TrimPrefix(r.URL.Path, "/static/")
+		if strings.HasPrefix(nombre, prefijoEntornos) {
+			s.servirEntorno(w, r, nombre, files)
+			return
 		}
 		files.ServeHTTP(w, r)
 	})
