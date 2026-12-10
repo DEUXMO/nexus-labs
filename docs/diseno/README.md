@@ -67,7 +67,13 @@ Estados de progreso: nodo vacío = sin empezar, anillo con punto = en curso, lle
 
 Fuera de esta fase: recuperar la contraseña (necesita enviar correos, fase 1b) y entrar con Google.
 
-**Decisión:** pendiente del veredicto del dueño.
+**Decisión:** aprobadas las cuatro vistas por el dueño el 2026-12-10 («Procedamos con todas las vistas»).
+Programadas en la rama `feat/fase-1-cuentas`. Diferencias con el mockup, a propósito:
+
+- La cabecera conserva el botón de tema claro/oscuro, que ya existía.
+- «Empezar nivel 1» se ve desactivado con la nota «El aula abre muy pronto (fase 2)» hasta que se encienda
+  el interruptor `aula`; un botón activo que lleva a una página vacía confundiría al alumno.
+- En móvil, la cabecera de Crear cuenta y Entrar mantiene el enlace a la otra pantalla.
 
 ## Cómo se generaron las imágenes
 

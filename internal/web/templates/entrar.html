@@ -1,0 +1,20 @@
+{{define "contenido"}}
+<div class="cuenta">
+  {{template "cuenta-lado" .}}
+  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
+    <h1 id="titulo-cuenta">Entrar</h1>
+    <p class="cuenta-entrada">Sigue donde lo dejaste.</p>
+    {{template "aviso" .}}
+    <form method="post" action="/entrar" novalidate>
+      <div class="campo">
+        <label for="correo">Correo</label>
+        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" value="{{.Form.Correo}}"
+          {{- if .Aviso}} aria-describedby="aviso"{{end}}>
+      </div>
+      {{template "campo-clave" (dict "Autocompletar" "current-password" "Minimo" false "Ayuda" "" "Invalido" (ne (index .Errores "clave") "") "Foco" (ne (index .Errores "clave") ""))}}
+      <button class="boton boton-principal boton-ancho" type="submit"{{if .Bloqueado}} disabled{{end}}>Entrar</button>
+    </form>
+    <p class="cuenta-cambio">¿Es tu primera vez? <a href="/crear-cuenta">Crear cuenta</a></p>
+  </section>
+</div>
+{{end}}

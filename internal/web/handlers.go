@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"time"
+
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 )
 
 type pageData struct {
@@ -11,10 +13,36 @@ type pageData struct {
 	Description string
 	Rutas       []Route
 	Primera     Route
+
+	Usuario *cuentas.Usuario // nil si no hay sesión
+	Nav     string           // enlace de la cabecera sin sesión: "entrar" o "crear-cuenta"
+
+	// Formularios de cuenta
+	Form      formCuenta
+	Errores   cuentas.ErroresCampo
+	Aviso     string
+	Bloqueado bool
+
+	// Inicio personal
+	Bienvenida  bool
+	Resumen     cuentas.Resumen
+	Niveles     []string
+	AulaAbierta bool
+}
+
+type formCuenta struct {
+	Nombre string
+	Correo string
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
+	u, _ := s.usuario(r)
+	if u != nil {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	s.render(w, http.StatusOK, "home", pageData{
+		Usuario:     u,
+		Nav:         "entrar",
 		Title:       "Aprende a programar desde cero | NEXUS LABS",
 		Description: "Academia para aprender programación desde cero, paso a paso y practicando.",
 		Rutas:       Rutas,
@@ -24,6 +52,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusNotFound, "notfound", pageData{
+		Nav:         "entrar",
 		Title:       "Página no encontrada | NEXUS LABS",
 		Description: "Esta dirección no existe.",
 	})

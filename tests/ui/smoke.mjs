@@ -71,6 +71,62 @@ for (const vista of vistas) {
   await ctx.close();
 }
 
+// Recorrido de cuentas como un alumno: crear cuenta, inicio, salir, fallar al entrar y bloqueo.
+// Las respuestas 401/422/429 de los formularios son esperadas; el navegador las anota en consola
+// como «Failed to load resource», así que esas no cuentan como error.
+const esperado = (t) => /Failed to load resource: the server responded with a status of (401|422|429)/.test(t);
+for (const vista of vistas) {
+  const ctx = await browser.newContext({ viewport: vista.viewport, isMobile: vista.isMobile, hasTouch: vista.hasTouch, colorScheme: 'dark' });
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+  page.on('pageerror', (e) => errores.push(e.message));
+  const id = `cuentas-${vista.nombre}`;
+  const correo = `ana-${vista.nombre}-${Date.now()}@correo.com`;
+
+  await page.goto(BASE + '/crear-cuenta');
+  ok(`${id}: Crear cuenta sin errores al abrir`, (await page.locator('[aria-invalid="true"], [role="alert"]').count()) === 0);
+  ok(`${id}: un solo botón principal en Crear cuenta`, (await page.locator('.boton-principal:visible').count()) === 1);
+  await page.fill('#nombre', 'Ana');
+  await page.fill('#correo', 'ana@correo');
+  await page.fill('#clave', 'corta');
+  await page.click('button[type=submit]');
+  ok(`${id}: avisa del correo mal escrito`, (await page.locator('#correo[aria-invalid="true"]').count()) === 1);
+  ok(`${id}: el foco va al primer campo con error`, (await page.evaluate(() => document.activeElement?.id)) === 'correo');
+  ok(`${id}: conserva el nombre escrito`, (await page.inputValue('#nombre')) === 'Ana');
+  await page.screenshot({ path: `${OUT}${id}-errores.png`, fullPage: true });
+
+  await page.fill('#correo', correo);
+  await page.fill('#clave', 'una frase larga');
+  await page.click('.mostrar-clave');
+  ok(`${id}: «Mostrar» enseña la contraseña`, (await page.getAttribute('#clave', 'type')) === 'text');
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/inicio**');
+  ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
+  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
+  const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+  await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
+
+  await page.click('.boton-salir');
+  await page.waitForURL(BASE + '/');
+  await page.goto(BASE + '/inicio');
+  ok(`${id}: después de salir, el inicio pide entrar`, page.url().endsWith('/entrar'), page.url());
+
+  await page.fill('#correo', correo);
+  await page.fill('#clave', 'mala mala mala');
+  await page.click('button[type=submit]');
+  ok(`${id}: contraseña mala da aviso claro`, (await page.textContent('[role="alert"]')).includes('no coinciden'));
+  ok(`${id}: el foco vuelve a la contraseña`, (await page.evaluate(() => document.activeElement?.id)) === 'clave');
+  await page.screenshot({ path: `${OUT}${id}-entrar-error.png` });
+  for (let i = 0; i < 4; i++) { await page.fill('#clave', 'mala mala mala'); await page.click('button[type=submit]'); }
+  ok(`${id}: al 5.º fallo se bloquea el botón`, await page.isDisabled('button[type=submit]'));
+  ok(`${id}: explica cuánto esperar`, (await page.textContent('[role="alert"]')).includes('15 minutos'));
+  await page.screenshot({ path: `${OUT}${id}-bloqueado.png` });
+  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(fallos ? `\n${fallos} comprobaciones fallaron` : '\nTodas las comprobaciones pasaron');
 process.exit(fallos ? 1 : 0);

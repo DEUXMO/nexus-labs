@@ -1,0 +1,52 @@
+{{define "contenido"}}
+<div class="contenedor inicio">
+  <section class="inicio-cabeza" aria-labelledby="titulo-inicio">
+    <p class="inicio-saludo">Hola, {{.Usuario.Nombre}}.{{if .Bienvenida}} Tu cuenta está lista.{{end}}</p>
+    <h1 id="titulo-inicio">Empieza con tu primer programa</h1>
+    <p class="inicio-detalle">{{.Primera.Name}}, nivel 1: haz que el ordenador muestre un mensaje. Unos 10 minutos.</p>
+  </section>
+
+  <dl class="marcador">
+    <div class="marcador-dato"><dt>de racha</dt><dd>{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
+    <div class="marcador-dato marcador-xp"><dt>XP</dt><dd>{{.Resumen.XP}}</dd></div>
+  </dl>
+
+  <section class="niveles-panel" aria-labelledby="titulo-niveles">
+    <h2 id="titulo-niveles" class="solo-lectores">Niveles de {{.Primera.Name}}</h2>
+    <ol class="niveles">
+      {{range $i, $n := .Niveles}}
+      <li class="nivel{{if eq $i 0}} nivel-actual{{end}}"{{if eq $i 0}} aria-current="step"{{end}}><span class="nodo" aria-hidden="true"></span><span class="nivel-nombre">{{$n}}</span></li>
+      {{end}}
+    </ol>
+    <p class="nivel-movil" aria-hidden="true">Nivel 1 de {{len .Niveles}}: {{index .Niveles 0 | minuscula}}</p>
+    <div class="nivel-accion">
+      {{if .AulaAbierta}}
+      <a class="boton boton-principal" href="/aula/{{.Primera.Slug}}">Empezar nivel 1</a>
+      <p>Tu racha empieza el día que completes tu primer reto.</p>
+      {{else}}
+      <span class="boton boton-principal boton-inactivo" aria-disabled="true">Empezar nivel 1</span>
+      <p>El aula abre muy pronto (fase 2). Tu racha empieza el día que completes tu primer reto.</p>
+      {{end}}
+    </div>
+  </section>
+
+  <a class="ver-rutas" href="#rutas">Ver las {{len .Rutas}} rutas</a>
+
+  <section class="rutas inicio-rutas" id="rutas" aria-labelledby="titulo-rutas">
+    <h2 id="titulo-rutas">Rutas en el orden recomendado</h2>
+    <ol class="lista-rutas">
+      {{range $i, $r := .Rutas}}
+      <li class="ruta ruta-con-datos" data-ruta="{{$r.Slug}}">
+        <span class="ruta-marca" aria-hidden="true"></span>
+        <div class="ruta-texto">
+          <h3>{{$r.Name}}</h3>
+          <p>{{$r.Summary}}</p>
+        </div>
+        <span class="ruta-estado{{if eq $i 0}} ruta-estado-actual{{end}}">{{if eq $i 0}}Empiezas aquí{{else}}Sin empezar{{end}}</span>
+        <span class="ruta-niveles">{{$r.Niveles}} niveles</span>
+      </li>
+      {{end}}
+    </ol>
+  </section>
+</div>
+{{end}}
