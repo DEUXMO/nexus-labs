@@ -175,6 +175,9 @@ for (const vista of vistas) {
   ok(`${id}: aparece «Siguiente reto»`, await page.isVisible('#siguiente'));
   await page.screenshot({ path: `${OUT}${id}-acierto.png` });
   await page.click('.selector-lenguaje [data-lenguaje=js]');
+  // Se espera a que el editor confirme el cambio de lenguaje antes de escribir.
+  await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en JavaScript"]').waitFor();
+  await page.waitForFunction(() => !document.getElementById('ejecutar').disabled, null, { timeout: 10000 });
   await editor.fill('while (true) {}\n');
   await page.click('#ejecutar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 15000 });

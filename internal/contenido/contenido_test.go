@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func TestCargarProgramacion(t *testing.T) {
@@ -58,5 +59,56 @@ func TestHTMLEscapaYDaFormato(t *testing.T) {
 	}
 	if strings.Contains(string(HTML("`**no**`")), "<strong>") {
 		t.Error("dentro del código no se aplica formato")
+	}
+}
+
+// Un error en los archivos de contenido debe parar el arranque con un mensaje que diga dónde está.
+func TestContenidoMalFormadoFalla(t *testing.T) {
+	indice := `{"nombre":"P","niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`
+	reto := func(id string, paso int, extra string) string {
+		return `{"id":"` + id + `","paso":` + strconv.Itoa(paso) + `,"titulo":"T","explicacion":"e","tarea":"t","pista":"p",` +
+			`"inicial":{"py":"x","js":"x"},"comprobar":{"casos":[]}` + extra + `}`
+	}
+	nivel := func(id, nombre string, retos ...string) string {
+		return `{"id":"` + id + `","nombre":"` + nombre + `","pasos":["a"],"retos":[` + strings.Join(retos, ",") + `]}`
+	}
+	casos := map[string]map[string]string{
+		"sin índice":               {},
+		"índice roto":              {"p/indice.json": "{"},
+		"nivel roto":               {"p/indice.json": indice, "p/LOG-1.json": "{"},
+		"nombre distinto":          {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Otro")},
+		"id de otro nivel":         {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", reto("LOG-2.1.1", 1, ""))},
+		"paso inexistente":         {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", reto("LOG-1.2.1", 2, ""))},
+		"reto repetido":            {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", reto("LOG-1.1.1", 1, ""), reto("LOG-1.1.1", 1, ""))},
+		"falta texto en un idioma": {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", strings.Replace(reto("LOG-1.1.1", 1, ""), `"tarea":"t"`, `"tarea":{"py":"t"}`, 1))},
+		"falta comprobación":       {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", strings.Replace(reto("LOG-1.1.1", 1, ""), `,"comprobar":{"casos":[]}`, "", 1))},
+	}
+	for nombre, archivos := range casos {
+		fsys := fstest.MapFS{}
+		for k, v := range archivos {
+			fsys[k] = &fstest.MapFile{Data: []byte(v)}
+		}
+		if _, err := cargarCurso(fsys, "p"); err == nil {
+			t.Errorf("%s: debería fallar al cargar", nombre)
+		}
+	}
+	// Bien formado: el nivel sin archivo queda sin retos y el curso sigue en el siguiente publicado.
+	fsys := fstest.MapFS{
+		"p/indice.json": {Data: []byte(`{"nombre":"P","niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"},{"id":"LOG-3","nombre":"Tres"}]}`)},
+		"p/LOG-1.json":  {Data: []byte(nivel("LOG-1", "Uno", reto("LOG-1.1.1", 1, "")))},
+		"p/LOG-3.json":  {Data: []byte(nivel("LOG-3", "Tres", reto("LOG-3.1.1", 1, "")))},
+	}
+	c, err := cargarCurso(fsys, "p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sig := c.Siguiente(c.Reto("LOG-1.1.1")); sig == nil || sig.ID != "LOG-3.1.1" {
+		t.Errorf("tras LOG-1 sin más retos se salta el nivel vacío LOG-2: %v", sig)
+	}
+	if p := c.PrimeroPendiente(map[string]bool{"LOG-1.1.1": true, "LOG-3.1.1": true}); p.ID != "LOG-1.1.1" {
+		t.Errorf("con todo hecho vuelve al primero, no a %s", p.ID)
+	}
+	if (&Curso{}).Primero() != nil {
+		t.Error("un curso sin retos no tiene primero")
 	}
 }

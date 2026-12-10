@@ -152,3 +152,54 @@ func TestCabecerasDelEntorno(t *testing.T) {
 		t.Errorf("wasm: %v, %d bytes", res.Header, len(body))
 	}
 }
+
+func TestAulaSinSesionNiReto(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-programacion")
+	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/entrar" {
+		t.Error("sin sesión, /aula/programacion manda a Entrar")
+	}
+	if res, _ := n.get("/aula/programacion/LOG-1.1.1/datos"); res.StatusCode != http.StatusNotFound {
+		t.Error("sin sesión no hay datos del reto")
+	}
+	if res, _ := n.post("/aula/programacion/LOG-1.1.1/completado", nil); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("sin sesión no se guarda progreso: %d", res.StatusCode)
+	}
+	if res, _ := n.get("/aula/otro-curso"); res.StatusCode != http.StatusNotFound {
+		t.Error("un curso que no existe da 404")
+	}
+	n.entrarComoAna()
+	if res, _ := n.post("/aula/programacion/LOG-9.9.9/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Error("no se completa un reto que no existe")
+	}
+	if res, _ := n.get("/aula/programacion/LOG-9.9.9/datos"); res.StatusCode != http.StatusNotFound {
+		t.Error("no hay datos de un reto que no existe")
+	}
+}
+
+func TestEntornoSinGzipYArchivosPequenos(t *testing.T) {
+	h := newTestServer(t, nil)
+	n := &navegador{t: t, h: h}
+	// Sin gzip se sirve el archivo tal cual.
+	req, _ := http.NewRequest(http.MethodGet, "/static/entornos/programacion/pyodide-314.0.8/pyodide-lock.json", nil)
+	res, body := n.hacer(req)
+	if res.Header.Get("Content-Encoding") != "" || len(body) < 32<<10 {
+		t.Errorf("sin Accept-Encoding: %v %d", res.Header.Get("Content-Encoding"), len(body))
+	}
+	// Con gzip, dos veces: la segunda sale de la memoria.
+	for i := 0; i < 2; i++ {
+		req, _ = http.NewRequest(http.MethodGet, "/static/entornos/programacion/pyodide-314.0.8/pyodide-lock.json", nil)
+		req.Header.Set("Accept-Encoding", "deflate, gzip;q=0.9")
+		if res, _ = n.hacer(req); res.Header.Get("Content-Encoding") != "gzip" || res.Header.Get("Content-Type") != "application/json" {
+			t.Errorf("con gzip: %v", res.Header)
+		}
+	}
+	// Un archivo pequeño no se comprime (no compensa).
+	req, _ = http.NewRequest(http.MethodGet, "/static/entornos/programacion/ficha.json", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	if res, _ = n.hacer(req); res.Header.Get("Content-Encoding") != "" {
+		t.Error("ficha.json es pequeño: no se comprime")
+	}
+	if tipoPorExtension("a.zip") != "application/zip" || tipoPorExtension("a.txt") != "" {
+		t.Error("tipos de archivo")
+	}
+}

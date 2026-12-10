@@ -72,6 +72,9 @@
     });
     limpiarResultado();
     consola.textContent = '';
+    // Hasta que el editor confirme el cambio (mensaje «listo») no se puede ejecutar: así nunca corre
+    // el código del lenguaje anterior.
+    if (entornoListo) ocupado(true);
     cargarEntorno();
   }
   Array.prototype.forEach.call(botonesLenguaje, function (b) {
