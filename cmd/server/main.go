@@ -1,0 +1,110 @@
+// Comando server arranca NEXUS LABS.
+//
+//	go run ./cmd/server            # sin base de datos (solo pantallas)
+//	DATABASE_URL=postgres://... go run ./cmd/server
+//	go run ./cmd/server -migrate   # aplica migraciones y termina
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/DEUXMO/nexus-labs/internal/config"
+	"github.com/DEUXMO/nexus-labs/internal/db"
+	"github.com/DEUXMO/nexus-labs/internal/flags"
+	"github.com/DEUXMO/nexus-labs/internal/web"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("el servidor se detuvo", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	onlyMigrate := flag.Bool("migrate", false, "aplica las migraciones pendientes y termina")
+	flag.Parse()
+
+	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(log)
+
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var pinger web.Pinger
+	if cfg.DatabaseURL != "" {
+		pool, err := db.Open(ctx, cfg.DatabaseURL)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		applied, err := db.Migrate(ctx, pool)
+		if err != nil {
+			return err
+		}
+		if len(applied) > 0 {
+			log.Info("migraciones aplicadas", "nombres", applied)
+		}
+		pinger = pool
+	} else {
+		if *onlyMigrate {
+			return errors.New("-migrate necesita DATABASE_URL")
+		}
+		log.Warn("arrancando sin base de datos: /readyz responderá 503")
+	}
+	if *onlyMigrate {
+		return nil
+	}
+
+	site, err := web.New(web.Options{
+		Logger:     log,
+		DB:         pinger,
+		Flags:      flags.Parse(cfg.Flags),
+		Production: cfg.Production(),
+	})
+	if err != nil {
+		return err
+	}
+
+	srv := &http.Server{
+		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Handler:           site.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		log.Info("servidor escuchando", "url", fmt.Sprintf("http://localhost:%d", cfg.Port), "entorno", cfg.Env)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+	case <-ctx.Done():
+		log.Info("apagando: se terminan las peticiones en curso")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return srv.Shutdown(shutdownCtx)
+	}
+	return nil
+}

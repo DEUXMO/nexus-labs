@@ -1,0 +1,30 @@
+# Atajos del proyecto. `make check` es lo que hay que pasar antes de dar algo por terminado.
+PORT ?= 3000
+BASE_URL ?= http://localhost:$(PORT)
+
+.PHONY: run build fmt vet test test-db ui check
+
+run:            ## Arranca el servidor (sin DATABASE_URL solo muestra pantallas)
+	go run ./cmd/server
+
+build:          ## Compila el binario en bin/server
+	go build -o bin/server ./cmd/server
+
+fmt:            ## Formatea el código Go
+	gofmt -w .
+
+vet:
+	@test -z "$$(gofmt -l .)" || (echo "Archivos sin formato (ejecuta make fmt):"; gofmt -l .; exit 1)
+	go vet ./...
+
+test:           ## Pruebas de Go + guardrails (las de base de datos se saltan sin TEST_DATABASE_URL)
+	go test -count=1 ./...
+
+test-db:        ## Pruebas con PostgreSQL real: TEST_DATABASE_URL=postgres://... make test-db
+	@test -n "$$TEST_DATABASE_URL" || (echo "Define TEST_DATABASE_URL"; exit 1)
+	go test -count=1 ./...
+
+ui:             ## Prueba de pantalla con Playwright contra un servidor ya arrancado
+	BASE_URL=$(BASE_URL) node tests/ui/smoke.mjs
+
+check: vet test ## Verificación mínima antes de subir una rama

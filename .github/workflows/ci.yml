@@ -1,0 +1,85 @@
+name: CI
+
+# Corre en cada rama y en cada Pull Request. Si algo falla, no se publica.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go (formato, vet, pruebas con PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus
+          POSTGRES_DB: nexus_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U nexus" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://nexus:nexus@localhost:5432/nexus_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Formato y vet
+        run: make vet
+      - name: Pruebas (incluye guardrails y migraciones reales)
+        run: go test -count=1 -race ./...
+      - name: Vulnerabilidades conocidas en dependencias
+        # govulncheck puede pedir un Go más nuevo que el del proyecto: se deja que lo descargue.
+        run: GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  ui:
+    name: Pantallas (escritorio y móvil)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Arrancar servidor
+        run: |
+          go build -o bin/server ./cmd/server
+          PORT=3000 ./bin/server > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs localhost:3000/healthz && break; sleep 1; done
+      - name: Prueba de pantalla
+        run: BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+      - name: Guardar capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: tests/ui/capturas/
+          retention-days: 7
+
+  docker:
+    name: Imagen de producción
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construir imagen
+        run: docker build -t nexus-labs:ci .
+      - name: La imagen arranca y responde
+        run: |
+          docker run -d --name app -p 8080:8080 -e APP_ENV=local -e PORT=8080 nexus-labs:ci
+          for i in $(seq 1 20); do curl -fs localhost:8080/healthz && exit 0; sleep 1; done
+          docker logs app; exit 1

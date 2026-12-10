@@ -1,0 +1,63 @@
+name: Desplegar en Cloud Run
+
+# Se publica al hacer Merge a main. Mientras Google Cloud no esté configurado
+# (variable GCP_PROJECT_ID vacía), el trabajo se salta sin fallar.
+# Configuración única: docs/DESPLIEGUE.md y scripts/gcp-setup.sh.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    if: vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # para entrar a Google Cloud sin claves guardadas (Workload Identity)
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+      SERVICE: nexus-labs
+      IMAGE: ${{ vars.GCP_REGION || 'us-central1' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/nexus/nexus-labs:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Construir y subir imagen
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Desplegar
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
+            --service-account "nexus-runtime@$PROJECT.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --min-instances 0 --max-instances 2 --memory 256Mi --cpu 1 --concurrency 80 \
+            --set-env-vars "APP_ENV=production,FLAGS=${{ vars.FLAGS }}" \
+            --set-secrets "DATABASE_URL=nexus-database-url:latest" \
+            --quiet
+      - name: Comprobar que responde
+        run: |
+          URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
+          echo "Publicado en $URL"
+          for i in $(seq 1 10); do curl -fs "$URL/readyz" && exit 0; sleep 3; done
+          echo "El servicio no respondió /readyz"; exit 1
+
+  sin-configurar:
+    if: vars.GCP_PROJECT_ID == ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::notice::Google Cloud aún no está configurado. Sigue docs/DESPLIEGUE.md para activar el despliegue."
