@@ -1,0 +1,47 @@
+name: Auto Pull Request
+
+# Al subir una rama de trabajo se abre su Pull Request y se pide revisión al dueño.
+# El dueño publica pulsando «Merge» cuando la CI está en verde.
+on:
+  push:
+    branches:
+      - 'agente/**'
+      - 'fase*/**'
+      - 'fix/**'
+      - 'feat/**'
+      - 'docs/**'
+      - 'mejoras/**'
+      - 'seguridad/**'
+      - 'ci/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-pr-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  abrir-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Abrir Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          TITLE: ${{ github.event.head_commit.message }}
+        run: |
+          PR="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -n "$PR" ]; then
+            echo "Ya existe el Pull Request #$PR."
+            exit 0
+          fi
+          TITLE="$(printf '%s' "$TITLE" | head -n 1 | cut -c1-120)"
+          BODY="Rama \`$BRANCH\` lista para revisar. Espera a que la CI esté en verde y pulsa **Merge** para publicar."
+          gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$TITLE" --body "$BODY" --reviewer "$OWNER" \
+            || gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$TITLE" --body "$BODY"
