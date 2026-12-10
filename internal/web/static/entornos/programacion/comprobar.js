@@ -4,11 +4,15 @@
 // Un reto se comprueba con una lista de casos, escritos como datos (internal/contenido):
 //   { entradas: { var: valor }, variables: { var: valor }, tipos: { var: 'texto'|'entero'|'decimal'|'numero'|'booleano' },
 //     muestra: [texto | {py, js}], no_muestra: [...], mayusculas_da_igual: bool, mensaje: 'si falla',
-//     ayuda: 'se añade al motivo', ocultar_esperado: bool }
+//     ayuda: 'se añade al motivo' (o { py, js }), ocultar_esperado: bool }
 // Sin «mensaje», si una variable no vale lo esperado se dice cuánto vale y cuánto debería valer
 // (salvo con «ocultar_esperado», en los retos de predecir un resultado).
 // «entradas» cambia el valor inicial de esas variables en el código del alumno, para comprobar que
 // el programa funciona con otros datos y no solo con los del enunciado.
+// «salida»: [línea, …] es lo que el programa debe mostrar, exacto y en orden.
+// «llamadas» prueba funciones: [{ funcion: 'area', args: [3, 4], devuelve: 12 }] llama a la función del alumno
+// con esos datos. Para pruebas más largas: { expr: {py, js}, antes: {py, js}, texto: 'cómo se describe', devuelve }.
+// Si la función no devuelve nada (falta return, o usa print en su lugar), se dice así.
 // Los nombres de variable se escriben como en Python; «nombres» da el equivalente en JavaScript
 // ({ es_mayor: 'esMayor' }) o en cada lenguaje ({ x: { py: 'x', js: 'equis' } }).
 (function (raiz) {
@@ -24,7 +28,11 @@
   function literal(v, lang) {
     if (v === true) return lang === 'py' ? 'True' : 'true';
     if (v === false) return lang === 'py' ? 'False' : 'false';
-    if (v === null) return lang === 'py' ? 'None' : 'null';
+    if (v === null || v === undefined) return lang === 'py' ? 'None' : 'null';
+    if (Array.isArray(v)) return '[' + v.map(function (x) { return literal(x, lang); }).join(', ') + ']';
+    if (typeof v === 'object') {
+      return '{' + Object.keys(v).map(function (k) { return JSON.stringify(k) + ': ' + literal(v[k], lang); }).join(', ') + '}';
+    }
     return JSON.stringify(v);
   }
 
@@ -53,12 +61,80 @@
 
   function igual(a, b) {
     if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
+    if (b === null) return a === null || a === undefined;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      return a.length === b.length && a.every(function (x, i) { return igual(x, b[i]); });
+    }
     return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  // ---------- Llamadas a funciones ----------
+
+  function enLang(v, lang) { return v && typeof v === 'object' ? (v[lang] || '') : (v || ''); }
+
+  function expresion(ll, lang, spec) {
+    if (ll.expr) return enLang(ll.expr, lang);
+    return nombreEn(spec, ll.funcion, lang) + '(' + (ll.args || []).map(function (a) { return literal(a, lang); }).join(', ') + ')';
+  }
+
+  function describirLlamada(ll, lang, spec) { return ll.texto ? enLang(ll.texto, lang) : expresion(ll, lang, spec); }
+
+  // Código que se añade al final del programa del alumno para hacer las llamadas y guardar lo que devuelven.
+  // En JavaScript se guarda en un objeto de la consola, que sobrevive aunque una llamada falle.
+  function codigoLlamadas(lls, lang, spec) {
+    return lls.map(function (ll, i) {
+      var antes = enLang(ll.antes, lang);
+      if (lang === 'py') {
+        return '__nexus_paso = ' + i + '\n' + (antes ? antes + '\n' : '') + '__nexus_r' + i + ' = ' + expresion(ll, lang, spec);
+      }
+      return 'console.__n.paso = ' + i + ';\n{\n' + (antes ? antes + '\n' : '') + 'console.__n.r' + i + ' = ' + expresion(ll, lang, spec) + ';\n}';
+    }).join('\n');
+  }
+
+  function leidoLlamada(r, k) { return r.vars['__nexus_' + k]; }
+  function hayLlamada(r, k) { return ('__nexus_' + k) in r.vars; }
+
+  // Revisa las llamadas de un caso. Devuelve '' si todas devolvieron lo esperado.
+  function revisarLlamadas(caso, r, lang, spec, lineas) {
+    var lls = caso.llamadas || [];
+    if (!lls.length) return '';
+    if (r.error) {
+      if (!hayLlamada(r, 'paso')) return '';
+      var ll = lls[leidoLlamada(r, 'paso')] || lls[0];
+      var e = r.error;
+      var fuera = !e.linea || e.linea > lineas;
+      var nombre = ll.funcion ? nombreEn(spec, ll.funcion, lang) : '';
+      var m = (e.mensaje || '').match(/name '([^']+)' is not defined|^(\S+) is not defined/);
+      if (fuera && m && nombre && (m[1] || m[2]) === nombre) {
+        return 'Falta la función ' + nombre + ': créala con ese nombre exacto.';
+      }
+      var copia = { tipo: e.tipo, mensaje: e.mensaje, linea: fuera ? null : e.linea };
+      return 'Al llamar ' + describirLlamada(ll, lang, spec) + ': ' + explicarError(copia, lang);
+    }
+    for (var i = 0; i < lls.length; i++) {
+      var got = leidoLlamada(r, 'r' + i);
+      var want = lls[i].devuelve;
+      var d = describirLlamada(lls[i], lang, spec);
+      var ayuda = enLang(lls[i].ayuda || caso.ayuda, lang);
+      ayuda = ayuda ? ' ' + ayuda : '';
+      if (want !== null && (got === null || got === undefined)) {
+        return d + ' no devolvió nada. ¿Te falta el return? Con ' + (lang === 'py' ? 'print' : 'console.log') + ' el valor se muestra, pero la función no lo devuelve.' + ayuda;
+      }
+      if (!igual(got, want)) {
+        if (caso.mensaje) return caso.mensaje;
+        return (caso.ocultar_esperado
+          ? d + ' no devolvió lo correcto.'
+          : d + ' devolvió ' + mostrar(got, lang) + ' y debería devolver ' + mostrar(want, lang) + '.') + ayuda;
+      }
+    }
+    return '';
   }
 
   // Un valor tal como lo escribiría el alumno en su lenguaje («True», "hola", 3.5).
   function mostrar(v, lang) {
     if (v === undefined) return lang === 'py' ? 'None' : 'undefined';
+    if (v && v.__nexus_funcion) return 'una función';
+    if (typeof v === 'number' && isNaN(v)) return 'NaN («no es un número»)';
     return literal(v, lang);
   }
 
@@ -75,7 +151,9 @@
   var NOMBRE_TIPO = { texto: 'texto', entero: 'número entero', decimal: 'número con decimales', numero: 'número', booleano: 'verdadero/falso', lista: 'lista', diccionario: 'diccionario', nada: 'vacío (None)' };
 
   // Revisa un caso ya ejecutado. Devuelve '' si está bien o el motivo si falla.
-  function revisarCaso(caso, r, lang, spec) {
+  function revisarCaso(caso, r, lang, spec, lineas) {
+    var llamada = r.error ? revisarLlamadas(caso, r, lang, spec, lineas) : '';
+    if (llamada) return llamada;
     if (r.error) return faltaCrear(caso, r.error, lang, spec) || explicarError(r.error, lang);
     var salida = (r.salida || []).join('\n');
     var comparar = caso.mayusculas_da_igual ? salida.toLowerCase() : salida;
@@ -96,15 +174,19 @@
         return (caso.ocultar_esperado
           ? n + ' no tiene el valor correcto.'
           : n + ' vale ' + mostrar(r.vars[n], lang) + ' y debería valer ' + mostrar(vars[clave], lang) + '.') +
-          (caso.ayuda ? ' ' + caso.ayuda : '');
+          (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : '');
       }
+    }
+    if (caso.salida) {
+      var dif = compararSalida(caso.salida, r.salida || [], lang);
+      if (dif) return caso.mensaje || (dif + (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : ''));
     }
     var muestra = caso.muestra || [];
     for (var i = 0; i < muestra.length; i++) {
       var m = textoDe(muestra[i], lang);
       if (caso.mayusculas_da_igual) m = m.toLowerCase();
       if (comparar.indexOf(m) < 0) {
-        return caso.mensaje || ('Tu programa no muestra «' + textoDe(muestra[i], lang) + '».' + (caso.ayuda ? ' ' + caso.ayuda : ''));
+        return caso.mensaje || ('Tu programa no muestra «' + textoDe(muestra[i], lang) + '».' + (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : ''));
       }
     }
     var nada = caso.no_muestra || [];
@@ -112,6 +194,19 @@
       var x = textoDe(nada[j], lang);
       if (caso.mayusculas_da_igual) x = x.toLowerCase();
       if (comparar.indexOf(x) >= 0) return caso.mensaje || ('Tu programa muestra «' + textoDe(nada[j], lang) + '» y no debería.');
+    }
+    return revisarLlamadas(caso, r, lang, spec, lineas);
+  }
+
+  // «salida»: lo que el programa debe mostrar, línea por línea (sin contar espacios al final).
+  // Se señala la primera diferencia, que es lo que el alumno necesita para corregir.
+  function compararSalida(esperada, real, lang) {
+    var e = esperada.map(function (x) { return textoDe(x, lang).replace(/\s+$/, ''); });
+    var r = real.map(function (x) { return String(x).replace(/\s+$/, ''); });
+    for (var i = 0; i < Math.max(e.length, r.length); i++) {
+      if (i >= r.length) return 'Falta la línea ' + (i + 1) + ' de lo que muestra tu programa: debería ser «' + e[i] + '».';
+      if (i >= e.length) return 'Tu programa muestra una línea de más: «' + r[i] + '».';
+      if (e[i] !== r[i]) return 'La línea ' + (i + 1) + ' que muestra tu programa es «' + r[i] + '» y debería ser «' + e[i] + '».';
     }
     return '';
   }
@@ -131,6 +226,9 @@
   function describirEntradas(caso, lang, spec) {
     var e = caso.entradas || {};
     var partes = Object.keys(e).map(function (k) { return nombreEn(spec, k, lang) + ' = ' + literal(e[k], lang); });
+    if (!partes.length && (caso.llamadas || []).length) {
+      return 'Al probar ' + caso.llamadas.map(function (ll) { return describirLlamada(ll, lang, spec); }).join(', ');
+    }
     return partes.length ? 'Con ' + partes.join(', ') : 'Con los datos del enunciado';
   }
 
@@ -149,15 +247,25 @@
       var leer = Object.keys(caso.variables || {}).concat(Object.keys(caso.tipos || {}))
         .map(function (k) { return nombreEn(spec, k, lang); });
       var programa = sustituir(codigo, lang, caso.entradas, spec);
+      var lineas = programa.split('\n').length;
+      var lls = caso.llamadas || [];
+      if (lls.length) {
+        programa += '\n' + codigoLlamadas(lls, lang, spec);
+        leer = leer.concat(['__nexus_paso'], lls.map(function (_, k) { return '__nexus_r' + k; }));
+      }
       return Promise.resolve(ejecutar(programa, lang, leer)).then(function (r) {
         if (primeraSalida === null) primeraSalida = r.salida || [];
-        var motivo = revisarCaso(caso, r, lang, spec);
+        // El texto de la línea del error ayuda a explicarlo (por ejemplo, si llama a una función).
+        if (r.error && r.error.linea && r.error.linea <= lineas) r.error.texto = programa.split('\n')[r.error.linea - 1];
+        var motivo = revisarCaso(caso, r, lang, spec, lineas);
         var cuando = describirEntradas(caso, lang, spec);
         detalle.push({ ok: !motivo, texto: cuando + (motivo ? ': ' + motivo : ': bien.') });
         if (motivo) {
           return {
-            aprobado: false, mensaje: motivo, cuando: cuando, detalle: detalle, salida: r.salida || [],
-            linea: r.error ? r.error.linea : null,
+            // Si el caso solo llama funciones, el mensaje ya nombra la llamada.
+            aprobado: false, mensaje: motivo, cuando: lls.length && !caso.entradas ? '' : cuando, detalle: detalle, salida: r.salida || [],
+            // Una línea más allá del código del alumno es de las llamadas de prueba: no se señala.
+            linea: r.error && r.error.linea && r.error.linea <= lineas ? r.error.linea : null,
             original: r.error ? r.error.tipo + ': ' + r.error.mensaje : ''
           };
         }
@@ -178,8 +286,16 @@
     }
     if ((e.tipo === 'NameError' && (m = msg.match(/name '([^']+)' is not defined/))) ||
         (e.tipo === 'ReferenceError' && (m = msg.match(/^(\S+) is not defined/)))) {
+      if (e.texto && new RegExp('(^|[^\\w.])' + escaparRegex(m[1]) + '\\s*\\(').test(e.texto)) {
+        return 'Llamaste a la función ' + m[1] + donde + ', pero todavía no existe. Créala más arriba con ' +
+          (py ? 'def' : 'function') + ', con ese nombre exacto.';
+      }
       return (py ? 'Python' : 'JavaScript') + ' buscó algo llamado ' + m[1] + donde + ' y no lo encontró. ' +
         'Si querías mostrar ese texto, ponlo entre comillas: "' + m[1] + '". Si es una variable, revisa que esté escrita igual que donde la creaste.';
+    }
+    if (e.tipo === 'UnboundLocalError' && (m = msg.match(/local variable '([^']+)'/))) {
+      return 'Dentro de la función, ' + m[1] + ' es una variable nueva (local), porque le das un valor ahí; y la usaste' + donde +
+        ' antes de dárselo. La variable de afuera no se cambia así: revisa la explicación del reto.';
     }
     if (e.tipo === 'ReferenceError' && (m = msg.match(/Cannot access '([^']+)' before initialization/))) {
       return 'Usaste ' + m[1] + donde + ' antes de crearla. El programa se lee de arriba abajo: pon la línea que crea ' +
@@ -196,6 +312,9 @@
       if (/never closed|was never closed|missing \) after|Unexpected end of input/.test(msg)) {
         return 'Falta cerrar un paréntesis o una llave' + donde + '.';
       }
+      if (/parameter without a default follows parameter with a default|non-default argument follows default argument/.test(msg)) {
+        return 'Hay un parámetro sin valor por defecto después de uno que sí lo tiene' + donde + '. Los parámetros con valor por defecto (los que llevan =) van al final.';
+      }
       if (/Identifier '([^']+)' has already been declared/.test(msg)) {
         return 'Esa variable ya existe' + donde + '. Para cambiar su valor, escribe solo su nombre, sin let ni const delante.';
       }
@@ -204,6 +323,19 @@
     if (e.tipo === 'TypeError') {
       if (/can only concatenate str|unsupported operand type\(s\) for \+: 'int' and 'str'/.test(msg)) {
         return 'Intentaste sumar un texto y un número' + donde + '. Convierte el texto a número con int(...) o el número a texto con str(...).';
+      }
+      if ((m = msg.match(/^(\w+)\(\) takes (\d+) positional arguments? but (\d+) (?:was|were) given/))) {
+        return 'La función ' + m[1] + ' recibe ' + m[2] + (m[2] === '1' ? ' dato' : ' datos') + ', pero la llamaste con ' + m[3] + donde +
+          '. Revisa los parámetros entre paréntesis de su def.';
+      }
+      if ((m = msg.match(/^(\w+)\(\) missing \d+ required positional arguments?: (.+)$/))) {
+        return 'A la llamada de ' + m[1] + ' le falta' + (/ and /.test(m[2]) ? 'n los datos ' : ' el dato ') + m[2].replace(/'/g, '').replace(' and ', ' y ') + donde + '.';
+      }
+      if (/object is not callable| is not a function/.test(msg)) {
+        return 'Intentaste usar como función algo que no es una función' + donde + '. Para pasar una función como dato, escribe solo su nombre, sin paréntesis.';
+      }
+      if (/'NoneType'/.test(msg)) {
+        return 'Hiciste una operación con None, que significa «nada»' + donde + '. Suele pasar cuando una función muestra el resultado con print pero no lo devuelve con return.';
       }
       if (/Assignment to constant variable/.test(msg)) {
         return 'Intentaste cambiar una variable creada con const' + donde + '. Si su valor va a cambiar, créala con let.';

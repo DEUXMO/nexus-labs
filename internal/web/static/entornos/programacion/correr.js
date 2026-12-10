@@ -24,6 +24,18 @@
     return ({ string: 'texto', number: 'numero', boolean: 'booleano', undefined: 'indefinido', object: 'objeto', function: 'funcion' })[t] || t;
   }
 
+  // Los valores salen del trabajador con postMessage, que no puede copiar funciones: se marcan.
+  function limpiar(v) {
+    if (typeof v === 'function') return { __nexus_funcion: true };
+    if (Array.isArray(v)) return v.map(limpiar);
+    if (v && typeof v === 'object') {
+      var o = {};
+      Object.keys(v).forEach(function (k) { o[k] = limpiar(v[k]); });
+      return o;
+    }
+    return v;
+  }
+
   var ES_NOMBRE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
   // La línea del error dentro del código del alumno. new Function añade 3 líneas por delante
@@ -39,6 +51,7 @@
       log: function () { salida.push(Array.prototype.map.call(arguments, function (a) { return formatear(a, false); }).join(' ')); }
     };
     consola.info = consola.warn = consola.error = consola.log;
+    consola.__n = {}; // resultados de las llamadas de prueba (comprobar.js), aunque una falle
     var nombres = (leer || []).filter(function (n) { return ES_NOMBRE.test(n); });
     // Al final del programa se leen las variables pedidas; si no existen, se anota que faltan.
     var lectura = '\n;return {' + nombres.map(function (n) {
@@ -57,13 +70,17 @@
       nombres.forEach(function (n) {
         var par = leidos[n];
         if (par && par[0]) {
-          r.vars[n] = par[1];
+          r.vars[n] = limpiar(par[1]);
           r.tipos[n] = tipoJS(par[1]);
         }
       });
     } catch (e) {
       r.error = { tipo: (e && e.name) || 'Error', mensaje: (e && e.message) || String(e), linea: lineaJS(e) };
     }
+    Object.keys(consola.__n).forEach(function (k) {
+      r.vars['__nexus_' + k] = limpiar(consola.__n[k]);
+      r.tipos['__nexus_' + k] = tipoJS(consola.__n[k]);
+    });
     return r;
   }
 
@@ -94,6 +111,9 @@
     '        if n in ns:',
     '            v = ns[n]',
     '            tipos[n] = type(v).__name__',
+    '            if callable(v):',
+    '                valores[n] = {"__nexus_funcion": True}',
+    '                continue',
     '            try:',
     '                json.dumps(v)',
     '                valores[n] = v',
