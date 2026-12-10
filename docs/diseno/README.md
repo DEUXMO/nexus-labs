@@ -56,6 +56,19 @@ Rediseño del lobby y del aula de la app anterior, en escritorio y móvil.
 **Decisión:** aprobada como base de `nexus-labs`. Sus tokens están en `internal/web/static/css/app.css`.
 Estados de progreso: nodo vacío = sin empezar, anillo con punto = en curso, lleno = completado.
 
+## 5. Fase 1 · Cuentas e inicio personal
+
+| Pantalla | Qué propone |
+|---|---|
+| [Crear cuenta](5-fase-1-cuentas/Fase1-Crear-cuenta.png) | Tres campos y un botón; a la izquierda, el camino de rutas explica qué guarda la cuenta |
+| [Entrar](5-fase-1-cuentas/Fase1-Entrar.png) | Con el error de contraseña dibujado: claro, sin revelar si el correo existe; y el texto tras 5 intentos |
+| [Inicio personal](5-fase-1-cuentas/Fase1-Inicio-personal.png) | Recién registrado: «Empieza con tu primer programa», nivel 1 con anillo, racha y XP en 0 |
+| [Móvil](5-fase-1-cuentas/Fase1-Movil.png) | Las tres pantallas en 390 px |
+
+Fuera de esta fase: recuperar la contraseña (necesita enviar correos, fase 1b) y entrar con Google.
+
+**Decisión:** pendiente del veredicto del dueño.
+
 ## Cómo se generaron las imágenes
 
 Se dibujó cada tablero del lienzo a 1440 px (390 px los de móvil) con Playwright, a partir de su archivo en `fuente/`.
