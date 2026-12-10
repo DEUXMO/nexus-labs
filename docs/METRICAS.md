@@ -40,3 +40,9 @@ Workflow `informe-semanal.yml` (también a mano desde Actions). Abre un issue `i
 
 La tasa de reversión es la métrica principal de la skill `trust-ladder-orchestrator`: si sube,
 se reduce la autonomía de los agentes y se revisa más antes de unir.
+
+## Nota: PR abiertos por el robot
+
+Cuando `auto-pr.yml` abre un PR, ese primer evento lo firma GitHub Actions y GitHub deja los workflows
+del PR «esperando aprobación» (`action_required`). Se destraban con el botón **Approve and run workflows**
+del PR, o solos con el siguiente push a la rama, porque ese push ya lo hace una persona.
