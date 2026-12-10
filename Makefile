@@ -2,7 +2,7 @@
 PORT ?= 3000
 BASE_URL ?= http://localhost:$(PORT)
 
-.PHONY: run build fmt vet test test-db ui check
+.PHONY: run build fmt vet test test-db ui metricas check
 
 run:            ## Arranca el servidor (sin DATABASE_URL solo muestra pantallas)
 	go run ./cmd/server
@@ -26,5 +26,8 @@ test-db:        ## Pruebas con PostgreSQL real: TEST_DATABASE_URL=postgres://...
 
 ui:             ## Prueba de pantalla con Playwright contra un servidor ya arrancado
 	BASE_URL=$(BASE_URL) node tests/ui/smoke.mjs
+
+metricas:       ## Mide la experiencia real contra tests/metricas/presupuesto.json (servidor ya arrancado)
+	BASE_URL=$(BASE_URL) node tests/metricas/medir.mjs /tmp/metricas.json
 
 check: vet test ## Verificación mínima antes de subir una rama
