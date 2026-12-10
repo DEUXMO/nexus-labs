@@ -1,0 +1,908 @@
+{
+ "id": "LOG-14",
+ "nombre": "Funciones a fondo",
+ "pasos": [
+  "Qué variables ve cada función",
+  "Datos opcionales y con nombre",
+  "Funciones que se pasan como datos",
+  "Funciones que recuerdan"
+ ],
+ "retos": [
+  {
+   "id": "LOG-14.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Lo que la función necesita, que le entre por los paréntesis",
+   "explicacion": {
+    "py": "Las variables que se crean **dentro** de una función son **locales**: solo existen mientras la función trabaja. Las que se crean **fuera**, en el programa, son **globales**.\n\nUna función puede leer una variable global, pero eso la ata a ese dato: siempre calcula con él. Es mejor que lo que necesita le entre por los **parámetros**. Así, con los mismos datos, siempre responde lo mismo, y sirve para cualquier valor.",
+    "js": "Las variables que se crean **dentro** de una función son **locales**: solo existen mientras la función trabaja. Las que se crean **fuera**, en el programa, son **globales**.\n\nUna función puede leer una variable global, pero eso la ata a ese dato: siempre calcula con él. Es mejor que lo que necesita le entre por los **parámetros**. Así, con los mismos datos, siempre responde lo mismo, y sirve para cualquier valor."
+   },
+   "ejemplo": {
+    "py": "def area_cuadrado(lado):\n    # resultado es local\n    resultado = lado * lado\n    return resultado\n\nprint(area_cuadrado(4))   # 16\n# Aquí afuera, resultado no existe:\n# print(resultado) daría error",
+    "js": "function areaCuadrado(lado) {\n  // resultado es local\n  const resultado = lado * lado;\n  return resultado;\n}\n\nconsole.log(areaCuadrado(4)); // 16\n// Aquí afuera, resultado no existe:\n// console.log(resultado) daría error"
+   },
+   "tarea": {
+    "py": "La función `calcular_iva()` lee la variable de afuera y por eso solo sirve para 1000. Haz que reciba el precio como parámetro: `calcular_iva(precio)` devuelve el 19 % de ese precio. En la última línea, pásale `precio`.",
+    "js": "La función `calcularIva()` lee la variable de afuera y por eso solo sirve para 1000. Haz que reciba el precio como parámetro: `calcularIva(precio)` devuelve el 19 % de ese precio. En la última línea, pásale `precio`."
+   },
+   "pista": {
+    "py": "Escribe `precio` entre los paréntesis del `def` y también en la llamada: `calcular_iva(precio)`.",
+    "js": "Escribe `precio` entre los paréntesis de `function calcularIva()` y también en la llamada: `calcularIva(precio)`."
+   },
+   "inicial": {
+    "py": "precio = 1000\n\ndef calcular_iva():\n    return precio * 19 / 100\n\nprint(\"IVA:\", calcular_iva())\n",
+    "js": "const precio = 1000;\n\nfunction calcularIva() {\n  return precio * 19 / 100;\n}\n\nconsole.log(\"IVA:\", calcularIva());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "calcular_iva",
+        "args": [
+         1000
+        ],
+        "devuelve": 190
+       },
+       {
+        "funcion": "calcular_iva",
+        "args": [
+         50000
+        ],
+        "devuelve": 9500
+       },
+       {
+        "funcion": "calcular_iva",
+        "args": [
+         0
+        ],
+        "devuelve": 0
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "calcular_iva": "calcularIva"
+    }
+   },
+   "exito": "Ahora la función sirve para cualquier precio. Todo lo que usa le llega por los paréntesis."
+  },
+  {
+   "id": "LOG-14.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Cambiar una variable de afuera",
+   "explicacion": {
+    "py": "Si **das un valor** a una variable dentro de una función, Python la trata como una variable **local nueva**, aunque afuera exista otra con el mismo nombre. Por eso `visitas = visitas + 1` dentro de la función falla: intenta leer la `visitas` local, que todavía no tiene valor (el error se llama `UnboundLocalError`).\n\nLa forma clara es no tocar la variable de afuera: recibe el valor como parámetro, **devuelve** el nuevo, y que el programa lo guarde.",
+    "js": "En JavaScript, una función **sí puede cambiar** una variable de afuera sin avisar. Parece cómodo, pero el resultado depende de cuántas veces se llamó antes: la misma llamada da respuestas distintas, y es difícil saber quién cambió qué.\n\nLa forma clara es no tocar la variable de afuera: recibe el valor como parámetro, **devuelve** el nuevo, y que el programa lo guarde."
+   },
+   "ejemplo": {
+    "py": "def sumar_punto(puntos):\n    return puntos + 1\n\npuntos = 0\n# el programa guarda el nuevo valor\npuntos = sumar_punto(puntos)",
+    "js": "function sumarPunto(puntos) {\n  return puntos + 1;\n}\n\nlet puntos = 0;\n// el programa guarda el nuevo valor\npuntos = sumarPunto(puntos);"
+   },
+   "tarea": {
+    "py": "`registrar_visita` intenta cambiar `visitas` desde dentro y falla. Cámbiala para que reciba las visitas actuales como parámetro y devuelva las visitas más 1. Después, pásale `visitas` en las dos llamadas de abajo.",
+    "js": "`registrarVisita` cambia `visitas` desde dentro, así que solo funciona mientras nadie más la use. Cámbiala para que reciba las visitas actuales como parámetro y devuelva las visitas más 1, sin tocar la variable de afuera. Después, pásale `visitas` en las dos llamadas de abajo."
+   },
+   "pista": {
+    "py": "`def registrar_visita(visitas):` y, dentro, solo `return visitas + 1`. Abajo, `registrar_visita(visitas)`.",
+    "js": "`function registrarVisita(visitas) {` y, dentro, solo `return visitas + 1;`. Abajo, `registrarVisita(visitas)`."
+   },
+   "inicial": {
+    "py": "visitas = 0\n\ndef registrar_visita():\n    visitas = visitas + 1\n    return visitas\n\nvisitas = registrar_visita()\nvisitas = registrar_visita()\nprint(\"Visitas:\", visitas)\n",
+    "js": "let visitas = 0;\n\nfunction registrarVisita() {\n  visitas = visitas + 1;\n  return visitas;\n}\n\nvisitas = registrarVisita();\nvisitas = registrarVisita();\nconsole.log(\"Visitas:\", visitas);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "registrar_visita",
+        "args": [
+         41
+        ],
+        "devuelve": 42
+       },
+       {
+        "funcion": "registrar_visita",
+        "args": [
+         0
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "registrar_visita",
+        "args": [
+         41
+        ],
+        "devuelve": 42
+       }
+      ],
+      "ayuda": "Con 41 visitas debe devolver 42, sin importar cuántas veces se haya llamado antes."
+     },
+     {
+      "variables": {
+       "visitas": 2
+      }
+     }
+    ],
+    "nombres": {
+     "registrar_visita": "registrarVisita"
+    }
+   },
+   "exito": "La función ya no depende de lo que pase afuera: con 41 siempre responde 42."
+  },
+  {
+   "id": "LOG-14.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "La nómina en piezas",
+   "explicacion": "Una empresa calcula el pago de cada mes en tres pasos: lo que la persona **ganó** (su salario más las horas extra), lo que se le **descuenta** (8 % para salud y pensión) y lo que **recibe** (lo ganado menos el descuento).\n\nCon una función por paso, cada una recibe lo que necesita y devuelve su resultado. La última solo junta las otras dos.",
+   "ejemplo": {
+    "py": "def subtotal(precio, cantidad):\n    return precio * cantidad\n\ndef total_con_envio(precio, cantidad):\n    return subtotal(precio, cantidad) + 5000",
+    "js": "function subtotal(precio, cantidad) {\n  return precio * cantidad;\n}\n\nfunction totalConEnvio(precio, cantidad) {\n  return subtotal(precio, cantidad) + 5000;\n}"
+   },
+   "tarea": {
+    "py": "Escribe tres funciones:\n\n1. `total_devengado(salario, horas_extra, valor_hora)`: salario más horas extra por su valor.\n\n2. `deduccion(total)`: el 8 % del total.\n\n3. `salario_neto(salario, horas_extra, valor_hora)`: lo devengado menos la deducción. Usa las otras dos.",
+    "js": "Escribe tres funciones:\n\n1. `totalDevengado(salario, horasExtra, valorHora)`: salario más horas extra por su valor.\n\n2. `deduccion(total)`: el 8 % del total.\n\n3. `salarioNeto(salario, horasExtra, valorHora)`: lo devengado menos la deducción. Usa las otras dos."
+   },
+   "pista": {
+    "py": "En `salario_neto`, guarda primero `total = total_devengado(salario, horas_extra, valor_hora)` y devuelve `total - deduccion(total)`.",
+    "js": "En `salarioNeto`, guarda primero `const total = totalDevengado(salario, horasExtra, valorHora);` y devuelve `total - deduccion(total)`."
+   },
+   "inicial": {
+    "py": "# Escribe aquí total_devengado, deduccion y salario_neto\n\n\nprint(\"Neto:\", salario_neto(2000000, 10, 15000))\n",
+    "js": "// Escribe aquí totalDevengado, deduccion y salarioNeto\n\n\nconsole.log(\"Neto:\", salarioNeto(2000000, 10, 15000));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "total_devengado",
+        "args": [
+         2000000,
+         10,
+         15000
+        ],
+        "devuelve": 2150000
+       },
+       {
+        "funcion": "total_devengado",
+        "args": [
+         1500000,
+         0,
+         10000
+        ],
+        "devuelve": 1500000
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "deduccion",
+        "args": [
+         2150000
+        ],
+        "devuelve": 172000
+       },
+       {
+        "funcion": "deduccion",
+        "args": [
+         1000000
+        ],
+        "devuelve": 80000
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "salario_neto",
+        "args": [
+         2000000,
+         10,
+         15000
+        ],
+        "devuelve": 1978000
+       },
+       {
+        "funcion": "salario_neto",
+        "args": [
+         1500000,
+         0,
+         10000
+        ],
+        "devuelve": 1380000
+       }
+      ],
+      "ayuda": "El descuento se calcula sobre lo devengado (salario más horas extra), no solo sobre el salario."
+     }
+    ],
+    "nombres": {
+     "total_devengado": "totalDevengado",
+     "salario_neto": "salarioNeto"
+    }
+   },
+   "exito": "Tres funciones pequeñas, cada una con un trabajo, que juntas calculan la nómina."
+  },
+  {
+   "id": "LOG-14.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Un dato que casi siempre es el mismo",
+   "explicacion": "Un parámetro puede tener un **valor por defecto**: el que se usa si en la llamada no lo pasas. Se escribe con `=` en la definición.\n\nEs útil para datos que casi siempre valen lo mismo, como el IVA, pero que a veces cambian.",
+   "ejemplo": {
+    "py": "def saludar(nombre, saludo=\"Hola\"):\n    return saludo + \", \" + nombre\n\nprint(saludar(\"Ana\"))            # Hola, Ana\nprint(saludar(\"Ana\", \"Buenas\"))  # Buenas, Ana",
+    "js": "function saludar(nombre, saludo = \"Hola\") {\n  return saludo + \", \" + nombre;\n}\n\n// Hola, Ana\nconsole.log(saludar(\"Ana\"));\n// Buenas, Ana\nconsole.log(saludar(\"Ana\", \"Buenas\"));"
+   },
+   "tarea": {
+    "py": "Escribe `precio_con_iva(precio, tasa)` donde `tasa` vale 19 si no se pasa. Devuelve el precio más ese porcentaje.",
+    "js": "Escribe `precioConIva(precio, tasa)` donde `tasa` vale 19 si no se pasa. Devuelve el precio más ese porcentaje."
+   },
+   "pista": {
+    "py": "`def precio_con_iva(precio, tasa=19):` y devuelve `precio + precio * tasa / 100`.",
+    "js": "`function precioConIva(precio, tasa = 19) {` y devuelve `precio + precio * tasa / 100`."
+   },
+   "inicial": {
+    "py": "# Escribe aquí precio_con_iva\n\n\nprint(precio_con_iva(1000), precio_con_iva(1000, 5))\n",
+    "js": "// Escribe aquí precioConIva\n\n\nconsole.log(precioConIva(1000), precioConIva(1000, 5));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "precio_con_iva",
+        "args": [
+         1000
+        ],
+        "devuelve": 1190
+       },
+       {
+        "funcion": "precio_con_iva",
+        "args": [
+         20000
+        ],
+        "devuelve": 23800
+       }
+      ],
+      "ayuda": "Sin tasa, debe usar 19."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "precio_con_iva",
+        "args": [
+         1000,
+         5
+        ],
+        "devuelve": 1050
+       },
+       {
+        "funcion": "precio_con_iva",
+        "args": [
+         20000,
+         0
+        ],
+        "devuelve": 20000
+       }
+      ],
+      "ayuda": "Si te pasan la tasa, usa esa en lugar de 19."
+     }
+    ],
+    "nombres": {
+     "precio_con_iva": "precioConIva"
+    }
+   },
+   "exito": "Una sola función para el IVA normal y para las tasas especiales."
+  },
+  {
+   "id": "LOG-14.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Los opcionales van al final",
+   "explicacion": {
+    "py": "Como los datos se reparten por orden, los parámetros con valor por defecto van **al final**. Si uno opcional va primero, no hay forma de saltárselo: el primer dato de la llamada siempre caería en él.\n\nPython ni siquiera deja ejecutar una función así: marca un error de escritura.",
+    "js": "Como los datos se reparten por orden, los parámetros con valor por defecto van **al final**. Si uno opcional va primero, no hay forma de saltárselo: el primer dato de la llamada siempre cae en él.\n\nJavaScript no avisa: el dato va al parámetro equivocado, el otro queda `undefined` y la cuenta da `NaN` («no es un número»)."
+   },
+   "ejemplo": {
+    "py": "# bien: el opcional al final\ndef pedir(plato, cantidad=1):\n    ...\n\npedir(\"sopa\")",
+    "js": "// bien: el opcional al final\nfunction pedir(plato, cantidad = 1) {\n  ...\n}\n\npedir(\"sopa\");"
+   },
+   "tarea": {
+    "py": "`cuota(monto, tasa)` calcula el interés de un mes: `monto * tasa / 100`, con `tasa` 2 si no se pasa. Pero el parámetro opcional quedó primero. Arréglalo.",
+    "js": "`cuota(monto, tasa)` calcula el interés de un mes: `monto * tasa / 100`, con `tasa` 2 si no se pasa. Pero el parámetro opcional quedó primero y `cuota(100000)` da `NaN`. Arréglalo."
+   },
+   "pista": {
+    "py": "Cambia el orden: `def cuota(monto, tasa=2):`.",
+    "js": "Cambia el orden: `function cuota(monto, tasa = 2) {`."
+   },
+   "inicial": {
+    "py": "def cuota(tasa=2, monto):\n    return monto * tasa / 100\n\nprint(cuota(100000))\n",
+    "js": "function cuota(tasa = 2, monto) {\n  return monto * tasa / 100;\n}\n\nconsole.log(cuota(100000));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "cuota",
+        "args": [
+         100000
+        ],
+        "devuelve": 2000
+       },
+       {
+        "funcion": "cuota",
+        "args": [
+         50000
+        ],
+        "devuelve": 1000
+       },
+       {
+        "funcion": "cuota",
+        "args": [
+         100000,
+         3
+        ],
+        "devuelve": 3000
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Con el opcional al final, `cuota(100000)` usa la tasa normal y `cuota(100000, 3)` la cambia."
+  },
+  {
+   "id": "LOG-14.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "El costo de un envío",
+   "explicacion": {
+    "py": "Cuando hay varios datos opcionales, en la llamada puedes decir **cuál** pasas escribiendo su nombre: `costo_envio(3, seguro=True)`. Así no importa el orden y la llamada se entiende sola. Se llaman **argumentos con nombre**.",
+    "js": "JavaScript no tiene argumentos con nombre, pero se imitan pasando un **grupo de datos con nombre** entre llaves: `costoEnvio(3, { seguro: true })`.\n\nLa función lo recibe con la misma forma, y ahí mismo da los valores por defecto:\n\n`function costoEnvio(peso, { express = false, seguro = false } = {})`\n\nEl `= {}` del final hace que el grupo entero sea opcional. Esa línea ya está escrita: tú completas lo de adentro."
+   },
+   "ejemplo": {
+    "py": "def pedir(plato, n=1, llevar=False):\n    ...\n\n# n se queda en 1:\npedir(\"sopa\", llevar=True)",
+    "js": "function pedir(plato, {\n  n = 1,\n  llevar = false\n} = {}) {\n  ...\n}\n\n// n se queda en 1:\npedir(\"sopa\", { llevar: true });"
+   },
+   "tarea": {
+    "py": "Escribe `costo_envio(peso, express=False, seguro=False)`. El envío normal cuesta 2000 por kilo. Si es `express`, cuesta la mitad más. Si lleva `seguro`, suma 3000 al final.",
+    "js": "Completa `costoEnvio`. El envío normal cuesta 2000 por kilo. Si es `express`, cuesta la mitad más. Si lleva `seguro`, suma 3000 al final."
+   },
+   "pista": "Guarda `costo = peso * 2000`. Si es express, `costo = costo * 1.5`. Si lleva seguro, `costo = costo + 3000`. Devuelve el costo.",
+   "inicial": {
+    "py": "# Escribe aquí costo_envio\n\n\nprint(costo_envio(3, seguro=True))\n",
+    "js": "function costoEnvio(peso, { express = false, seguro = false } = {}) {\n  // Calcula el costo\n}\n\nconsole.log(costoEnvio(3, { seguro: true }));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "costo_envio(3)",
+         "js": "costoEnvio(3)"
+        },
+        "devuelve": 6000
+       },
+       {
+        "expr": {
+         "py": "costo_envio(3, express=True)",
+         "js": "costoEnvio(3, { express: true })"
+        },
+        "devuelve": 9000
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "costo_envio(3, seguro=True)",
+         "js": "costoEnvio(3, { seguro: true })"
+        },
+        "devuelve": 9000
+       },
+       {
+        "expr": {
+         "py": "costo_envio(1, seguro=True)",
+         "js": "costoEnvio(1, { seguro: true })"
+        },
+        "devuelve": 5000
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "costo_envio(4, express=True, seguro=True)",
+         "js": "costoEnvio(4, { express: true, seguro: true })"
+        },
+        "devuelve": 15000
+       },
+       {
+        "expr": {
+         "py": "costo_envio(4, seguro=True, express=True)",
+         "js": "costoEnvio(4, { seguro: true, express: true })"
+        },
+        "devuelve": 15000
+       }
+      ],
+      "ayuda": "El seguro se suma después del recargo del express: no se le cobra la mitad más."
+     }
+    ],
+    "nombres": {
+     "costo_envio": "costoEnvio"
+    }
+   },
+   "exito": "Las llamadas se leen solas: se ve qué opciones lleva cada envío."
+  },
+  {
+   "id": "LOG-14.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Una función que recibe otra función",
+   "explicacion": {
+    "py": "Una función también es un **valor**, como un número o un texto: se puede guardar en una variable o **pasar a otra función**.\n\nPara crear una función corta sin nombre se usa `lambda`: `lambda n: n + 3` recibe `n` y devuelve `n + 3`.\n\nDentro de la función que la recibe, se llama como cualquier otra: con paréntesis.",
+    "js": "Una función también es un **valor**, como un número o un texto: se puede guardar en una variable o **pasar a otra función**.\n\nPara crear una función corta se usa una **función flecha**: `n => n + 3` recibe `n` y devuelve `n + 3`.\n\nDentro de la función que la recibe, se llama como cualquier otra: con paréntesis."
+   },
+   "ejemplo": {
+    "py": "def aplicar(f, x):\n    return f(x)\n\nprint(aplicar(lambda n: n * 10, 4))   # 40",
+    "js": "function aplicar(f, x) {\n  return f(x);\n}\n\nconsole.log(aplicar(n => n * 10, 4)); // 40"
+   },
+   "tarea": {
+    "py": "Escribe `aplicar_dos_veces(f, x)`: aplica `f` a `x` y, al resultado, otra vez `f`.",
+    "js": "Escribe `aplicarDosVeces(f, x)`: aplica `f` a `x` y, al resultado, otra vez `f`."
+   },
+   "pista": "Devuelve `f(f(x))`: primero se calcula el de adentro.",
+   "inicial": {
+    "py": "# Escribe aquí aplicar_dos_veces\n\n\nprint(aplicar_dos_veces(lambda n: n + 3, 10))\n",
+    "js": "// Escribe aquí aplicarDosVeces\n\n\nconsole.log(aplicarDosVeces(n => n + 3, 10));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "aplicar_dos_veces(lambda n: n + 3, 10)",
+         "js": "aplicarDosVeces(n => n + 3, 10)"
+        },
+        "devuelve": 16
+       },
+       {
+        "expr": {
+         "py": "aplicar_dos_veces(lambda n: n * 2, 5)",
+         "js": "aplicarDosVeces(n => n * 2, 5)"
+        },
+        "devuelve": 20
+       },
+       {
+        "expr": {
+         "py": "aplicar_dos_veces(lambda t: t + \"!\", \"hola\")",
+         "js": "aplicarDosVeces(t => t + \"!\", \"hola\")"
+        },
+        "devuelve": "hola!!"
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "aplicar_dos_veces": "aplicarDosVeces"
+    }
+   },
+   "exito": "Tu función no sabe qué va a hacer: eso lo decide la función que le pasen. Sirve igual para sumar, multiplicar o añadir signos."
+  },
+  {
+   "id": "LOG-14.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Con paréntesis o sin ellos",
+   "explicacion": {
+    "py": "Hay una gran diferencia entre escribir el nombre de una función **con** o **sin** paréntesis:\n\n\n`descuento_vip` (sin paréntesis) es **la función**, lista para usarse después.\n\n`descuento_vip(50000)` (con paréntesis) la **ejecuta ya** y da su **resultado**, que es un número.\n\nSi otra función espera recibir una función y le pasas un número, fallará al intentar llamarlo.",
+    "js": "Hay una gran diferencia entre escribir el nombre de una función **con** o **sin** paréntesis:\n\n\n`descuentoVip` (sin paréntesis) es **la función**, lista para usarse después.\n\n`descuentoVip(50000)` (con paréntesis) la **ejecuta ya** y da su **resultado**, que es un número.\n\nSi otra función espera recibir una función y le pasas un número, fallará al intentar llamarlo."
+   },
+   "ejemplo": {
+    "py": "def doble(n):\n    return n * 2\n\nf = doble       # f es la función: f(4) da 8\nr = doble(4)    # r es el número 8",
+    "js": "function doble(n) {\n  return n * 2;\n}\n\n// f es la función: f(4) da 8\nconst f = doble;\nconst r = doble(4); // r es el número 8"
+   },
+   "tarea": {
+    "py": "`cobrar(monto, regla)` aplica una regla de descuento al monto. La última llamada debería pasarle la función `descuento_vip`, pero le pasa su resultado. Arréglala para que `total` sea 40000.",
+    "js": "`cobrar(monto, regla)` aplica una regla de descuento al monto. La última llamada debería pasarle la función `descuentoVip`, pero le pasa su resultado. Arréglala para que `total` sea 40000."
+   },
+   "pista": {
+    "py": "Quita los paréntesis y el 50000 que van después de `descuento_vip`: `cobrar(50000, descuento_vip)`.",
+    "js": "Quita los paréntesis y el 50000 que van después de `descuentoVip`: `cobrar(50000, descuentoVip)`."
+   },
+   "inicial": {
+    "py": "def descuento_vip(monto):\n    return monto * 80 / 100\n\ndef cobrar(monto, regla):\n    return regla(monto)\n\ntotal = cobrar(50000, descuento_vip(50000))\nprint(\"Total:\", total)\n",
+    "js": "function descuentoVip(monto) {\n  return monto * 80 / 100;\n}\n\nfunction cobrar(monto, regla) {\n  return regla(monto);\n}\n\nconst total = cobrar(50000, descuentoVip(50000));\nconsole.log(\"Total:\", total);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "total": 40000
+      }
+     }
+    ]
+   },
+   "exito": "Ahora `cobrar` recibe la regla y la usa cuando la necesita."
+  },
+  {
+   "id": "LOG-14.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Una calculadora que elige la operación",
+   "explicacion": {
+    "py": "Una función también puede **devolver** otra función. Es como un mostrador que, según lo que pidas, te entrega la herramienta correcta.\n\nCuando la función no tiene nada que entregar, se devuelve `None`, que en Python significa «nada».",
+    "js": "Una función también puede **devolver** otra función. Es como un mostrador que, según lo que pidas, te entrega la herramienta correcta.\n\nCuando la función no tiene nada que entregar, se devuelve `null`, que en JavaScript significa «nada a propósito»."
+   },
+   "ejemplo": {
+    "py": "def elegir_regla(cliente):\n    if cliente == \"vip\":\n        return lambda p: p - 200\n    return lambda p: p\n\nregla = elegir_regla(\"vip\")\nprint(regla(1000))   # 800",
+    "js": "function elegirRegla(cliente) {\n  if (cliente === \"vip\") {\n    return p => p - 200;\n  }\n  return p => p;\n}\n\nconst regla = elegirRegla(\"vip\");\nconsole.log(regla(1000)); // 800"
+   },
+   "tarea": {
+    "py": "Escribe dos funciones:\n\n1. `elegir_operacion(simbolo)` devuelve una función de dos números según el símbolo: `\"+\"`, `\"-\"`, `\"*\"` o `\"/\"`. Con otro símbolo devuelve `None`.\n\n2. `calcular(a, simbolo, b)` usa `elegir_operacion` y devuelve el resultado. Devuelve `None` si el símbolo no existe o si es una división entre 0.",
+    "js": "Escribe dos funciones:\n\n1. `elegirOperacion(simbolo)` devuelve una función de dos números según el símbolo: `\"+\"`, `\"-\"`, `\"*\"` o `\"/\"`. Con otro símbolo devuelve `null`.\n\n2. `calcular(a, simbolo, b)` usa `elegirOperacion` y devuelve el resultado. Devuelve `null` si el símbolo no existe o si es una división entre 0."
+   },
+   "pista": {
+    "py": "En `elegir_operacion`, un `if` por símbolo: `if simbolo == \"+\": return lambda a, b: a + b`, y al final `return None`. En `calcular`, primero revisa la división entre 0; luego guarda `operacion = elegir_operacion(simbolo)`; si es `None`, devuelve `None`; si no, devuelve `operacion(a, b)`.",
+    "js": "En `elegirOperacion`, un `if` por símbolo: `if (simbolo === \"+\") return (a, b) => a + b;`, y al final `return null;`. En `calcular`, primero revisa la división entre 0; luego guarda `const operacion = elegirOperacion(simbolo);`; si es `null`, devuelve `null`; si no, devuelve `operacion(a, b)`."
+   },
+   "inicial": {
+    "py": "# Escribe aquí elegir_operacion y calcular\n\n\nprint(calcular(6, \"*\", 3))\n",
+    "js": "// Escribe aquí elegirOperacion y calcular\n\n\nconsole.log(calcular(6, \"*\", 3));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "elegir_operacion(\"*\")(4, 5)",
+         "js": "elegirOperacion(\"*\")(4, 5)"
+        },
+        "devuelve": 20
+       },
+       {
+        "expr": {
+         "py": "elegir_operacion(\"-\")(9, 4)",
+         "js": "elegirOperacion(\"-\")(9, 4)"
+        },
+        "devuelve": 5
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "elegir_operacion(\"%\")",
+         "js": "elegirOperacion(\"%\")"
+        },
+        "devuelve": null
+       }
+      ],
+      "ayuda": {
+       "py": "Con un símbolo que no conoce, elegir_operacion devuelve None.",
+       "js": "Con un símbolo que no conoce, elegirOperacion devuelve null."
+      }
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "calcular",
+        "args": [
+         6,
+         "+",
+         3
+        ],
+        "devuelve": 9
+       },
+       {
+        "funcion": "calcular",
+        "args": [
+         6,
+         "-",
+         3
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "calcular",
+        "args": [
+         6,
+         "*",
+         3
+        ],
+        "devuelve": 18
+       },
+       {
+        "funcion": "calcular",
+        "args": [
+         6,
+         "/",
+         3
+        ],
+        "devuelve": 2
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "calcular",
+        "args": [
+         1,
+         "/",
+         0
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "calcular",
+        "args": [
+         2,
+         "^",
+         3
+        ],
+        "devuelve": null
+       }
+      ],
+      "ayuda": {
+       "py": "Dividir entre 0 o un símbolo desconocido devuelven None.",
+       "js": "Dividir entre 0 o un símbolo desconocido devuelven null."
+      }
+     }
+    ],
+    "nombres": {
+     "elegir_operacion": "elegirOperacion"
+    }
+   },
+   "exito": "Tu calculadora elige la herramienta según el símbolo y sabe decir «no puedo» sin romperse."
+  },
+  {
+   "id": "LOG-14.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Una fábrica de funciones",
+   "explicacion": "Cuando una función crea otra función dentro y la devuelve, la de adentro **recuerda** las variables del lugar donde nació, aunque la de afuera ya haya terminado. A eso se le llama **closure** (en español, «clausura»).\n\nEs como una fábrica: cada vez que la llamas, te entrega una máquina ajustada con el dato que le diste.",
+   "ejemplo": {
+    "py": "def crear_saludo(saludo):\n    def saludar(nombre):\n        # recuerda saludo\n        return saludo + \", \" + nombre\n    return saludar\n\nhola = crear_saludo(\"Hola\")\nprint(hola(\"Ana\"))   # Hola, Ana",
+    "js": "function crearSaludo(saludo) {\n  return function (nombre) {\n    // recuerda saludo\n    return saludo + \", \" + nombre;\n  };\n}\n\nconst hola = crearSaludo(\"Hola\");\nconsole.log(hola(\"Ana\")); // Hola, Ana"
+   },
+   "tarea": {
+    "py": "Escribe `crear_multiplicador(n)`, que devuelve una función que recibe un número `x` y devuelve `x * n`.",
+    "js": "Escribe `crearMultiplicador(n)`, que devuelve una función que recibe un número `x` y devuelve `x * n`."
+   },
+   "pista": {
+    "py": "Dentro de `crear_multiplicador`, crea `def multiplicar(x):` que devuelva `x * n`, y después `return multiplicar` (sin paréntesis).",
+    "js": "Dentro de `crearMultiplicador`, devuelve una función: `return function (x) { return x * n; };`. También vale `return x => x * n;`."
+   },
+   "inicial": {
+    "py": "# Escribe aquí crear_multiplicador\n\n\ntriple = crear_multiplicador(3)\nprint(triple(5))\n",
+    "js": "// Escribe aquí crearMultiplicador\n\n\nconst triple = crearMultiplicador(3);\nconsole.log(triple(5));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "crear_multiplicador(3)(5)",
+         "js": "crearMultiplicador(3)(5)"
+        },
+        "devuelve": 15
+       },
+       {
+        "expr": {
+         "py": "crear_multiplicador(10)(7)",
+         "js": "crearMultiplicador(10)(7)"
+        },
+        "devuelve": 70
+       },
+       {
+        "expr": {
+         "py": "crear_multiplicador(0)(9)",
+         "js": "crearMultiplicador(0)(9)"
+        },
+        "devuelve": 0
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "crear_multiplicador": "crearMultiplicador"
+    }
+   },
+   "exito": "Cada multiplicador recuerda su propio número. `crear_multiplicador(3)(5)` primero crea el triple y luego lo usa con 5."
+  },
+  {
+   "id": "LOG-14.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Un contador que no cuenta",
+   "explicacion": {
+    "py": "Un closure puede guardar un dato que **cambia** entre llamadas, como un contador. La variable vive en la función de **afuera**, que se ejecuta una sola vez.\n\nPero recuerda el reto de las visitas: si la función de adentro **da un valor** a `cuenta`, Python cree que es una variable local nueva. Para decirle que es la de la función de afuera, se escribe `nonlocal cuenta` al principio de la función de adentro.",
+    "js": "Un closure puede guardar un dato que **cambia** entre llamadas, como un contador. La variable tiene que vivir en la función de **afuera**, que se ejecuta una sola vez.\n\nSi la creas **dentro** de la función que se devuelve, se vuelve a crear desde 0 en cada llamada y el contador nunca pasa de 1."
+   },
+   "ejemplo": {
+    "py": "def crear_marcador():\n    puntos = 0\n    def anotar():\n        nonlocal puntos   # es la de afuera\n        puntos = puntos + 1\n        return puntos\n    return anotar",
+    "js": "function crearMarcador() {\n  // vive afuera: se crea una vez\n  let puntos = 0;\n  return function () {\n    puntos = puntos + 1;\n    return puntos;\n  };\n}"
+   },
+   "tarea": {
+    "py": "`crear_contador()` debería devolver un contador que da 1, 2, 3… en cada llamada, pero falla. Arréglalo.",
+    "js": "`crearContador()` debería devolver un contador que da 1, 2, 3… en cada llamada, pero siempre da 1. Arréglalo."
+   },
+   "pista": {
+    "py": "Añade `nonlocal cuenta` como primera línea de `contar`, antes de `cuenta = cuenta + 1`.",
+    "js": "Mueve `let cuenta = 0;` a la función de afuera, antes del `return function`."
+   },
+   "inicial": {
+    "py": "def crear_contador():\n    cuenta = 0\n    def contar():\n        cuenta = cuenta + 1\n        return cuenta\n    return contar\n\nc = crear_contador()\nprint(c(), c(), c())\n",
+    "js": "function crearContador() {\n  return function () {\n    let cuenta = 0;\n    cuenta = cuenta + 1;\n    return cuenta;\n  };\n}\n\nconst c = crearContador();\nconsole.log(c(), c(), c());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[c(), c(), c()]",
+         "js": "[c(), c(), c()]"
+        },
+        "devuelve": [
+         1,
+         2,
+         3
+        ],
+        "texto": {
+         "py": "un contador nuevo, llamado tres veces,",
+         "js": "un contador nuevo, llamado tres veces,"
+        },
+        "antes": {
+         "py": "c = crear_contador()",
+         "js": "const c = crearContador();"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a(), a(), b()]",
+         "js": "[a(), a(), b()]"
+        },
+        "devuelve": [
+         1,
+         2,
+         1
+        ],
+        "texto": {
+         "py": "llamar a, a y b (dos contadores nuevos)",
+         "js": "llamar a, a y b (dos contadores nuevos)"
+        },
+        "antes": {
+         "py": "a = crear_contador()\nb = crear_contador()",
+         "js": "const a = crearContador();\nconst b = crearContador();"
+        }
+       }
+      ],
+      "ayuda": "Cada contador creado lleva su propia cuenta."
+     }
+    ],
+    "nombres": {
+     "crear_contador": "crearContador"
+    }
+   },
+   "exito": "Ahora la cuenta vive afuera y sobrevive entre llamadas. Y cada contador tiene la suya."
+  },
+  {
+   "id": "LOG-14.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Alcancías que recuerdan",
+   "explicacion": "Un closure es una forma sencilla de tener algo con **memoria propia**: cada alcancía que crees recuerda su meta y cuánto lleva, sin que se mezcle con las demás.\n\nEsta es la idea que hay detrás de muchas herramientas: un carrito de compras, un marcador de un partido, un cronómetro.",
+   "ejemplo": {
+    "py": "def crear_marcador():\n    puntos = 0\n    def anotar(cuantos):\n        nonlocal puntos\n        puntos = puntos + cuantos\n        return puntos\n    return anotar",
+    "js": "function crearMarcador() {\n  let puntos = 0;\n  return function (cuantos) {\n    puntos = puntos + cuantos;\n    return puntos;\n  };\n}"
+   },
+   "tarea": {
+    "py": "Escribe `crear_alcancia(meta)`. Devuelve una función `depositar(monto)` que suma el monto a lo ahorrado y devuelve **cuánto falta** para la meta. Si ya se llegó o se pasó, devuelve 0.",
+    "js": "Escribe `crearAlcancia(meta)`. Devuelve una función que recibe un `monto`, lo suma a lo ahorrado y devuelve **cuánto falta** para la meta. Si ya se llegó o se pasó, devuelve 0."
+   },
+   "pista": {
+    "py": "En `crear_alcancia`, empieza con `ahorrado = 0`. Dentro de `depositar`, usa `nonlocal ahorrado`, suma el monto y calcula `falta = meta - ahorrado`. Si `falta` es menor que 0, devuelve 0.",
+    "js": "En `crearAlcancia`, empieza con `let ahorrado = 0;`. En la función que devuelves, suma el monto y calcula `const falta = meta - ahorrado;`. Si `falta` es menor que 0, devuelve 0."
+   },
+   "inicial": {
+    "py": "# Escribe aquí crear_alcancia\n\n\nbici = crear_alcancia(100000)\nprint(bici(30000), bici(50000))\n",
+    "js": "// Escribe aquí crearAlcancia\n\n\nconst bici = crearAlcancia(100000);\nconsole.log(bici(30000), bici(50000));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a(30000), a(50000)]",
+         "js": "[a(30000), a(50000)]"
+        },
+        "devuelve": [
+         70000,
+         20000
+        ],
+        "texto": {
+         "py": "una alcancía de 100000 con depósitos de 30000 y 50000",
+         "js": "una alcancía de 100000 con depósitos de 30000 y 50000"
+        },
+        "antes": {
+         "py": "a = crear_alcancia(100000)",
+         "js": "const a = crearAlcancia(100000);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a(60000), a(40000), a(10000)]",
+         "js": "[a(60000), a(40000), a(10000)]"
+        },
+        "devuelve": [
+         40000,
+         0,
+         0
+        ],
+        "texto": {
+         "py": "una alcancía de 100000 que llega a la meta y la pasa",
+         "js": "una alcancía de 100000 que llega a la meta y la pasa"
+        },
+        "antes": {
+         "py": "a = crear_alcancia(100000)",
+         "js": "const a = crearAlcancia(100000);"
+        }
+       }
+      ],
+      "ayuda": "Cuando ya se llegó a la meta o se pasó, falta 0: nunca un número negativo."
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a(10000), b(10000), a(10000)]",
+         "js": "[a(10000), b(10000), a(10000)]"
+        },
+        "devuelve": [
+         40000,
+         10000,
+         30000
+        ],
+        "texto": {
+         "py": "dos alcancías, de 50000 y de 20000",
+         "js": "dos alcancías, de 50000 y de 20000"
+        },
+        "antes": {
+         "py": "a = crear_alcancia(50000)\nb = crear_alcancia(20000)",
+         "js": "const a = crearAlcancia(50000);\nconst b = crearAlcancia(20000);"
+        }
+       }
+      ],
+      "ayuda": "Cada alcancía lleva su propio ahorro."
+     }
+    ],
+    "nombres": {
+     "crear_alcancia": "crearAlcancia"
+    }
+   },
+   "exito": "Terminaste el nivel: funciones que reciben, devuelven y recuerdan. Cada alcancía guarda su ahorro aparte."
+  }
+ ]
+}

@@ -68,6 +68,12 @@ const filtro = process.argv[2] || '';
     ['py', 'print("a" + 1)', /sumar un texto y un número/],
     ['py', 'x = 1 / 0', /dividir entre cero/],
     ['py', 'x = int("hola")', /no es un número entero/],
+    ['py', 'def f():\n    return 1\nf(2)', /La función f recibe 0 datos, pero la llamaste con 1 \(línea 3\)/],
+    ['py', 'def f(a, b):\n    return a\nf(1)', /A la llamada de f le falta el dato b \(línea 3\)/],
+    ['py', 'x = 0\ndef f():\n    x = x + 1\nf()', /x es una variable nueva \(local\).*\(línea 3\)/],
+    ['py', 'def f(a=1, b):\n    return a', /valor por defecto/],
+    ['py', 'n = 3\nn(2)', /no es una función.*sin paréntesis/],
+    ['js', 'const n = 3;\nn(2);', /no es una función.*sin paréntesis/],
   ];
   const { explicarError } = cargar('comprobar.js');
   for (const [lang, codigo, espera] of errores) {
@@ -76,6 +82,33 @@ const filtro = process.argv[2] || '';
     const texto = r.error ? explicarError(r.error, lang) : '(sin error)';
     if (!espera.test(texto)) { fallos++; console.error(`✗ error [${lang}] ${JSON.stringify(codigo)} → ${texto} ${JSON.stringify(r.error)}`); }
     else console.log(`✓ error [${lang}] ${JSON.stringify(codigo)} → ${texto}`);
+  }
+
+  // Llamadas a funciones: lo que el corrector dice en cada situación típica.
+  const spec = { nombres: { area_rect: 'areaRect' }, casos: [{ llamadas: [
+    { funcion: 'area_rect', args: [3, 4], devuelve: 12 }, { funcion: 'area_rect', args: [0, 5], devuelve: 0 }] }] };
+  const llamadas = [
+    ['py', 'def area_rect(a, b):\n    return a * b\n', /^$/],
+    ['js', 'function areaRect(a, b) {\n  return a * b;\n}\n', /^$/],
+    ['js', 'const areaRect = (a, b) => a * b;\n', /^$/],
+    ['py', 'def area_rect(a, b):\n    print(a * b)\n', /area_rect\(3, 4\) no devolvió nada.*return/],
+    ['js', 'function areaRect(a, b) {\n  console.log(a * b);\n}\n', /areaRect\(3, 4\) no devolvió nada.*return/],
+    ['py', 'def area(a, b):\n    return a * b\n', /Falta la función area_rect/],
+    ['js', 'function area(a, b) { return a * b; }\n', /Falta la función areaRect/],
+    ['py', 'def area_rect(a, b):\n    return a + b\n', /area_rect\(3, 4\) devolvió 7 y debería devolver 12/],
+    ['py', 'def area_rect(a, b):\n    return a * c\n', /Al llamar area_rect\(3, 4\): .*buscó algo llamado c \(línea 2\)/],
+    ['js', 'function areaRect(a, b) {\n  return a * c;\n}\n', /Al llamar areaRect\(3, 4\): .*buscó algo llamado c \(línea 2\)/],
+    ['py', 'print(area_rect(3, 4))\n', /^Llamaste a la función area_rect \(línea 1\), pero todavía no existe.*def/],
+    ['js', 'console.log(areaRect(3, 4));\n', /^Llamaste a la función areaRect \(línea 1\), pero todavía no existe.*function/],
+    ['py', 'def area_rect(a, b):\n    print(a * b)\n\nx = area_rect(3, 4) * 2\n', /operación con None.*return/],
+    ['py', 'def area_rect(a, b):\n    if a == 0:\n        return 1 / a\n    return a * b\n', /Al llamar area_rect\(0, 5\): .*dividir entre cero \(línea 3\)/],
+  ];
+  for (const [lang, codigo, espera] of llamadas) {
+    total++;
+    const r = await evaluar(spec, codigo, lang, ejecutar);
+    const texto = r.aprobado ? '' : r.mensaje;
+    if (!espera.test(texto)) { fallos++; console.error(`✗ llamada [${lang}] ${JSON.stringify(codigo)} → ${texto || '(aprobado)'}`); }
+    else console.log(`✓ llamada [${lang}] ${JSON.stringify(codigo).slice(0, 50)} → ${texto || 'aprobado'}`);
   }
 
   console.log(`\n${total - fallos}/${total} comprobaciones de retos bien.`);

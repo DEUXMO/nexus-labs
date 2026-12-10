@@ -12,8 +12,8 @@
 - Cuentas: Crear cuenta, Entrar, Salir e Inicio personal (racha y XP). Contraseñas con argon2id, sesión en
   cookie `HttpOnly` (`__Host-` y `Secure` en producción), protección contra formularios de otras webs (CSRF)
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
-- Aula de Programación (interruptores `aula` y `entorno-programacion`): niveles 1 a 4 del curso (`LOG-1`,
-  `LOG-11`, `LOG-12` y `LOG-13`; 48 retos) en Python y JavaScript, editor en una caja aislada (iframe sin `allow-same-origin` + trabajador con tiempo máximo), errores
+- Aula de Programación (interruptores `aula` y `entorno-programacion`): niveles 1 a 7 del curso (`LOG-1`,
+  `LOG-11`, `LOG-12`, `LOG-13`, `LOG-2`, `LOG-3` y `LOG-14`; 84 retos) en Python y JavaScript, editor en una caja aislada (iframe sin `allow-same-origin` + trabajador con tiempo máximo), errores
   explicados en lenguaje sencillo, +10 XP por reto y racha. Contenido como datos en `internal/contenido`.
 - Cabeceras de seguridad con CSP estricta (sin código en línea); los entornos tienen la suya, solo dentro de su caja.
 - Interruptores de funciones (`FLAGS`).
@@ -27,8 +27,8 @@
 
 - Activar facturación (Blaze), crear la base en Neon y ejecutar `scripts/gcp-setup.sh`.
 - Fase 1b: recuperar la contraseña (necesita enviar correos) y, quizá, entrar con Google.
-- Fase 2: el dueño revisa los textos de los niveles publicados. Faltan 14 niveles en 4 PRs:
-  B (`LOG-2`, `LOG-3`, `LOG-14`; el corrector aprende a llamar funciones), C (`LOG-15`, `LOG-4`, `LOG-16`),
+- Fase 2: el dueño revisa los textos de los niveles publicados. Faltan 11 niveles en 3 PRs:
+  C (`LOG-15`, `LOG-4`, `LOG-16`),
   D (`LOG-9`, `LOG-6`, `LOG-17`, `LOG-18`) y E (`LOG-5`, `LOG-10`, `LOG-7`, `LOG-8`; código de prueba extra).
   Después se prueban Firefox y Safari y se encienden `aula` y `entorno-programacion`.
 - Inicio: hoy siempre invita a «Empezar nivel 1»; cuando haya avance debería decir «Continuar» y marcar el nivel.
