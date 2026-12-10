@@ -1,6 +1,6 @@
 # Imagen de producción: compila en una etapa y copia solo el binario a una imagen mínima
 # sin shell (distroless), que corre como usuario sin privilegios.
-FROM golang:1.24-bookworm AS build
+FROM golang:1.25-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
