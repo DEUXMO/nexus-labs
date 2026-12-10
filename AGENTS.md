@@ -6,7 +6,7 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 
 ## 1. Antes de cambiar algo
 
-1. Lee [docs/README.md](docs/README.md) (estado y fases) y [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md) (qué se construye y por qué).
+1. Lee [docs/README.md](docs/README.md) (estado y fases), [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md) (qué se construye y por qué) y [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md) (dónde vive cada función y qué es delicado).
 2. Lee la última sesión en `docs/sesiones/`.
 3. Comprueba el estado real con `git status`, `git log -n 5 --oneline` y el código.
 
@@ -21,11 +21,12 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 - **Migraciones:** nunca edites ni borres una migración publicada; crea `000N_descripcion.sql` nuevo.
 - **Sin secretos en el repo:** la conexión a la base vive en Secret Manager; los datos de GitHub Actions en variables.
 - **Sin código en línea:** nada de `<script>` con código, `style=` ni `onclick=` en plantillas (la CSP lo bloquea).
+- **Clasifica cada PR** en la plantilla: mantenimiento, cambio visible o alto riesgo (la CI lo comprueba).
 - **Cierre verificado:** ejecuta `make check` y la prueba de pantalla, revisa las capturas y reporta qué probaste y qué no.
 
 ## 3. Enrutador de tareas y skills (`.agents/skills/`)
 
-Las skills se copiaron de `operacion-fortaleza`; donde nombran comandos `npm`, aquí se usan los de la sección 4.
+Toda tarea no trivial empieza por `nexus-mode`, que enruta a las demás y dice dónde vive cada paso en este repo.
 
 | Si la tarea es… | Skill | Verificación mínima |
 |---|---|---|
@@ -34,6 +35,7 @@ Las skills se copiaron de `operacion-fortaleza`; donde nombran comandos `npm`, a
 | Regla recurrente, CI, seguridad | `deterministic-guardrails` | `go test ./internal/guardrails` |
 | Función nueva arriesgada | `safe-shipping-feature-flags` (`internal/flags`) | prueba con el interruptor encendido y apagado |
 | Varios frentes en paralelo | `swarm-coordinator-agent` | `make check` tras integrar |
+| Cambiar o adoptar una skill | `agent-evals-and-refinement` | eval ciego antes de unir |
 | Métricas, presupuesto o auditoría de PRs | `pr-sampling-and-system-audit` + `trust-ladder-orchestrator` | `make metricas` + `docs/METRICAS.md` |
 
 ## 4. Comandos
@@ -45,3 +47,17 @@ TEST_DATABASE_URL=postgres://... make test-db   # incluye migraciones contra Pos
 npm ci && make ui        # prueba de pantalla (escritorio y móvil, tema claro y oscuro)
 make metricas            # LCP, CLS, peso, accesibilidad y p95 contra el presupuesto
 ```
+
+## 5. Escalera de confianza (skill `trust-ladder-orchestrator`)
+
+**Nivel actual: 1, observar y corregir.** Un solo agente por tarea, el dueño aprueba el plan antes de
+programar y une cada PR a mano.
+
+| Para subir a… | Hace falta |
+|---|---|
+| **2, congelar en skill** | 4 informes semanales seguidos con tasa de reversión < 10 % y 0 cambios directos en `main` |
+| **3, validar con evals** | Lo anterior + evals que pasen para las tareas repetidas (por ejemplo, «añadir un reto») |
+| **4, delegar en paralelo** | Lo anterior + el dueño lo decide expresamente; se usa `swarm-coordinator-agent` |
+
+Se **baja un nivel** si en un informe la tasa de reversión pasa del 20 % o hay un cambio directo en `main`.
+Subir o bajar de nivel lo decide el dueño; el agente solo lo propone con los datos del informe.

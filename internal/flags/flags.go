@@ -1,15 +1,37 @@
 // Package flags implementa interruptores de funciones (skill safe-shipping-feature-flags).
 // Una función nueva se publica apagada y se enciende con la variable FLAGS="aula,radar",
 // sin desplegar código otra vez. Apagarla es el plan de vuelta atrás.
+//
+// Cada interruptor tiene dueño, criterio de éxito y fecha de revisión. En esa fecha se decide:
+// encenderlo para todos y borrar el interruptor, o retirar la función entera (unshipping).
+// Un guardrail hace fallar la CI si falta algún dato o si la fecha ya pasó.
 package flags
 
 import "strings"
 
+// Flag describe un interruptor y el compromiso de revisarlo.
+type Flag struct {
+	Descripcion string
+	Dueno       string // usuario de GitHub que decide encenderlo o retirarlo
+	Criterio    string // qué tiene que pasar para encenderlo para todos
+	Revisar     string // AAAA-MM-DD: fecha límite para decidir
+}
+
 // Known lista los interruptores válidos. Un nombre fuera de esta lista se ignora,
 // así un error de escritura en FLAGS no enciende nada por accidente.
-var Known = map[string]string{
-	"aula":  "Pantalla del reto con editor (fase 2)",
-	"radar": "Radar de progreso (fase 4)",
+var Known = map[string]Flag{
+	"aula": {
+		Descripcion: "Pantalla del reto con editor (fase 2)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 18 retos LOG se completan en móvil y escritorio sin errores, dentro del presupuesto de métricas, y el dueño lo prueba una semana",
+		Revisar:     "2027-03-31",
+	},
+	"radar": {
+		Descripcion: "Radar de progreso (fase 4)",
+		Dueno:       "DEUXMO",
+		Criterio:    "El radar muestra el progreso real de al menos una ruta completa y no sube el LCP del inicio más de 200 ms",
+		Revisar:     "2027-06-30",
+	},
 }
 
 // Set guarda qué interruptores están encendidos.

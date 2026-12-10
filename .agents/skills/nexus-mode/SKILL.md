@@ -1,8 +1,8 @@
 ---
-name: fortaleza-mode
+name: nexus-mode
 description: Master autonomous engineering router combining Feedback Loop, Blind Agent Evals, Deterministic Guardrails, and Coordinator orchestration. Activate automatically on any non-trivial software engineering task (features, bugfixes, refactors, CI/guardrails, PR audits, skill edits, or multi-agent work) to route to the right specialized skills without manual invocation.
 ---
-# Fortaleza Mode — Enrutador Maestro de Ingeniería Autónoma
+# Nexus Mode — Enrutador Maestro de Ingeniería Autónoma (NEXUS LABS)
 
 Modo maestro de ingeniería autónoma basado en los 3 mecanismos (*Feedback Loop*,
 *Agent Evals*, *Guardrails*) y el rol de *Coordinador*. **No duplica las
@@ -49,6 +49,21 @@ bajo demanda (`lookup_skill`) únicamente las skills necesarias.
    - Aplica `lean-agents-context` y `/no-prose` para mover reglas verificables
      de prosa a código/CI.
 
+## Aplicado a este repositorio (`DEUXMO/nexus-labs`)
+
+| Paso | Dónde vive aquí |
+|---|---|
+| Especificación | `docs/ESPECIFICACION.md` (una sección por fase) |
+| Mapa de funciones y zonas delicadas | `docs/FEATURE_MAP.md` |
+| Check binario rápido | `make check` (formato, vet, pruebas y `internal/guardrails`) |
+| Ruta real de usuario | `make ui` (Playwright escritorio y móvil, ambos temas) |
+| Métricas antes vs. después | `make metricas` y la tabla automática del PR (`metricas.yml`) |
+| Guardrails que bloquean | `internal/guardrails/guardrails_test.go` + workflows de `.github/` |
+| Interruptores | `internal/flags` (dueño, criterio y fecha de revisión obligatorios) |
+| Clasificación del cambio | plantilla de PR + `clasificacion.yml` |
+| Escalera de confianza | sección 5 de `AGENTS.md` (nivel actual y cómo se sube) |
+| Auditoría por muestreo | informe semanal (`informe-semanal.yml`) |
+
 ## Pausa humana obligatoria (las 4 acciones irreversibles)
 
 Ejecuta trabajo reversible con autonomía, pero **detente SIEMPRE y pide
@@ -57,6 +72,9 @@ confirmación humana** antes de:
 2. Deploy a producción o cambio destructivo de infraestructura.
 3. Borrado permanente de datos o migración destructiva.
 4. Mensajes o acciones externas visibles a clientes/usuarios.
+
+En este repo también cuentan como pausa: cambiar ajustes de GitHub o de Google Cloud,
+crear o rotar secretos, y encender un interruptor en producción (`FLAGS`).
 
 ## Validación de cierre
 
