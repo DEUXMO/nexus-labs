@@ -1,0 +1,126 @@
+name: Métricas
+
+# En cada Pull Request mide la experiencia real del alumno en la rama y en main, y deja una tabla
+# comparativa como comentario. Falla si algo se sale de tests/metricas/presupuesto.json
+# o si la cobertura de pruebas baja. Skills: real-user-ui-and-perf-verifier, autonomous-feedback-loop.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metricas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write          # los comentarios de un PR usan la API de issues
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus
+          POSTGRES_DB: nexus_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U nexus" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://nexus:nexus@localhost:5432/nexus_test?sslmode=disable
+    steps:
+      - name: Código de la rama
+        uses: actions/checkout@v5
+        with:
+          path: rama
+          persist-credentials: false
+      - name: Código de main
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.ref || 'main' }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: rama/go.mod
+          cache-dependency-path: rama/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rama/package-lock.json
+      - name: Preparar herramientas de medida
+        working-directory: rama
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Cobertura y servidor de la rama
+        working-directory: rama
+        run: |
+          go test -count=1 -coverprofile=cover.out ./internal/...
+          echo "COBERTURA_RAMA=$(go tool cover -func cover.out | awk '/^total:/ {sub("%","",$3); print $3}')" >> "$GITHUB_ENV"
+          go build -o server ./cmd/server
+          PORT=3000 ./server > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs localhost:3000/healthz >/dev/null && break; sleep 1; done
+
+      - name: Cobertura y servidor de main
+        working-directory: base
+        run: |
+          if [ ! -f go.mod ]; then echo "main aún no tiene servidor: no hay comparación."; exit 0; fi
+          psql "$TEST_DATABASE_URL" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
+          go test -count=1 -coverprofile=cover.out ./internal/... || echo "::warning::Las pruebas de main fallan; se compara igual."
+          [ -f cover.out ] && echo "COBERTURA_MAIN=$(go tool cover -func cover.out | awk '/^total:/ {sub("%","",$3); print $3}')" >> "$GITHUB_ENV"
+          go build -o server ./cmd/server
+          PORT=3001 ./server > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs localhost:3001/healthz >/dev/null && break; sleep 1; done
+
+      - name: Medir main
+        working-directory: rama
+        run: |
+          if curl -fs localhost:3001/healthz >/dev/null 2>&1; then
+            SIN_LIMITES=1 BASE_URL=http://localhost:3001 node tests/metricas/medir.mjs ../main.json > /dev/null
+          fi
+
+      - name: Medir la rama
+        id: medir
+        working-directory: rama
+        continue-on-error: true
+        run: BASE_URL=http://localhost:3000 node tests/metricas/medir.mjs ../rama.json
+
+      - name: Tabla comparativa
+        id: tabla
+        working-directory: rama
+        continue-on-error: true
+        run: node tests/metricas/resumen.mjs ../rama.json ../main.json > ../resumen.md
+
+      - name: Publicar en el resumen y en el PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s resumen.md ] || { echo "No se generó la tabla."; exit 0; }
+          cat resumen.md >> "$GITHUB_STEP_SUMMARY"
+          [ -n "$PR" ] || exit 0
+          { echo '<!-- metricas-nexus -->'; cat resumen.md; } > comentario.md
+          ID="$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- metricas-nexus -->"))][0].id')"
+          if [ -n "$ID" ] && [ "$ID" != "null" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comentario.md >/dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@comentario.md >/dev/null
+          fi
+
+      - name: Resultado
+        if: always()
+        run: |
+          if [ "${{ steps.medir.outcome }}" != "success" ] || [ "${{ steps.tabla.outcome }}" != "success" ]; then
+            echo "::error::Hay métricas fuera de presupuesto o la cobertura bajó. Mira la tabla del PR."
+            exit 1
+          fi

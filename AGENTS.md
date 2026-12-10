@@ -34,6 +34,7 @@ Las skills se copiaron de `operacion-fortaleza`; donde nombran comandos `npm`, a
 | Regla recurrente, CI, seguridad | `deterministic-guardrails` | `go test ./internal/guardrails` |
 | Función nueva arriesgada | `safe-shipping-feature-flags` (`internal/flags`) | prueba con el interruptor encendido y apagado |
 | Varios frentes en paralelo | `swarm-coordinator-agent` | `make check` tras integrar |
+| Métricas, presupuesto o auditoría de PRs | `pr-sampling-and-system-audit` + `trust-ladder-orchestrator` | `make metricas` + `docs/METRICAS.md` |
 
 ## 4. Comandos
 
@@ -42,4 +43,5 @@ make run                 # servidor en http://localhost:3000 (sin DATABASE_URL: 
 make check               # formato + vet + pruebas de Go + guardrails
 TEST_DATABASE_URL=postgres://... make test-db   # incluye migraciones contra PostgreSQL real
 npm ci && make ui        # prueba de pantalla (escritorio y móvil, tema claro y oscuro)
+make metricas            # LCP, CLS, peso, accesibilidad y p95 contra el presupuesto
 ```

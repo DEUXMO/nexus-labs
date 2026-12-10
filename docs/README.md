@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** 0, base (rama `feat/fase-0-base`).
+**Fase actual:** 0 unida a `main` (PR #1). Métricas en la rama `ci/metricas`.
 
 ## Qué hay
 
@@ -12,6 +12,7 @@
 - Interruptores de funciones (`FLAGS`).
 - CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla y construcción de la imagen.
 - Despliegue a Cloud Run preparado; se activa al seguir [DESPLIEGUE.md](DESPLIEGUE.md).
+- Métricas por PR, verificación tras publicar con vuelta atrás automática, vigilancia de `main` e informe semanal: [METRICAS.md](METRICAS.md).
 
 ## Pendiente
 

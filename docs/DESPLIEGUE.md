@@ -45,7 +45,15 @@ Después, *Actions* → *Desplegar en Cloud Run* → *Run workflow* para el prim
 - La app corre con su propia cuenta de servicio, que solo puede leer el secreto de la base.
 - La imagen es *distroless* (sin shell) y corre sin privilegios.
 
-## Volver atrás
+## Verificación y vuelta atrás automática
+
+Tras cada despliegue, el workflow revisa el sitio real: `/readyz`, la CSP, HSTS y las métricas del
+presupuesto (LCP, CLS, peso y accesibilidad). Si algo falla, **el tráfico vuelve solo a la versión anterior**
+y se abre un aviso con la etiqueta `vuelta-atras`, que cuenta en la tasa de reversión del informe semanal.
+
+Variable opcional `PROD_URL` (por ejemplo, la dirección de Cloud Run): la usa el informe semanal para comprobar producción.
+
+## Volver atrás a mano
 
 Cloud Run guarda las revisiones anteriores: *Cloud Run* → `nexus-labs` → *Revisiones* → enviar el 100 % del tráfico a la anterior.
 Para funciones nuevas, apagar su interruptor en la variable `FLAGS` y volver a desplegar.

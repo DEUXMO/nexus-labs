@@ -22,6 +22,7 @@ jobs:
     permissions:
       contents: read
       id-token: write   # para entrar a Google Cloud sin claves guardadas (Workload Identity)
+      issues: write     # aviso si hay que volver a la versión anterior
     env:
       PROJECT: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION || 'us-central1' }}
@@ -39,6 +40,12 @@ jobs:
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
+      - name: Recordar la versión que está publicada ahora
+        run: |
+          PREV="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+            --format 'value(status.latestReadyRevisionName)' 2>/dev/null || true)"
+          echo "PREV=$PREV" >> "$GITHUB_ENV"
+          echo "Versión anterior: ${PREV:-ninguna (primer despliegue)}"
       - name: Desplegar
         run: |
           gcloud run deploy "$SERVICE" \
@@ -49,12 +56,46 @@ jobs:
             --set-env-vars "APP_ENV=production,FLAGS=${{ vars.FLAGS }}" \
             --set-secrets "DATABASE_URL=nexus-database-url:latest" \
             --quiet
-      - name: Comprobar que responde
-        run: |
+          # Si una vuelta atrás anterior dejó el tráfico fijado a una versión vieja, se devuelve a la nueva.
+          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest --quiet
           URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
+          echo "URL=$URL" >> "$GITHUB_ENV"
           echo "Publicado en $URL"
-          for i in $(seq 1 10); do curl -fs "$URL/readyz" && exit 0; sleep 3; done
-          echo "El servicio no respondió /readyz"; exit 1
+
+      # Verificación sobre el sitio real (como hace verificar-produccion en el repo anterior).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verificar producción
+        id: verificar
+        run: |
+          set -e
+          ok=""
+          for i in $(seq 1 10); do curl -fs "$URL/readyz" >/dev/null && ok=1 && break; sleep 3; done
+          [ -n "$ok" ] || { echo "::error::/readyz no responde"; exit 1; }
+          CSP="$(curl -sI "$URL/" | tr -d '\r' | grep -i '^content-security-policy:' || true)"
+          echo "$CSP" | grep -q "default-src 'self'" || { echo "::error::Falta la CSP en producción"; exit 1; }
+          curl -sI "$URL/" | grep -qi '^strict-transport-security:' || { echo "::error::Falta HSTS en producción"; exit 1; }
+          npm ci
+          npx playwright install --with-deps chromium
+          BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
+          node tests/metricas/resumen.mjs produccion.json >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Volver a la versión anterior si la verificación falla
+        if: failure() && steps.verificar.outcome == 'failure' && env.PREV != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-revisions "$PREV=100" --quiet
+          BODY="La verificación de producción falló tras publicar \`${SHA:0:7}\`. El tráfico volvió automáticamente a la versión anterior (\`$PREV\`), así que los alumnos no lo notan.
+
+          Revisa la ejecución en Actions, corrige en una rama nueva y vuelve a publicar con un Pull Request."
+          gh api "repos/$REPO/issues" -f title="Vuelta atrás automática tras publicar ${SHA:0:7}" -f body="$BODY" -f "labels[]=vuelta-atras" >/dev/null \
+            || gh api "repos/$REPO/issues" -f title="Vuelta atrás automática tras publicar ${SHA:0:7}" -f body="$BODY" >/dev/null
+          echo "::error::Producción falló la verificación. Se volvió a $PREV."
 
   sin-configurar:
     if: vars.GCP_PROJECT_ID == ''

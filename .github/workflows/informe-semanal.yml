@@ -1,0 +1,33 @@
+name: Informe semanal
+
+# Cada lunes abre un issue con la salud del proyecto: cambios publicados, tasa de reversión,
+# tiempo hasta producción, fallos de CI y estado de producción.
+# Skills: pr-sampling-and-system-audit, trust-ladder-orchestrator.
+on:
+  schedule:
+    - cron: '17 13 * * 1'   # lunes 13:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Generar y publicar informe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROD_URL: ${{ vars.PROD_URL }}
+        run: node scripts/informe-semanal.mjs --publicar
