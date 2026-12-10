@@ -1,0 +1,75 @@
+# Historial de diseño
+
+Todas las propuestas visuales de NEXUS LABS, en el orden en que se hicieron, con la decisión que tomó el dueño.
+Cada carpeta tiene las imágenes (`.png`) y, en `fuente/`, el archivo original del lienzo (`.dc.html`) para poder editarlo.
+El lienzo completo está en Claude: «NEXUS LABS · Mockups de rediseño» (`canvas.json` guarda sus páginas y notas).
+
+**Regla:** cada fase con cambios visuales añade aquí su carpeta numerada antes de programar,
+y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el historial.
+
+## 1. Primera propuesta (sobre la app v189)
+
+Rediseño del lobby y del aula de la app anterior, en escritorio y móvil.
+
+| Pantalla | Qué proponía |
+|---|---|
+| [Main](1-primera-propuesta/Main.png) | Lobby con menos elementos compitiendo y un solo botón principal |
+| [Aula-Escritorio](1-primera-propuesta/Aula-Escritorio.png) | Aula con el objetivo legible y menos controles a la vez |
+| [Movil-Lobby](1-primera-propuesta/Movil-Lobby.png) | Lobby en 390 px |
+| [Movil-Aula](1-primera-propuesta/Movil-Aula.png) | Aula en 390 px: misión arriba, editor y un botón verde «Ejecutar y comprobar» |
+
+**Decisión:** se pidió verlo en versión web (escritorio). De aquí salió el arreglo del objetivo aplastado en móvil (v189).
+
+## 2. Propuestas visuales
+
+| Pantalla | Qué proponía |
+|---|---|
+| [Sistema-Visual](2-propuestas-visuales/Sistema-Visual.png) | Primer sistema: colores, tipografía y componentes |
+| [Lobby-Ruta](2-propuestas-visuales/Lobby-Ruta.png) | Lobby centrado en la ruta, con tema claro |
+| [Niveles](2-propuestas-visuales/Niveles.png) | Pantalla de niveles sin el registro de cambios en bruto |
+| [Radar-Simple](2-propuestas-visuales/Radar-Simple.png) | Radar sin «Probar»/«Iniciar sesión» para quien ya entró |
+
+**Decisión:** seguir hacia una identidad visual propia antes de cerrar pantallas.
+
+## 3. Identidad visual (isotipo y logotipo)
+
+| Pantalla | Qué proponía |
+|---|---|
+| [Identidad-Actual](3-identidad/Identidad-Actual.png) | El logo de la app anterior, como punto de partida |
+| [Identidad-A](3-identidad/Identidad-A.png) | **A · La ruta desde cero:** la N como camino de un nodo vacío a uno encendido |
+| [Identidad-B](3-identidad/Identidad-B.png) | **B · El laboratorio** |
+| [Identidad-C](3-identidad/Identidad-C.png) | **C · Siete rutas, un centro** |
+
+**Decisión:** se eligió la **A**, recomendada porque el nodo vacío del inicio la distingue y sirve para mostrar el progreso.
+
+## 4. v2 · Dirección de arte aplicada (la que se usa en el código)
+
+| Pantalla | Qué decide |
+|---|---|
+| [Marca-v2](4-v2-direccion-de-arte/Marca-v2.png) | Isotipo A refinado, logotipo y tamaños mínimos |
+| [Sistema-v2](4-v2-direccion-de-arte/Sistema-v2.png) | Colores con contraste medido (WCAG), escala tipográfica 1,25, radios y colores por ruta |
+| [Lobby-v2](4-v2-direccion-de-arte/Lobby-v2.png) | Inicio: «Sigue con…» como título, camino de nodos y un solo botón principal |
+| [Aula-v2](4-v2-direccion-de-arte/Aula-v2.png) | Aula: entender, ver un ejemplo, probar y saber si lo lograste |
+| [Niveles-v2](4-v2-direccion-de-arte/Niveles-v2.png) | Niveles con el mismo lenguaje de nodos |
+| [Movil-v2](4-v2-direccion-de-arte/Movil-v2.png) | Todo lo anterior en 390 px |
+
+**Decisión:** aprobada como base de `nexus-labs`. Sus tokens están en `internal/web/static/css/app.css`.
+Estados de progreso: nodo vacío = sin empezar, anillo con punto = en curso, lleno = completado.
+
+## 5. Fase 1 · Cuentas e inicio personal
+
+| Pantalla | Qué propone |
+|---|---|
+| [Crear cuenta](5-fase-1-cuentas/Fase1-Crear-cuenta.png) | Tres campos y un botón; a la izquierda, el camino de rutas explica qué guarda la cuenta |
+| [Entrar](5-fase-1-cuentas/Fase1-Entrar.png) | Con el error de contraseña dibujado: claro, sin revelar si el correo existe; y el texto tras 5 intentos |
+| [Inicio personal](5-fase-1-cuentas/Fase1-Inicio-personal.png) | Recién registrado: «Empieza con tu primer programa», nivel 1 con anillo, racha y XP en 0 |
+| [Móvil](5-fase-1-cuentas/Fase1-Movil.png) | Las tres pantallas en 390 px |
+
+Fuera de esta fase: recuperar la contraseña (necesita enviar correos, fase 1b) y entrar con Google.
+
+**Decisión:** pendiente del veredicto del dueño.
+
+## Cómo se generaron las imágenes
+
+Se dibujó cada tablero del lienzo a 1440 px (390 px los de móvil) con Playwright, a partir de su archivo en `fuente/`.
+Son fieles al contenido, pero el lienzo de Claude es la referencia si hay diferencias de detalle.
