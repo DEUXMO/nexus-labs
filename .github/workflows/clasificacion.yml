@@ -1,0 +1,26 @@
+name: Clasificación del PR
+
+# Al abrir o editar un PR comprueba que diga qué tipo de cambio es (skill safe-shipping-feature-flags).
+# Se repite sola al editar la descripción, sin volver a correr toda la CI.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  clasificacion:
+    name: Clasificación del PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: El PR dice qué tipo de cambio es
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # skill safe-shipping-feature-flags: cada PR se clasifica antes de unirse.
+          N="$(printf '%s' "$BODY" | grep -cE '^- \[[xX]\] \*\*(Mantenimiento verificable|Cambio visible para el alumno|Alto riesgo)\*\*' || true)"
+          if [ "$N" = "1" ]; then echo "Clasificación correcta."; exit 0; fi
+          echo "::error::Marca exactamente un tipo de cambio en la descripción del PR (hay $N). Al guardar la descripción se comprueba otra vez."
+          exit 1
+

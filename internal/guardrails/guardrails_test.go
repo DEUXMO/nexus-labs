@@ -8,6 +8,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
 func repoRoot(t *testing.T) string {
@@ -117,6 +120,51 @@ func TestLegacyPrefixesKept(t *testing.T) {
 	for _, want := range []string{`IDPrefix: "LOG"`, `IDPrefix: "DOCK"`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("routes.go perdió %s: el progreso de la app anterior usa esos IDs", want)
+		}
+	}
+}
+
+// Cada interruptor tiene dueño, criterio de éxito y fecha de revisión (skill safe-shipping-feature-flags).
+// Si la fecha pasó, la CI falla hasta decidir: encenderlo para todos y borrar el interruptor,
+// retirar la función, o mover la fecha explicando por qué en el PR.
+func TestFlagsHaveOwnerCriteriaAndReviewDate(t *testing.T) {
+	hoy := time.Now().UTC().Truncate(24 * time.Hour)
+	for nombre, f := range flags.Known {
+		if strings.TrimSpace(f.Descripcion) == "" || strings.TrimSpace(f.Dueno) == "" || strings.TrimSpace(f.Criterio) == "" {
+			t.Errorf("el interruptor %q necesita descripción, dueño y criterio de éxito", nombre)
+		}
+		fecha, err := time.Parse("2006-01-02", f.Revisar)
+		if err != nil {
+			t.Errorf("el interruptor %q necesita fecha de revisión AAAA-MM-DD, tiene %q", nombre, f.Revisar)
+			continue
+		}
+		if fecha.Before(hoy) {
+			t.Errorf("el interruptor %q pasó su fecha de revisión (%s): enciéndelo para todos y bórralo, retíralo o mueve la fecha explicando por qué", nombre, f.Revisar)
+		}
+	}
+}
+
+// El mapa de funciones nombra cada paquete Go: si alguien crea uno nuevo sin documentarlo,
+// el siguiente agente no sabrá que existe ni qué rompe (skill autonomous-feedback-loop).
+func TestFeatureMapMentionsEveryPackage(t *testing.T) {
+	root := repoRoot(t)
+	mapa, err := os.ReadFile(filepath.Join(root, "docs", "FEATURE_MAP.md"))
+	if err != nil {
+		t.Fatal("falta docs/FEATURE_MAP.md")
+	}
+	for _, dir := range []string{"internal", "cmd"} {
+		entries, err := os.ReadDir(filepath.Join(root, dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			if !e.IsDir() || e.Name() == "guardrails" {
+				continue
+			}
+			ruta := dir + "/" + e.Name()
+			if !strings.Contains(string(mapa), ruta) {
+				t.Errorf("docs/FEATURE_MAP.md no menciona %s: añade su fila (qué hace, cómo se prueba, qué afecta)", ruta)
+			}
 		}
 	}
 }
