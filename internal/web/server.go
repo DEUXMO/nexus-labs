@@ -112,7 +112,7 @@ func New(o Options) (*Server, error) {
 		"texto":     contenido.HTML,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula"} {
+	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula", "ruta"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -134,6 +134,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /entrar", s.handleEntrar)
 	mux.HandleFunc("POST /salir", s.handleSalir)
 	mux.HandleFunc("GET /inicio", s.handleInicio)
+	mux.HandleFunc("GET /rutas/{ruta}", s.handleRuta)
 	mux.HandleFunc("GET /aula/{curso}", s.handleAulaCurso)
 	mux.HandleFunc("GET /aula/{curso}/{reto}", s.handleAulaReto)
 	mux.HandleFunc("GET /aula/{curso}/{reto}/datos", s.handleAulaDatos)

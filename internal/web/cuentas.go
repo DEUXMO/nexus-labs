@@ -167,7 +167,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		Bienvenida:  r.URL.Query().Get("bienvenida") == "1",
 		Resumen:     res,
 		Inicio:      inicio,
-		Rutas:       Rutas,
+		Rutas:       s.rutas(),
 		Primera:     Rutas[0],
 		AulaAbierta: s.flags.On("aula"),
 	})
@@ -182,7 +182,7 @@ func (s *Server) datosCuenta(titulo string) pageData {
 		Title:       titulo + " | NEXUS LABS",
 		Description: "Tu cuenta guarda los retos que completas, tu racha y tus XP.",
 		Nav:         nav,
-		Rutas:       Rutas,
+		Rutas:       s.rutas(),
 		Errores:     cuentas.ErroresCampo{},
 	}
 }

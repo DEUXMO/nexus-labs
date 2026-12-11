@@ -33,6 +33,9 @@
   Chromium, Firefox y WebKit (Safari). Falta que el dueño revise los textos y encender `aula` y
   `entorno-programacion` en Render.
 - Propuesta pendiente de decidir: traer del editor anterior «Traza» (paso a paso) y «Variables» dentro de la caja.
+- Propuesta pendiente de decidir (dueño, 2026-12-11): niveles **en orden** con candado (los hechos y el actual se
+  abren; los siguientes se ven bloqueados hasta terminar el anterior). Hoy están **libres** a propósito, para
+  poder probar cualquier nivel. Se cambiaría en `calcularRuta` (`ruta.go`) y en `handleAulaReto`.
 - Después: entorno de Docker (piloto siguiente) y el resto de entornos (docs/ENTORNOS.md).
 
 ## Estructura

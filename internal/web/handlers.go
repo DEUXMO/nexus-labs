@@ -32,6 +32,9 @@ type pageData struct {
 
 	// Aula (pantalla del reto)
 	Aula *vistaAula
+
+	// Página de una ruta
+	Ruta *vistaRuta
 }
 
 type formCuenta struct {
@@ -49,7 +52,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		Nav:         "entrar",
 		Title:       "Aprende a programar desde cero | NEXUS LABS",
 		Description: "Academia para aprender programación desde cero, paso a paso y practicando.",
-		Rutas:       Rutas,
+		Rutas:       s.rutas(),
 		Primera:     Rutas[0],
 	})
 }

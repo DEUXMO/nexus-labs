@@ -45,8 +45,22 @@ const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused t
 // (document.readyState) en vez de esperar el aviso «load» del robot: en Firefox, a veces el robot
 // se pierde ese aviso aunque la página ya cargó del todo (visto en CI y en local, ~1 de cada 40).
 const cargada = (page) => page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 30000 });
+// En Firefox, a veces el robot ni siquiera ve empezar la navegación (visto en CI ~1 de cada 3
+// pasadas completas, en páginas distintas). Allí se reintenta una vez y queda anotado en el registro;
+// la página igual tiene que responder bien y pasar todas las comprobaciones.
+// inicioIntento: cuándo empezó el intento que funcionó (para medir el tiempo de carga real).
+let inicioIntento = 0;
 async function ir(page, url) {
-  const res = await page.goto(url, { waitUntil: 'commit' });
+  let res;
+  inicioIntento = Date.now();
+  try {
+    res = await page.goto(url, { waitUntil: 'commit', timeout: NAVEGADOR === 'firefox' ? 15000 : 30000 });
+  } catch (e) {
+    if (NAVEGADOR !== 'firefox' || e.name !== 'TimeoutError') throw e;
+    console.log(`  (firefox: el robot no vio la navegación a ${url}; se reintenta una vez)`);
+    inicioIntento = Date.now();
+    res = await page.goto(url, { waitUntil: 'commit' });
+  }
   await cargada(page);
   return res;
 }
@@ -68,9 +82,8 @@ for (const vista of vistas) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const t0 = Date.now();
     const res = await ir(page, BASE + '/');
-    const ms = Date.now() - t0;
+    const ms = Date.now() - inicioIntento;
     const id = `${vista.nombre}-${tema}`;
 
     ok(`${id}: responde 200`, res.status() === 200, String(res.status()));
@@ -88,6 +101,8 @@ for (const vista of vistas) {
     ok(`${id}: un solo botón principal`, principales === 1, String(principales));
     const rutas = await page.locator('.lista-rutas > li').count();
     ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
+    const enlazadas = await page.locator('.lista-rutas .ruta-enlace').count();
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -152,7 +167,9 @@ for (const vista of vistas) {
   await page.fill('#correo', 'ana@correo');
   await page.fill('#clave', 'corta');
   await page.click('button[type=submit]');
-  ok(`${id}: avisa del correo mal escrito`, (await page.locator('#correo[aria-invalid="true"]').count()) === 1);
+  // El formulario se envía al servidor y vuelve con los avisos: se espera a la página nueva.
+  const avisaCorreo = await page.waitForSelector('#correo[aria-invalid="true"]', { timeout: 5000 }).then(() => true, () => false);
+  ok(`${id}: avisa del correo mal escrito`, avisaCorreo);
   ok(`${id}: el foco va al primer campo con error`, await foco(page, 'correo'));
   ok(`${id}: conserva el nombre escrito`, (await page.inputValue('#nombre')) === 'Ana');
   await page.screenshot({ path: `${OUT}${id}-errores.png`, fullPage: true });
@@ -248,7 +265,38 @@ for (const vista of vistas) {
   await page.click('#siguiente');
   await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
-  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  ok(`${id}: consola sin errores en el aula`, errores.length === 0, errores.join(' | '));
+  // Al salir del aula, Firefox anota que canceló la descarga del editor que estaba a medias
+  // (NS_BINDING_ABORTED). Es lo normal al cambiar de página; desde aquí solo se ignora eso.
+  errores.length = 0;
+  const cancelada = (t) => t.includes('NS_BINDING_ABORTED');
+
+  // Página de la ruta: se llega pulsando cualquier parte de la fila de Programación en el inicio.
+  await ir(page, BASE + '/inicio');
+  // Se pulsa cerca del borde derecho (lejos del nombre): toda la fila es el enlace.
+  const fila = page.locator('.lista-rutas .ruta[data-ruta="programacion"]');
+  const caja = await fila.boundingBox();
+  await fila.click({ position: { x: caja.width - 12, y: caja.height / 2 } });
+  await esperarURL(page, '**/rutas/programacion');
+  ok(`${id}: la fila de la ruta lleva a su página`, true);
+  ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.fila-nivel').count()) === 18);
+  ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.fila-nivel >> nth=0')).includes('1 de 12 retos'));
+  const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: ruta sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
+  await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
+  await page.click('.marca');
+  await esperarURL(page, '**/inicio');
+  ok(`${id}: con sesión, el logo lleva al inicio`, true);
+  await ir(page, BASE + '/rutas/programacion');
+  const fila18 = page.locator('.fila-nivel >> nth=17');
+  const caja18 = await fila18.boundingBox();
+  await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
+  await esperarURL(page, '**/aula/programacion/**');
+  ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
+  await ir(page, BASE + '/rutas/docker');
+  ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
+  await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
 }
 

@@ -21,6 +21,7 @@ const PAGINAS = [
   { nombre: 'crear-cuenta', ruta: '/crear-cuenta' },
   { nombre: 'entrar', ruta: '/entrar' },
   { nombre: 'inicio', ruta: '/inicio', sesion: true },
+  { nombre: 'ruta', ruta: '/rutas/programacion', sesion: true },
   { nombre: 'aula', ruta: '/aula/programacion/LOG-1.1.1', sesion: true },
 ];
 
