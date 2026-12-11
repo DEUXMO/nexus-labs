@@ -11,7 +11,7 @@
 ## Interruptor y vuelta atrás
 
 - Interruptor: <!-- nombre en internal/flags, o «ninguno» -->
-- Cómo deshacerlo: <!-- apagar el interruptor / revertir el PR / volver a la revisión anterior en Cloud Run -->
+- Cómo deshacerlo: <!-- apagar el interruptor / revertir el PR / Rollback al despliegue anterior en Render -->
 
 ## Probado
 

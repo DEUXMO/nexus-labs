@@ -62,10 +62,14 @@ func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// /healthz: el proceso está vivo. No toca la base de datos (Cloud Run lo consulta a menudo).
+// /healthz: el proceso está vivo. No toca la base de datos (se consulta a menudo).
+// X-Version dice qué commit está publicado: el despliegue espera a ver el suyo.
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	if s.version != "" {
+		w.Header().Set("X-Version", s.version)
+	}
 	_, _ = w.Write([]byte("ok\n"))
 }
 

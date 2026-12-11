@@ -1,7 +1,7 @@
 # Instrucciones para agentes de IA — NEXUS LABS (`DEUXMO/nexus-labs`)
 
 Reconstrucción de NEXUS LABS desde cero: servidor en **Go** (biblioteca estándar), **PostgreSQL**, pantallas
-generadas en el servidor con el sistema visual v2, despliegue en **Google Cloud Run**.
+generadas en el servidor con el sistema visual v2, despliegue en **Render** (plan gratis).
 La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que esta la sustituya.
 
 ## 1. Antes de cambiar algo

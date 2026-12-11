@@ -134,4 +134,15 @@ func TestReadiness(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Errorf("/healthz debe responder 200 aunque no haya base")
 	}
+	if v := res.Header.Get("X-Version"); v != "" {
+		t.Errorf("sin versión configurada, /healthz no debe enviar X-Version (envió %q)", v)
+	}
+	s, err := New(Options{Version: "abc123"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, _ = get(t, s.Handler(), "/healthz")
+	if v := res.Header.Get("X-Version"); v != "abc123" {
+		t.Errorf("/healthz debe decir la versión publicada en X-Version: %q", v)
+	}
 }

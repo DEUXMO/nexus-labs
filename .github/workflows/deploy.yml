@@ -1,10 +1,12 @@
-name: Desplegar en Cloud Run
+name: Desplegar en Render
 
-# Se publica al hacer Merge a main. Mientras Google Cloud no esté configurado
-# (variable GCP_PROJECT_ID vacía), el trabajo se salta sin fallar.
-# Configuración única: docs/DESPLIEGUE.md y scripts/gcp-setup.sh.
+# Publica cuando CI termina bien en main (es decir, después de hacer Merge a un Pull Request).
+# Mientras Render no esté configurado (variable PROD_URL o secreto RENDER_DEPLOY_HOOK vacíos),
+# el trabajo se salta sin fallar. Configuración única: docs/DESPLIEGUE.md.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -17,62 +19,84 @@ concurrency:
 
 jobs:
   desplegar:
-    if: vars.GCP_PROJECT_ID != ''
+    if: >-
+      vars.PROD_URL != '' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write   # para entrar a Google Cloud sin claves guardadas (Workload Identity)
-      issues: write     # aviso si hay que volver a la versión anterior
+      issues: write   # aviso si la versión publicada falla la verificación
     env:
-      PROJECT: ${{ vars.GCP_PROJECT_ID }}
-      REGION: ${{ vars.GCP_REGION || 'us-central1' }}
-      SERVICE: nexus-labs
-      IMAGE: ${{ vars.GCP_REGION || 'us-central1' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/nexus/nexus-labs:${{ github.sha }}
+      URL: ${{ vars.PROD_URL }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v2
-      - name: Construir y subir imagen
+      - name: Preparar
+        id: prep
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -t "$IMAGE" .
-          docker push "$IMAGE"
-      - name: Recordar la versión que está publicada ahora
-        run: |
-          PREV="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
-            --format 'value(status.latestReadyRevisionName)' 2>/dev/null || true)"
-          echo "PREV=$PREV" >> "$GITHUB_ENV"
-          echo "Versión anterior: ${PREV:-ninguna (primer despliegue)}"
-      - name: Desplegar
-        run: |
-          gcloud run deploy "$SERVICE" \
-            --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
-            --service-account "nexus-runtime@$PROJECT.iam.gserviceaccount.com" \
-            --allow-unauthenticated \
-            --min-instances 0 --max-instances 2 --memory 256Mi --cpu 1 --concurrency 80 \
-            --set-env-vars "APP_ENV=production,FLAGS=${{ vars.FLAGS }}" \
-            --set-secrets "DATABASE_URL=nexus-database-url:latest" \
-            --quiet
-          # Si una vuelta atrás anterior dejó el tráfico fijado a una versión vieja, se devuelve a la nueva.
-          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest --quiet
-          URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
-          echo "URL=$URL" >> "$GITHUB_ENV"
-          echo "Publicado en $URL"
+          if [ -z "$HOOK" ]; then
+            echo "::notice::Falta el secreto RENDER_DEPLOY_HOOK. Sigue docs/DESPLIEGUE.md para activar el despliegue."
+            echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          MAIN="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          if [ "$MAIN" != "$SHA" ]; then
+            echo "::notice::main ya tiene un commit más nuevo (${MAIN:0:7}); se publicará cuando pase su CI."
+            echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "seguir=true" >> "$GITHUB_OUTPUT"
 
-      # Verificación sobre el sitio real (como hace verificar-produccion en el repo anterior).
+      - uses: actions/checkout@v5
+        if: steps.prep.outputs.seguir == 'true'
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # El plan gratis de Render se duerme tras 15 minutos sin visitas y tarda cerca de un minuto en despertar.
+      - name: Despertar el sitio y ver qué versión está publicada
+        if: steps.prep.outputs.seguir == 'true'
+        run: |
+          version() { curl -s -m 90 -o /dev/null -D - "$URL/healthz" | tr -d '\r' | awk 'tolower($1)=="x-version:" {print $2}'; }
+          PREV="$(version || true)"
+          echo "PREV=$PREV" >> "$GITHUB_ENV"
+          echo "Versión publicada ahora: ${PREV:-ninguna o desconocida}"
+
+      - name: Pedir a Render que publique
+        id: publicar
+        if: steps.prep.outputs.seguir == 'true' && env.PREV != env.SHA
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl -fsS -o /dev/null -X POST "$HOOK"
+
+      - name: Esperar a que la versión nueva esté en línea
+        id: esperar
+        if: steps.prep.outputs.seguir == 'true'
+        run: |
+          version() { curl -s -m 90 -o /dev/null -D - "$URL/healthz" | tr -d '\r' | awk 'tolower($1)=="x-version:" {print $2}'; }
+          for i in $(seq 1 75); do
+            v="$(version || true)"
+            if [ "$v" = "$SHA" ]; then echo "En línea: ${SHA:0:7}"; exit 0; fi
+            sleep 20
+          done
+          echo "::error::Render no publicó ${SHA:0:7} en 25 minutos. La versión anterior sigue en línea."
+          exit 1
+
+      # Verificación sobre el sitio real.
       - uses: actions/setup-node@v5
+        if: steps.prep.outputs.seguir == 'true'
         with:
           node-version: 22
           cache: npm
       - name: Verificar producción
         id: verificar
+        if: steps.prep.outputs.seguir == 'true'
         run: |
           set -e
           ok=""
-          for i in $(seq 1 10); do curl -fs "$URL/readyz" >/dev/null && ok=1 && break; sleep 3; done
+          for i in $(seq 1 10); do curl -fs -m 30 "$URL/readyz" >/dev/null && ok=1 && break; sleep 5; done
           [ -n "$ok" ] || { echo "::error::/readyz no responde"; exit 1; }
           CSP="$(curl -sI "$URL/" | tr -d '\r' | grep -i '^content-security-policy:' || true)"
           echo "$CSP" | grep -q "default-src 'self'" || { echo "::error::Falta la CSP en producción"; exit 1; }
@@ -82,23 +106,29 @@ jobs:
           BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
           node tests/metricas/resumen.mjs produccion.json >> "$GITHUB_STEP_SUMMARY" || true
 
-      - name: Volver a la versión anterior si la verificación falla
-        if: failure() && steps.verificar.outcome == 'failure' && env.PREV != ''
+      # El plan gratis no permite volver atrás desde aquí sin una llave de la API de Render;
+      # se avisa al dueño con los pasos para hacerlo con un botón.
+      - name: Avisar si algo falló
+        if: failure() && (steps.esperar.outcome == 'failure' || steps.verificar.outcome == 'failure')
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          FALLO_ESPERA: ${{ steps.esperar.outcome == 'failure' }}
         run: |
-          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-revisions "$PREV=100" --quiet
-          BODY="La verificación de producción falló tras publicar \`${SHA:0:7}\`. El tráfico volvió automáticamente a la versión anterior (\`$PREV\`), así que los alumnos no lo notan.
+          if [ "$FALLO_ESPERA" = "true" ]; then
+            TITULO="Render no publicó ${SHA:0:7}"
+            BODY="Render no terminó de publicar \`${SHA:0:7}\` en 25 minutos. Si la construcción o la revisión de salud falló, Render deja en línea la versión anterior, así que los alumnos no lo notan.
 
-          Revisa la ejecución en Actions, corrige en una rama nueva y vuelve a publicar con un Pull Request."
-          gh api "repos/$REPO/issues" -f title="Vuelta atrás automática tras publicar ${SHA:0:7}" -f body="$BODY" -f "labels[]=vuelta-atras" >/dev/null \
-            || gh api "repos/$REPO/issues" -f title="Vuelta atrás automática tras publicar ${SHA:0:7}" -f body="$BODY" >/dev/null
-          echo "::error::Producción falló la verificación. Se volvió a $PREV."
+          Revisa en Render: servicio \`nexus-labs\` → *Events* y *Logs*. Corrige en una rama nueva y vuelve a publicar con un Pull Request."
+          else
+            TITULO="La verificación de producción falló tras publicar ${SHA:0:7}"
+            BODY="La versión \`${SHA:0:7}\` está en línea, pero no pasó la verificación (revisa la ejecución en Actions).
+
+          Para volver a la anterior (\`${PREV:0:7}\`): en Render, servicio \`nexus-labs\` → *Deploys* → en el despliegue anterior, *Rollback*. Luego corrige en una rama nueva y publica con un Pull Request."
+          fi
+          gh api "repos/$REPO/issues" -f title="$TITULO" -f body="$BODY" -f "labels[]=vuelta-atras" >/dev/null \
+            || gh api "repos/$REPO/issues" -f title="$TITULO" -f body="$BODY" >/dev/null
 
   sin-configurar:
-    if: vars.GCP_PROJECT_ID == ''
+    if: vars.PROD_URL == ''
     runs-on: ubuntu-24.04
     steps:
-      - run: echo "::notice::Google Cloud aún no está configurado. Sigue docs/DESPLIEGUE.md para activar el despliegue."
+      - run: echo "::notice::Render aún no está configurado. Sigue docs/DESPLIEGUE.md para activar el despliegue."

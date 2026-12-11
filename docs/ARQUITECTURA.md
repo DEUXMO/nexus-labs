@@ -5,7 +5,7 @@ cambiar el archivo (en su propio PR) y después el código.
 
 ## Resumen en una frase
 
-Un **monolito modular** en Go: un solo programa, un solo contenedor en Cloud Run y una sola base de datos
+Un **monolito modular** en Go: un solo programa, un solo contenedor en Render y una sola base de datos
 PostgreSQL, dividido por dentro en módulos con responsabilidades separadas. En el navegador, las páginas
 las prepara el servidor y los **entornos de práctica** se enchufan al aula como piezas aisladas.
 
@@ -16,7 +16,7 @@ las prepara el servidor y los **entornos de práctica** se enchufan al aula como
 │        habla con el aula solo por mensajes fijos (ENTORNOS.md)     │
 └──────────────────────────────┬────────────────────────────────────┘
                                │ HTTPS
-┌──────────────────── Cloud Run: un contenedor ─────────────────────┐
+┌────────────────────── Render: un contenedor ──────────────────────┐
 │  cmd/server                                                        │
 │  internal/web        rutas, plantillas, estáticos, seguridad       │
 │  internal/cuentas    alumnos, contraseñas, sesiones                │
@@ -33,7 +33,7 @@ las prepara el servidor y los **entornos de práctica** se enchufan al aula como
 
 | Decisión | Motivo | Cuándo revisarla |
 |---|---|---|
-| Un solo programa (no microservicios) | Más barato (Cloud Run se apaga sin visitas), un solo despliegue, un solo lugar donde buscar un fallo | Si un módulo necesita escalar distinto o lo mantiene otro equipo: se saca a su servicio sin rehacerlo |
+| Un solo programa (no microservicios) | Cabe en un plan gratis (Render se duerme sin visitas), un solo despliegue, un solo lugar donde buscar un fallo | Si un módulo necesita escalar distinto o lo mantiene otro equipo: se saca a su servicio sin rehacerlo |
 | Módulos con fronteras claras | Se cambia uno sin romper el resto; cada uno tiene sus pruebas | — |
 | Páginas desde el servidor | Cargan rápido en móviles lentos; funcionan sin JavaScript salvo la práctica | Si una pantalla necesita mucha interacción, va como entorno aislado |
 | Entornos en cajas aisladas | Un fallo en un entorno no rompe el aula ni expone la sesión del alumno | — |

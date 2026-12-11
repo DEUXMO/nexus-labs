@@ -30,3 +30,20 @@ func TestProductionNeedsDatabase(t *testing.T) {
 		t.Fatal("producción sin DATABASE_URL debería fallar")
 	}
 }
+
+func TestVersion(t *testing.T) {
+	cases := []struct{ app, render, want string }{
+		{"", "", ""},
+		{"", "3F2a9c1", "3f2a9c1"},
+		{"abc123", "def456", "abc123"},
+		{"", "no es un commit", ""},
+		{"", "a\r\nX-Otra: 1", ""},
+	}
+	for _, c := range cases {
+		t.Setenv("APP_VERSION", c.app)
+		t.Setenv("RENDER_GIT_COMMIT", c.render)
+		if got := version(); got != c.want {
+			t.Errorf("APP_VERSION=%q RENDER_GIT_COMMIT=%q: versión %q, esperaba %q", c.app, c.render, got, c.want)
+		}
+	}
+}

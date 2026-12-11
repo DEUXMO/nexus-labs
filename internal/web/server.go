@@ -47,6 +47,7 @@ type Server struct {
 	gzip       cacheGzip
 	progreso   *progreso.Servicio
 	cursos     map[string]*contenido.Curso
+	version    string
 }
 
 // Options configura New.
@@ -57,6 +58,7 @@ type Options struct {
 	Progreso   *progreso.Servicio // nil: progreso en memoria
 	Flags      flags.Set
 	Production bool
+	Version    string // commit publicado; /healthz lo muestra en la cabecera X-Version
 }
 
 // New prepara plantillas y estáticos. Si una plantilla tiene un error, falla al arrancar,
@@ -74,7 +76,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, flags: o.Flags, production: o.Production, assetVer: ver, static: static}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version}
 	if s.cuentas == nil {
 		s.cuentas = cuentas.NuevoServicio(cuentas.NuevaMemoria())
 	}
