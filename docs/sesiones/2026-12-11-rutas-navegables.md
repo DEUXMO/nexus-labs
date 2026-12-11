@@ -31,3 +31,11 @@ Cada curso = **contenido** (`internal/contenido/<curso>/`, un JSON por nivel) + 
 - Prueba de pantalla en Chromium, Firefox y WebKit con los pasos nuevos (fila pulsable, logo, nivel 18
   abierto libre, ruta «Próximamente»).
 - `make metricas` con la página nueva: dentro del presupuesto, sin fallos de accesibilidad.
+
+## Firefox en CI
+
+- «avisa del correo mal escrito» miraba la página anterior al envío: ahora espera la respuesta del servidor.
+- Al salir del aula, Firefox anota `NS_BINDING_ABORTED` (descarga del editor cancelada): se comprueban los
+  errores del aula antes de salir y, al navegar, solo se ignora esa cancelación.
+- El robot de Firefox a veces no ve ni empezar una navegación (`waiting until "commit"`). `ir()` reintenta
+  una vez solo en Firefox y lo anota en el registro («se reintenta una vez»).

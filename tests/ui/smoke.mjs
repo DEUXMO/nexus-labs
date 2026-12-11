@@ -45,8 +45,18 @@ const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused t
 // (document.readyState) en vez de esperar el aviso «load» del robot: en Firefox, a veces el robot
 // se pierde ese aviso aunque la página ya cargó del todo (visto en CI y en local, ~1 de cada 40).
 const cargada = (page) => page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 30000 });
+// En Firefox, a veces el robot ni siquiera ve empezar la navegación (visto en CI ~1 de cada 3
+// pasadas completas, en páginas distintas). Allí se reintenta una vez y queda anotado en el registro;
+// la página igual tiene que responder bien y pasar todas las comprobaciones.
 async function ir(page, url) {
-  const res = await page.goto(url, { waitUntil: 'commit' });
+  let res;
+  try {
+    res = await page.goto(url, { waitUntil: 'commit', timeout: NAVEGADOR === 'firefox' ? 15000 : 30000 });
+  } catch (e) {
+    if (NAVEGADOR !== 'firefox' || e.name !== 'TimeoutError') throw e;
+    console.log(`  (firefox: el robot no vio la navegación a ${url}; se reintenta una vez)`);
+    res = await page.goto(url, { waitUntil: 'commit' });
+  }
   await cargada(page);
   return res;
 }
