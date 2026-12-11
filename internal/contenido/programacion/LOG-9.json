@@ -1,0 +1,1909 @@
+{
+ "id": "LOG-9",
+ "nombre": "Árboles y grafos",
+ "pasos": [
+  "Funciones que se llaman a sí mismas",
+  "Árboles: datos que se ramifican",
+  "Árboles para buscar rápido",
+  "Grafos: redes de conexiones"
+ ],
+ "retos": [
+  {
+   "id": "LOG-9.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Una función que se usa a sí misma",
+   "explicacion": "Una función puede **llamarse a sí misma**. Se llama **recursión** y sirve para problemas que contienen versiones más pequeñas del mismo problema.\n\nToda función recursiva tiene dos partes. El **caso base** es un caso tan pequeño que se responde directamente, sin volver a llamarse. El **caso recursivo** resuelve un poco y le pide el resto a la misma función, con un dato más pequeño, para acercarse al caso base.",
+   "ejemplo": {
+    "py": "def cuenta_atras(n):\n    if n == 0:          # caso base\n        print(\"¡Despegue!\")\n        return\n    print(n)\n    cuenta_atras(n - 1) # más pequeño\n\ncuenta_atras(3)   # 3 2 1 ¡Despegue!",
+    "js": "function cuentaAtras(n) {\n  if (n === 0) {      // caso base\n    console.log(\"¡Despegue!\");\n    return;\n  }\n  console.log(n);\n  cuentaAtras(n - 1); // más pequeño\n}\n\ncuentaAtras(3); // 3 2 1 ¡Despegue!"
+   },
+   "tarea": {
+    "py": "Escribe `sumar_hasta(n)` **llamándose a sí misma**: devuelve 1 + 2 + … + n. Con `n` igual a 0 devuelve 0.",
+    "js": "Escribe `sumarHasta(n)` **llamándose a sí misma**: devuelve 1 + 2 + … + n. Con `n` igual a 0 devuelve 0."
+   },
+   "pista": {
+    "py": "Caso base: si `n == 0`, devuelve 0. Si no, devuelve `n + sumar_hasta(n - 1)`.",
+    "js": "Caso base: si `n === 0`, devuelve 0. Si no, devuelve `n + sumarHasta(n - 1)`."
+   },
+   "inicial": {
+    "py": "def sumar_hasta(n):\n    # Caso base y caso recursivo\n    pass\n\nprint(sumar_hasta(4))\n",
+    "js": "function sumarHasta(n) {\n  // Caso base y caso recursivo\n}\n\nconsole.log(sumarHasta(4));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "sumar_hasta",
+        "args": [
+         4
+        ],
+        "devuelve": 10
+       },
+       {
+        "funcion": "sumar_hasta",
+        "args": [
+         1
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "sumar_hasta",
+        "args": [
+         0
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "sumar_hasta",
+        "args": [
+         10
+        ],
+        "devuelve": 55
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[sumar_hasta(5), __llamadas[0] > 1]",
+         "js": "[sumarHasta(5), __llamadas > 1]"
+        },
+        "devuelve": [
+         15,
+         true
+        ],
+        "texto": {
+         "py": "sumar_hasta(5), y si se llamó a sí misma",
+         "js": "sumarHasta(5), y si se llamó a sí misma"
+        },
+        "antes": {
+         "py": "__llamadas = [0]\n__original = sumar_hasta\ndef sumar_hasta(*a, **k):\n    __llamadas[0] += 1\n    return __original(*a, **k)",
+         "js": "let __llamadas = 0;\nconst __original = sumarHasta;\nsumarHasta = function (...a) { __llamadas++; return __original(...a); };"
+        }
+       }
+      ],
+      "mensaje": {
+       "py": "Tu función tiene que llamarse a sí misma: esta vez sin ciclo, usa sumar_hasta(n - 1).",
+       "js": "Tu función tiene que llamarse a sí misma: esta vez sin ciclo, usa sumarHasta(n - 1)."
+      }
+     }
+    ],
+    "nombres": {
+     "sumar_hasta": "sumarHasta"
+    }
+   },
+   "exito": "Tu función resuelve un poco y le pide el resto a sí misma, hasta llegar al caso base.",
+   "despues": "Con un ciclo también se puede, y para sumar es más sencillo. La recursión se luce con datos que tienen ramas, como los de este nivel."
+  },
+  {
+   "id": "LOG-9.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Sin caso base no se detiene",
+   "explicacion": "Si la función se llama a sí misma y **nunca** llega a un caso base, se llama una y otra vez hasta que el lenguaje la detiene con un error. Python lo llama `RecursionError`; JavaScript, «Maximum call stack size exceeded».\n\nAntes de escribir la llamada recursiva, escribe siempre el caso base.",
+   "ejemplo": {
+    "py": "def mal(n):\n    return mal(n - 1)  # ¿y cuándo para?",
+    "js": "function mal(n) {\n  return mal(n - 1); // ¿y cuándo para?\n}"
+   },
+   "tarea": {
+    "py": "`potencia(base, exp)` debe devolver `base` multiplicada por sí misma `exp` veces (`potencia(2, 3)` es 8, y cualquier número elevado a 0 da 1). Pero no se detiene nunca. Añádele el caso base.",
+    "js": "`potencia(base, exp)` debe devolver `base` multiplicada por sí misma `exp` veces (`potencia(2, 3)` es 8, y cualquier número elevado a 0 da 1). Pero no se detiene nunca. Añádele el caso base."
+   },
+   "pista": {
+    "py": "Al principio: si `exp == 0`, devuelve 1.",
+    "js": "Al principio: si `exp === 0`, devuelve 1."
+   },
+   "inicial": {
+    "py": "def potencia(base, exp):\n    return base * potencia(base, exp - 1)\n\nprint(potencia(2, 3))\n",
+    "js": "function potencia(base, exp) {\n  return base * potencia(base, exp - 1);\n}\n\nconsole.log(potencia(2, 3));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "potencia",
+        "args": [
+         2,
+         3
+        ],
+        "devuelve": 8
+       },
+       {
+        "funcion": "potencia",
+        "args": [
+         2,
+         10
+        ],
+        "devuelve": 1024
+       },
+       {
+        "funcion": "potencia",
+        "args": [
+         7,
+         1
+        ],
+        "devuelve": 7
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "potencia",
+        "args": [
+         5,
+         0
+        ],
+        "devuelve": 1
+       }
+      ],
+      "ayuda": "Cualquier número elevado a 0 da 1: ese es el caso base."
+     }
+    ]
+   },
+   "exito": "Con el caso base, cada llamada se acerca a `exp` igual a 0 y allí se detiene."
+  },
+  {
+   "id": "LOG-9.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "El tamaño de una carpeta",
+   "explicacion": {
+    "py": "Una carpeta tiene archivos y también otras carpetas, que a su vez tienen archivos y carpetas. Para sumar todo, la recursión es natural: el tamaño de una carpeta es la suma de sus archivos más **el tamaño de cada subcarpeta**, calculado con la misma función.\n\nPara saber si un dato es una lista, usa `isinstance(dato, list)`: da `True` o `False`.",
+    "js": "Una carpeta tiene archivos y también otras carpetas, que a su vez tienen archivos y carpetas. Para sumar todo, la recursión es natural: el tamaño de una carpeta es la suma de sus archivos más **el tamaño de cada subcarpeta**, calculado con la misma función.\n\nPara saber si un dato es una lista, usa `Array.isArray(dato)`: da `true` o `false`."
+   },
+   "ejemplo": {
+    "py": "print(isinstance([1, 2], list))  # True\nprint(isinstance(7, list))       # False",
+    "js": "console.log(Array.isArray([1, 2]));\n// true\nconsole.log(Array.isArray(7));\n// false"
+   },
+   "tarea": {
+    "py": "Una carpeta es una lista: cada número es un archivo (su tamaño en KB) y cada lista de adentro es una subcarpeta. Escribe `tamano(carpeta)`: devuelve el tamaño total, contando todas las subcarpetas, por profundas que estén.",
+    "js": "Una carpeta es una lista: cada número es un archivo (su tamaño en KB) y cada lista de adentro es una subcarpeta. Escribe `tamano(carpeta)`: devuelve el tamaño total, contando todas las subcarpetas, por profundas que estén."
+   },
+   "pista": {
+    "py": "Recorre la carpeta con un acumulador. Si el dato es una lista, súmale `tamano(dato)`; si no, súmale el dato.",
+    "js": "Recorre la carpeta con un acumulador. Si el dato es una lista, súmale `tamano(dato)`; si no, súmale el dato."
+   },
+   "inicial": {
+    "py": "def tamano(carpeta):\n    # Archivos + tamaño de cada subcarpeta\n    pass\n\nprint(tamano([10, [5, 3], [[2]]]))\n",
+    "js": "function tamano(carpeta) {\n  // Archivos + tamaño de cada subcarpeta\n}\n\nconsole.log(tamano([10, [5, 3], [[2]]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "tamano",
+        "args": [
+         [
+          10,
+          [
+           5,
+           3
+          ],
+          [
+           [
+            2
+           ]
+          ]
+         ]
+        ],
+        "devuelve": 20
+       },
+       {
+        "funcion": "tamano",
+        "args": [
+         [
+          1,
+          2,
+          3
+         ]
+        ],
+        "devuelve": 6
+       },
+       {
+        "funcion": "tamano",
+        "args": [
+         []
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "tamano",
+        "args": [
+         [
+          [
+           [
+            []
+           ]
+          ],
+          4,
+          [
+           1,
+           [
+            1,
+            [
+             1
+            ]
+           ]
+          ]
+         ]
+        ],
+        "devuelve": 7
+       }
+      ],
+      "ayuda": "Cada subcarpeta puede tener más subcarpetas dentro: suma su tamaño con la misma función."
+     }
+    ]
+   },
+   "exito": "Tu función entra en cada subcarpeta con la misma receta, sin importar cuántos niveles haya. Un ciclo solo no podría hacerlo tan fácil."
+  },
+  {
+   "id": "LOG-9.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Contar a todo el equipo",
+   "explicacion": {
+    "py": "Un **árbol** es una forma de guardar datos que se ramifican: un organigrama, un árbol genealógico, las carpetas de un computador. Cada elemento es un **nodo**; el de arriba es la **raíz** y los que cuelgan de un nodo son sus **hijos**.\n\nAquí cada nodo es un diccionario con un `nombre` y una lista de `hijos`, que son nodos con la misma forma. Por eso se recorre con recursión: haces algo con el nodo y repites lo mismo con cada hijo.",
+    "js": "Un **árbol** es una forma de guardar datos que se ramifican: un organigrama, un árbol genealógico, las carpetas de un computador. Cada elemento es un **nodo**; el de arriba es la **raíz** y los que cuelgan de un nodo son sus **hijos**.\n\nAquí cada nodo es un objeto con un `nombre` y una lista de `hijos`, que son nodos con la misma forma. Por eso se recorre con recursión: haces algo con el nodo y repites lo mismo con cada hijo."
+   },
+   "ejemplo": {
+    "py": "def mostrar(nodo):\n    print(nodo[\"nombre\"])\n    for hijo in nodo[\"hijos\"]:\n        mostrar(hijo)",
+    "js": "function mostrar(nodo) {\n  console.log(nodo.nombre);\n  for (const hijo of nodo.hijos) {\n    mostrar(hijo);\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `contar_personas(nodo)`: devuelve cuántas personas hay en el árbol, contando el nodo y a todos los que cuelgan de él.",
+    "js": "Escribe `contarPersonas(nodo)`: devuelve cuántas personas hay en el árbol, contando el nodo y a todos los que cuelgan de él."
+   },
+   "pista": {
+    "py": "Empieza en 1 (el propio nodo) y súmale `contar_personas(hijo)` por cada hijo. Un nodo sin hijos devuelve 1 solo, porque el ciclo no da ninguna vuelta.",
+    "js": "Empieza en 1 (el propio nodo) y súmale `contarPersonas(hijo)` por cada hijo. Un nodo sin hijos devuelve 1 solo, porque el ciclo no da ninguna vuelta."
+   },
+   "inicial": {
+    "py": "def contar_personas(nodo):\n    # El nodo + los de cada hijo\n    pass\n\nequipo = {\n    \"nombre\": \"Ana\",\n    \"hijos\": [\n        {\"nombre\": \"Luis\", \"hijos\": [\n            {\"nombre\": \"Eva\", \"hijos\": []},\n        ]},\n        {\"nombre\": \"Sara\", \"hijos\": []},\n    ],\n}\nprint(contar_personas(equipo))\n",
+    "js": "function contarPersonas(nodo) {\n  // El nodo + los de cada hijo\n}\n\nconst equipo = {\n  nombre: \"Ana\",\n  hijos: [\n    { nombre: \"Luis\", hijos: [\n      { nombre: \"Eva\", hijos: [] },\n    ] },\n    { nombre: \"Sara\", hijos: [] },\n  ],\n};\nconsole.log(contarPersonas(equipo));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_personas",
+        "args": [
+         {
+          "nombre": "Ana",
+          "hijos": [
+           {
+            "nombre": "Luis",
+            "hijos": [
+             {
+              "nombre": "Eva",
+              "hijos": []
+             }
+            ]
+           },
+           {
+            "nombre": "Sara",
+            "hijos": []
+           }
+          ]
+         }
+        ],
+        "devuelve": 4,
+        "texto": {
+         "py": "contar_personas(equipo)",
+         "js": "contarPersonas(equipo)"
+        }
+       },
+       {
+        "funcion": "contar_personas",
+        "args": [
+         {
+          "nombre": "Leo",
+          "hijos": []
+         }
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "contar_personas",
+        "args": [
+         {
+          "nombre": "A",
+          "hijos": [
+           {
+            "nombre": "B",
+            "hijos": [
+             {
+              "nombre": "C",
+              "hijos": [
+               {
+                "nombre": "D",
+                "hijos": []
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "nombre": "E",
+            "hijos": []
+           },
+           {
+            "nombre": "F",
+            "hijos": [
+             {
+              "nombre": "G",
+              "hijos": []
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "devuelve": 7,
+        "texto": {
+         "py": "contar_personas(un árbol de 7 personas)",
+         "js": "contarPersonas(un árbol de 7 personas)"
+        }
+       }
+      ],
+      "ayuda": "Cuenta también a los hijos de los hijos: usa la misma función con cada hijo."
+     }
+    ],
+    "nombres": {
+     "contar_personas": "contarPersonas"
+    }
+   },
+   "exito": "Contaste un árbol de cualquier forma con una función de tres líneas. El ciclo recorre los hijos; la recursión baja por las ramas."
+  },
+  {
+   "id": "LOG-9.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "El hijo que no existe",
+   "explicacion": {
+    "py": "Un **árbol binario** es un árbol donde cada nodo tiene como mucho dos hijos: `izq` (izquierda) y `der` (derecha). Cuando falta un hijo, vale `None`.\n\nPor eso, al recorrerlo, el caso base es el hijo que no existe: si el nodo es `None`, no hay nada que leer. Si no lo revisas, el programa intenta leer dentro de `None` y se detiene.",
+    "js": "Un **árbol binario** es un árbol donde cada nodo tiene como mucho dos hijos: `izq` (izquierda) y `der` (derecha). Cuando falta un hijo, vale `null`.\n\nPor eso, al recorrerlo, el caso base es el hijo que no existe: si el nodo es `null`, no hay nada que leer. Si no lo revisas, el programa intenta leer dentro de `null` y se detiene."
+   },
+   "ejemplo": {
+    "py": "nodo = {\"valor\": 5,\n        \"izq\": None,\n        \"der\": None}\nif nodo[\"izq\"] is None:\n    print(\"No tiene hijo izquierdo\")",
+    "js": "const nodo = { valor: 5,\n  izq: null, der: null };\nif (nodo.izq === null) {\n  console.log(\"No tiene hijo izquierdo\");\n}"
+   },
+   "tarea": {
+    "py": "`suma_arbol(nodo)` debe devolver la suma de todos los valores del árbol (y 0 si el árbol está vacío, es decir, si `nodo` es `None`). Pero se detiene con un error. Arréglala.",
+    "js": "`sumaArbol(nodo)` debe devolver la suma de todos los valores del árbol (y 0 si el árbol está vacío, es decir, si `nodo` es `null`). Pero se detiene con un error. Arréglala."
+   },
+   "pista": {
+    "py": "Al principio: si `nodo is None`, devuelve 0.",
+    "js": "Al principio: si `nodo === null`, devuelve 0."
+   },
+   "inicial": {
+    "py": "def suma_arbol(nodo):\n    izq = suma_arbol(nodo[\"izq\"])\n    der = suma_arbol(nodo[\"der\"])\n    return nodo[\"valor\"] + izq + der\n\ndef hoja(v):\n    return {\"valor\": v, \"izq\": None, \"der\": None}\n\narbol = {\"valor\": 8,\n    \"izq\": {\"valor\": 3,\n        \"izq\": hoja(1), \"der\": hoja(6)},\n    \"der\": {\"valor\": 10,\n        \"izq\": None, \"der\": hoja(14)}}\nprint(suma_arbol(arbol))\n",
+    "js": "function sumaArbol(nodo) {\n  const izq = sumaArbol(nodo.izq);\n  const der = sumaArbol(nodo.der);\n  return nodo.valor + izq + der;\n}\n\nfunction hoja(v) {\n  return { valor: v, izq: null, der: null };\n}\n\nconst arbol = { valor: 8,\n  izq: { valor: 3,\n    izq: hoja(1), der: hoja(6) },\n  der: { valor: 10,\n    izq: null, der: hoja(14) } };\nconsole.log(sumaArbol(arbol));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "suma_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         }
+        ],
+        "devuelve": 42,
+        "texto": {
+         "py": "suma_arbol(arbol)",
+         "js": "sumaArbol(arbol)"
+        }
+       },
+       {
+        "funcion": "suma_arbol",
+        "args": [
+         {
+          "valor": 5,
+          "izq": null,
+          "der": null
+         }
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "suma_arbol",
+        "args": [
+         {
+          "valor": 1,
+          "izq": {
+           "valor": 2,
+           "izq": {
+            "valor": 3,
+            "izq": null,
+            "der": null
+           },
+           "der": null
+          },
+          "der": null
+         }
+        ],
+        "devuelve": 6
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "suma_arbol",
+        "args": [
+         null
+        ],
+        "devuelve": 0
+       }
+      ],
+      "ayuda": "Un árbol vacío suma 0."
+     }
+    ],
+    "nombres": {
+     "suma_arbol": "sumaArbol"
+    }
+   },
+   "exito": "El hijo que falta es el caso base: allí la suma es 0 y la recursión se detiene sin error."
+  },
+  {
+   "id": "LOG-9.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "¿Cuántos niveles tiene el organigrama?",
+   "explicacion": "La **altura** de un árbol es cuántos niveles tiene: una persona sola es 1 nivel; una jefa con un equipo debajo, 2; y así.\n\nLa altura de un nodo es 1 más la altura de su hijo **más alto**. Es la misma idea de buscar el mayor de una lista, solo que cada dato se calcula con recursión.",
+   "ejemplo": {
+    "py": "# Ana              nivel 1\n# ├─ Luis          nivel 2\n# │  └─ Eva        nivel 3\n# └─ Sara          nivel 2",
+    "js": "// Ana             nivel 1\n// ├─ Luis         nivel 2\n// │  └─ Eva       nivel 3\n// └─ Sara         nivel 2"
+   },
+   "tarea": "Escribe `altura(nodo)`: devuelve cuántos niveles tiene el árbol que empieza en `nodo`. Un nodo sin hijos tiene altura 1.",
+   "pista": {
+    "py": "Guarda en `mayor = 0` la altura más grande de los hijos (calculada con `altura(hijo)`) y devuelve `1 + mayor`.",
+    "js": "Guarda en `let mayor = 0;` la altura más grande de los hijos (calculada con `altura(hijo)`) y devuelve `1 + mayor`."
+   },
+   "inicial": {
+    "py": "def altura(nodo):\n    # 1 + la altura del hijo más alto\n    pass\n\nequipo = {\n    \"nombre\": \"Ana\",\n    \"hijos\": [\n        {\"nombre\": \"Luis\", \"hijos\": [\n            {\"nombre\": \"Eva\", \"hijos\": []},\n        ]},\n        {\"nombre\": \"Sara\", \"hijos\": []},\n    ],\n}\nprint(altura(equipo))\n",
+    "js": "function altura(nodo) {\n  // 1 + la altura del hijo más alto\n}\n\nconst equipo = {\n  nombre: \"Ana\",\n  hijos: [\n    { nombre: \"Luis\", hijos: [\n      { nombre: \"Eva\", hijos: [] },\n    ] },\n    { nombre: \"Sara\", hijos: [] },\n  ],\n};\nconsole.log(altura(equipo));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "altura",
+        "args": [
+         {
+          "nombre": "Ana",
+          "hijos": [
+           {
+            "nombre": "Luis",
+            "hijos": [
+             {
+              "nombre": "Eva",
+              "hijos": []
+             }
+            ]
+           },
+           {
+            "nombre": "Sara",
+            "hijos": []
+           }
+          ]
+         }
+        ],
+        "devuelve": 3,
+        "texto": "altura(equipo)"
+       },
+       {
+        "funcion": "altura",
+        "args": [
+         {
+          "nombre": "Leo",
+          "hijos": []
+         }
+        ],
+        "devuelve": 1
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "altura",
+        "args": [
+         {
+          "nombre": "A",
+          "hijos": [
+           {
+            "nombre": "B",
+            "hijos": []
+           },
+           {
+            "nombre": "C",
+            "hijos": []
+           },
+           {
+            "nombre": "D",
+            "hijos": []
+           },
+           {
+            "nombre": "E",
+            "hijos": []
+           }
+          ]
+         }
+        ],
+        "devuelve": 2,
+        "texto": "altura(una jefa con 4 personas a cargo)"
+       },
+       {
+        "funcion": "altura",
+        "args": [
+         {
+          "nombre": "A",
+          "hijos": [
+           {
+            "nombre": "B",
+            "hijos": []
+           },
+           {
+            "nombre": "C",
+            "hijos": [
+             {
+              "nombre": "D",
+              "hijos": [
+               {
+                "nombre": "E",
+                "hijos": []
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "devuelve": 4,
+        "texto": "altura(un árbol cuya rama más larga es la del último hijo)"
+       }
+      ],
+      "ayuda": "Cuenta niveles, no personas: es 1 más la altura del hijo más alto, y no la suma de todos."
+     }
+    ]
+   },
+   "exito": "Combinaste dos ideas que ya conocías: buscar el mayor y recorrer con recursión."
+  },
+  {
+   "id": "LOG-9.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Buscar sin revisar todo",
+   "explicacion": "Un **árbol binario de búsqueda** guarda los datos con una regla: en cada nodo, todo lo que está a la **izquierda** es menor y todo lo que está a la **derecha** es mayor.\n\nAsí, para buscar un número no hace falta revisar todo el árbol: en cada nodo, si el número buscado es menor, bajas por la izquierda; si es mayor, por la derecha. Cada paso descarta una rama entera.",
+   "ejemplo": {
+    "py": "#        8\n#      /   \\\n#     3     10\n#    / \\      \\\n#   1   6      14\n# ¿Está el 6? 8 → 3 → 6: ¡sí!",
+    "js": "//        8\n//      /   \\\n//     3     10\n//    / \\      \\\n//   1   6      14\n// ¿Está el 6? 8 → 3 → 6: ¡sí!"
+   },
+   "tarea": {
+    "py": "Escribe `esta_en_arbol(nodo, x)`: devuelve si `x` está en el árbol de búsqueda, bajando solo por la rama que corresponde.",
+    "js": "Escribe `estaEnArbol(nodo, x)`: devuelve si `x` está en el árbol de búsqueda, bajando solo por la rama que corresponde."
+   },
+   "pista": {
+    "py": "Si `nodo is None`, devuelve `False`. Si `x` es igual al valor, `True`. Si es menor, devuelve lo que diga la búsqueda en `nodo[\"izq\"]`; si no, en `nodo[\"der\"]`.",
+    "js": "Si `nodo === null`, devuelve `false`. Si `x` es igual al valor, `true`. Si es menor, devuelve lo que diga la búsqueda en `nodo.izq`; si no, en `nodo.der`."
+   },
+   "inicial": {
+    "py": "def esta_en_arbol(nodo, x):\n    # Izquierda si es menor, derecha si es mayor\n    pass\n\ndef hoja(v):\n    return {\"valor\": v, \"izq\": None, \"der\": None}\n\narbol = {\"valor\": 8,\n    \"izq\": {\"valor\": 3,\n        \"izq\": hoja(1), \"der\": hoja(6)},\n    \"der\": {\"valor\": 10,\n        \"izq\": None, \"der\": hoja(14)}}\nprint(esta_en_arbol(arbol, 6))\n",
+    "js": "function estaEnArbol(nodo, x) {\n  // Izquierda si es menor, derecha si es mayor\n}\n\nfunction hoja(v) {\n  return { valor: v, izq: null, der: null };\n}\n\nconst arbol = { valor: 8,\n  izq: { valor: 3,\n    izq: hoja(1), der: hoja(6) },\n  der: { valor: 10,\n    izq: null, der: hoja(14) } };\nconsole.log(estaEnArbol(arbol, 6));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         6
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 6)",
+         "js": "estaEnArbol(arbol, 6)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         14
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 14)",
+         "js": "estaEnArbol(arbol, 14)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         8
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 8)",
+         "js": "estaEnArbol(arbol, 8)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         1
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 1)",
+         "js": "estaEnArbol(arbol, 1)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         7
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 7)",
+         "js": "estaEnArbol(arbol, 7)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         0
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 0)",
+         "js": "estaEnArbol(arbol, 0)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         20
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 20)",
+         "js": "estaEnArbol(arbol, 20)"
+        }
+       },
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         },
+         9
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "esta_en_arbol(arbol, 9)",
+         "js": "estaEnArbol(arbol, 9)"
+        }
+       }
+      ],
+      "ayuda": "Si es menor que el nodo, búscalo a la izquierda; si es mayor, a la derecha. Si llegas a un hijo que no existe, no está."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "esta_en_arbol",
+        "args": [
+         null,
+         5
+        ],
+        "devuelve": false
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "esta_en_arbol": "estaEnArbol"
+    }
+   },
+   "exito": "En cada nodo descartaste media rama. En un árbol bien repartido con un millón de datos, bastan unos 20 pasos."
+  },
+  {
+   "id": "LOG-9.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Un nodo nuevo que se pierde",
+   "explicacion": {
+    "py": "Para **insertar** un número en un árbol de búsqueda, se baja igual que al buscar hasta llegar a un hijo que no existe (`None`), y allí se crea el nodo nuevo.\n\nLa función devuelve el nodo, ya con el dato puesto. Pero ese resultado hay que **guardarlo** en el hijo del nodo de arriba: si solo llamas `insertar(nodo[\"izq\"], x)` sin guardar lo que devuelve, el nodo nuevo se crea y se pierde.",
+    "js": "Para **insertar** un número en un árbol de búsqueda, se baja igual que al buscar hasta llegar a un hijo que no existe (`null`), y allí se crea el nodo nuevo.\n\nLa función devuelve el nodo, ya con el dato puesto. Pero ese resultado hay que **guardarlo** en el hijo del nodo de arriba: si solo llamas `insertar(nodo.izq, x)` sin guardar lo que devuelve, el nodo nuevo se crea y se pierde."
+   },
+   "ejemplo": {
+    "py": "# Mal: el resultado no se guarda\ninsertar(nodo[\"izq\"], x)\n# Bien:\nnodo[\"izq\"] = insertar(nodo[\"izq\"], x)",
+    "js": "// Mal: el resultado no se guarda\ninsertar(nodo.izq, x);\n// Bien:\nnodo.izq = insertar(nodo.izq, x);"
+   },
+   "tarea": "`insertar(nodo, x)` debe poner `x` en el árbol y devolver la raíz. Pero los números nuevos nunca quedan en el árbol, salvo el primero. Arréglala.",
+   "pista": {
+    "py": "Guarda el resultado: `nodo[\"izq\"] = insertar(nodo[\"izq\"], x)`, y lo mismo con `\"der\"`.",
+    "js": "Guarda el resultado: `nodo.izq = insertar(nodo.izq, x);`, y lo mismo con `der`."
+   },
+   "inicial": {
+    "py": "def insertar(nodo, x):\n    if nodo is None:\n        return {\"valor\": x, \"izq\": None, \"der\": None}\n    if x < nodo[\"valor\"]:\n        insertar(nodo[\"izq\"], x)\n    else:\n        insertar(nodo[\"der\"], x)\n    return nodo\n\nr = None\nfor v in [5, 3, 8]:\n    r = insertar(r, v)\nprint(r)\n",
+    "js": "function insertar(nodo, x) {\n  if (nodo === null) {\n    return { valor: x, izq: null, der: null };\n  }\n  if (x < nodo.valor) {\n    insertar(nodo.izq, x);\n  } else {\n    insertar(nodo.der, x);\n  }\n  return nodo;\n}\n\nlet r = null;\nfor (const v of [5, 3, 8]) {\n  r = insertar(r, v);\n}\nconsole.log(r);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "insertar",
+        "args": [
+         null,
+         7
+        ],
+        "devuelve": {
+         "valor": 7,
+         "izq": null,
+         "der": null
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "r",
+         "js": "r"
+        },
+        "devuelve": {
+         "valor": 5,
+         "izq": {
+          "valor": 3,
+          "izq": null,
+          "der": {
+           "valor": 4,
+           "izq": null,
+           "der": null
+          }
+         },
+         "der": {
+          "valor": 8,
+          "izq": null,
+          "der": null
+         }
+        },
+        "texto": "el árbol después de insertar 5, 3, 8 y 4 empezando vacío",
+        "antes": {
+         "py": "r = None\nfor v in [5, 3, 8, 4]:\n    r = insertar(r, v)",
+         "js": "let r = null;\nfor (const v of [5, 3, 8, 4]) {\n  r = insertar(r, v);\n}"
+        },
+        "ayuda": "El 3 tiene que quedar a la izquierda del 5, el 8 a la derecha y el 4 a la derecha del 3: guarda lo que devuelve cada insertar en el hijo."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "r",
+         "js": "r"
+        },
+        "devuelve": {
+         "valor": 2,
+         "izq": null,
+         "der": {
+          "valor": 4,
+          "izq": null,
+          "der": {
+           "valor": 6,
+           "izq": null,
+           "der": null
+          }
+         }
+        },
+        "texto": "el árbol después de insertar 2, 4 y 6 empezando vacío",
+        "antes": {
+         "py": "r = None\nfor v in [2, 4, 6]:\n    r = insertar(r, v)",
+         "js": "let r = null;\nfor (const v of [2, 4, 6]) {\n  r = insertar(r, v);\n}"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora cada nodo nuevo queda enganchado a su padre. Guardar lo que devuelve la llamada recursiva es un detalle que se olvida mucho."
+  },
+  {
+   "id": "LOG-9.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Los datos salen en orden",
+   "explicacion": {
+    "py": "Un árbol de búsqueda tiene una sorpresa: si lo recorres en el orden **izquierda, nodo, derecha**, los valores salen de menor a mayor. Primero todo lo menor (la izquierda), luego el nodo y al final todo lo mayor.\n\nDos listas se unen con `+`: `[1, 2] + [3]` da `[1, 2, 3]`.",
+    "js": "Un árbol de búsqueda tiene una sorpresa: si lo recorres en el orden **izquierda, nodo, derecha**, los valores salen de menor a mayor. Primero todo lo menor (la izquierda), luego el nodo y al final todo lo mayor.\n\nDos listas se unen con `...` dentro de una lista nueva: `[...[1, 2], 3]` da `[1, 2, 3]`."
+   },
+   "ejemplo": {
+    "py": "a = [1, 3]\nb = [8, 10]\nprint(a + [6] + b)\n# [1, 3, 6, 8, 10]",
+    "js": "const a = [1, 3];\nconst b = [8, 10];\nconsole.log([...a, 6, ...b]);\n// [ 1, 3, 6, 8, 10 ]"
+   },
+   "tarea": {
+    "py": "Escribe `en_orden(nodo)`: devuelve una lista con los valores del árbol en el orden izquierda, nodo, derecha. Un árbol vacío (`None`) da una lista vacía.",
+    "js": "Escribe `enOrden(nodo)`: devuelve una lista con los valores del árbol en el orden izquierda, nodo, derecha. Un árbol vacío (`null`) da una lista vacía."
+   },
+   "pista": {
+    "py": "Si `nodo is None`, devuelve `[]`. Si no, devuelve `en_orden(nodo[\"izq\"]) + [nodo[\"valor\"]] + en_orden(nodo[\"der\"])`.",
+    "js": "Si `nodo === null`, devuelve `[]`. Si no, devuelve `[...enOrden(nodo.izq), nodo.valor, ...enOrden(nodo.der)]`."
+   },
+   "inicial": {
+    "py": "def en_orden(nodo):\n    # Izquierda, nodo, derecha\n    pass\n\ndef hoja(v):\n    return {\"valor\": v, \"izq\": None, \"der\": None}\n\narbol = {\"valor\": 8,\n    \"izq\": {\"valor\": 3,\n        \"izq\": hoja(1), \"der\": hoja(6)},\n    \"der\": {\"valor\": 10,\n        \"izq\": None, \"der\": hoja(14)}}\nprint(en_orden(arbol))\n",
+    "js": "function enOrden(nodo) {\n  // Izquierda, nodo, derecha\n}\n\nfunction hoja(v) {\n  return { valor: v, izq: null, der: null };\n}\n\nconst arbol = { valor: 8,\n  izq: { valor: 3,\n    izq: hoja(1), der: hoja(6) },\n  der: { valor: 10,\n    izq: null, der: hoja(14) } };\nconsole.log(enOrden(arbol));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "en_orden",
+        "args": [
+         {
+          "valor": 8,
+          "izq": {
+           "valor": 3,
+           "izq": {
+            "valor": 1,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": null,
+            "der": null
+           }
+          },
+          "der": {
+           "valor": 10,
+           "izq": null,
+           "der": {
+            "valor": 14,
+            "izq": null,
+            "der": null
+           }
+          }
+         }
+        ],
+        "devuelve": [
+         1,
+         3,
+         6,
+         8,
+         10,
+         14
+        ],
+        "texto": {
+         "py": "en_orden(arbol)",
+         "js": "enOrden(arbol)"
+        }
+       },
+       {
+        "funcion": "en_orden",
+        "args": [
+         {
+          "valor": 4,
+          "izq": null,
+          "der": null
+         }
+        ],
+        "devuelve": [
+         4
+        ]
+       },
+       {
+        "funcion": "en_orden",
+        "args": [
+         null
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "en_orden",
+        "args": [
+         {
+          "valor": 2,
+          "izq": null,
+          "der": {
+           "valor": 4,
+           "izq": {
+            "valor": 3,
+            "izq": null,
+            "der": null
+           },
+           "der": {
+            "valor": 6,
+            "izq": {
+             "valor": 5,
+             "izq": null,
+             "der": null
+            },
+            "der": null
+           }
+          }
+         }
+        ],
+        "devuelve": [
+         2,
+         3,
+         4,
+         5,
+         6
+        ],
+        "texto": {
+         "py": "en_orden(un árbol con 2, 3, 4, 5 y 6)",
+         "js": "enOrden(un árbol con 2, 3, 4, 5 y 6)"
+        }
+       }
+      ],
+      "ayuda": "Primero toda la rama izquierda, luego el valor del nodo y al final toda la rama derecha."
+     }
+    ],
+    "nombres": {
+     "en_orden": "enOrden"
+    }
+   },
+   "exito": "Terminaste el paso: el árbol de búsqueda guarda, busca y además entrega los datos ordenados."
+  },
+  {
+   "id": "LOG-9.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "¿Qué amigos tenemos en común?",
+   "explicacion": {
+    "py": "Un **grafo** es una red de conexiones: amistades, calles entre esquinas, vuelos entre ciudades. A diferencia de un árbol, no tiene raíz y puede tener **ciclos**: caminos que vuelven al punto de partida.\n\nUna forma sencilla de guardarlo es un diccionario: cada clave es un lugar (o persona) y su valor es la lista de sus **vecinos**, es decir, aquellos con los que está conectado.",
+    "js": "Un **grafo** es una red de conexiones: amistades, calles entre esquinas, vuelos entre ciudades. A diferencia de un árbol, no tiene raíz y puede tener **ciclos**: caminos que vuelven al punto de partida.\n\nUna forma sencilla de guardarlo es un objeto: cada clave es un lugar (o persona) y su valor es la lista de sus **vecinos**, es decir, aquellos con los que está conectado."
+   },
+   "ejemplo": {
+    "py": "red = {\n    \"ana\": [\"beto\", \"caro\"],\n    \"beto\": [\"ana\"],\n    \"caro\": [\"ana\"],\n}\nprint(red[\"ana\"])  # sus amigos\nprint(\"caro\" in red[\"beto\"])\n# False",
+    "js": "const red = {\n  ana: [\"beto\", \"caro\"],\n  beto: [\"ana\"],\n  caro: [\"ana\"],\n};\nconsole.log(red.ana); // sus amigos\nconsole.log(red.beto.includes(\"caro\"));\n// false"
+   },
+   "tarea": {
+    "py": "Escribe `amigos_en_comun(red, a, b)`: devuelve la lista de amigos de `a` que también son amigos de `b`, en el mismo orden en que aparecen en la lista de `a`.",
+    "js": "Escribe `amigosEnComun(red, a, b)`: devuelve la lista de amigos de `a` que también son amigos de `b`, en el mismo orden en que aparecen en la lista de `a`."
+   },
+   "pista": {
+    "py": "Recorre `red[a]` y añade a una lista nueva cada amigo que esté `in red[b]`.",
+    "js": "Recorre `red[a]` y añade a una lista nueva cada amigo para el que `red[b].includes(amigo)` sea verdadero."
+   },
+   "inicial": {
+    "py": "def amigos_en_comun(red, a, b):\n    # Amigos de a que están en la lista de b\n    pass\n\nred = {\n    \"ana\": [\"beto\", \"caro\", \"dani\"],\n    \"beto\": [\"ana\", \"caro\"],\n    \"caro\": [\"ana\", \"beto\", \"eva\"],\n    \"dani\": [\"ana\"],\n    \"eva\": [\"caro\"],\n}\nprint(amigos_en_comun(red, \"ana\", \"caro\"))\n",
+    "js": "function amigosEnComun(red, a, b) {\n  // Amigos de a que están en la lista de b\n}\n\nconst red = {\n  ana: [\"beto\", \"caro\", \"dani\"],\n  beto: [\"ana\", \"caro\"],\n  caro: [\"ana\", \"beto\", \"eva\"],\n  dani: [\"ana\"],\n  eva: [\"caro\"],\n};\nconsole.log(amigosEnComun(red, \"ana\", \"caro\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "amigos_en_comun",
+        "args": [
+         {
+          "ana": [
+           "beto",
+           "caro",
+           "dani"
+          ],
+          "beto": [
+           "ana",
+           "caro"
+          ],
+          "caro": [
+           "ana",
+           "beto",
+           "eva"
+          ],
+          "dani": [
+           "ana"
+          ],
+          "eva": [
+           "caro"
+          ]
+         },
+         "ana",
+         "caro"
+        ],
+        "devuelve": [
+         "beto"
+        ],
+        "texto": {
+         "py": "amigos_en_comun(red, \"ana\", \"caro\")",
+         "js": "amigosEnComun(red, \"ana\", \"caro\")"
+        }
+       },
+       {
+        "funcion": "amigos_en_comun",
+        "args": [
+         {
+          "ana": [
+           "beto",
+           "caro",
+           "dani"
+          ],
+          "beto": [
+           "ana",
+           "caro"
+          ],
+          "caro": [
+           "ana",
+           "beto",
+           "eva"
+          ],
+          "dani": [
+           "ana"
+          ],
+          "eva": [
+           "caro"
+          ]
+         },
+         "beto",
+         "dani"
+        ],
+        "devuelve": [
+         "ana"
+        ],
+        "texto": {
+         "py": "amigos_en_comun(red, \"beto\", \"dani\")",
+         "js": "amigosEnComun(red, \"beto\", \"dani\")"
+        }
+       },
+       {
+        "funcion": "amigos_en_comun",
+        "args": [
+         {
+          "ana": [
+           "beto",
+           "caro",
+           "dani"
+          ],
+          "beto": [
+           "ana",
+           "caro"
+          ],
+          "caro": [
+           "ana",
+           "beto",
+           "eva"
+          ],
+          "dani": [
+           "ana"
+          ],
+          "eva": [
+           "caro"
+          ]
+         },
+         "caro",
+         "beto"
+        ],
+        "devuelve": [
+         "ana"
+        ],
+        "texto": {
+         "py": "amigos_en_comun(red, \"caro\", \"beto\")",
+         "js": "amigosEnComun(red, \"caro\", \"beto\")"
+        }
+       },
+       {
+        "funcion": "amigos_en_comun",
+        "args": [
+         {
+          "ana": [
+           "beto",
+           "caro",
+           "dani"
+          ],
+          "beto": [
+           "ana",
+           "caro"
+          ],
+          "caro": [
+           "ana",
+           "beto",
+           "eva"
+          ],
+          "dani": [
+           "ana"
+          ],
+          "eva": [
+           "caro"
+          ]
+         },
+         "dani",
+         "eva"
+        ],
+        "devuelve": [],
+        "texto": {
+         "py": "amigos_en_comun(red, \"dani\", \"eva\")",
+         "js": "amigosEnComun(red, \"dani\", \"eva\")"
+        }
+       },
+       {
+        "funcion": "amigos_en_comun",
+        "args": [
+         {
+          "ana": [
+           "beto",
+           "caro",
+           "dani"
+          ],
+          "beto": [
+           "ana",
+           "caro"
+          ],
+          "caro": [
+           "ana",
+           "beto",
+           "eva"
+          ],
+          "dani": [
+           "ana"
+          ],
+          "eva": [
+           "caro"
+          ]
+         },
+         "beto",
+         "caro"
+        ],
+        "devuelve": [
+         "ana"
+        ],
+        "texto": {
+         "py": "amigos_en_comun(red, \"beto\", \"caro\")",
+         "js": "amigosEnComun(red, \"beto\", \"caro\")"
+        }
+       }
+      ],
+      "ayuda": "Solo los amigos de la primera persona que también aparecen en la lista de la segunda."
+     }
+    ],
+    "nombres": {
+     "amigos_en_comun": "amigosEnComun"
+    }
+   },
+   "exito": "Leíste un grafo como lo que es: una lista de vecinos por cada lugar. Las redes sociales sugieren amistades justo así."
+  },
+  {
+   "id": "LOG-9.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Dar vueltas en círculo",
+   "explicacion": "Para saber si se puede llegar de un lugar a otro, se visita un vecino, luego un vecino de ese vecino, y así. Pero en un grafo con ciclos (de A se va a B y de B se vuelve a A) eso puede dar vueltas para siempre.\n\nLa solución es llevar una lista de **visitados** y no entrar nunca en un lugar que ya está en ella. Aquí la función de adentro, `visitar`, ve la lista de la función de afuera, como en las funciones que recuerdan.",
+   "ejemplo": {
+    "py": "visitados = []\n# Al entrar en un lugar:\nvisitados.append(lugar)\n# Antes de ir a un vecino:\nif v not in visitados:\n    ...",
+    "js": "const visitados = [];\n// Al entrar en un lugar:\nvisitados.push(lugar);\n// Antes de ir a un vecino:\nif (!visitados.includes(v)) {\n  // ...\n}"
+   },
+   "tarea": {
+    "py": "En `calles`, cada esquina tiene la lista de esquinas a las que se puede ir directamente (las calles tienen un solo sentido). `se_puede_llegar(calles, desde, hasta)` debe decir si hay un camino, pero da vueltas en círculo y se detiene con un error. Añádele la lista de visitados.",
+    "js": "En `calles`, cada esquina tiene la lista de esquinas a las que se puede ir directamente (las calles tienen un solo sentido). `sePuedeLlegar(calles, desde, hasta)` debe decir si hay un camino, pero da vueltas en círculo y se detiene con un error. Añádele la lista de visitados."
+   },
+   "pista": {
+    "py": "Crea `visitados = []` antes de `def visitar`. Dentro de `visitar`, añade el lugar a `visitados` y, en el ciclo, entra solo en los vecinos que `not in visitados`.",
+    "js": "Crea `const visitados = [];` antes de `function visitar`. Dentro de `visitar`, añade el lugar a `visitados` y, en el ciclo, entra solo en los vecinos que `!visitados.includes(v)`."
+   },
+   "inicial": {
+    "py": "def se_puede_llegar(calles, desde, hasta):\n    def visitar(lugar):\n        if lugar == hasta:\n            return True\n        for v in calles[lugar]:\n            if visitar(v):\n                return True\n        return False\n    return visitar(desde)\n\ncalles = {\n    \"A\": [\"B\"],\n    \"B\": [\"A\", \"C\"],\n    \"C\": [\"B\", \"D\"],\n    \"D\": [],\n    \"E\": [\"A\"],\n}\nprint(se_puede_llegar(calles, \"A\", \"D\"))\n",
+    "js": "function sePuedeLlegar(calles, desde, hasta) {\n  function visitar(lugar) {\n    if (lugar === hasta) {\n      return true;\n    }\n    for (const v of calles[lugar]) {\n      if (visitar(v)) {\n        return true;\n      }\n    }\n    return false;\n  }\n  return visitar(desde);\n}\n\nconst calles = {\n  A: [\"B\"],\n  B: [\"A\", \"C\"],\n  C: [\"B\", \"D\"],\n  D: [],\n  E: [\"A\"],\n};\nconsole.log(sePuedeLlegar(calles, \"A\", \"D\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "se_puede_llegar",
+        "args": [
+         {
+          "A": [
+           "B"
+          ],
+          "B": [
+           "A",
+           "C"
+          ],
+          "C": [
+           "B",
+           "D"
+          ],
+          "D": [],
+          "E": [
+           "A"
+          ]
+         },
+         "A",
+         "D"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "se_puede_llegar(calles, \"A\", \"D\")",
+         "js": "sePuedeLlegar(calles, \"A\", \"D\")"
+        }
+       },
+       {
+        "funcion": "se_puede_llegar",
+        "args": [
+         {
+          "A": [
+           "B"
+          ],
+          "B": [
+           "A",
+           "C"
+          ],
+          "C": [
+           "B",
+           "D"
+          ],
+          "D": [],
+          "E": [
+           "A"
+          ]
+         },
+         "E",
+         "C"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "se_puede_llegar(calles, \"E\", \"C\")",
+         "js": "sePuedeLlegar(calles, \"E\", \"C\")"
+        }
+       },
+       {
+        "funcion": "se_puede_llegar",
+        "args": [
+         {
+          "A": [
+           "B"
+          ],
+          "B": [
+           "A",
+           "C"
+          ],
+          "C": [
+           "B",
+           "D"
+          ],
+          "D": [],
+          "E": [
+           "A"
+          ]
+         },
+         "C",
+         "A"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "se_puede_llegar(calles, \"C\", \"A\")",
+         "js": "sePuedeLlegar(calles, \"C\", \"A\")"
+        }
+       },
+       {
+        "funcion": "se_puede_llegar",
+        "args": [
+         {
+          "A": [
+           "B"
+          ],
+          "B": [
+           "A",
+           "C"
+          ],
+          "C": [
+           "B",
+           "D"
+          ],
+          "D": [],
+          "E": [
+           "A"
+          ]
+         },
+         "C",
+         "C"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "se_puede_llegar(calles, \"C\", \"C\")",
+         "js": "sePuedeLlegar(calles, \"C\", \"C\")"
+        }
+       },
+       {
+        "funcion": "se_puede_llegar",
+        "args": [
+         {
+          "A": [
+           "B"
+          ],
+          "B": [
+           "A",
+           "C"
+          ],
+          "C": [
+           "B",
+           "D"
+          ],
+          "D": [],
+          "E": [
+           "A"
+          ]
+         },
+         "A",
+         "E"
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "se_puede_llegar(calles, \"A\", \"E\")",
+         "js": "sePuedeLlegar(calles, \"A\", \"E\")"
+        }
+       },
+       {
+        "funcion": "se_puede_llegar",
+        "args": [
+         {
+          "A": [
+           "B"
+          ],
+          "B": [
+           "A",
+           "C"
+          ],
+          "C": [
+           "B",
+           "D"
+          ],
+          "D": [],
+          "E": [
+           "A"
+          ]
+         },
+         "D",
+         "A"
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "se_puede_llegar(calles, \"D\", \"A\")",
+         "js": "sePuedeLlegar(calles, \"D\", \"A\")"
+        }
+       }
+      ],
+      "ayuda": "Las calles van en un solo sentido: a E no se llega desde ninguna parte, y desde D no se sale."
+     }
+    ],
+    "nombres": {
+     "se_puede_llegar": "sePuedeLlegar"
+    }
+   },
+   "exito": "Con la lista de visitados, cada esquina se recorre una sola vez y el ciclo deja de ser un problema. Así recorren los mapas y las redes."
+  },
+  {
+   "id": "LOG-9.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "El viaje en metro más corto",
+   "explicacion": "Para encontrar el camino **más corto** se avanza por ondas, como el incendio del nivel anterior: primero las estaciones a 1 parada, luego todas las que están a 2, y así. La primera onda que contiene el destino dice cuántas paradas hacen falta.\n\nCada onda es una lista: la siguiente se arma con los vecinos todavía no visitados de la actual.",
+   "ejemplo": {
+    "py": "# Desde Centro:\n# onda 0: [Centro]\n# onda 1: [Parque, Museo]\n# onda 2: [Río, Feria]\n# onda 3: [Estadio]",
+    "js": "// Desde Centro:\n// onda 0: [Centro]\n// onda 1: [Parque, Museo]\n// onda 2: [Río, Feria]\n// onda 3: [Estadio]"
+   },
+   "tarea": {
+    "py": "Escribe `paradas_minimas(metro, desde, hasta)`: devuelve el menor número de paradas para ir de `desde` a `hasta` (0 si son la misma estación), o -1 si no se puede llegar.",
+    "js": "Escribe `paradasMinimas(metro, desde, hasta)`: devuelve el menor número de paradas para ir de `desde` a `hasta` (0 si son la misma estación), o -1 si no se puede llegar."
+   },
+   "pista": {
+    "py": "Empieza con `actual = [desde]`, `visitados = [desde]` y `paradas = 0`. Mientras `actual` no esté vacía: si `hasta in actual`, devuelve `paradas`; si no, arma `siguiente` con los vecinos no visitados (márcalos como visitados), pasa a `actual = siguiente` y suma 1 a `paradas`. Al salir del ciclo, devuelve -1.",
+    "js": "Empieza con `let actual = [desde]`, `const visitados = [desde]` y `let paradas = 0`. Mientras `actual.length > 0`: si `actual.includes(hasta)`, devuelve `paradas`; si no, arma `siguiente` con los vecinos no visitados (márcalos como visitados), pasa a `actual = siguiente` y suma 1 a `paradas`. Al salir del ciclo, devuelve -1."
+   },
+   "inicial": {
+    "py": "def paradas_minimas(metro, desde, hasta):\n    # Avanza por ondas\n    pass\n\nmetro = {\n    \"Centro\": [\"Parque\", \"Museo\"],\n    \"Parque\": [\"Centro\", \"Río\"],\n    \"Museo\": [\"Centro\", \"Feria\"],\n    \"Río\": [\"Parque\", \"Feria\",\n            \"Estadio\"],\n    \"Feria\": [\"Museo\", \"Río\"],\n    \"Estadio\": [\"Río\"],\n}\nprint(paradas_minimas(metro, \"Centro\", \"Estadio\"))\n",
+    "js": "function paradasMinimas(metro, desde, hasta) {\n  // Avanza por ondas\n}\n\nconst metro = {\n  Centro: [\"Parque\", \"Museo\"],\n  Parque: [\"Centro\", \"Río\"],\n  Museo: [\"Centro\", \"Feria\"],\n  Río: [\"Parque\", \"Feria\",\n    \"Estadio\"],\n  Feria: [\"Museo\", \"Río\"],\n  Estadio: [\"Río\"],\n};\nconsole.log(paradasMinimas(metro, \"Centro\", \"Estadio\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "paradas_minimas",
+        "args": [
+         {
+          "Centro": [
+           "Parque",
+           "Museo"
+          ],
+          "Parque": [
+           "Centro",
+           "Río"
+          ],
+          "Museo": [
+           "Centro",
+           "Feria"
+          ],
+          "Río": [
+           "Parque",
+           "Feria",
+           "Estadio"
+          ],
+          "Feria": [
+           "Museo",
+           "Río"
+          ],
+          "Estadio": [
+           "Río"
+          ],
+          "Depósito": []
+         },
+         "Centro",
+         "Estadio"
+        ],
+        "devuelve": 3,
+        "texto": {
+         "py": "paradas_minimas(metro, \"Centro\", \"Estadio\")",
+         "js": "paradasMinimas(metro, \"Centro\", \"Estadio\")"
+        }
+       },
+       {
+        "funcion": "paradas_minimas",
+        "args": [
+         {
+          "Centro": [
+           "Parque",
+           "Museo"
+          ],
+          "Parque": [
+           "Centro",
+           "Río"
+          ],
+          "Museo": [
+           "Centro",
+           "Feria"
+          ],
+          "Río": [
+           "Parque",
+           "Feria",
+           "Estadio"
+          ],
+          "Feria": [
+           "Museo",
+           "Río"
+          ],
+          "Estadio": [
+           "Río"
+          ],
+          "Depósito": []
+         },
+         "Centro",
+         "Feria"
+        ],
+        "devuelve": 2,
+        "texto": {
+         "py": "paradas_minimas(metro, \"Centro\", \"Feria\")",
+         "js": "paradasMinimas(metro, \"Centro\", \"Feria\")"
+        }
+       },
+       {
+        "funcion": "paradas_minimas",
+        "args": [
+         {
+          "Centro": [
+           "Parque",
+           "Museo"
+          ],
+          "Parque": [
+           "Centro",
+           "Río"
+          ],
+          "Museo": [
+           "Centro",
+           "Feria"
+          ],
+          "Río": [
+           "Parque",
+           "Feria",
+           "Estadio"
+          ],
+          "Feria": [
+           "Museo",
+           "Río"
+          ],
+          "Estadio": [
+           "Río"
+          ],
+          "Depósito": []
+         },
+         "Museo",
+         "Parque"
+        ],
+        "devuelve": 2,
+        "texto": {
+         "py": "paradas_minimas(metro, \"Museo\", \"Parque\")",
+         "js": "paradasMinimas(metro, \"Museo\", \"Parque\")"
+        }
+       },
+       {
+        "funcion": "paradas_minimas",
+        "args": [
+         {
+          "Centro": [
+           "Parque",
+           "Museo"
+          ],
+          "Parque": [
+           "Centro",
+           "Río"
+          ],
+          "Museo": [
+           "Centro",
+           "Feria"
+          ],
+          "Río": [
+           "Parque",
+           "Feria",
+           "Estadio"
+          ],
+          "Feria": [
+           "Museo",
+           "Río"
+          ],
+          "Estadio": [
+           "Río"
+          ],
+          "Depósito": []
+         },
+         "Feria",
+         "Estadio"
+        ],
+        "devuelve": 2,
+        "texto": {
+         "py": "paradas_minimas(metro, \"Feria\", \"Estadio\")",
+         "js": "paradasMinimas(metro, \"Feria\", \"Estadio\")"
+        }
+       },
+       {
+        "funcion": "paradas_minimas",
+        "args": [
+         {
+          "Centro": [
+           "Parque",
+           "Museo"
+          ],
+          "Parque": [
+           "Centro",
+           "Río"
+          ],
+          "Museo": [
+           "Centro",
+           "Feria"
+          ],
+          "Río": [
+           "Parque",
+           "Feria",
+           "Estadio"
+          ],
+          "Feria": [
+           "Museo",
+           "Río"
+          ],
+          "Estadio": [
+           "Río"
+          ],
+          "Depósito": []
+         },
+         "Río",
+         "Río"
+        ],
+        "devuelve": 0,
+        "texto": {
+         "py": "paradas_minimas(metro, \"Río\", \"Río\")",
+         "js": "paradasMinimas(metro, \"Río\", \"Río\")"
+        }
+       }
+      ],
+      "ayuda": "Cuenta paradas, no estaciones: de una estación a su vecina hay 1 parada, y a la misma estación, 0."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "paradas_minimas",
+        "args": [
+         {
+          "Centro": [
+           "Parque",
+           "Museo"
+          ],
+          "Parque": [
+           "Centro",
+           "Río"
+          ],
+          "Museo": [
+           "Centro",
+           "Feria"
+          ],
+          "Río": [
+           "Parque",
+           "Feria",
+           "Estadio"
+          ],
+          "Feria": [
+           "Museo",
+           "Río"
+          ],
+          "Estadio": [
+           "Río"
+          ],
+          "Depósito": []
+         },
+         "Centro",
+         "Depósito"
+        ],
+        "devuelve": -1,
+        "texto": {
+         "py": "paradas_minimas(metro, \"Centro\", \"Depósito\")",
+         "js": "paradasMinimas(metro, \"Centro\", \"Depósito\")"
+        }
+       }
+      ],
+      "ayuda": "Al Depósito no llega ninguna línea: cuando ya no quedan estaciones nuevas, devuelve -1."
+     }
+    ],
+    "nombres": {
+     "paradas_minimas": "paradasMinimas"
+    }
+   },
+   "exito": "Terminaste el nivel: recorriste un grafo por ondas y encontraste el camino más corto. Los mapas del celular usan una versión de esta misma idea.",
+   "despues": "Este recorrido por ondas se llama **búsqueda en anchura** (en inglés, BFS)."
+  }
+ ]
+}

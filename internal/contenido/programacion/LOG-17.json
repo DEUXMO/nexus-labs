@@ -1,0 +1,1422 @@
+{
+ "id": "LOG-17",
+ "nombre": "Ordenamiento y recorridos",
+ "pasos": [
+  "Ordenar insertando",
+  "Dividir y mezclar",
+  "Dos marcadores",
+  "Una ventana que se desliza"
+ ],
+ "retos": [
+  {
+   "id": "LOG-17.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Meter un dato en su lugar",
+   "explicacion": {
+    "py": "Ordenar es poner los datos de menor a mayor (o al revés). Una idea sencilla es la de ordenar cartas en la mano: cada carta nueva se mete **en su lugar** entre las que ya están ordenadas.\n\nPara meter `x` en una lista ordenada, busca la primera posición cuyo dato sea mayor que `x`: ahí va. Los cortes funcionan también con listas: `lista[:i]` es lo que hay antes de la posición `i` y `lista[i:]`, lo que hay desde ahí.",
+    "js": "Ordenar es poner los datos de menor a mayor (o al revés). Una idea sencilla es la de ordenar cartas en la mano: cada carta nueva se mete **en su lugar** entre las que ya están ordenadas.\n\nPara meter `x` en una lista ordenada, busca la primera posición cuyo dato sea mayor que `x`: ahí va. `lista.slice(0, i)` es lo que hay antes de la posición `i` y `lista.slice(i)`, lo que hay desde ahí."
+   },
+   "ejemplo": {
+    "py": "l = [2, 5, 9]\n# el 6 va en la posición 2\nprint(l[:2] + [6] + l[2:])\n# [2, 5, 6, 9]",
+    "js": "const l = [2, 5, 9];\n// el 6 va en la posición 2\nconsole.log([...l.slice(0, 2), 6,\n  ...l.slice(2)]);\n// [ 2, 5, 6, 9 ]"
+   },
+   "tarea": {
+    "py": "Escribe `insertar_ordenado(lista, x)`: `lista` está ordenada de menor a mayor. Devuelve una lista **nueva**, también ordenada, con `x` metido en su lugar. Si hay datos iguales a `x`, ponlo después de ellos.",
+    "js": "Escribe `insertarOrdenado(lista, x)`: `lista` está ordenada de menor a mayor. Devuelve una lista **nueva**, también ordenada, con `x` metido en su lugar. Si hay datos iguales a `x`, ponlo después de ellos."
+   },
+   "pista": {
+    "py": "Empieza con `i = 0` y avanza mientras `i < len(lista)` y `lista[i] <= x`. Luego devuelve `lista[:i] + [x] + lista[i:]`.",
+    "js": "Empieza con `let i = 0;` y avanza mientras `i < lista.length && lista[i] <= x`. Luego devuelve `[...lista.slice(0, i), x, ...lista.slice(i)]`."
+   },
+   "inicial": {
+    "py": "def insertar_ordenado(lista, x):\n    # Busca su lugar y arma la lista nueva\n    pass\n\nprint(insertar_ordenado([2, 5, 9], 6))\n",
+    "js": "function insertarOrdenado(lista, x) {\n  // Busca su lugar y arma la lista nueva\n}\n\nconsole.log(insertarOrdenado([2, 5, 9], 6));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "insertar_ordenado",
+        "args": [
+         [
+          2,
+          5,
+          9
+         ],
+         6
+        ],
+        "devuelve": [
+         2,
+         5,
+         6,
+         9
+        ]
+       },
+       {
+        "funcion": "insertar_ordenado",
+        "args": [
+         [
+          2,
+          5,
+          9
+         ],
+         1
+        ],
+        "devuelve": [
+         1,
+         2,
+         5,
+         9
+        ]
+       },
+       {
+        "funcion": "insertar_ordenado",
+        "args": [
+         [
+          2,
+          5,
+          9
+         ],
+         10
+        ],
+        "devuelve": [
+         2,
+         5,
+         9,
+         10
+        ]
+       },
+       {
+        "funcion": "insertar_ordenado",
+        "args": [
+         [],
+         4
+        ],
+        "devuelve": [
+         4
+        ]
+       },
+       {
+        "funcion": "insertar_ordenado",
+        "args": [
+         [
+          3,
+          3
+         ],
+         3
+        ],
+        "devuelve": [
+         3,
+         3,
+         3
+        ]
+       }
+      ],
+      "ayuda": "Revisa también los extremos: un número menor que todos va al principio y uno mayor que todos, al final."
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[insertar_ordenado(l, 4), l]",
+         "js": "[insertarOrdenado(l, 4), l]"
+        },
+        "devuelve": [
+         [
+          1,
+          4,
+          7
+         ],
+         [
+          1,
+          7
+         ]
+        ],
+        "texto": {
+         "py": "insertar_ordenado(l, 4) y después l",
+         "js": "insertarOrdenado(l, 4) y después l"
+        },
+        "antes": {
+         "py": "l = [1, 7]",
+         "js": "const l = [1, 7];"
+        }
+       }
+      ],
+      "ayuda": "La lista original no debe cambiar: devuelve una nueva."
+     }
+    ],
+    "nombres": {
+     "insertar_ordenado": "insertarOrdenado"
+    }
+   },
+   "exito": "Metiste un dato en su sitio sin desordenar nada. Repetir esto con cada dato es un algoritmo de ordenamiento completo."
+  },
+  {
+   "id": "LOG-17.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "La primera carta también se compara",
+   "explicacion": "El **ordenamiento por inserción** recorre la lista desde la segunda posición. Toma cada dato (`actual`) y corre una posición a la derecha a los de su izquierda que sean mayores, hasta abrirle hueco; ahí lo pone.\n\nEl marcador `j` va bajando hacia la izquierda y tiene que poder llegar **hasta la posición 0**: si se detiene antes, el primer dato nunca se compara.",
+   "ejemplo": {
+    "py": "# [3, 1, 2]: actual = 1\n# ¿3 > 1? Sí: el 3 se corre\n# [3, 3, 2] → el 1 va en 0\n# [1, 3, 2]",
+    "js": "// [3, 1, 2]: actual = 1\n// ¿3 > 1? Sí: el 3 se corre\n// [3, 3, 2] → el 1 va en 0\n// [1, 3, 2]"
+   },
+   "tarea": {
+    "py": "`ordenar_insercion(lista)` ordena la lista en el mismo sitio y la devuelve. Pero el dato de la posición 0 se queda donde está. Arréglala.",
+    "js": "`ordenarInsercion(lista)` ordena la lista en el mismo sitio y la devuelve. Pero el dato de la posición 0 se queda donde está. Arréglala."
+   },
+   "pista": {
+    "py": "Mira la condición del `while`: `j` tiene que poder valer 0. Cambia `j > 0` por `j >= 0`.",
+    "js": "Mira la condición del `while`: `j` tiene que poder valer 0. Cambia `j > 0` por `j >= 0`."
+   },
+   "inicial": {
+    "py": "def ordenar_insercion(lista):\n    for i in range(1, len(lista)):\n        actual = lista[i]\n        j = i - 1\n        while j > 0 and lista[j] > actual:\n            lista[j + 1] = lista[j]\n            j = j - 1\n        lista[j + 1] = actual\n    return lista\n\nprint(ordenar_insercion([3, 1, 2]))\n",
+    "js": "function ordenarInsercion(lista) {\n  for (let i = 1; i < lista.length; i++) {\n    const actual = lista[i];\n    let j = i - 1;\n    while (j > 0 && lista[j] > actual) {\n      lista[j + 1] = lista[j];\n      j = j - 1;\n    }\n    lista[j + 1] = actual;\n  }\n  return lista;\n}\n\nconsole.log(ordenarInsercion([3, 1, 2]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "ordenar_insercion",
+        "args": [
+         [
+          3,
+          1,
+          2
+         ]
+        ],
+        "devuelve": [
+         1,
+         2,
+         3
+        ]
+       },
+       {
+        "funcion": "ordenar_insercion",
+        "args": [
+         [
+          5,
+          4,
+          3,
+          2,
+          1
+         ]
+        ],
+        "devuelve": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       },
+       {
+        "funcion": "ordenar_insercion",
+        "args": [
+         [
+          2,
+          9,
+          4,
+          9,
+          1
+         ]
+        ],
+        "devuelve": [
+         1,
+         2,
+         4,
+         9,
+         9
+        ]
+       },
+       {
+        "funcion": "ordenar_insercion",
+        "args": [
+         [
+          7
+         ]
+        ],
+        "devuelve": [
+         7
+        ]
+       },
+       {
+        "funcion": "ordenar_insercion",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "ordenar_insercion": "ordenarInsercion"
+    }
+   },
+   "exito": "Con `j >= 0` el dato puede llegar hasta el principio. Es el mismo error de «el último que falta», pero del otro lado."
+  },
+  {
+   "id": "LOG-17.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Pedidos del más barato al más caro",
+   "explicacion": "Para ordenar fichas se compara **un campo**, por ejemplo el precio, pero se mueve la ficha completa.\n\nCuando dos fichas empatan, un buen ordenamiento las deja **en el orden en que llegaron**. Se llama ordenamiento **estable**. Con inserción se logra moviendo solo los que son **estrictamente** mayores (`>`), nunca los iguales.",
+   "ejemplo": {
+    "py": "# Antes: Ana 300, Beto 100, Caro 300\n# Después: Beto 100, Ana 300, Caro 300\n# (Ana llegó antes que Caro)",
+    "js": "// Antes: Ana 300, Beto 100, Caro 300\n// Después: Beto 100, Ana 300, Caro 300\n// (Ana llegó antes que Caro)"
+   },
+   "tarea": {
+    "py": "Escribe `ordenar_pedidos(pedidos)`: devuelve la lista de pedidos ordenada por `precio`, de menor a mayor. Si dos cuestan lo mismo, conservan el orden en que llegaron.",
+    "js": "Escribe `ordenarPedidos(pedidos)`: devuelve la lista de pedidos ordenada por `precio`, de menor a mayor. Si dos cuestan lo mismo, conservan el orden en que llegaron."
+   },
+   "pista": {
+    "py": "Usa el ordenamiento por inserción del reto anterior, pero compara `lista[j][\"precio\"] > actual[\"precio\"]`.",
+    "js": "Usa el ordenamiento por inserción del reto anterior, pero compara `lista[j].precio > actual.precio`."
+   },
+   "inicial": {
+    "py": "def ordenar_pedidos(pedidos):\n    # Inserción comparando el precio\n    pass\n\npedidos = [\n    {\"cliente\": \"Ana\", \"precio\": 300},\n    {\"cliente\": \"Beto\", \"precio\": 100},\n    {\"cliente\": \"Caro\", \"precio\": 300},\n]\nprint(ordenar_pedidos(pedidos))\n",
+    "js": "function ordenarPedidos(pedidos) {\n  // Inserción comparando el precio\n}\n\nconst pedidos = [\n  { cliente: \"Ana\", precio: 300 },\n  { cliente: \"Beto\", precio: 100 },\n  { cliente: \"Caro\", precio: 300 },\n];\nconsole.log(ordenarPedidos(pedidos));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "ordenar_pedidos",
+        "args": [
+         [
+          {
+           "cliente": "Ana",
+           "precio": 300
+          },
+          {
+           "cliente": "Beto",
+           "precio": 100
+          },
+          {
+           "cliente": "Caro",
+           "precio": 300
+          }
+         ]
+        ],
+        "devuelve": [
+         {
+          "cliente": "Beto",
+          "precio": 100
+         },
+         {
+          "cliente": "Ana",
+          "precio": 300
+         },
+         {
+          "cliente": "Caro",
+          "precio": 300
+         }
+        ],
+        "texto": {
+         "py": "ordenar_pedidos(pedidos)",
+         "js": "ordenarPedidos(pedidos)"
+        }
+       },
+       {
+        "funcion": "ordenar_pedidos",
+        "args": [
+         [
+          {
+           "cliente": "Ana",
+           "precio": 300
+          },
+          {
+           "cliente": "Beto",
+           "precio": 100
+          },
+          {
+           "cliente": "Caro",
+           "precio": 300
+          },
+          {
+           "cliente": "Dani",
+           "precio": 200
+          },
+          {
+           "cliente": "Eva",
+           "precio": 100
+          }
+         ]
+        ],
+        "devuelve": [
+         {
+          "cliente": "Beto",
+          "precio": 100
+         },
+         {
+          "cliente": "Eva",
+          "precio": 100
+         },
+         {
+          "cliente": "Dani",
+          "precio": 200
+         },
+         {
+          "cliente": "Ana",
+          "precio": 300
+         },
+         {
+          "cliente": "Caro",
+          "precio": 300
+         }
+        ],
+        "texto": {
+         "py": "ordenar_pedidos(5 pedidos con empates)",
+         "js": "ordenarPedidos(5 pedidos con empates)"
+        }
+       },
+       {
+        "funcion": "ordenar_pedidos",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ],
+      "ayuda": "Si dos pedidos cuestan lo mismo, el que llegó primero va primero."
+     }
+    ],
+    "nombres": {
+     "ordenar_pedidos": "ordenarPedidos"
+    }
+   },
+   "exito": "Ordenaste fichas por un campo y de forma estable. Es lo que hace una tienda al ordenar «por precio».",
+   "despues": {
+    "py": "Python ya trae `sorted(pedidos, key=lambda p: p[\"precio\"])`, que también es estable. Ahora sabes qué hace por dentro.",
+    "js": "JavaScript ya trae `pedidos.sort((a, b) => a.precio - b.precio)`, que también es estable. Ahora sabes qué hace por dentro."
+   }
+  },
+  {
+   "id": "LOG-17.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Mezclar dos filas ordenadas",
+   "explicacion": "Si tienes dos listas **ya ordenadas**, juntarlas en una sola ordenada es fácil: miras el primero de cada una, tomas el menor, y repites. Como dos filas de personas ordenadas por estatura que se unen en una.\n\nSe usan dos marcadores, `i` para la primera lista y `j` para la segunda. Cuando una se acaba, lo que queda de la otra va al final tal cual.",
+   "ejemplo": {
+    "py": "# a = [1, 4]   b = [2, 3, 9]\n# 1 < 2 → 1     4 > 2 → 2\n# 4 > 3 → 3     4 < 9 → 4\n# a se acabó  → 9\n# [1, 2, 3, 4, 9]",
+    "js": "// a = [1, 4]   b = [2, 3, 9]\n// 1 < 2 → 1     4 > 2 → 2\n// 4 > 3 → 3     4 < 9 → 4\n// a se acabó  → 9\n// [1, 2, 3, 4, 9]"
+   },
+   "tarea": "Escribe `mezclar(a, b)`: `a` y `b` están ordenadas de menor a mayor. Devuelve una lista nueva con todos sus datos, ordenada. Si hay un empate, toma primero el de `a`.",
+   "pista": {
+    "py": "Mientras `i < len(a) and j < len(b)`: si `a[i] <= b[j]`, añade `a[i]` y suma 1 a `i`; si no, añade `b[j]` y suma 1 a `j`. Al final añade lo que quede: `r + a[i:] + b[j:]`.",
+    "js": "Mientras `i < a.length && j < b.length`: si `a[i] <= b[j]`, añade `a[i]` y suma 1 a `i`; si no, añade `b[j]` y suma 1 a `j`. Al final añade lo que quede: `[...r, ...a.slice(i), ...b.slice(j)]`."
+   },
+   "inicial": {
+    "py": "def mezclar(a, b):\n    # Dos marcadores, toma el menor\n    pass\n\nprint(mezclar([1, 4], [2, 3, 9]))\n",
+    "js": "function mezclar(a, b) {\n  // Dos marcadores, toma el menor\n}\n\nconsole.log(mezclar([1, 4], [2, 3, 9]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mezclar",
+        "args": [
+         [
+          1,
+          4
+         ],
+         [
+          2,
+          3,
+          9
+         ]
+        ],
+        "devuelve": [
+         1,
+         2,
+         3,
+         4,
+         9
+        ]
+       },
+       {
+        "funcion": "mezclar",
+        "args": [
+         [
+          5,
+          6
+         ],
+         [
+          1,
+          2
+         ]
+        ],
+        "devuelve": [
+         1,
+         2,
+         5,
+         6
+        ]
+       },
+       {
+        "funcion": "mezclar",
+        "args": [
+         [],
+         [
+          3,
+          4
+         ]
+        ],
+        "devuelve": [
+         3,
+         4
+        ]
+       },
+       {
+        "funcion": "mezclar",
+        "args": [
+         [
+          1,
+          2
+         ],
+         []
+        ],
+        "devuelve": [
+         1,
+         2
+        ]
+       },
+       {
+        "funcion": "mezclar",
+        "args": [
+         [
+          2,
+          2,
+          8
+         ],
+         [
+          2,
+          7
+         ]
+        ],
+        "devuelve": [
+         2,
+         2,
+         2,
+         7,
+         8
+        ]
+       }
+      ],
+      "ayuda": "Cuando una de las dos listas se acaba, todo lo que queda en la otra va al final."
+     }
+    ]
+   },
+   "exito": "Mezclaste dos listas ordenadas en una sola pasada. Es la pieza clave del siguiente algoritmo."
+  },
+  {
+   "id": "LOG-17.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Una lista de un dato ya está ordenada",
+   "explicacion": "El **ordenamiento por mezcla** usa recursión: parte la lista en dos mitades, ordena cada mitad con la misma función y luego las mezcla.\n\nEl caso base es una lista tan corta que ya está ordenada. Una lista de **un** dato ya está ordenada; si el caso base solo acepta la lista vacía, partir una lista de un dato da `[]` y otra vez la misma lista de un dato… para siempre.",
+   "ejemplo": {
+    "py": "# [5, 2, 8, 1]\n# [5, 2]       [8, 1]\n# [5] [2]       [8] [1]\n# [2, 5]        [1, 8]\n# [1, 2, 5, 8]",
+    "js": "// [5, 2, 8, 1]\n// [5, 2]       [8, 1]\n// [5] [2]       [8] [1]\n// [2, 5]        [1, 8]\n// [1, 2, 5, 8]"
+   },
+   "tarea": {
+    "py": "`ordenar_mezcla(lista)` usa la función `mezclar` del reto anterior (ya viene escrita), pero se llama a sí misma sin parar y se detiene con un error. Arregla el caso base.",
+    "js": "`ordenarMezcla(lista)` usa la función `mezclar` del reto anterior (ya viene escrita), pero se llama a sí misma sin parar y se detiene con un error. Arregla el caso base."
+   },
+   "pista": {
+    "py": "Cambia `len(lista) == 0` por `len(lista) <= 1`.",
+    "js": "Cambia `lista.length === 0` por `lista.length <= 1`."
+   },
+   "inicial": {
+    "py": "def mezclar(a, b):\n    r = []\n    i = 0\n    j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            r.append(a[i])\n            i = i + 1\n        else:\n            r.append(b[j])\n            j = j + 1\n    return r + a[i:] + b[j:]\n\ndef ordenar_mezcla(lista):\n    if len(lista) == 0:\n        return lista\n    medio = len(lista) // 2\n    izq = ordenar_mezcla(lista[:medio])\n    der = ordenar_mezcla(lista[medio:])\n    return mezclar(izq, der)\n\nprint(ordenar_mezcla([5, 2, 8, 1]))\n",
+    "js": "function mezclar(a, b) {\n  const r = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i] <= b[j]) {\n      r.push(a[i]);\n      i = i + 1;\n    } else {\n      r.push(b[j]);\n      j = j + 1;\n    }\n  }\n  return [...r, ...a.slice(i), ...b.slice(j)];\n}\n\nfunction ordenarMezcla(lista) {\n  if (lista.length === 0) {\n    return lista;\n  }\n  const medio = Math.floor(lista.length / 2);\n  const izq = ordenarMezcla(lista.slice(0, medio));\n  const der = ordenarMezcla(lista.slice(medio));\n  return mezclar(izq, der);\n}\n\nconsole.log(ordenarMezcla([5, 2, 8, 1]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "ordenar_mezcla",
+        "args": [
+         [
+          5,
+          2,
+          8,
+          1
+         ]
+        ],
+        "devuelve": [
+         1,
+         2,
+         5,
+         8
+        ]
+       },
+       {
+        "funcion": "ordenar_mezcla",
+        "args": [
+         [
+          9,
+          3,
+          7,
+          3,
+          1
+         ]
+        ],
+        "devuelve": [
+         1,
+         3,
+         3,
+         7,
+         9
+        ]
+       },
+       {
+        "funcion": "ordenar_mezcla",
+        "args": [
+         [
+          4
+         ]
+        ],
+        "devuelve": [
+         4
+        ]
+       },
+       {
+        "funcion": "ordenar_mezcla",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "ordenar_mezcla": "ordenarMezcla"
+    }
+   },
+   "exito": "Con el caso base correcto, la lista se parte hasta quedar en trozos de un dato y luego se mezcla hacia arriba. Este algoritmo ordena un millón de datos en un instante."
+  },
+  {
+   "id": "LOG-17.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "La tabla de posiciones",
+   "explicacion": "Para ordenar de **mayor a menor**, basta con cambiar la comparación al mezclar: se toma primero el más grande.\n\nY para que sea estable (los empatados conservan su orden), en un empate se toma el de la mitad **izquierda**, que es el que llegó antes.",
+   "ejemplo": {
+    "py": "# Al mezclar, de mayor a menor:\nif a[i][\"puntos\"] >= b[j][\"puntos\"]:\n    # toma el de a",
+    "js": "// Al mezclar, de mayor a menor:\nif (a[i].puntos >= b[j].puntos) {\n  // toma el de a\n}"
+   },
+   "tarea": "Escribe `ranking(jugadores)`: devuelve la lista de **nombres** ordenada por puntos, de mayor a menor. Si dos empatan, va primero el que aparece antes en la lista.",
+   "pista": {
+    "py": "Copia `mezclar` y `ordenar_mezcla` del reto anterior y cambia la comparación por `a[i][\"puntos\"] >= b[j][\"puntos\"]`. Ordena a los jugadores y luego arma la lista con el `\"nombre\"` de cada uno.",
+    "js": "Copia `mezclar` y `ordenarMezcla` del reto anterior y cambia la comparación por `a[i].puntos >= b[j].puntos`. Ordena a los jugadores y luego arma la lista con el `nombre` de cada uno."
+   },
+   "inicial": {
+    "py": "def ranking(jugadores):\n    # Nombres de más a menos puntos\n    pass\n\njugadores = [\n    {\"nombre\": \"Ana\", \"puntos\": 40},\n    {\"nombre\": \"Beto\", \"puntos\": 75},\n    {\"nombre\": \"Caro\", \"puntos\": 40},\n    {\"nombre\": \"Dani\", \"puntos\": 90},\n]\nprint(ranking(jugadores))\n",
+    "js": "function ranking(jugadores) {\n  // Nombres de más a menos puntos\n}\n\nconst jugadores = [\n  { nombre: \"Ana\", puntos: 40 },\n  { nombre: \"Beto\", puntos: 75 },\n  { nombre: \"Caro\", puntos: 40 },\n  { nombre: \"Dani\", puntos: 90 },\n];\nconsole.log(ranking(jugadores));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "ranking",
+        "args": [
+         [
+          {
+           "nombre": "Ana",
+           "puntos": 40
+          },
+          {
+           "nombre": "Beto",
+           "puntos": 75
+          },
+          {
+           "nombre": "Caro",
+           "puntos": 40
+          },
+          {
+           "nombre": "Dani",
+           "puntos": 90
+          }
+         ]
+        ],
+        "devuelve": [
+         "Dani",
+         "Beto",
+         "Ana",
+         "Caro"
+        ],
+        "texto": "ranking(jugadores)"
+       },
+       {
+        "funcion": "ranking",
+        "args": [
+         [
+          {
+           "nombre": "Ana",
+           "puntos": 40
+          },
+          {
+           "nombre": "Beto",
+           "puntos": 75
+          },
+          {
+           "nombre": "Caro",
+           "puntos": 40
+          },
+          {
+           "nombre": "Dani",
+           "puntos": 90
+          },
+          {
+           "nombre": "Eva",
+           "puntos": 75
+          }
+         ]
+        ],
+        "devuelve": [
+         "Dani",
+         "Beto",
+         "Eva",
+         "Ana",
+         "Caro"
+        ],
+        "texto": "ranking(5 jugadores con empates)"
+       },
+       {
+        "funcion": "ranking",
+        "args": [
+         [
+          {
+           "nombre": "Leo",
+           "puntos": 10
+          }
+         ]
+        ],
+        "devuelve": [
+         "Leo"
+        ]
+       },
+       {
+        "funcion": "ranking",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ],
+      "ayuda": "De mayor a menor puntaje; en un empate, primero el que aparece antes en la lista. Devuelve solo los nombres."
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: adaptaste un algoritmo completo a otro orden y a otro tipo de datos."
+  },
+  {
+   "id": "LOG-17.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Dos marcadores que se acercan",
+   "explicacion": "En una lista ordenada, hay un truco para encontrar dos datos que sumen un objetivo sin probar todas las parejas: un marcador al **principio** y otro al **final**.\n\nSi la suma se pasa, el de la derecha baja (así la suma baja). Si se queda corta, el de la izquierda sube. Si da justo, ya está. Cuando se cruzan, no hay pareja.",
+   "ejemplo": {
+    "py": "# [1, 3, 4, 6, 9], objetivo 10\n# 1 + 9 = 10 → ¡listo!\n# objetivo 7:\n# 1 + 9 = 10 se pasa → baja der\n# 1 + 6 = 7  → ¡listo!",
+    "js": "// [1, 3, 4, 6, 9], objetivo 10\n// 1 + 9 = 10 → ¡listo!\n// objetivo 7:\n// 1 + 9 = 10 se pasa → baja der\n// 1 + 6 = 7  → ¡listo!"
+   },
+   "tarea": {
+    "py": "Escribe `par_con_suma(lista, objetivo)`: `lista` está ordenada. Devuelve `[a, b]` (con `a` antes que `b` en la lista) cuyos valores suman `objetivo`, usando dos marcadores, o `None` si no hay.",
+    "js": "Escribe `parConSuma(lista, objetivo)`: `lista` está ordenada. Devuelve `[a, b]` (con `a` antes que `b` en la lista) cuyos valores suman `objetivo`, usando dos marcadores, o `null` si no hay."
+   },
+   "pista": {
+    "py": "`izq = 0`, `der = len(lista) - 1`. Mientras `izq < der`: calcula la suma; si es igual, devuelve `[lista[izq], lista[der]]`; si es mayor, `der = der - 1`; si no, `izq = izq + 1`. Al final, `None`.",
+    "js": "`izq = 0`, `der = lista.length - 1`. Mientras `izq < der`: calcula la suma; si es igual, devuelve `[lista[izq], lista[der]]`; si es mayor, `der = der - 1`; si no, `izq = izq + 1`. Al final, `null`."
+   },
+   "inicial": {
+    "py": "def par_con_suma(lista, objetivo):\n    # Un marcador en cada punta\n    pass\n\nprint(par_con_suma([1, 3, 4, 6, 9], 7))\n",
+    "js": "function parConSuma(lista, objetivo) {\n  // Un marcador en cada punta\n}\n\nconsole.log(parConSuma([1, 3, 4, 6, 9], 7));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          1,
+          3,
+          4,
+          6,
+          9
+         ],
+         7
+        ],
+        "devuelve": [
+         1,
+         6
+        ]
+       },
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          1,
+          3,
+          4,
+          6,
+          9
+         ],
+         13
+        ],
+        "devuelve": [
+         4,
+         9
+        ]
+       },
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          1,
+          3,
+          4,
+          6,
+          9
+         ],
+         4
+        ],
+        "devuelve": [
+         1,
+         3
+        ]
+       },
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          2,
+          5
+         ],
+         7
+        ],
+        "devuelve": [
+         2,
+         5
+        ]
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          1,
+          3,
+          4,
+          6,
+          9
+         ],
+         2
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          1,
+          3,
+          4,
+          6,
+          9
+         ],
+         20
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "par_con_suma",
+        "args": [
+         [
+          5
+         ],
+         10
+        ],
+        "devuelve": null
+       }
+      ],
+      "ayuda": {
+       "py": "Un mismo dato no puede usarse dos veces (los marcadores no deben cruzarse ni coincidir). Si no hay pareja, devuelve None.",
+       "js": "Un mismo dato no puede usarse dos veces (los marcadores no deben cruzarse ni coincidir). Si no hay pareja, devuelve null."
+      }
+     }
+    ],
+    "nombres": {
+     "par_con_suma": "parConSuma"
+    }
+   },
+   "exito": "En vez de probar todas las parejas, cada paso descarta un dato. Con mil datos, son mil pasos y no medio millón."
+  },
+  {
+   "id": "LOG-17.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Dar la vuelta dos veces",
+   "explicacion": "Para dar la vuelta a una lista **en el mismo sitio**, se intercambian los extremos y se avanza hacia el centro: el primero con el último, el segundo con el penúltimo…\n\nHay que detenerse **en la mitad**. Si sigues hasta el final, cada pareja se intercambia dos veces y la lista vuelve a quedar como estaba.",
+   "ejemplo": {
+    "py": "# [1, 2, 3, 4]\n# cambia 0 y 3 → [4, 2, 3, 1]\n# cambia 1 y 2 → [4, 3, 2, 1]\n# ¡alto! ya es la mitad",
+    "js": "// [1, 2, 3, 4]\n// cambia 0 y 3 → [4, 2, 3, 1]\n// cambia 1 y 2 → [4, 3, 2, 1]\n// ¡alto! ya es la mitad"
+   },
+   "tarea": {
+    "py": "`invertir(lista)` debe dar la vuelta a la lista en el mismo sitio y devolverla, pero la deja igual. Arréglala.",
+    "js": "`invertir(lista)` debe dar la vuelta a la lista en el mismo sitio y devolverla, pero la deja igual. Arréglala."
+   },
+   "pista": {
+    "py": "Recorre solo la mitad: `range(len(lista) // 2)`.",
+    "js": "Recorre solo la mitad: `i < Math.floor(lista.length / 2)`."
+   },
+   "inicial": {
+    "py": "def invertir(lista):\n    n = len(lista)\n    for i in range(n):\n        otro = n - 1 - i\n        temp = lista[i]\n        lista[i] = lista[otro]\n        lista[otro] = temp\n    return lista\n\nprint(invertir([1, 2, 3, 4]))\n",
+    "js": "function invertir(lista) {\n  const n = lista.length;\n  for (let i = 0; i < n; i++) {\n    const otro = n - 1 - i;\n    const temp = lista[i];\n    lista[i] = lista[otro];\n    lista[otro] = temp;\n  }\n  return lista;\n}\n\nconsole.log(invertir([1, 2, 3, 4]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "invertir",
+        "args": [
+         [
+          1,
+          2,
+          3,
+          4
+         ]
+        ],
+        "devuelve": [
+         4,
+         3,
+         2,
+         1
+        ]
+       },
+       {
+        "funcion": "invertir",
+        "args": [
+         [
+          1,
+          2,
+          3
+         ]
+        ],
+        "devuelve": [
+         3,
+         2,
+         1
+        ]
+       },
+       {
+        "funcion": "invertir",
+        "args": [
+         [
+          "a"
+         ]
+        ],
+        "devuelve": [
+         "a"
+        ]
+       },
+       {
+        "funcion": "invertir",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l",
+         "js": "l"
+        },
+        "devuelve": [
+         9,
+         8,
+         7
+        ],
+        "texto": "l después de llamar invertir(l)",
+        "antes": {
+         "py": "l = [7, 8, 9]\ninvertir(l)",
+         "js": "const l = [7, 8, 9];\ninvertir(l);"
+        }
+       }
+      ],
+      "ayuda": "Tiene que cambiar la misma lista que recibe, no crear otra."
+     }
+    ]
+   },
+   "exito": "Deteniéndote en la mitad, cada pareja se intercambia una sola vez."
+  },
+  {
+   "id": "LOG-17.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Los días libres de los dos",
+   "explicacion": "Los dos marcadores también sirven para recorrer **dos listas ordenadas a la vez**, como al mezclar. Para encontrar lo que tienen en común: si los datos de los dos marcadores son iguales, es común y avanzan los dos; si no, avanza el del dato menor, porque ese ya no puede aparecer en la otra lista.",
+   "ejemplo": {
+    "py": "# a = [2, 5, 9]   b = [5, 7, 9]\n# 2 < 5 → avanza a\n# 5 = 5 → ¡común! avanzan ambos\n# 9 > 7 → avanza b\n# 9 = 9 → ¡común!",
+    "js": "// a = [2, 5, 9]   b = [5, 7, 9]\n// 2 < 5 → avanza a\n// 5 = 5 → ¡común! avanzan ambos\n// 9 > 7 → avanza b\n// 9 = 9 → ¡común!"
+   },
+   "tarea": {
+    "py": "Dos amigos tienen cada uno la lista ordenada (sin repetidos) de los días del mes en que están libres. Escribe `dias_comunes(a, b)`: devuelve la lista ordenada de los días en que los dos están libres, recorriendo las dos listas a la vez.",
+    "js": "Dos amigos tienen cada uno la lista ordenada (sin repetidos) de los días del mes en que están libres. Escribe `diasComunes(a, b)`: devuelve la lista ordenada de los días en que los dos están libres, recorriendo las dos listas a la vez."
+   },
+   "pista": {
+    "py": "`i = 0`, `j = 0`. Mientras `i < len(a) and j < len(b)`: si son iguales, añádelo y avanza los dos; si `a[i] < b[j]`, avanza `i`; si no, avanza `j`.",
+    "js": "`i = 0`, `j = 0`. Mientras `i < a.length && j < b.length`: si son iguales, añádelo y avanza los dos; si `a[i] < b[j]`, avanza `i`; si no, avanza `j`."
+   },
+   "inicial": {
+    "py": "def dias_comunes(a, b):\n    # Recorre las dos a la vez\n    pass\n\nprint(dias_comunes([2, 5, 9], [5, 7, 9]))\n",
+    "js": "function diasComunes(a, b) {\n  // Recorre las dos a la vez\n}\n\nconsole.log(diasComunes([2, 5, 9], [5, 7, 9]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "dias_comunes",
+        "args": [
+         [
+          2,
+          5,
+          9
+         ],
+         [
+          5,
+          7,
+          9
+         ]
+        ],
+        "devuelve": [
+         5,
+         9
+        ]
+       },
+       {
+        "funcion": "dias_comunes",
+        "args": [
+         [
+          1,
+          2,
+          3
+         ],
+         [
+          4,
+          5
+         ]
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "dias_comunes",
+        "args": [
+         [
+          1,
+          10,
+          20,
+          30
+         ],
+         [
+          10,
+          30
+         ]
+        ],
+        "devuelve": [
+         10,
+         30
+        ]
+       },
+       {
+        "funcion": "dias_comunes",
+        "args": [
+         [],
+         [
+          3
+         ]
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "dias_comunes",
+        "args": [
+         [
+          4,
+          8
+         ],
+         [
+          4,
+          8
+         ]
+        ],
+        "devuelve": [
+         4,
+         8
+        ]
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "dias_comunes": "diasComunes"
+    }
+   },
+   "exito": "Terminaste el paso: con dos marcadores encontraste parejas, diste la vuelta a una lista y cruzaste dos agendas, siempre en una sola pasada."
+  },
+  {
+   "id": "LOG-17.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "La mejor semana de ventas",
+   "explicacion": "Una **ventana deslizante** es un trozo de tamaño fijo que avanza por la lista de uno en uno: los días 1 a 3, luego 2 a 4, luego 3 a 5…\n\nPara no volver a sumar todo en cada paso, se aprovecha la suma anterior: al avanzar, **entra** un dato nuevo por la derecha y **sale** uno por la izquierda.",
+   "ejemplo": {
+    "py": "# ventas = [3, 1, 4, 1, 5], k = 3\n# [3, 1, 4] → 8\n# sale 3, entra 1 → 6\n# sale 1, entra 5 → 10",
+    "js": "// ventas = [3, 1, 4, 1, 5], k = 3\n// [3, 1, 4] → 8\n// sale 3, entra 1 → 6\n// sale 1, entra 5 → 10"
+   },
+   "tarea": {
+    "py": "Escribe `mejor_racha(ventas, k)`: devuelve la suma más alta de `k` días seguidos. La lista tiene al menos `k` datos.",
+    "js": "Escribe `mejorRacha(ventas, k)`: devuelve la suma más alta de `k` días seguidos. La lista tiene al menos `k` datos."
+   },
+   "pista": {
+    "py": "Suma los primeros `k` y guárdala como la mejor. Luego, para cada `i` desde `k`: `suma = suma + ventas[i] - ventas[i - k]`, y si es mayor que la mejor, actualízala.",
+    "js": "Suma los primeros `k` y guárdala como la mejor. Luego, para cada `i` desde `k`: `suma = suma + ventas[i] - ventas[i - k]`, y si es mayor que la mejor, actualízala."
+   },
+   "inicial": {
+    "py": "def mejor_racha(ventas, k):\n    # Entra uno, sale otro\n    pass\n\nprint(mejor_racha([3, 1, 4, 1, 5], 3))\n",
+    "js": "function mejorRacha(ventas, k) {\n  // Entra uno, sale otro\n}\n\nconsole.log(mejorRacha([3, 1, 4, 1, 5], 3));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mejor_racha",
+        "args": [
+         [
+          3,
+          1,
+          4,
+          1,
+          5
+         ],
+         3
+        ],
+        "devuelve": 10
+       },
+       {
+        "funcion": "mejor_racha",
+        "args": [
+         [
+          3,
+          1,
+          4,
+          1,
+          5
+         ],
+         1
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "mejor_racha",
+        "args": [
+         [
+          3,
+          1,
+          4,
+          1,
+          5
+         ],
+         5
+        ],
+        "devuelve": 14
+       },
+       {
+        "funcion": "mejor_racha",
+        "args": [
+         [
+          9,
+          1,
+          1,
+          1,
+          2
+         ],
+         2
+        ],
+        "devuelve": 10
+       },
+       {
+        "funcion": "mejor_racha",
+        "args": [
+         [
+          -2,
+          -1,
+          -5
+         ],
+         2
+        ],
+        "devuelve": -3
+       }
+      ],
+      "ayuda": "Revisa todas las ventanas, también la primera y la última."
+     }
+    ],
+    "nombres": {
+     "mejor_racha": "mejorRacha"
+    }
+   },
+   "exito": "Cada ventana nueva cuesta una suma y una resta, sin importar lo grande que sea `k`."
+  },
+  {
+   "id": "LOG-17.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Lo que sale de la ventana",
+   "explicacion": "Al deslizar la ventana, es fácil acordarse de sumar el dato que **entra** y olvidar restar el que **sale**. Entonces la suma ya no es la de la ventana: es la de todo lo recorrido hasta ahí, y crece sin parar.",
+   "ejemplo": {
+    "py": "# k = 2, lista = [5, 1, 2]\n# [5, 1] → 6\n# entra 2: 6 + 2 = 8   ✗\n# sale 5:  8 - 5 = 3   ✓",
+    "js": "// k = 2, lista = [5, 1, 2]\n// [5, 1] → 6\n// entra 2: 6 + 2 = 8   ✗\n// sale 5:  8 - 5 = 3   ✓"
+   },
+   "tarea": {
+    "py": "`sumas_ventana(lista, k)` debe devolver la lista con la suma de cada ventana de `k` datos seguidos, pero desde la segunda ventana las sumas salen muy grandes. Arréglala.",
+    "js": "`sumasVentana(lista, k)` debe devolver la lista con la suma de cada ventana de `k` datos seguidos, pero desde la segunda ventana las sumas salen muy grandes. Arréglala."
+   },
+   "pista": "Al avanzar, resta también el dato que sale: `lista[i - k]`.",
+   "inicial": {
+    "py": "def sumas_ventana(lista, k):\n    suma = 0\n    for i in range(k):\n        suma = suma + lista[i]\n    sumas = [suma]\n    for i in range(k, len(lista)):\n        suma = suma + lista[i]\n        sumas.append(suma)\n    return sumas\n\nprint(sumas_ventana([5, 1, 2, 7], 2))\n",
+    "js": "function sumasVentana(lista, k) {\n  let suma = 0;\n  for (let i = 0; i < k; i++) {\n    suma = suma + lista[i];\n  }\n  const sumas = [suma];\n  for (let i = k; i < lista.length; i++) {\n    suma = suma + lista[i];\n    sumas.push(suma);\n  }\n  return sumas;\n}\n\nconsole.log(sumasVentana([5, 1, 2, 7], 2));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "sumas_ventana",
+        "args": [
+         [
+          5,
+          1,
+          2,
+          7
+         ],
+         2
+        ],
+        "devuelve": [
+         6,
+         3,
+         9
+        ]
+       },
+       {
+        "funcion": "sumas_ventana",
+        "args": [
+         [
+          1,
+          2,
+          3,
+          4,
+          5
+         ],
+         3
+        ],
+        "devuelve": [
+         6,
+         9,
+         12
+        ]
+       },
+       {
+        "funcion": "sumas_ventana",
+        "args": [
+         [
+          4,
+          4
+         ],
+         2
+        ],
+        "devuelve": [
+         8
+        ]
+       },
+       {
+        "funcion": "sumas_ventana",
+        "args": [
+         [
+          1,
+          2,
+          3
+         ],
+         1
+        ],
+        "devuelve": [
+         1,
+         2,
+         3
+        ]
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "sumas_ventana": "sumasVentana"
+    }
+   },
+   "exito": "Lo que entra se suma y lo que sale se resta: así la ventana siempre tiene exactamente `k` datos."
+  },
+  {
+   "id": "LOG-17.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "¿Cuántos días hacen falta para la meta?",
+   "explicacion": "La ventana también puede **cambiar de tamaño**. El borde derecho avanza y va sumando; en cuanto la suma alcanza la meta, anotas el tamaño y achicas la ventana por la izquierda, para ver si con menos días también se alcanza.\n\nAsí encuentras la ventana más corta que llega a la meta, recorriendo la lista una sola vez.",
+   "ejemplo": {
+    "py": "# ventas = [2, 1, 5, 2, 8], meta 7\n# [2, 1, 5] = 8 → 3 días\n# achica: [1, 5] = 6, no llega\n# ... [5, 2] = 7 → 2 días\n# ... [8] = 8 → ¡1 día!",
+    "js": "// ventas = [2, 1, 5, 2, 8], meta 7\n// [2, 1, 5] = 8 → 3 días\n// achica: [1, 5] = 6, no llega\n// ... [5, 2] = 7 → 2 días\n// ... [8] = 8 → ¡1 día!"
+   },
+   "tarea": {
+    "py": "Escribe `dias_minimos(ventas, meta)`: devuelve el menor número de días **seguidos** cuyas ventas suman `meta` o más, o 0 si ni sumando todos se llega. Ninguna venta es negativa.",
+    "js": "Escribe `diasMinimos(ventas, meta)`: devuelve el menor número de días **seguidos** cuyas ventas suman `meta` o más, o 0 si ni sumando todos se llega. Ninguna venta es negativa."
+   },
+   "pista": {
+    "py": "Lleva `izq = 0`, `suma = 0` y `mejor = 0`. Para cada `der`: suma `ventas[der]`. Luego, mientras `suma >= meta`: el tamaño es `der - izq + 1`; si `mejor == 0` o el tamaño es menor, guárdalo; resta `ventas[izq]` y suma 1 a `izq`.",
+    "js": "Lleva `izq = 0`, `suma = 0` y `mejor = 0`. Para cada `der`: suma `ventas[der]`. Luego, mientras `suma >= meta`: el tamaño es `der - izq + 1`; si `mejor === 0` o el tamaño es menor, guárdalo; resta `ventas[izq]` y suma 1 a `izq`."
+   },
+   "inicial": {
+    "py": "def dias_minimos(ventas, meta):\n    # Crece por la derecha, achica por la izquierda\n    pass\n\nprint(dias_minimos([2, 1, 5, 2, 8], 7))\n",
+    "js": "function diasMinimos(ventas, meta) {\n  // Crece por la derecha, achica por la izquierda\n}\n\nconsole.log(diasMinimos([2, 1, 5, 2, 8], 7));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [
+          2,
+          1,
+          5,
+          2,
+          8
+         ],
+         7
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [
+          2,
+          1,
+          5,
+          2,
+          3
+         ],
+         7
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [
+          1,
+          1,
+          1,
+          1
+         ],
+         3
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [
+          4,
+          2,
+          2,
+          7,
+          8,
+          1,
+          2,
+          8,
+          10
+         ],
+         8
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [
+          1,
+          2,
+          3,
+          4,
+          5
+         ],
+         11
+        ],
+        "devuelve": 3
+       }
+      ],
+      "ayuda": "Busca la ventana de días seguidos más corta: no siempre está al principio."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [
+          1,
+          2,
+          3
+         ],
+         10
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "dias_minimos",
+        "args": [
+         [],
+         5
+        ],
+        "devuelve": 0
+       }
+      ],
+      "ayuda": "Si ni sumando todos los días se llega a la meta, devuelve 0."
+     }
+    ],
+    "nombres": {
+     "dias_minimos": "diasMinimos"
+    }
+   },
+   "exito": "Terminaste el nivel: ordenaste de tres formas distintas y recorriste listas con marcadores y ventanas. Son las herramientas que hay detrás de muchos programas rápidos."
+  }
+ ]
+}
