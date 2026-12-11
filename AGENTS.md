@@ -12,7 +12,9 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 
 ## 2. Reglas no negociables
 
-- **Idioma:** responde siempre en español y en lenguaje sencillo.
+- **Idioma (obligatorio, lo pidió el dueño varias veces):** responde **siempre en español** y en lenguaje sencillo.
+  Nada de inglés en respuestas, resúmenes, explicaciones ni PR. Si algo externo está en inglés (un botón de GitHub o
+  Render), nómbralo y explica en español qué significa.
 - **Alineación antes de actuar:** explica qué entendiste y tu plan, y espera la aprobación explícita del dueño antes de implementar.
 - **Propuestas visuales primero:** para rediseños o cambios visuales, muestra la propuesta (mockup o captura) y espera el veredicto. Los mockups aprobados se guardan en `docs/diseno/` (carpeta numerada por etapa) como historial; nunca se borran.
 - **Enfoque docente desde cero:** cada curso se explica como a alguien que no sabe nada, de lo básico a lo avanzado. Solo el curso de Ciberseguridad se enfoca desde la seguridad.

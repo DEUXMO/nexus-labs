@@ -11,6 +11,8 @@
   var base = '/aula/' + curso + '/' + reto;
   var marco = document.getElementById('entorno');
   var consola = document.getElementById('consola');
+  // «Ejecutar» solo muestra la salida; este aviso recuerda que los XP se ganan con «Comprobar».
+  var avisoComprobar = document.getElementById('aviso-comprobar');
   var resultado = document.getElementById('resultado');
   var botonEjecutar = document.getElementById('ejecutar');
   var botonComprobar = document.getElementById('comprobar');
@@ -103,6 +105,7 @@
   }
 
   function limpiarResultado() {
+    if (avisoComprobar) avisoComprobar.hidden = true;
     botonComprobar.hidden = false;
     if (botonSiguiente) botonSiguiente.hidden = true;
     resultado.hidden = true;
@@ -206,9 +209,11 @@
         limpiarResultado();
         mostrarSalida(m.texto, m.error && m.error.original);
         if (m.error) mostrarError(tituloError(m.error.linea), m.error.mensaje, m.error.original);
+        else if (avisoComprobar && aula.getAttribute('data-completado') !== 'si') avisoComprobar.hidden = false;
         break;
       case 'resultado':
         ocupado(false);
+        if (avisoComprobar) avisoComprobar.hidden = true;
         mostrarSalida((m.salida || []).join('\n'), m.original);
         if (m.aprobado) alAprobar(m);
         else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original);
