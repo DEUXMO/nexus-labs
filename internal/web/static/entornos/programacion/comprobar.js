@@ -298,6 +298,9 @@
     }
     if ((e.tipo === 'NameError' && (m = msg.match(/name '([^']+)' is not defined/))) ||
         (e.tipo === 'ReferenceError' && (m = msg.match(/^(\S+) is not defined/)))) {
+      if (e.texto && /^[A-Z]/.test(m[1]) && new RegExp('(^|[^\\w.])' + escaparRegex(m[1]) + '\\s*\\(').test(e.texto)) {
+        return 'Usaste la clase ' + m[1] + donde + ', pero todavía no existe. Créala más arriba con class, con ese nombre exacto.';
+      }
       if (e.texto && new RegExp('(^|[^\\w.])' + escaparRegex(m[1]) + '\\s*\\(').test(e.texto)) {
         return 'Llamaste a la función ' + m[1] + donde + ', pero todavía no existe. Créala más arriba con ' +
           (py ? 'def' : 'function') + ', con ese nombre exacto.';
@@ -337,6 +340,42 @@
     }
     if (e.tipo === 'TypeError' && /Cannot read properties of (undefined|null)|undefined is not an object/.test(msg)) {
       return 'Intentaste leer dentro de algo que no existe' + donde + ': vale undefined. Suele pasar al pedir una posición fuera de la lista (van de 0 a length - 1) o al usar lo que devuelve una función que no tiene return.';
+    }
+    // Clases y objetos
+    if (e.tipo === 'AttributeError' && (m = msg.match(/^'(\w+)' object has no attribute '(\w+)'/)) && m[1] !== 'NoneType') {
+      return 'Los objetos de tipo ' + m[1] + ' no tienen ningún dato ni método llamado ' + m[2] + donde + '. Si es un dato del objeto, ' +
+        'guárdalo en __init__ con self.' + m[2] + ' = ...; si es un método, revisa que esté dentro de la clase (con su sangría) y escrito igual.';
+    }
+    if (e.tipo === 'AttributeError' && /^'NoneType' object has no attribute/.test(msg)) {
+      return 'Intentaste usar un dato o método de None («nada»)' + donde + '. Suele pasar cuando una función o un método no tiene return.';
+    }
+    if (e.tipo === 'ReferenceError' && /super constructor/.test(msg)) {
+      return 'En una clase hija, el constructor tiene que llamar a super(...) antes de usar this' + donde + '.';
+    }
+    if (e.tipo === 'TypeError' && (m = msg.match(/^Class constructor (\w+) cannot be invoked without 'new'/))) {
+      return 'Para crear un objeto de la clase ' + m[1] + ' escribe new ' + m[1] + '(...)' + donde + '.';
+    }
+    if (e.tipo === 'TypeError' && (m = msg.match(/^[\w$.\[\]]+\.(\w+) is not a function/))) {
+      return 'Ese dato no tiene un método llamado ' + m[1] + donde + '. Si es un objeto de tu clase, revisa que el método esté escrito dentro de la clase y con el mismo nombre.';
+    }
+    if (e.tipo === 'TypeError' && (m = msg.match(/^(\w+)\(\) takes no arguments/))) {
+      return 'Le pasaste datos a ' + m[1] + '(...)' + donde + ', pero la clase no tiene un __init__ que los reciba. Revisa que se llame __init__, con dos guiones bajos a cada lado.';
+    }
+    if (e.tipo === 'TypeError' && (m = msg.match(/^(\w+)\.(\w+)\(\) takes (\d+) positional arguments? but (\d+) (?:was|were) given/))) {
+      var recibe = +m[3] - 1, dados = +m[4] - 1;
+      if (m[2] === '__init__') {
+        return 'Al crear un objeto ' + m[1] + donde + ' le pasaste ' + dados + (dados === 1 ? ' dato' : ' datos') + ', pero su __init__ recibe ' +
+          recibe + ' (sin contar self).';
+      }
+      if (+m[3] === 0) {
+        return 'El método ' + m[2] + ' de ' + m[1] + ' no tiene self' + donde + '. El primer parámetro de un método siempre es self: def ' + m[2] + '(self, ...).';
+      }
+      return 'El método ' + m[2] + ' recibe ' + recibe + (recibe === 1 ? ' dato' : ' datos') + ', pero lo llamaste con ' + dados + donde + '.';
+    }
+    if (e.tipo === 'TypeError' && (m = msg.match(/^(\w+)\.(\w+)\(\) missing \d+ required positional arguments?: (.+)$/))) {
+      var faltan = m[3].replace(/'/g, '').replace(' and ', ' y ');
+      if (m[2] === '__init__') return 'Al crear un objeto ' + m[1] + donde + ' falta' + (/ y /.test(faltan) ? 'n los datos ' : ' el dato ') + faltan + '.';
+      return 'A la llamada del método ' + m[2] + ' le falta' + (/ y /.test(faltan) ? 'n los datos ' : ' el dato ') + faltan + donde + '.';
     }
     if (e.tipo === 'TypeError') {
       if (/is not iterable|object is not iterable/.test(msg)) {
@@ -381,7 +420,7 @@
     if (e.tipo === 'ValueError' && /invalid literal for int/.test(msg)) {
       return 'int(...) recibió un texto que no es un número entero' + donde + '.';
     }
-    return 'Tu programa se detuvo por un error' + donde + ': ' + (e.tipo || 'Error') + '.';
+    return 'Tu programa se detuvo por un error' + donde + ': ' + (e.tipo || 'Error') + (msg ? ' («' + msg + '»)' : '') + '.';
   }
 
   var api = { sustituir: sustituir, evaluar: evaluar, explicarError: explicarError, literal: literal };

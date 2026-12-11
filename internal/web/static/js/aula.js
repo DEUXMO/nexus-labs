@@ -153,7 +153,9 @@
     var xp = nodo('span', 'aula-xp', '');
     titulo.appendChild(xp);
     resultado.appendChild(titulo);
-    resultado.appendChild(nodo('p', null, (datos && datos.exito) || r.mensaje));
+    // El texto de éxito se escribe con marcas de código (`x`) y negrita (**x**); aquí se muestra como texto simple.
+    var exito = (datos && datos.exito) ? datos.exito.replace(/\*\*|`/g, '') : r.mensaje;
+    resultado.appendChild(nodo('p', null, exito));
     resultado.hidden = false;
     resultado.scrollIntoView({ block: 'nearest' });
     if (botonSiguiente) {

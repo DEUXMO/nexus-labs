@@ -1,0 +1,1147 @@
+{
+ "id": "LOG-5",
+ "nombre": "Objetos y clases",
+ "pasos": [
+  "Tu primera clase",
+  "Métodos: lo que el objeto sabe hacer",
+  "Objetos que guardan otros datos",
+  "Mostrar y comparar objetos"
+ ],
+ "retos": [
+  {
+   "id": "LOG-5.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Un molde para crear objetos",
+   "explicacion": {
+    "py": "Hasta ahora guardabas los datos de una cosa en un diccionario. Una **clase** va un paso más allá: es un **molde** para crear muchas cosas del mismo tipo, llamadas **objetos**. Cada objeto tiene sus propios datos (se llaman **atributos**).\n\nEl molde se escribe con `class`. Dentro, `__init__` (con dos guiones bajos a cada lado) se ejecuta al crear cada objeto, y `self` es el objeto que se está creando: `self.nombre = nombre` guarda el dato **dentro** del objeto. Para crear uno se escribe el nombre de la clase con sus datos: `Mascota(\"Toby\", 3)`.",
+    "js": "Hasta ahora guardabas los datos de una cosa en un objeto escrito con llaves. Una **clase** va un paso más allá: es un **molde** para crear muchas cosas del mismo tipo, llamadas **objetos**. Cada objeto tiene sus propios datos (se llaman **atributos** o propiedades).\n\nEl molde se escribe con `class`. Dentro, `constructor` se ejecuta al crear cada objeto, y `this` es el objeto que se está creando: `this.nombre = nombre` guarda el dato **dentro** del objeto. Para crear uno se escribe `new` y el nombre de la clase con sus datos: `new Mascota(\"Toby\", 3)`."
+   },
+   "ejemplo": {
+    "py": "class Mascota:\n    def __init__(self, nombre, edad):\n        self.nombre = nombre\n        self.edad = edad\n\ntoby = Mascota(\"Toby\", 3)\nprint(toby.nombre)   # Toby",
+    "js": "class Mascota {\n  constructor(nombre, edad) {\n    this.nombre = nombre;\n    this.edad = edad;\n  }\n}\n\nconst toby = new Mascota(\"Toby\", 3);\nconsole.log(toby.nombre); // Toby"
+   },
+   "tarea": "Crea la clase `Producto`: al crearla recibe `nombre` y `precio`, y los guarda. Además, todo producto nuevo tiene el atributo `disponible` en verdadero.",
+   "pista": {
+    "py": "Dentro de `__init__(self, nombre, precio)`: `self.nombre = nombre`, `self.precio = precio` y `self.disponible = True`.",
+    "js": "Dentro de `constructor(nombre, precio)`: `this.nombre = nombre;`, `this.precio = precio;` y `this.disponible = true;`."
+   },
+   "inicial": {
+    "py": "class Producto:\n    # __init__ con nombre y precio\n    pass\n\npan = Producto(\"Pan\", 2500)\nprint(pan.nombre, pan.precio)\n",
+    "js": "class Producto {\n  // constructor con nombre y precio\n}\n\nconst pan = new Producto(\"Pan\", 2500);\nconsole.log(pan.nombre, pan.precio);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[p.nombre, p.precio]",
+         "js": "[p.nombre, p.precio]"
+        },
+        "devuelve": [
+         "Pan",
+         2500
+        ],
+        "texto": {
+         "py": "Producto(\"Pan\", 2500): su nombre y precio",
+         "js": "new Producto(\"Pan\", 2500): su nombre y precio"
+        },
+        "antes": {
+         "py": "p = Producto(\"Pan\", 2500)",
+         "js": "const p = new Producto(\"Pan\", 2500);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[q.nombre, q.precio]",
+         "js": "[q.nombre, q.precio]"
+        },
+        "devuelve": [
+         "Queso",
+         9000
+        ],
+        "texto": {
+         "py": "Producto(\"Queso\", 9000): su nombre y precio",
+         "js": "new Producto(\"Queso\", 9000): su nombre y precio"
+        },
+        "antes": {
+         "py": "q = Producto(\"Queso\", 9000)",
+         "js": "const q = new Producto(\"Queso\", 9000);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "p.disponible",
+         "js": "p.disponible"
+        },
+        "devuelve": true,
+        "texto": "el atributo disponible de un producto nuevo",
+        "antes": {
+         "py": "p = Producto(\"Pan\", 2500)",
+         "js": "const p = new Producto(\"Pan\", 2500);"
+        },
+        "ayuda": {
+         "py": "Todo producto nuevo empieza con disponible en True.",
+         "js": "Todo producto nuevo empieza con disponible en true."
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu molde ya crea productos, cada uno con sus propios datos guardados dentro.",
+   "despues": {
+    "py": "Por costumbre, el nombre de una clase empieza con mayúscula (`Producto`) y el de un objeto con minúscula (`pan`).",
+    "js": "Por costumbre, el nombre de una clase empieza con mayúscula (`Producto`) y el de un objeto con minúscula (`pan`)."
+   }
+  },
+  {
+   "id": "LOG-5.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Guardar en el objeto, no en una variable suelta",
+   "explicacion": {
+    "py": "Dentro de `__init__`, escribir `nombre = nombre` no guarda nada en el objeto: crea una variable que desaparece al terminar la función. Para que el dato quede **dentro del objeto** hay que escribir `self.` delante: `self.nombre = nombre`.\n\nSi lo olvidas, al pedir `alumno.nombre` Python se detiene: ese objeto no tiene ese dato.",
+    "js": "Dentro del `constructor`, escribir `nombre = nombre` no guarda nada en el objeto: solo cambia el parámetro, que desaparece al terminar. Para que el dato quede **dentro del objeto** hay que escribir `this.` delante: `this.nombre = nombre`.\n\nSi lo olvidas, al pedir `alumno.nombre` JavaScript no avisa: devuelve `undefined`."
+   },
+   "ejemplo": {
+    "py": "# Mal: se pierde\nnombre = nombre\n# Bien: queda en el objeto\nself.nombre = nombre",
+    "js": "// Mal: se pierde\nnombre = nombre;\n// Bien: queda en el objeto\nthis.nombre = nombre;"
+   },
+   "tarea": "La clase `Alumno` debería guardar `nombre` y `nota`, pero los datos se pierden. Arréglala.",
+   "pista": {
+    "py": "Pon `self.` delante de cada dato que se guarda: `self.nombre = nombre` y `self.nota = nota`.",
+    "js": "Pon `this.` delante de cada dato que se guarda: `this.nombre = nombre;` y `this.nota = nota;`."
+   },
+   "inicial": {
+    "py": "class Alumno:\n    def __init__(self, nombre, nota):\n        nombre = nombre\n        nota = nota\n\nana = Alumno(\"Ana\", 4.5)\nprint(ana.nombre, ana.nota)\n",
+    "js": "class Alumno {\n  constructor(nombre, nota) {\n    nombre = nombre;\n    nota = nota;\n  }\n}\n\nconst ana = new Alumno(\"Ana\", 4.5);\nconsole.log(ana.nombre, ana.nota);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a.nombre, a.nota]",
+         "js": "[a.nombre, a.nota]"
+        },
+        "devuelve": [
+         "Ana",
+         4.5
+        ],
+        "texto": {
+         "py": "Alumno(\"Ana\", 4.5): su nombre y nota",
+         "js": "new Alumno(\"Ana\", 4.5): su nombre y nota"
+        },
+        "antes": {
+         "py": "a = Alumno(\"Ana\", 4.5)",
+         "js": "const a = new Alumno(\"Ana\", 4.5);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[b.nombre, b.nota]",
+         "js": "[b.nombre, b.nota]"
+        },
+        "devuelve": [
+         "Luis",
+         3
+        ],
+        "texto": {
+         "py": "Alumno(\"Luis\", 3): su nombre y nota",
+         "js": "new Alumno(\"Luis\", 3): su nombre y nota"
+        },
+        "antes": {
+         "py": "b = Alumno(\"Luis\", 3)",
+         "js": "const b = new Alumno(\"Luis\", 3);"
+        }
+       }
+      ],
+      "ayuda": {
+       "py": "Los datos tienen que quedar dentro del objeto, con self.",
+       "js": "Los datos tienen que quedar dentro del objeto, con this."
+      }
+     }
+    ]
+   },
+   "exito": "Ahora cada dato queda guardado dentro de su objeto. Olvidar ese prefijo es el error más común al empezar con clases."
+  },
+  {
+   "id": "LOG-5.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "El producto más caro",
+   "explicacion": "Los objetos se guardan en listas como cualquier otro dato, y al recorrerlas cada elemento es un objeto completo: lees sus atributos con un punto.\n\nEs como la lista de diccionarios del nivel de listas, pero con una forma fija que garantiza el molde.",
+   "ejemplo": {
+    "py": "for p in productos:\n    print(p.nombre, p.precio)",
+    "js": "for (const p of productos) {\n  console.log(p.nombre, p.precio);\n}"
+   },
+   "tarea": {
+    "py": "La clase `Producto` ya está escrita. Escribe `mas_caro(productos)`: recibe una lista de productos (nunca vacía) y devuelve el **nombre** del más caro. Si hay empate, el primero.",
+    "js": "La clase `Producto` ya está escrita. Escribe `masCaro(productos)`: recibe una lista de productos (nunca vacía) y devuelve el **nombre** del más caro. Si hay empate, el primero."
+   },
+   "pista": "Guarda en `mejor` el primer producto. Recorre la lista y cambia `mejor` si encuentras uno con `precio` estrictamente mayor. Devuelve `mejor.nombre`.",
+   "inicial": {
+    "py": "class Producto:\n    def __init__(self, nombre, precio):\n        self.nombre = nombre\n        self.precio = precio\n\ndef mas_caro(productos):\n    # Devuelve el nombre del más caro\n    pass\n\nps = [Producto(\"Pan\", 2500), Producto(\"Queso\", 9000), Producto(\"Leche\", 4200)]\nprint(mas_caro(ps))\n",
+    "js": "class Producto {\n  constructor(nombre, precio) {\n    this.nombre = nombre;\n    this.precio = precio;\n  }\n}\n\nfunction masCaro(productos) {\n  // Devuelve el nombre del más caro\n}\n\nconst ps = [new Producto(\"Pan\", 2500), new Producto(\"Queso\", 9000), new Producto(\"Leche\", 4200)];\nconsole.log(masCaro(ps));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "mas_caro(ps)",
+         "js": "masCaro(ps)"
+        },
+        "devuelve": "Queso",
+        "texto": {
+         "py": "mas_caro con Pan, Queso y Leche",
+         "js": "masCaro con Pan, Queso y Leche"
+        },
+        "antes": {
+         "py": "ps = [Producto(\"Pan\", 2500), Producto(\"Queso\", 9000), Producto(\"Leche\", 4200)]",
+         "js": "const ps = [new Producto(\"Pan\", 2500), new Producto(\"Queso\", 9000), new Producto(\"Leche\", 4200)];"
+        },
+        "ayuda": "Devuelve solo el nombre del producto, no el objeto."
+       },
+       {
+        "expr": {
+         "py": "mas_caro(qs)",
+         "js": "masCaro(qs)"
+        },
+        "devuelve": "Café",
+        "texto": {
+         "py": "mas_caro con Café 7000, Té 3000 y Miel 7000",
+         "js": "masCaro con Café 7000, Té 3000 y Miel 7000"
+        },
+        "antes": {
+         "py": "qs = [Producto(\"Café\", 7000), Producto(\"Té\", 3000), Producto(\"Miel\", 7000)]",
+         "js": "const qs = [new Producto(\"Café\", 7000), new Producto(\"Té\", 3000), new Producto(\"Miel\", 7000)];"
+        },
+        "ayuda": "Si hay empate, gana el primero."
+       },
+       {
+        "expr": {
+         "py": "mas_caro(rs)",
+         "js": "masCaro(rs)"
+        },
+        "devuelve": "Agua",
+        "texto": {
+         "py": "mas_caro con un solo producto",
+         "js": "masCaro con un solo producto"
+        },
+        "antes": {
+         "py": "rs = [Producto(\"Agua\", 1000)]",
+         "js": "const rs = [new Producto(\"Agua\", 1000)];"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Recorriste objetos como recorrías diccionarios, pero ahora con un molde que asegura que todos tengan los mismos datos."
+  },
+  {
+   "id": "LOG-5.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Lo que el objeto sabe hacer",
+   "explicacion": {
+    "py": "Además de datos, una clase puede tener **métodos**: funciones que viven dentro del objeto y trabajan con sus datos. Se escriben con `def` dentro de la clase y su primer parámetro siempre es `self`, para poder leer los atributos.\n\nSe llaman con un punto: `caja.volumen()`. Python pone el objeto en `self` sin que lo escribas.",
+    "js": "Además de datos, una clase puede tener **métodos**: funciones que viven dentro del objeto y trabajan con sus datos. Se escriben dentro de la clase, sin la palabra `function`, y leen los atributos con `this`.\n\nSe llaman con un punto: `caja.volumen()`."
+   },
+   "ejemplo": {
+    "py": "class Caja:\n    def __init__(self, lado):\n        self.lado = lado\n\n    def volumen(self):\n        return self.lado ** 3\n\nprint(Caja(2).volumen())   # 8",
+    "js": "class Caja {\n  constructor(lado) {\n    this.lado = lado;\n  }\n\n  volumen() {\n    return this.lado ** 3;\n  }\n}\n\nconsole.log(new Caja(2).volumen()); // 8"
+   },
+   "tarea": "Crea la clase `Rectangulo`: al crearla recibe `ancho` y `alto`. Ponle dos métodos: `area()` devuelve ancho por alto y `perimetro()` devuelve la suma de sus cuatro lados.",
+   "pista": {
+    "py": "`def area(self):` devuelve `self.ancho * self.alto`. `def perimetro(self):` devuelve `2 * (self.ancho + self.alto)`.",
+    "js": "`area()` devuelve `this.ancho * this.alto`. `perimetro()` devuelve `2 * (this.ancho + this.alto)`."
+   },
+   "inicial": {
+    "py": "class Rectangulo:\n    # __init__, area y perimetro\n    pass\n\nr = Rectangulo(3, 4)\nprint(r.area(), r.perimetro())\n",
+    "js": "class Rectangulo {\n  // constructor, area y perimetro\n}\n\nconst r = new Rectangulo(3, 4);\nconsole.log(r.area(), r.perimetro());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[r.area(), r.perimetro()]",
+         "js": "[r.area(), r.perimetro()]"
+        },
+        "devuelve": [
+         12,
+         14
+        ],
+        "texto": {
+         "py": "Rectangulo(3, 4): área y perímetro",
+         "js": "new Rectangulo(3, 4): área y perímetro"
+        },
+        "antes": {
+         "py": "r = Rectangulo(3, 4)",
+         "js": "const r = new Rectangulo(3, 4);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[s.area(), s.perimetro()]",
+         "js": "[s.area(), s.perimetro()]"
+        },
+        "devuelve": [
+         25,
+         20
+        ],
+        "texto": {
+         "py": "Rectangulo(5, 5): área y perímetro",
+         "js": "new Rectangulo(5, 5): área y perímetro"
+        },
+        "antes": {
+         "py": "s = Rectangulo(5, 5)",
+         "js": "const s = new Rectangulo(5, 5);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[t.area(), t.perimetro()]",
+         "js": "[t.area(), t.perimetro()]"
+        },
+        "devuelve": [
+         10,
+         22
+        ],
+        "texto": {
+         "py": "Rectangulo(10, 1): área y perímetro",
+         "js": "new Rectangulo(10, 1): área y perímetro"
+        },
+        "antes": {
+         "py": "t = Rectangulo(10, 1)",
+         "js": "const t = new Rectangulo(10, 1);"
+        },
+        "ayuda": "El perímetro suma los cuatro lados: dos anchos y dos altos."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu rectángulo guarda sus medidas y sabe calcular cosas con ellas. Datos y acciones, juntos en un solo lugar."
+  },
+  {
+   "id": "LOG-5.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "El método que no encuentra los datos",
+   "explicacion": {
+    "py": "Un método solo ve los datos del objeto a través de `self`. Por eso `self` tiene que ser **el primer parámetro** de todo método, aunque al llamarlo no lo escribas: `t.a_fahrenheit()` pasa el objeto `t` como `self`.\n\nSi falta, Python se queja de que el método recibió un dato que no esperaba: el propio objeto.",
+    "js": "Un método solo ve los datos del objeto a través de `this`. Si escribes `celsius` a secas, JavaScript busca una variable con ese nombre (fuera del objeto) y no la encuentra.\n\nDentro de un método, cada atributo se lee con `this.` delante."
+   },
+   "ejemplo": {
+    "py": "def a_fahrenheit(self):\n    return self.celsius * 9 / 5 + 32",
+    "js": "aFahrenheit() {\n  return this.celsius * 9 / 5 + 32;\n}"
+   },
+   "tarea": {
+    "py": "La clase `Temperatura` guarda grados `celsius` y su método `a_fahrenheit()` debería convertirlos (multiplicar por 9, dividir entre 5 y sumar 32). Pero se detiene con un error. Arréglala.",
+    "js": "La clase `Temperatura` guarda grados `celsius` y su método `aFahrenheit()` debería convertirlos (multiplicar por 9, dividir entre 5 y sumar 32). Pero se detiene con un error. Arréglala."
+   },
+   "pista": {
+    "py": "Al método le falta `self` como primer parámetro: `def a_fahrenheit(self):`.",
+    "js": "Dentro del método, lee el atributo con `this.celsius`."
+   },
+   "inicial": {
+    "py": "class Temperatura:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    def a_fahrenheit():\n        return self.celsius * 9 / 5 + 32\n\nt = Temperatura(100)\nprint(t.a_fahrenheit())\n",
+    "js": "class Temperatura {\n  constructor(celsius) {\n    this.celsius = celsius;\n  }\n\n  aFahrenheit() {\n    return celsius * 9 / 5 + 32;\n  }\n}\n\nconst t = new Temperatura(100);\nconsole.log(t.aFahrenheit());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "t.a_fahrenheit()",
+         "js": "t.aFahrenheit()"
+        },
+        "devuelve": 212,
+        "texto": {
+         "py": "Temperatura(100).a_fahrenheit()",
+         "js": "new Temperatura(100).aFahrenheit()"
+        },
+        "antes": {
+         "py": "t = Temperatura(100)",
+         "js": "const t = new Temperatura(100);"
+        }
+       },
+       {
+        "expr": {
+         "py": "u.a_fahrenheit()",
+         "js": "u.aFahrenheit()"
+        },
+        "devuelve": 32,
+        "texto": {
+         "py": "Temperatura(0).a_fahrenheit()",
+         "js": "new Temperatura(0).aFahrenheit()"
+        },
+        "antes": {
+         "py": "u = Temperatura(0)",
+         "js": "const u = new Temperatura(0);"
+        }
+       },
+       {
+        "expr": {
+         "py": "v.a_fahrenheit()",
+         "js": "v.aFahrenheit()"
+        },
+        "devuelve": -40,
+        "texto": {
+         "py": "Temperatura(-40).a_fahrenheit()",
+         "js": "new Temperatura(-40).aFahrenheit()"
+        },
+        "antes": {
+         "py": "v = Temperatura(-40)",
+         "js": "const v = new Temperatura(-40);"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora el método encuentra los datos de su propio objeto, en vez de buscarlos afuera."
+  },
+  {
+   "id": "LOG-5.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Una cuenta que se cuida sola",
+   "explicacion": "Un objeto puede **cambiar sus propios datos** con sus métodos, y además protegerlos: el método decide qué cambios se permiten.\n\nAsí, en vez de que cualquiera escriba `cuenta.saldo = -500`, todo pasa por `depositar` y `retirar`, que revisan antes de cambiar nada.",
+   "ejemplo": {
+    "py": "def depositar(self, monto):\n    if monto > 0:\n        self.saldo = self.saldo + monto",
+    "js": "depositar(monto) {\n  if (monto > 0) {\n    this.saldo = this.saldo + monto;\n  }\n}"
+   },
+   "tarea": "Crea la clase `Cuenta`: al crearla recibe `titular` y su `saldo` empieza en 0. `depositar(monto)` suma el monto solo si es mayor que 0. `retirar(monto)` resta el monto y devuelve verdadero solo si el monto es mayor que 0 y no supera el saldo; si no, no cambia nada y devuelve falso.",
+   "pista": {
+    "py": "En `retirar`: si `monto <= 0 or monto > self.saldo`, devuelve `False`. Si no, resta y devuelve `True`.",
+    "js": "En `retirar`: si `monto <= 0 || monto > this.saldo`, devuelve `false`. Si no, resta y devuelve `true`."
+   },
+   "inicial": {
+    "py": "class Cuenta:\n    # __init__, depositar y retirar\n    pass\n\nc = Cuenta(\"Ana\")\nc.depositar(100)\nprint(c.retirar(30), c.saldo)\n",
+    "js": "class Cuenta {\n  // constructor, depositar y retirar\n}\n\nconst c = new Cuenta(\"Ana\");\nc.depositar(100);\nconsole.log(c.retirar(30), c.saldo);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[c.titular, c.saldo]",
+         "js": "[c.titular, c.saldo]"
+        },
+        "devuelve": [
+         "Ana",
+         0
+        ],
+        "texto": {
+         "py": "Cuenta(\"Ana\") recién creada: titular y saldo",
+         "js": "new Cuenta(\"Ana\") recién creada: titular y saldo"
+        },
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\n",
+         "js": "const c = new Cuenta(\"Ana\");\n"
+        }
+       },
+       {
+        "expr": {
+         "py": "c.saldo",
+         "js": "c.saldo"
+        },
+        "devuelve": 150,
+        "texto": "el saldo tras depositar 100 y 50",
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\nc.depositar(100)\nc.depositar(50)",
+         "js": "const c = new Cuenta(\"Ana\");\nc.depositar(100);\nc.depositar(50);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[c.retirar(30), c.saldo]",
+         "js": "[c.retirar(30), c.saldo]"
+        },
+        "devuelve": [
+         true,
+         70
+        ],
+        "texto": "con 100 de saldo: retirar(30) y el saldo",
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\nc.depositar(100)",
+         "js": "const c = new Cuenta(\"Ana\");\nc.depositar(100);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[c.retirar(500), c.saldo]",
+         "js": "[c.retirar(500), c.saldo]"
+        },
+        "devuelve": [
+         false,
+         100
+        ],
+        "texto": "con 100 de saldo: retirar(500) y el saldo",
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\nc.depositar(100)",
+         "js": "const c = new Cuenta(\"Ana\");\nc.depositar(100);"
+        },
+        "ayuda": "No se puede sacar más de lo que hay: devuelve falso y deja el saldo igual."
+       },
+       {
+        "expr": {
+         "py": "[c.retirar(100), c.saldo]",
+         "js": "[c.retirar(100), c.saldo]"
+        },
+        "devuelve": [
+         true,
+         0
+        ],
+        "texto": "con 100 de saldo: retirar(100) y el saldo",
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\nc.depositar(100)",
+         "js": "const c = new Cuenta(\"Ana\");\nc.depositar(100);"
+        },
+        "ayuda": "Sacar justo todo el saldo sí se puede."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "c.saldo",
+         "js": "c.saldo"
+        },
+        "devuelve": 20,
+        "texto": "el saldo tras depositar 20, -50 y 0",
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\nc.depositar(20)\nc.depositar(-50)\nc.depositar(0)",
+         "js": "const c = new Cuenta(\"Ana\");\nc.depositar(20);\nc.depositar(-50);\nc.depositar(0);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[c.retirar(-5), c.saldo]",
+         "js": "[c.retirar(-5), c.saldo]"
+        },
+        "devuelve": [
+         false,
+         20
+        ],
+        "texto": "con 20 de saldo: retirar(-5) y el saldo",
+        "antes": {
+         "py": "c = Cuenta(\"Ana\")\nc.depositar(20)",
+         "js": "const c = new Cuenta(\"Ana\");\nc.depositar(20);"
+        }
+       }
+      ],
+      "ayuda": "Los montos de 0 o negativos no cambian el saldo."
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: tu cuenta protege su saldo y solo cambia por las reglas que tú pusiste. A eso se le llama **encapsular**."
+  },
+  {
+   "id": "LOG-5.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Un carrito de compras",
+   "explicacion": "Un atributo puede ser una **lista**, y así un objeto guarda muchas cosas. Se crea vacía en el constructor, para que cada objeto tenga **la suya**, y los métodos la llenan y la recorren.",
+   "ejemplo": {
+    "py": "class Lista:\n    def __init__(self):\n        self.cosas = []\n\n    def agregar(self, cosa):\n        self.cosas.append(cosa)",
+    "js": "class Lista {\n  constructor() {\n    this.cosas = [];\n  }\n\n  agregar(cosa) {\n    this.cosas.push(cosa);\n  }\n}"
+   },
+   "tarea": "Crea la clase `Carrito` (se crea sin datos). `agregar(nombre, precio)` guarda un artículo. `cantidad()` devuelve cuántos artículos hay y `total()` devuelve la suma de sus precios.",
+   "pista": {
+    "py": "En `__init__`, `self.items = []`. En `agregar`, añade `[nombre, precio]` a `self.items`. En `total`, recorre `self.items` y suma la posición 1 de cada artículo.",
+    "js": "En el constructor, `this.items = [];`. En `agregar`, añade `[nombre, precio]` a `this.items`. En `total`, recorre `this.items` y suma la posición 1 de cada artículo."
+   },
+   "inicial": {
+    "py": "class Carrito:\n    # items, agregar, cantidad y total\n    pass\n\nc = Carrito()\nc.agregar(\"Pan\", 2500)\nc.agregar(\"Leche\", 4200)\nprint(c.cantidad(), c.total())\n",
+    "js": "class Carrito {\n  // items, agregar, cantidad y total\n}\n\nconst c = new Carrito();\nc.agregar(\"Pan\", 2500);\nc.agregar(\"Leche\", 4200);\nconsole.log(c.cantidad(), c.total());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[c.cantidad(), c.total()]",
+         "js": "[c.cantidad(), c.total()]"
+        },
+        "devuelve": [
+         0,
+         0
+        ],
+        "texto": "un carrito vacío: cantidad y total",
+        "antes": {
+         "py": "c = Carrito()\n",
+         "js": "const c = new Carrito();\n"
+        }
+       },
+       {
+        "expr": {
+         "py": "[c.cantidad(), c.total()]",
+         "js": "[c.cantidad(), c.total()]"
+        },
+        "devuelve": [
+         2,
+         6700
+        ],
+        "texto": "con Pan 2500 y Leche 4200: cantidad y total",
+        "antes": {
+         "py": "c = Carrito()\nc.agregar(\"Pan\", 2500)\nc.agregar(\"Leche\", 4200)",
+         "js": "const c = new Carrito();\nc.agregar(\"Pan\", 2500);\nc.agregar(\"Leche\", 4200);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[c.cantidad(), c.total()]",
+         "js": "[c.cantidad(), c.total()]"
+        },
+        "devuelve": [
+         3,
+         3000
+        ],
+        "texto": "con tres artículos de 1000: cantidad y total",
+        "antes": {
+         "py": "c = Carrito()\nc.agregar(\"A\", 1000)\nc.agregar(\"A\", 1000)\nc.agregar(\"A\", 1000)",
+         "js": "const c = new Carrito();\nc.agregar(\"A\", 1000);\nc.agregar(\"A\", 1000);\nc.agregar(\"A\", 1000);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a.cantidad(), b.cantidad()]",
+         "js": "[a.cantidad(), b.cantidad()]"
+        },
+        "devuelve": [
+         1,
+         0
+        ],
+        "texto": "dos carritos, agregando un pan solo al primero",
+        "antes": {
+         "py": "a = Carrito()\nb = Carrito()\na.agregar(\"Pan\", 2500)",
+         "js": "const a = new Carrito();\nconst b = new Carrito();\na.agregar(\"Pan\", 2500);"
+        },
+        "ayuda": "Cada carrito tiene su propia lista: crea la lista dentro del constructor."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu carrito guarda una lista propia y sabe resumirla. Cada carrito nuevo empieza vacío, sin mezclarse con los demás."
+  },
+  {
+   "id": "LOG-5.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "La copia que comparte la lista",
+   "explicacion": {
+    "py": "Para copiar un objeto hay que crear uno **nuevo**. Pero si al nuevo le das **la misma lista** (`nuevo.items = self.items`), los dos carritos comparten una sola lista, como los dos nombres para la misma lista del nivel de listas: lo que agregas a uno aparece en el otro.\n\nLa copia tiene que llevar su propia lista: `self.items.copy()`.",
+    "js": "Para copiar un objeto hay que crear uno **nuevo**. Pero si al nuevo le das **la misma lista** (`nuevo.items = this.items`), los dos carritos comparten una sola lista, como los dos nombres para la misma lista del nivel de listas: lo que agregas a uno aparece en el otro.\n\nLa copia tiene que llevar su propia lista: `[...this.items]`."
+   },
+   "ejemplo": {
+    "py": "# Comparten:\nnuevo.items = self.items\n# Cada uno la suya:\nnuevo.items = self.items.copy()",
+    "js": "// Comparten:\nnuevo.items = this.items;\n// Cada uno la suya:\nnuevo.items = [...this.items];"
+   },
+   "tarea": "El método `copiar()` debería crear un carrito igual pero independiente (por ejemplo, para guardar el pedido de la semana pasada). Pero al agregar algo a la copia, también cambia el original. Arréglalo.",
+   "pista": {
+    "py": "En `copiar`, cambia `nuevo.items = self.items` por `nuevo.items = self.items.copy()`.",
+    "js": "En `copiar`, cambia `nuevo.items = this.items;` por `nuevo.items = [...this.items];`."
+   },
+   "inicial": {
+    "py": "class Carrito:\n    def __init__(self):\n        self.items = []\n\n    def agregar(self, nombre, precio):\n        self.items.append([nombre, precio])\n\n    def cantidad(self):\n        return len(self.items)\n\n    def copiar(self):\n        nuevo = Carrito()\n        nuevo.items = self.items\n        return nuevo\n\na = Carrito()\na.agregar(\"Pan\", 2500)\nb = a.copiar()\nb.agregar(\"Leche\", 4200)\nprint(a.cantidad(), b.cantidad())\n",
+    "js": "class Carrito {\n  constructor() {\n    this.items = [];\n  }\n\n  agregar(nombre, precio) {\n    this.items.push([nombre, precio]);\n  }\n\n  cantidad() {\n    return this.items.length;\n  }\n\n  copiar() {\n    const nuevo = new Carrito();\n    nuevo.items = this.items;\n    return nuevo;\n  }\n}\n\nconst a = new Carrito();\na.agregar(\"Pan\", 2500);\nconst b = a.copiar();\nb.agregar(\"Leche\", 4200);\nconsole.log(a.cantidad(), b.cantidad());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "b.cantidad()",
+         "js": "b.cantidad()"
+        },
+        "devuelve": 1,
+        "texto": "cuántos artículos tiene la copia de un carrito con un pan",
+        "antes": {
+         "py": "a = Carrito()\na.agregar(\"Pan\", 2500)\nb = a.copiar()",
+         "js": "const a = new Carrito();\na.agregar(\"Pan\", 2500);\nconst b = a.copiar();"
+        },
+        "ayuda": "La copia empieza con los mismos artículos que el original."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a.cantidad(), b.cantidad()]",
+         "js": "[a.cantidad(), b.cantidad()]"
+        },
+        "devuelve": [
+         1,
+         2
+        ],
+        "texto": "original y copia, tras agregar leche solo a la copia",
+        "antes": {
+         "py": "a = Carrito()\na.agregar(\"Pan\", 2500)\nb = a.copiar()\nb.agregar(\"Leche\", 4200)",
+         "js": "const a = new Carrito();\na.agregar(\"Pan\", 2500);\nconst b = a.copiar();\nb.agregar(\"Leche\", 4200);"
+        },
+        "ayuda": "Agregar a la copia no debe cambiar el original: cada uno necesita su propia lista."
+       },
+       {
+        "expr": {
+         "py": "[a.cantidad(), b.cantidad()]",
+         "js": "[a.cantidad(), b.cantidad()]"
+        },
+        "devuelve": [
+         2,
+         0
+        ],
+        "texto": "copiar un carrito vacío y luego agregar dos cosas al original",
+        "antes": {
+         "py": "a = Carrito()\nb = a.copiar()\na.agregar(\"X\", 1)\na.agregar(\"Y\", 2)",
+         "js": "const a = new Carrito();\nconst b = a.copiar();\na.agregar(\"X\", 1);\na.agregar(\"Y\", 2);"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora la copia lleva su propia lista. Cuando un objeto guarda listas, copiarlo bien significa copiar también sus listas."
+  },
+  {
+   "id": "LOG-5.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "La bodega de una tienda",
+   "explicacion": {
+    "py": "Un atributo también puede ser un **diccionario**. Para una bodega es ideal: la clave es el producto y el valor, cuántas unidades hay.\n\nRecuerda `self.stock.get(producto, 0)`: devuelve 0 si el producto no está.",
+    "js": "Un atributo también puede ser un **objeto con llaves**. Para una bodega es ideal: la clave es el producto y el valor, cuántas unidades hay.\n\nRecuerda revisar con `producto in this.stock` antes de leer, porque si no está da `undefined`."
+   },
+   "ejemplo": {
+    "py": "self.stock = {}\nself.stock[\"pan\"] = 10\nprint(self.stock.get(\"sal\", 0))  # 0",
+    "js": "this.stock = {};\nthis.stock[\"pan\"] = 10;\nconsole.log(\"sal\" in this.stock);\n// false"
+   },
+   "tarea": "Crea la clase `Bodega` (se crea vacía). `agregar(producto, cantidad)` suma unidades (crea el producto si no estaba). `cantidad(producto)` devuelve cuántas hay (0 si no está). `sacar(producto, cantidad)` resta y devuelve verdadero solo si hay suficientes; si no, no cambia nada y devuelve falso.",
+   "pista": {
+    "py": "Guarda un diccionario `self.stock`. En `sacar`, compara con `self.cantidad(producto)`: un método puede usar otro método del mismo objeto con `self.`.",
+    "js": "Guarda un objeto `this.stock`. En `sacar`, compara con `this.cantidad(producto)`: un método puede usar otro método del mismo objeto con `this.`."
+   },
+   "inicial": {
+    "py": "class Bodega:\n    # stock, agregar, cantidad y sacar\n    pass\n\nb = Bodega()\nb.agregar(\"pan\", 10)\nprint(b.sacar(\"pan\", 3), b.cantidad(\"pan\"))\n",
+    "js": "class Bodega {\n  // stock, agregar, cantidad y sacar\n}\n\nconst b = new Bodega();\nb.agregar(\"pan\", 10);\nconsole.log(b.sacar(\"pan\", 3), b.cantidad(\"pan\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "b.cantidad(\"pan\")",
+         "js": "b.cantidad(\"pan\")"
+        },
+        "devuelve": 15,
+        "texto": "pan tras agregar 10 y 5",
+        "antes": {
+         "py": "b = Bodega()\nb.agregar(\"pan\", 10)\nb.agregar(\"pan\", 5)",
+         "js": "const b = new Bodega();\nb.agregar(\"pan\", 10);\nb.agregar(\"pan\", 5);"
+        }
+       },
+       {
+        "expr": {
+         "py": "b.cantidad(\"sal\")",
+         "js": "b.cantidad(\"sal\")"
+        },
+        "devuelve": 0,
+        "texto": "cuánta sal hay si nunca se agregó",
+        "antes": {
+         "py": "b = Bodega()\nb.agregar(\"pan\", 10)",
+         "js": "const b = new Bodega();\nb.agregar(\"pan\", 10);"
+        },
+        "ayuda": "Un producto que no está tiene 0 unidades."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[b.sacar(\"pan\", 3), b.cantidad(\"pan\")]",
+         "js": "[b.sacar(\"pan\", 3), b.cantidad(\"pan\")]"
+        },
+        "devuelve": [
+         true,
+         7
+        ],
+        "texto": "con 10 panes: sacar 3 y cuántos quedan",
+        "antes": {
+         "py": "b = Bodega()\nb.agregar(\"pan\", 10)",
+         "js": "const b = new Bodega();\nb.agregar(\"pan\", 10);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[b.sacar(\"pan\", 11), b.cantidad(\"pan\")]",
+         "js": "[b.sacar(\"pan\", 11), b.cantidad(\"pan\")]"
+        },
+        "devuelve": [
+         false,
+         10
+        ],
+        "texto": "con 10 panes: sacar 11 y cuántos quedan",
+        "antes": {
+         "py": "b = Bodega()\nb.agregar(\"pan\", 10)",
+         "js": "const b = new Bodega();\nb.agregar(\"pan\", 10);"
+        },
+        "ayuda": "Si no hay suficientes, devuelve falso y no cambies nada."
+       },
+       {
+        "expr": {
+         "py": "[b.sacar(\"sal\", 1), b.cantidad(\"sal\")]",
+         "js": "[b.sacar(\"sal\", 1), b.cantidad(\"sal\")]"
+        },
+        "devuelve": [
+         false,
+         0
+        ],
+        "texto": "sacar sal de una bodega vacía",
+        "antes": {
+         "py": "b = Bodega()\n",
+         "js": "const b = new Bodega();\n"
+        }
+       },
+       {
+        "expr": {
+         "py": "[b.sacar(\"pan\", 10), b.cantidad(\"pan\")]",
+         "js": "[b.sacar(\"pan\", 10), b.cantidad(\"pan\")]"
+        },
+        "devuelve": [
+         true,
+         0
+        ],
+        "texto": "con 10 panes: sacar 10 y cuántos quedan",
+        "antes": {
+         "py": "b = Bodega()\nb.agregar(\"pan\", 10)",
+         "js": "const b = new Bodega();\nb.agregar(\"pan\", 10);"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: tu bodega guarda un diccionario por dentro y lo cuida con sus métodos."
+  },
+  {
+   "id": "LOG-5.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Cómo se ve un objeto al mostrarlo",
+   "explicacion": {
+    "py": "Si haces `print(pan)`, Python muestra algo como `<__main__.Producto object at 0x7f…>`: no dice nada útil. Para elegir cómo se ve, la clase define el método especial `__str__`, que devuelve un texto.\n\n`print(objeto)` y `str(objeto)` usan ese texto.",
+    "js": "Si haces `console.log(pan)`, se ven todos sus datos tal cual, y al unirlo a un texto sale `[object Object]`. Para elegir cómo se ve como texto, la clase define el método `toString()`, que devuelve un texto.\n\n`String(objeto)` y las plantillas `` `${objeto}` `` usan ese texto."
+   },
+   "ejemplo": {
+    "py": "def __str__(self):\n    edad = str(self.edad)\n    return self.nombre + \" (\" + edad + \")\"\n\nprint(Mascota(\"Toby\", 3))\n# Toby (3)",
+    "js": "toString() {\n  return `${this.nombre} (${this.edad})`;\n}\n\nconsole.log(String(new Mascota(\"Toby\", 3)));\n// Toby (3)"
+   },
+   "tarea": {
+    "py": "Agrégale a `Producto` el método `__str__`, que devuelva el nombre, dos puntos, un espacio, el signo $ y el precio. Por ejemplo `\"Pan: $2500\"`.",
+    "js": "Agrégale a `Producto` el método `toString()`, que devuelva el nombre, dos puntos, un espacio, el signo $ y el precio. Por ejemplo `\"Pan: $2500\"`."
+   },
+   "pista": {
+    "py": "Con un f-string: `return f\"{self.nombre}: ${self.precio}\"`.",
+    "js": "Con una plantilla: `` return `${this.nombre}: $${this.precio}`; `` (el primer `$` es el signo de pesos; el segundo abre el dato)."
+   },
+   "inicial": {
+    "py": "class Producto:\n    def __init__(self, nombre, precio):\n        self.nombre = nombre\n        self.precio = precio\n\n    # __str__ aquí\n\npan = Producto(\"Pan\", 2500)\nprint(pan)\n",
+    "js": "class Producto {\n  constructor(nombre, precio) {\n    this.nombre = nombre;\n    this.precio = precio;\n  }\n\n  // toString() aquí\n}\n\nconst pan = new Producto(\"Pan\", 2500);\nconsole.log(String(pan));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "str(p)",
+         "js": "String(p)"
+        },
+        "devuelve": "Pan: $2500",
+        "texto": {
+         "py": "str(Producto(\"Pan\", 2500))",
+         "js": "String(new Producto(\"Pan\", 2500))"
+        },
+        "antes": {
+         "py": "p = Producto(\"Pan\", 2500)",
+         "js": "const p = new Producto(\"Pan\", 2500);"
+        }
+       },
+       {
+        "expr": {
+         "py": "str(q)",
+         "js": "String(q)"
+        },
+        "devuelve": "Queso: $9000",
+        "texto": {
+         "py": "str(Producto(\"Queso\", 9000))",
+         "js": "String(new Producto(\"Queso\", 9000))"
+        },
+        "antes": {
+         "py": "q = Producto(\"Queso\", 9000)",
+         "js": "const q = new Producto(\"Queso\", 9000);"
+        },
+        "ayuda": "Fíjate en el formato exacto: nombre, dos puntos, un espacio y el precio con $ pegado."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[p.nombre, p.precio]",
+         "js": "[p.nombre, p.precio]"
+        },
+        "devuelve": [
+         "Pan",
+         2500
+        ],
+        "texto": "los atributos de Producto(\"Pan\", 2500)",
+        "antes": {
+         "py": "p = Producto(\"Pan\", 2500)",
+         "js": "const p = new Producto(\"Pan\", 2500);"
+        },
+        "ayuda": "El producto tiene que seguir guardando su nombre y su precio."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora tus productos se muestran de forma clara. Es muy útil para revisar qué hay dentro de un objeto mientras programas."
+  },
+  {
+   "id": "LOG-5.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Dos objetos iguales que no son el mismo",
+   "explicacion": {
+    "py": "Comparar dos objetos con `==` no compara sus datos: pregunta si son **el mismo objeto**. Dos puntos creados por separado con las mismas coordenadas son objetos distintos, así que `==` da `False`.\n\nPara saber si son iguales hay que comparar **atributo por atributo**.",
+    "js": "Comparar dos objetos con `===` no compara sus datos: pregunta si son **el mismo objeto**. Dos puntos creados por separado con las mismas coordenadas son objetos distintos, así que `===` da `false`.\n\nPara saber si son iguales hay que comparar **atributo por atributo**."
+   },
+   "ejemplo": {
+    "py": "a = Punto(1, 2)\nb = Punto(1, 2)\nprint(a == b)   # False\nprint(a.x == b.x and a.y == b.y)\n# True",
+    "js": "const a = new Punto(1, 2);\nconst b = new Punto(1, 2);\nconsole.log(a === b); // false\nconsole.log(a.x === b.x && a.y === b.y);\n// true"
+   },
+   "tarea": {
+    "py": "`mismo_lugar(a, b)` debe decir si dos puntos están en el mismo lugar (las mismas `x` e `y`). Pero dice que no aunque las coordenadas coincidan. Arréglala.",
+    "js": "`mismoLugar(a, b)` debe decir si dos puntos están en el mismo lugar (las mismas `x` e `y`). Pero dice que no aunque las coordenadas coincidan. Arréglala."
+   },
+   "pista": {
+    "py": "Compara las coordenadas: `return a.x == b.x and a.y == b.y`.",
+    "js": "Compara las coordenadas: `return a.x === b.x && a.y === b.y;`."
+   },
+   "inicial": {
+    "py": "class Punto:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\ndef mismo_lugar(a, b):\n    return a == b\n\nprint(mismo_lugar(Punto(1, 2), Punto(1, 2)))\n",
+    "js": "class Punto {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n  }\n}\n\nfunction mismoLugar(a, b) {\n  return a === b;\n}\n\nconsole.log(mismoLugar(new Punto(1, 2), new Punto(1, 2)));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "mismo_lugar(Punto(1, 2), Punto(1, 2))",
+         "js": "mismoLugar(new Punto(1, 2), new Punto(1, 2))"
+        },
+        "devuelve": true,
+        "texto": {
+         "py": "mismo_lugar(Punto(1, 2), Punto(1, 2))",
+         "js": "mismoLugar(new Punto(1, 2), new Punto(1, 2))"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "mismo_lugar(Punto(0, 5), Punto(0, 5))",
+         "js": "mismoLugar(new Punto(0, 5), new Punto(0, 5))"
+        },
+        "devuelve": true,
+        "texto": {
+         "py": "mismo_lugar(Punto(0, 5), Punto(0, 5))",
+         "js": "mismoLugar(new Punto(0, 5), new Punto(0, 5))"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "mismo_lugar(Punto(1, 2), Punto(2, 1))",
+         "js": "mismoLugar(new Punto(1, 2), new Punto(2, 1))"
+        },
+        "devuelve": false,
+        "texto": {
+         "py": "mismo_lugar(Punto(1, 2), Punto(2, 1))",
+         "js": "mismoLugar(new Punto(1, 2), new Punto(2, 1))"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "mismo_lugar(Punto(1, 2), Punto(1, 3))",
+         "js": "mismoLugar(new Punto(1, 2), new Punto(1, 3))"
+        },
+        "devuelve": false,
+        "texto": {
+         "py": "mismo_lugar(Punto(1, 2), Punto(1, 3))",
+         "js": "mismoLugar(new Punto(1, 2), new Punto(1, 3))"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ],
+      "ayuda": "Tienen que coincidir las dos coordenadas, x e y."
+     }
+    ]
+   },
+   "exito": "Ahora comparas lo que importa: los datos. Con objetos, «igual» y «el mismo» son preguntas distintas.",
+   "despues": {
+    "py": "Python permite enseñarle a `==` a comparar datos con un método especial, `__eq__`. Lo importante es saber que, sin él, `==` solo mira si es el mismo objeto.",
+    "js": "JavaScript no permite cambiar lo que hace `===` con objetos: por eso se escribe una función o un método que compare los datos."
+   }
+  },
+  {
+   "id": "LOG-5.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Una agenda de contactos",
+   "explicacion": "Un objeto puede guardar **otros objetos**: una agenda guarda contactos, y cada contacto tiene sus propios datos. Cada clase se ocupa de lo suyo: el contacto sabe su nombre y teléfono, y la agenda sabe agregar y buscar.",
+   "ejemplo": {
+    "py": "class Agenda:\n    def __init__(self):\n        self.contactos = []\n\n    def agregar(self, contacto):\n        self.contactos.append(contacto)",
+    "js": "class Agenda {\n  constructor() {\n    this.contactos = [];\n  }\n\n  agregar(contacto) {\n    this.contactos.push(contacto);\n  }\n}"
+   },
+   "tarea": {
+    "py": "La clase `Contacto` ya está. Crea `Agenda` (se crea vacía) con: `agregar(contacto)`, que lo guarda, pero si ya hay un contacto con ese nombre solo cambia su teléfono; `buscar(nombre)`, que devuelve el teléfono o `None` si no está; y `cantidad()`.",
+    "js": "La clase `Contacto` ya está. Crea `Agenda` (se crea vacía) con: `agregar(contacto)`, que lo guarda, pero si ya hay un contacto con ese nombre solo cambia su teléfono; `buscar(nombre)`, que devuelve el teléfono o `null` si no está; y `cantidad()`."
+   },
+   "pista": {
+    "py": "En `agregar`, recorre `self.contactos`: si uno tiene el mismo `nombre`, cámbiale el `telefono` y sal con `return`. Si el ciclo termina, añade el contacto nuevo.",
+    "js": "En `agregar`, recorre `this.contactos`: si uno tiene el mismo `nombre`, cámbiale el `telefono` y sal con `return`. Si el ciclo termina, añade el contacto nuevo."
+   },
+   "inicial": {
+    "py": "class Contacto:\n    def __init__(self, nombre, telefono):\n        self.nombre = nombre\n        self.telefono = telefono\n\nclass Agenda:\n    # contactos, agregar, buscar y cantidad\n    pass\n\na = Agenda()\na.agregar(Contacto(\"Ana\", \"300 111\"))\nprint(a.buscar(\"Ana\"), a.cantidad())\n",
+    "js": "class Contacto {\n  constructor(nombre, telefono) {\n    this.nombre = nombre;\n    this.telefono = telefono;\n  }\n}\n\nclass Agenda {\n  // contactos, agregar, buscar y cantidad\n}\n\nconst a = new Agenda();\na.agregar(new Contacto(\"Ana\", \"300 111\"));\nconsole.log(a.buscar(\"Ana\"), a.cantidad());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a.buscar(\"Ana\"), a.buscar(\"Luis\"), a.cantidad()]",
+         "js": "[a.buscar(\"Ana\"), a.buscar(\"Luis\"), a.cantidad()]"
+        },
+        "devuelve": [
+         "300 111",
+         "310 222",
+         2
+        ],
+        "texto": "con Ana y Luis: buscar a los dos y cantidad",
+        "antes": {
+         "py": "a = Agenda()\na.agregar(Contacto(\"Ana\", \"300 111\"))\na.agregar(Contacto(\"Luis\", \"310 222\"))",
+         "js": "const a = new Agenda();\na.agregar(new Contacto(\"Ana\", \"300 111\"));\na.agregar(new Contacto(\"Luis\", \"310 222\"));"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "a.buscar(\"Eva\")",
+         "js": "a.buscar(\"Eva\")"
+        },
+        "devuelve": null,
+        "texto": "buscar a Eva, que no está",
+        "antes": {
+         "py": "a = Agenda()\na.agregar(Contacto(\"Ana\", \"300 111\"))",
+         "js": "const a = new Agenda();\na.agregar(new Contacto(\"Ana\", \"300 111\"));"
+        },
+        "ayuda": {
+         "py": "Si no está, devuelve None.",
+         "js": "Si no está, devuelve null."
+        }
+       },
+       {
+        "expr": {
+         "py": "a.cantidad()",
+         "js": "a.cantidad()"
+        },
+        "devuelve": 0,
+        "texto": "la cantidad de una agenda nueva",
+        "antes": {
+         "py": "a = Agenda()\n",
+         "js": "const a = new Agenda();\n"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[a.buscar(\"Ana\"), a.cantidad()]",
+         "js": "[a.buscar(\"Ana\"), a.cantidad()]"
+        },
+        "devuelve": [
+         "320 999",
+         2
+        ],
+        "texto": "agregar a Ana dos veces, con otro teléfono: buscar a Ana y cantidad",
+        "antes": {
+         "py": "a = Agenda()\na.agregar(Contacto(\"Ana\", \"300 111\"))\na.agregar(Contacto(\"Luis\", \"310 222\"))\na.agregar(Contacto(\"Ana\", \"320 999\"))",
+         "js": "const a = new Agenda();\na.agregar(new Contacto(\"Ana\", \"300 111\"));\na.agregar(new Contacto(\"Luis\", \"310 222\"));\na.agregar(new Contacto(\"Ana\", \"320 999\"));"
+        },
+        "ayuda": "Si el nombre ya está, solo se actualiza el teléfono: no se duplica el contacto."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el nivel: clases, atributos, métodos y objetos que guardan otros objetos. Con esto se organizan la mayoría de los programas grandes."
+  }
+ ]
+}
