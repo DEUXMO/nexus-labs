@@ -27,7 +27,7 @@ type pageData struct {
 	// Inicio personal
 	Bienvenida  bool
 	Resumen     progreso.Resumen
-	Niveles     []string
+	Inicio      vistaInicio
 	AulaAbierta bool
 
 	// Aula (pantalla del reto)

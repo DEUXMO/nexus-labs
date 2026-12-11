@@ -46,21 +46,6 @@ func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Cu
 	return c
 }
 
-func (s *Server) primerosNiveles(curso string, n int) []string {
-	c := s.cursos[curso]
-	if c == nil {
-		return nil
-	}
-	var nombres []string
-	for _, nivel := range c.Niveles {
-		if len(nombres) == n {
-			break
-		}
-		nombres = append(nombres, nivel.Nombre)
-	}
-	return nombres
-}
-
 func urlReto(c *contenido.Curso, r *contenido.Reto) string {
 	return "/aula/" + c.Slug + "/" + r.ID
 }
