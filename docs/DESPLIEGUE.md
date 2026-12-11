@@ -1,7 +1,13 @@
 # Despliegue en Render (plan gratis)
 
 Al hacer **Merge a `main`**, CI revisa el código. Si todo pasa, GitHub Actions (`deploy.yml`) le pide a
-Render que publique, espera a que la versión nueva esté en línea y revisa el sitio real.
+Render que publique, espera a que la versión nueva esté en línea y revisa el sitio real. Al terminar bien,
+deja en el PR un comentario que menciona al dueño: «✅ Publicado».
+
+Desde 2026-12-11, `unir-solo.yml` hace el «Merge» solo cuando todas las revisiones del PR están en verde y
+el PR no es de «Alto riesgo» ni toca zonas delicadas (base de datos, cuentas, seguridad, publicación,
+automatizaciones); esos esperan al dueño, con un aviso en el PR. Para recibir los avisos en el celular,
+instala la app de GitHub y activa sus notificaciones (o deja activados los correos de GitHub).
 Mientras falte la configuración, el despliegue se salta sin fallar.
 
 **Costo: 0.** Render (plan *Free*) y Neon (plan *Free*) no piden tarjeta.

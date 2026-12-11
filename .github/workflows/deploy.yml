@@ -1,6 +1,7 @@
 name: Desplegar en Render
 
-# Publica cuando CI termina bien en main (es decir, después de hacer Merge a un Pull Request).
+# Publica cuando CI termina bien en main (es decir, después de hacer Merge a un Pull Request), o cuando
+# «Unir solo» (unir-solo.yml) une un PR y la pide. Al terminar bien, avisa al dueño en el PR: «Publicado».
 # Mientras Render no esté configurado (variable PROD_URL o secreto RENDER_DEPLOY_HOOK vacíos),
 # el trabajo se salta sin fallar. Configuración única: docs/DESPLIEGUE.md.
 on:
@@ -9,6 +10,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pr:
+        description: Número del PR que se publica (para avisar al dueño en él)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -26,7 +32,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      issues: write   # aviso si la versión publicada falla la verificación
+      pull-requests: read   # buscar el PR del commit publicado (en repos privados hace falta)
+      issues: write   # aviso si falla la verificación y comentario «Publicado» en el PR
     env:
       URL: ${{ vars.PROD_URL }}
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -105,6 +112,20 @@ jobs:
           npx playwright install --with-deps chromium
           PRODUCCION=1 BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
           PRODUCCION=1 node tests/metricas/resumen.mjs produccion.json >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Aviso al dueño: un comentario en el PR que lo menciona (GitHub lo manda a la app y al correo).
+      - name: Avisar que ya está publicado
+        if: success() && steps.prep.outputs.seguir == 'true'
+        env:
+          PR_PEDIDO: ${{ inputs.pr }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          N="$PR_PEDIDO"
+          [ -n "$N" ] || N="$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].number // empty' || true)"
+          if [ -z "$N" ]; then echo "La versión ${SHA:0:7} no viene de un PR: no hay dónde avisar."; exit 0; fi
+          TITULO="$(gh api "repos/$REPO/pulls/$N" --jq .title)"
+          gh api "repos/$REPO/issues/$N/comments" -f body="@$OWNER ✅ **Publicado.** «$TITULO» ya está en línea en $URL (versión \`${SHA:0:7}\`) y pasó la verificación de la web publicada." >/dev/null
+          echo "Aviso enviado en el PR #$N."
 
       # El plan gratis no permite volver atrás desde aquí sin una llave de la API de Render;
       # se avisa al dueño con los pasos para hacerlo con un botón.

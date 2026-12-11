@@ -19,6 +19,10 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 - **Propuestas visuales primero:** para rediseños o cambios visuales, muestra la propuesta (mockup o captura) y espera el veredicto. Los mockups aprobados se guardan en `docs/diseno/` (carpeta numerada por etapa) como historial; nunca se borran.
 - **Enfoque docente desde cero:** cada curso se explica como a alguien que no sabe nada, de lo básico a lo avanzado. Solo el curso de Ciberseguridad se enfoca desde la seguridad.
 - **Ramas:** nunca hagas push a `main` (un Merge a `main` despliega). Prefijos: `agente/`, `fase*/`, `feat/`, `fix/`, `docs/`, `mejoras/`, `seguridad/`, `ci/`. Al subir la rama se abre el PR solo.
+- **Unir y publicar (decisión del dueño, 2026-12-11):** cuando todas las revisiones de un PR están en verde, `unir-solo.yml`
+  lo une y lo publica, y el dueño recibe solo el aviso «Publicado» en el PR. **No se unen solos** los PR marcados como
+  «Alto riesgo» ni los que tocan zonas delicadas (base de datos, cuentas, seguridad, publicación, automatizaciones):
+  esos esperan el «Merge» del dueño. Por eso el PR debe quedar **bien clasificado y verificado antes de subir la rama**.
 - **IDs de retos:** nunca cambies `LOG-n` ni `DOCK-n`; el progreso de la app anterior se migra con ellos.
 - **Migraciones:** nunca edites ni borres una migración publicada; crea `000N_descripcion.sql` nuevo.
 - **Sin secretos en el repo:** la conexión a la base vive en Secret Manager; los datos de GitHub Actions en variables.
@@ -52,8 +56,9 @@ make metricas            # LCP, CLS, peso, accesibilidad y p95 contra el presupu
 
 ## 5. Escalera de confianza (skill `trust-ladder-orchestrator`)
 
-**Nivel actual: 1, observar y corregir.** Un solo agente por tarea, el dueño aprueba el plan antes de
-programar y une cada PR a mano.
+**Nivel actual: 1, observar y corregir.** Un solo agente por tarea y el dueño aprueba el plan antes de
+programar. Desde 2026-12-11 los PR que no son de alto riesgo se unen solos al estar todo en verde (`unir-solo.yml`);
+los de alto riesgo los une el dueño a mano.
 
 | Para subir a… | Hace falta |
 |---|---|

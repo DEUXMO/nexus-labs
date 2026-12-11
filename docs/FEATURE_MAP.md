@@ -41,7 +41,8 @@ Al añadir una función, añade su fila.
 | `internal/web/recuperar.go` y `internal/correo` | Un enlace robado da acceso a la cuenta | Responder igual exista o no la cuenta; el enlace se arma con `SITIO_URL`, nunca con la cabecera `Host`; no registrar enlaces ni correos en logs; la clave de Brevo solo en Render. **Alto riesgo** |
 | IDs `LOG-n` / `DOCK-n` | El progreso de la app anterior se migra con ellos | Nunca renombrar (guardrail) |
 | `static/css/app.css` (tokens) | Afecta a todas las pantallas y al contraste medido | Medir contraste de cualquier color nuevo; propuesta visual primero |
-| `.github/workflows/deploy.yml` | Pide a Render que publique tras CI en `main` y verifica producción | **Alto riesgo**; probar con `workflow_dispatch` |
+| `.github/workflows/deploy.yml` | Pide a Render que publique tras CI en `main` (o cuando `unir-solo.yml` lo pide), verifica producción y avisa al dueño en el PR: «Publicado» | **Alto riesgo**; probar con `workflow_dispatch` |
+| `.github/workflows/unir-solo.yml` + `scripts/unir-solo.sh` | Une solo un PR con todas sus revisiones en verde y pide publicar; los de «Alto riesgo» o que tocan zonas delicadas esperan al dueño | **Alto riesgo**: decide qué llega a producción sin revisión humana. Probar con `SOLO_REVISAR=1` |
 | `internal/web/entornos.go` (CSP de los entornos) | Permite `eval` y WebAssembly dentro de la caja aislada; nombra el origen real para Safari | Solo para `/static/entornos/`; el iframe sin `allow-same-origin` (guardrail); Host validado (`TestCSPEntornoNombraElOrigen`). **Alto riesgo** |
 | `internal/contenido/programacion/*.json` | Lo que lee el alumno y cómo se comprueba | Las soluciones viven en `tests/entornos/`, nunca en el contenido servido; `make entornos` tras cualquier cambio |
 | `render.yaml` | Servicio en Render (plan, región, revisión de salud) | Render lo lee solo al crear el servicio; `autoDeployTrigger` debe seguir en `off` |

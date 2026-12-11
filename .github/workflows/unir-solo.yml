@@ -1,0 +1,41 @@
+name: Unir solo
+
+# Decisión del dueño (2026-12-11): cuando todas las revisiones de un PR están en verde, se une solo y
+# se publica; el dueño solo recibe el aviso «Publicado» al final (comentario en el PR que lo menciona).
+# Los PR de «Alto riesgo» o que tocan zonas delicadas siguen esperando su «Merge».
+# Reglas completas: scripts/unir-solo.sh. Corre con el código de main, nunca con el de la rama.
+on:
+  workflow_run:
+    workflows: [CI, Métricas, "Clasificación del PR", Auto Pull Request]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unir-solo-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  unir:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write        # unir el PR
+      pull-requests: write
+      issues: write          # los comentarios de un PR usan la API de issues
+      actions: write         # pedir la publicación (deploy.yml)
+      checks: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Unir si todo está en verde
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/unir-solo.sh
