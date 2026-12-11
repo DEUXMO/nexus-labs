@@ -180,6 +180,8 @@ for (const vista of vistas) {
   ok(`${id}: «Mostrar» enseña la contraseña`, (await page.getAttribute('#clave', 'type')) === 'text');
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
+  const enlaceInicio = (await page.locator('.cabecera-nombre').innerText()).trim();
+  ok(`${id}: la cabecera enlaza a su inicio`, enlaceInicio === (vista.isMobile ? 'Mi inicio' : 'Ana'), enlaceInicio);
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
   ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -237,6 +239,11 @@ for (const vista of vistas) {
   const editor = page.frameLocator('#entorno').locator('textarea');
   await editor.waitFor();
   await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+  // «Ejecutar» con código que funciona: aparece el recordatorio de que los XP se ganan con «Comprobar».
+  await escribir(editor, 'print("Hola")\n');
+  await page.click('#ejecutar');
+  const aviso = await page.waitForSelector('#aviso-comprobar:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
+  ok(`${id}: tras «Ejecutar» recuerda pulsar «Comprobar»`, aviso && (await page.textContent('#xp')) === '0');
   await escribir(editor, '# Escribe aquí tu saludo:\nprint(Hola)\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 90000 });
