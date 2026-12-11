@@ -332,6 +332,15 @@ for (const vista of vistas) {
     ok(`${id}: en móvil se ve primero el reto`, await page.isVisible('#titulo-reto') && !(await page.isVisible('#entorno')));
     await page.click('#escribir');
     ok(`${id}: «Escribir el código» abre el editor`, await page.isVisible('#entorno'));
+    // En «Código» la tarea se pliega en una barra: el título se queda en «Reto» y el editor tiene sitio.
+    ok(`${id}: en «Código» la tarea va plegada`, await page.isVisible('.tarea-plegable summary') &&
+      !(await page.isVisible('#titulo-reto')) && !(await page.isVisible('.tarea-cuerpo')));
+    const terminal = await page.locator('#consola').boundingBox();
+    ok(`${id}: la terminal se ve sin bajar la pantalla`, terminal && terminal.y < vista.viewport.height - 80, terminal && `${Math.round(terminal.y)}px`);
+    await page.click('.tarea-plegable summary');
+    ok(`${id}: al tocar «Tu tarea» se abre completa`, await page.isVisible('.tarea-cuerpo .ide-tarea-texto') && await page.isVisible('.tarea-reiniciar'));
+    await page.screenshot({ path: `${OUT}${id}-tarea-abierta.png` });
+    await page.click('.tarea-plegable summary');
   }
   const editor = page.frameLocator('#entorno').locator('textarea');
   await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en Python"]').waitFor();

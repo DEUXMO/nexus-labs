@@ -126,6 +126,7 @@ func New(o Options) (*Server, error) {
 		},
 		"minuscula": strings.ToLower,
 		"texto":     contenido.HTML,
+		"enLinea":   contenido.HTMLEnLinea,
 	}
 	s.pages = map[string]*template.Template{}
 	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta"} {

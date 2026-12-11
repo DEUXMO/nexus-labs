@@ -20,7 +20,7 @@
       <h1 id="titulo-reto">{{.Reto.Titulo}}</h1>
       <div class="ide-acciones">
         <button type="button" class="ide-boton" id="ver-explicacion" aria-controls="aula-leccion" aria-expanded="true" hidden>Ocultar la explicación</button>
-        <button type="button" class="ide-boton" id="reiniciar"{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>Código inicial</button>
+        <button type="button" class="ide-boton" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>Código inicial</button>
       </div>
     </div>
 
@@ -65,6 +65,23 @@
         <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index .Reto.Pista $l)}}</div>
       </details>
     </section>
+
+    {{/* En el teléfono, en la pestaña «Código», la tarea se pliega en una barra para dejar sitio al editor. */}}
+    <details class="tarea-plegable">
+      <summary>
+        <span class="guia-num" aria-hidden="true">{{if or $ejemplo $despues}}3{{else}}2{{end}}</span>
+        <span class="tarea-resumen"><strong>Tu tarea</strong> <span class="tarea-inicio">{{enLinea (index .Reto.Tarea $l)}}</span></span>
+        <span class="tarea-flecha" aria-hidden="true">▼</span>
+      </summary>
+      <div class="tarea-cuerpo">
+        <div class="ide-tarea-texto">{{texto (index .Reto.Tarea $l)}}</div>
+        <details class="aula-pista">
+          <summary>Ver una pista</summary>
+          <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index .Reto.Pista $l)}}</div>
+        </details>
+        {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>Código inicial</button>{{end}}
+      </div>
+    </details>
 
     <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="Escribe y prueba tu código">
       <div class="ide-actividad" aria-hidden="true">
