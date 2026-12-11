@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      pull-requests: read   # buscar el PR del commit publicado (en repos privados hace falta)
+      pull-requests: write  # buscar el PR del commit publicado y comentar en él (comentar en un PR lo exige)
       issues: write   # aviso si falla la verificación y comentario «Publicado» en el PR
     env:
       URL: ${{ vars.PROD_URL }}
@@ -116,6 +116,8 @@ jobs:
       # Aviso al dueño: un comentario en el PR que lo menciona (GitHub lo manda a la app y al correo).
       - name: Avisar que ya está publicado
         if: success() && steps.prep.outputs.seguir == 'true'
+        # Si solo falla el aviso, la publicación sigue contando como buena (queda un aviso amarillo).
+        continue-on-error: true
         env:
           PR_PEDIDO: ${{ inputs.pr }}
           OWNER: ${{ github.repository_owner }}

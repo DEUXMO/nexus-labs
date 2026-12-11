@@ -62,6 +62,19 @@ PENDIENTES="$(jq -r '[.[] | select(.status != "completed") | .name] | join(", ")
 [ -z "$PENDIENTES" ] || { decir "PR #$N: faltan por terminar: $PENDIENTES"; exit 0; }
 MALAS="$(jq -r '[.[] | select((.conclusion // "") | IN("success", "skipped", "neutral") | not) | .name] | join(", ")' <<<"$REVISIONES")"
 [ -z "$MALAS" ] || { decir "PR #$N: revisiones en rojo: $MALAS. No se une."; exit 0; }
+# Cuando el PR lo abre la automatización, GitHub a veces deja sus revisiones «esperando aprobación»
+# (action_required) y las métricas no llegan a correr. Si es así, se lanzan sobre la rama (una vez por
+# commit); al terminar, esta automatización vuelve a decidir.
+if [ "$(jq -r '[.[] | select(.name == "medir")] | length' <<<"$REVISIONES")" = "0" ]; then
+  CORRIENDO="$(gh api "repos/$REPO/actions/workflows/metricas.yml/runs?head_sha=$HEAD&per_page=20" \
+    --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length')"
+  if [ "$CORRIENDO" = "0" ]; then
+    if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] lanzaría las métricas sobre $BRANCH."; exit 0; fi
+    gh api -X POST "repos/$REPO/actions/workflows/metricas.yml/dispatches" -f ref="$BRANCH" -f "inputs[pr]=$N" >/dev/null
+    decir "PR #$N: las métricas no habían corrido (esperaban aprobación); se lanzaron sobre la rama."
+    exit 0
+  fi
+fi
 for nombre in "${OBLIGATORIAS[@]}"; do
   ok="$(jq -r --arg n "$nombre" '[.[] | select(.name == $n and .conclusion == "success")] | length' <<<"$REVISIONES")"
   [ "$ok" = "1" ] || { decir "PR #$N: aún no está la revisión «$nombre»."; exit 0; }

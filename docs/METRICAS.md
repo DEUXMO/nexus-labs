@@ -47,3 +47,6 @@ se reduce la autonomía de los agentes y se revisa más antes de unir.
 Cuando `auto-pr.yml` abre un PR, ese primer evento lo firma GitHub Actions y GitHub deja los workflows
 del PR «esperando aprobación» (`action_required`). Se destraban con el botón **Approve and run workflows**
 del PR, o solos con el siguiente push a la rama, porque ese push ya lo hace una persona.
+Desde 2026-12-11, `unir-solo.yml` lo resuelve solo: si las métricas del último commit no corrieron, las lanza
+sobre la rama (`workflow_dispatch`) y deja la tabla en el PR igual que siempre. Las pruebas de la CI ya
+corren con el push de la rama, así que no se pierden.
