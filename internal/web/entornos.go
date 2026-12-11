@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -19,17 +20,44 @@ import (
 //   - Se pueden incrustar en el propio sitio (frame-ancestors 'self'), no en webs ajenas.
 //   - Access-Control-Allow-Origin: la caja tiene origen «null» y necesita CORS para descargar
 //     Python (Pyodide) y las fuentes. Son archivos públicos: no hay nada privado que proteger.
-const cspEntorno = "default-src 'self'; " +
-	"script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
-	"worker-src blob:; " +
-	"style-src 'self'; " +
-	"img-src 'self' data:; " +
-	"font-src 'self'; " +
-	"connect-src 'self'; " +
-	"object-src 'none'; " +
-	"base-uri 'none'; " +
-	"form-action 'none'; " +
-	"frame-ancestors 'self'"
+//
+// Safari (WebKit) no reconoce 'self' dentro del trabajador que la caja crea desde un blob: allí
+// 'self' es el origen «null» y bloquea trabajador.js y la descarga de Python. Por eso la CSP nombra
+// además el origen real del sitio (sacado de la petición y validado; ver origenPropio).
+func cspEntorno(origen string) string {
+	propio := "'self'"
+	if origen != "" {
+		propio += " " + origen
+	}
+	return "default-src " + propio + "; " +
+		"script-src " + propio + " 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
+		"worker-src blob:; " +
+		"style-src 'self'; " +
+		"img-src 'self' data:; " +
+		"font-src 'self'; " +
+		"connect-src " + propio + "; " +
+		"object-src 'none'; " +
+		"base-uri 'none'; " +
+		"form-action 'none'; " +
+		"frame-ancestors 'self'"
+}
+
+// hostValido acepta solo nombres de máquina sencillos (letras, números, puntos, guiones) con un
+// puerto opcional: un Host raro no puede colar nada en la cabecera CSP.
+var hostValido = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?(:[0-9]{1,5})?$`)
+
+// origenPropio devuelve el origen con el que el navegador pidió la página («https://sitio»), o ""
+// si el Host no es válido. En producción el sitio siempre va por HTTPS (Render lo exige).
+func (s *Server) origenPropio(r *http.Request) string {
+	if !hostValido.MatchString(r.Host) {
+		return ""
+	}
+	esquema := "http"
+	if s.production || r.TLS != nil {
+		esquema = "https"
+	}
+	return esquema + "://" + strings.ToLower(r.Host)
+}
 
 const prefijoEntornos = "entornos/"
 
@@ -79,7 +107,7 @@ func (c *cacheGzip) obtener(fsys fs.FS, nombre string) ([]byte, error) {
 // versión comprimida de los archivos grandes.
 func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre string, siguiente http.Handler) {
 	h := w.Header()
-	h.Set("Content-Security-Policy", cspEntorno)
+	h.Set("Content-Security-Policy", cspEntorno(s.origenPropio(r)))
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	if strings.Contains(nombre, "/pyodide-") {
 		// La carpeta lleva la versión de Pyodide en el nombre: si cambia, cambia la URL.
