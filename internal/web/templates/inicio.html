@@ -2,8 +2,16 @@
 <div class="contenedor inicio">
   <section class="inicio-cabeza" aria-labelledby="titulo-inicio">
     <p class="inicio-saludo">Hola, {{.Usuario.Nombre}}.{{if .Bienvenida}} Tu cuenta está lista.{{end}}</p>
+    {{if eq .Inicio.Estado "en-curso"}}
+    <h1 id="titulo-inicio">Sigue donde lo dejaste</h1>
+    <p class="inicio-detalle">{{.Primera.Name}}, nivel {{.Inicio.NivelNumero}} · «{{.Inicio.NivelNombre}}»: reto {{.Inicio.RetoNumero}} de {{.Inicio.RetosNivel}}.</p>
+    {{else if eq .Inicio.Estado "terminado"}}
+    <h1 id="titulo-inicio">Terminaste {{.Primera.Name}}</h1>
+    <p class="inicio-detalle">Completaste los {{.Inicio.TotalNiveles}} niveles. Puedes repasar cualquier reto cuando quieras.</p>
+    {{else}}
     <h1 id="titulo-inicio">Empieza con tu primer programa</h1>
     <p class="inicio-detalle">{{.Primera.Name}}, nivel 1: haz que el ordenador muestre un mensaje. Unos 10 minutos.</p>
+    {{end}}
   </section>
 
   <dl class="marcador">
@@ -12,20 +20,42 @@
   </dl>
 
   <section class="niveles-panel" aria-labelledby="titulo-niveles">
-    <h2 id="titulo-niveles" class="solo-lectores">Niveles de {{.Primera.Name}}</h2>
+    <h2 id="titulo-niveles" class="solo-lectores">Niveles de {{.Primera.Name}}: {{.Inicio.NivelesHechos}} de {{.Inicio.TotalNiveles}} completados</h2>
     <ol class="niveles">
-      {{range $i, $n := .Niveles}}
-      <li class="nivel{{if eq $i 0}} nivel-actual{{end}}"{{if eq $i 0}} aria-current="step"{{end}}><span class="nodo" aria-hidden="true"></span><span class="nivel-nombre">{{$n}}</span></li>
+      {{range .Inicio.Niveles}}
+      <li class="nivel{{if .Hecho}} nivel-hecho{{end}}{{if .Actual}} nivel-actual{{end}}"{{if .Actual}} aria-current="step"{{end}}><span class="nodo" aria-hidden="true"></span><span class="nivel-nombre">{{.Nombre}}{{if .Hecho}}<span class="solo-lectores"> (completado)</span>{{end}}</span></li>
       {{end}}
     </ol>
-    <p class="nivel-movil" aria-hidden="true">Nivel 1 de {{len .Niveles}}: {{index .Niveles 0 | minuscula}}</p>
+    {{if eq .Inicio.Estado "terminado"}}
+    <p class="nivel-movil" aria-hidden="true">{{.Inicio.TotalNiveles}} de {{.Inicio.TotalNiveles}} niveles completados</p>
+    {{else}}
+    <p class="nivel-movil" aria-hidden="true">Nivel {{.Inicio.NivelNumero}} de {{.Inicio.TotalNiveles}}: {{minuscula .Inicio.NivelNombre}}</p>
+    {{end}}
     <div class="nivel-accion">
-      {{if .AulaAbierta}}
+      {{if eq .Inicio.Estado "en-curso"}}
+        {{if .AulaAbierta}}
+      <a class="boton boton-principal" href="{{.Inicio.URL}}">Continuar nivel {{.Inicio.NivelNumero}}</a>
+      <p>Cada día que completas un reto suma a tu racha.</p>
+        {{else}}
+      <span class="boton boton-principal boton-inactivo" aria-disabled="true">Continuar nivel {{.Inicio.NivelNumero}}</span>
+      <p>El aula está cerrada por ahora. Tu avance queda guardado.</p>
+        {{end}}
+      {{else if eq .Inicio.Estado "terminado"}}
+        {{if .AulaAbierta}}
+      <a class="boton boton-principal" href="{{.Inicio.URL}}">Repasar niveles</a>
+      <p>Tu avance queda guardado aunque repitas retos.</p>
+        {{else}}
+      <span class="boton boton-principal boton-inactivo" aria-disabled="true">Repasar niveles</span>
+      <p>El aula está cerrada por ahora. Tu avance queda guardado.</p>
+        {{end}}
+      {{else}}
+        {{if .AulaAbierta}}
       <a class="boton boton-principal" href="/aula/{{.Primera.Slug}}">Empezar nivel 1</a>
       <p>Tu racha empieza el día que completes tu primer reto.</p>
-      {{else}}
+        {{else}}
       <span class="boton boton-principal boton-inactivo" aria-disabled="true">Empezar nivel 1</span>
       <p>El aula abre muy pronto (fase 2). Tu racha empieza el día que completes tu primer reto.</p>
+        {{end}}
       {{end}}
     </div>
   </section>
@@ -42,7 +72,7 @@
           <h3>{{$r.Name}}</h3>
           <p>{{$r.Summary}}</p>
         </div>
-        <span class="ruta-estado{{if eq $i 0}} ruta-estado-actual{{end}}">{{if eq $i 0}}Empiezas aquí{{else}}Sin empezar{{end}}</span>
+        <span class="ruta-estado{{if eq $i 0}} ruta-estado-actual{{end}}">{{if eq $i 0}}{{if eq $.Inicio.Estado "en-curso"}}En curso · {{$.Inicio.NivelesHechos}} de {{$.Inicio.TotalNiveles}} niveles{{else if eq $.Inicio.Estado "terminado"}}Completada{{else}}Empiezas aquí{{end}}{{else}}Sin empezar{{end}}</span>
         <span class="ruta-niveles">{{$r.Niveles}} niveles</span>
       </li>
       {{end}}
