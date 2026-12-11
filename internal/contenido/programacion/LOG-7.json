@@ -1,0 +1,1111 @@
+{
+ "id": "LOG-7",
+ "nombre": "Errores y depuración",
+ "pasos": [
+  "Leer un error y encontrar la causa",
+  "Atrapar errores: try",
+  "Lanzar tus propios errores",
+  "Probar tu propio código"
+ ],
+ "retos": [
+  {
+   "id": "LOG-7.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "El mensaje dice qué pasó y dónde",
+   "explicacion": {
+    "py": "Los errores no son un fracaso: son el programa diciéndote **qué** salió mal y **dónde**. Un mensaje de error de Python tiene tres partes que conviene leer siempre: la **línea** donde se detuvo, el **tipo** de error (`NameError`, `TypeError`…) y una frase que lo explica.\n\n`NameError: name 'totl' is not defined` significa: en esa línea usaste un nombre que no existe. Casi siempre es una letra mal escrita.",
+    "js": "Los errores no son un fracaso: son el programa diciéndote **qué** salió mal y **dónde**. Un mensaje de error de JavaScript tiene tres partes que conviene leer siempre: la **línea** donde se detuvo, el **tipo** de error (`ReferenceError`, `TypeError`…) y una frase que lo explica.\n\n`ReferenceError: totl is not defined` significa: en esa línea usaste un nombre que no existe. Casi siempre es una letra mal escrita."
+   },
+   "ejemplo": {
+    "py": "# NameError: name 'totl' is not defined\n#   línea 5\n# ↑ tipo      ↑ qué nombre falta",
+    "js": "// ReferenceError: totl is not defined\n//   línea 5\n// ↑ tipo           ↑ qué nombre falta"
+   },
+   "tarea": "`promedio(notas)` debería devolver el promedio de una lista de notas, pero se detiene con un error. Lee el mensaje (aparece debajo del código, y puedes ver el original de tu lenguaje) y arréglala.",
+   "pista": "El mensaje dice en qué línea y qué nombre no encontró. Compáralo con el nombre de la variable que creaste arriba.",
+   "inicial": {
+    "py": "def promedio(notas):\n    total = 0\n    for n in notas:\n        total = total + n\n    return totl / len(notas)\n\nprint(promedio([4, 5, 3]))\n",
+    "js": "function promedio(notas) {\n  let total = 0;\n  for (const n of notas) {\n    total = total + n;\n  }\n  return totl / notas.length;\n}\n\nconsole.log(promedio([4, 5, 3]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "promedio",
+        "args": [
+         [
+          4,
+          5,
+          3
+         ]
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "promedio",
+        "args": [
+         [
+          5
+         ]
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "promedio",
+        "args": [
+         [
+          3,
+          4
+         ]
+        ],
+        "devuelve": 3.5
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Leíste el mensaje en vez de adivinar. Esa costumbre ahorra más tiempo que cualquier otra."
+  },
+  {
+   "id": "LOG-7.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "El error aparece lejos de su causa",
+   "explicacion": {
+    "py": "La línea del error dice dónde **se notó** el problema, no siempre dónde **empezó**. Si una función muestra su resultado con `print` pero no lo devuelve, quien la llama recibe `None`, y el error salta más tarde, en la línea que intenta usar ese `None`.\n\nCuando la línea del error parece correcta, pregúntate de dónde vienen los datos que usa.",
+    "js": "La línea donde algo sale mal no siempre es donde **empezó** el problema. Si una función muestra su resultado con `console.log` pero no lo devuelve, quien la llama recibe `undefined`, y las cuentas con él dan `NaN` («no es un número») sin avisar.\n\nCuando un resultado es extraño, pregúntate de dónde vienen los datos que usa."
+   },
+   "ejemplo": {
+    "py": "def doble(x):\n    print(x * 2)   # muestra, no devuelve\n\ny = doble(4) + 1   # el error salta aquí",
+    "js": "function doble(x) {\n  console.log(x * 2); // no devuelve\n}\n\nconst y = doble(4) + 1; // NaN"
+   },
+   "tarea": {
+    "py": "`total(precios)` suma los precios con descuento, usando `con_descuento(precio)`, que quita el 10 %. Falla en `total`, pero el problema está en otra parte. Encuéntralo y arréglalo.",
+    "js": "`total(precios)` suma los precios con descuento, usando `conDescuento(precio)`, que quita el 10 %. Da `NaN` en `total`, pero el problema está en otra parte. Encuéntralo y arréglalo."
+   },
+   "pista": {
+    "py": "`total` está bien. Mira qué devuelve `con_descuento`: muestra el resultado, pero ¿lo devuelve?",
+    "js": "`total` está bien. Mira qué devuelve `conDescuento`: muestra el resultado, pero ¿lo devuelve?"
+   },
+   "inicial": {
+    "py": "def con_descuento(precio):\n    print(precio * 90 / 100)\n\ndef total(precios):\n    suma = 0\n    for p in precios:\n        suma = suma + con_descuento(p)\n    return suma\n\nprint(total([1000, 2000]))\n",
+    "js": "function conDescuento(precio) {\n  console.log(precio * 90 / 100);\n}\n\nfunction total(precios) {\n  let suma = 0;\n  for (const p of precios) {\n    suma = suma + conDescuento(p);\n  }\n  return suma;\n}\n\nconsole.log(total([1000, 2000]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "total",
+        "args": [
+         [
+          1000,
+          2000
+         ]
+        ],
+        "devuelve": 2700
+       },
+       {
+        "funcion": "total",
+        "args": [
+         [
+          500
+         ]
+        ],
+        "devuelve": 450
+       },
+       {
+        "funcion": "con_descuento",
+        "args": [
+         100
+        ],
+        "devuelve": 90
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "con_descuento": "conDescuento"
+    }
+   },
+   "exito": "El error se veía en `total`, pero la causa estaba en otra función. Seguir el dato hacia atrás es la mitad de depurar."
+  },
+  {
+   "id": "LOG-7.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Cuando no hay error pero el resultado está mal",
+   "explicacion": {
+    "py": "Los errores más difíciles no detienen el programa: simplemente da un resultado equivocado. Para encontrarlos, **muestra lo que pasa por dentro** con `print`: el valor de las variables en cada vuelta del ciclo. Así ves en qué momento se aparta de lo que esperabas.\n\nCuando lo encuentres, quita esos `print` de ayuda.",
+    "js": "Los errores más difíciles no detienen el programa: simplemente da un resultado equivocado. Para encontrarlos, **muestra lo que pasa por dentro** con `console.log`: el valor de las variables en cada vuelta del ciclo. Así ves en qué momento se aparta de lo que esperabas.\n\nCuando lo encuentres, quita esos `console.log` de ayuda."
+   },
+   "ejemplo": {
+    "py": "for n in notas:\n    print(\"nota\", n, \"cuenta\", cuenta)\n    ...",
+    "js": "for (const n of notas) {\n  console.log(\"nota\", n, \"cuenta\", cuenta);\n  // ...\n}"
+   },
+   "tarea": {
+    "py": "`contar_aprobados(notas)` debe contar cuántas notas son de 3 o más, pero da resultados raros. No hay ningún error en pantalla: usa `print` para ver qué pasa en cada vuelta y arregla **los dos** problemas que tiene.",
+    "js": "`contarAprobados(notas)` debe contar cuántas notas son de 3 o más, pero da resultados raros. No hay ningún error en pantalla: usa `console.log` para ver qué pasa en cada vuelta y arregla **los dos** problemas que tiene."
+   },
+   "pista": "Prueba con `[3]`: debería dar 1. ¿Con cuánto empieza la cuenta? ¿El 3 cuenta como aprobado con esa comparación?",
+   "inicial": {
+    "py": "def contar_aprobados(notas):\n    cuenta = 1\n    for n in notas:\n        if n > 3:\n            cuenta = cuenta + 1\n    return cuenta\n\nprint(contar_aprobados([3, 4.5, 2, 5]))\n",
+    "js": "function contarAprobados(notas) {\n  let cuenta = 1;\n  for (const n of notas) {\n    if (n > 3) {\n      cuenta = cuenta + 1;\n    }\n  }\n  return cuenta;\n}\n\nconsole.log(contarAprobados([3, 4.5, 2, 5]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "contar_aprobados",
+        "args": [
+         [
+          3,
+          4.5,
+          2,
+          5
+         ]
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "contar_aprobados",
+        "args": [
+         [
+          3
+         ]
+        ],
+        "devuelve": 1,
+        "ayuda": "Un 3 es aprobado."
+       },
+       {
+        "funcion": "contar_aprobados",
+        "args": [
+         []
+        ],
+        "devuelve": 0,
+        "ayuda": "Sin notas, la cuenta es 0: revisa con cuánto empieza."
+       },
+       {
+        "funcion": "contar_aprobados",
+        "args": [
+         [
+          1,
+          2.9
+         ]
+        ],
+        "devuelve": 0
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "contar_aprobados": "contarAprobados"
+    }
+   },
+   "exito": "Terminaste el paso: leíste errores, seguiste un dato hacia atrás y encontraste fallos que ni siquiera daban error. Eso es depurar.",
+   "despues": "Revisa siempre los casos de borde: la lista vacía, un solo dato y el valor justo en el límite. Ahí se esconden la mayoría de los errores."
+  },
+  {
+   "id": "LOG-7.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Leer datos que pueden venir mal",
+   "explicacion": {
+    "py": "Hay errores que no son culpa de tu código, sino de los datos: un archivo mal escrito, un formulario lleno a medias. Para esos casos existe `try`: intentas algo y, si falla, el programa no se detiene, sino que salta al bloque `except`, donde decides qué hacer.\n\n**JSON** es un formato de texto para guardar datos con la forma de diccionarios y listas, muy usado para enviar datos entre programas. `json.loads(texto)` lo convierte en datos y lanza `ValueError` si el texto está mal escrito.",
+    "js": "Hay errores que no son culpa de tu código, sino de los datos: un archivo mal escrito, un formulario lleno a medias. Para esos casos existe `try`: intentas algo y, si falla, el programa no se detiene, sino que salta al bloque `catch`, donde decides qué hacer.\n\n**JSON** es un formato de texto para guardar datos con la forma de objetos y listas, muy usado para enviar datos entre programas. `JSON.parse(texto)` lo convierte en datos y lanza un `SyntaxError` si el texto está mal escrito."
+   },
+   "ejemplo": {
+    "py": "import json\n\ntry:\n    datos = json.loads('{\"a\": 1}')\nexcept ValueError:\n    datos = None",
+    "js": "let datos;\ntry {\n  datos = JSON.parse('{\"a\": 1}');\n} catch (e) {\n  datos = null;\n}"
+   },
+   "tarea": {
+    "py": "Escribe `leer_json(texto)`: devuelve los datos que hay en el texto JSON o, si el texto no es JSON válido, `None` (sin detener el programa).",
+    "js": "Escribe `leerJson(texto)`: devuelve los datos que hay en el texto JSON o, si el texto no es JSON válido, `null` (sin detener el programa)."
+   },
+   "pista": {
+    "py": "Escribe `import json` arriba del todo. Dentro de la función: `try:` con `return json.loads(texto)`, y `except ValueError:` con `return None`.",
+    "js": "Dentro de la función: `try { return JSON.parse(texto); } catch (e) { return null; }`."
+   },
+   "inicial": {
+    "py": "import json\n\ndef leer_json(texto):\n    # try / except\n    pass\n\nprint(leer_json('{\"nombre\": \"Ana\"}'))\nprint(leer_json(\"esto no es JSON\"))\n",
+    "js": "function leerJson(texto) {\n  // try / catch\n}\n\nconsole.log(leerJson('{\"nombre\": \"Ana\"}'));\nconsole.log(leerJson(\"esto no es JSON\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "leer_json",
+        "args": [
+         "{\"nombre\": \"Ana\", \"edad\": 30}"
+        ],
+        "devuelve": {
+         "nombre": "Ana",
+         "edad": 30
+        }
+       },
+       {
+        "funcion": "leer_json",
+        "args": [
+         "[1, 2, 3]"
+        ],
+        "devuelve": [
+         1,
+         2,
+         3
+        ]
+       },
+       {
+        "funcion": "leer_json",
+        "args": [
+         "42"
+        ],
+        "devuelve": 42
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "leer_json",
+        "args": [
+         "{nombre: Ana}"
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "leer_json",
+        "args": [
+         ""
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "leer_json",
+        "args": [
+         "[1, 2"
+        ],
+        "devuelve": null
+       }
+      ],
+      "ayuda": {
+       "py": "Si el texto no es JSON válido, devuelve None sin detener el programa.",
+       "js": "Si el texto no es JSON válido, devuelve null sin detener el programa."
+      }
+     }
+    ],
+    "nombres": {
+     "leer_json": "leerJson"
+    }
+   },
+   "exito": "Tu función ya no se cae con datos mal escritos: los detecta y responde con calma.",
+   "despues": {
+    "py": "En JSON las claves y los textos van siempre entre comillas dobles: `{nombre: Ana}` no es JSON válido.",
+    "js": "En JSON las claves y los textos van siempre entre comillas dobles: `{nombre: Ana}` no es JSON válido."
+   }
+  },
+  {
+   "id": "LOG-7.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Un try que esconde tus propios errores",
+   "explicacion": {
+    "py": "Un `except:` sin tipo atrapa **todos** los errores, también los tuyos: si escribes mal una variable dentro del `try`, el `NameError` queda escondido y la función simplemente responde `None` siempre, sin decirte por qué.\n\nAtrapa solo el error que esperas, por ejemplo `except ValueError:`. Así los demás errores se siguen viendo.",
+    "js": "Un `catch` atrapa **todos** los errores, también los tuyos: si escribes mal una variable dentro del `try`, el `ReferenceError` queda escondido y la función simplemente responde `null` siempre, sin decirte por qué.\n\nDentro del `catch`, deja pasar los errores que no esperabas: si `e.name` no es el esperado, vuelve a lanzarlo con `throw e`."
+   },
+   "ejemplo": {
+    "py": "try:\n    edad = int(texto)\nexcept ValueError:   # solo este\n    return None",
+    "js": "try {\n  // ...\n} catch (e) {\n  if (e.name !== \"SyntaxError\") throw e;\n  return null;\n}"
+   },
+   "tarea": {
+    "py": "`leer_edad(texto)` debe devolver la edad como número entero, o `None` si el texto no es un número entero. Pero devuelve `None` siempre, y no muestra ningún error. Encuentra el fallo escondido y haz que el `except` atrape solo `ValueError`.",
+    "js": "`leerEdad(texto)` debe devolver la edad como número entero, o `null` si el texto no es un número entero. Pero devuelve `null` siempre, y no muestra ningún error. Encuentra el fallo escondido y haz que el `catch` deje pasar todo lo que no sea `SyntaxError`."
+   },
+   "pista": {
+    "py": "Cambia `except:` por `except ValueError:` y ejecuta: ahora el error escondido aparece con su línea. Arréglalo.",
+    "js": "Añade al principio del `catch` la línea `if (e.name !== \"SyntaxError\") throw e;` y ejecuta: ahora el error escondido aparece con su línea. Arréglalo."
+   },
+   "inicial": {
+    "py": "def leer_edad(texto):\n    try:\n        return int(texot)\n    except:\n        return None\n\nprint(leer_edad(\"30\"))\n",
+    "js": "function leerEdad(texto) {\n  try {\n    const edad = JSON.parse(texot);\n    if (!Number.isInteger(edad)) {\n      return null;\n    }\n    return edad;\n  } catch (e) {\n    return null;\n  }\n}\n\nconsole.log(leerEdad(\"30\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "leer_edad",
+        "args": [
+         "30"
+        ],
+        "devuelve": 30
+       },
+       {
+        "funcion": "leer_edad",
+        "args": [
+         " 7 "
+        ],
+        "devuelve": 7
+       }
+      ],
+      "ayuda": {
+       "py": "Con un número válido devuelve None: algo dentro del try falla siempre. Atrapa solo ValueError para verlo.",
+       "js": "Con un número válido devuelve null: algo dentro del try falla siempre. Deja pasar los errores que no sean SyntaxError para verlo."
+      }
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "leer_edad",
+        "args": [
+         "treinta"
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "leer_edad",
+        "args": [
+         "4.5"
+        ],
+        "devuelve": null
+       },
+       {
+        "funcion": "leer_edad",
+        "args": [
+         ""
+        ],
+        "devuelve": null
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "avisa",
+        "texto": {
+         "py": "leer_edad([30]): una lista no es un texto, y ese error no debe esconderse",
+         "js": "leerEdad(undefined) no debe detener el programa"
+        },
+        "antes": {
+         "py": "try:\n    __r = leer_edad([30])\nexcept TypeError:\n    __r = \"avisa\"",
+         "js": "let __r = \"avisa\";\ntry {\n  leerEdad(undefined);\n} catch (e) {\n  __r = \"no\";\n}"
+        },
+        "ayuda": {
+         "py": "Un except sin tipo atrapa también los errores que no esperabas: escribe except ValueError.",
+         "js": "Con un dato que no es texto, JSON.parse lanza un SyntaxError, y ese sí hay que atraparlo."
+        }
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "leer_edad": "leerEdad"
+    }
+   },
+   "exito": "Ahora el `try` solo atrapa lo que esperabas, y los errores de escritura vuelven a verse. Un `try` que lo atrapa todo es una trampa para ti mismo."
+  },
+  {
+   "id": "LOG-7.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Sumar lo que sí se puede leer",
+   "explicacion": {
+    "py": "Con `try` dentro de un ciclo, un dato malo no detiene todo: se atrapa, se cuenta y el ciclo sigue con el siguiente. Es lo que hace un programa que carga una planilla con algunas celdas mal escritas.",
+    "js": "Con `try` dentro de un ciclo, un dato malo no detiene todo: se atrapa, se cuenta y el ciclo sigue con el siguiente. Es lo que hace un programa que carga una planilla con algunas celdas mal escritas."
+   },
+   "ejemplo": {
+    "py": "for t in textos:\n    try:\n        ...\n    except ValueError:\n        malos = malos + 1",
+    "js": "for (const t of textos) {\n  try {\n    // ...\n  } catch (e) {\n    malos = malos + 1;\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `sumar_cantidades(textos)`: recibe una lista de textos con cantidades enteras, algunas mal escritas. Devuelve una lista con dos datos: la suma de las que se pueden leer como entero, y cuántas no se pudieron leer.",
+    "js": "Escribe `sumarCantidades(textos)`: recibe una lista de textos con cantidades enteras, algunas mal escritas. Devuelve una lista con dos datos: la suma de las que se pueden leer como entero, y cuántas no se pudieron leer."
+   },
+   "pista": {
+    "py": "Para cada texto: dentro de `try`, `suma = suma + int(t)`; en `except ValueError`, suma 1 a `malos`. Devuelve `[suma, malos]`.",
+    "js": "Para cada texto: dentro de `try`, lee `const n = JSON.parse(t);` y, si `Number.isInteger(n)`, súmalo; si no, cuenta un malo. En el `catch`, también cuenta un malo. Devuelve `[suma, malos]`."
+   },
+   "inicial": {
+    "py": "def sumar_cantidades(textos):\n    # [suma, malos]\n    pass\n\nprint(sumar_cantidades([\"10\", \"x\", \"5\"]))\n",
+    "js": "function sumarCantidades(textos) {\n  // [suma, malos]\n}\n\nconsole.log(sumarCantidades([\"10\", \"x\", \"5\"]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "sumar_cantidades",
+        "args": [
+         [
+          "10",
+          "x",
+          "5"
+         ]
+        ],
+        "devuelve": [
+         15,
+         1
+        ]
+       },
+       {
+        "funcion": "sumar_cantidades",
+        "args": [
+         [
+          "1",
+          "2",
+          "3"
+         ]
+        ],
+        "devuelve": [
+         6,
+         0
+        ]
+       },
+       {
+        "funcion": "sumar_cantidades",
+        "args": [
+         [
+          "dos",
+          "",
+          "3.5"
+         ]
+        ],
+        "devuelve": [
+         0,
+         3
+        ],
+        "ayuda": "3.5 no es un entero: cuenta como mal escrito."
+       },
+       {
+        "funcion": "sumar_cantidades",
+        "args": [
+         []
+        ],
+        "devuelve": [
+         0,
+         0
+        ]
+       },
+       {
+        "funcion": "sumar_cantidades",
+        "args": [
+         [
+          " 4",
+          "-2",
+          "1 0"
+         ]
+        ],
+        "devuelve": [
+         2,
+         1
+        ]
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "sumar_cantidades": "sumarCantidades"
+    }
+   },
+   "exito": "Terminaste el paso: tu programa aguanta datos imperfectos y además informa cuántos venían mal."
+  },
+  {
+   "id": "LOG-7.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Avisar cuando algo no tiene sentido",
+   "explicacion": {
+    "py": "Tus funciones también pueden **lanzar** errores. Cuando reciben datos que no tienen sentido (retirar más dinero del que hay), lo mejor es detenerse y avisar con un mensaje claro, en vez de seguir con un resultado inventado.\n\nSe escribe `raise ValueError(\"mensaje\")`. Quien llama a la función puede atraparlo con `try`.",
+    "js": "Tus funciones también pueden **lanzar** errores. Cuando reciben datos que no tienen sentido (retirar más dinero del que hay), lo mejor es detenerse y avisar con un mensaje claro, en vez de seguir con un resultado inventado.\n\nSe escribe `throw new Error(\"mensaje\")`. Quien llama a la función puede atraparlo con `try` y leer `e.message`."
+   },
+   "ejemplo": {
+    "py": "if monto <= 0:\n    raise ValueError(\"Monto inválido\")",
+    "js": "if (monto <= 0) {\n  throw new Error(\"Monto inválido\");\n}"
+   },
+   "tarea": {
+    "py": "Escribe `retirar(saldo, monto)`: devuelve el saldo que queda. Si `monto` es 0 o negativo, lanza `ValueError` con el mensaje `\"Monto inválido\"`; si es mayor que el saldo, con `\"Saldo insuficiente\"`.",
+    "js": "Escribe `retirar(saldo, monto)`: devuelve el saldo que queda. Si `monto` es 0 o negativo, lanza un `Error` con el mensaje `\"Monto inválido\"`; si es mayor que el saldo, con `\"Saldo insuficiente\"`."
+   },
+   "pista": "Primero las revisiones, cada una con su error. Si pasan las dos, devuelve `saldo - monto`.",
+   "inicial": {
+    "py": "def retirar(saldo, monto):\n    # Revisa y lanza; si todo bien, devuelve\n    pass\n\nprint(retirar(100, 30))\n",
+    "js": "function retirar(saldo, monto) {\n  // Revisa y lanza; si todo bien, devuelve\n}\n\nconsole.log(retirar(100, 30));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "retirar",
+        "args": [
+         100,
+         30
+        ],
+        "devuelve": 70
+       },
+       {
+        "funcion": "retirar",
+        "args": [
+         100,
+         100
+        ],
+        "devuelve": 0
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Saldo insuficiente",
+        "texto": "retirar(100, 500)",
+        "antes": {
+         "py": "try:\n    __r = retirar(100, 500)\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = retirar(100, 500);\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": {
+         "py": "Lanza el error con raise ValueError(\"Saldo insuficiente\"); no lo devuelvas.",
+         "js": "Lanza el error con throw new Error(\"Saldo insuficiente\"); no lo devuelvas."
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Monto inválido",
+        "texto": "retirar(100, 0)",
+        "antes": {
+         "py": "try:\n    __r = retirar(100, 0)\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = retirar(100, 0);\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Monto inválido",
+        "texto": "retirar(100, -5)",
+        "antes": {
+         "py": "try:\n    __r = retirar(100, -5)\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = retirar(100, -5);\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu función se niega a hacer algo sin sentido y explica por qué. Un error claro a tiempo vale más que un resultado equivocado."
+  },
+  {
+   "id": "LOG-7.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Un error disfrazado de resultado",
+   "explicacion": "Es tentador devolver un texto como `\"Error: …\"` cuando algo va mal. Pero quien llama a la función espera un número: si no revisa, sigue haciendo cuentas con ese texto y el problema aparece mucho después, lejos de su causa.\n\nUn error de verdad (lanzado) detiene el camino equivocado justo donde empieza.",
+   "ejemplo": {
+    "py": "# Mal: parece un resultado\nreturn \"Error: año en el futuro\"\n# Bien: es un error\nraise ValueError(\"Año en el futuro\")",
+    "js": "// Mal: parece un resultado\nreturn \"Error: año en el futuro\";\n// Bien: es un error\nthrow new Error(\"Año en el futuro\");"
+   },
+   "tarea": {
+    "py": "`calcular_edad(nacimiento, actual)` devuelve un texto cuando el año de nacimiento es mayor que el actual. Haz que, en ese caso, lance `ValueError` con el mensaje `\"Año en el futuro\"`.",
+    "js": "`calcularEdad(nacimiento, actual)` devuelve un texto cuando el año de nacimiento es mayor que el actual. Haz que, en ese caso, lance un `Error` con el mensaje `\"Año en el futuro\"`."
+   },
+   "pista": {
+    "py": "Cambia el `return \"Error: año en el futuro\"` por `raise ValueError(\"Año en el futuro\")`.",
+    "js": "Cambia el `return \"Error: año en el futuro\";` por `throw new Error(\"Año en el futuro\");`."
+   },
+   "inicial": {
+    "py": "def calcular_edad(nacimiento, actual):\n    if nacimiento > actual:\n        return \"Error: año en el futuro\"\n    return actual - nacimiento\n\nprint(calcular_edad(1990, 2026))\n",
+    "js": "function calcularEdad(nacimiento, actual) {\n  if (nacimiento > actual) {\n    return \"Error: año en el futuro\";\n  }\n  return actual - nacimiento;\n}\n\nconsole.log(calcularEdad(1990, 2026));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "calcular_edad",
+        "args": [
+         1990,
+         2026
+        ],
+        "devuelve": 36
+       },
+       {
+        "funcion": "calcular_edad",
+        "args": [
+         2026,
+         2026
+        ],
+        "devuelve": 0
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Año en el futuro",
+        "texto": {
+         "py": "calcular_edad(2030, 2026)",
+         "js": "calcularEdad(2030, 2026)"
+        },
+        "antes": {
+         "py": "try:\n    __r = calcular_edad(2030, 2026)\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = calcularEdad(2030, 2026);\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": "Tiene que lanzar el error, no devolver un texto."
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "calcular_edad": "calcularEdad"
+    }
+   },
+   "exito": "Ahora nadie puede confundir el error con una edad. Los resultados son resultados, y los errores son errores.",
+   "despues": {
+    "py": "Si en un caso «no hay resultado» es normal (buscar algo que no está), devolver `None` está bien. Lanza un error cuando el dato de entrada no tiene sentido.",
+    "js": "Si en un caso «no hay resultado» es normal (buscar algo que no está), devolver `null` está bien. Lanza un error cuando el dato de entrada no tiene sentido."
+   }
+  },
+  {
+   "id": "LOG-7.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Revisar un formulario de registro",
+   "explicacion": "Un formulario se revisa campo por campo, y conviene avisar del **primer** problema que se encuentre con un mensaje que la persona entienda. Cada revisión es un `if` que lanza su error; si se llega al final, todo está bien.",
+   "ejemplo": {
+    "py": "if edad < 0:\n    raise ValueError(\"Edad inválida\")",
+    "js": "if (edad < 0) {\n  throw new Error(\"Edad inválida\");\n}"
+   },
+   "tarea": {
+    "py": "Escribe `validar_registro(datos)`. `datos` es un diccionario con `nombre`, `edad` y `correo`. Revisa en este orden y lanza `ValueError` con el mensaje indicado: `\"Falta el nombre\"` si no hay nombre o solo tiene espacios; `\"Edad inválida\"` si la edad es menor que 13 o mayor que 120; `\"Correo inválido\"` si el correo no tiene `@`. Si todo está bien, devuelve `True`.",
+    "js": "Escribe `validarRegistro(datos)`. `datos` es un objeto con `nombre`, `edad` y `correo`. Revisa en este orden y lanza un `Error` con el mensaje indicado: `\"Falta el nombre\"` si no hay nombre o solo tiene espacios; `\"Edad inválida\"` si la edad es menor que 13 o mayor que 120; `\"Correo inválido\"` si el correo no tiene `@`. Si todo está bien, devuelve `true`."
+   },
+   "pista": {
+    "py": "Para el nombre: `datos.get(\"nombre\", \"\").strip() == \"\"`. Para el correo: `\"@\" not in datos[\"correo\"]`.",
+    "js": "Para el nombre: `!datos.nombre || datos.nombre.trim() === \"\"`. Para el correo: `!datos.correo.includes(\"@\")`."
+   },
+   "inicial": {
+    "py": "def validar_registro(datos):\n    # nombre, edad y correo, en ese orden\n    pass\n\nprint(validar_registro({\"nombre\": \"Ana\", \"edad\": 20, \"correo\": \"ana@mail.com\"}))\n",
+    "js": "function validarRegistro(datos) {\n  // nombre, edad y correo, en ese orden\n}\n\nconsole.log(validarRegistro({ nombre: \"Ana\", edad: 20, correo: \"ana@mail.com\" }));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "validar_registro",
+        "args": [
+         {
+          "nombre": "Ana",
+          "edad": 20,
+          "correo": "ana@mail.com"
+         }
+        ],
+        "devuelve": true
+       },
+       {
+        "funcion": "validar_registro",
+        "args": [
+         {
+          "nombre": "Leo",
+          "edad": 13,
+          "correo": "l@x.co"
+         }
+        ],
+        "devuelve": true
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Falta el nombre",
+        "texto": "un registro con el nombre en blanco",
+        "antes": {
+         "py": "try:\n    __r = validar_registro({\"nombre\": \"  \", \"edad\": 20, \"correo\": \"a@b.co\"})\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = validarRegistro({ nombre: \"  \", edad: 20, correo: \"a@b.co\" });\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Falta el nombre",
+        "texto": "un registro sin nombre",
+        "antes": {
+         "py": "try:\n    __r = validar_registro({\"edad\": 20, \"correo\": \"a@b.co\"})\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = validarRegistro({ edad: 20, correo: \"a@b.co\" });\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": {
+         "py": "Si la clave nombre no existe, datos.get(\"nombre\", \"\") te da un texto vacío.",
+         "js": "Si el nombre no existe, datos.nombre es undefined: revísalo antes de usar trim()."
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Edad inválida",
+        "texto": "un registro con edad 9",
+        "antes": {
+         "py": "try:\n    __r = validar_registro({\"nombre\": \"Eva\", \"edad\": 9, \"correo\": \"e@b.co\"})\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = validarRegistro({ nombre: \"Eva\", edad: 9, correo: \"e@b.co\" });\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Edad inválida",
+        "texto": "un registro con edad 130",
+        "antes": {
+         "py": "try:\n    __r = validar_registro({\"nombre\": \"Eva\", \"edad\": 130, \"correo\": \"e@b.co\"})\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = validarRegistro({ nombre: \"Eva\", edad: 130, correo: \"e@b.co\" });\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Correo inválido",
+        "texto": "un registro con un correo sin @",
+        "antes": {
+         "py": "try:\n    __r = validar_registro({\"nombre\": \"Eva\", \"edad\": 30, \"correo\": \"eva.mail.com\"})\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = validarRegistro({ nombre: \"Eva\", edad: 30, correo: \"eva.mail.com\" });\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Falta el nombre",
+        "texto": "un registro con todo mal",
+        "antes": {
+         "py": "try:\n    __r = validar_registro({\"nombre\": \"\", \"edad\": 5, \"correo\": \"x\"})\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  __r = validarRegistro({ nombre: \"\", edad: 5, correo: \"x\" });\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": "Avisa del primer problema, en el orden nombre, edad, correo."
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "validar_registro": "validarRegistro"
+    }
+   },
+   "exito": "Terminaste el paso: tu función revisa cada dato y explica con claridad el primer problema. Así se validan los formularios de verdad."
+  },
+  {
+   "id": "LOG-7.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Una función que prueba a otra",
+   "explicacion": "Probar a mano cada vez que cambias algo es lento y se olvida. Por eso los programadores escriben **pruebas**: código que llama a una función con datos conocidos y revisa que el resultado sea el esperado.\n\nAquí la prueba es una función que recibe la función a probar (las funciones se pasan como datos, ¿recuerdas?) y devuelve si pasó **todas** las revisiones.",
+   "ejemplo": {
+    "py": "def probar_doble(f):\n    if f(2) != 4:\n        return False\n    if f(0) != 0:\n        return False\n    return True",
+    "js": "function probarDoble(f) {\n  if (f(2) !== 4) return false;\n  if (f(0) !== 0) return false;\n  return true;\n}"
+   },
+   "tarea": {
+    "py": "Escribe `probar_sumar(f)`: revisa que `f` sume bien con estos tres casos: `f(2, 3)` da 5, `f(-1, 1)` da 0 y `f(0, 0)` da 0. Devuelve `True` si pasa los tres y `False` si falla alguno. El corrector la usará con funciones buenas y con funciones que tienen errores escondidos.",
+    "js": "Escribe `probarSumar(f)`: revisa que `f` sume bien con estos tres casos: `f(2, 3)` da 5, `f(-1, 1)` da 0 y `f(0, 0)` da 0. Devuelve `true` si pasa los tres y `false` si falla alguno. El corrector la usará con funciones buenas y con funciones que tienen errores escondidos."
+   },
+   "pista": "Un `if` por caso: si el resultado no es el esperado, devuelve falso. Si pasa todos, devuelve verdadero al final.",
+   "inicial": {
+    "py": "def probar_sumar(f):\n    # Revisa los tres casos\n    pass\n\ndef sumar(a, b):\n    return a + b\n\nprint(probar_sumar(sumar))\n",
+    "js": "function probarSumar(f) {\n  // Revisa los tres casos\n}\n\nconst sumar = (a, b) => a + b;\nconsole.log(probarSumar(sumar));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "probar_sumar(bien)",
+         "js": "probarSumar(bien)"
+        },
+        "devuelve": true,
+        "texto": "tu prueba con una suma correcta",
+        "antes": {
+         "py": "def bien(a, b):\n    return a + b\n\ndef por(a, b):\n    return a * b\n\ndef cinco(a, b):\n    return 5\n\ndef resta(a, b):\n    return a - b",
+         "js": "const bien = (a, b) => a + b;\nconst por = (a, b) => a * b;\nconst cinco = (a, b) => 5;\nconst resta = (a, b) => a - b;"
+        },
+        "ayuda": "Con una suma correcta, la prueba tiene que pasar."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[probar_sumar(por), probar_sumar(cinco), probar_sumar(resta)]",
+         "js": "[probarSumar(por), probarSumar(cinco), probarSumar(resta)]"
+        },
+        "devuelve": [
+         false,
+         false,
+         false
+        ],
+        "texto": "tu prueba con tres sumas equivocadas: una que multiplica, una que siempre da 5 y una que resta",
+        "antes": {
+         "py": "def bien(a, b):\n    return a + b\n\ndef por(a, b):\n    return a * b\n\ndef cinco(a, b):\n    return 5\n\ndef resta(a, b):\n    return a - b",
+         "js": "const bien = (a, b) => a + b;\nconst por = (a, b) => a * b;\nconst cinco = (a, b) => 5;\nconst resta = (a, b) => a - b;"
+        },
+        "ayuda": "Las tres funciones están mal, y tu prueba debe descubrirlas. Revisa los tres casos."
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "probar_sumar": "probarSumar"
+    }
+   },
+   "exito": "Tu prueba descubre funciones equivocadas sin que tengas que mirar su código. Puedes ejecutarla cada vez que cambies algo.",
+   "despues": {
+    "py": "Python trae `assert`, que detiene el programa si una condición es falsa: `assert sumar(2, 3) == 5`. Las herramientas de pruebas de verdad funcionan con esa idea.",
+    "js": "Las herramientas de pruebas de verdad (como Jest o el `node:test` de Node) funcionan con esta misma idea: llamar y comparar con lo esperado."
+   }
+  },
+  {
+   "id": "LOG-7.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Una prueba que solo mira lo fácil",
+   "explicacion": "Una prueba que solo revisa los casos fáciles da una falsa tranquilidad: dice «todo bien» y deja pasar errores. Los errores viven en los **casos especiales**: los límites, las excepciones a la regla.\n\nPara los años bisiestos, la regla tiene dos excepciones: los años divisibles entre 100 **no** son bisiestos (1900), salvo los divisibles entre 400, que **sí** lo son (2000).",
+   "ejemplo": {
+    "py": "# Casos que vale la pena probar:\n# 2024 → sí (caso normal)\n# 2023 → no (caso normal)\n# 1900 → no (excepción)\n# 2000 → sí (excepción de la excepción)",
+    "js": "// Casos que vale la pena probar:\n// 2024 → sí (caso normal)\n// 2023 → no (caso normal)\n// 1900 → no (excepción)\n// 2000 → sí (excepción de la excepción)"
+   },
+   "tarea": {
+    "py": "`probar_bisiesto(f)` debería descubrir funciones de año bisiesto equivocadas, pero solo revisa 2024 y 2023, y deja pasar funciones malas. Añádele los casos especiales.",
+    "js": "`probarBisiesto(f)` debería descubrir funciones de año bisiesto equivocadas, pero solo revisa 2024 y 2023, y deja pasar funciones malas. Añádele los casos especiales."
+   },
+   "pista": "Añade dos revisiones: `f(1900)` tiene que dar falso y `f(2000)` tiene que dar verdadero.",
+   "inicial": {
+    "py": "def probar_bisiesto(f):\n    if f(2024) != True:\n        return False\n    if f(2023) != False:\n        return False\n    return True\n\nprint(probar_bisiesto(lambda a: a % 4 == 0))\n",
+    "js": "function probarBisiesto(f) {\n  if (f(2024) !== true) return false;\n  if (f(2023) !== false) return false;\n  return true;\n}\n\nconsole.log(probarBisiesto((a) => a % 4 === 0));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "probar_bisiesto(bien)",
+         "js": "probarBisiesto(bien)"
+        },
+        "devuelve": true,
+        "texto": "tu prueba con la regla correcta",
+        "antes": {
+         "py": "def bien(a):\n    return a % 4 == 0 and (a % 100 != 0 or a % 400 == 0)\n\ndef solo_cuatro(a):\n    return a % 4 == 0\n\ndef sin_400(a):\n    return a % 4 == 0 and a % 100 != 0",
+         "js": "const bien = (a) => a % 4 === 0 && (a % 100 !== 0 || a % 400 === 0);\nconst soloCuatro = (a) => a % 4 === 0;\nconst sin400 = (a) => a % 4 === 0 && a % 100 !== 0;"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "probar_bisiesto(solo_cuatro)",
+         "js": "probarBisiesto(soloCuatro)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una regla que solo mira si es divisible entre 4",
+        "antes": {
+         "py": "def bien(a):\n    return a % 4 == 0 and (a % 100 != 0 or a % 400 == 0)\n\ndef solo_cuatro(a):\n    return a % 4 == 0\n\ndef sin_400(a):\n    return a % 4 == 0 and a % 100 != 0",
+         "js": "const bien = (a) => a % 4 === 0 && (a % 100 !== 0 || a % 400 === 0);\nconst soloCuatro = (a) => a % 4 === 0;\nconst sin400 = (a) => a % 4 === 0 && a % 100 !== 0;"
+        },
+        "ayuda": "Esa función dice que 1900 es bisiesto, y no lo es."
+       },
+       {
+        "expr": {
+         "py": "probar_bisiesto(sin_400)",
+         "js": "probarBisiesto(sin400)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una regla que olvida la excepción del 400",
+        "antes": {
+         "py": "def bien(a):\n    return a % 4 == 0 and (a % 100 != 0 or a % 400 == 0)\n\ndef solo_cuatro(a):\n    return a % 4 == 0\n\ndef sin_400(a):\n    return a % 4 == 0 and a % 100 != 0",
+         "js": "const bien = (a) => a % 4 === 0 && (a % 100 !== 0 || a % 400 === 0);\nconst soloCuatro = (a) => a % 4 === 0;\nconst sin400 = (a) => a % 4 === 0 && a % 100 !== 0;"
+        },
+        "ayuda": "Esa función dice que 2000 no es bisiesto, y sí lo es."
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "probar_bisiesto": "probarBisiesto"
+    }
+   },
+   "exito": "Ahora tu prueba revisa las excepciones, que es donde se esconden los errores. Una buena prueba piensa como alguien que quiere romper el programa."
+  },
+  {
+   "id": "LOG-7.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Probar una función de ordenar",
+   "explicacion": {
+    "py": "Para probar a fondo, haz una lista de **qué podría salir mal** y escribe un caso para cada cosa. Con una función de ordenar: una lista vacía, un solo dato, datos repetidos, números negativos, y que **no cambie la lista original**.\n\nPara comparar listas basta con `==`: `[1, 2] == [1, 2]` es `True`.",
+    "js": "Para probar a fondo, haz una lista de **qué podría salir mal** y escribe un caso para cada cosa. Con una función de ordenar: una lista vacía, un solo dato, datos repetidos, números negativos, y que **no cambie la lista original**.\n\nOjo: `===` no compara listas por su contenido. Para compararlas, conviértelas en texto: `JSON.stringify(a) === JSON.stringify(b)`."
+   },
+   "ejemplo": {
+    "py": "original = [3, 1, 2]\nr = f(original)\nif original != [3, 1, 2]:\n    return False  # la cambió",
+    "js": "const original = [3, 1, 2];\nconst r = f(original);\nif (JSON.stringify(original) !== \"[3,1,2]\") {\n  return false; // la cambió\n}"
+   },
+   "tarea": {
+    "py": "Escribe `probar_ordenar(f)`: `f` recibe una lista de números y debería devolver una lista **nueva**, ordenada de menor a mayor, sin cambiar la original. Devuelve `True` solo si `f` se porta bien en todos los casos que se te ocurran. El corrector la probará con una función buena y con seis funciones con errores distintos.",
+    "js": "Escribe `probarOrdenar(f)`: `f` recibe una lista de números y debería devolver una lista **nueva**, ordenada de menor a mayor, sin cambiar la original. Devuelve `true` solo si `f` se porta bien en todos los casos que se te ocurran. El corrector la probará con una función buena y con seis funciones con errores distintos."
+   },
+   "pista": {
+    "py": "Revisa al menos: `f([])` da `[]`; `f([5])` da `[5]`; `f([3, 1, 2])` da `[1, 2, 3]`; `f([2, 1, 2])` da `[1, 2, 2]`; `f([-3, 2, -1])` da `[-3, -1, 2]`; y que la lista que le pasaste siga igual después de llamarla.",
+    "js": "Revisa al menos: `f([])` da `[]`; `f([5])` da `[5]`; `f([3, 1, 2])` da `[1, 2, 3]`; `f([2, 1, 2])` da `[1, 2, 2]`; `f([-3, 2, -1])` da `[-3, -1, 2]`; y que la lista que le pasaste siga igual después de llamarla. Compara con `JSON.stringify`."
+   },
+   "inicial": {
+    "py": "def probar_ordenar(f):\n    # Un caso por cada cosa que podría salir mal\n    pass\n\nprint(probar_ordenar(sorted))\n",
+    "js": "function probarOrdenar(f) {\n  // Un caso por cada cosa que podría salir mal\n}\n\nconsole.log(probarOrdenar((l) => [...l].sort((a, b) => a - b)));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "probar_ordenar(bien)",
+         "js": "probarOrdenar(bien)"
+        },
+        "devuelve": true,
+        "texto": "tu prueba con una función de ordenar correcta",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        },
+        "ayuda": "Con una función correcta, tu prueba tiene que pasar: revisa que los resultados esperados estén bien escritos."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "probar_ordenar(sin_ordenar)",
+         "js": "probarOrdenar(sinOrdenar)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una función que no ordena nada",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        }
+       },
+       {
+        "expr": {
+         "py": "probar_ordenar(al_reves)",
+         "js": "probarOrdenar(alReves)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una función que ordena de mayor a menor",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "probar_ordenar(sin_repetidos)",
+         "js": "probarOrdenar(sinRepetidos)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una función que borra los repetidos",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        },
+        "ayuda": "Prueba con datos repetidos, como [2, 1, 2]."
+       },
+       {
+        "expr": {
+         "py": "probar_ordenar(sin_signo)",
+         "js": "probarOrdenar(sinSigno)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una función que ignora el signo de los números",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        },
+        "ayuda": "Prueba con negativos, como [-3, 2, -1]."
+       },
+       {
+        "expr": {
+         "py": "probar_ordenar(falla_vacia)",
+         "js": "probarOrdenar(fallaVacia)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una función que falla con la lista vacía",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        },
+        "ayuda": "Prueba con la lista vacía: debe dar []."
+       },
+       {
+        "expr": {
+         "py": "probar_ordenar(cambia_original)",
+         "js": "probarOrdenar(cambiaOriginal)"
+        },
+        "devuelve": false,
+        "texto": "tu prueba con una función que cambia la lista original",
+        "antes": {
+         "py": "def bien(l):\n    return sorted(l)\n\ndef sin_ordenar(l):\n    return l.copy()\n\ndef sin_repetidos(l):\n    return sorted(set(l))\n\ndef al_reves(l):\n    return sorted(l, reverse=True)\n\ndef cambia_original(l):\n    l.sort()\n    return l\n\ndef falla_vacia(l):\n    if len(l) == 0:\n        return None\n    return sorted(l)\n\ndef sin_signo(l):\n    return sorted(l, key=abs)",
+         "js": "const bien = (l) => [...l].sort((a, b) => a - b);\nconst sinOrdenar = (l) => [...l];\nconst sinRepetidos = (l) => [...new Set(l)].sort((a, b) => a - b);\nconst alReves = (l) => [...l].sort((a, b) => b - a);\nconst cambiaOriginal = (l) => l.sort((a, b) => a - b);\nconst fallaVacia = (l) => (l.length === 0 ? null : [...l].sort((a, b) => a - b));\nconst sinSigno = (l) => [...l].sort((a, b) => Math.abs(a) - Math.abs(b));"
+        },
+        "ayuda": "Revisa que la lista que le pasas siga igual después de llamar a la función."
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "probar_ordenar": "probarOrdenar"
+    }
+   },
+   "exito": "Terminaste el nivel: lees errores, los atrapas, los lanzas y escribes pruebas que encuentran fallos escondidos. Ya piensas como alguien que programa en serio."
+  }
+ ]
+}

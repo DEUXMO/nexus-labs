@@ -1,0 +1,1096 @@
+{
+ "id": "LOG-10",
+ "nombre": "Herencia y buenas prácticas",
+ "pasos": [
+  "Clases que heredan",
+  "El mismo método, distinto comportamiento",
+  "Código fácil de leer y de cambiar",
+  "Objetos que trabajan juntos"
+ ],
+ "retos": [
+  {
+   "id": "LOG-10.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Un gerente también es un empleado",
+   "explicacion": {
+    "py": "La **herencia** sirve cuando una clase es un caso especial de otra: un gerente **es un** empleado, con algo más. La clase hija se escribe con la madre entre paréntesis, `class Gerente(Empleado):`, y recibe todos sus atributos y métodos sin copiarlos.\n\nEn su `__init__`, la hija llama primero al de la madre con `super().__init__(...)`, para que guarde lo que le toca, y luego añade lo suyo.",
+    "js": "La **herencia** sirve cuando una clase es un caso especial de otra: un gerente **es un** empleado, con algo más. La clase hija se escribe con `extends`: `class Gerente extends Empleado`, y recibe todos sus atributos y métodos sin copiarlos.\n\nEn su `constructor`, la hija llama primero al de la madre con `super(...)`, para que guarde lo que le toca, y luego añade lo suyo."
+   },
+   "ejemplo": {
+    "py": "class Perro(Animal):\n    def __init__(self, nombre, raza):\n        super().__init__(nombre)\n        self.raza = raza",
+    "js": "class Perro extends Animal {\n  constructor(nombre, raza) {\n    super(nombre);\n    this.raza = raza;\n  }\n}"
+   },
+   "tarea": {
+    "py": "La clase `Empleado` ya está. Crea `Gerente`, hija de `Empleado`: se crea con `nombre`, `sueldo` y `bono`, y tiene el método `sueldo_total()`, que devuelve el sueldo más el bono. Un gerente también debe poder `presentarse()`.",
+    "js": "La clase `Empleado` ya está. Crea `Gerente`, hija de `Empleado`: se crea con `nombre`, `sueldo` y `bono`, y tiene el método `sueldoTotal()`, que devuelve el sueldo más el bono. Un gerente también debe poder `presentarse()`."
+   },
+   "pista": {
+    "py": "`class Gerente(Empleado):` con `__init__(self, nombre, sueldo, bono)`: llama a `super().__init__(nombre, sueldo)` y guarda `self.bono`. `presentarse` no hay que escribirlo: se hereda.",
+    "js": "`class Gerente extends Empleado` con `constructor(nombre, sueldo, bono)`: llama a `super(nombre, sueldo);` y guarda `this.bono`. `presentarse` no hay que escribirlo: se hereda."
+   },
+   "inicial": {
+    "py": "class Empleado:\n    def __init__(self, nombre, sueldo):\n        self.nombre = nombre\n        self.sueldo = sueldo\n\n    def presentarse(self):\n        return \"Soy \" + self.nombre\n\n# Escribe aquí la clase Gerente\n\ng = Gerente(\"Sara\", 3000000, 500000)\nprint(g.presentarse(), g.sueldo_total())\n",
+    "js": "class Empleado {\n  constructor(nombre, sueldo) {\n    this.nombre = nombre;\n    this.sueldo = sueldo;\n  }\n\n  presentarse() {\n    return \"Soy \" + this.nombre;\n  }\n}\n\n// Escribe aquí la clase Gerente\n\nconst g = new Gerente(\"Sara\", 3000000, 500000);\nconsole.log(g.presentarse(), g.sueldoTotal());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[g.presentarse(), g.sueldo_total()]",
+         "js": "[g.presentarse(), g.sueldoTotal()]"
+        },
+        "devuelve": [
+         "Soy Sara",
+         3500000
+        ],
+        "texto": {
+         "py": "Gerente(\"Sara\", 3000000, 500000): presentarse() y sueldo_total()",
+         "js": "new Gerente(\"Sara\", 3000000, 500000): presentarse() y sueldoTotal()"
+        },
+        "antes": {
+         "py": "g = Gerente(\"Sara\", 3000000, 500000)",
+         "js": "const g = new Gerente(\"Sara\", 3000000, 500000);"
+        }
+       },
+       {
+        "expr": {
+         "py": "[h.nombre, h.sueldo, h.bono]",
+         "js": "[h.nombre, h.sueldo, h.bono]"
+        },
+        "devuelve": [
+         "Leo",
+         2000000,
+         0
+        ],
+        "texto": {
+         "py": "los atributos de Gerente(\"Leo\", 2000000, 0)",
+         "js": "los atributos de new Gerente(\"Leo\", 2000000, 0)"
+        },
+        "antes": {
+         "py": "h = Gerente(\"Leo\", 2000000, 0)",
+         "js": "const h = new Gerente(\"Leo\", 2000000, 0);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "isinstance(g, Empleado)",
+         "js": "g instanceof Empleado"
+        },
+        "devuelve": true,
+        "texto": "si un gerente también es un Empleado",
+        "antes": {
+         "py": "g = Gerente(\"Sara\", 1, 1)",
+         "js": "const g = new Gerente(\"Sara\", 1, 1);"
+        },
+        "ayuda": {
+         "py": "Gerente tiene que heredar de Empleado: class Gerente(Empleado).",
+         "js": "Gerente tiene que heredar de Empleado: class Gerente extends Empleado."
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu gerente heredó nombre, sueldo y `presentarse` sin repetir una línea, y añadió lo suyo.",
+   "despues": {
+    "py": "`isinstance(g, Empleado)` responde si `g` es un Empleado, o una hija de Empleado.",
+    "js": "`g instanceof Empleado` responde si `g` es un Empleado, o una hija de Empleado."
+   }
+  },
+  {
+   "id": "LOG-10.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "La hija que olvidó a la madre",
+   "explicacion": {
+    "py": "Si la clase hija tiene su propio `__init__`, el de la madre **ya no se ejecuta solo**. Si olvidas `super().__init__(...)`, los atributos que guardaba la madre no existen, y los métodos heredados que los usan fallan.",
+    "js": "Si la clase hija tiene su propio `constructor`, tiene que llamar a `super(...)` **antes** de usar `this`. Si lo olvidas, JavaScript se detiene al crear el objeto."
+   },
+   "ejemplo": {
+    "py": "def __init__(self, nombre, unidad):\n    super().__init__(nombre)  # ¡primero!\n    self.unidad = unidad",
+    "js": "constructor(nombre, unidad) {\n  super(nombre); // ¡primero!\n  this.unidad = unidad;\n}"
+   },
+   "tarea": "`Termometro` hereda de `Sensor` y añade la `unidad` (por ejemplo, `\"°C\"`) y el método `ultima()`, que devuelve la última lectura con su unidad. Pero falla al usarlo. Arréglalo.",
+   "pista": {
+    "py": "Al principio de su `__init__`, llama a `super().__init__(nombre)`.",
+    "js": "Al principio de su `constructor`, llama a `super(nombre);`."
+   },
+   "inicial": {
+    "py": "class Sensor:\n    def __init__(self, nombre):\n        self.nombre = nombre\n        self.lecturas = []\n\n    def registrar(self, valor):\n        self.lecturas.append(valor)\n\nclass Termometro(Sensor):\n    def __init__(self, nombre, unidad):\n        self.unidad = unidad\n\n    def ultima(self):\n        return str(self.lecturas[-1]) + \" \" + self.unidad\n\nt = Termometro(\"cocina\", \"°C\")\nt.registrar(21)\nprint(t.ultima())\n",
+    "js": "class Sensor {\n  constructor(nombre) {\n    this.nombre = nombre;\n    this.lecturas = [];\n  }\n\n  registrar(valor) {\n    this.lecturas.push(valor);\n  }\n}\n\nclass Termometro extends Sensor {\n  constructor(nombre, unidad) {\n    this.unidad = unidad;\n  }\n\n  ultima() {\n    const v = this.lecturas[this.lecturas.length - 1];\n    return v + \" \" + this.unidad;\n  }\n}\n\nconst t = new Termometro(\"cocina\", \"°C\");\nt.registrar(21);\nconsole.log(t.ultima());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[t.nombre, t.unidad]",
+         "js": "[t.nombre, t.unidad]"
+        },
+        "devuelve": [
+         "cocina",
+         "°C"
+        ],
+        "texto": {
+         "py": "Termometro(\"cocina\", \"°C\"): nombre y unidad",
+         "js": "new Termometro(\"cocina\", \"°C\"): nombre y unidad"
+        },
+        "antes": {
+         "py": "t = Termometro(\"cocina\", \"°C\")",
+         "js": "const t = new Termometro(\"cocina\", \"°C\");"
+        }
+       },
+       {
+        "expr": {
+         "py": "t.ultima()",
+         "js": "t.ultima()"
+        },
+        "devuelve": "23 °C",
+        "texto": "ultima() tras registrar 21 y 23",
+        "antes": {
+         "py": "t = Termometro(\"cocina\", \"°C\")\nt.registrar(21)\nt.registrar(23)",
+         "js": "const t = new Termometro(\"cocina\", \"°C\");\nt.registrar(21);\nt.registrar(23);"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Con `super` la madre guarda lo suyo y la hija lo suyo. Cuando una hija tiene constructor propio, llamar a la madre es lo primero."
+  },
+  {
+   "id": "LOG-10.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Una cuenta de ahorros",
+   "explicacion": {
+    "py": "Una hija también puede **cambiar** un método de la madre escribiendo otro con el mismo nombre. Y si quiere aprovechar lo que ya hacía la madre, la llama con `super().metodo(...)`.\n\nAsí no se repite la lógica: la hija solo añade su regla.",
+    "js": "Una hija también puede **cambiar** un método de la madre escribiendo otro con el mismo nombre. Y si quiere aprovechar lo que ya hacía la madre, la llama con `super.metodo(...)`.\n\nAsí no se repite la lógica: la hija solo añade su regla."
+   },
+   "ejemplo": {
+    "py": "def retirar(self, monto):\n    # mi regla...\n    return super().retirar(monto)",
+    "js": "retirar(monto) {\n  // mi regla...\n  return super.retirar(monto);\n}"
+   },
+   "tarea": {
+    "py": "La clase `Cuenta` del nivel anterior ya está. Crea `Ahorro`, hija de `Cuenta`: se crea con `titular` y `tasa` (un porcentaje entero). `aplicar_interes()` suma al saldo la `tasa` por ciento del saldo. Y `retirar(monto)` funciona como en `Cuenta`, pero solo permite **3 retiros**: desde el cuarto, devuelve falso sin hacer nada.",
+    "js": "La clase `Cuenta` del nivel anterior ya está. Crea `Ahorro`, hija de `Cuenta`: se crea con `titular` y `tasa` (un porcentaje entero). `aplicarInteres()` suma al saldo la `tasa` por ciento del saldo. Y `retirar(monto)` funciona como en `Cuenta`, pero solo permite **3 retiros**: desde el cuarto, devuelve falso sin hacer nada."
+   },
+   "pista": {
+    "py": "Guarda `self.tasa` y `self.retiros = 0`. El interés es `self.saldo * self.tasa / 100`. En `retirar`: si ya hay 3 retiros, devuelve `False`; si no, llama a `super().retirar(monto)` y, si dio `True`, suma 1 a `self.retiros`.",
+    "js": "Guarda `this.tasa` y `this.retiros = 0`. El interés es `this.saldo * this.tasa / 100`. En `retirar`: si ya hay 3 retiros, devuelve `false`; si no, llama a `super.retirar(monto)` y, si dio `true`, suma 1 a `this.retiros`."
+   },
+   "inicial": {
+    "py": "class Cuenta:\n    def __init__(self, titular):\n        self.titular = titular\n        self.saldo = 0\n\n    def depositar(self, monto):\n        if monto > 0:\n            self.saldo = self.saldo + monto\n\n    def retirar(self, monto):\n        if monto <= 0 or monto > self.saldo:\n            return False\n        self.saldo = self.saldo - monto\n        return True\n\n# Escribe aquí la clase Ahorro\n\nc = Ahorro(\"Ana\", 10)\nc.depositar(200)\nc.aplicar_interes()\nprint(c.saldo)\n",
+    "js": "class Cuenta {\n  constructor(titular) {\n    this.titular = titular;\n    this.saldo = 0;\n  }\n\n  depositar(monto) {\n    if (monto > 0) {\n      this.saldo = this.saldo + monto;\n    }\n  }\n\n  retirar(monto) {\n    if (monto <= 0 || monto > this.saldo) {\n      return false;\n    }\n    this.saldo = this.saldo - monto;\n    return true;\n  }\n}\n\n// Escribe aquí la clase Ahorro\n\nconst c = new Ahorro(\"Ana\", 10);\nc.depositar(200);\nc.aplicarInteres();\nconsole.log(c.saldo);\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "c.saldo",
+         "js": "c.saldo"
+        },
+        "devuelve": 220,
+        "texto": "el saldo tras depositar 200 y aplicar el 10 %",
+        "antes": {
+         "py": "c = Ahorro(\"Ana\", 10)\nc.depositar(200)\nc.aplicar_interes()",
+         "js": "const c = new Ahorro(\"Ana\", 10);\nc.depositar(200);\nc.aplicarInteres();"
+        }
+       },
+       {
+        "expr": {
+         "py": "[c.titular, c.saldo, c.tasa]",
+         "js": "[c.titular, c.saldo, c.tasa]"
+        },
+        "devuelve": [
+         "Ana",
+         0,
+         10
+        ],
+        "texto": {
+         "py": "Ahorro(\"Ana\", 10) recién creada: titular, saldo y tasa",
+         "js": "new Ahorro(\"Ana\", 10) recién creada: titular, saldo y tasa"
+        },
+        "antes": {
+         "py": "c = Ahorro(\"Ana\", 10)\n",
+         "js": "const c = new Ahorro(\"Ana\", 10);\n"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[c.retirar(10), c.retirar(10), c.retirar(10), c.retirar(10), c.saldo]",
+         "js": "[c.retirar(10), c.retirar(10), c.retirar(10), c.retirar(10), c.saldo]"
+        },
+        "devuelve": [
+         true,
+         true,
+         true,
+         false,
+         70
+        ],
+        "texto": "con 100 de saldo, cuatro retiros de 10 y el saldo",
+        "antes": {
+         "py": "c = Ahorro(\"Ana\", 10)\nc.depositar(100)",
+         "js": "const c = new Ahorro(\"Ana\", 10);\nc.depositar(100);"
+        },
+        "ayuda": "Solo se permiten 3 retiros: el cuarto devuelve falso y no cambia el saldo."
+       },
+       {
+        "expr": {
+         "py": "[c.retirar(500), c.retirar(10), c.retirar(10), c.retirar(10), c.saldo]",
+         "js": "[c.retirar(500), c.retirar(10), c.retirar(10), c.retirar(10), c.saldo]"
+        },
+        "devuelve": [
+         false,
+         true,
+         true,
+         true,
+         70
+        ],
+        "texto": "con 100 de saldo: un retiro imposible de 500 y luego tres de 10",
+        "antes": {
+         "py": "c = Ahorro(\"Ana\", 10)\nc.depositar(100)",
+         "js": "const c = new Ahorro(\"Ana\", 10);\nc.depositar(100);"
+        },
+        "ayuda": "Un retiro que no se pudo hacer no cuenta como retiro."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: la hija aprovechó todo lo de la madre, cambió una regla y añadió otra, sin copiar código."
+  },
+  {
+   "id": "LOG-10.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Cada figura calcula su área",
+   "explicacion": {
+    "py": "Cuando una hija escribe un método con el mismo nombre que la madre, lo **sobrescribe**: al llamarlo en un objeto de la hija, se usa su versión. Lo interesante es que incluso los métodos de la madre usan la versión de la hija.\n\nAquí `descripcion()` está en `Figura` y llama a `self.area()`: con un cuadrado usa el área del cuadrado, y con un rectángulo, la del rectángulo. Esto se llama **polimorfismo**: el mismo mensaje, distinta respuesta según el objeto.",
+    "js": "Cuando una hija escribe un método con el mismo nombre que la madre, lo **sobrescribe**: al llamarlo en un objeto de la hija, se usa su versión. Lo interesante es que incluso los métodos de la madre usan la versión de la hija.\n\nAquí `descripcion()` está en `Figura` y llama a `this.area()`: con un cuadrado usa el área del cuadrado, y con un rectángulo, la del rectángulo. Esto se llama **polimorfismo**: el mismo mensaje, distinta respuesta según el objeto."
+   },
+   "ejemplo": {
+    "py": "class Circulo(Figura):\n    def __init__(self, r):\n        super().__init__(\"Círculo\")\n        self.r = r\n\n    def area(self):\n        return 3 * self.r * self.r",
+    "js": "class Circulo extends Figura {\n  constructor(r) {\n    super(\"Círculo\");\n    this.r = r;\n  }\n\n  area() {\n    return 3 * this.r * this.r;\n  }\n}"
+   },
+   "tarea": "La clase `Figura` ya está. Crea dos hijas: `Cuadrado(lado)`, cuyo nombre es `\"Cuadrado\"`, y `Rectangulo(ancho, alto)`, cuyo nombre es `\"Rectángulo\"`. Cada una sobrescribe `area()`. No escribas `descripcion`: se hereda.",
+   "pista": {
+    "py": "En `Cuadrado`, `super().__init__(\"Cuadrado\")`, guarda `self.lado` y `area` devuelve `self.lado * self.lado`. Igual con `Rectangulo`.",
+    "js": "En `Cuadrado`, `super(\"Cuadrado\");`, guarda `this.lado` y `area` devuelve `this.lado * this.lado`. Igual con `Rectangulo`."
+   },
+   "inicial": {
+    "py": "class Figura:\n    def __init__(self, nombre):\n        self.nombre = nombre\n\n    def area(self):\n        return 0\n\n    def descripcion(self):\n        return f\"{self.nombre} de área {self.area()}\"\n\n# Cuadrado y Rectangulo aquí\n\nprint(Cuadrado(3).descripcion())\n",
+    "js": "class Figura {\n  constructor(nombre) {\n    this.nombre = nombre;\n  }\n\n  area() {\n    return 0;\n  }\n\n  descripcion() {\n    return `${this.nombre} de área ${this.area()}`;\n  }\n}\n\n// Cuadrado y Rectangulo aquí\n\nconsole.log(new Cuadrado(3).descripcion());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "Cuadrado(3).descripcion()",
+         "js": "new Cuadrado(3).descripcion()"
+        },
+        "devuelve": "Cuadrado de área 9",
+        "texto": {
+         "py": "Cuadrado(3).descripcion()",
+         "js": "new Cuadrado(3).descripcion()"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "Rectangulo(2, 5).descripcion()",
+         "js": "new Rectangulo(2, 5).descripcion()"
+        },
+        "devuelve": "Rectángulo de área 10",
+        "texto": {
+         "py": "Rectangulo(2, 5).descripcion()",
+         "js": "new Rectangulo(2, 5).descripcion()"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "[Cuadrado(1).area(), Rectangulo(4, 3).area()]",
+         "js": "[new Cuadrado(1).area(), new Rectangulo(4, 3).area()]"
+        },
+        "devuelve": [
+         1,
+         12
+        ],
+        "texto": "el área de Cuadrado(1) y de Rectangulo(4, 3)",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "isinstance(Cuadrado(1), Figura) and isinstance(Rectangulo(1, 1), Figura)",
+         "js": "new Cuadrado(1) instanceof Figura && new Rectangulo(1, 1) instanceof Figura"
+        },
+        "devuelve": true,
+        "texto": "si las dos son hijas de Figura",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "Las dos clases tienen que heredar de Figura para usar su descripcion."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "`descripcion` se escribió una sola vez y funciona con cualquier figura nueva que sepa calcular su área."
+  },
+  {
+   "id": "LOG-10.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Una lista de casos que se queda corta",
+   "explicacion": {
+    "py": "Una función que pregunta «¿es moto?, ¿es camión?…» con `isinstance` tiene un problema: cada vez que aparece un tipo nuevo hay que acordarse de añadirlo ahí. Si se olvida, el tipo nuevo cae en el caso por defecto **sin avisar**.\n\nEs mejor que **cada clase sepa** responder: un método `costo()` en cada una. La función solo llama `envio.costo()`, y un tipo nuevo trae su propio método.",
+    "js": "Una función que pregunta «¿es moto?, ¿es camión?…» con `instanceof` tiene un problema: cada vez que aparece un tipo nuevo hay que acordarse de añadirlo ahí. Si se olvida, el tipo nuevo cae en el caso por defecto **sin avisar**.\n\nEs mejor que **cada clase sepa** responder: un método `costo()` en cada una. La función solo llama `envio.costo()`, y un tipo nuevo trae su propio método."
+   },
+   "ejemplo": {
+    "py": "# En vez de preguntar el tipo:\nif isinstance(e, Moto): ...\n# cada clase responde:\nreturn e.costo()",
+    "js": "// En vez de preguntar el tipo:\nif (e instanceof Moto) { /* ... */ }\n// cada clase responde:\nreturn e.costo();"
+   },
+   "tarea": {
+    "py": "Un envío cuesta, por kilómetro: en moto 500; en camión 1200 más 5000 fijos; y en bici 300. `costo_envio(envio)` pregunta el tipo y se olvidó de las bicis, que salen gratis. Arréglalo dándole a cada clase su método `costo()`, y haz que `costo_envio` solo lo llame.",
+    "js": "Un envío cuesta, por kilómetro: en moto 500; en camión 1200 más 5000 fijos; y en bici 300. `costoEnvio(envio)` pregunta el tipo y se olvidó de las bicis, que salen gratis. Arréglalo dándole a cada clase su método `costo()`, y haz que `costoEnvio` solo lo llame."
+   },
+   "pista": "Escribe `costo()` dentro de cada clase (con su propia fórmula) y deja `costo_envio` en una sola línea: `return envio.costo()`.",
+   "inicial": {
+    "py": "class Moto:\n    def __init__(self, km):\n        self.km = km\n\nclass Camion:\n    def __init__(self, km):\n        self.km = km\n\nclass Bici:\n    def __init__(self, km):\n        self.km = km\n\ndef costo_envio(envio):\n    if isinstance(envio, Moto):\n        return envio.km * 500\n    if isinstance(envio, Camion):\n        return envio.km * 1200 + 5000\n    return 0\n\nprint(costo_envio(Bici(10)))\n",
+    "js": "class Moto {\n  constructor(km) {\n    this.km = km;\n  }\n}\n\nclass Camion {\n  constructor(km) {\n    this.km = km;\n  }\n}\n\nclass Bici {\n  constructor(km) {\n    this.km = km;\n  }\n}\n\nfunction costoEnvio(envio) {\n  if (envio instanceof Moto) {\n    return envio.km * 500;\n  }\n  if (envio instanceof Camion) {\n    return envio.km * 1200 + 5000;\n  }\n  return 0;\n}\n\nconsole.log(costoEnvio(new Bici(10)));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[costo_envio(Moto(10)), costo_envio(Camion(10)), costo_envio(Bici(10))]",
+         "js": "[costoEnvio(new Moto(10)), costoEnvio(new Camion(10)), costoEnvio(new Bici(10))]"
+        },
+        "devuelve": [
+         5000,
+         17000,
+         3000
+        ],
+        "texto": "el costo de enviar 10 km en moto, camión y bici",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "La bici cuesta 300 por kilómetro."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[Moto(2).costo(), Camion(2).costo(), Bici(2).costo()]",
+         "js": "[new Moto(2).costo(), new Camion(2).costo(), new Bici(2).costo()]"
+        },
+        "devuelve": [
+         1000,
+         7400,
+         600
+        ],
+        "texto": "el método costo() de cada clase con 2 km",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "Cada clase tiene que tener su propio método costo()."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora cada tipo de envío sabe su precio. Si mañana llega «dron», basta con una clase nueva con su `costo()`, sin tocar nada más."
+  },
+  {
+   "id": "LOG-10.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "La nómina de la empresa",
+   "explicacion": "Con polimorfismo, una lista puede mezclar objetos de clases distintas y recorrerse igual: a cada uno le pides `pago()` y cada uno responde con su propia regla. La función que suma no necesita saber qué tipo de empleado es cada uno.",
+   "ejemplo": {
+    "py": "total = 0\nfor e in empleados:\n    total = total + e.pago()",
+    "js": "let total = 0;\nfor (const e of empleados) {\n  total = total + e.pago();\n}"
+   },
+   "tarea": {
+    "py": "Crea tres clases, cada una con `nombre` y el método `pago()`. `Fijo(nombre, sueldo)` cobra su sueldo. `PorHoras(nombre, horas, tarifa)` cobra horas por tarifa, pero las horas por encima de 40 se pagan **al doble**. `Comisionista(nombre, base, ventas)` cobra su base más el 10 % de sus ventas. Luego escribe `total_nomina(empleados)`, que suma los pagos.",
+    "js": "Crea tres clases, cada una con `nombre` y el método `pago()`. `Fijo(nombre, sueldo)` cobra su sueldo. `PorHoras(nombre, horas, tarifa)` cobra horas por tarifa, pero las horas por encima de 40 se pagan **al doble**. `Comisionista(nombre, base, ventas)` cobra su base más el 10 % de sus ventas. Luego escribe `totalNomina(empleados)`, que suma los pagos."
+   },
+   "pista": "En `PorHoras`: si `horas` es mayor que 40, paga 40 horas normales más `(horas - 40) * tarifa * 2`. El 10 % de las ventas es `ventas * 10 / 100`.",
+   "inicial": {
+    "py": "# Fijo, PorHoras y Comisionista aquí\n\ndef total_nomina(empleados):\n    pass\n\nnomina = [Fijo(\"Ana\", 2000000), PorHoras(\"Luis\", 45, 20000), Comisionista(\"Eva\", 1000000, 3000000)]\nprint(total_nomina(nomina))\n",
+    "js": "// Fijo, PorHoras y Comisionista aquí\n\nfunction totalNomina(empleados) {\n}\n\nconst nomina = [new Fijo(\"Ana\", 2000000), new PorHoras(\"Luis\", 45, 20000), new Comisionista(\"Eva\", 1000000, 3000000)];\nconsole.log(totalNomina(nomina));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[Fijo(\"Ana\", 2000000).pago(), Comisionista(\"Eva\", 1000000, 3000000).pago()]",
+         "js": "[new Fijo(\"Ana\", 2000000).pago(), new Comisionista(\"Eva\", 1000000, 3000000).pago()]"
+        },
+        "devuelve": [
+         2000000,
+         1300000
+        ],
+        "texto": "el pago de un Fijo de 2 000 000 y de un Comisionista con base 1 000 000 y ventas 3 000 000",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "[PorHoras(\"Luis\", 30, 20000).pago(), PorHoras(\"Luis\", 45, 20000).pago()]",
+         "js": "[new PorHoras(\"Luis\", 30, 20000).pago(), new PorHoras(\"Luis\", 45, 20000).pago()]"
+        },
+        "devuelve": [
+         600000,
+         1000000
+        ],
+        "texto": "el pago de PorHoras con 30 y con 45 horas a 20 000",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "Con 45 horas: 40 horas normales y 5 al doble."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "total_nomina(nomina)",
+         "js": "totalNomina(nomina)"
+        },
+        "devuelve": 4300000,
+        "texto": {
+         "py": "total_nomina de Ana, Luis y Eva",
+         "js": "totalNomina de Ana, Luis y Eva"
+        },
+        "antes": {
+         "py": "nomina = [Fijo(\"Ana\", 2000000), PorHoras(\"Luis\", 45, 20000), Comisionista(\"Eva\", 1000000, 3000000)]",
+         "js": "const nomina = [new Fijo(\"Ana\", 2000000), new PorHoras(\"Luis\", 45, 20000), new Comisionista(\"Eva\", 1000000, 3000000)];"
+        }
+       },
+       {
+        "expr": {
+         "py": "total_nomina([])",
+         "js": "totalNomina([])"
+        },
+        "devuelve": 0,
+        "texto": {
+         "py": "total_nomina([])",
+         "js": "totalNomina([])"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "[e.nombre for e in nomina]",
+         "js": "nomina.map((e) => e.nombre)"
+        },
+        "devuelve": [
+         "Ana",
+         "Luis",
+         "Eva"
+        ],
+        "texto": "los nombres de la nómina",
+        "antes": {
+         "py": "nomina = [Fijo(\"Ana\", 2000000), PorHoras(\"Luis\", 45, 20000), Comisionista(\"Eva\", 1000000, 3000000)]",
+         "js": "const nomina = [new Fijo(\"Ana\", 2000000), new PorHoras(\"Luis\", 45, 20000), new Comisionista(\"Eva\", 1000000, 3000000)];"
+        },
+        "ayuda": "Cada empleado guarda su nombre."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: tres reglas de pago distintas y una sola función que las suma todas. Agregar otro tipo de empleado no obliga a tocar `total_nomina`.",
+   "despues": {
+    "py": "Las tres clases podrían heredar de una madre `Trabajador` con el `nombre`; aquí no hace falta: basta con que todas sepan responder `pago()`.",
+    "js": "Las tres clases podrían heredar de una madre `Trabajador` con el `nombre`; aquí no hace falta: basta con que todas sepan responder `pago()`."
+   }
+  },
+  {
+   "id": "LOG-10.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Funciones pequeñas con buen nombre",
+   "explicacion": "Una función larga que hace muchas cosas es difícil de leer, de probar y de cambiar. Es mejor partirla en **funciones pequeñas**, cada una con **una sola tarea** y un nombre que la diga. Luego, una función de arriba las combina.\n\nAsí, si cambia la regla del descuento, sabes exactamente dónde tocar.",
+   "ejemplo": {
+    "py": "def total(items):\n    s = subtotal(items)\n    return s - descuento(s)",
+    "js": "function total(items) {\n  const s = subtotal(items);\n  return s - descuento(s);\n}"
+   },
+   "tarea": "Cada artículo de `items` es `[precio, cantidad]`. Escribe tres funciones: `subtotal(items)` suma precio por cantidad de cada artículo; `descuento(subtotal)` devuelve el 10 % si el subtotal pasa de 100000, y 0 si no; y `total(items)` usa las otras dos para devolver el subtotal menos el descuento.",
+   "pista": "Escribe primero `subtotal` y `descuento`, y pruébalas solas. `total` no repite cuentas: solo llama a las otras dos.",
+   "inicial": {
+    "py": "def subtotal(items):\n    pass\n\ndef descuento(subtotal):\n    pass\n\ndef total(items):\n    pass\n\nprint(total([[50000, 2], [30000, 1]]))\n",
+    "js": "function subtotal(items) {\n}\n\nfunction descuento(subtotal) {\n}\n\nfunction total(items) {\n}\n\nconsole.log(total([[50000, 2], [30000, 1]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "subtotal(x)",
+         "js": "subtotal(x)"
+        },
+        "devuelve": 130000,
+        "texto": "subtotal([[50000, 2], [30000, 1]])",
+        "antes": {
+         "py": "x = [[50000, 2], [30000, 1]]",
+         "js": "const x = [[50000, 2], [30000, 1]];"
+        }
+       },
+       {
+        "expr": {
+         "py": "[descuento(130000), descuento(100000), descuento(5000)]",
+         "js": "[descuento(130000), descuento(100000), descuento(5000)]"
+        },
+        "devuelve": [
+         13000,
+         0,
+         0
+        ],
+        "texto": "descuento de 130000, de 100000 y de 5000",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "El descuento es solo si el subtotal pasa de 100000 (100000 justo no tiene descuento)."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "total(x)",
+         "js": "total(x)"
+        },
+        "devuelve": 117000,
+        "texto": "total([[50000, 2], [30000, 1]])",
+        "antes": {
+         "py": "x = [[50000, 2], [30000, 1]]",
+         "js": "const x = [[50000, 2], [30000, 1]];"
+        }
+       },
+       {
+        "expr": {
+         "py": "total([[1000, 3]])",
+         "js": "total([[1000, 3]])"
+        },
+        "devuelve": 3000,
+        "texto": "total([[1000, 3]])",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "total([])",
+         "js": "total([])"
+        },
+        "devuelve": 0,
+        "texto": "total([])",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tres funciones cortas que se leen como una receta. Cada una se puede probar y cambiar por separado."
+  },
+  {
+   "id": "LOG-10.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "El mismo número escrito en dos lugares",
+   "explicacion": "Cuando un dato importante (como un impuesto) está escrito a mano en varios lugares, tarde o temprano alguien cambia uno y olvida el otro, y el programa da cuentas que no cuadran.\n\nLa solución es guardarlo **una sola vez** en una **constante** con nombre claro, arriba del todo, y usar ese nombre en todas partes. Por costumbre, las constantes se escriben en MAYÚSCULAS.",
+   "ejemplo": {
+    "py": "IVA = 19   # una sola vez\n\ndef iva_de(precio):\n    return precio * IVA / 100",
+    "js": "const IVA = 19; // una sola vez\n\nfunction ivaDe(precio) {\n  return precio * IVA / 100;\n}"
+   },
+   "tarea": {
+    "py": "El IVA es del 19 %. `iva_de(precio)` y `precio_final(precio)` lo tienen escrito cada una por su lado, y alguien solo actualizó una. Crea la constante `IVA = 19` y haz que las dos la usen.",
+    "js": "El IVA es del 19 %. `ivaDe(precio)` y `precioFinal(precio)` lo tienen escrito cada una por su lado, y alguien solo actualizó una. Crea la constante `IVA = 19` y haz que las dos la usen."
+   },
+   "pista": {
+    "py": "`precio_final` puede reutilizar a la otra: `return precio + iva_de(precio)`.",
+    "js": "`precioFinal` puede reutilizar a la otra: `return precio + ivaDe(precio);`."
+   },
+   "inicial": {
+    "py": "def iva_de(precio):\n    return precio * 16 / 100\n\ndef precio_final(precio):\n    return precio + precio * 19 / 100\n\nprint(iva_de(1000), precio_final(1000))\n",
+    "js": "function ivaDe(precio) {\n  return precio * 16 / 100;\n}\n\nfunction precioFinal(precio) {\n  return precio + precio * 19 / 100;\n}\n\nconsole.log(ivaDe(1000), precioFinal(1000));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[iva_de(1000), precio_final(1000)]",
+         "js": "[ivaDe(1000), precioFinal(1000)]"
+        },
+        "devuelve": [
+         190,
+         1190
+        ],
+        "texto": {
+         "py": "iva_de(1000) y precio_final(1000)",
+         "js": "ivaDe(1000) y precioFinal(1000)"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "Las dos tienen que usar el 19 %."
+       },
+       {
+        "expr": {
+         "py": "[iva_de(200), precio_final(200)]",
+         "js": "[ivaDe(200), precioFinal(200)]"
+        },
+        "devuelve": [
+         38,
+         238
+        ],
+        "texto": {
+         "py": "iva_de(200) y precio_final(200)",
+         "js": "ivaDe(200) y precioFinal(200)"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ],
+      "variables": {
+       "IVA": 19
+      },
+      "ayuda": "Crea la constante IVA con el valor 19, arriba del todo."
+     }
+    ]
+   },
+   "exito": "Ahora el impuesto vive en un solo lugar. Si cambia, se cambia una línea y todo el programa queda de acuerdo."
+  },
+  {
+   "id": "LOG-10.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Calcular por un lado, mostrar por otro",
+   "explicacion": "Otra buena costumbre: **separar el cálculo de la presentación**. Una función calcula y devuelve un número; otra se encarga de convertirlo en un texto bonito.\n\nAsí el cálculo se puede reutilizar (en una gráfica, en otro reporte) y el formato se puede cambiar sin tocar las cuentas.",
+   "ejemplo": {
+    "py": "def promedio(notas): ...      # número\ndef reporte(nombre, notas): ...  # texto",
+    "js": "function promedio(notas) {}    // número\nfunction reporte(nombre, notas) {} // texto"
+   },
+   "tarea": {
+    "py": "Escribe `promedio(notas)`, que devuelve el promedio (0 si la lista está vacía), y `reporte(nombre, notas)`, que usa `promedio` y devuelve un texto como `\"Ana: 4.3\"`, con el promedio con **un decimal**.",
+    "js": "Escribe `promedio(notas)`, que devuelve el promedio (0 si la lista está vacía), y `reporte(nombre, notas)`, que usa `promedio` y devuelve un texto como `\"Ana: 4.3\"`, con el promedio con **un decimal**."
+   },
+   "pista": {
+    "py": "Un decimal con f-string: `f\"{nombre}: {promedio(notas):.1f}\"`.",
+    "js": "Un decimal: `promedio(notas).toFixed(1)`, dentro de una plantilla."
+   },
+   "inicial": {
+    "py": "def promedio(notas):\n    pass\n\ndef reporte(nombre, notas):\n    pass\n\nprint(reporte(\"Ana\", [4.5, 3.8, 4.6]))\n",
+    "js": "function promedio(notas) {\n}\n\nfunction reporte(nombre, notas) {\n}\n\nconsole.log(reporte(\"Ana\", [4.5, 3.8, 4.6]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "promedio([4, 5])",
+         "js": "promedio([4, 5])"
+        },
+        "devuelve": 4.5,
+        "texto": "promedio([4, 5])",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "promedio([])",
+         "js": "promedio([])"
+        },
+        "devuelve": 0,
+        "texto": "promedio([])",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "Sin notas, el promedio es 0."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "reporte(\"Ana\", [4.5, 3.8, 4.6])",
+         "js": "reporte(\"Ana\", [4.5, 3.8, 4.6])"
+        },
+        "devuelve": "Ana: 4.3",
+        "texto": "reporte(\"Ana\", [4.5, 3.8, 4.6])",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "reporte(\"Luis\", [3, 4])",
+         "js": "reporte(\"Luis\", [3, 4])"
+        },
+        "devuelve": "Luis: 3.5",
+        "texto": "reporte(\"Luis\", [3, 4])",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       },
+       {
+        "expr": {
+         "py": "reporte(\"Eva\", [5])",
+         "js": "reporte(\"Eva\", [5])"
+        },
+        "devuelve": "Eva: 5.0",
+        "texto": "reporte(\"Eva\", [5])",
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "Siempre con un decimal: 5 se muestra como 5.0."
+       },
+       {
+        "expr": {
+         "py": "reporte(\"Leo\", [])",
+         "js": "reporte(\"Leo\", [])"
+        },
+        "devuelve": "Leo: 0.0",
+        "texto": "reporte(\"Leo\", [])",
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: funciones pequeñas, constantes en un solo lugar y cálculo separado de la presentación. Son costumbres que hacen el código fácil de cambiar."
+  },
+  {
+   "id": "LOG-10.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Un carro tiene un motor",
+   "explicacion": "La herencia es para «**es un**»: un gerente es un empleado. Pero muchas veces la relación es «**tiene un**»: un carro tiene un motor. Entonces no se hereda: el objeto **guarda a otro objeto** en un atributo y le pide cosas. Se llama **composición**.\n\nEs más flexible: se puede cambiar el motor de un carro sin cambiar la clase `Carro`.",
+   "ejemplo": {
+    "py": "class Carro:\n    def __init__(self, motor):\n        self.motor = motor   # tiene un\n\n    def arrancar(self):\n        return self.motor.encender()",
+    "js": "class Carro {\n  constructor(motor) {\n    this.motor = motor; // tiene un\n  }\n\n  arrancar() {\n    return this.motor.encender();\n  }\n}"
+   },
+   "tarea": {
+    "py": "La clase `Motor` ya está. Crea `Carro(marca, motor)`, que guarda los dos, y su método `arrancar()`, que devuelve la marca, dos puntos, un espacio y lo que responde `encender()` de su motor. Por ejemplo `\"Mazda: motor de 120 HP encendido\"`.",
+    "js": "La clase `Motor` ya está. Crea `Carro(marca, motor)`, que guarda los dos, y su método `arrancar()`, que devuelve la marca, dos puntos, un espacio y lo que responde `encender()` de su motor. Por ejemplo `\"Mazda: motor de 120 HP encendido\"`."
+   },
+   "pista": {
+    "py": "`return self.marca + \": \" + self.motor.encender()`.",
+    "js": "`return this.marca + \": \" + this.motor.encender();`."
+   },
+   "inicial": {
+    "py": "class Motor:\n    def __init__(self, potencia):\n        self.potencia = potencia\n\n    def encender(self):\n        return f\"motor de {self.potencia} HP encendido\"\n\n# Escribe aquí la clase Carro\n\nc = Carro(\"Mazda\", Motor(120))\nprint(c.arrancar())\n",
+    "js": "class Motor {\n  constructor(potencia) {\n    this.potencia = potencia;\n  }\n\n  encender() {\n    return `motor de ${this.potencia} HP encendido`;\n  }\n}\n\n// Escribe aquí la clase Carro\n\nconst c = new Carro(\"Mazda\", new Motor(120));\nconsole.log(c.arrancar());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "c.arrancar()",
+         "js": "c.arrancar()"
+        },
+        "devuelve": "Mazda: motor de 120 HP encendido",
+        "texto": {
+         "py": "Carro(\"Mazda\", Motor(120)).arrancar()",
+         "js": "new Carro(\"Mazda\", new Motor(120)).arrancar()"
+        },
+        "antes": {
+         "py": "c = Carro(\"Mazda\", Motor(120))",
+         "js": "const c = new Carro(\"Mazda\", new Motor(120));"
+        }
+       },
+       {
+        "expr": {
+         "py": "d.arrancar()",
+         "js": "d.arrancar()"
+        },
+        "devuelve": "Kia: motor de 300 HP encendido",
+        "texto": "arrancar un Kia después de cambiarle el motor por uno de 300 HP",
+        "antes": {
+         "py": "d = Carro(\"Kia\", Motor(80))\nd.motor = Motor(300)",
+         "js": "const d = new Carro(\"Kia\", new Motor(80));\nd.motor = new Motor(300);"
+        },
+        "ayuda": "Guarda el motor en el atributo motor y pregúntale a él al arrancar."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu carro usa su motor sin saber cómo funciona por dentro, y el motor se puede cambiar. Combinar objetos así es tan importante como heredar."
+  },
+  {
+   "id": "LOG-10.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "La pieza que no se puede cambiar",
+   "explicacion": "Si un objeto **crea por dentro** las piezas que usa, queda pegado a ellas para siempre: no se pueden cambiar ni reemplazar por otras para probar. Es mejor **recibirlas desde afuera**, en el constructor, igual que el carro recibe su motor.\n\nA eso se le llama **inyectar** la dependencia: quien crea el objeto decide qué pieza le da.",
+   "ejemplo": {
+    "py": "# Pegada:\nself.aviso = Sirena()\n# Desde afuera:\ndef __init__(self, aviso):\n    self.aviso = aviso",
+    "js": "// Pegada:\nthis.aviso = new Sirena();\n// Desde afuera:\nconstructor(aviso) {\n  this.aviso = aviso;\n}"
+   },
+   "tarea": "`Alarma` siempre crea una `Sirena`, pero en la biblioteca no se puede hacer ruido y hay que usar una `Luz`. Cámbiala para que reciba su aviso al crearla.",
+   "pista": {
+    "py": "El constructor recibe `aviso` y lo guarda: `def __init__(self, aviso):` y `self.aviso = aviso`. `disparar` no cambia.",
+    "js": "El constructor recibe `aviso` y lo guarda: `constructor(aviso)` y `this.aviso = aviso;`. `disparar` no cambia."
+   },
+   "inicial": {
+    "py": "class Sirena:\n    def avisar(self):\n        return \"¡Uiii uiii!\"\n\nclass Luz:\n    def avisar(self):\n        return \"¡Luz roja!\"\n\nclass Alarma:\n    def __init__(self):\n        self.aviso = Sirena()\n\n    def disparar(self):\n        return \"ALARMA: \" + self.aviso.avisar()\n\nprint(Alarma().disparar())\n",
+    "js": "class Sirena {\n  avisar() {\n    return \"¡Uiii uiii!\";\n  }\n}\n\nclass Luz {\n  avisar() {\n    return \"¡Luz roja!\";\n  }\n}\n\nclass Alarma {\n  constructor() {\n    this.aviso = new Sirena();\n  }\n\n  disparar() {\n    return \"ALARMA: \" + this.aviso.avisar();\n  }\n}\n\nconsole.log(new Alarma().disparar());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "Alarma(Luz()).disparar()",
+         "js": "new Alarma(new Luz()).disparar()"
+        },
+        "devuelve": "ALARMA: ¡Luz roja!",
+        "texto": {
+         "py": "Alarma(Luz()).disparar()",
+         "js": "new Alarma(new Luz()).disparar()"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        },
+        "ayuda": "La alarma tiene que usar el aviso que recibe, no crear una sirena."
+       },
+       {
+        "expr": {
+         "py": "Alarma(Sirena()).disparar()",
+         "js": "new Alarma(new Sirena()).disparar()"
+        },
+        "devuelve": "ALARMA: ¡Uiii uiii!",
+        "texto": {
+         "py": "Alarma(Sirena()).disparar()",
+         "js": "new Alarma(new Sirena()).disparar()"
+        },
+        "antes": {
+         "py": "",
+         "js": ""
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "Alarma(Falso()).disparar()",
+         "js": "new Alarma(new Falso()).disparar()"
+        },
+        "devuelve": "ALARMA: prueba",
+        "texto": "una alarma con un aviso de prueba que solo dice «prueba»",
+        "antes": {
+         "py": "class Falso:\n    def avisar(self):\n        return \"prueba\"",
+         "js": "class Falso {\n  avisar() {\n    return \"prueba\";\n  }\n}"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora la alarma funciona con cualquier aviso, incluso uno de prueba que no hace ruido. Recibir las piezas desde afuera hace el código más fácil de probar y de cambiar."
+  },
+  {
+   "id": "LOG-10.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "El préstamo de libros",
+   "explicacion": "Para terminar, un pequeño sistema con dos clases que trabajan juntas: cada `Libro` sabe si está prestado, y la `Biblioteca` guarda los libros y decide los préstamos.\n\nPiensa primero qué le toca a cada clase, y luego escribe métodos cortos.",
+   "ejemplo": {
+    "py": "libro = self.buscar(titulo)\nif libro is None or libro.prestado:\n    return False",
+    "js": "const libro = this.buscar(titulo);\nif (libro === null || libro.prestado) {\n  return false;\n}"
+   },
+   "tarea": {
+    "py": "La clase `Libro` ya está. Crea `Biblioteca` (se crea vacía) con: `agregar(libro)`; `prestar(titulo)`, que marca el libro como prestado y devuelve verdadero, o falso si no existe o ya estaba prestado; `devolver(titulo)`, que lo marca como no prestado y devuelve verdadero, o falso si no existe o no estaba prestado; y `disponibles()`, la lista de títulos no prestados, en el orden en que se agregaron.",
+    "js": "La clase `Libro` ya está. Crea `Biblioteca` (se crea vacía) con: `agregar(libro)`; `prestar(titulo)`, que marca el libro como prestado y devuelve verdadero, o falso si no existe o ya estaba prestado; `devolver(titulo)`, que lo marca como no prestado y devuelve verdadero, o falso si no existe o no estaba prestado; y `disponibles()`, la lista de títulos no prestados, en el orden en que se agregaron."
+   },
+   "pista": {
+    "py": "Un método de ayuda `buscar(titulo)` que devuelve el libro o `None` evita repetir el mismo ciclo en `prestar` y `devolver`.",
+    "js": "Un método de ayuda `buscar(titulo)` que devuelve el libro o `null` evita repetir el mismo ciclo en `prestar` y `devolver`."
+   },
+   "inicial": {
+    "py": "class Libro:\n    def __init__(self, titulo):\n        self.titulo = titulo\n        self.prestado = False\n\nclass Biblioteca:\n    # libros, agregar, prestar, devolver y disponibles\n    pass\n\nb = Biblioteca()\nb.agregar(Libro(\"Rayuela\"))\nb.agregar(Libro(\"Aura\"))\nprint(b.prestar(\"Aura\"), b.disponibles())\n",
+    "js": "class Libro {\n  constructor(titulo) {\n    this.titulo = titulo;\n    this.prestado = false;\n  }\n}\n\nclass Biblioteca {\n  // libros, agregar, prestar, devolver y disponibles\n}\n\nconst b = new Biblioteca();\nb.agregar(new Libro(\"Rayuela\"));\nb.agregar(new Libro(\"Aura\"));\nconsole.log(b.prestar(\"Aura\"), b.disponibles());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "b.disponibles()",
+         "js": "b.disponibles()"
+        },
+        "devuelve": [
+         "Rayuela",
+         "Ficciones",
+         "Aura"
+        ],
+        "texto": "disponibles() con tres libros nuevos",
+        "antes": {
+         "py": "b = Biblioteca()\nb.agregar(Libro(\"Rayuela\"))\nb.agregar(Libro(\"Ficciones\"))\nb.agregar(Libro(\"Aura\"))",
+         "js": "const b = new Biblioteca();\nb.agregar(new Libro(\"Rayuela\"));\nb.agregar(new Libro(\"Ficciones\"));\nb.agregar(new Libro(\"Aura\"));"
+        }
+       },
+       {
+        "expr": {
+         "py": "[b.prestar(\"Ficciones\"), b.disponibles()]",
+         "js": "[b.prestar(\"Ficciones\"), b.disponibles()]"
+        },
+        "devuelve": [
+         true,
+         [
+          "Rayuela",
+          "Aura"
+         ]
+        ],
+        "texto": "prestar(\"Ficciones\") y luego disponibles()",
+        "antes": {
+         "py": "b = Biblioteca()\nb.agregar(Libro(\"Rayuela\"))\nb.agregar(Libro(\"Ficciones\"))\nb.agregar(Libro(\"Aura\"))",
+         "js": "const b = new Biblioteca();\nb.agregar(new Libro(\"Rayuela\"));\nb.agregar(new Libro(\"Ficciones\"));\nb.agregar(new Libro(\"Aura\"));"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[b.prestar(\"Ficciones\"), b.prestar(\"Ficciones\"), b.prestar(\"Don Quijote\")]",
+         "js": "[b.prestar(\"Ficciones\"), b.prestar(\"Ficciones\"), b.prestar(\"Don Quijote\")]"
+        },
+        "devuelve": [
+         true,
+         false,
+         false
+        ],
+        "texto": "prestar Ficciones dos veces y un libro que no existe",
+        "antes": {
+         "py": "b = Biblioteca()\nb.agregar(Libro(\"Rayuela\"))\nb.agregar(Libro(\"Ficciones\"))\nb.agregar(Libro(\"Aura\"))",
+         "js": "const b = new Biblioteca();\nb.agregar(new Libro(\"Rayuela\"));\nb.agregar(new Libro(\"Ficciones\"));\nb.agregar(new Libro(\"Aura\"));"
+        },
+        "ayuda": "No se puede prestar un libro ya prestado, ni uno que no está."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[b.devolver(\"Aura\"), b.devolver(\"Aura\"), b.devolver(\"Rayuela\"), b.disponibles()]",
+         "js": "[b.devolver(\"Aura\"), b.devolver(\"Aura\"), b.devolver(\"Rayuela\"), b.disponibles()]"
+        },
+        "devuelve": [
+         true,
+         false,
+         false,
+         [
+          "Rayuela",
+          "Ficciones",
+          "Aura"
+         ]
+        ],
+        "texto": "con Aura prestada: devolver Aura dos veces, devolver Rayuela y disponibles()",
+        "antes": {
+         "py": "b = Biblioteca()\nb.agregar(Libro(\"Rayuela\"))\nb.agregar(Libro(\"Ficciones\"))\nb.agregar(Libro(\"Aura\"))\nb.prestar(\"Aura\")",
+         "js": "const b = new Biblioteca();\nb.agregar(new Libro(\"Rayuela\"));\nb.agregar(new Libro(\"Ficciones\"));\nb.agregar(new Libro(\"Aura\"));\nb.prestar(\"Aura\");"
+        },
+        "ayuda": "Solo se puede devolver un libro que estaba prestado. Al devolverlo, vuelve a estar disponible en su lugar de la lista."
+       },
+       {
+        "expr": {
+         "py": "b.devolver(\"Nada\")",
+         "js": "b.devolver(\"Nada\")"
+        },
+        "devuelve": false,
+        "texto": "devolver un libro en una biblioteca vacía",
+        "antes": {
+         "py": "b = Biblioteca()\n",
+         "js": "const b = new Biblioteca();\n"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el nivel: heredaste, sobrescribiste, combinaste objetos y escribiste código fácil de leer. Estás listo para depurar errores y para el proyecto final."
+  }
+ ]
+}

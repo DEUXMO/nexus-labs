@@ -1,0 +1,1388 @@
+{
+ "id": "LOG-8",
+ "nombre": "Proyecto final",
+ "pasos": [
+  "Los datos de una tarea",
+  "Marcar y limpiar tareas",
+  "Consultar la lista",
+  "Mostrar y usar el programa"
+ ],
+ "retos": [
+  {
+   "id": "LOG-8.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Empieza el proyecto: una tarea",
+   "explicacion": {
+    "py": "En este nivel juntas todo lo que aprendiste para construir un programa completo: una **lista de tareas**. Lo harás por partes, como se hace de verdad: primero los datos, luego las operaciones, después las consultas y al final lo que ve la persona.\n\nCada reto parte del código del anterior. Lo primero es decidir **cómo se guarda una tarea**: un diccionario con su título, su prioridad (1 es la más urgente, 3 la que menos) y si ya está hecha.",
+    "js": "En este nivel juntas todo lo que aprendiste para construir un programa completo: una **lista de tareas**. Lo harás por partes, como se hace de verdad: primero los datos, luego las operaciones, después las consultas y al final lo que ve la persona.\n\nCada reto parte del código del anterior. Lo primero es decidir **cómo se guarda una tarea**: un objeto con su título, su prioridad (1 es la más urgente, 3 la que menos) y si ya está hecha."
+   },
+   "ejemplo": {
+    "py": "{\"titulo\": \"Comprar pan\",\n \"prioridad\": 1,\n \"hecha\": False}",
+    "js": "{ titulo: \"Comprar pan\",\n  prioridad: 1,\n  hecha: false }"
+   },
+   "tarea": {
+    "py": "Escribe `crear_tarea(titulo, prioridad)`: devuelve un diccionario con las claves `\"titulo\"`, `\"prioridad\"` y `\"hecha\"`. Toda tarea nueva empieza sin hacer (`False`).",
+    "js": "Escribe `crearTarea(titulo, prioridad)`: devuelve un objeto con las propiedades `titulo`, `prioridad` y `hecha`. Toda tarea nueva empieza sin hacer (`false`)."
+   },
+   "pista": {
+    "py": "Devuelve el diccionario directamente: `return {\"titulo\": titulo, ...}`.",
+    "js": "Devuelve el objeto directamente: `return { titulo: titulo, ... };`."
+   },
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    # Devuelve un diccionario\n    pass\n\nprint(crear_tarea(\"Comprar pan\", 1))\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  // Devuelve un objeto\n}\n\nconsole.log(crearTarea(\"Comprar pan\", 1));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "crear_tarea",
+        "args": [
+         "Comprar pan",
+         1
+        ],
+        "devuelve": {
+         "titulo": "Comprar pan",
+         "prioridad": 1,
+         "hecha": false
+        }
+       },
+       {
+        "funcion": "crear_tarea",
+        "args": [
+         "Llamar a mamá",
+         3
+        ],
+        "devuelve": {
+         "titulo": "Llamar a mamá",
+         "prioridad": 3,
+         "hecha": false
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[crear_tarea(\"A\", 2)[\"hecha\"], crear_tarea(\"B\", 1)[\"hecha\"]]",
+         "js": "[crearTarea(\"A\", 2).hecha, crearTarea(\"B\", 1).hecha]"
+        },
+        "devuelve": [
+         false,
+         false
+        ],
+        "texto": "si las tareas nuevas empiezan sin hacer",
+        "ayuda": "Toda tarea nueva empieza con hecha en falso."
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "crear_tarea": "crearTarea"
+    }
+   },
+   "exito": "Ya sabes cómo se ve una tarea. Todo el programa se construirá sobre esta decisión."
+  },
+  {
+   "id": "LOG-8.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "No aceptar tareas sin sentido",
+   "explicacion": "Un programa de verdad no confía en los datos que recibe: los revisa antes de guardarlos. Si una tarea mal creada entra a la lista, los errores aparecerán después, lejos de su causa.\n\nAl revisar, piensa en los **bordes**: un título hecho solo de espacios también está vacío, y una prioridad puede ser demasiado grande, pero también 0 o negativa.",
+   "ejemplo": {
+    "py": "if prioridad < 1 or prioridad > 3:\n    raise ValueError(\"Prioridad inválida\")",
+    "js": "if (prioridad < 1 || prioridad > 3) {\n  throw new Error(\"Prioridad inválida\");\n}"
+   },
+   "tarea": {
+    "py": "`crear_tarea` ya revisa sus datos, pero deja pasar algunos malos. Debe lanzar `ValueError(\"Falta el título\")` si el título está vacío **o solo tiene espacios**, y `ValueError(\"Prioridad inválida\")` si la prioridad no es 1, 2 o 3. Encuentra lo que se le escapa.",
+    "js": "`crearTarea` ya revisa sus datos, pero deja pasar algunos malos. Debe lanzar `Error(\"Falta el título\")` si el título está vacío **o solo tiene espacios**, y `Error(\"Prioridad inválida\")` si la prioridad no es 1, 2 o 3. Encuentra lo que se le escapa."
+   },
+   "pista": {
+    "py": "Prueba con `crear_tarea(\"   \", 2)` y con `crear_tarea(\"A\", 0)`. Usa `.strip()` para el título y revisa también el límite de abajo de la prioridad.",
+    "js": "Prueba con `crearTarea(\"   \", 2)` y con `crearTarea(\"A\", 0)`. Usa `.trim()` para el título y revisa también el límite de abajo de la prioridad."
+   },
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\nprint(crear_tarea(\"Comprar pan\", 1))\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nconsole.log(crearTarea(\"Comprar pan\", 1));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "crear_tarea",
+        "args": [
+         "Comprar pan",
+         1
+        ],
+        "devuelve": {
+         "titulo": "Comprar pan",
+         "prioridad": 1,
+         "hecha": false
+        }
+       },
+       {
+        "funcion": "crear_tarea",
+        "args": [
+         "Pagar luz",
+         3
+        ],
+        "devuelve": {
+         "titulo": "Pagar luz",
+         "prioridad": 3,
+         "hecha": false
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Falta el título",
+        "texto": {
+         "py": "crear_tarea(\"\", 2)",
+         "js": "crearTarea(\"\", 2)"
+        },
+        "antes": {
+         "py": "try:\n    __r = crear_tarea(\"\", 2)\n    __r = \"no lanzó ningún error\"\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  crearTarea(\"\", 2);\n  __r = \"no lanzó ningún error\";\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Falta el título",
+        "texto": {
+         "py": "crear_tarea(\"   \", 2), con un título hecho solo de espacios",
+         "js": "crearTarea(\"   \", 2), con un título hecho solo de espacios"
+        },
+        "antes": {
+         "py": "try:\n    __r = crear_tarea(\"   \", 2)\n    __r = \"no lanzó ningún error\"\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  crearTarea(\"   \", 2);\n  __r = \"no lanzó ningún error\";\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": "Un título con solo espacios también está vacío."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Prioridad inválida",
+        "texto": {
+         "py": "crear_tarea(\"A\", 4)",
+         "js": "crearTarea(\"A\", 4)"
+        },
+        "antes": {
+         "py": "try:\n    __r = crear_tarea(\"A\", 4)\n    __r = \"no lanzó ningún error\"\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  crearTarea(\"A\", 4);\n  __r = \"no lanzó ningún error\";\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Prioridad inválida",
+        "texto": {
+         "py": "crear_tarea(\"A\", 0)",
+         "js": "crearTarea(\"A\", 0)"
+        },
+        "antes": {
+         "py": "try:\n    __r = crear_tarea(\"A\", 0)\n    __r = \"no lanzó ningún error\"\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  crearTarea(\"A\", 0);\n  __r = \"no lanzó ningún error\";\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": "La prioridad 0 tampoco existe: solo valen 1, 2 y 3."
+       },
+       {
+        "expr": {
+         "py": "__r",
+         "js": "__r"
+        },
+        "devuelve": "lanzó: Prioridad inválida",
+        "texto": {
+         "py": "crear_tarea(\"A\", -1)",
+         "js": "crearTarea(\"A\", -1)"
+        },
+        "antes": {
+         "py": "try:\n    __r = crear_tarea(\"A\", -1)\n    __r = \"no lanzó ningún error\"\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "let __r;\ntry {\n  crearTarea(\"A\", -1);\n  __r = \"no lanzó ningún error\";\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        }
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "crear_tarea": "crearTarea"
+    }
+   },
+   "exito": "Ahora ninguna tarea sin sentido entra a tu programa. Revisar los bordes es la diferencia entre una validación de adorno y una de verdad."
+  },
+  {
+   "id": "LOG-8.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "La lista de tareas",
+   "explicacion": "Las tareas sueltas no sirven de mucho: hace falta un lugar que las guarde y sepa trabajar con ellas. Ese lugar es una **clase**, con la lista de tareas como atributo y un método para cada cosa que sabe hacer.\n\nFíjate en que `agregar` usa la función del reto anterior: así toda tarea que entra pasa por la misma revisión.",
+   "ejemplo": {
+    "py": "class ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        ...",
+    "js": "class ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    // ...\n  }\n}"
+   },
+   "tarea": {
+    "py": "Crea la clase `ListaTareas`. Guarda las tareas en el atributo `tareas` (empieza vacío) y tiene tres métodos: `agregar(titulo, prioridad)` crea la tarea con `crear_tarea` y la añade al final; `cantidad()` devuelve cuántas tareas hay; `pendientes()` devuelve la lista de **títulos** de las tareas que no están hechas, en el orden en que se agregaron.",
+    "js": "Crea la clase `ListaTareas`. Guarda las tareas en la propiedad `tareas` (empieza vacía) y tiene tres métodos: `agregar(titulo, prioridad)` crea la tarea con `crearTarea` y la añade al final; `cantidad()` devuelve cuántas tareas hay; `pendientes()` devuelve la lista de **títulos** de las tareas que no están hechas, en el orden en que se agregaron."
+   },
+   "pista": "En `pendientes`, recorre `tareas` y guarda en una lista nueva el título de cada tarea que no esté hecha.",
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    # __init__, agregar, cantidad y pendientes\n    pass\n\n\nmis = ListaTareas()\nmis.agregar(\"Comprar pan\", 1)\nprint(mis.cantidad(), mis.pendientes())\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  // constructor, agregar, cantidad y pendientes\n}\n\nconst mis = new ListaTareas();\nmis.agregar(\"Comprar pan\", 1);\nconsole.log(mis.cantidad(), mis.pendientes());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.cantidad()",
+         "js": "l.cantidad()"
+        },
+        "devuelve": 0,
+        "texto": {
+         "py": "una lista vacía: l.cantidad()",
+         "js": "una lista vacía: l.cantidad()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()",
+         "js": "const l = new ListaTareas();"
+        }
+       },
+       {
+        "expr": {
+         "py": "l.cantidad()",
+         "js": "l.cantidad()"
+        },
+        "devuelve": 2,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1): l.cantidad()",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1): l.cantidad()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.tareas",
+         "js": "l.tareas"
+        },
+        "devuelve": [
+         {
+          "titulo": "A",
+          "prioridad": 2,
+          "hecha": false
+         },
+         {
+          "titulo": "B",
+          "prioridad": 1,
+          "hecha": false
+         }
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1): l.tareas",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1): l.tareas"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);"
+        },
+        "ayuda": {
+         "py": "Cada tarea se guarda como el diccionario que devuelve crear_tarea, al final de la lista.",
+         "js": "Cada tarea se guarda como el objeto que devuelve crearTarea, al final de la lista."
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.pendientes()",
+         "js": "l.pendientes()"
+        },
+        "devuelve": [
+         "A",
+         "B",
+         "C"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), agregar(\"C\", 3): l.pendientes()",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), agregar(\"C\", 3): l.pendientes()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)\nl.agregar(\"C\", 3)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);\nl.agregar(\"C\", 3);"
+        }
+       },
+       {
+        "expr": {
+         "py": "l.pendientes()",
+         "js": "l.pendientes()"
+        },
+        "devuelve": [
+         "A",
+         "C"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), agregar(\"C\", 3), marcar como hecha la tarea 1: l.pendientes()",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), agregar(\"C\", 3), marcar como hecha la tarea 1: l.pendientes()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)\nl.agregar(\"C\", 3)\nl.tareas[1][\"hecha\"] = True",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);\nl.agregar(\"C\", 3);\nl.tareas[1].hecha = true;"
+        },
+        "ayuda": "Solo los títulos de las tareas que no están hechas."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[__r, l.cantidad()]",
+         "js": "[__r, l.cantidad()]"
+        },
+        "devuelve": [
+         "lanzó: Falta el título",
+         0
+        ],
+        "texto": "agregar(\" \", 1): debe lanzar el error de la revisión y no guardar nada",
+        "antes": {
+         "py": "l = ListaTareas()\ntry:\n    l.agregar(\" \", 1)\n    __r = \"no lanzó ningún error\"\nexcept ValueError as e:\n    __r = \"lanzó: \" + str(e)",
+         "js": "const l = new ListaTareas();\nlet __r;\ntry {\n  l.agregar(\" \", 1);\n  __r = \"no lanzó ningún error\";\n} catch (e) {\n  __r = \"lanzó: \" + e.message;\n}"
+        },
+        "ayuda": {
+         "py": "Crea la tarea con crear_tarea antes de guardarla: así pasa por la revisión.",
+         "js": "Crea la tarea con crearTarea antes de guardarla: así pasa por la revisión."
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: tu programa ya tiene sus datos, una revisión que los protege y una clase que los guarda. Esa es la base de todo lo que sigue."
+  },
+  {
+   "id": "LOG-8.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Marcar una tarea como hecha",
+   "explicacion": "Una lista de tareas sirve para ir tachando. El método `completar` busca la tarea por su título y la marca como hecha.\n\nConviene que **responda** si lo logró: así quien lo usa (más adelante, tu propio programa) puede avisar cuando el título no existe.",
+   "ejemplo": {
+    "py": "for t in self.tareas:\n    if t[\"titulo\"] == titulo:\n        ...",
+    "js": "for (const t of this.tareas) {\n  if (t.titulo === titulo) {\n    // ...\n  }\n}"
+   },
+   "tarea": "Añade a `ListaTareas` el método `completar(titulo)`: marca como hecha la primera tarea con ese título y devuelve verdadero. Si no hay ninguna con ese título, devuelve falso.",
+   "pista": {
+    "py": "Recorre `self.tareas`; cuando el título coincida, pon `t[\"hecha\"] = True` y devuelve `True`. Después del ciclo, devuelve `False`.",
+    "js": "Recorre `this.tareas`; cuando el título coincida, pon `t.hecha = true;` y devuelve `true`. Después del ciclo, devuelve `false`."
+   },
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    # completar(titulo)\n\n\nmis = ListaTareas()\nmis.agregar(\"Comprar pan\", 1)\nprint(mis.completar(\"Comprar pan\"), mis.pendientes())\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  // completar(titulo)\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Comprar pan\", 1);\nconsole.log(mis.completar(\"Comprar pan\"), mis.pendientes());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.completar(\"A\")",
+         "js": "l.completar(\"A\")"
+        },
+        "devuelve": true,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1): l.completar(\"A\")",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1): l.completar(\"A\")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);"
+        }
+       },
+       {
+        "expr": {
+         "py": "l.pendientes()",
+         "js": "l.pendientes()"
+        },
+        "devuelve": [
+         "B"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), completar(\"A\"): l.pendientes()",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), completar(\"A\"): l.pendientes()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)\nl.completar(\"A\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);\nl.completar(\"A\");"
+        },
+        "ayuda": "La tarea completada tiene que quedar con hecha en verdadero."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.completar(\"Z\")",
+         "js": "l.completar(\"Z\")"
+        },
+        "devuelve": false,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2): l.completar(\"Z\")",
+         "js": "una lista con agregar(\"A\", 2): l.completar(\"Z\")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);"
+        }
+       },
+       {
+        "expr": {
+         "py": "l.completar(\"A\")",
+         "js": "l.completar(\"A\")"
+        },
+        "devuelve": false,
+        "texto": {
+         "py": "una lista vacía: l.completar(\"A\")",
+         "js": "una lista vacía: l.completar(\"A\")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()",
+         "js": "const l = new ListaTareas();"
+        },
+        "ayuda": "Si el título no existe, devuelve falso (después de revisar todas las tareas)."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ya puedes tachar tareas, y el método avisa si no encontró la que pediste."
+  },
+  {
+   "id": "LOG-8.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Las personas no escriben igual que tu código",
+   "explicacion": "Para tu programa, `\"Comprar pan\"` y `\"comprar pan \"` son textos distintos. Para una persona, es la misma tarea. Si la búsqueda exige que escriba exactamente igual, la persona creerá que el programa está roto.\n\nLa solución es **normalizar** los dos textos antes de compararlos: quitar los espacios de los bordes y pasar todo a minúsculas.",
+   "ejemplo": {
+    "py": "# \"comprar pan\"\n\"  Comprar PAN \".strip().lower()",
+    "js": "// \"comprar pan\"\n\"  Comprar PAN \".trim().toLowerCase();"
+   },
+   "tarea": {
+    "py": "`completar` no encuentra la tarea si la persona escribe el título con otras mayúsculas o con espacios de más. Haz que compare los títulos sin importar eso (el título guardado no debe cambiar).",
+    "js": "`completar` no encuentra la tarea si la persona escribe el título con otras mayúsculas o con espacios de más. Haz que compare los títulos sin importar eso (el título guardado no debe cambiar)."
+   },
+   "pista": {
+    "py": "Compara `t[\"titulo\"].strip().lower()` con `titulo.strip().lower()`.",
+    "js": "Compara `t.titulo.trim().toLowerCase()` con `titulo.trim().toLowerCase()`."
+   },
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        for t in self.tareas:\n            if t[\"titulo\"] == titulo:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n\nmis = ListaTareas()\nmis.agregar(\"Comprar pan\", 1)\nprint(mis.completar(\"comprar pan \"))\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    for (const t of this.tareas) {\n      if (t.titulo === titulo) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Comprar pan\", 1);\nconsole.log(mis.completar(\"comprar pan \"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.completar(\"Comprar pan\")",
+         "js": "l.completar(\"Comprar pan\")"
+        },
+        "devuelve": true,
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"Comprar pan\")",
+         "js": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"Comprar pan\")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.completar(\"comprar pan\")",
+         "js": "l.completar(\"comprar pan\")"
+        },
+        "devuelve": true,
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"comprar pan\")",
+         "js": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"comprar pan\")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);"
+        },
+        "ayuda": "Pasa los dos títulos a minúsculas antes de compararlos."
+       },
+       {
+        "expr": {
+         "py": "l.completar(\"  COMPRAR PAN \")",
+         "js": "l.completar(\"  COMPRAR PAN \")"
+        },
+        "devuelve": true,
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"  COMPRAR PAN \")",
+         "js": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"  COMPRAR PAN \")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);"
+        },
+        "ayuda": "Quita también los espacios de los bordes."
+       },
+       {
+        "expr": {
+         "py": "l.pendientes()",
+         "js": "l.pendientes()"
+        },
+        "devuelve": [],
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1), completar(\"comprar PAN\"): l.pendientes()",
+         "js": "una lista con agregar(\"Comprar pan\", 1), completar(\"comprar PAN\"): l.pendientes()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)\nl.completar(\"comprar PAN\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);\nl.completar(\"comprar PAN\");"
+        },
+        "ayuda": "La tarea encontrada tiene que quedar marcada."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.tareas",
+         "js": "l.tareas"
+        },
+        "devuelve": [
+         {
+          "titulo": "Comprar pan",
+          "prioridad": 1,
+          "hecha": true
+         }
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1), completar(\"comprar pan\"): l.tareas",
+         "js": "una lista con agregar(\"Comprar pan\", 1), completar(\"comprar pan\"): l.tareas"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)\nl.completar(\"comprar pan\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);\nl.completar(\"comprar pan\");"
+        },
+        "ayuda": "El título guardado no debe cambiar: normaliza solo para comparar."
+       },
+       {
+        "expr": {
+         "py": "l.completar(\"Comprar\")",
+         "js": "l.completar(\"Comprar\")"
+        },
+        "devuelve": false,
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"Comprar\")",
+         "js": "una lista con agregar(\"Comprar pan\", 1): l.completar(\"Comprar\")"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora tu programa entiende a las personas aunque escriban distinto. Pensar en quién usa el programa también es parte de programar."
+  },
+  {
+   "id": "LOG-8.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Limpiar lo que ya está hecho",
+   "explicacion": {
+    "py": "Con el tiempo, la lista se llena de tareas tachadas. Toca limpiarla.\n\nOjo con una trampa clásica: **borrar elementos de una lista mientras la recorres** hace que el ciclo se salte el elemento siguiente a cada borrado. Lo seguro es armar una lista **nueva** con las que se quedan y reemplazar la vieja.",
+    "js": "Con el tiempo, la lista se llena de tareas tachadas. Toca limpiarla.\n\nOjo con una trampa clásica: **borrar elementos de una lista mientras la recorres** hace que el ciclo se salte el elemento siguiente a cada borrado. Lo seguro es armar una lista **nueva** con las que se quedan y reemplazar la vieja."
+   },
+   "ejemplo": {
+    "py": "quedan = []\nfor t in self.tareas:\n    if ...:\n        quedan.append(t)\nself.tareas = quedan",
+    "js": "const quedan = [];\nfor (const t of this.tareas) {\n  if (/* ... */) quedan.push(t);\n}\nthis.tareas = quedan;"
+   },
+   "tarea": {
+    "py": "Añade `eliminar_hechas()`: quita de la lista todas las tareas hechas y devuelve **cuántas** quitó. Las pendientes se quedan en el mismo orden.",
+    "js": "Añade `eliminarHechas()`: quita de la lista todas las tareas hechas y devuelve **cuántas** quitó. Las pendientes se quedan en el mismo orden."
+   },
+   "pista": "Arma la lista de las que quedan, calcula cuántas se fueron (antes menos después) y reemplaza la lista.",
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        buscado = titulo.strip().lower()\n        for t in self.tareas:\n            if t[\"titulo\"].strip().lower() == buscado:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n    # eliminar_hechas()\n\n\nmis = ListaTareas()\nmis.agregar(\"Comprar pan\", 1)\nmis.completar(\"Comprar pan\")\nprint(mis.eliminar_hechas(), mis.cantidad())\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    const buscado = titulo.trim().toLowerCase();\n    for (const t of this.tareas) {\n      if (t.titulo.trim().toLowerCase() === buscado) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n\n  // eliminarHechas()\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Comprar pan\", 1);\nmis.completar(\"Comprar pan\");\nconsole.log(mis.eliminarHechas(), mis.cantidad());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.eliminar_hechas()",
+         "js": "l.eliminarHechas()"
+        },
+        "devuelve": 1,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), completar(\"A\"): l.eliminar_hechas()",
+         "js": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), completar(\"A\"): l.eliminarHechas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)\nl.completar(\"A\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);\nl.completar(\"A\");"
+        }
+       },
+       {
+        "expr": {
+         "py": "l.pendientes()",
+         "js": "l.pendientes()"
+        },
+        "devuelve": [
+         "B"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), completar(\"A\"), eliminar_hechas(): l.pendientes()",
+         "js": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), completar(\"A\"), eliminarHechas(): l.pendientes()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)\nl.completar(\"A\")\nl.eliminar_hechas()",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);\nl.completar(\"A\");\nl.eliminarHechas();"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.eliminar_hechas()",
+         "js": "l.eliminarHechas()"
+        },
+        "devuelve": 2,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), agregar(\"C\", 3), agregar(\"D\", 1), completar(\"B\"), completar(\"C\"): l.eliminar_hechas()",
+         "js": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), agregar(\"C\", 3), agregar(\"D\", 1), completar(\"B\"), completar(\"C\"): l.eliminarHechas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)\nl.agregar(\"C\", 3)\nl.agregar(\"D\", 1)\nl.completar(\"B\")\nl.completar(\"C\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);\nl.agregar(\"C\", 3);\nl.agregar(\"D\", 1);\nl.completar(\"B\");\nl.completar(\"C\");"
+        },
+        "ayuda": "Con dos tareas hechas seguidas, ¿se borran las dos? Si borras mientras recorres, el ciclo se salta una."
+       },
+       {
+        "expr": {
+         "py": "l.cantidad()",
+         "js": "l.cantidad()"
+        },
+        "devuelve": 2,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), agregar(\"C\", 3), agregar(\"D\", 1), completar(\"B\"), completar(\"C\"), eliminar_hechas(): l.cantidad()",
+         "js": "una lista con agregar(\"A\", 1), agregar(\"B\", 2), agregar(\"C\", 3), agregar(\"D\", 1), completar(\"B\"), completar(\"C\"), eliminarHechas(): l.cantidad()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)\nl.agregar(\"C\", 3)\nl.agregar(\"D\", 1)\nl.completar(\"B\")\nl.completar(\"C\")\nl.eliminar_hechas()",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);\nl.agregar(\"C\", 3);\nl.agregar(\"D\", 1);\nl.completar(\"B\");\nl.completar(\"C\");\nl.eliminarHechas();"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.eliminar_hechas()",
+         "js": "l.eliminarHechas()"
+        },
+        "devuelve": 0,
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1): l.eliminar_hechas()",
+         "js": "una lista con agregar(\"A\", 1): l.eliminarHechas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);"
+        }
+       },
+       {
+        "expr": {
+         "py": "l.eliminar_hechas()",
+         "js": "l.eliminarHechas()"
+        },
+        "devuelve": 0,
+        "texto": {
+         "py": "una lista vacía: l.eliminar_hechas()",
+         "js": "una lista vacía: l.eliminarHechas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()",
+         "js": "const l = new ListaTareas();"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: tu lista ya sabe tachar y limpiar, sin caer en la trampa de borrar mientras recorre."
+  },
+  {
+   "id": "LOG-8.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Lo urgente primero",
+   "explicacion": {
+    "py": "Una consulta muy útil: ver las tareas de la más urgente a la menos urgente. `sorted(lista, key=...)` ordena una lista según lo que devuelva la función `key` para cada elemento, y devuelve una lista **nueva**.\n\nSi dos tareas tienen la misma prioridad, `sorted` las deja en el orden en que estaban: la que se agregó primero va primero.",
+    "js": "Una consulta muy útil: ver las tareas de la más urgente a la menos urgente. `lista.sort((a, b) => a.prioridad - b.prioridad)` ordena según la prioridad: la función compara dos elementos y un resultado negativo pone `a` antes que `b`.\n\nSi dos tareas tienen la misma prioridad, `sort` las deja en el orden en que estaban: la que se agregó primero va primero."
+   },
+   "ejemplo": {
+    "py": "orden = sorted(\n    self.tareas,\n    key=lambda t: t[\"prioridad\"],\n)",
+    "js": "const orden = [...this.tareas];\norden.sort(\n  (a, b) => a.prioridad - b.prioridad\n);"
+   },
+   "tarea": "Añade `ordenadas()`: devuelve los **títulos** de todas las tareas (hechas o no), de prioridad 1 a prioridad 3. Con la misma prioridad, en el orden en que se agregaron.",
+   "pista": {
+    "py": "Ordena con `sorted` y luego recorre el resultado guardando cada título.",
+    "js": "Copia la lista con `[...this.tareas]`, ordena la copia y luego recórrela guardando cada título."
+   },
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        buscado = titulo.strip().lower()\n        for t in self.tareas:\n            if t[\"titulo\"].strip().lower() == buscado:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n    def eliminar_hechas(self):\n        quedan = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                quedan.append(t)\n        borradas = len(self.tareas) - len(quedan)\n        self.tareas = quedan\n        return borradas\n\n    # ordenadas()\n\n\nmis = ListaTareas()\nmis.agregar(\"Regar plantas\", 3)\nmis.agregar(\"Pagar luz\", 1)\nprint(mis.ordenadas())\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    const buscado = titulo.trim().toLowerCase();\n    for (const t of this.tareas) {\n      if (t.titulo.trim().toLowerCase() === buscado) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n\n  eliminarHechas() {\n    const quedan = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        quedan.push(t);\n      }\n    }\n    const borradas = this.tareas.length - quedan.length;\n    this.tareas = quedan;\n    return borradas;\n  }\n\n  // ordenadas()\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Regar plantas\", 3);\nmis.agregar(\"Pagar luz\", 1);\nconsole.log(mis.ordenadas());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.ordenadas()",
+         "js": "l.ordenadas()"
+        },
+        "devuelve": [
+         "A",
+         "B",
+         "C"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"C\", 3), agregar(\"A\", 1), agregar(\"B\", 2): l.ordenadas()",
+         "js": "una lista con agregar(\"C\", 3), agregar(\"A\", 1), agregar(\"B\", 2): l.ordenadas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"C\", 3)\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"C\", 3);\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.ordenadas()",
+         "js": "l.ordenadas()"
+        },
+        "devuelve": [
+         "Y",
+         "W",
+         "X",
+         "Z"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"X\", 2), agregar(\"Y\", 1), agregar(\"Z\", 2), agregar(\"W\", 1): l.ordenadas()",
+         "js": "una lista con agregar(\"X\", 2), agregar(\"Y\", 1), agregar(\"Z\", 2), agregar(\"W\", 1): l.ordenadas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"X\", 2)\nl.agregar(\"Y\", 1)\nl.agregar(\"Z\", 2)\nl.agregar(\"W\", 1)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"X\", 2);\nl.agregar(\"Y\", 1);\nl.agregar(\"Z\", 2);\nl.agregar(\"W\", 1);"
+        },
+        "ayuda": "Con la misma prioridad, mantén el orden en que se agregaron."
+       },
+       {
+        "expr": {
+         "py": "l.ordenadas()",
+         "js": "l.ordenadas()"
+        },
+        "devuelve": [
+         "B",
+         "A"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), completar(\"B\"): l.ordenadas()",
+         "js": "una lista con agregar(\"A\", 2), agregar(\"B\", 1), completar(\"B\"): l.ordenadas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 2)\nl.agregar(\"B\", 1)\nl.completar(\"B\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 2);\nl.agregar(\"B\", 1);\nl.completar(\"B\");"
+        },
+        "ayuda": "Incluye también las tareas hechas."
+       },
+       {
+        "expr": {
+         "py": "l.ordenadas()",
+         "js": "l.ordenadas()"
+        },
+        "devuelve": [],
+        "texto": {
+         "py": "una lista vacía: l.ordenadas()",
+         "js": "una lista vacía: l.ordenadas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()",
+         "js": "const l = new ListaTareas();"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tu lista ya sabe qué es lo urgente. Ordenar con una clave es una herramienta que usarás muchísimo."
+  },
+  {
+   "id": "LOG-8.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Una consulta que desordena todo",
+   "explicacion": {
+    "py": "Una **consulta** solo debería mirar los datos, nunca cambiarlos. `self.tareas.sort(...)` ordena la lista **original**: después de pedir las tareas ordenadas, la lista guardada queda en otro orden y cualquier otra parte del programa que dependa de él se rompe sin aviso.\n\n`sorted(...)` en cambio devuelve una lista nueva y deja la original como estaba.",
+    "js": "Una **consulta** solo debería mirar los datos, nunca cambiarlos. `this.tareas.sort(...)` ordena la lista **original**: después de pedir las tareas ordenadas, la lista guardada queda en otro orden y cualquier otra parte del programa que dependa de él se rompe sin aviso.\n\nPara no tocar la original, ordena una copia: `[...this.tareas]`."
+   },
+   "ejemplo": {
+    "py": "# cambia la original\nself.tareas.sort(...)\nsorted(self.tareas, key=...)   # da una nueva",
+    "js": "// cambia la original\nthis.tareas.sort(/* ... */);\n// ordena una copia\n[...this.tareas].sort(/* ... */);"
+   },
+   "tarea": "`ordenadas()` devuelve bien los títulos, pero después de llamarla, `pendientes()` sale en otro orden. Arréglala para que no cambie la lista guardada.",
+   "pista": {
+    "py": "Cambia `self.tareas.sort(...)` por `orden = sorted(self.tareas, key=...)` y recorre `orden`.",
+    "js": "Ordena una copia: `const orden = [...this.tareas];` y luego `orden.sort(...)`. Recorre `orden`."
+   },
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        buscado = titulo.strip().lower()\n        for t in self.tareas:\n            if t[\"titulo\"].strip().lower() == buscado:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n    def eliminar_hechas(self):\n        quedan = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                quedan.append(t)\n        borradas = len(self.tareas) - len(quedan)\n        self.tareas = quedan\n        return borradas\n\n    def ordenadas(self):\n        self.tareas.sort(key=lambda t: t[\"prioridad\"])\n        titulos = []\n        for t in self.tareas:\n            titulos.append(t[\"titulo\"])\n        return titulos\n\n\nmis = ListaTareas()\nmis.agregar(\"Regar plantas\", 3)\nmis.agregar(\"Pagar luz\", 1)\nprint(mis.ordenadas())\nprint(mis.pendientes())\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    const buscado = titulo.trim().toLowerCase();\n    for (const t of this.tareas) {\n      if (t.titulo.trim().toLowerCase() === buscado) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n\n  eliminarHechas() {\n    const quedan = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        quedan.push(t);\n      }\n    }\n    const borradas = this.tareas.length - quedan.length;\n    this.tareas = quedan;\n    return borradas;\n  }\n\n  ordenadas() {\n    this.tareas.sort((a, b) => a.prioridad - b.prioridad);\n    const titulos = [];\n    for (const t of this.tareas) {\n      titulos.push(t.titulo);\n    }\n    return titulos;\n  }\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Regar plantas\", 3);\nmis.agregar(\"Pagar luz\", 1);\nconsole.log(mis.ordenadas());\nconsole.log(mis.pendientes());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.ordenadas()",
+         "js": "l.ordenadas()"
+        },
+        "devuelve": [
+         "A",
+         "B",
+         "C"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"C\", 3), agregar(\"A\", 1), agregar(\"B\", 2): l.ordenadas()",
+         "js": "una lista con agregar(\"C\", 3), agregar(\"A\", 1), agregar(\"B\", 2): l.ordenadas()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"C\", 3)\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"C\", 3);\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.pendientes()",
+         "js": "l.pendientes()"
+        },
+        "devuelve": [
+         "C",
+         "A",
+         "B"
+        ],
+        "texto": {
+         "py": "una lista con agregar(\"C\", 3), agregar(\"A\", 1), agregar(\"B\", 2), ordenadas(): l.pendientes()",
+         "js": "una lista con agregar(\"C\", 3), agregar(\"A\", 1), agregar(\"B\", 2), ordenadas(): l.pendientes()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"C\", 3)\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 2)\nl.ordenadas()",
+         "js": "const l = new ListaTareas();\nl.agregar(\"C\", 3);\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 2);\nl.ordenadas();"
+        },
+        "ayuda": "Después de pedir las ordenadas, las pendientes tienen que seguir en el orden en que se agregaron."
+       },
+       {
+        "expr": {
+         "py": "l.tareas[0][\"titulo\"]",
+         "js": "l.tareas[0][\"titulo\"]"
+        },
+        "devuelve": "C",
+        "texto": {
+         "py": "una lista con C(3) y A(1), después de ordenadas(): el título de l.tareas[0]",
+         "js": "una lista con C(3) y A(1), después de ordenadas(): el título de l.tareas[0]"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"C\", 3)\nl.agregar(\"A\", 1)\nl.ordenadas()",
+         "js": "const l = new ListaTareas();\nl.agregar(\"C\", 3);\nl.agregar(\"A\", 1);\nl.ordenadas();"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora tu consulta mira sin tocar. Separar lo que consulta de lo que cambia evita errores muy difíciles de encontrar."
+  },
+  {
+   "id": "LOG-8.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Un resumen en números",
+   "explicacion": "Para ver de un vistazo cómo va todo, nada mejor que unos pocos números: cuántas tareas hay, cuántas están hechas, cuántas faltan y cuántas de las que faltan son urgentes. Se calculan en una sola pasada por la lista.",
+   "ejemplo": {
+    "py": "{\"total\": 4, \"hechas\": 1,\n \"pendientes\": 3, \"urgentes\": 2}",
+    "js": "{ total: 4, hechas: 1,\n  pendientes: 3, urgentes: 2 }"
+   },
+   "tarea": {
+    "py": "Añade `resumen()`: devuelve un diccionario con `\"total\"` (todas las tareas), `\"hechas\"`, `\"pendientes\"` y `\"urgentes\"` (las **pendientes** con prioridad 1).",
+    "js": "Añade `resumen()`: devuelve un objeto con `total` (todas las tareas), `hechas`, `pendientes` y `urgentes` (las **pendientes** con prioridad 1)."
+   },
+   "pista": "Cuenta las hechas y las urgentes en un solo ciclo. Una tarea urgente que ya está hecha no cuenta como urgente.",
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        buscado = titulo.strip().lower()\n        for t in self.tareas:\n            if t[\"titulo\"].strip().lower() == buscado:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n    def eliminar_hechas(self):\n        quedan = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                quedan.append(t)\n        borradas = len(self.tareas) - len(quedan)\n        self.tareas = quedan\n        return borradas\n\n    def ordenadas(self):\n        orden = sorted(self.tareas, key=lambda t: t[\"prioridad\"])\n        titulos = []\n        for t in orden:\n            titulos.append(t[\"titulo\"])\n        return titulos\n\n    # resumen()\n\n\nmis = ListaTareas()\nmis.agregar(\"Pagar luz\", 1)\nprint(mis.resumen())\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    const buscado = titulo.trim().toLowerCase();\n    for (const t of this.tareas) {\n      if (t.titulo.trim().toLowerCase() === buscado) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n\n  eliminarHechas() {\n    const quedan = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        quedan.push(t);\n      }\n    }\n    const borradas = this.tareas.length - quedan.length;\n    this.tareas = quedan;\n    return borradas;\n  }\n\n  ordenadas() {\n    const orden = [...this.tareas];\n    orden.sort((a, b) => a.prioridad - b.prioridad);\n    const titulos = [];\n    for (const t of orden) {\n      titulos.push(t.titulo);\n    }\n    return titulos;\n  }\n\n  // resumen()\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Pagar luz\", 1);\nconsole.log(mis.resumen());\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.resumen()",
+         "js": "l.resumen()"
+        },
+        "devuelve": {
+         "total": 4,
+         "hechas": 1,
+         "pendientes": 3,
+         "urgentes": 2
+        },
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1), agregar(\"B\", 1), agregar(\"C\", 2), agregar(\"D\", 3), completar(\"D\"): l.resumen()",
+         "js": "una lista con agregar(\"A\", 1), agregar(\"B\", 1), agregar(\"C\", 2), agregar(\"D\", 3), completar(\"D\"): l.resumen()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 1)\nl.agregar(\"C\", 2)\nl.agregar(\"D\", 3)\nl.completar(\"D\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 1);\nl.agregar(\"C\", 2);\nl.agregar(\"D\", 3);\nl.completar(\"D\");"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.resumen()",
+         "js": "l.resumen()"
+        },
+        "devuelve": {
+         "total": 2,
+         "hechas": 1,
+         "pendientes": 1,
+         "urgentes": 1
+        },
+        "texto": {
+         "py": "una lista con agregar(\"A\", 1), agregar(\"B\", 1), completar(\"A\"): l.resumen()",
+         "js": "una lista con agregar(\"A\", 1), agregar(\"B\", 1), completar(\"A\"): l.resumen()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"A\", 1)\nl.agregar(\"B\", 1)\nl.completar(\"A\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"A\", 1);\nl.agregar(\"B\", 1);\nl.completar(\"A\");"
+        },
+        "ayuda": "Una tarea urgente que ya está hecha no cuenta como urgente."
+       },
+       {
+        "expr": {
+         "py": "l.resumen()",
+         "js": "l.resumen()"
+        },
+        "devuelve": {
+         "total": 0,
+         "hechas": 0,
+         "pendientes": 0,
+         "urgentes": 0
+        },
+        "texto": {
+         "py": "una lista vacía: l.resumen()",
+         "js": "una lista vacía: l.resumen()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()",
+         "js": "const l = new ListaTareas();"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: tu programa responde preguntas sobre sus datos sin desordenarlos."
+  },
+  {
+   "id": "LOG-8.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Lo que ve la persona",
+   "explicacion": {
+    "py": "Hasta ahora tu programa devuelve datos. La persona que lo usa necesita **texto** legible: una línea por tarea, con una marca que diga si ya está hecha.\n\nSepara bien las cosas: la función que arma el texto no cambia nada, solo describe una tarea. Recuerda que para unir un número con texto hay que convertirlo con `str()`.",
+    "js": "Hasta ahora tu programa devuelve datos. La persona que lo usa necesita **texto** legible: una línea por tarea, con una marca que diga si ya está hecha.\n\nSepara bien las cosas: la función que arma el texto no cambia nada, solo describe una tarea."
+   },
+   "ejemplo": "[x] Comprar pan (prioridad 1)\n[ ] Pagar luz (prioridad 2)",
+   "tarea": {
+    "py": "Escribe `texto_tarea(t)`: recibe una tarea (el diccionario) y devuelve su línea de texto: `\"[x] \"` si está hecha o `\"[ ] \"` si no, luego el título y al final `\" (prioridad N)\"`.",
+    "js": "Escribe `textoTarea(t)`: recibe una tarea (el objeto) y devuelve su línea de texto: `\"[x] \"` si está hecha o `\"[ ] \"` si no, luego el título y al final `\" (prioridad N)\"`."
+   },
+   "pista": "Elige la marca con un `if` y luego une las partes con `+`. Fíjate en los espacios.",
+   "inicial": {
+    "py": "def crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\ndef texto_tarea(t):\n    # \"[x] Título (prioridad N)\" o \"[ ] ...\"\n    pass\n\nprint(texto_tarea(crear_tarea(\"Comprar pan\", 1)))\n",
+    "js": "function crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nfunction textoTarea(t) {\n  // \"[x] Título (prioridad N)\" o \"[ ] ...\"\n}\n\nconsole.log(textoTarea(crearTarea(\"Comprar pan\", 1)));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "texto_tarea",
+        "args": [
+         {
+          "titulo": "Pagar luz",
+          "prioridad": 2,
+          "hecha": false
+         }
+        ],
+        "devuelve": "[ ] Pagar luz (prioridad 2)"
+       },
+       {
+        "funcion": "texto_tarea",
+        "args": [
+         {
+          "titulo": "Comprar pan",
+          "prioridad": 1,
+          "hecha": true
+         }
+        ],
+        "devuelve": "[x] Comprar pan (prioridad 1)",
+        "ayuda": "Las tareas hechas llevan la marca [x]."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "texto_tarea",
+        "args": [
+         {
+          "titulo": "Regar",
+          "prioridad": 3,
+          "hecha": false
+         }
+        ],
+        "devuelve": "[ ] Regar (prioridad 3)"
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "texto_tarea": "textoTarea"
+    }
+   },
+   "exito": "Tus tareas ya se pueden mostrar. Una función que solo describe, sin cambiar nada, es fácil de probar y de reusar."
+  },
+  {
+   "id": "LOG-8.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Un reporte con los bordes bien hechos",
+   "explicacion": {
+    "py": "Al juntar líneas en un texto, es fácil que sobre un salto de línea al final, o que una lista vacía dé un texto vacío que la persona no entiende.\n\n`\"\\n\".join(lineas)` pone el salto **entre** las líneas, nunca al final. Y para la lista vacía, lo mejor es un mensaje claro.",
+    "js": "Al juntar líneas en un texto, es fácil que sobre un salto de línea al final, o que una lista vacía dé un texto vacío que la persona no entiende.\n\n`lineas.join(\"\\n\")` pone el salto **entre** las líneas, nunca al final. Y para la lista vacía, lo mejor es un mensaje claro."
+   },
+   "ejemplo": {
+    "py": "\"\\n\".join([\"a\", \"b\"])   # \"a\\nb\"",
+    "js": "[\"a\", \"b\"].join(\"\\n\"); // \"a\\nb\""
+   },
+   "tarea": "`reporte()` devuelve todas las tareas, una por línea, usando `texto_tarea`. Pero le sobra un salto de línea al final, y con la lista vacía devuelve un texto vacío. Haz que no sobre nada y que, si no hay tareas, devuelva `\"No hay tareas\"`.",
+   "pista": {
+    "py": "Guarda las líneas en una lista y únelas con `\"\\n\".join(lineas)`. Antes, si no hay tareas, devuelve el mensaje.",
+    "js": "Guarda las líneas en una lista y únelas con `lineas.join(\"\\n\")`. Antes, si no hay tareas, devuelve el mensaje."
+   },
+   "inicial": {
+    "py": "def texto_tarea(t):\n    if t[\"hecha\"]:\n        marca = \"[x]\"\n    else:\n        marca = \"[ ]\"\n    return marca + \" \" + t[\"titulo\"] + \" (prioridad \" + str(t[\"prioridad\"]) + \")\"\n\n\ndef crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        buscado = titulo.strip().lower()\n        for t in self.tareas:\n            if t[\"titulo\"].strip().lower() == buscado:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n    def eliminar_hechas(self):\n        quedan = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                quedan.append(t)\n        borradas = len(self.tareas) - len(quedan)\n        self.tareas = quedan\n        return borradas\n\n    def ordenadas(self):\n        orden = sorted(self.tareas, key=lambda t: t[\"prioridad\"])\n        titulos = []\n        for t in orden:\n            titulos.append(t[\"titulo\"])\n        return titulos\n\n    def resumen(self):\n        hechas = 0\n        urgentes = 0\n        for t in self.tareas:\n            if t[\"hecha\"]:\n                hechas = hechas + 1\n            elif t[\"prioridad\"] == 1:\n                urgentes = urgentes + 1\n        total = len(self.tareas)\n        return {\"total\": total, \"hechas\": hechas,\n                \"pendientes\": total - hechas, \"urgentes\": urgentes}\n\n    def reporte(self):\n        texto = \"\"\n        for t in self.tareas:\n            texto = texto + texto_tarea(t) + \"\\n\"\n        return texto\n\n\nmis = ListaTareas()\nmis.agregar(\"Comprar pan\", 1)\nmis.agregar(\"Pagar luz\", 2)\nprint(mis.reporte())\nprint(\"fin\")\n",
+    "js": "function textoTarea(t) {\n  let marca = \"[ ]\";\n  if (t.hecha) {\n    marca = \"[x]\";\n  }\n  return marca + \" \" + t.titulo + \" (prioridad \" + t.prioridad + \")\";\n}\n\nfunction crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    const buscado = titulo.trim().toLowerCase();\n    for (const t of this.tareas) {\n      if (t.titulo.trim().toLowerCase() === buscado) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n\n  eliminarHechas() {\n    const quedan = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        quedan.push(t);\n      }\n    }\n    const borradas = this.tareas.length - quedan.length;\n    this.tareas = quedan;\n    return borradas;\n  }\n\n  ordenadas() {\n    const orden = [...this.tareas];\n    orden.sort((a, b) => a.prioridad - b.prioridad);\n    const titulos = [];\n    for (const t of orden) {\n      titulos.push(t.titulo);\n    }\n    return titulos;\n  }\n\n  resumen() {\n    let hechas = 0;\n    let urgentes = 0;\n    for (const t of this.tareas) {\n      if (t.hecha) {\n        hechas = hechas + 1;\n      } else if (t.prioridad === 1) {\n        urgentes = urgentes + 1;\n      }\n    }\n    const total = this.tareas.length;\n    return { total: total, hechas: hechas,\n      pendientes: total - hechas, urgentes: urgentes };\n  }\n\n  reporte() {\n    let texto = \"\";\n    for (const t of this.tareas) {\n      texto = texto + textoTarea(t) + \"\\n\";\n    }\n    return texto;\n  }\n}\n\n\nconst mis = new ListaTareas();\nmis.agregar(\"Comprar pan\", 1);\nmis.agregar(\"Pagar luz\", 2);\nconsole.log(mis.reporte());\nconsole.log(\"fin\");\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.reporte()",
+         "js": "l.reporte()"
+        },
+        "devuelve": "[x] Comprar pan (prioridad 1)\n[ ] Pagar luz (prioridad 2)",
+        "texto": {
+         "py": "una lista con agregar(\"Comprar pan\", 1), agregar(\"Pagar luz\", 2), completar(\"Comprar pan\"): l.reporte()",
+         "js": "una lista con agregar(\"Comprar pan\", 1), agregar(\"Pagar luz\", 2), completar(\"Comprar pan\"): l.reporte()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Comprar pan\", 1)\nl.agregar(\"Pagar luz\", 2)\nl.completar(\"Comprar pan\")",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Comprar pan\", 1);\nl.agregar(\"Pagar luz\", 2);\nl.completar(\"Comprar pan\");"
+        },
+        "ayuda": "No debe sobrar un salto de línea al final."
+       },
+       {
+        "expr": {
+         "py": "l.reporte()",
+         "js": "l.reporte()"
+        },
+        "devuelve": "[ ] Regar (prioridad 3)",
+        "texto": {
+         "py": "una lista con agregar(\"Regar\", 3): l.reporte()",
+         "js": "una lista con agregar(\"Regar\", 3): l.reporte()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()\nl.agregar(\"Regar\", 3)",
+         "js": "const l = new ListaTareas();\nl.agregar(\"Regar\", 3);"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "l.reporte()",
+         "js": "l.reporte()"
+        },
+        "devuelve": "No hay tareas",
+        "texto": {
+         "py": "una lista vacía: l.reporte()",
+         "js": "una lista vacía: l.reporte()"
+        },
+        "antes": {
+         "py": "l = ListaTareas()",
+         "js": "const l = new ListaTareas();"
+        },
+        "ayuda": "Si no hay tareas, devuelve el texto No hay tareas."
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora el reporte se ve limpio siempre, también cuando no hay nada que mostrar."
+  },
+  {
+   "id": "LOG-8.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "El programa completo",
+   "explicacion": "Último reto: unir todas las piezas. Tu programa recibirá una lista de **comandos**, como los que escribiría una persona, y responderá a cada uno con una línea de texto.\n\nCada comando es una lista: primero la orden y después sus datos. Fíjate en que aquí se juntan casi todos los temas del curso: listas, condiciones, ciclos, funciones, clases y errores atrapados con `try`.",
+   "ejemplo": {
+    "py": "comandos = [\n    [\"agregar\", \"Comprar pan\", 1],\n    [\"completar\", \"comprar pan\"],\n    [\"limpiar\"],\n]",
+    "js": "const comandos = [\n  [\"agregar\", \"Comprar pan\", 1],\n  [\"completar\", \"comprar pan\"],\n  [\"limpiar\"],\n];"
+   },
+   "tarea": {
+    "py": "Escribe `procesar(comandos)`: crea una `ListaTareas` y, para cada comando, añade una línea a la salida. `[\"agregar\", titulo, prioridad]` → `\"Agregada: titulo\"`, o `\"Error: mensaje\"` si la tarea no es válida. `[\"completar\", titulo]` → `\"Completada: titulo\"` o `\"No existe: titulo\"`. `[\"limpiar\"]` → `\"Eliminadas: N\"`. `[\"ver\"]` → el reporte. Cualquier otra orden → `\"Comando desconocido: orden\"`. Devuelve la lista de líneas.",
+    "js": "Escribe `procesar(comandos)`: crea una `ListaTareas` y, para cada comando, añade una línea a la salida. `[\"agregar\", titulo, prioridad]` → `\"Agregada: titulo\"`, o `\"Error: mensaje\"` si la tarea no es válida. `[\"completar\", titulo]` → `\"Completada: titulo\"` o `\"No existe: titulo\"`. `[\"limpiar\"]` → `\"Eliminadas: N\"`. `[\"ver\"]` → el reporte. Cualquier otra orden → `\"Comando desconocido: orden\"`. Devuelve la lista de líneas."
+   },
+   "pista": {
+    "py": "Usa `if`/`elif` con `c[0]` para saber qué orden es. Para agregar, envuelve la llamada en `try` y atrapa `ValueError`: el mensaje del error es `str(e)`. En las líneas de completar usa el título tal como vino en el comando.",
+    "js": "Usa `if`/`else if` con `c[0]` para saber qué orden es. Para agregar, envuelve la llamada en `try`/`catch`: el mensaje del error es `e.message`. En las líneas de completar usa el título tal como vino en el comando."
+   },
+   "inicial": {
+    "py": "def texto_tarea(t):\n    if t[\"hecha\"]:\n        marca = \"[x]\"\n    else:\n        marca = \"[ ]\"\n    return marca + \" \" + t[\"titulo\"] + \" (prioridad \" + str(t[\"prioridad\"]) + \")\"\n\n\ndef crear_tarea(titulo, prioridad):\n    if titulo.strip() == \"\":\n        raise ValueError(\"Falta el título\")\n    if prioridad < 1 or prioridad > 3:\n        raise ValueError(\"Prioridad inválida\")\n    return {\"titulo\": titulo, \"prioridad\": prioridad, \"hecha\": False}\n\n\nclass ListaTareas:\n    def __init__(self):\n        self.tareas = []\n\n    def agregar(self, titulo, prioridad):\n        self.tareas.append(crear_tarea(titulo, prioridad))\n\n    def cantidad(self):\n        return len(self.tareas)\n\n    def pendientes(self):\n        titulos = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                titulos.append(t[\"titulo\"])\n        return titulos\n\n    def completar(self, titulo):\n        buscado = titulo.strip().lower()\n        for t in self.tareas:\n            if t[\"titulo\"].strip().lower() == buscado:\n                t[\"hecha\"] = True\n                return True\n        return False\n\n    def eliminar_hechas(self):\n        quedan = []\n        for t in self.tareas:\n            if not t[\"hecha\"]:\n                quedan.append(t)\n        borradas = len(self.tareas) - len(quedan)\n        self.tareas = quedan\n        return borradas\n\n    def ordenadas(self):\n        orden = sorted(self.tareas, key=lambda t: t[\"prioridad\"])\n        titulos = []\n        for t in orden:\n            titulos.append(t[\"titulo\"])\n        return titulos\n\n    def resumen(self):\n        hechas = 0\n        urgentes = 0\n        for t in self.tareas:\n            if t[\"hecha\"]:\n                hechas = hechas + 1\n            elif t[\"prioridad\"] == 1:\n                urgentes = urgentes + 1\n        total = len(self.tareas)\n        return {\"total\": total, \"hechas\": hechas,\n                \"pendientes\": total - hechas, \"urgentes\": urgentes}\n\n    def reporte(self):\n        if len(self.tareas) == 0:\n            return \"No hay tareas\"\n        lineas = []\n        for t in self.tareas:\n            lineas.append(texto_tarea(t))\n        return \"\\n\".join(lineas)\n\n\ndef procesar(comandos):\n    # Una línea de salida por comando\n    pass\n\nprint(procesar([\n    [\"agregar\", \"Comprar pan\", 1],\n    [\"completar\", \"comprar pan\"],\n    [\"ver\"],\n]))\n",
+    "js": "function textoTarea(t) {\n  let marca = \"[ ]\";\n  if (t.hecha) {\n    marca = \"[x]\";\n  }\n  return marca + \" \" + t.titulo + \" (prioridad \" + t.prioridad + \")\";\n}\n\nfunction crearTarea(titulo, prioridad) {\n  if (titulo.trim() === \"\") {\n    throw new Error(\"Falta el título\");\n  }\n  if (prioridad < 1 || prioridad > 3) {\n    throw new Error(\"Prioridad inválida\");\n  }\n  return { titulo: titulo, prioridad: prioridad, hecha: false };\n}\n\nclass ListaTareas {\n  constructor() {\n    this.tareas = [];\n  }\n\n  agregar(titulo, prioridad) {\n    this.tareas.push(crearTarea(titulo, prioridad));\n  }\n\n  cantidad() {\n    return this.tareas.length;\n  }\n\n  pendientes() {\n    const titulos = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        titulos.push(t.titulo);\n      }\n    }\n    return titulos;\n  }\n\n  completar(titulo) {\n    const buscado = titulo.trim().toLowerCase();\n    for (const t of this.tareas) {\n      if (t.titulo.trim().toLowerCase() === buscado) {\n        t.hecha = true;\n        return true;\n      }\n    }\n    return false;\n  }\n\n  eliminarHechas() {\n    const quedan = [];\n    for (const t of this.tareas) {\n      if (!t.hecha) {\n        quedan.push(t);\n      }\n    }\n    const borradas = this.tareas.length - quedan.length;\n    this.tareas = quedan;\n    return borradas;\n  }\n\n  ordenadas() {\n    const orden = [...this.tareas];\n    orden.sort((a, b) => a.prioridad - b.prioridad);\n    const titulos = [];\n    for (const t of orden) {\n      titulos.push(t.titulo);\n    }\n    return titulos;\n  }\n\n  resumen() {\n    let hechas = 0;\n    let urgentes = 0;\n    for (const t of this.tareas) {\n      if (t.hecha) {\n        hechas = hechas + 1;\n      } else if (t.prioridad === 1) {\n        urgentes = urgentes + 1;\n      }\n    }\n    const total = this.tareas.length;\n    return { total: total, hechas: hechas,\n      pendientes: total - hechas, urgentes: urgentes };\n  }\n\n  reporte() {\n    if (this.tareas.length === 0) {\n      return \"No hay tareas\";\n    }\n    const lineas = [];\n    for (const t of this.tareas) {\n      lineas.push(textoTarea(t));\n    }\n    return lineas.join(\"\\n\");\n  }\n}\n\n\nfunction procesar(comandos) {\n  // Una línea de salida por comando\n}\n\nconsole.log(procesar([\n  [\"agregar\", \"Comprar pan\", 1],\n  [\"completar\", \"comprar pan\"],\n  [\"ver\"],\n]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "procesar",
+        "args": [
+         [
+          [
+           "agregar",
+           "Comprar pan",
+           1
+          ],
+          [
+           "agregar",
+           "Pagar luz",
+           2
+          ]
+         ]
+        ],
+        "devuelve": [
+         "Agregada: Comprar pan",
+         "Agregada: Pagar luz"
+        ]
+       },
+       {
+        "funcion": "procesar",
+        "args": [
+         [
+          [
+           "agregar",
+           "Comprar pan",
+           1
+          ],
+          [
+           "completar",
+           "comprar pan"
+          ],
+          [
+           "completar",
+           "Bailar"
+          ]
+         ]
+        ],
+        "devuelve": [
+         "Agregada: Comprar pan",
+         "Completada: comprar pan",
+         "No existe: Bailar"
+        ]
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "procesar",
+        "args": [
+         [
+          [
+           "agregar",
+           "",
+           1
+          ],
+          [
+           "agregar",
+           "Pagar luz",
+           7
+          ]
+         ]
+        ],
+        "devuelve": [
+         "Error: Falta el título",
+         "Error: Prioridad inválida"
+        ],
+        "ayuda": {
+         "py": "Atrapa el ValueError que lanza agregar y escribe su mensaje después de Error: .",
+         "js": "Atrapa el error que lanza agregar y escribe su mensaje después de Error: ."
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "procesar",
+        "args": [
+         [
+          [
+           "agregar",
+           "A",
+           1
+          ],
+          [
+           "agregar",
+           "B",
+           2
+          ],
+          [
+           "completar",
+           "A"
+          ],
+          [
+           "limpiar"
+          ],
+          [
+           "ver"
+          ]
+         ]
+        ],
+        "devuelve": [
+         "Agregada: A",
+         "Agregada: B",
+         "Completada: A",
+         "Eliminadas: 1",
+         "[ ] B (prioridad 2)"
+        ]
+       },
+       {
+        "funcion": "procesar",
+        "args": [
+         [
+          [
+           "ver"
+          ]
+         ]
+        ],
+        "devuelve": [
+         "No hay tareas"
+        ]
+       },
+       {
+        "funcion": "procesar",
+        "args": [
+         [
+          [
+           "bailar"
+          ]
+         ]
+        ],
+        "devuelve": [
+         "Comando desconocido: bailar"
+        ]
+       },
+       {
+        "funcion": "procesar",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "¡Terminaste el curso de Programación! Construiste un programa completo por partes: datos que se validan, una clase que los guarda, operaciones, consultas, texto para la persona y un intérprete de comandos. Ya sabes pensar como programador: dividir un problema grande en piezas pequeñas que puedes probar una por una.",
+   "despues": "Lo que sigue es practicar con tus propias ideas: una agenda, un inventario, un juego de preguntas. La forma de trabajar es la misma que usaste aquí."
+  }
+ ]
+}

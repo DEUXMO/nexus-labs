@@ -1,0 +1,116 @@
+{
+ "LOG-10.1.1": {
+  "py": "class Empleado:\n    def __init__(self, nombre, sueldo):\n        self.nombre = nombre\n        self.sueldo = sueldo\n\n    def presentarse(self):\n        return \"Soy \" + self.nombre\n\nclass Gerente(Empleado):\n    def __init__(self, nombre, sueldo, bono):\n        super().__init__(nombre, sueldo)\n        self.bono = bono\n\n    def sueldo_total(self):\n        return self.sueldo + self.bono\n\ng = Gerente(\"Sara\", 3000000, 500000)\nprint(g.presentarse(), g.sueldo_total())\n",
+  "js": "class Empleado {\n  constructor(nombre, sueldo) {\n    this.nombre = nombre;\n    this.sueldo = sueldo;\n  }\n\n  presentarse() {\n    return \"Soy \" + this.nombre;\n  }\n}\n\nclass Gerente extends Empleado {\n  constructor(nombre, sueldo, bono) {\n    super(nombre, sueldo);\n    this.bono = bono;\n  }\n\n  sueldoTotal() {\n    return this.sueldo + this.bono;\n  }\n}\n\nconst g = new Gerente(\"Sara\", 3000000, 500000);\nconsole.log(g.presentarse(), g.sueldoTotal());\n",
+  "mal": {
+   "py": [
+    "class Empleado:\n    def __init__(self, nombre, sueldo):\n        self.nombre = nombre\n        self.sueldo = sueldo\n\n    def presentarse(self):\n        return \"Soy \" + self.nombre\n\nclass Gerente:\n    def __init__(self, nombre, sueldo, bono):\n        self.nombre = nombre\n        self.sueldo = sueldo\n        self.bono = bono\n\n    def presentarse(self):\n        return \"Soy \" + self.nombre\n\n    def sueldo_total(self):\n        return self.sueldo + self.bono\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.1.2": {
+  "py": "class Sensor:\n    def __init__(self, nombre):\n        self.nombre = nombre\n        self.lecturas = []\n\n    def registrar(self, valor):\n        self.lecturas.append(valor)\n\nclass Termometro(Sensor):\n    def __init__(self, nombre, unidad):\n        super().__init__(nombre)\n        self.unidad = unidad\n\n    def ultima(self):\n        return str(self.lecturas[-1]) + \" \" + self.unidad\n\nt = Termometro(\"cocina\", \"°C\")\nt.registrar(21)\nprint(t.ultima())\n",
+  "js": "class Sensor {\n  constructor(nombre) {\n    this.nombre = nombre;\n    this.lecturas = [];\n  }\n\n  registrar(valor) {\n    this.lecturas.push(valor);\n  }\n}\n\nclass Termometro extends Sensor {\n  constructor(nombre, unidad) {\n    super(nombre);\n    this.unidad = unidad;\n  }\n\n  ultima() {\n    const v = this.lecturas[this.lecturas.length - 1];\n    return v + \" \" + this.unidad;\n  }\n}\n\nconst t = new Termometro(\"cocina\", \"°C\");\nt.registrar(21);\nconsole.log(t.ultima());\n"
+ },
+ "LOG-10.1.3": {
+  "py": "class Cuenta:\n    def __init__(self, titular):\n        self.titular = titular\n        self.saldo = 0\n\n    def depositar(self, monto):\n        if monto > 0:\n            self.saldo = self.saldo + monto\n\n    def retirar(self, monto):\n        if monto <= 0 or monto > self.saldo:\n            return False\n        self.saldo = self.saldo - monto\n        return True\n\nclass Ahorro(Cuenta):\n    def __init__(self, titular, tasa):\n        super().__init__(titular)\n        self.tasa = tasa\n        self.retiros = 0\n\n    def aplicar_interes(self):\n        self.saldo = self.saldo + self.saldo * self.tasa / 100\n\n    def retirar(self, monto):\n        if self.retiros >= 3:\n            return False\n        hecho = super().retirar(monto)\n        if hecho:\n            self.retiros = self.retiros + 1\n        return hecho\n\nc = Ahorro(\"Ana\", 10)\nc.depositar(200)\nc.aplicar_interes()\nprint(c.saldo)\n",
+  "js": "class Cuenta {\n  constructor(titular) {\n    this.titular = titular;\n    this.saldo = 0;\n  }\n\n  depositar(monto) {\n    if (monto > 0) {\n      this.saldo = this.saldo + monto;\n    }\n  }\n\n  retirar(monto) {\n    if (monto <= 0 || monto > this.saldo) {\n      return false;\n    }\n    this.saldo = this.saldo - monto;\n    return true;\n  }\n}\n\nclass Ahorro extends Cuenta {\n  constructor(titular, tasa) {\n    super(titular);\n    this.tasa = tasa;\n    this.retiros = 0;\n  }\n\n  aplicarInteres() {\n    this.saldo = this.saldo + this.saldo * this.tasa / 100;\n  }\n\n  retirar(monto) {\n    if (this.retiros >= 3) {\n      return false;\n    }\n    const hecho = super.retirar(monto);\n    if (hecho) {\n      this.retiros = this.retiros + 1;\n    }\n    return hecho;\n  }\n}\n\nconst c = new Ahorro(\"Ana\", 10);\nc.depositar(200);\nc.aplicarInteres();\nconsole.log(c.saldo);\n",
+  "mal": {
+   "py": [
+    "class Cuenta:\n    def __init__(self, titular):\n        self.titular = titular\n        self.saldo = 0\n\n    def depositar(self, monto):\n        if monto > 0:\n            self.saldo = self.saldo + monto\n\n    def retirar(self, monto):\n        if monto <= 0 or monto > self.saldo:\n            return False\n        self.saldo = self.saldo - monto\n        return True\n\nclass Ahorro(Cuenta):\n    def __init__(self, titular, tasa):\n        super().__init__(titular)\n        self.tasa = tasa\n        self.retiros = 0\n\n    def aplicar_interes(self):\n        self.saldo = self.saldo + self.saldo * self.tasa / 100\n\n    def retirar(self, monto):\n        self.retiros = self.retiros + 1\n        if self.retiros > 3:\n            return False\n        return super().retirar(monto)\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.2.1": {
+  "py": "class Figura:\n    def __init__(self, nombre):\n        self.nombre = nombre\n\n    def area(self):\n        return 0\n\n    def descripcion(self):\n        return f\"{self.nombre} de área {self.area()}\"\n\nclass Cuadrado(Figura):\n    def __init__(self, lado):\n        super().__init__(\"Cuadrado\")\n        self.lado = lado\n\n    def area(self):\n        return self.lado * self.lado\n\nclass Rectangulo(Figura):\n    def __init__(self, ancho, alto):\n        super().__init__(\"Rectángulo\")\n        self.ancho = ancho\n        self.alto = alto\n\n    def area(self):\n        return self.ancho * self.alto\n\nprint(Cuadrado(3).descripcion())\n",
+  "js": "class Figura {\n  constructor(nombre) {\n    this.nombre = nombre;\n  }\n\n  area() {\n    return 0;\n  }\n\n  descripcion() {\n    return `${this.nombre} de área ${this.area()}`;\n  }\n}\n\nclass Cuadrado extends Figura {\n  constructor(lado) {\n    super(\"Cuadrado\");\n    this.lado = lado;\n  }\n\n  area() {\n    return this.lado * this.lado;\n  }\n}\n\nclass Rectangulo extends Figura {\n  constructor(ancho, alto) {\n    super(\"Rectángulo\");\n    this.ancho = ancho;\n    this.alto = alto;\n  }\n\n  area() {\n    return this.ancho * this.alto;\n  }\n}\n\nconsole.log(new Cuadrado(3).descripcion());\n",
+  "mal": {
+   "py": [],
+   "js": [
+    "class Figura {\n  constructor(nombre) {\n    this.nombre = nombre;\n  }\n\n  area() {\n    return 0;\n  }\n\n  descripcion() {\n    return `${this.nombre} de área ${this.area()}`;\n  }\n}\n\nclass Cuadrado extends Figura {\n  constructor(lado) {\n    super(\"Cuadrado\");\n    this.lado = lado;\n  }\n  descripcion() {\n    return `Cuadrado de área ${this.lado * this.lado}`;\n  }\n}\n\nclass Rectangulo extends Figura {\n  constructor(ancho, alto) {\n    super(\"Rectángulo\");\n    this.ancho = ancho;\n    this.alto = alto;\n  }\n  descripcion() {\n    return `Rectángulo de área ${this.ancho * this.alto}`;\n  }\n}\n"
+   ]
+  }
+ },
+ "LOG-10.2.2": {
+  "py": "class Moto:\n    def __init__(self, km):\n        self.km = km\n\n    def costo(self):\n        return self.km * 500\n\nclass Camion:\n    def __init__(self, km):\n        self.km = km\n\n    def costo(self):\n        return self.km * 1200 + 5000\n\nclass Bici:\n    def __init__(self, km):\n        self.km = km\n\n    def costo(self):\n        return self.km * 300\n\ndef costo_envio(envio):\n    return envio.costo()\n\nprint(costo_envio(Bici(10)))\n",
+  "js": "class Moto {\n  constructor(km) {\n    this.km = km;\n  }\n\n  costo() {\n    return this.km * 500;\n  }\n}\n\nclass Camion {\n  constructor(km) {\n    this.km = km;\n  }\n\n  costo() {\n    return this.km * 1200 + 5000;\n  }\n}\n\nclass Bici {\n  constructor(km) {\n    this.km = km;\n  }\n\n  costo() {\n    return this.km * 300;\n  }\n}\n\nfunction costoEnvio(envio) {\n  return envio.costo();\n}\n\nconsole.log(costoEnvio(new Bici(10)));\n",
+  "mal": {
+   "py": [
+    "class Moto:\n    def __init__(self, km):\n        self.km = km\n\nclass Camion:\n    def __init__(self, km):\n        self.km = km\n\nclass Bici:\n    def __init__(self, km):\n        self.km = km\n\ndef costo_envio(envio):\n    if isinstance(envio, Moto):\n        return envio.km * 500\n    if isinstance(envio, Camion):\n        return envio.km * 1200 + 5000\n    return envio.km * 300\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.2.3": {
+  "py": "class Fijo:\n    def __init__(self, nombre, sueldo):\n        self.nombre = nombre\n        self.sueldo = sueldo\n\n    def pago(self):\n        return self.sueldo\n\nclass PorHoras:\n    def __init__(self, nombre, horas, tarifa):\n        self.nombre = nombre\n        self.horas = horas\n        self.tarifa = tarifa\n\n    def pago(self):\n        if self.horas <= 40:\n            return self.horas * self.tarifa\n        extra = self.horas - 40\n        return 40 * self.tarifa + extra * self.tarifa * 2\n\nclass Comisionista:\n    def __init__(self, nombre, base, ventas):\n        self.nombre = nombre\n        self.base = base\n        self.ventas = ventas\n\n    def pago(self):\n        return self.base + self.ventas * 10 / 100\n\ndef total_nomina(empleados):\n    total = 0\n    for e in empleados:\n        total = total + e.pago()\n    return total\n\nnomina = [Fijo(\"Ana\", 2000000), PorHoras(\"Luis\", 45, 20000), Comisionista(\"Eva\", 1000000, 3000000)]\nprint(total_nomina(nomina))\n",
+  "js": "class Fijo {\n  constructor(nombre, sueldo) {\n    this.nombre = nombre;\n    this.sueldo = sueldo;\n  }\n\n  pago() {\n    return this.sueldo;\n  }\n}\n\nclass PorHoras {\n  constructor(nombre, horas, tarifa) {\n    this.nombre = nombre;\n    this.horas = horas;\n    this.tarifa = tarifa;\n  }\n\n  pago() {\n    if (this.horas <= 40) {\n      return this.horas * this.tarifa;\n    }\n    const extra = this.horas - 40;\n    return 40 * this.tarifa + extra * this.tarifa * 2;\n  }\n}\n\nclass Comisionista {\n  constructor(nombre, base, ventas) {\n    this.nombre = nombre;\n    this.base = base;\n    this.ventas = ventas;\n  }\n\n  pago() {\n    return this.base + this.ventas * 10 / 100;\n  }\n}\n\nfunction totalNomina(empleados) {\n  let total = 0;\n  for (const e of empleados) {\n    total = total + e.pago();\n  }\n  return total;\n}\n\nconst nomina = [new Fijo(\"Ana\", 2000000), new PorHoras(\"Luis\", 45, 20000), new Comisionista(\"Eva\", 1000000, 3000000)];\nconsole.log(totalNomina(nomina));\n",
+  "mal": {
+   "py": [
+    "class Fijo:\n    def __init__(self, nombre, sueldo):\n        self.nombre = nombre\n        self.sueldo = sueldo\n\n    def pago(self):\n        return self.sueldo\n\nclass PorHoras:\n    def __init__(self, nombre, horas, tarifa):\n        self.nombre = nombre\n        self.horas = horas\n        self.tarifa = tarifa\n\n    def pago(self):\n        return self.horas * self.tarifa\n\nclass Comisionista:\n    def __init__(self, nombre, base, ventas):\n        self.nombre = nombre\n        self.base = base\n        self.ventas = ventas\n\n    def pago(self):\n        return self.base + self.ventas * 10 / 100\n\ndef total_nomina(empleados):\n    total = 0\n    for e in empleados:\n        total = total + e.pago()\n    return total\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.3.1": {
+  "py": "def subtotal(items):\n    s = 0\n    for item in items:\n        s = s + item[0] * item[1]\n    return s\n\ndef descuento(subtotal):\n    if subtotal > 100000:\n        return subtotal * 10 / 100\n    return 0\n\ndef total(items):\n    s = subtotal(items)\n    return s - descuento(s)\n\nprint(total([[50000, 2], [30000, 1]]))\n",
+  "js": "function subtotal(items) {\n  let s = 0;\n  for (const item of items) {\n    s = s + item[0] * item[1];\n  }\n  return s;\n}\n\nfunction descuento(subtotal) {\n  if (subtotal > 100000) {\n    return subtotal * 10 / 100;\n  }\n  return 0;\n}\n\nfunction total(items) {\n  const s = subtotal(items);\n  return s - descuento(s);\n}\n\nconsole.log(total([[50000, 2], [30000, 1]]));\n",
+  "mal": {
+   "py": [
+    "def subtotal(items):\n    s = 0\n    for item in items:\n        s = s + item[0] * item[1]\n    return s\n\ndef descuento(subtotal):\n    if subtotal >= 100000:\n        return subtotal * 10 / 100\n    return 0\n\ndef total(items):\n    s = subtotal(items)\n    return s - descuento(s)\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.3.2": {
+  "py": "IVA = 19\n\ndef iva_de(precio):\n    return precio * IVA / 100\n\ndef precio_final(precio):\n    return precio + iva_de(precio)\n\nprint(iva_de(1000), precio_final(1000))\n",
+  "js": "const IVA = 19;\n\nfunction ivaDe(precio) {\n  return precio * IVA / 100;\n}\n\nfunction precioFinal(precio) {\n  return precio + ivaDe(precio);\n}\n\nconsole.log(ivaDe(1000), precioFinal(1000));\n",
+  "mal": {
+   "py": [
+    "def iva_de(precio):\n    return precio * 19 / 100\n\ndef precio_final(precio):\n    return precio + precio * 19 / 100\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.3.3": {
+  "py": "def promedio(notas):\n    if len(notas) == 0:\n        return 0\n    return sum(notas) / len(notas)\n\ndef reporte(nombre, notas):\n    return f\"{nombre}: {promedio(notas):.1f}\"\n\nprint(reporte(\"Ana\", [4.5, 3.8, 4.6]))\n",
+  "js": "function promedio(notas) {\n  if (notas.length === 0) {\n    return 0;\n  }\n  let suma = 0;\n  for (const n of notas) {\n    suma = suma + n;\n  }\n  return suma / notas.length;\n}\n\nfunction reporte(nombre, notas) {\n  return `${nombre}: ${promedio(notas).toFixed(1)}`;\n}\n\nconsole.log(reporte(\"Ana\", [4.5, 3.8, 4.6]));\n",
+  "mal": {
+   "py": [],
+   "js": [
+    "function promedio(notas) {\n  if (notas.length === 0) return 0;\n  let s = 0;\n  for (const n of notas) s += n;\n  return s / notas.length;\n}\n\nfunction reporte(nombre, notas) {\n  return `${nombre}: ${promedio(notas)}`;\n}\n"
+   ]
+  }
+ },
+ "LOG-10.4.1": {
+  "py": "class Motor:\n    def __init__(self, potencia):\n        self.potencia = potencia\n\n    def encender(self):\n        return f\"motor de {self.potencia} HP encendido\"\n\nclass Carro:\n    def __init__(self, marca, motor):\n        self.marca = marca\n        self.motor = motor\n\n    def arrancar(self):\n        return self.marca + \": \" + self.motor.encender()\n\nc = Carro(\"Mazda\", Motor(120))\nprint(c.arrancar())\n",
+  "js": "class Motor {\n  constructor(potencia) {\n    this.potencia = potencia;\n  }\n\n  encender() {\n    return `motor de ${this.potencia} HP encendido`;\n  }\n}\n\nclass Carro {\n  constructor(marca, motor) {\n    this.marca = marca;\n    this.motor = motor;\n  }\n\n  arrancar() {\n    return this.marca + \": \" + this.motor.encender();\n  }\n}\n\nconst c = new Carro(\"Mazda\", new Motor(120));\nconsole.log(c.arrancar());\n",
+  "mal": {
+   "py": [
+    "class Motor:\n    def __init__(self, potencia):\n        self.potencia = potencia\n\n    def encender(self):\n        return f\"motor de {self.potencia} HP encendido\"\n\nclass Carro:\n    def __init__(self, marca, motor):\n        self.marca = marca\n        self.texto = motor.encender()\n\n    def arrancar(self):\n        return self.marca + \": \" + self.texto\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-10.4.2": {
+  "py": "class Sirena:\n    def avisar(self):\n        return \"¡Uiii uiii!\"\n\nclass Luz:\n    def avisar(self):\n        return \"¡Luz roja!\"\n\nclass Alarma:\n    def __init__(self, aviso):\n        self.aviso = aviso\n\n    def disparar(self):\n        return \"ALARMA: \" + self.aviso.avisar()\n\nprint(Alarma(Luz()).disparar())\n",
+  "js": "class Sirena {\n  avisar() {\n    return \"¡Uiii uiii!\";\n  }\n}\n\nclass Luz {\n  avisar() {\n    return \"¡Luz roja!\";\n  }\n}\n\nclass Alarma {\n  constructor(aviso) {\n    this.aviso = aviso;\n  }\n\n  disparar() {\n    return \"ALARMA: \" + this.aviso.avisar();\n  }\n}\n\nconsole.log(new Alarma(new Luz()).disparar());\n",
+  "mal": {
+   "py": [],
+   "js": [
+    "class Sirena {\n  avisar() {\n    return \"¡Uiii uiii!\";\n  }\n}\n\nclass Luz {\n  avisar() {\n    return \"¡Luz roja!\";\n  }\n}\n\nclass Alarma {\n  constructor(aviso) {\n    this.aviso = aviso || new Sirena();\n  }\n\n  disparar() {\n    return \"ALARMA: \" + new Sirena().avisar();\n  }\n}\n"
+   ]
+  }
+ },
+ "LOG-10.4.3": {
+  "py": "class Libro:\n    def __init__(self, titulo):\n        self.titulo = titulo\n        self.prestado = False\n\nclass Biblioteca:\n    def __init__(self):\n        self.libros = []\n\n    def agregar(self, libro):\n        self.libros.append(libro)\n\n    def buscar(self, titulo):\n        for libro in self.libros:\n            if libro.titulo == titulo:\n                return libro\n        return None\n\n    def prestar(self, titulo):\n        libro = self.buscar(titulo)\n        if libro is None or libro.prestado:\n            return False\n        libro.prestado = True\n        return True\n\n    def devolver(self, titulo):\n        libro = self.buscar(titulo)\n        if libro is None or not libro.prestado:\n            return False\n        libro.prestado = False\n        return True\n\n    def disponibles(self):\n        titulos = []\n        for libro in self.libros:\n            if not libro.prestado:\n                titulos.append(libro.titulo)\n        return titulos\n\nb = Biblioteca()\nb.agregar(Libro(\"Rayuela\"))\nb.agregar(Libro(\"Aura\"))\nprint(b.prestar(\"Aura\"), b.disponibles())\n",
+  "js": "class Libro {\n  constructor(titulo) {\n    this.titulo = titulo;\n    this.prestado = false;\n  }\n}\n\nclass Biblioteca {\n  constructor() {\n    this.libros = [];\n  }\n\n  agregar(libro) {\n    this.libros.push(libro);\n  }\n\n  buscar(titulo) {\n    for (const libro of this.libros) {\n      if (libro.titulo === titulo) {\n        return libro;\n      }\n    }\n    return null;\n  }\n\n  prestar(titulo) {\n    const libro = this.buscar(titulo);\n    if (libro === null || libro.prestado) {\n      return false;\n    }\n    libro.prestado = true;\n    return true;\n  }\n\n  devolver(titulo) {\n    const libro = this.buscar(titulo);\n    if (libro === null || !libro.prestado) {\n      return false;\n    }\n    libro.prestado = false;\n    return true;\n  }\n\n  disponibles() {\n    const titulos = [];\n    for (const libro of this.libros) {\n      if (!libro.prestado) {\n        titulos.push(libro.titulo);\n      }\n    }\n    return titulos;\n  }\n}\n\nconst b = new Biblioteca();\nb.agregar(new Libro(\"Rayuela\"));\nb.agregar(new Libro(\"Aura\"));\nconsole.log(b.prestar(\"Aura\"), b.disponibles());\n",
+  "mal": {
+   "py": [
+    "class Libro:\n    def __init__(self, titulo):\n        self.titulo = titulo\n        self.prestado = False\n\nclass Biblioteca:\n    def __init__(self):\n        self.libros = []\n\n    def agregar(self, libro):\n        self.libros.append(libro)\n\n    def prestar(self, titulo):\n        for libro in self.libros:\n            if libro.titulo == titulo:\n                libro.prestado = True\n                return True\n        return False\n\n    def devolver(self, titulo):\n        for libro in self.libros:\n            if libro.titulo == titulo:\n                libro.prestado = False\n                return True\n        return False\n\n    def disponibles(self):\n        return [l.titulo for l in self.libros if not l.prestado]\n"
+   ],
+   "js": []
+  }
+ }
+}
