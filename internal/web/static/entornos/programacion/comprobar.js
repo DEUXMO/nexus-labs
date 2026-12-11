@@ -133,7 +133,7 @@
         return d + ' no devolvió nada. ¿Te falta el return? Con ' + (lang === 'py' ? 'print' : 'console.log') + ' el valor se muestra, pero la función no lo devuelve.';
       }
       if (!igual(got, want)) {
-        if (caso.mensaje) return caso.mensaje;
+        if (enLang(caso.mensaje, lang)) return enLang(caso.mensaje, lang);
         return (caso.ocultar_esperado
           ? d + ' no devolvió lo correcto.'
           : d + ' devolvió ' + mostrar(got, lang) + ' y debería devolver ' + mostrar(want, lang) + '.') + ayuda;
@@ -174,7 +174,7 @@
       var nt = nombreEn(spec, t, lang);
       if (!(nt in r.tipos)) return 'Falta la variable ' + nt + '.';
       if (!tipoCorrecto(tipos[t], r.tipos[nt], lang)) {
-        return caso.mensaje || (nt + ' debería ser ' + NOMBRE_TIPO[tipos[t]] + ' y es ' + (NOMBRE_TIPO[r.tipos[nt]] || r.tipos[nt]) + '.');
+        return enLang(caso.mensaje, lang) || (nt + ' debería ser ' + NOMBRE_TIPO[tipos[t]] + ' y es ' + (NOMBRE_TIPO[r.tipos[nt]] || r.tipos[nt]) + '.');
       }
     }
     var vars = caso.variables || {};
@@ -182,7 +182,7 @@
       var n = nombreEn(spec, clave, lang);
       if (!(n in r.vars)) return 'Falta la variable ' + n + '.';
       if (!igual(r.vars[n], vars[clave])) {
-        if (caso.mensaje) return caso.mensaje;
+        if (enLang(caso.mensaje, lang)) return enLang(caso.mensaje, lang);
         return (caso.ocultar_esperado
           ? n + ' no tiene el valor correcto.'
           : n + ' vale ' + mostrar(r.vars[n], lang) + ' y debería valer ' + mostrar(vars[clave], lang) + '.') +
@@ -191,21 +191,21 @@
     }
     if (caso.salida) {
       var dif = compararSalida(caso.salida, r.salida || [], lang);
-      if (dif) return caso.mensaje || (dif + (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : ''));
+      if (dif) return enLang(caso.mensaje, lang) || (dif + (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : ''));
     }
     var muestra = caso.muestra || [];
     for (var i = 0; i < muestra.length; i++) {
       var m = textoDe(muestra[i], lang);
       if (caso.mayusculas_da_igual) m = m.toLowerCase();
       if (comparar.indexOf(m) < 0) {
-        return caso.mensaje || ('Tu programa no muestra «' + textoDe(muestra[i], lang) + '».' + (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : ''));
+        return enLang(caso.mensaje, lang) || ('Tu programa no muestra «' + textoDe(muestra[i], lang) + '».' + (caso.ayuda ? ' ' + enLang(caso.ayuda, lang) : ''));
       }
     }
     var nada = caso.no_muestra || [];
     for (var j = 0; j < nada.length; j++) {
       var x = textoDe(nada[j], lang);
       if (caso.mayusculas_da_igual) x = x.toLowerCase();
-      if (comparar.indexOf(x) >= 0) return caso.mensaje || ('Tu programa muestra «' + textoDe(nada[j], lang) + '» y no debería.');
+      if (comparar.indexOf(x) >= 0) return enLang(caso.mensaje, lang) || ('Tu programa muestra «' + textoDe(nada[j], lang) + '» y no debería.');
     }
     return revisarLlamadas(caso, r, lang, spec, lineas);
   }
@@ -332,10 +332,16 @@
       }
       return 'Hay algo mal escrito' + donde + '. Revisa comillas, paréntesis y que cada instrucción esté completa.';
     }
+    if (e.tipo === 'TypeError' && /Cannot read properties of null|null is not an object/.test(msg)) {
+      return 'Intentaste leer dentro de algo que vale null («nada»)' + donde + '. En un árbol pasa al llegar a un hijo que no existe: pregunta si es null antes de leer dentro.';
+    }
     if (e.tipo === 'TypeError' && /Cannot read properties of (undefined|null)|undefined is not an object/.test(msg)) {
-      return 'Intentaste leer dentro de algo que no existe' + donde + ': vale undefined. Suele pasar al pedir una posición fuera de la lista: van de 0 a length - 1.';
+      return 'Intentaste leer dentro de algo que no existe' + donde + ': vale undefined. Suele pasar al pedir una posición fuera de la lista (van de 0 a length - 1) o al usar lo que devuelve una función que no tiene return.';
     }
     if (e.tipo === 'TypeError') {
+      if (/is not iterable|object is not iterable/.test(msg)) {
+        return 'Intentaste recorrer con un ciclo algo que no es una lista' + donde + '. Revisa que exista antes de recorrerlo (por ejemplo, una clave que no está en el diccionario).';
+      }
       if (/can only concatenate str|unsupported operand type\(s\) for \+: 'int' and 'str'/.test(msg)) {
         return 'Intentaste sumar un texto y un número' + donde + '. Convierte el texto a número con int(...) o el número a texto con str(...).';
       }
@@ -348,6 +354,9 @@
       }
       if (/object is not callable| is not a function/.test(msg)) {
         return 'Intentaste usar como función algo que no es una función' + donde + '. Para pasar una función como dato, escribe solo su nombre, sin paréntesis.';
+      }
+      if (/'NoneType' object is not subscriptable/.test(msg)) {
+        return 'Intentaste leer dentro de None («nada»)' + donde + '. Pasa cuando una función no devolvió nada, o en un árbol al llegar a un hijo que no existe: pregunta si es None antes de leer dentro.';
       }
       if (/'NoneType'/.test(msg)) {
         return 'Hiciste una operación con None, que significa «nada»' + donde + '. Suele pasar cuando una función muestra el resultado con print pero no lo devuelve con return.';
@@ -364,6 +373,9 @@
       return /string/.test(msg)
         ? 'Pediste una posición que el texto no tiene' + donde + '. Las posiciones van de 0 a len(texto) - 1.'
         : 'Pediste una posición que la lista no tiene' + donde + '. Las posiciones van de 0 a len(lista) - 1.';
+    }
+    if (e.tipo === 'RecursionError' || (e.tipo === 'RangeError' && /call stack/.test(msg))) {
+      return 'La función se llamó a sí misma demasiadas veces y no terminó' + donde + '. Revisa el caso base: la condición que devuelve un resultado sin volver a llamarse, y que cada llamada se acerque a ella. Si recorres un grafo, que no vuelvas a un lugar ya visitado.';
     }
     if (e.tipo === 'ZeroDivisionError') return 'Tu programa intentó dividir entre cero' + donde + '.';
     if (e.tipo === 'ValueError' && /invalid literal for int/.test(msg)) {

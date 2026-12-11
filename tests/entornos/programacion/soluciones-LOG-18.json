@@ -1,0 +1,118 @@
+{
+ "LOG-18.1.1": {
+  "py": "memo = {}\n\ndef fib(n):\n    if n in memo:\n        return memo[n]\n    if n <= 1:\n        return n\n    resultado = fib(n - 1) + fib(n - 2)\n    memo[n] = resultado\n    return resultado\n\nprint(fib(10))\n",
+  "js": "const memo = {};\n\nfunction fib(n) {\n  if (n in memo) {\n    return memo[n];\n  }\n  if (n <= 1) {\n    return n;\n  }\n  const resultado = fib(n - 1) + fib(n - 2);\n  memo[n] = resultado;\n  return resultado;\n}\n\nconsole.log(fib(10));\n",
+  "mal": {
+   "py": [
+    "def fib(n):\n    if n <= 1:\n        return n\n    return fib(n - 1) + fib(n - 2)\n"
+   ],
+   "js": [
+    "const memo = {};\nfunction fib(n) {\n  if (n in memo) return memo[n];\n  if (n <= 1) return 1;\n  memo[n] = fib(n - 1) + fib(n - 2);\n  return memo[n];\n}\n"
+   ]
+  }
+ },
+ "LOG-18.1.2": {
+  "py": "memo = {}\n\ndef escaleras(n):\n    if n in memo:\n        return memo[n]\n    if n < 0:\n        return 0\n    if n == 0:\n        return 1\n    r = escaleras(n - 1) + escaleras(n - 2) + escaleras(n - 3)\n    memo[n] = r\n    return r\n\nprint(escaleras(4))\n",
+  "js": "const memo = {};\n\nfunction escaleras(n) {\n  if (n in memo) {\n    return memo[n];\n  }\n  if (n < 0) {\n    return 0;\n  }\n  if (n === 0) {\n    return 1;\n  }\n  const r = escaleras(n - 1) + escaleras(n - 2) + escaleras(n - 3);\n  memo[n] = r;\n  return r;\n}\n\nconsole.log(escaleras(4));\n"
+ },
+ "LOG-18.1.3": {
+  "py": "def max_pago(pagos):\n    memo = {}\n    def mejor(i):\n        if i >= len(pagos):\n            return 0\n        if i in memo:\n            return memo[i]\n        trabajo = pagos[i] + mejor(i + 2)\n        descanso = mejor(i + 1)\n        memo[i] = max(trabajo, descanso)\n        return memo[i]\n    return mejor(0)\n\nprint(max_pago([2, 7, 9, 3, 1]))\n",
+  "js": "function maxPago(pagos) {\n  const memo = {};\n  function mejor(i) {\n    if (i >= pagos.length) {\n      return 0;\n    }\n    if (i in memo) {\n      return memo[i];\n    }\n    const trabajo = pagos[i] + mejor(i + 2);\n    const descanso = mejor(i + 1);\n    memo[i] = Math.max(trabajo, descanso);\n    return memo[i];\n  }\n  return mejor(0);\n}\n\nconsole.log(maxPago([2, 7, 9, 3, 1]));\n",
+  "mal": {
+   "py": [
+    "def max_pago(pagos):\n    total = 0\n    for i in range(0, len(pagos), 2):\n        total = total + pagos[i]\n    return total\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.2.1": {
+  "py": "def fib_tabla(n):\n    tabla = [0, 1]\n    for i in range(2, n + 1):\n        tabla.append(tabla[i - 1] + tabla[i - 2])\n    return tabla[n]\n\nprint(fib_tabla(10))\n",
+  "js": "function fibTabla(n) {\n  const tabla = [0, 1];\n  for (let i = 2; i <= n; i++) {\n    tabla.push(tabla[i - 1] + tabla[i - 2]);\n  }\n  return tabla[n];\n}\n\nconsole.log(fibTabla(10));\n",
+  "mal": {
+   "py": [
+    "def fib_tabla(n):\n    tabla = [0, 1]\n    for i in range(2, n):\n        tabla.append(tabla[i - 1] + tabla[i - 2])\n    return tabla[-1]\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.2.2": {
+  "py": "def acumuladas(lista):\n    acum = [0] * (len(lista) + 1)\n    for i in range(1, len(lista) + 1):\n        acum[i] = acum[i - 1] + lista[i - 1]\n    return acum\n\nprint(acumuladas([3, 1, 4]))\n",
+  "js": "function acumuladas(lista) {\n  const acum = Array(lista.length + 1).fill(0);\n  for (let i = 1; i <= lista.length; i++) {\n    acum[i] = acum[i - 1] + lista[i - 1];\n  }\n  return acum;\n}\n\nconsole.log(acumuladas([3, 1, 4]));\n",
+  "mal": {
+   "py": [
+    "def acumuladas(lista):\n    acum = []\n    total = 0\n    for x in lista:\n        total = total + x\n        acum.append(total)\n    return acum\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.2.3": {
+  "py": "def costo_minimo(peajes):\n    n = len(peajes)\n    t = [0] * (n + 2)\n    for k in range(1, n + 2):\n        peaje = 0\n        if k <= n:\n            peaje = peajes[k - 1]\n        if k == 1:\n            t[k] = peaje + t[0]\n        else:\n            t[k] = peaje + min(t[k - 1], t[k - 2])\n    return t[n + 1]\n\nprint(costo_minimo([10, 15, 20]))\n",
+  "js": "function costoMinimo(peajes) {\n  const n = peajes.length;\n  const t = Array(n + 2).fill(0);\n  for (let k = 1; k <= n + 1; k++) {\n    let peaje = 0;\n    if (k <= n) {\n      peaje = peajes[k - 1];\n    }\n    if (k === 1) {\n      t[k] = peaje + t[0];\n    } else {\n      t[k] = peaje + Math.min(t[k - 1], t[k - 2]);\n    }\n  }\n  return t[n + 1];\n}\n\nconsole.log(costoMinimo([10, 15, 20]));\n",
+  "mal": {
+   "py": [
+    "def costo_minimo(peajes):\n    total = 0\n    for p in peajes:\n        total = total + p\n    return total\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.3.1": {
+  "py": "def cambio_voraz(monedas, monto):\n    cuenta = 0\n    for m in monedas:\n        while m <= monto:\n            monto = monto - m\n            cuenta = cuenta + 1\n    return cuenta\n\nprint(cambio_voraz([20, 10, 5, 1], 37))\n",
+  "js": "function cambioVoraz(monedas, monto) {\n  let cuenta = 0;\n  for (const m of monedas) {\n    while (m <= monto) {\n      monto = monto - m;\n      cuenta = cuenta + 1;\n    }\n  }\n  return cuenta;\n}\n\nconsole.log(cambioVoraz([20, 10, 5, 1], 37));\n",
+  "mal": {
+   "py": [
+    "def cambio_voraz(monedas, monto):\n    cuenta = 0\n    for m in monedas:\n        if m <= monto:\n            monto = monto - m\n            cuenta = cuenta + 1\n    return cuenta\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.3.2": {
+  "py": "def min_monedas(monedas, monto):\n    t = [0] + [monto + 1] * monto\n    for m in range(1, monto + 1):\n        for c in monedas:\n            if c <= m and t[m - c] + 1 < t[m]:\n                t[m] = t[m - c] + 1\n    if t[monto] > monto:\n        return -1\n    return t[monto]\n\nprint(min_monedas([4, 3, 1], 6))\n",
+  "js": "function minMonedas(monedas, monto) {\n  const t = [0, ...Array(monto).fill(monto + 1)];\n  for (let m = 1; m <= monto; m++) {\n    for (const c of monedas) {\n      if (c <= m && t[m - c] + 1 < t[m]) {\n        t[m] = t[m - c] + 1;\n      }\n    }\n  }\n  if (t[monto] > monto) {\n    return -1;\n  }\n  return t[monto];\n}\n\nconsole.log(minMonedas([4, 3, 1], 6));\n",
+  "mal": {
+   "py": [
+    "def min_monedas(monedas, monto):\n    t = [0] + [monto + 1] * monto\n    for m in range(1, monto + 1):\n        for c in monedas:\n            if c <= m and t[m - c] + 1 < t[m]:\n                t[m] = t[m - c] + 1\n    return t[monto]\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.3.3": {
+  "py": "def formas_de_pagar(monedas, monto):\n    t = [1] + [0] * monto\n    for c in monedas:\n        for m in range(c, monto + 1):\n            t[m] = t[m] + t[m - c]\n    return t[monto]\n\nprint(formas_de_pagar([1, 2], 4))\n",
+  "js": "function formasDePagar(monedas, monto) {\n  const t = [1, ...Array(monto).fill(0)];\n  for (const c of monedas) {\n    for (let m = c; m <= monto; m++) {\n      t[m] = t[m] + t[m - c];\n    }\n  }\n  return t[monto];\n}\n\nconsole.log(formasDePagar([1, 2], 4));\n",
+  "mal": {
+   "py": [
+    "def formas_de_pagar(monedas, monto):\n    t = [1] + [0] * monto\n    for m in range(1, monto + 1):\n        for c in monedas:\n            if c <= m:\n                t[m] = t[m] + t[m - c]\n    return t[monto]\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.4.1": {
+  "py": "def caminos(filas, columnas):\n    t = []\n    for f in range(filas):\n        t.append([1] * columnas)\n    for f in range(1, filas):\n        for c in range(1, columnas):\n            t[f][c] = t[f - 1][c] + t[f][c - 1]\n    return t[filas - 1][columnas - 1]\n\nprint(caminos(3, 3))\n",
+  "js": "function caminos(filas, columnas) {\n  const t = [];\n  for (let f = 0; f < filas; f++) {\n    t.push(Array(columnas).fill(1));\n  }\n  for (let f = 1; f < filas; f++) {\n    for (let c = 1; c < columnas; c++) {\n      t[f][c] = t[f - 1][c] + t[f][c - 1];\n    }\n  }\n  return t[filas - 1][columnas - 1];\n}\n\nconsole.log(caminos(3, 3));\n",
+  "mal": {
+   "py": [],
+   "js": [
+    "function caminos(filas, columnas) {\n  return filas * columnas;\n}\n"
+   ]
+  }
+ },
+ "LOG-18.4.2": {
+  "py": "def caminos_libres(mapa):\n    filas = len(mapa)\n    cols = len(mapa[0])\n    t = []\n    for f in range(filas):\n        t.append([0] * cols)\n    for f in range(filas):\n        for c in range(cols):\n            if mapa[f][c] == 1:\n                t[f][c] = 0\n            elif f == 0 and c == 0:\n                t[f][c] = 1\n            else:\n                if f > 0:\n                    t[f][c] = t[f][c] + t[f - 1][c]\n                if c > 0:\n                    t[f][c] = t[f][c] + t[f][c - 1]\n    return t[filas - 1][cols - 1]\n\nprint(caminos_libres([[0, 1, 0], [0, 0, 0]]))\n",
+  "js": "function caminosLibres(mapa) {\n  const filas = mapa.length;\n  const cols = mapa[0].length;\n  const t = [];\n  for (let f = 0; f < filas; f++) {\n    t.push(Array(cols).fill(0));\n  }\n  for (let f = 0; f < filas; f++) {\n    for (let c = 0; c < cols; c++) {\n      if (mapa[f][c] === 1) {\n        t[f][c] = 0;\n      } else if (f === 0 && c === 0) {\n        t[f][c] = 1;\n      } else {\n        if (f > 0) t[f][c] = t[f][c] + t[f - 1][c];\n        if (c > 0) t[f][c] = t[f][c] + t[f][c - 1];\n      }\n    }\n  }\n  return t[filas - 1][cols - 1];\n}\n\nconsole.log(caminosLibres([[0, 1, 0], [0, 0, 0]]));\n",
+  "mal": {
+   "py": [
+    "def caminos_libres(mapa):\n    filas = len(mapa)\n    cols = len(mapa[0])\n    t = []\n    for f in range(filas):\n        t.append([0] * cols)\n    for f in range(filas):\n        for c in range(cols):\n            if f == 0 and c == 0:\n                t[f][c] = 1\n            elif mapa[f][c] == 1:\n                t[f][c] = 0\n            else:\n                if f > 0:\n                    t[f][c] = t[f][c] + t[f - 1][c]\n                if c > 0:\n                    t[f][c] = t[f][c] + t[f][c - 1]\n    return t[filas - 1][cols - 1]\n"
+   ],
+   "js": []
+  }
+ },
+ "LOG-18.4.3": {
+  "py": "def camino_minimo(costos):\n    filas = len(costos)\n    cols = len(costos[0])\n    t = []\n    for f in range(filas):\n        t.append([0] * cols)\n    for f in range(filas):\n        for c in range(cols):\n            if f == 0 and c == 0:\n                t[f][c] = costos[f][c]\n            elif f == 0:\n                t[f][c] = costos[f][c] + t[f][c - 1]\n            elif c == 0:\n                t[f][c] = costos[f][c] + t[f - 1][c]\n            else:\n                t[f][c] = costos[f][c] + min(t[f - 1][c], t[f][c - 1])\n    return t[filas - 1][cols - 1]\n\nprint(camino_minimo([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))\n",
+  "js": "function caminoMinimo(costos) {\n  const filas = costos.length;\n  const cols = costos[0].length;\n  const t = [];\n  for (let f = 0; f < filas; f++) {\n    t.push(Array(cols).fill(0));\n  }\n  for (let f = 0; f < filas; f++) {\n    for (let c = 0; c < cols; c++) {\n      if (f === 0 && c === 0) {\n        t[f][c] = costos[f][c];\n      } else if (f === 0) {\n        t[f][c] = costos[f][c] + t[f][c - 1];\n      } else if (c === 0) {\n        t[f][c] = costos[f][c] + t[f - 1][c];\n      } else {\n        t[f][c] = costos[f][c] + Math.min(t[f - 1][c], t[f][c - 1]);\n      }\n    }\n  }\n  return t[filas - 1][cols - 1];\n}\n\nconsole.log(caminoMinimo([[1, 3, 1], [1, 5, 1], [4, 2, 1]]));\n",
+  "mal": {
+   "py": [
+    "def camino_minimo(costos):\n    f = 0\n    c = 0\n    total = costos[0][0]\n    while f < len(costos) - 1 or c < len(costos[0]) - 1:\n        if f == len(costos) - 1:\n            c = c + 1\n        elif c == len(costos[0]) - 1:\n            f = f + 1\n        elif costos[f + 1][c] < costos[f][c + 1]:\n            f = f + 1\n        else:\n            c = c + 1\n        total = total + costos[f][c]\n    return total\n"
+   ],
+   "js": []
+  }
+ }
+}

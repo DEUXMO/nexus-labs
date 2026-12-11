@@ -1,0 +1,1458 @@
+{
+ "id": "LOG-6",
+ "nombre": "Algoritmos de búsqueda",
+ "pasos": [
+  "Buscar uno por uno",
+  "Partir por la mitad: búsqueda binaria",
+  "Buscar el mejor",
+  "Buscar dentro de un texto"
+ ],
+ "retos": [
+  {
+   "id": "LOG-6.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Revisar uno por uno",
+   "explicacion": "Buscar es una de las tareas más comunes de un programa: ¿está este dato?, ¿dónde está? La forma más sencilla es la **búsqueda lineal**: revisar los datos uno por uno, desde el principio, hasta encontrarlo.\n\nSi lo encuentras, devuelves su posición en ese mismo momento. Si terminas de recorrer la lista sin encontrarlo, devuelves una señal de «no está». Por costumbre se usa -1, porque ninguna posición real es negativa.",
+   "ejemplo": {
+    "py": "for i in range(len(lista)):\n    if lista[i] == x:\n        print(\"Está en\", i)",
+    "js": "for (let i = 0; i < lista.length; i++) {\n  if (lista[i] === x) {\n    console.log(\"Está en\", i);\n  }\n}"
+   },
+   "tarea": "Escribe `posicion(lista, x)`: devuelve la posición de `x` en la lista, o -1 si no está.",
+   "pista": "Recorre las posiciones con un `for`. Si `lista[i]` es igual a `x`, devuelve `i`. Después del ciclo (no dentro), devuelve -1.",
+   "inicial": {
+    "py": "def posicion(lista, x):\n    # Uno por uno; -1 si no está\n    pass\n\nprint(posicion([4, 8, 15, 16], 15))\n",
+    "js": "function posicion(lista, x) {\n  // Uno por uno; -1 si no está\n}\n\nconsole.log(posicion([4, 8, 15, 16], 15));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "posicion",
+        "args": [
+         [
+          4,
+          8,
+          15,
+          16
+         ],
+         15
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "posicion",
+        "args": [
+         [
+          4,
+          8,
+          15,
+          16
+         ],
+         4
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "posicion",
+        "args": [
+         [
+          4,
+          8,
+          15,
+          16
+         ],
+         16
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "posicion",
+        "args": [
+         [
+          "sol",
+          "luna"
+         ],
+         "luna"
+        ],
+        "devuelve": 1
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "posicion",
+        "args": [
+         [
+          4,
+          8,
+          15,
+          16
+         ],
+         23
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "posicion",
+        "args": [
+         [],
+         1
+        ],
+        "devuelve": -1
+       }
+      ],
+      "ayuda": "Si no está, la respuesta es -1."
+     }
+    ]
+   },
+   "exito": "Esa es la búsqueda lineal. Es simple y sirve con cualquier lista, ordenada o no.",
+   "despues": {
+    "py": "Python ya trae `lista.index(x)`, pero se detiene con un error si `x` no está. Saber escribir la búsqueda te deja decidir qué pasa en ese caso.",
+    "js": "JavaScript ya trae `lista.indexOf(x)`, que hace exactamente esto. Saber escribirla te ayuda a entender cuánto trabajo cuesta."
+   }
+  },
+  {
+   "id": "LOG-6.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "El primero, no el último",
+   "explicacion": "Si el dato aparece varias veces, ¿cuál encuentra tu búsqueda? Si guardas la posición en una variable y **sigues recorriendo**, cada aparición nueva borra la anterior: al final te queda la **última**.\n\nPara quedarte con la primera, detente en cuanto la encuentres: con `return` o con `break`.",
+   "ejemplo": {
+    "py": "pos = -1\nfor i in range(len(fila)):\n    if fila[i] == \"Ana\":\n        pos = i   # ¡y sigue buscando!",
+    "js": "let pos = -1;\nfor (let i = 0; i < fila.length; i++) {\n  if (fila[i] === \"Ana\") {\n    pos = i; // ¡y sigue buscando!\n  }\n}"
+   },
+   "tarea": {
+    "py": "En una lista de turnos, una persona puede aparecer varias veces. `primer_turno(turnos, nombre)` debe devolver la posición de su **primer** turno (o -1), pero devuelve el último. Arréglala.",
+    "js": "En una lista de turnos, una persona puede aparecer varias veces. `primerTurno(turnos, nombre)` debe devolver la posición de su **primer** turno (o -1), pero devuelve el último. Arréglala."
+   },
+   "pista": "En cuanto la encuentres, devuelve `i` ahí mismo. Después del ciclo, devuelve -1.",
+   "inicial": {
+    "py": "def primer_turno(turnos, nombre):\n    pos = -1\n    for i in range(len(turnos)):\n        if turnos[i] == nombre:\n            pos = i\n    return pos\n\nprint(primer_turno([\"Ana\", \"Luis\", \"Ana\"], \"Ana\"))\n",
+    "js": "function primerTurno(turnos, nombre) {\n  let pos = -1;\n  for (let i = 0; i < turnos.length; i++) {\n    if (turnos[i] === nombre) {\n      pos = i;\n    }\n  }\n  return pos;\n}\n\nconsole.log(primerTurno([\"Ana\", \"Luis\", \"Ana\"], \"Ana\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "primer_turno",
+        "args": [
+         [
+          "Ana",
+          "Luis",
+          "Ana"
+         ],
+         "Ana"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "primer_turno",
+        "args": [
+         [
+          "Eva",
+          "Luis",
+          "Ana",
+          "Luis"
+         ],
+         "Luis"
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "primer_turno",
+        "args": [
+         [
+          "Eva",
+          "Luis",
+          "Ana",
+          "Luis"
+         ],
+         "Ana"
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "primer_turno",
+        "args": [
+         [
+          "Eva",
+          "Luis"
+         ],
+         "Ana"
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "primer_turno",
+        "args": [
+         [
+          "Eva",
+          "Luis",
+          "Ana"
+         ],
+         "Ana"
+        ],
+        "devuelve": 2
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "primer_turno": "primerTurno"
+    }
+   },
+   "exito": "Ahora la búsqueda se detiene en la primera coincidencia, y además trabaja menos."
+  },
+  {
+   "id": "LOG-6.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Buscar un producto por su código",
+   "explicacion": {
+    "py": "La búsqueda lineal también sirve en una lista de diccionarios: revisas cada ficha y comparas **un campo**, como el código.\n\nCuando lo que se busca es una ficha completa, la señal de «no está» suele ser `None` en vez de -1.",
+    "js": "La búsqueda lineal también sirve en una lista de objetos: revisas cada ficha y comparas **un campo**, como el código.\n\nCuando lo que se busca es una ficha completa, la señal de «no está» suele ser `null` en vez de -1."
+   },
+   "ejemplo": {
+    "py": "for p in productos:\n    if p[\"codigo\"] == \"B20\":\n        print(p[\"nombre\"])",
+    "js": "for (const p of productos) {\n  if (p.codigo === \"B20\") {\n    console.log(p.nombre);\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `buscar_producto(productos, codigo)`: devuelve el diccionario del producto con ese código, o `None` si no existe.",
+    "js": "Escribe `buscarProducto(productos, codigo)`: devuelve el objeto del producto con ese código, o `null` si no existe."
+   },
+   "pista": {
+    "py": "Recorre los productos; si `p[\"codigo\"] == codigo`, devuelve `p`. Después del ciclo, devuelve `None`.",
+    "js": "Recorre los productos; si `p.codigo === codigo`, devuelve `p`. Después del ciclo, devuelve `null`."
+   },
+   "inicial": {
+    "py": "def buscar_producto(productos, codigo):\n    # La ficha completa, o None\n    pass\n\nproductos = [\n    {\"codigo\": \"A10\", \"nombre\": \"Lápiz\",\n     \"precio\": 1200},\n    {\"codigo\": \"B20\", \"nombre\": \"Cuaderno\",\n     \"precio\": 4500},\n    {\"codigo\": \"C30\", \"nombre\": \"Borrador\",\n     \"precio\": 800},\n]\nprint(buscar_producto(productos, \"B20\"))\n",
+    "js": "function buscarProducto(productos, codigo) {\n  // La ficha completa, o null\n}\n\nconst productos = [\n  { codigo: \"A10\", nombre: \"Lápiz\",\n    precio: 1200 },\n  { codigo: \"B20\", nombre: \"Cuaderno\",\n    precio: 4500 },\n  { codigo: \"C30\", nombre: \"Borrador\",\n    precio: 800 },\n];\nconsole.log(buscarProducto(productos, \"B20\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "buscar_producto",
+        "args": [
+         [
+          {
+           "codigo": "A10",
+           "nombre": "Lápiz",
+           "precio": 1200
+          },
+          {
+           "codigo": "B20",
+           "nombre": "Cuaderno",
+           "precio": 4500
+          },
+          {
+           "codigo": "C30",
+           "nombre": "Borrador",
+           "precio": 800
+          }
+         ],
+         "B20"
+        ],
+        "devuelve": {
+         "codigo": "B20",
+         "nombre": "Cuaderno",
+         "precio": 4500
+        },
+        "texto": {
+         "py": "buscar_producto(productos, \"B20\")",
+         "js": "buscarProducto(productos, \"B20\")"
+        }
+       },
+       {
+        "funcion": "buscar_producto",
+        "args": [
+         [
+          {
+           "codigo": "A10",
+           "nombre": "Lápiz",
+           "precio": 1200
+          },
+          {
+           "codigo": "B20",
+           "nombre": "Cuaderno",
+           "precio": 4500
+          },
+          {
+           "codigo": "C30",
+           "nombre": "Borrador",
+           "precio": 800
+          }
+         ],
+         "A10"
+        ],
+        "devuelve": {
+         "codigo": "A10",
+         "nombre": "Lápiz",
+         "precio": 1200
+        },
+        "texto": {
+         "py": "buscar_producto(productos, \"A10\")",
+         "js": "buscarProducto(productos, \"A10\")"
+        }
+       },
+       {
+        "funcion": "buscar_producto",
+        "args": [
+         [
+          {
+           "codigo": "A10",
+           "nombre": "Lápiz",
+           "precio": 1200
+          },
+          {
+           "codigo": "B20",
+           "nombre": "Cuaderno",
+           "precio": 4500
+          },
+          {
+           "codigo": "C30",
+           "nombre": "Borrador",
+           "precio": 800
+          }
+         ],
+         "C30"
+        ],
+        "devuelve": {
+         "codigo": "C30",
+         "nombre": "Borrador",
+         "precio": 800
+        },
+        "texto": {
+         "py": "buscar_producto(productos, \"C30\")",
+         "js": "buscarProducto(productos, \"C30\")"
+        }
+       }
+      ],
+      "ayuda": "Devuelve la ficha completa del producto, no solo su nombre."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "buscar_producto",
+        "args": [
+         [
+          {
+           "codigo": "A10",
+           "nombre": "Lápiz",
+           "precio": 1200
+          },
+          {
+           "codigo": "B20",
+           "nombre": "Cuaderno",
+           "precio": 4500
+          },
+          {
+           "codigo": "C30",
+           "nombre": "Borrador",
+           "precio": 800
+          }
+         ],
+         "Z99"
+        ],
+        "devuelve": null,
+        "texto": {
+         "py": "buscar_producto(productos, \"Z99\")",
+         "js": "buscarProducto(productos, \"Z99\")"
+        }
+       },
+       {
+        "funcion": "buscar_producto",
+        "args": [
+         [],
+         "A10"
+        ],
+        "devuelve": null
+       }
+      ],
+      "ayuda": {
+       "py": "Si no existe, devuelve None.",
+       "js": "Si no existe, devuelve null."
+      }
+     }
+    ],
+    "nombres": {
+     "buscar_producto": "buscarProducto"
+    }
+   },
+   "exito": "Buscaste por un campo dentro de cada ficha. Así funciona el buscador de cualquier tienda pequeña."
+  },
+  {
+   "id": "LOG-6.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Partir por la mitad",
+   "explicacion": {
+    "py": "Si la lista está **ordenada**, hay una forma mucho más rápida: mirar el dato del **medio**. Si es el que buscas, listo. Si el buscado es mayor, ya sabes que está en la mitad derecha; si es menor, en la izquierda. Cada paso descarta la mitad de lo que queda.\n\nEs la **búsqueda binaria**. Se usan dos marcadores, `izq` y `der`, con el principio y el final de la zona donde todavía puede estar. `//` es la división entera: `7 // 2` da 3.",
+    "js": "Si la lista está **ordenada**, hay una forma mucho más rápida: mirar el dato del **medio**. Si es el que buscas, listo. Si el buscado es mayor, ya sabes que está en la mitad derecha; si es menor, en la izquierda. Cada paso descarta la mitad de lo que queda.\n\nEs la **búsqueda binaria**. Se usan dos marcadores, `izq` y `der`, con el principio y el final de la zona donde todavía puede estar. `Math.floor(7 / 2)` quita los decimales: da 3."
+   },
+   "ejemplo": {
+    "py": "izq = 0\nder = len(lista) - 1\nwhile izq <= der:\n    medio = (izq + der) // 2\n    # ¿Está en medio, antes o después?",
+    "js": "let izq = 0;\nlet der = lista.length - 1;\nwhile (izq <= der) {\n  const suma = izq + der;\n  const medio = Math.floor(suma / 2);\n  // ¿Está en medio, antes o después?\n}"
+   },
+   "tarea": {
+    "py": "Escribe `busqueda_binaria(lista, x)`: `lista` está ordenada de menor a mayor. Devuelve la posición de `x`, o -1 si no está, usando búsqueda binaria.",
+    "js": "Escribe `busquedaBinaria(lista, x)`: `lista` está ordenada de menor a mayor. Devuelve la posición de `x`, o -1 si no está, usando búsqueda binaria."
+   },
+   "pista": "Dentro del ciclo: si `lista[medio]` es `x`, devuelve `medio`. Si es menor que `x`, la zona empieza después: `izq = medio + 1`. Si no, termina antes: `der = medio - 1`. Al salir del ciclo, devuelve -1.",
+   "inicial": {
+    "py": "def busqueda_binaria(lista, x):\n    # Mira el medio y descarta la mitad\n    pass\n\nprint(busqueda_binaria([2, 5, 8, 12, 16, 23, 38], 23))\n",
+    "js": "function busquedaBinaria(lista, x) {\n  // Mira el medio y descarta la mitad\n}\n\nconsole.log(busquedaBinaria([2, 5, 8, 12, 16, 23, 38], 23));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         23
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         12
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         2
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         38
+        ],
+        "devuelve": 6
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         5
+        ],
+        "devuelve": 1
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         1
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         13
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [
+          2,
+          5,
+          8,
+          12,
+          16,
+          23,
+          38
+         ],
+         40
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "busqueda_binaria",
+        "args": [
+         [],
+         3
+        ],
+        "devuelve": -1
+       }
+      ],
+      "ayuda": "Si no está, devuelve -1."
+     }
+    ],
+    "nombres": {
+     "busqueda_binaria": "busquedaBinaria"
+    }
+   },
+   "exito": "Con un millón de datos ordenados, la búsqueda lineal puede necesitar un millón de pasos; la binaria, unos 20."
+  },
+  {
+   "id": "LOG-6.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "La zona de un solo dato",
+   "explicacion": "La condición del ciclo decide cuándo se rinde la búsqueda. Mientras `izq <= der` todavía queda al menos un dato por revisar. Cuando `izq` y `der` son **iguales**, la zona tiene exactamente un dato, ¡y puede ser el buscado!\n\nSi el ciclo usa `izq < der`, se detiene justo antes de revisar ese último dato.",
+   "ejemplo": {
+    "py": "# lista = [1, 3, 5, 7], buscar 7\n# izq=0 der=3 → medio 1 (3)\n# izq=2 der=3 → medio 2 (5)\n# izq=3 der=3 → falta mirar el 7",
+    "js": "// lista = [1, 3, 5, 7], buscar 7\n// izq=0 der=3 → medio 1 (3)\n// izq=2 der=3 → medio 2 (5)\n// izq=3 der=3 → falta mirar el 7"
+   },
+   "tarea": {
+    "py": "Un diccionario en papel está ordenado. `buscar_palabra(palabras, p)` usa búsqueda binaria, pero a veces dice -1 aunque la palabra sí está. Arréglala.",
+    "js": "Un diccionario en papel está ordenado. `buscarPalabra(palabras, p)` usa búsqueda binaria, pero a veces dice -1 aunque la palabra sí está. Arréglala."
+   },
+   "pista": "Cambia la condición del `while`: la zona con un solo dato también hay que revisarla.",
+   "inicial": {
+    "py": "def buscar_palabra(palabras, p):\n    izq = 0\n    der = len(palabras) - 1\n    while izq < der:\n        medio = (izq + der) // 2\n        if palabras[medio] == p:\n            return medio\n        if palabras[medio] < p:\n            izq = medio + 1\n        else:\n            der = medio - 1\n    return -1\n\nprint(buscar_palabra([\"ala\", \"bus\", \"pan\", \"sol\"], \"sol\"))\n",
+    "js": "function buscarPalabra(palabras, p) {\n  let izq = 0;\n  let der = palabras.length - 1;\n  while (izq < der) {\n    const medio = Math.floor((izq + der) / 2);\n    if (palabras[medio] === p) {\n      return medio;\n    }\n    if (palabras[medio] < p) {\n      izq = medio + 1;\n    } else {\n      der = medio - 1;\n    }\n  }\n  return -1;\n}\n\nconsole.log(buscarPalabra([\"ala\", \"bus\", \"pan\", \"sol\"], \"sol\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "ala",
+          "bus",
+          "pan",
+          "sol"
+         ],
+         "sol"
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "ala",
+          "bus",
+          "pan",
+          "sol"
+         ],
+         "bus"
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "ala",
+          "bus",
+          "pan",
+          "sol"
+         ],
+         "ala"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "ala",
+          "bus",
+          "pan",
+          "sol"
+         ],
+         "pan"
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "ala",
+          "bus",
+          "pan",
+          "sol"
+         ],
+         "mar"
+        ],
+        "devuelve": -1
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "casa"
+         ],
+         "casa"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [
+          "ala",
+          "bus",
+          "pan"
+         ],
+         "ala"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "buscar_palabra",
+        "args": [
+         [],
+         "ala"
+        ],
+        "devuelve": -1
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "buscar_palabra": "buscarPalabra"
+    }
+   },
+   "exito": "Con `<=` se revisa hasta la última posibilidad. Un solo carácter de diferencia, y la búsqueda ya no se pierde datos.",
+   "despues": "Los textos se comparan en orden alfabético, como en un diccionario: por eso la búsqueda binaria también sirve con palabras."
+  },
+  {
+   "id": "LOG-6.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Adivina el número",
+   "explicacion": "En el juego de adivinar, alguien piensa un número del 1 al 100 y tú preguntas «¿es este?»; te responden «sí», «es mayor» o «es menor». La mejor estrategia es la búsqueda binaria: preguntar siempre por el número del medio de lo que queda.\n\nAsí, en el peor caso bastan 7 preguntas para 100 números.",
+   "ejemplo": {
+    "py": "# Pensé el 25, del 1 al 100:\n# ¿50? Es menor.\n# ¿25? ¡Sí! → 2 preguntas",
+    "js": "// Pensé el 25, del 1 al 100:\n// ¿50? Es menor.\n// ¿25? ¡Sí! → 2 preguntas"
+   },
+   "tarea": {
+    "py": "Escribe `preguntas(n, secreto)`: alguien pensó `secreto`, un número entre 1 y `n`. Devuelve cuántas preguntas hacen falta para adivinarlo preguntando siempre por el medio: `(izq + der) // 2`, empezando con `izq = 1` y `der = n`.",
+    "js": "Escribe `preguntas(n, secreto)`: alguien pensó `secreto`, un número entre 1 y `n`. Devuelve cuántas preguntas hacen falta para adivinarlo preguntando siempre por el medio: `Math.floor((izq + der) / 2)`, empezando con `izq = 1` y `der = n`."
+   },
+   "pista": "Es la búsqueda binaria con un contador: súmale 1 cada vez que calculas un `medio`. Si el medio es el secreto, devuelve el contador; si es menor, `izq = medio + 1`; si es mayor, `der = medio - 1`.",
+   "inicial": {
+    "py": "def preguntas(n, secreto):\n    # Búsqueda binaria contando preguntas\n    pass\n\nprint(preguntas(100, 25))\n",
+    "js": "function preguntas(n, secreto) {\n  // Búsqueda binaria contando preguntas\n}\n\nconsole.log(preguntas(100, 25));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "preguntas",
+        "args": [
+         100,
+         25
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         100,
+         50
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         100,
+         100
+        ],
+        "devuelve": 7
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         100,
+         1
+        ],
+        "devuelve": 6
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         100,
+         37
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         10,
+         7
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         1,
+         1
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "preguntas",
+        "args": [
+         1000,
+         999
+        ],
+        "devuelve": 9
+       }
+      ],
+      "ayuda": "Cuenta también la pregunta en la que aciertas: si el primer medio ya es el secreto, es 1 pregunta."
+     }
+    ]
+   },
+   "exito": "Contaste el trabajo de la búsqueda binaria: con 1000 números, nunca más de 10 preguntas."
+  },
+  {
+   "id": "LOG-6.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "¿En qué posición está el mayor?",
+   "explicacion": "Otra búsqueda muy común es la del **mejor** dato: el mayor, el más barato, el más cercano. No basta con mirar una vez: hay que revisar todos y recordar el mejor visto **hasta ahora**.\n\nSi además quieres saber **dónde** está, recuerda su posición en vez del valor.",
+   "ejemplo": {
+    "py": "mejor = 0  # posición del mejor\nfor i in range(1, len(lista)):\n    if lista[i] > lista[mejor]:\n        mejor = i",
+    "js": "let mejor = 0; // posición del mejor\nfor (let i = 1; i < lista.length; i++) {\n  if (lista[i] > lista[mejor]) {\n    mejor = i;\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `pos_del_mayor(lista)`: devuelve la posición del número más grande. Si se repite, la de su primera aparición. La lista nunca está vacía.",
+    "js": "Escribe `posDelMayor(lista)`: devuelve la posición del número más grande. Si se repite, la de su primera aparición. La lista nunca está vacía."
+   },
+   "pista": "Empieza suponiendo que el mejor es la posición 0. Recorre desde la 1 y cambia el mejor solo si encuentras uno **estrictamente** mayor.",
+   "inicial": {
+    "py": "def pos_del_mayor(lista):\n    # Recuerda la posición del mejor\n    pass\n\nprint(pos_del_mayor([3, 9, 2, 9, 5]))\n",
+    "js": "function posDelMayor(lista) {\n  // Recuerda la posición del mejor\n}\n\nconsole.log(posDelMayor([3, 9, 2, 9, 5]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "pos_del_mayor",
+        "args": [
+         [
+          3,
+          9,
+          2,
+          9,
+          5
+         ]
+        ],
+        "devuelve": 1,
+        "ayuda": "El 9 aparece dos veces: devuelve la primera posición."
+       },
+       {
+        "funcion": "pos_del_mayor",
+        "args": [
+         [
+          7
+         ]
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "pos_del_mayor",
+        "args": [
+         [
+          1,
+          2,
+          3
+         ]
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "pos_del_mayor",
+        "args": [
+         [
+          5,
+          1,
+          1
+         ]
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "pos_del_mayor",
+        "args": [
+         [
+          -4,
+          -2,
+          -8
+         ]
+        ],
+        "devuelve": 1
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "pos_del_mayor": "posDelMayor"
+    }
+   },
+   "exito": "Recordar el mejor visto hasta ahora es una idea que vas a usar muchísimo."
+  },
+  {
+   "id": "LOG-6.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Empezar con un valor inventado",
+   "explicacion": "Para buscar el menor, es tentador empezar con `menor = 0`. Pero si todos los datos son mayores que 0, ninguno lo reemplaza y la respuesta es 0: un dato que **ni siquiera está** en la lista.\n\nLa forma segura es empezar con un dato real: el primero de la lista.",
+   "ejemplo": {
+    "py": "menor = lista[0]   # un dato real\nfor t in lista:\n    if t < menor:\n        menor = t",
+    "js": "let menor = lista[0]; // un dato real\nfor (const t of lista) {\n  if (t < menor) {\n    menor = t;\n  }\n}"
+   },
+   "tarea": "`mas_fria(temperaturas)` debe devolver la temperatura más baja de la semana. Funciona en invierno, pero en verano devuelve 0. Arréglala.",
+   "pista": "Empieza con `menor = temperaturas[0]` en vez de 0.",
+   "inicial": {
+    "py": "def mas_fria(temperaturas):\n    menor = 0\n    for t in temperaturas:\n        if t < menor:\n            menor = t\n    return menor\n\nprint(mas_fria([24, 19, 27, 22]))\n",
+    "js": "function masFria(temperaturas) {\n  let menor = 0;\n  for (const t of temperaturas) {\n    if (t < menor) {\n      menor = t;\n    }\n  }\n  return menor;\n}\n\nconsole.log(masFria([24, 19, 27, 22]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mas_fria",
+        "args": [
+         [
+          24,
+          19,
+          27,
+          22
+         ]
+        ],
+        "devuelve": 19
+       },
+       {
+        "funcion": "mas_fria",
+        "args": [
+         [
+          30
+         ]
+        ],
+        "devuelve": 30
+       }
+      ],
+      "ayuda": "La respuesta tiene que ser una de las temperaturas de la lista."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "mas_fria",
+        "args": [
+         [
+          -3,
+          2,
+          -7,
+          0
+         ]
+        ],
+        "devuelve": -7
+       },
+       {
+        "funcion": "mas_fria",
+        "args": [
+         [
+          5,
+          5,
+          5
+         ]
+        ],
+        "devuelve": 5
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "mas_fria": "masFria"
+    }
+   },
+   "exito": "Empezar con un dato real funciona siempre, sean cuales sean los números."
+  },
+  {
+   "id": "LOG-6.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "El regalo que más se acerca al presupuesto",
+   "explicacion": "A veces el mejor no es el mayor de todos, sino el mayor **que cumple una condición**. Entonces solo compites con los que la cumplen.\n\nComo puede que ninguno la cumpla, aquí sí conviene empezar con una señal de «todavía no hay ninguno», como -1, y revisarla al final.",
+   "ejemplo": {
+    "py": "mejor = -1\nfor p in precios:\n    if p <= 50 and p > mejor:\n        mejor = p",
+    "js": "let mejor = -1;\nfor (const p of precios) {\n  if (p <= 50 && p > mejor) {\n    mejor = p;\n  }\n}"
+   },
+   "tarea": {
+    "py": "Escribe `mejor_regalo(precios, presupuesto)`: devuelve el precio más alto que **no pasa** del presupuesto (puede ser igual), o -1 si todos se pasan.",
+    "js": "Escribe `mejorRegalo(precios, presupuesto)`: devuelve el precio más alto que **no pasa** del presupuesto (puede ser igual), o -1 si todos se pasan."
+   },
+   "pista": "Empieza con `mejor = -1`. Un precio reemplaza al mejor si es menor o igual que el presupuesto y mayor que el mejor actual.",
+   "inicial": {
+    "py": "def mejor_regalo(precios, presupuesto):\n    # El más caro que no se pasa\n    pass\n\nprint(mejor_regalo([30, 75, 50, 20], 60))\n",
+    "js": "function mejorRegalo(precios, presupuesto) {\n  // El más caro que no se pasa\n}\n\nconsole.log(mejorRegalo([30, 75, 50, 20], 60));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mejor_regalo",
+        "args": [
+         [
+          30,
+          75,
+          50,
+          20
+         ],
+         60
+        ],
+        "devuelve": 50
+       },
+       {
+        "funcion": "mejor_regalo",
+        "args": [
+         [
+          30,
+          75,
+          50,
+          20
+         ],
+         100
+        ],
+        "devuelve": 75
+       },
+       {
+        "funcion": "mejor_regalo",
+        "args": [
+         [
+          30,
+          75,
+          50,
+          20
+         ],
+         25
+        ],
+        "devuelve": 20
+       },
+       {
+        "funcion": "mejor_regalo",
+        "args": [
+         [
+          30,
+          75,
+          50,
+          20
+         ],
+         50
+        ],
+        "devuelve": 50,
+        "ayuda": "Un precio igual al presupuesto sí se puede pagar."
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "mejor_regalo",
+        "args": [
+         [
+          30,
+          75,
+          50,
+          20
+         ],
+         10
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "mejor_regalo",
+        "args": [
+         [],
+         10
+        ],
+        "devuelve": -1
+       }
+      ],
+      "ayuda": "Si todo se pasa del presupuesto, devuelve -1."
+     }
+    ],
+    "nombres": {
+     "mejor_regalo": "mejorRegalo"
+    }
+   },
+   "exito": "Terminaste el paso: buscaste el mejor entre los que cumplen una condición, y avisaste cuando no había ninguno."
+  },
+  {
+   "id": "LOG-6.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "¿Cuántas veces aparece?",
+   "explicacion": {
+    "py": "Para buscar una palabra dentro de un texto, se compara el trozo que empieza en cada posición. Con un corte `texto[i:i + len(palabra)]` sacas un trozo del mismo largo que la palabra, y lo comparas.\n\nLas apariciones pueden **solaparse**: en `\"aaa\"`, `\"aa\"` aparece en la posición 0 y en la 1.",
+    "js": "Para buscar una palabra dentro de un texto, se compara el trozo que empieza en cada posición. Con `texto.slice(i, i + palabra.length)` sacas un trozo del mismo largo que la palabra, y lo comparas.\n\nLas apariciones pueden **solaparse**: en `\"aaa\"`, `\"aa\"` aparece en la posición 0 y en la 1."
+   },
+   "ejemplo": {
+    "py": "t = \"banana\"\nprint(t[1:4])   # \"ana\"\nprint(t[3:6])   # \"ana\"",
+    "js": "const t = \"banana\";\nconsole.log(t.slice(1, 4)); // \"ana\"\nconsole.log(t.slice(3, 6)); // \"ana\""
+   },
+   "tarea": {
+    "py": "Escribe `contar(texto, palabra)`: devuelve cuántas veces aparece `palabra` en `texto`, contando también las que se solapan.",
+    "js": "Escribe `contar(texto, palabra)`: devuelve cuántas veces aparece `palabra` en `texto`, contando también las que se solapan."
+   },
+   "pista": {
+    "py": "Recorre `i` desde 0 hasta `len(texto) - len(palabra)`, incluido (en `range`, el final es `len(texto) - len(palabra) + 1`). Si el trozo es igual a la palabra, suma 1.",
+    "js": "Recorre `i` desde 0 mientras `i <= texto.length - palabra.length`. Si el trozo es igual a la palabra, suma 1."
+   },
+   "inicial": {
+    "py": "def contar(texto, palabra):\n    # Compara el trozo de cada posición\n    pass\n\nprint(contar(\"banana\", \"ana\"))\n",
+    "js": "function contar(texto, palabra) {\n  // Compara el trozo de cada posición\n}\n\nconsole.log(contar(\"banana\", \"ana\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "contar",
+        "args": [
+         "banana",
+         "ana"
+        ],
+        "devuelve": 2,
+        "ayuda": "Las dos «ana» de banana se solapan: cuenta las dos."
+       },
+       {
+        "funcion": "contar",
+        "args": [
+         "aaa",
+         "aa"
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "contar",
+        "args": [
+         "hola",
+         "la"
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "contar",
+        "args": [
+         "hola",
+         "x"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "contar",
+        "args": [
+         "sol",
+         "sola"
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "contar",
+        "args": [
+         "abab",
+         "ab"
+        ],
+        "devuelve": 2
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Así trabaja por dentro el «buscar» de cualquier editor de texto.",
+   "despues": {
+    "py": "`texto.count(palabra)` no cuenta las que se solapan: `\"aaa\".count(\"aa\")` da 1.",
+    "js": "Recorrer posición por posición te deja decidir si cuentas las que se solapan."
+   }
+  },
+  {
+   "id": "LOG-6.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "La última posición también cuenta",
+   "explicacion": {
+    "py": "Si el texto mide 6 y la palabra 3, la última posición donde puede empezar es la 3 (`6 - 3`). Por eso el `range` termina en `len(texto) - len(palabra) + 1`: el final de `range` no se incluye.\n\nOlvidar ese `+ 1` hace que nunca se encuentre una palabra que está **justo al final** del texto.",
+    "js": "Si el texto mide 6 y la palabra 3, la última posición donde puede empezar es la 3 (`6 - 3`). Por eso el ciclo sigue mientras `i <= texto.length - palabra.length`, con `<=`.\n\nCon `<` nunca se encuentra una palabra que está **justo al final** del texto."
+   },
+   "ejemplo": {
+    "py": "# \"banana\" (6) y \"ana\" (3)\n# posiciones posibles: 0, 1, 2, 3\nrange(6 - 3 + 1)   # 0, 1, 2, 3",
+    "js": "// \"banana\" (6) y \"ana\" (3)\n// posiciones posibles: 0, 1, 2, 3\nfor (let i = 0; i <= 6 - 3; i++) {}"
+   },
+   "tarea": "`posiciones(texto, palabra)` debe devolver la lista de todas las posiciones donde empieza `palabra`. Pero se pierde la que está al final. Arréglala.",
+   "pista": {
+    "py": "Al final del `range` le falta `+ 1`.",
+    "js": "Cambia `<` por `<=` en la condición del `for`."
+   },
+   "inicial": {
+    "py": "def posiciones(texto, palabra):\n    lista = []\n    for i in range(len(texto) - len(palabra)):\n        if texto[i:i + len(palabra)] == palabra:\n            lista.append(i)\n    return lista\n\nprint(posiciones(\"banana\", \"ana\"))\n",
+    "js": "function posiciones(texto, palabra) {\n  const lista = [];\n  for (let i = 0; i < texto.length - palabra.length; i++) {\n    if (texto.slice(i, i + palabra.length) === palabra) {\n      lista.push(i);\n    }\n  }\n  return lista;\n}\n\nconsole.log(posiciones(\"banana\", \"ana\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "posiciones",
+        "args": [
+         "banana",
+         "ana"
+        ],
+        "devuelve": [
+         1,
+         3
+        ]
+       },
+       {
+        "funcion": "posiciones",
+        "args": [
+         "casa",
+         "a"
+        ],
+        "devuelve": [
+         1,
+         3
+        ]
+       },
+       {
+        "funcion": "posiciones",
+        "args": [
+         "sol",
+         "sol"
+        ],
+        "devuelve": [
+         0
+        ]
+       },
+       {
+        "funcion": "posiciones",
+        "args": [
+         "la sala",
+         "la"
+        ],
+        "devuelve": [
+         0,
+         5
+        ]
+       },
+       {
+        "funcion": "posiciones",
+        "args": [
+         "mesa",
+         "x"
+        ],
+        "devuelve": []
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ahora se revisa hasta la última posición posible. Un `+ 1` que se olvida mucho: revisa siempre los dos extremos."
+  },
+  {
+   "id": "LOG-6.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Una sopa de letras",
+   "explicacion": {
+    "py": "En una sopa de letras, cada fila es un texto. Las palabras pueden estar **en horizontal** (dentro de una fila) o **en vertical** (de arriba abajo, en una columna).\n\nPara buscar en vertical, primero arma el texto de cada columna juntando la letra `c` de cada fila. Luego buscas igual que en una fila: con `in`.",
+    "js": "En una sopa de letras, cada fila es un texto. Las palabras pueden estar **en horizontal** (dentro de una fila) o **en vertical** (de arriba abajo, en una columna).\n\nPara buscar en vertical, primero arma el texto de cada columna juntando la letra `c` de cada fila. Luego buscas igual que en una fila: con `includes`."
+   },
+   "ejemplo": {
+    "py": "columna = \"\"\nfor fila in sopa:\n    columna = columna + fila[c]",
+    "js": "let columna = \"\";\nfor (const fila of sopa) {\n  columna = columna + fila[c];\n}"
+   },
+   "tarea": {
+    "py": "Escribe `en_sopa(sopa, palabra)`: devuelve si `palabra` está en alguna fila (de izquierda a derecha) o en alguna columna (de arriba abajo). Todas las filas miden lo mismo.",
+    "js": "Escribe `enSopa(sopa, palabra)`: devuelve si `palabra` está en alguna fila (de izquierda a derecha) o en alguna columna (de arriba abajo). Todas las filas miden lo mismo."
+   },
+   "pista": {
+    "py": "Primero revisa cada fila con `palabra in fila`. Luego, para cada columna `c` de 0 a `len(sopa[0]) - 1`, arma su texto y revisa igual. Si nada coincide, devuelve `False`.",
+    "js": "Primero revisa cada fila con `fila.includes(palabra)`. Luego, para cada columna `c` de 0 a `sopa[0].length - 1`, arma su texto y revisa igual. Si nada coincide, devuelve `false`."
+   },
+   "inicial": {
+    "py": "def en_sopa(sopa, palabra):\n    # Filas y columnas\n    pass\n\nsopa = [\n    \"GATOX\",\n    \"XOSOL\",\n    \"PEZMA\",\n    \"XOXAR\",\n]\nprint(en_sopa(sopa, \"OSO\"))\n",
+    "js": "function enSopa(sopa, palabra) {\n  // Filas y columnas\n}\n\nconst sopa = [\n  \"GATOX\",\n  \"XOSOL\",\n  \"PEZMA\",\n  \"XOXAR\",\n];\nconsole.log(enSopa(sopa, \"OSO\"));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "GATO"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"GATO\")",
+         "js": "enSopa(sopa, \"GATO\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "SOL"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"SOL\")",
+         "js": "enSopa(sopa, \"SOL\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "PEZ"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"PEZ\")",
+         "js": "enSopa(sopa, \"PEZ\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "MAR"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"MAR\")",
+         "js": "enSopa(sopa, \"MAR\")"
+        }
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "OSO"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"OSO\")",
+         "js": "enSopa(sopa, \"OSO\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "XLAR"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"XLAR\")",
+         "js": "enSopa(sopa, \"XLAR\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "GOSO"
+        ],
+        "devuelve": true,
+        "texto": {
+         "py": "en_sopa(sopa, \"GOSO\")",
+         "js": "enSopa(sopa, \"GOSO\")"
+        }
+       }
+      ],
+      "ayuda": "Busca también en las columnas, de arriba abajo: la primera columna dice GOSO."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "LUNA"
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "en_sopa(sopa, \"LUNA\")",
+         "js": "enSopa(sopa, \"LUNA\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "OTAG"
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "en_sopa(sopa, \"OTAG\")",
+         "js": "enSopa(sopa, \"OTAG\")"
+        }
+       },
+       {
+        "funcion": "en_sopa",
+        "args": [
+         [
+          "GATOX",
+          "OXSOL",
+          "SPEZA",
+          "OXMAR"
+         ],
+         "OG"
+        ],
+        "devuelve": false,
+        "texto": {
+         "py": "en_sopa(sopa, \"OG\")",
+         "js": "enSopa(sopa, \"OG\")"
+        }
+       }
+      ],
+      "ayuda": "Solo cuentan las filas de izquierda a derecha y las columnas de arriba abajo, sin diagonales ni al revés."
+     }
+    ],
+    "nombres": {
+     "en_sopa": "enSopa"
+    }
+   },
+   "exito": "Terminaste el nivel: búsqueda lineal, binaria, del mejor y dentro de textos y tableros. Con estas herramientas resuelves la mayoría de las búsquedas del día a día."
+  }
+ ]
+}

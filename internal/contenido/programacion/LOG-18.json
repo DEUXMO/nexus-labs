@@ -1,0 +1,1297 @@
+{
+ "id": "LOG-18",
+ "nombre": "Programación dinámica",
+ "pasos": [
+  "Recordar lo ya calculado",
+  "Llenar una tabla",
+  "Dar el cambio",
+  "Caminos en una cuadrícula"
+ ],
+ "retos": [
+  {
+   "id": "LOG-18.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "No calcules dos veces lo mismo",
+   "explicacion": {
+    "py": "En la serie de Fibonacci, cada número es la suma de los dos anteriores: 0, 1, 1, 2, 3, 5, 8… Con recursión se escribe en tres líneas, pero tiene un problema: `fib(5)` pide `fib(4)` y `fib(3)`, y `fib(4)` vuelve a pedir `fib(3)`. Los mismos cálculos se repiten miles de veces.\n\nLa solución es una **memoria**: un diccionario donde guardas cada resultado la primera vez. Antes de calcular, miras si ya está. Esta idea (no calcular dos veces lo mismo) es la base de la **programación dinámica**.",
+    "js": "En la serie de Fibonacci, cada número es la suma de los dos anteriores: 0, 1, 1, 2, 3, 5, 8… Con recursión se escribe en tres líneas, pero tiene un problema: `fib(5)` pide `fib(4)` y `fib(3)`, y `fib(4)` vuelve a pedir `fib(3)`. Los mismos cálculos se repiten miles de veces.\n\nLa solución es una **memoria**: un objeto donde guardas cada resultado la primera vez. Antes de calcular, miras si ya está. Esta idea (no calcular dos veces lo mismo) es la base de la **programación dinámica**."
+   },
+   "ejemplo": {
+    "py": "memo = {}\n# Al empezar la función:\nif n in memo:\n    return memo[n]\n# Antes de devolver el resultado:\nmemo[n] = resultado",
+    "js": "const memo = {};\n// Al empezar la función:\nif (n in memo) {\n  return memo[n];\n}\n// Antes de devolver el resultado:\nmemo[n] = resultado;"
+   },
+   "tarea": {
+    "py": "Escribe `fib(n)` con recursión y memoria: `fib(0)` es 0, `fib(1)` es 1 y los demás son la suma de los dos anteriores. Crea el diccionario `memo` **fuera** de la función.",
+    "js": "Escribe `fib(n)` con recursión y memoria: `fib(0)` es 0, `fib(1)` es 1 y los demás son la suma de los dos anteriores. Crea el objeto `memo` **fuera** de la función."
+   },
+   "pista": "Primero, si `n` está en `memo`, devuélvelo. Si `n` es 0 o 1, devuelve `n`. Si no, calcula `fib(n - 1) + fib(n - 2)`, guárdalo en `memo[n]` y devuélvelo.",
+   "inicial": {
+    "py": "memo = {}\n\ndef fib(n):\n    # Mira la memoria antes de calcular\n    pass\n\nprint(fib(10))\n",
+    "js": "const memo = {};\n\nfunction fib(n) {\n  // Mira la memoria antes de calcular\n}\n\nconsole.log(fib(10));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "fib",
+        "args": [
+         10
+        ],
+        "devuelve": 55
+       },
+       {
+        "funcion": "fib",
+        "args": [
+         0
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "fib",
+        "args": [
+         1
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "fib",
+        "args": [
+         2
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "fib",
+        "args": [
+         7
+        ],
+        "devuelve": 13
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[fib(25), __llamadas[0] <= 60]",
+         "js": "[fib(25), __llamadas <= 60]"
+        },
+        "devuelve": [
+         75025,
+         true
+        ],
+        "texto": "fib(25), y si se llamó 60 veces o menos",
+        "antes": {
+         "py": "__llamadas = [0]\n__original = fib\ndef fib(*a, **k):\n    __llamadas[0] += 1\n    return __original(*a, **k)",
+         "js": "let __llamadas = 0;\nconst __original = fib;\nfib = function (...a) { __llamadas++; return __original(...a); };"
+        }
+       }
+      ],
+      "mensaje": "fib(25) se llamó muchísimas veces: guarda cada resultado en memo y, al empezar, revisa si ya lo tienes. Sin memoria, fib(25) se llama más de 200 000 veces."
+     }
+    ]
+   },
+   "exito": "Con memoria, cada número se calcula una sola vez: fib(25) pasa de más de 200 000 llamadas a unas 50."
+  },
+  {
+   "id": "LOG-18.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Una memoria que se borra",
+   "explicacion": "La memoria tiene que **durar** entre una llamada y otra. Si creas el diccionario dentro de la función, cada llamada recursiva empieza con una memoria vacía: nunca encuentra nada guardado y todo se recalcula, igual que sin memoria.\n\nEl programa da bien el resultado, pero es lentísimo. Por eso aquí el corrector cuenta las llamadas.",
+   "ejemplo": {
+    "py": "# Mal: nace vacía en cada llamada\ndef f(n):\n    memo = {}\n    ...\n# Bien: una sola, afuera\nmemo = {}\ndef f(n):\n    ...",
+    "js": "// Mal: nace vacía en cada llamada\nfunction f(n) {\n  const memo = {};\n  // ...\n}\n// Bien: una sola, afuera\nconst memo = {};\nfunction f(n) {\n  // ...\n}"
+   },
+   "tarea": "Una escalera se puede subir de 1, 2 o 3 escalones a la vez. `escaleras(n)` cuenta de cuántas formas se sube una escalera de `n` escalones, pero su memoria no sirve. Arréglala.",
+   "pista": {
+    "py": "Saca la línea `memo = {}` de la función y ponla arriba, antes del `def`.",
+    "js": "Saca la línea `const memo = {};` de la función y ponla arriba, antes de `function`."
+   },
+   "inicial": {
+    "py": "def escaleras(n):\n    memo = {}\n    if n in memo:\n        return memo[n]\n    if n < 0:\n        return 0\n    if n == 0:\n        return 1\n    r = escaleras(n - 1) + escaleras(n - 2) + escaleras(n - 3)\n    memo[n] = r\n    return r\n\nprint(escaleras(4))\n",
+    "js": "function escaleras(n) {\n  const memo = {};\n  if (n in memo) {\n    return memo[n];\n  }\n  if (n < 0) {\n    return 0;\n  }\n  if (n === 0) {\n    return 1;\n  }\n  const r = escaleras(n - 1) + escaleras(n - 2) + escaleras(n - 3);\n  memo[n] = r;\n  return r;\n}\n\nconsole.log(escaleras(4));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "escaleras",
+        "args": [
+         4
+        ],
+        "devuelve": 7
+       },
+       {
+        "funcion": "escaleras",
+        "args": [
+         3
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "escaleras",
+        "args": [
+         1
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "escaleras",
+        "args": [
+         0
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "escaleras",
+        "args": [
+         10
+        ],
+        "devuelve": 274
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "[escaleras(18), __llamadas[0] <= 80]",
+         "js": "[escaleras(18), __llamadas <= 80]"
+        },
+        "devuelve": [
+         35890,
+         true
+        ],
+        "texto": "escaleras(18), y si se llamó 80 veces o menos",
+        "antes": {
+         "py": "__llamadas = [0]\n__original = escaleras\ndef escaleras(*a, **k):\n    __llamadas[0] += 1\n    return __original(*a, **k)",
+         "js": "let __llamadas = 0;\nconst __original = escaleras;\nescaleras = function (...a) { __llamadas++; return __original(...a); };"
+        }
+       }
+      ],
+      "mensaje": "El resultado sale bien, pero escaleras(18) se llamó muchísimas veces: la memoria se vacía en cada llamada. Créala una sola vez, fuera de la función."
+     }
+    ]
+   },
+   "exito": "Con la memoria afuera, escaleras(18) se llama unas 55 veces en vez de más de 100 000."
+  },
+  {
+   "id": "LOG-18.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Turnos sin dos días seguidos",
+   "explicacion": "Muchos problemas de programación dinámica se resuelven pensando en **una decisión** a la vez. Aquí, para cada día: ¿trabajo o descanso?\n\nSi trabajas el día `i`, cobras su pago y el siguiente que puedes elegir es `i + 2`. Si descansas, sigues decidiendo desde `i + 1`. La mejor respuesta es la mayor de las dos. Como la lista cambia en cada problema, la memoria se crea en la función de afuera y la recursión va en una función de adentro.",
+   "ejemplo": {
+    "py": "def mejor(i):\n    trabajo = pagos[i] + mejor(i + 2)\n    descanso = mejor(i + 1)\n    return max(trabajo, descanso)",
+    "js": "function mejor(i) {\n  const trabajo = pagos[i] + mejor(i + 2);\n  const descanso = mejor(i + 1);\n  return Math.max(trabajo, descanso);\n}"
+   },
+   "tarea": {
+    "py": "Cada número de `pagos` es lo que te pagan por trabajar ese día, pero no puedes trabajar dos días seguidos. Escribe `max_pago(pagos)`: devuelve lo máximo que puedes ganar.",
+    "js": "Cada número de `pagos` es lo que te pagan por trabajar ese día, pero no puedes trabajar dos días seguidos. Escribe `maxPago(pagos)`: devuelve lo máximo que puedes ganar."
+   },
+   "pista": {
+    "py": "Dentro de `max_pago`: crea `memo = {}` y una función `mejor(i)`. Caso base: si `i >= len(pagos)`, devuelve 0. Usa la memoria con la clave `i` y devuelve `max(trabajo, descanso)`. Al final, `return mejor(0)`.",
+    "js": "Dentro de `maxPago`: crea `const memo = {};` y una función `mejor(i)`. Caso base: si `i >= pagos.length`, devuelve 0. Usa la memoria con la clave `i` y devuelve `Math.max(trabajo, descanso)`. Al final, `return mejor(0);`."
+   },
+   "inicial": {
+    "py": "def max_pago(pagos):\n    # memo + una función mejor(i) adentro\n    pass\n\nprint(max_pago([2, 7, 9, 3, 1]))\n",
+    "js": "function maxPago(pagos) {\n  // memo + una función mejor(i) adentro\n}\n\nconsole.log(maxPago([2, 7, 9, 3, 1]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "max_pago",
+        "args": [
+         [
+          2,
+          7,
+          9,
+          3,
+          1
+         ]
+        ],
+        "devuelve": 12
+       },
+       {
+        "funcion": "max_pago",
+        "args": [
+         [
+          5,
+          1,
+          1,
+          5
+         ]
+        ],
+        "devuelve": 10
+       },
+       {
+        "funcion": "max_pago",
+        "args": [
+         [
+          3,
+          10,
+          3,
+          1,
+          2
+         ]
+        ],
+        "devuelve": 12
+       },
+       {
+        "funcion": "max_pago",
+        "args": [
+         [
+          1,
+          2,
+          3,
+          1
+         ]
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "max_pago",
+        "args": [
+         [
+          4
+         ]
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "max_pago",
+        "args": [
+         []
+        ],
+        "devuelve": 0
+       }
+      ],
+      "ayuda": "A veces conviene saltarse dos días seguidos: con [5, 1, 1, 5], lo mejor es trabajar el primero y el último."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "max_pago",
+        "args": [
+         [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4
+         ]
+        ],
+        "devuelve": 127,
+        "texto": {
+         "py": "max_pago(60 días)",
+         "js": "maxPago(60 días)"
+        }
+       }
+      ]
+     }
+    ],
+    "nombres": {
+     "max_pago": "maxPago"
+    }
+   },
+   "exito": "Terminaste el paso: decidiste día por día y la memoria evitó repetir cálculos. Sin ella, 60 días tardarían años."
+  },
+  {
+   "id": "LOG-18.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "De abajo hacia arriba",
+   "explicacion": "La otra forma de programación dinámica no usa recursión: llena una **tabla** desde los casos más pequeños hacia arriba. Cada casilla se calcula con casillas que ya están llenas.\n\nPara Fibonacci, la tabla empieza con `[0, 1]` y cada dato nuevo es la suma de los dos últimos. Se llama **tabulación**.",
+   "ejemplo": {
+    "py": "tabla = [0, 1]\nfor i in range(2, 6):\n    nuevo = tabla[i - 1] + tabla[i - 2]\n    tabla.append(nuevo)\nprint(tabla)  # [0, 1, 1, 2, 3, 5]",
+    "js": "const tabla = [0, 1];\nfor (let i = 2; i < 6; i++) {\n  const nuevo = tabla[i - 1] + tabla[i - 2];\n  tabla.push(nuevo);\n}\nconsole.log(tabla);\n// [ 0, 1, 1, 2, 3, 5 ]"
+   },
+   "tarea": {
+    "py": "Escribe `fib_tabla(n)` sin recursión: llena la tabla hasta la posición `n` y devuelve `tabla[n]`.",
+    "js": "Escribe `fibTabla(n)` sin recursión: llena la tabla hasta la posición `n` y devuelve `tabla[n]`."
+   },
+   "pista": {
+    "py": "Empieza con `tabla = [0, 1]`, añade datos con un `for` desde 2 hasta `n` incluido (`range(2, n + 1)`) y devuelve `tabla[n]`. Así también funciona con `n` igual a 0 o 1.",
+    "js": "Empieza con `const tabla = [0, 1];`, añade datos con un `for` desde 2 mientras `i <= n` y devuelve `tabla[n]`. Así también funciona con `n` igual a 0 o 1."
+   },
+   "inicial": {
+    "py": "def fib_tabla(n):\n    # Llena la tabla de abajo hacia arriba\n    pass\n\nprint(fib_tabla(10))\n",
+    "js": "function fibTabla(n) {\n  // Llena la tabla de abajo hacia arriba\n}\n\nconsole.log(fibTabla(10));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "fib_tabla",
+        "args": [
+         10
+        ],
+        "devuelve": 55
+       },
+       {
+        "funcion": "fib_tabla",
+        "args": [
+         0
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "fib_tabla",
+        "args": [
+         1
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "fib_tabla",
+        "args": [
+         2
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "fib_tabla",
+        "args": [
+         50
+        ],
+        "devuelve": 12586269025
+       }
+      ],
+      "ayuda": "Llena la tabla hasta la posición n incluida."
+     }
+    ],
+    "nombres": {
+     "fib_tabla": "fibTabla"
+    }
+   },
+   "exito": "Sin recursión y sin memoria aparte: la tabla misma es la memoria. fib(50) sale al instante."
+  },
+  {
+   "id": "LOG-18.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Una casilla de más",
+   "explicacion": "Una tabla muy útil es la de **sumas acumuladas**: en la casilla `i` va la suma de los primeros `i` datos. La casilla 0 vale 0 (no hay datos), así que la tabla tiene **una casilla más** que la lista.\n\nCon ella, la suma de cualquier tramo sale de una resta, sin volver a sumar: del dato `a` al `b` es `acum[b + 1] - acum[a]`.",
+   "ejemplo": {
+    "py": "# lista = [3, 1, 4]\n# acum  = [0, 3, 4, 8]\n# del dato 1 al 2: acum[3] - acum[1]\n#                = 8 - 3 = 5",
+    "js": "// lista = [3, 1, 4]\n// acum  = [0, 3, 4, 8]\n// del dato 1 al 2: acum[3] - acum[1]\n//                = 8 - 3 = 5"
+   },
+   "tarea": "`acumuladas(lista)` debe devolver la tabla de sumas acumuladas, pero le falta la última suma: la del total. Arréglala.",
+   "pista": {
+    "py": "La tabla tiene que medir `len(lista) + 1`, y el ciclo tiene que llegar hasta `len(lista)` incluido: `range(1, len(lista) + 1)`.",
+    "js": "La tabla tiene que medir `lista.length + 1`, y el ciclo tiene que llegar hasta `lista.length` incluido: `i <= lista.length`."
+   },
+   "inicial": {
+    "py": "def acumuladas(lista):\n    acum = [0] * len(lista)\n    for i in range(1, len(lista)):\n        acum[i] = acum[i - 1] + lista[i - 1]\n    return acum\n\nprint(acumuladas([3, 1, 4]))\n",
+    "js": "function acumuladas(lista) {\n  const acum = Array(lista.length).fill(0);\n  for (let i = 1; i < lista.length; i++) {\n    acum[i] = acum[i - 1] + lista[i - 1];\n  }\n  return acum;\n}\n\nconsole.log(acumuladas([3, 1, 4]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "acumuladas",
+        "args": [
+         [
+          3,
+          1,
+          4
+         ]
+        ],
+        "devuelve": [
+         0,
+         3,
+         4,
+         8
+        ]
+       },
+       {
+        "funcion": "acumuladas",
+        "args": [
+         [
+          5
+         ]
+        ],
+        "devuelve": [
+         0,
+         5
+        ]
+       },
+       {
+        "funcion": "acumuladas",
+        "args": [
+         []
+        ],
+        "devuelve": [
+         0
+        ]
+       },
+       {
+        "funcion": "acumuladas",
+        "args": [
+         [
+          2,
+          -2,
+          7,
+          1
+         ]
+        ],
+        "devuelve": [
+         0,
+         2,
+         0,
+         7,
+         8
+        ]
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "expr": {
+         "py": "a[4] - a[1]",
+         "js": "a[4] - a[1]"
+        },
+        "devuelve": 6,
+        "texto": "la suma de los datos 1 a 3 de [2, -2, 7, 1] con la tabla",
+        "antes": {
+         "py": "a = acumuladas([2, -2, 7, 1])",
+         "js": "const a = acumuladas([2, -2, 7, 1]);"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Con la casilla extra, la tabla guarda también la suma total. Contar bien las casillas de una tabla evita la mitad de los errores de la programación dinámica."
+  },
+  {
+   "id": "LOG-18.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Subir pagando lo menos posible",
+   "explicacion": "En una escalera con peaje, cada escalón cobra por pisarlo. Para llenar la tabla pregunta: ¿cuánto cuesta, como mínimo, estar parado en la posición `k`? Llegas desde `k - 1` o desde `k - 2`, así que es el peaje de `k` más el menor de esos dos.\n\nNumera así: la posición 0 es el suelo (gratis), los escalones son las posiciones 1 a `n` y la cima es la `n + 1` (también gratis).",
+   "ejemplo": {
+    "py": "# peajes = [10, 15, 20]\n# t[0] suelo     = 0\n# t[1] = 10 + 0  = 10\n# t[2] = 15 + min(10, 0)  = 15\n# t[3] = 20 + min(15, 10) = 30\n# cima = 0 + min(30, 15)  = 15",
+    "js": "// peajes = [10, 15, 20]\n// t[0] suelo     = 0\n// t[1] = 10 + 0  = 10\n// t[2] = 15 + min(10, 0)  = 15\n// t[3] = 20 + min(15, 10) = 30\n// cima = 0 + min(30, 15)  = 15"
+   },
+   "tarea": {
+    "py": "Escribe `costo_minimo(peajes)`: puedes subir 1 o 2 escalones a la vez. Devuelve lo mínimo que pagas para ir del suelo a la cima.",
+    "js": "Escribe `costoMinimo(peajes)`: puedes subir 1 o 2 escalones a la vez. Devuelve lo mínimo que pagas para ir del suelo a la cima."
+   },
+   "pista": {
+    "py": "Crea `t = [0] * (n + 2)` con `n = len(peajes)`. Para `k` de 1 a `n + 1`: el peaje es `peajes[k - 1]` si `k <= n`, y 0 en la cima. Si `k == 1`, `t[k]` es el peaje más `t[0]`; si no, el peaje más `min(t[k - 1], t[k - 2])`. Devuelve `t[n + 1]`.",
+    "js": "Crea `const t = Array(n + 2).fill(0);` con `n = peajes.length`. Para `k` de 1 a `n + 1`: el peaje es `peajes[k - 1]` si `k <= n`, y 0 en la cima. Si `k === 1`, `t[k]` es el peaje más `t[0]`; si no, el peaje más `Math.min(t[k - 1], t[k - 2])`. Devuelve `t[n + 1]`."
+   },
+   "inicial": {
+    "py": "def costo_minimo(peajes):\n    # Tabla: costo mínimo para estar en k\n    pass\n\nprint(costo_minimo([10, 15, 20]))\n",
+    "js": "function costoMinimo(peajes) {\n  // Tabla: costo mínimo para estar en k\n}\n\nconsole.log(costoMinimo([10, 15, 20]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "costo_minimo",
+        "args": [
+         [
+          10,
+          15,
+          20
+         ]
+        ],
+        "devuelve": 15
+       },
+       {
+        "funcion": "costo_minimo",
+        "args": [
+         [
+          1,
+          100,
+          1,
+          1,
+          1,
+          100,
+          1,
+          1,
+          100,
+          1
+         ]
+        ],
+        "devuelve": 6
+       },
+       {
+        "funcion": "costo_minimo",
+        "args": [
+         [
+          3,
+          2
+         ]
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "costo_minimo",
+        "args": [
+         [
+          5
+         ]
+        ],
+        "devuelve": 0,
+        "ayuda": "Con un solo escalón, puedes saltar del suelo a la cima sin pisarlo."
+       },
+       {
+        "funcion": "costo_minimo",
+        "args": [
+         []
+        ],
+        "devuelve": 0
+       }
+      ],
+      "ayuda": "Desde cada posición se sube 1 o 2: no siempre conviene pisar el escalón más barato que tienes delante."
+     }
+    ],
+    "nombres": {
+     "costo_minimo": "costoMinimo"
+    }
+   },
+   "exito": "Terminaste el paso: cada casilla de la tabla respondió una pregunta pequeña, y la última responde la grande."
+  },
+  {
+   "id": "LOG-18.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "Dar el cambio con las monedas más grandes",
+   "explicacion": "Para dar el cambio, lo que hace casi todo el mundo es usar primero la moneda **más grande** que quepa, todas las veces que se pueda, y luego pasar a la siguiente. Es una estrategia **voraz**: en cada paso toma lo que parece mejor en ese momento.\n\nCon monedas como 50, 20, 10, 5 y 1, funciona perfecto.",
+   "ejemplo": {
+    "py": "# monto 37 con [20, 10, 5, 1]\n# 20 → quedan 17\n# 10 → quedan 7\n# 5  → quedan 2\n# 1, 1 → 5 monedas",
+    "js": "// monto 37 con [20, 10, 5, 1]\n// 20 → quedan 17\n// 10 → quedan 7\n// 5  → quedan 2\n// 1, 1 → 5 monedas"
+   },
+   "tarea": {
+    "py": "Escribe `cambio_voraz(monedas, monto)`: `monedas` está ordenada de mayor a menor y siempre incluye la de 1. Devuelve cuántas monedas usa la estrategia voraz.",
+    "js": "Escribe `cambioVoraz(monedas, monto)`: `monedas` está ordenada de mayor a menor y siempre incluye la de 1. Devuelve cuántas monedas usa la estrategia voraz."
+   },
+   "pista": "Recorre las monedas. Para cada una, mientras quepa en lo que queda (`moneda <= monto`), réstala y suma 1 al contador.",
+   "inicial": {
+    "py": "def cambio_voraz(monedas, monto):\n    # La más grande que quepa, primero\n    pass\n\nprint(cambio_voraz([20, 10, 5, 1], 37))\n",
+    "js": "function cambioVoraz(monedas, monto) {\n  // La más grande que quepa, primero\n}\n\nconsole.log(cambioVoraz([20, 10, 5, 1], 37));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "cambio_voraz",
+        "args": [
+         [
+          20,
+          10,
+          5,
+          1
+         ],
+         37
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "cambio_voraz",
+        "args": [
+         [
+          20,
+          10,
+          5,
+          1
+         ],
+         40
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "cambio_voraz",
+        "args": [
+         [
+          20,
+          10,
+          5,
+          1
+         ],
+         0
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "cambio_voraz",
+        "args": [
+         [
+          50,
+          20,
+          10,
+          5,
+          1
+         ],
+         99
+        ],
+        "devuelve": 8
+       },
+       {
+        "funcion": "cambio_voraz",
+        "args": [
+         [
+          1
+         ],
+         6
+        ],
+        "devuelve": 6
+       }
+      ],
+      "ayuda": "Una misma moneda se puede usar varias veces: usa un while para cada una."
+     }
+    ],
+    "nombres": {
+     "cambio_voraz": "cambioVoraz"
+    }
+   },
+   "exito": "Esa es la forma en que se da el cambio en cualquier tienda. Pero no siempre da la mejor respuesta…"
+  },
+  {
+   "id": "LOG-18.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Cuando lo más grande no es lo mejor",
+   "explicacion": {
+    "py": "Con monedas de 4, 3 y 1, la estrategia voraz da 6 como 4 + 1 + 1 (3 monedas), pero 3 + 3 son solo 2. Lo que parece mejor en cada paso no siempre es lo mejor al final.\n\nLa programación dinámica lo resuelve con una tabla: `t[m]` es el mínimo de monedas para pagar `m`. Para cada moneda `c` que quepa, una opción es `t[m - c] + 1`, y te quedas con la menor. Como valor de «todavía imposible» sirve `monto + 1`, porque nunca hacen falta más monedas que eso.",
+    "js": "Con monedas de 4, 3 y 1, la estrategia voraz da 6 como 4 + 1 + 1 (3 monedas), pero 3 + 3 son solo 2. Lo que parece mejor en cada paso no siempre es lo mejor al final.\n\nLa programación dinámica lo resuelve con una tabla: `t[m]` es el mínimo de monedas para pagar `m`. Para cada moneda `c` que quepa, una opción es `t[m - c] + 1`, y te quedas con la menor. Como valor de «todavía imposible» sirve `monto + 1`, porque nunca hacen falta más monedas que eso."
+   },
+   "ejemplo": {
+    "py": "# monedas [4, 3, 1], t[0] = 0\n# t[6]: con 4 → t[2] + 1 = 3\n#       con 3 → t[3] + 1 = 2  ✓\n#       con 1 → t[5] + 1 = 3",
+    "js": "// monedas [4, 3, 1], t[0] = 0\n// t[6]: con 4 → t[2] + 1 = 3\n//       con 3 → t[3] + 1 = 2  ✓\n//       con 1 → t[5] + 1 = 3"
+   },
+   "tarea": {
+    "py": "`min_monedas(monedas, monto)` debe devolver el menor número de monedas para pagar `monto` exacto, o -1 si no se puede. Ahora usa la estrategia voraz y falla. Cámbiala por una tabla.",
+    "js": "`minMonedas(monedas, monto)` debe devolver el menor número de monedas para pagar `monto` exacto, o -1 si no se puede. Ahora usa la estrategia voraz y falla. Cámbiala por una tabla."
+   },
+   "pista": {
+    "py": "`t = [0] + [monto + 1] * monto`. Para cada `m` de 1 a `monto`, y para cada moneda `c` con `c <= m`: si `t[m - c] + 1 < t[m]`, cámbialo. Al final, si `t[monto] > monto`, devuelve -1; si no, `t[monto]`.",
+    "js": "`const t = [0, ...Array(monto).fill(monto + 1)];`. Para cada `m` de 1 a `monto`, y para cada moneda `c` con `c <= m`: si `t[m - c] + 1 < t[m]`, cámbialo. Al final, si `t[monto] > monto`, devuelve -1; si no, `t[monto]`."
+   },
+   "inicial": {
+    "py": "def min_monedas(monedas, monto):\n    cuenta = 0\n    for m in monedas:\n        while m <= monto:\n            monto = monto - m\n            cuenta = cuenta + 1\n    return cuenta\n\nprint(min_monedas([4, 3, 1], 6))\n",
+    "js": "function minMonedas(monedas, monto) {\n  let cuenta = 0;\n  for (const m of monedas) {\n    while (m <= monto) {\n      monto = monto - m;\n      cuenta = cuenta + 1;\n    }\n  }\n  return cuenta;\n}\n\nconsole.log(minMonedas([4, 3, 1], 6));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "min_monedas",
+        "args": [
+         [
+          4,
+          3,
+          1
+         ],
+         6
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "min_monedas",
+        "args": [
+         [
+          9,
+          6,
+          1
+         ],
+         12
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "min_monedas",
+        "args": [
+         [
+          10,
+          5,
+          1
+         ],
+         12
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "min_monedas",
+        "args": [
+         [
+          5,
+          2
+         ],
+         0
+        ],
+        "devuelve": 0
+       }
+      ],
+      "ayuda": "La moneda más grande no siempre es la mejor: prueba todas las monedas en cada casilla de la tabla."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "min_monedas",
+        "args": [
+         [
+          2
+         ],
+         3
+        ],
+        "devuelve": -1
+       },
+       {
+        "funcion": "min_monedas",
+        "args": [
+         [
+          5,
+          3
+         ],
+         7
+        ],
+        "devuelve": -1
+       }
+      ],
+      "ayuda": "Si no se puede pagar el monto exacto, devuelve -1."
+     }
+    ],
+    "nombres": {
+     "min_monedas": "minMonedas"
+    }
+   },
+   "exito": "La tabla prueba todas las opciones sin repetir cálculos, y por eso encuentra la mejor aunque la voraz se equivoque."
+  },
+  {
+   "id": "LOG-18.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "¿De cuántas formas se puede pagar?",
+   "explicacion": "Ahora no buscamos el mínimo, sino **cuántas combinaciones** de monedas pagan el monto exacto. 5 + 2 y 2 + 5 son la misma combinación.\n\nLa tabla `t[m]` cuenta las formas de pagar `m`, y `t[0]` es 1 (no pagar nada es una forma). Se agrega **una moneda a la vez**: para cada moneda `c`, y para cada monto `m` desde `c`, se suman las formas de pagar `m - c`. Poner el ciclo de las monedas por fuera evita contar el mismo grupo en distinto orden.",
+   "ejemplo": {
+    "py": "# monedas [1, 2], monto 4\n# solo con 1: t = [1, 1, 1, 1, 1]\n# añade la 2:  t = [1, 1, 2, 2, 3]\n# 1+1+1+1, 1+1+2, 2+2 → 3",
+    "js": "// monedas [1, 2], monto 4\n// solo con 1: t = [1, 1, 1, 1, 1]\n// añade la 2:  t = [1, 1, 2, 2, 3]\n// 1+1+1+1, 1+1+2, 2+2 → 3"
+   },
+   "tarea": {
+    "py": "Escribe `formas_de_pagar(monedas, monto)`: devuelve cuántas combinaciones distintas de monedas suman exactamente `monto` (cada moneda se puede usar las veces que quieras).",
+    "js": "Escribe `formasDePagar(monedas, monto)`: devuelve cuántas combinaciones distintas de monedas suman exactamente `monto` (cada moneda se puede usar las veces que quieras)."
+   },
+   "pista": {
+    "py": "`t = [1] + [0] * monto`. Para cada moneda `c` (ciclo de afuera), y para cada `m` de `c` a `monto` (ciclo de adentro): `t[m] = t[m] + t[m - c]`. Devuelve `t[monto]`.",
+    "js": "`const t = [1, ...Array(monto).fill(0)];`. Para cada moneda `c` (ciclo de afuera), y para cada `m` de `c` a `monto` (ciclo de adentro): `t[m] = t[m] + t[m - c]`. Devuelve `t[monto]`."
+   },
+   "inicial": {
+    "py": "def formas_de_pagar(monedas, monto):\n    # Una moneda a la vez\n    pass\n\nprint(formas_de_pagar([1, 2], 4))\n",
+    "js": "function formasDePagar(monedas, monto) {\n  // Una moneda a la vez\n}\n\nconsole.log(formasDePagar([1, 2], 4));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "formas_de_pagar",
+        "args": [
+         [
+          1,
+          2
+         ],
+         4
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "formas_de_pagar",
+        "args": [
+         [
+          1,
+          2,
+          5
+         ],
+         5
+        ],
+        "devuelve": 4
+       },
+       {
+        "funcion": "formas_de_pagar",
+        "args": [
+         [
+          2,
+          5,
+          3,
+          6
+         ],
+         10
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "formas_de_pagar",
+        "args": [
+         [
+          2
+         ],
+         3
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "formas_de_pagar",
+        "args": [
+         [
+          10
+         ],
+         0
+        ],
+        "devuelve": 1
+       }
+      ],
+      "ayuda": "5 + 2 y 2 + 5 son la misma combinación: pon el ciclo de las monedas por fuera."
+     }
+    ],
+    "nombres": {
+     "formas_de_pagar": "formasDePagar"
+    }
+   },
+   "exito": "Terminaste el paso: la misma tabla sirve para buscar el mínimo o para contar, según lo que guardes en cada casilla."
+  },
+  {
+   "id": "LOG-18.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "¿Cuántos caminos hay?",
+   "explicacion": "En una cuadrícula, si solo puedes moverte hacia la **derecha** o hacia **abajo**, ¿de cuántas formas llegas de la esquina de arriba a la izquierda a la de abajo a la derecha?\n\nA cada casilla se llega desde la de arriba o desde la de la izquierda, así que sus caminos son la suma de los de esas dos. La primera fila y la primera columna tienen 1 solo camino (ir en línea recta).",
+   "ejemplo": {
+    "py": "# 3 × 3:\n# 1  1  1\n# 1  2  3\n# 1  3  6   → 6 caminos",
+    "js": "// 3 × 3:\n// 1  1  1\n// 1  2  3\n// 1  3  6   → 6 caminos"
+   },
+   "tarea": "Escribe `caminos(filas, columnas)`: devuelve cuántos caminos hay de la esquina de arriba a la izquierda a la de abajo a la derecha, moviéndote solo a la derecha o hacia abajo.",
+   "pista": {
+    "py": "Crea una tabla de `filas` × `columnas` con unos (fila por fila, como en el nivel de matrices). Luego, para cada casilla con `f >= 1` y `c >= 1`: `t[f][c] = t[f - 1][c] + t[f][c - 1]`. Devuelve la última casilla.",
+    "js": "Crea una tabla de `filas` × `columnas` con unos (fila por fila, como en el nivel de matrices). Luego, para cada casilla con `f >= 1` y `c >= 1`: `t[f][c] = t[f - 1][c] + t[f][c - 1]`. Devuelve la última casilla."
+   },
+   "inicial": {
+    "py": "def caminos(filas, columnas):\n    # Arriba + izquierda\n    pass\n\nprint(caminos(3, 3))\n",
+    "js": "function caminos(filas, columnas) {\n  // Arriba + izquierda\n}\n\nconsole.log(caminos(3, 3));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "caminos",
+        "args": [
+         3,
+         3
+        ],
+        "devuelve": 6
+       },
+       {
+        "funcion": "caminos",
+        "args": [
+         2,
+         2
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "caminos",
+        "args": [
+         3,
+         7
+        ],
+        "devuelve": 28
+       },
+       {
+        "funcion": "caminos",
+        "args": [
+         1,
+         5
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "caminos",
+        "args": [
+         5,
+         1
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "caminos",
+        "args": [
+         10,
+         10
+        ],
+        "devuelve": 48620
+       }
+      ],
+      "ayuda": "Cada casilla suma los caminos de la de arriba y los de la de la izquierda."
+     }
+    ]
+   },
+   "exito": "Una tabla de dos dimensiones, llenada fila por fila. Contar los caminos uno por uno sería imposible: en 10 × 10 hay casi 50 000."
+  },
+  {
+   "id": "LOG-18.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Un obstáculo en el borde",
+   "explicacion": "Si hay obstáculos, a una casilla bloqueada se llega de 0 formas. Y cuidado con los bordes: en la primera fila, después de un obstáculo **ya no se puede pasar**, así que esas casillas también valen 0, no 1.\n\nLo más seguro es no tratar los bordes como especiales: cada casilla suma lo de arriba (si existe) y lo de la izquierda (si existe).",
+   "ejemplo": {
+    "py": "# 0 = libre, 1 = obstáculo\n# mapa:      caminos:\n# 0 1 0      1 0 0\n# 0 0 0      1 1 1",
+    "js": "// 0 = libre, 1 = obstáculo\n// mapa:      caminos:\n// 0 1 0      1 0 0\n// 0 0 0      1 1 1"
+   },
+   "tarea": {
+    "py": "En `mapa`, 0 es libre y 1 es un obstáculo. `caminos_libres(mapa)` cuenta los caminos de esquina a esquina (derecha o abajo) sin pisar obstáculos, pero llena la primera fila y la primera columna con 1 sin mirar. Arréglala.",
+    "js": "En `mapa`, 0 es libre y 1 es un obstáculo. `caminosLibres(mapa)` cuenta los caminos de esquina a esquina (derecha o abajo) sin pisar obstáculos, pero llena la primera fila y la primera columna con 1 sin mirar. Arréglala."
+   },
+   "pista": {
+    "py": "Crea la tabla con ceros y recorre **todas** las casillas: si hay obstáculo, 0; si es la (0, 0), 1; si no, suma `t[f - 1][c]` cuando `f > 0` y `t[f][c - 1]` cuando `c > 0`.",
+    "js": "Crea la tabla con ceros y recorre **todas** las casillas: si hay obstáculo, 0; si es la (0, 0), 1; si no, suma `t[f - 1][c]` cuando `f > 0` y `t[f][c - 1]` cuando `c > 0`."
+   },
+   "inicial": {
+    "py": "def caminos_libres(mapa):\n    filas = len(mapa)\n    cols = len(mapa[0])\n    t = []\n    for f in range(filas):\n        t.append([1] * cols)\n    for f in range(1, filas):\n        for c in range(1, cols):\n            if mapa[f][c] == 1:\n                t[f][c] = 0\n            else:\n                t[f][c] = t[f - 1][c] + t[f][c - 1]\n    return t[filas - 1][cols - 1]\n\nprint(caminos_libres([[0, 1, 0], [0, 0, 0]]))\n",
+    "js": "function caminosLibres(mapa) {\n  const filas = mapa.length;\n  const cols = mapa[0].length;\n  const t = [];\n  for (let f = 0; f < filas; f++) {\n    t.push(Array(cols).fill(1));\n  }\n  for (let f = 1; f < filas; f++) {\n    for (let c = 1; c < cols; c++) {\n      if (mapa[f][c] === 1) {\n        t[f][c] = 0;\n      } else {\n        t[f][c] = t[f - 1][c] + t[f][c - 1];\n      }\n    }\n  }\n  return t[filas - 1][cols - 1];\n}\n\nconsole.log(caminosLibres([[0, 1, 0], [0, 0, 0]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 3
+       },
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0
+          ],
+          [
+           0,
+           0,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 1
+       }
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           0,
+           1,
+           0,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 0
+       },
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           0,
+           0
+          ],
+          [
+           1,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 1
+       },
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           0,
+           0,
+           1,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 2
+       }
+      ],
+      "ayuda": "En la primera fila y la primera columna, después de un obstáculo ya no se puede pasar."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "caminos_libres",
+        "args": [
+         [
+          [
+           1,
+           0
+          ],
+          [
+           0,
+           0
+          ]
+         ]
+        ],
+        "devuelve": 0
+       }
+      ],
+      "ayuda": "Si la salida está bloqueada, no hay ningún camino."
+     }
+    ],
+    "nombres": {
+     "caminos_libres": "caminosLibres"
+    }
+   },
+   "exito": "Tratando todas las casillas igual, los bordes dejan de ser un caso especial y el error desaparece."
+  },
+  {
+   "id": "LOG-18.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "El camino más barato del mapa",
+   "explicacion": "Ahora cada casilla tiene un **costo** (por ejemplo, minutos para cruzarla) y buscamos el camino de esquina a esquina que cueste menos, moviéndonos a la derecha o hacia abajo.\n\nLa tabla guarda el costo mínimo para llegar a cada casilla: su propio costo más el **menor** entre el de arriba y el de la izquierda. Es la misma tabla de los caminos, pero con `min` en vez de suma.",
+   "ejemplo": {
+    "py": "# costos:     mínimo hasta ahí:\n# 1 3 1      1 4 5\n# 1 5 1      2 7 6\n# 4 2 1      6 8 7   → 7",
+    "js": "// costos:     mínimo hasta ahí:\n// 1 3 1      1 4 5\n// 1 5 1      2 7 6\n// 4 2 1      6 8 7   → 7"
+   },
+   "tarea": {
+    "py": "Escribe `camino_minimo(costos)`: devuelve la suma más baja de un camino desde la esquina de arriba a la izquierda hasta la de abajo a la derecha, contando las dos esquinas.",
+    "js": "Escribe `caminoMinimo(costos)`: devuelve la suma más baja de un camino desde la esquina de arriba a la izquierda hasta la de abajo a la derecha, contando las dos esquinas."
+   },
+   "pista": "Recorre todas las casillas. En la (0, 0), el costo es el suyo. En la primera fila solo se llega desde la izquierda; en la primera columna, solo desde arriba. En las demás: su costo más el menor de los dos.",
+   "inicial": {
+    "py": "def camino_minimo(costos):\n    # Su costo + el menor de arriba o izquierda\n    pass\n\nprint(camino_minimo([[1, 3, 1], [1, 5, 1], [4, 2, 1]]))\n",
+    "js": "function caminoMinimo(costos) {\n  // Su costo + el menor de arriba o izquierda\n}\n\nconsole.log(caminoMinimo([[1, 3, 1], [1, 5, 1], [4, 2, 1]]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "camino_minimo",
+        "args": [
+         [
+          [
+           1,
+           3,
+           1
+          ],
+          [
+           1,
+           5,
+           1
+          ],
+          [
+           4,
+           2,
+           1
+          ]
+         ]
+        ],
+        "devuelve": 7
+       },
+       {
+        "funcion": "camino_minimo",
+        "args": [
+         [
+          [
+           5
+          ]
+         ]
+        ],
+        "devuelve": 5
+       },
+       {
+        "funcion": "camino_minimo",
+        "args": [
+         [
+          [
+           1,
+           2,
+           3
+          ]
+         ]
+        ],
+        "devuelve": 6
+       },
+       {
+        "funcion": "camino_minimo",
+        "args": [
+         [
+          [
+           1
+          ],
+          [
+           9
+          ],
+          [
+           1
+          ]
+         ]
+        ],
+        "devuelve": 11
+       },
+       {
+        "funcion": "camino_minimo",
+        "args": [
+         [
+          [
+           1,
+           9,
+           9
+          ],
+          [
+           1,
+           9,
+           9
+          ],
+          [
+           1,
+           1,
+           1
+          ]
+         ]
+        ],
+        "devuelve": 5
+       }
+      ],
+      "ayuda": "Elige en cada casilla el menor entre llegar desde arriba y llegar desde la izquierda, y cuenta también las dos esquinas."
+     }
+    ],
+    "nombres": {
+     "camino_minimo": "caminoMinimo"
+    }
+   },
+   "exito": "Terminaste el nivel y el bloque de algoritmos: recursión, árboles, grafos, búsquedas, ordenamientos y programación dinámica. Con esto puedes atacar problemas de verdad, paso a paso."
+  }
+ ]
+}
