@@ -141,8 +141,10 @@ for (const [nombre, perfiles] of Object.entries(resultado.paginas)) {
     if (m.accesibilidad.length) fallos.push(`${nombre}/${perfil}: accesibilidad ${m.accesibilidad.join(', ')}`);
   }
 }
+// En producción (PRODUCCION=1) el tiempo del servidor incluye el viaje por internet: tiene su propio límite.
+const limServidor = (process.env.PRODUCCION ? presupuesto.servidor_produccion : presupuesto.servidor).p95_ms;
 for (const [nombre, s] of Object.entries(resultado.servidor)) {
-  if (s.p95_ms > presupuesto.servidor.p95_ms) fallos.push(`${nombre}: servidor p95 ${s.p95_ms} ms > ${presupuesto.servidor.p95_ms} ms`);
+  if (s.p95_ms > limServidor) fallos.push(`${nombre}: servidor p95 ${s.p95_ms} ms > ${limServidor} ms`);
   if (s.fallos > 0) fallos.push(`${nombre}: ${s.fallos} peticiones fallidas`);
 }
 resultado.fuera_de_presupuesto = fallos;

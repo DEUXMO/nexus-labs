@@ -40,7 +40,7 @@ for (const [pagina, perfiles] of Object.entries(rama.paginas)) {
 }
 for (const [pagina, s] of Object.entries(rama.servidor)) {
   const b = main?.servidor?.[pagina];
-  lineas.push(fila(`${pagina}: respuesta del servidor (p95)`, s.p95_ms, b?.p95_ms, presupuesto.servidor.p95_ms, ' ms'));
+  lineas.push(fila(`${pagina}: respuesta del servidor (p95)`, s.p95_ms, b?.p95_ms, (process.env.PRODUCCION ? presupuesto.servidor_produccion : presupuesto.servidor).p95_ms, ' ms'));
 }
 
 let coberturaBaja = false;
