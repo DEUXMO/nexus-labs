@@ -14,7 +14,7 @@ Al añadir una función, añade su fila.
 | Sistema visual v2 | `static/css/app.css`, `static/fonts/` | `make ui` + axe en `make metricas` (contraste) | **todas las páginas** |
 | Estáticos con huella | `server.go` (`asset`, `hashFS`, `staticHandler`) | `TestAssetsResolveAndAreCachedByVersion` | caché del navegador |
 | Cabeceras de seguridad y CSP | `internal/web/security.go` | `TestSecurityHeaders`, verificación tras publicar | cualquier script o estilo nuevo |
-| Salud del servicio | `handlers.go` (`/healthz`, `/readyz`) | `TestReadiness` | Cloud Run, despliegue, informe semanal |
+| Salud del servicio | `handlers.go` (`/healthz` con la versión en `X-Version`, `/readyz`) | `TestReadiness`, `TestVersion` | Render, despliegue, informe semanal |
 | Configuración | `internal/config` | `config_test.go` | arranque, despliegue |
 | Base de datos y migraciones | `internal/db`, `migrations/*.sql` | `TestMigrateTwice` (con PostgreSQL), guardrail de migraciones | **datos de alumnos** |
 | Interruptores | `internal/flags` | `flags_test.go`, guardrail de fechas | funciones nuevas, variable `FLAGS` |
@@ -35,10 +35,10 @@ Al añadir una función, añade su fila.
 | `internal/cuentas` y `internal/web/cuentas.go` | Contraseñas y sesiones de alumnos | Nunca guardar contraseñas ni tokens en claro, ni registrarlos en logs. Cookie `HttpOnly`, `__Host-` y `Secure` en producción. **Alto riesgo** |
 | IDs `LOG-n` / `DOCK-n` | El progreso de la app anterior se migra con ellos | Nunca renombrar (guardrail) |
 | `static/css/app.css` (tokens) | Afecta a todas las pantallas y al contraste medido | Medir contraste de cualquier color nuevo; propuesta visual primero |
-| `.github/workflows/deploy.yml` | Publica y vuelve atrás en producción | **Alto riesgo**; probar con `workflow_dispatch` |
+| `.github/workflows/deploy.yml` | Pide a Render que publique tras CI en `main` y verifica producción | **Alto riesgo**; probar con `workflow_dispatch` |
 | `internal/web/entornos.go` (CSP de los entornos) | Permite `eval` y WebAssembly dentro de la caja aislada | Solo para `/static/entornos/`; el iframe sin `allow-same-origin` (guardrail). **Alto riesgo** |
 | `internal/contenido/programacion/*.json` | Lo que lee el alumno y cómo se comprueba | Las soluciones viven en `tests/entornos/`, nunca en el contenido servido; `make entornos` tras cualquier cambio |
-| `scripts/gcp-setup.sh` | Permisos de Google Cloud | Mínimo privilegio; solo desde `main` del repo |
+| `render.yaml` | Servicio en Render (plan, región, revisión de salud) | Render lo lee solo al crear el servicio; `autoDeployTrigger` debe seguir en `off` |
 
 ## Flujos de verificación
 

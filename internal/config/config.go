@@ -11,7 +11,7 @@ import (
 
 // Config reúne los valores que el servidor necesita para arrancar.
 type Config struct {
-	// Port es el puerto HTTP. Cloud Run lo entrega en la variable PORT.
+	// Port es el puerto HTTP. Render (y otros servicios) lo entregan en la variable PORT.
 	Port int
 	// DatabaseURL es la conexión a PostgreSQL. Vacía = el servidor arranca sin base de datos
 	// (útil para ver las pantallas en local); /readyz lo indica.
@@ -20,6 +20,9 @@ type Config struct {
 	Env string
 	// Flags activa funciones nuevas sin desplegar código nuevo (ver internal/flags).
 	Flags string
+	// Version es el commit publicado (APP_VERSION o, en Render, RENDER_GIT_COMMIT). Vacía en local.
+	// El despliegue la usa para saber cuándo ya está en línea la versión nueva.
+	Version string
 }
 
 // Load lee las variables de entorno y valida lo mínimo.
@@ -29,6 +32,7 @@ func Load() (Config, error) {
 		DatabaseURL: strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		Env:         strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV"))),
 		Flags:       os.Getenv("FLAGS"),
+		Version:     version(),
 	}
 	if c.Env == "" {
 		c.Env = "local"
@@ -47,6 +51,22 @@ func Load() (Config, error) {
 		return c, fmt.Errorf("en producción DATABASE_URL es obligatoria")
 	}
 	return c, nil
+}
+
+// version devuelve el commit publicado, solo si tiene forma de commit (hexadecimal, hasta 40),
+// porque se envía en una cabecera de /healthz.
+func version() string {
+	for _, k := range []string{"APP_VERSION", "RENDER_GIT_COMMIT"} {
+		v := strings.ToLower(strings.TrimSpace(os.Getenv(k)))
+		if v == "" {
+			continue
+		}
+		if len(v) > 40 || strings.Trim(v, "0123456789abcdef") != "" {
+			return ""
+		}
+		return v
+	}
+	return ""
 }
 
 // Production indica si el servidor corre en producción.

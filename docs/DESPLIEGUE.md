@@ -1,59 +1,75 @@
-# Despliegue en Google Cloud Run
+# Despliegue en Render (plan gratis)
 
-Al hacer **Merge a `main`**, GitHub Actions construye la imagen, la sube a Artifact Registry y la
-publica en Cloud Run. Mientras falte la configuración, el despliegue se salta sin fallar.
+Al hacer **Merge a `main`**, CI revisa el código. Si todo pasa, GitHub Actions (`deploy.yml`) le pide a
+Render que publique, espera a que la versión nueva esté en línea y revisa el sitio real.
+Mientras falte la configuración, el despliegue se salta sin fallar.
+
+**Costo: 0.** Render (plan *Free*) y Neon (plan *Free*) no piden tarjeta.
+
+## Lo que hay que saber del plan gratis
+
+- El sitio **se duerme tras 15 minutos sin visitas**. La primera visita después tarda cerca de un minuto
+  en despertarlo; luego va normal.
+- Un solo servidor pequeño (0,1 CPU y 512 MB). Alcanza porque el código de los alumnos corre en su
+  navegador, no en el servidor.
+- 750 horas al mes (de sobra para un servicio). Si se acabaran, Render lo pausa hasta el mes siguiente:
+  **nunca cobra**, porque no tiene tarjeta.
+- Volver atrás es con un botón, hasta los dos despliegues anteriores.
+- No uses la base de datos gratis de Render: se borra a los 30 días. La base va en Neon.
 
 ## Qué hace falta (una sola vez)
 
-### 1. Activar facturación en el proyecto (plan Blaze)
+### 1. Base de datos en Neon
 
-Cloud Run exige una cuenta de facturación, **aunque se use solo la capa gratis**.
-Firebase → ⚙️ → *Uso y facturación* → *Detalles y configuración* → cambiar a **Blaze**.
+1. Crea una cuenta en neon.tech y un proyecto en la región **AWS US East 1 (N. Virginia)**.
+2. Copia la cadena de conexión (*connection string*), que empieza con `postgres://` y termina en
+   `sslmode=require`. Usa la conexión directa: desactiva *Connection pooling* antes de copiarla.
+3. **Es secreta:** no la pegues en chats, en archivos ni en el repositorio.
 
-Capa gratis de Cloud Run (al mes): 2 millones de peticiones, 180.000 vCPU-segundos y 360.000 GiB-segundos.
-Con `--min-instances 0` y `--max-instances 2`, una academia pequeña normalmente paga **0**.
-Crea una alerta de presupuesto de 1 USD para enterarte si eso cambia.
+### 2. Servicio en Render
 
-### 2. Base de datos gratis en Neon
+1. Entra a render.com con **GitHub** y dale acceso solo al repositorio `DEUXMO/nexus-labs`.
+2. *New* → **Blueprint** → elige `nexus-labs`. Render lee `render.yaml` (plan gratis, región Virginia).
+3. Te pedirá `DATABASE_URL`: pega ahí la cadena de Neon. Queda guardada como secreto en Render.
+4. *Apply*. Render construye y publica por primera vez (unos minutos). El servicio solo queda
+   *Live* si `/readyz` responde, es decir, si la base de datos funciona.
+5. Copia la dirección del servicio, por ejemplo `https://nexus-labs-xxxx.onrender.com`.
+6. En el servicio: *Settings* → *Deploy Hook* → copia la dirección. **Es secreta**: quien la tenga puede
+   pedir que se vuelva a publicar.
 
-1. Crea una cuenta en neon.tech y un proyecto en la región `us-east` (cerca de `us-central1`).
-2. Copia la *connection string* (`postgres://...sslmode=require`). Es secreta: no la pegues en chats ni en el repo.
+### 3. Conectar GitHub
 
-### 3. Ejecutar el script en Cloud Shell
+`DEUXMO/nexus-labs` → *Settings* → *Secrets and variables* → *Actions*:
+- Pestaña **Secrets**: `RENDER_DEPLOY_HOOK` = la dirección del *Deploy Hook*.
+- Pestaña **Variables**: `PROD_URL` = la dirección del servicio (sin `/` al final).
 
-1. Descarga `scripts/gcp-setup.sh` desde GitHub (el repo es privado, así que no se puede bajar con `curl`).
-2. Abre https://shell.cloud.google.com con tu cuenta y súbelo con el menú ⋮ → *Subir*.
-3. Ejecuta:
+Para probar: *Actions* → *Desplegar en Render* → *Run workflow* (rama `main`).
 
-```bash
-bash gcp-setup.sh operacion-fortaleza
-```
+## Encender funciones (interruptores)
 
-El script te pedirá la cadena de Neon (sin mostrarla) y la guarda en Secret Manager.
-Al final imprime cuatro valores.
-
-### 4. Copiar los valores a GitHub
-
-`DEUXMO/nexus-labs` → *Settings* → *Secrets and variables* → *Actions* → pestaña **Variables**:
-`GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`. Opcional: `FLAGS`.
-
-Después, *Actions* → *Desplegar en Cloud Run* → *Run workflow* para el primer despliegue.
+En Render: servicio `nexus-labs` → *Environment* → añade `FLAGS` (por ejemplo `aula,entorno-programacion`)
+→ *Save, rebuild, and deploy*. Para apagarlas, quita el nombre y guarda igual.
 
 ## Seguridad del despliegue
 
-- No hay claves descargadas: GitHub entra con Workload Identity, y solo desde `DEUXMO/nexus-labs` en `main`.
-- La app corre con su propia cuenta de servicio, que solo puede leer el secreto de la base.
+- Render no publica solo (`autoDeployTrigger: off`): publica GitHub, y solo cuando CI pasó en `main`.
+- La cadena de la base vive solo en Render; el *Deploy Hook* solo en los secretos de GitHub.
+- Render pone HTTPS y redirige HTTP a HTTPS; la app añade HSTS y la CSP.
 - La imagen es *distroless* (sin shell) y corre sin privilegios.
 
-## Verificación y vuelta atrás automática
+## Verificación después de publicar
 
-Tras cada despliegue, el workflow revisa el sitio real: `/readyz`, la CSP, HSTS y las métricas del
-presupuesto (LCP, CLS, peso y accesibilidad). Si algo falla, **el tráfico vuelve solo a la versión anterior**
-y se abre un aviso con la etiqueta `vuelta-atras`, que cuenta en la tasa de reversión del informe semanal.
+`deploy.yml` despierta el sitio, pide la publicación y espera a que `/healthz` diga, en la cabecera
+`X-Version`, el commit nuevo. Luego revisa `/readyz`, la CSP, HSTS y las métricas del presupuesto
+(LCP, CLS, peso y accesibilidad).
 
-Variable opcional `PROD_URL` (por ejemplo, la dirección de Cloud Run): la usa el informe semanal para comprobar producción.
+- Si Render no logra publicar (falla la construcción o `/readyz`), **la versión anterior sigue en línea**.
+- Si la versión nueva queda en línea pero falla la verificación, se abre un aviso `vuelta-atras` con los
+  pasos para volver atrás.
+
+La variable `PROD_URL` la usa también el informe semanal para comprobar producción.
 
 ## Volver atrás a mano
 
-Cloud Run guarda las revisiones anteriores: *Cloud Run* → `nexus-labs` → *Revisiones* → enviar el 100 % del tráfico a la anterior.
-Para funciones nuevas, apagar su interruptor en la variable `FLAGS` y volver a desplegar.
+Render → servicio `nexus-labs` → *Deploys* → en el despliegue anterior, **Rollback** → *Rollback to this
+deploy*. Después corrige en una rama nueva y publica con un Pull Request.

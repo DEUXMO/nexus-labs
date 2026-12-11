@@ -19,14 +19,14 @@
 - Cabeceras de seguridad con CSP estricta (sin código en línea); los entornos tienen la suya, solo dentro de su caja.
 - Interruptores de funciones (`FLAGS`).
 - CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla y construcción de la imagen.
-- Despliegue a Cloud Run preparado; se activa al seguir [DESPLIEGUE.md](DESPLIEGUE.md).
+- Despliegue a Render (plan gratis) preparado; se activa al seguir [DESPLIEGUE.md](DESPLIEGUE.md).
 - Skills completas: mapa de funciones ([FEATURE_MAP.md](FEATURE_MAP.md)), interruptores con dueño y fecha,
   clasificación de cada PR, escalera de confianza en `AGENTS.md` y enrutador `nexus-mode`.
 - Métricas por PR, verificación tras publicar con vuelta atrás automática, vigilancia de `main` e informe semanal: [METRICAS.md](METRICAS.md).
 
 ## Pendiente
 
-- Activar facturación (Blaze), crear la base en Neon y ejecutar `scripts/gcp-setup.sh`.
+- Crear la base en Neon y el servicio en Render (gratis, sin tarjeta) siguiendo [DESPLIEGUE.md](DESPLIEGUE.md).
 - Fase 1b: recuperar la contraseña (necesita enviar correos) y, quizá, entrar con Google.
 - Fase 2: el curso de Programación ya tiene sus 18 niveles. Falta que el dueño revise los textos,
   probar Firefox y Safari y encender `aula` y `entorno-programacion`.
@@ -45,5 +45,4 @@ internal/flags/        interruptores de funciones
 internal/web/          rutas HTTP, plantillas, estáticos, seguridad
 internal/guardrails/   reglas del proyecto comprobadas en cada cambio
 tests/ui/              prueba de pantalla con Playwright
-scripts/gcp-setup.sh   configuración única de Google Cloud
 ```

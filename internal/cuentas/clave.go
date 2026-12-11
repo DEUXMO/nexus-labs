@@ -13,7 +13,7 @@ import (
 )
 
 // Parámetros de argon2id recomendados por OWASP (19 MiB, 2 pasadas, 1 hilo):
-// lo bastante lentos para frenar a un atacante y lo bastante ligeros para Cloud Run.
+// lo bastante lentos para frenar a un atacante y lo bastante ligeros para el servidor pequeño del plan gratis.
 const (
 	argonMemoria = 19 * 1024
 	argonPasadas = 2

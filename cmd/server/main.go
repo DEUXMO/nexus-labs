@@ -83,6 +83,7 @@ func run() error {
 		Progreso:   avance,
 		Flags:      flags.Parse(cfg.Flags),
 		Production: cfg.Production(),
+		Version:    cfg.Version,
 	})
 	if err != nil {
 		return err

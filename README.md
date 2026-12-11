@@ -5,7 +5,7 @@ hasta desplegar y proteger una aplicación.
 
 - **Servidor:** Go (biblioteca estándar) con plantillas HTML generadas en el servidor.
 - **Base de datos:** PostgreSQL (Neon en producción).
-- **Despliegue:** Google Cloud Run, automático al hacer Merge a `main`.
+- **Despliegue:** Render (plan gratis), automático al hacer Merge a `main`. Guía: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ## Arrancar en local
 

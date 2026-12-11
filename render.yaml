@@ -1,0 +1,21 @@
+# Configuración de Render (plan gratis, sin tarjeta). Guía: docs/DESPLIEGUE.md
+# Render lee este archivo una vez, al crear el servicio desde «New > Blueprint».
+services:
+  - type: web
+    name: nexus-labs
+    runtime: docker
+    plan: free
+    # Cerca de la base de datos de Neon (AWS US East 1, Virginia). No se puede cambiar después.
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    # Render solo da por buena una versión nueva si la base de datos responde.
+    healthCheckPath: /readyz
+    # Render no publica solo: lo hace GitHub Actions (deploy.yml) cuando CI pasa en main.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: APP_ENV
+        value: production
+      # Secreta: Render la pide al crear el servicio. Nunca va en el repositorio.
+      - key: DATABASE_URL
+        sync: false
