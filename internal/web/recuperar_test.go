@@ -1,14 +1,20 @@
 package web
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/DEUXMO/nexus-labs/internal/correo"
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
@@ -150,5 +156,127 @@ func TestBuzonDePruebaSoloEnLocal(t *testing.T) {
 	prod, _ := navegadorConCorreo(t, "recuperar-clave", true)
 	if res, _ := prod.get("/pruebas/ultimo-correo?para=ana@correo.com"); res.StatusCode != http.StatusNotFound {
 		t.Errorf("en producción el buzón de prueba no existe: %d", res.StatusCode)
+	}
+}
+
+// Con sesión abierta no hace falta recuperar nada; apagado, tampoco se puede enviar el formulario.
+func TestRecuperarConSesionYApagado(t *testing.T) {
+	n, _ := navegadorConCorreo(t, "recuperar-clave", false)
+	n.entrarComoAna()
+	if res, _ := n.get("/recuperar"); res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/inicio" {
+		t.Errorf("con sesión, /recuperar lleva al inicio: %d", res.StatusCode)
+	}
+	if res, _ := n.get("/pruebas/ultimo-correo?para=nadie@correo.com"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("sin correos en el buzón: %d", res.StatusCode)
+	}
+	apagado, _ := navegadorConCorreo(t, "", false)
+	for _, ruta := range []string{"/recuperar", "/nueva-clave"} {
+		if res, _ := apagado.post(ruta, url.Values{"correo": {"ana@correo.com"}}); res.StatusCode != http.StatusNotFound {
+			t.Errorf("POST %s apagado: %d", ruta, res.StatusCode)
+		}
+	}
+}
+
+// registroSeguro: el correo se envía en otro hilo, así que el registro se lee con candado.
+type registroSeguro struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (r *registroSeguro) Write(p []byte) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.b.Write(p)
+}
+
+func (r *registroSeguro) String() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.b.String()
+}
+
+type enviadorRoto struct{ intentos chan correo.Mensaje }
+
+func (e enviadorRoto) Enviar(_ context.Context, m correo.Mensaje) error {
+	e.intentos <- m
+	return errors.New("Brevo respondió 401")
+}
+
+// Si el correo no se puede enviar, el alumno ve lo mismo y el registro del servidor anota el
+// fallo sin el enlace ni la dirección de correo.
+func TestRecuperarEnvioFallido(t *testing.T) {
+	var registro registroSeguro
+	e := enviadorRoto{intentos: make(chan correo.Mensaje, 1)}
+	s, err := New(Options{Flags: flags.Parse("recuperar-clave"), Correo: e, SitioURL: "https://nexus.ejemplo",
+		Logger: slog.New(slog.NewJSONHandler(&registro, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+	n.post("/salir", nil)
+	if res, body := n.post("/recuperar", url.Values{"correo": {"ana@correo.com"}}); res.StatusCode != 200 || !strings.Contains(body, "Revisa tu correo") {
+		t.Fatalf("respuesta: %d", res.StatusCode)
+	}
+	m := <-e.intentos
+	codigo := reEnlace.FindString(m.Texto)
+	var log string
+	for i := 0; i < 200 && !strings.Contains(log, "enviar correo de recuperación"); i++ {
+		time.Sleep(10 * time.Millisecond)
+		log = registro.String()
+	}
+	if !strings.Contains(log, "enviar correo de recuperación") || !strings.Contains(log, "401") {
+		t.Fatalf("el fallo queda anotado: %s", log)
+	}
+	if codigo == "" || strings.Contains(log, strings.TrimPrefix(codigo, "https://nexus.ejemplo/nueva-clave?codigo=")) || strings.Contains(log, "ana@correo.com") {
+		t.Errorf("el registro no lleva ni el enlace ni el correo: %s", log)
+	}
+}
+
+// almacenRoto: la base de datos falla en las operaciones de recuperar.
+type almacenRoto struct{ *cuentas.Memoria }
+
+var errBase = errors.New("la base no responde")
+
+func (almacenRoto) ContarRecuperaciones(context.Context, string, time.Time) (int, error) {
+	return 0, errBase
+}
+func (almacenRoto) RecuperacionValida(context.Context, []byte, time.Time) (bool, error) {
+	return false, errBase
+}
+
+// Si la base falla, se responde 500 sin detalles y no se finge que todo fue bien.
+func TestRecuperarBaseCaida(t *testing.T) {
+	b := &correo.Buzon{}
+	s, err := New(Options{Flags: flags.Parse("recuperar-clave"), Correo: b, SitioURL: "https://nexus.ejemplo",
+		Cuentas: cuentas.NuevoServicio(almacenRoto{cuentas.NuevaMemoria()})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+	n.post("/salir", nil)
+	codigo := "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVphYmNkZWY"
+	casos := []struct {
+		nombre string
+		hacer  func() *http.Response
+	}{
+		{"pedir enlace", func() *http.Response {
+			r, _ := n.post("/recuperar", url.Values{"correo": {"ana@correo.com"}})
+			return r
+		}},
+		{"abrir enlace", func() *http.Response { r, _ := n.get("/nueva-clave?codigo=" + codigo); return r }},
+		{"guardar", func() *http.Response {
+			r, _ := n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"mi frase nueva y larga"}})
+			return r
+		}},
+	}
+	for _, c := range casos {
+		if res := c.hacer(); res.StatusCode != http.StatusInternalServerError {
+			t.Errorf("%s con la base caída: %d", c.nombre, res.StatusCode)
+		}
+	}
+	if b.Cuantos("ana@correo.com") != 0 {
+		t.Error("sin base no se envía nada")
 	}
 }

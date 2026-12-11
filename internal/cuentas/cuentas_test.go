@@ -244,3 +244,90 @@ func limpiar(t *testing.T, pool *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 }
+
+// almacenRecuperarRoto: la base falla en un paso concreto de recuperar la contraseña.
+type almacenRecuperarRoto struct {
+	*Memoria
+	falla string
+}
+
+var errBaseCaida = errors.New("la base no responde")
+
+func (a almacenRecuperarRoto) ContarRecuperaciones(ctx context.Context, id string, desde time.Time) (int, error) {
+	if a.falla == "contar" {
+		return 0, errBaseCaida
+	}
+	return a.Memoria.ContarRecuperaciones(ctx, id, desde)
+}
+
+func (a almacenRecuperarRoto) CrearRecuperacion(ctx context.Context, h []byte, id string, c, v time.Time) error {
+	if a.falla == "crear" {
+		return errBaseCaida
+	}
+	return a.Memoria.CrearRecuperacion(ctx, h, id, c, v)
+}
+
+func (a almacenRecuperarRoto) RecuperacionValida(ctx context.Context, h []byte, ahora time.Time) (bool, error) {
+	if a.falla == "valida" {
+		return false, errBaseCaida
+	}
+	return a.Memoria.RecuperacionValida(ctx, h, ahora)
+}
+
+func (a almacenRecuperarRoto) CambiarClaveConEnlace(ctx context.Context, h []byte, hash string, ahora time.Time) (Usuario, error) {
+	if a.falla == "cambiar" {
+		return Usuario{}, errBaseCaida
+	}
+	return a.Memoria.CambiarClaveConEnlace(ctx, h, hash, ahora)
+}
+
+func (a almacenRecuperarRoto) BorrarFallos(ctx context.Context, correo string) error {
+	if a.falla == "fallos" {
+		return errBaseCaida
+	}
+	return a.Memoria.BorrarFallos(ctx, correo)
+}
+
+// Si la base falla en cualquier paso, el error llega a la pantalla (que responde 500) y nunca se
+// confunde con «no hay cuenta» o «enlace inválido».
+func TestRecuperacionConBaseCaida(t *testing.T) {
+	ctx := context.Background()
+	for _, paso := range []string{"contar", "crear"} {
+		s := NuevoServicio(almacenRecuperarRoto{NuevaMemoria(), paso})
+		if _, _, err := s.Registrar(ctx, Registro{Nombre: "Ana", Correo: "ana@correo.com", Clave: "una frase larga"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := s.PedirRecuperacion(ctx, "ana@correo.com"); !errors.Is(err, errBaseCaida) {
+			t.Errorf("pedir, falla %s: %v", paso, err)
+		}
+	}
+	for _, paso := range []string{"valida", "cambiar", "fallos"} {
+		s := NuevoServicio(almacenRecuperarRoto{NuevaMemoria(), paso})
+		if _, _, err := s.Registrar(ctx, Registro{Nombre: "Ana", Correo: "ana@correo.com", Clave: "una frase larga"}); err != nil {
+			t.Fatal(err)
+		}
+		_, codigo, err := s.PedirRecuperacion(ctx, "ana@correo.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.EnlaceValido(ctx, codigo); paso == "valida" && !errors.Is(err, errBaseCaida) {
+			t.Errorf("ver enlace, falla %s: %v", paso, err)
+		}
+		if _, _, err := s.Restablecer(ctx, codigo, "mi frase nueva y larga"); !errors.Is(err, errBaseCaida) {
+			t.Errorf("restablecer, falla %s: %v", paso, err)
+		}
+	}
+	// Códigos que ni siquiera tienen el formato correcto: inválidos sin tocar la base.
+	s := NuevoServicio(almacenRecuperarRoto{NuevaMemoria(), "valida"})
+	for _, codigo := range []string{"", "no-es-base64!", "corto"} {
+		if _, _, err := s.Restablecer(ctx, codigo, "mi frase nueva y larga"); !errors.Is(err, ErrEnlaceInvalido) {
+			t.Errorf("código %q: %v", codigo, err)
+		}
+		if ok, err := s.EnlaceValido(ctx, codigo); ok || err != nil {
+			t.Errorf("ver código %q: %v %v", codigo, ok, err)
+		}
+	}
+	if u, _, err := s.PedirRecuperacion(ctx, "no es un correo"); u != nil || err != nil {
+		t.Errorf("correo inválido: %v %v", u, err)
+	}
+}
