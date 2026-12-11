@@ -88,6 +88,8 @@ for (const vista of vistas) {
     ok(`${id}: un solo botón principal`, principales === 1, String(principales));
     const rutas = await page.locator('.lista-rutas > li').count();
     ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
+    const enlazadas = await page.locator('.lista-rutas .ruta-enlace').count();
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -248,6 +250,32 @@ for (const vista of vistas) {
   await page.click('#siguiente');
   await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
+
+  // Página de la ruta: se llega pulsando cualquier parte de la fila de Programación en el inicio.
+  await ir(page, BASE + '/inicio');
+  // Se pulsa cerca del borde derecho (lejos del nombre): toda la fila es el enlace.
+  const fila = page.locator('.lista-rutas .ruta[data-ruta="programacion"]');
+  const caja = await fila.boundingBox();
+  await fila.click({ position: { x: caja.width - 12, y: caja.height / 2 } });
+  await esperarURL(page, '**/rutas/programacion');
+  ok(`${id}: la fila de la ruta lleva a su página`, true);
+  ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.fila-nivel').count()) === 18);
+  ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.fila-nivel >> nth=0')).includes('1 de 12 retos'));
+  const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: ruta sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
+  await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
+  await page.click('.marca');
+  await esperarURL(page, '**/inicio');
+  ok(`${id}: con sesión, el logo lleva al inicio`, true);
+  await ir(page, BASE + '/rutas/programacion');
+  const fila18 = page.locator('.fila-nivel >> nth=17');
+  const caja18 = await fila18.boundingBox();
+  await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
+  await esperarURL(page, '**/aula/programacion/**');
+  ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
+  await ir(page, BASE + '/rutas/docker');
+  ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
+  await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
   ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
   await ctx.close();
 }

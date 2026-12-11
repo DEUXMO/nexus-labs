@@ -1,0 +1,101 @@
+package web
+
+import (
+	"strings"
+	"testing"
+)
+
+// Por nivel: hecho, en curso o nuevo, y a qué reto lleva cada uno (los niveles están libres).
+func TestCalcularRuta(t *testing.T) {
+	c := cursoProgramacion(t)
+	n1, n2 := c.Niveles[0], c.Niveles[1]
+	hechos := map[string]bool{n2.Retos[0].ID: true}
+	for _, r := range n1.Retos {
+		hechos[r.ID] = true
+	}
+	niveles, completos := calcularRuta(c, hechos)
+	if len(niveles) != len(c.Niveles) || completos != 1 {
+		t.Fatalf("niveles=%d completos=%d", len(niveles), completos)
+	}
+	if niveles[0].Estado != "hecho" || niveles[0].URL != urlReto(c, n1.Retos[0]) {
+		t.Errorf("nivel 1 hecho, repasa desde su primer reto: %+v", niveles[0])
+	}
+	if niveles[1].Estado != "en-curso" || niveles[1].Hechos != 1 || niveles[1].URL != urlReto(c, n2.Retos[1]) {
+		t.Errorf("nivel 2 en curso, sigue en su segundo reto: %+v", niveles[1])
+	}
+	if niveles[17].Estado != "nuevo" || niveles[17].URL != urlReto(c, c.Niveles[17].Retos[0]) {
+		t.Errorf("el nivel 18 se puede abrir aunque no se haya llegado: %+v", niveles[17])
+	}
+}
+
+func TestPaginaRuta(t *testing.T) {
+	// Sin sesión: se ven los niveles, pero sin enlaces, y se invita a crear cuenta.
+	n := navegadorConFlags(t, "aula")
+	res, body := n.get("/rutas/programacion")
+	if res.StatusCode != 200 || !strings.Contains(body, "Crear cuenta para empezar") || !strings.Contains(body, "Salida y variables") ||
+		strings.Contains(body, `class="fila-nivel-enlace"`) {
+		t.Fatalf("ruta sin sesión: %d", res.StatusCode)
+	}
+
+	// Con sesión y algo de avance: cada nivel enlaza a su reto pendiente.
+	n.entrarComoAna()
+	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
+	_, body = n.get("/rutas/programacion")
+	for _, want := range []string{
+		"Ruta 1 de 7 · 18 niveles",
+		`href="/aula/programacion">Continuar nivel 1</a>`,
+		`href="/aula/programacion/LOG-1.1.2">Salida y variables</a>`,
+		"1 de 12 retos",
+		"0 de 18 niveles completados",
+		`href="/rutas/web">Web: frontend y backend</a>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("a la ruta con avance le falta %q", want)
+		}
+	}
+	if strings.Count(body, "boton-principal") != 1 {
+		t.Error("un solo botón principal")
+	}
+
+	// Una ruta sin curso todavía existe y dice «Próximamente».
+	res, body = n.get("/rutas/docker")
+	if res.StatusCode != 200 || !strings.Contains(body, "Próximamente") || !strings.Contains(body, "tendrá 8 niveles") {
+		t.Errorf("ruta pendiente: %d", res.StatusCode)
+	}
+	if res, _ = n.get("/rutas/no-existe"); res.StatusCode != 404 {
+		t.Errorf("ruta inventada: %d", res.StatusCode)
+	}
+
+	// Con el aula apagada, Programación también sale como «Próximamente».
+	apagada := navegadorConFlags(t, "")
+	_, body = apagada.get("/rutas/programacion")
+	if !strings.Contains(body, "Próximamente") || strings.Contains(body, "Crear cuenta para empezar") {
+		t.Error("aula apagada: la ruta no se ofrece")
+	}
+}
+
+// Portada e inicio: cada ruta enlaza a su página, el estado sale del interruptor y el logo
+// lleva al inicio personal si hay sesión.
+func TestRutasEnlazadasYLogo(t *testing.T) {
+	n := navegadorConFlags(t, "aula")
+	_, body := n.get("/")
+	if !strings.Contains(body, `<a class="marca" href="/"`) || !strings.Contains(body, `href="/rutas/programacion">Programación</a>`) ||
+		!strings.Contains(body, "Disponible") || strings.Contains(body, "fase 2") {
+		t.Error("portada sin sesión: logo a la portada, rutas enlazadas y Programación disponible")
+	}
+	n.entrarComoAna()
+	_, body = n.get("/")
+	if !strings.Contains(body, `<a class="marca" href="/inicio"`) || !strings.Contains(body, `href="/inicio">Ir a tu inicio</a>`) {
+		t.Error("con sesión, el logo y el botón de la portada llevan al inicio")
+	}
+	_, body = n.get("/inicio")
+	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, "Próximamente") != 6 {
+		t.Error("en el inicio, las rutas enlazan y las que no tienen curso dicen «Próximamente»")
+	}
+
+	apagada := navegadorConFlags(t, "")
+	_, body = apagada.get("/")
+	if strings.Contains(body, "Disponible") || strings.Count(body, "Próximamente") != 7 {
+		t.Error("con el aula apagada ninguna ruta está disponible")
+	}
+}
