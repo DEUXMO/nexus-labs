@@ -36,7 +36,7 @@ Al añadir una función, añade su fila.
 | IDs `LOG-n` / `DOCK-n` | El progreso de la app anterior se migra con ellos | Nunca renombrar (guardrail) |
 | `static/css/app.css` (tokens) | Afecta a todas las pantallas y al contraste medido | Medir contraste de cualquier color nuevo; propuesta visual primero |
 | `.github/workflows/deploy.yml` | Pide a Render que publique tras CI en `main` y verifica producción | **Alto riesgo**; probar con `workflow_dispatch` |
-| `internal/web/entornos.go` (CSP de los entornos) | Permite `eval` y WebAssembly dentro de la caja aislada | Solo para `/static/entornos/`; el iframe sin `allow-same-origin` (guardrail). **Alto riesgo** |
+| `internal/web/entornos.go` (CSP de los entornos) | Permite `eval` y WebAssembly dentro de la caja aislada; nombra el origen real para Safari | Solo para `/static/entornos/`; el iframe sin `allow-same-origin` (guardrail); Host validado (`TestCSPEntornoNombraElOrigen`). **Alto riesgo** |
 | `internal/contenido/programacion/*.json` | Lo que lee el alumno y cómo se comprueba | Las soluciones viven en `tests/entornos/`, nunca en el contenido servido; `make entornos` tras cualquier cambio |
 | `render.yaml` | Servicio en Render (plan, región, revisión de salud) | Render lo lee solo al crear el servicio; `autoDeployTrigger` debe seguir en `off` |
 
@@ -47,5 +47,5 @@ Al añadir una función, añade su fila.
 | `make check` | formato, vet, pruebas, guardrails | siempre |
 | `TEST_DATABASE_URL=… make test-db` | además, migraciones reales | al tocar `internal/db` |
 | `make entornos` | los retos de Programación con el mismo comprobador del navegador (Node + Pyodide) | al tocar contenido o un entorno |
-| `make ui` | ruta real del alumno en escritorio y móvil | al tocar pantallas o estilos |
+| `make ui` | ruta real del alumno en escritorio y móvil (`NAVEGADOR=firefox` o `webkit` para otros motores; CI prueba los tres) | al tocar pantallas o estilos |
 | `make metricas` | LCP, CLS, peso, axe y p95 contra el presupuesto | al tocar pantallas, estáticos o el servidor |

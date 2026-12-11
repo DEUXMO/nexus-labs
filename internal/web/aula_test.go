@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -201,5 +202,35 @@ func TestEntornoSinGzipYArchivosPequenos(t *testing.T) {
 	}
 	if tipoPorExtension("a.zip") != "application/zip" || tipoPorExtension("a.txt") != "" {
 		t.Error("tipos de archivo")
+	}
+}
+
+// Safari no reconoce 'self' dentro del trabajador del editor (nace de un blob): la CSP del entorno
+// nombra también el origen real, y un Host extraño no puede colarse en la cabecera.
+func TestCSPEntornoNombraElOrigen(t *testing.T) {
+	casos := []struct {
+		host, produccion, quiere string
+	}{
+		{"localhost:3000", "", "script-src 'self' http://localhost:3000 'unsafe-eval'"},
+		{"Nexus-Labs.onrender.com", "si", "script-src 'self' https://nexus-labs.onrender.com 'unsafe-eval'"},
+		{"malo.com; script-src *", "", "script-src 'self' 'unsafe-eval'"},
+		{"malo.com:99999999", "", "script-src 'self' 'unsafe-eval'"},
+	}
+	for _, c := range casos {
+		s, err := New(Options{Production: c.produccion != ""})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodGet, "/static/entornos/programacion/entorno.html", nil)
+		req.Host = c.host
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		csp := rec.Header().Get("Content-Security-Policy")
+		if !strings.Contains(csp, c.quiere) {
+			t.Errorf("Host %q: falta %q en %s", c.host, c.quiere, csp)
+		}
+		if !strings.Contains(csp, "connect-src 'self'") || strings.Contains(csp, "malo.com") {
+			t.Errorf("Host %q: CSP inesperada %s", c.host, csp)
+		}
 	}
 }

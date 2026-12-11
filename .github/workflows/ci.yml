@@ -73,6 +73,41 @@ jobs:
           path: tests/ui/capturas/
           retention-days: 7
 
+  # La misma prueba de pantalla en los motores de Firefox y de Safari (WebKit): así un fallo que
+  # solo ocurre en iPhone o Mac se ve antes de publicar.
+  otros-navegadores:
+    name: Pantallas en ${{ matrix.navegador }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.navegador }}
+      - name: Arrancar servidor
+        run: |
+          go build -o bin/server ./cmd/server
+          PORT=3000 FLAGS=aula,entorno-programacion ./bin/server > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs localhost:3000/healthz && break; sleep 1; done
+      - name: Prueba de pantalla
+        run: NAVEGADOR=${{ matrix.navegador }} AULA=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+      - name: Guardar capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-${{ matrix.navegador }}
+          path: tests/ui/capturas/
+          retention-days: 7
+
   docker:
     name: Imagen de producción
     runs-on: ubuntu-24.04

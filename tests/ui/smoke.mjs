@@ -1,11 +1,15 @@
 // Prueba de pantalla como un alumno real (skill real-user-ui-and-perf-verifier).
 // Uso: BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
-// Guarda capturas en tests/ui/capturas/ para revisarlas a ojo.
-import { chromium } from 'playwright';
+// NAVEGADOR=firefox o NAVEGADOR=webkit (el motor de Safari) para probar en otro navegador; por defecto, chromium.
+// Guarda capturas en tests/ui/capturas/ (o capturas/<navegador>/) para revisarlas a ojo.
+import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
-const OUT = new URL('./capturas/', import.meta.url).pathname;
+const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
+const motores = { chromium, firefox, webkit };
+if (!motores[NAVEGADOR]) throw new Error(`NAVEGADOR desconocido: ${NAVEGADOR} (usa chromium, firefox o webkit)`);
+const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAVEGADOR}/`, import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 
 let fallos = 0;
@@ -19,13 +23,32 @@ const vistas = [
   { nombre: 'movil', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 ];
 
-const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+// Firefox no admite isMobile: allí el móvil se prueba con su tamaño de pantalla y toque.
+const opciones = (vista) => ({ viewport: vista.viewport, hasTouch: vista.hasTouch, ...(NAVEGADOR === 'firefox' ? {} : { isMobile: vista.isMobile }) });
+
+// Escribe en el editor y comprueba que el texto quedó. En Firefox, el robot de pruebas a veces no
+// le da el foco al recuadro del editor en el primer intento tras pulsar un botón de fuera (pasa
+// también en una página mínima, así que no es un fallo de la app); por eso se reintenta.
+async function escribir(editor, codigo) {
+  for (let i = 0; i < 3; i++) {
+    await editor.fill(codigo);
+    if ((await editor.inputValue()) === codigo) return;
+  }
+  throw new Error('El editor no aceptó el texto: ' + JSON.stringify(codigo));
+}
+
+// En WebKit, la herramienta de capturas de pantalla inyecta un estilo propio (web-inspector://) que
+// nuestra política de seguridad rechaza. No viene de la app: se ignora solo en WebKit.
+const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\'');
+
+console.log(`Navegador: ${NAVEGADOR}`);
+const browser = await motores[NAVEGADOR].launch(NAVEGADOR === 'chromium' && process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 for (const vista of vistas) {
   for (const tema of ['oscuro', 'claro']) {
-    const ctx = await browser.newContext({ viewport: vista.viewport, isMobile: vista.isMobile, hasTouch: vista.hasTouch, colorScheme: tema === 'claro' ? 'light' : 'dark' });
+    const ctx = await browser.newContext({ ...opciones(vista), colorScheme: tema === 'claro' ? 'light' : 'dark' });
     const page = await ctx.newPage();
     const errores = [];
-    page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
     const t0 = Date.now();
     const res = await page.goto(BASE + '/', { waitUntil: 'load' });
@@ -34,7 +57,11 @@ for (const vista of vistas) {
 
     ok(`${id}: responde 200`, res.status() === 200, String(res.status()));
     ok(`${id}: carga en menos de 2 s`, ms < 2000, `${ms} ms`);
-    ok(`${id}: tema aplicado`, (await page.getAttribute('html', 'data-theme')) === tema);
+    // Firefox sin pantalla ignora la preferencia de color simulada: allí solo se comprueba si el
+    // navegador la refleja (el cambio manual de tema se prueba más abajo en todos los navegadores).
+    const simula = await page.evaluate((t) => matchMedia(`(prefers-color-scheme: ${t === 'claro' ? 'light' : 'dark'})`).matches, tema);
+    if (simula) ok(`${id}: tema aplicado`, (await page.getAttribute('html', 'data-theme')) === tema);
+    else console.log(`  (${id}: el navegador ignora la preferencia de color simulada; no se comprueba el tema inicial)`);
     const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
     const fuente = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('800 16px "Plus Jakarta Sans"'); });
@@ -59,10 +86,14 @@ for (const vista of vistas) {
   const ctx = await browser.newContext({ colorScheme: 'dark' });
   const page = await ctx.newPage();
   await page.goto(BASE + '/');
+  // Se compara con el tema inicial (no con «oscuro» fijo) porque no todos los navegadores de
+  // prueba respetan la preferencia de color simulada.
+  const inicial = await page.getAttribute('html', 'data-theme');
+  const otro = inicial === 'claro' ? 'oscuro' : 'claro';
   await page.click('#boton-tema');
-  ok('tema: el botón cambia a claro', (await page.getAttribute('html', 'data-theme')) === 'claro');
+  ok(`tema: el botón cambia a ${otro}`, (await page.getAttribute('html', 'data-theme')) === otro);
   await page.reload();
-  ok('tema: se recuerda al recargar', (await page.getAttribute('html', 'data-theme')) === 'claro');
+  ok('tema: se recuerda al recargar', (await page.getAttribute('html', 'data-theme')) === otro);
   await page.keyboard.press('Tab');
   const saltar = await page.evaluate(() => document.activeElement?.className);
   ok('teclado: el primer Tab va a «Saltar al contenido»', saltar === 'saltar', String(saltar));
@@ -76,9 +107,19 @@ for (const vista of vistas) {
 // como «Failed to load resource», así que esas no cuentan como error.
 // autofocus lo aplica el navegador un instante después de cargar: se espera hasta 2 s.
 const foco = (page, id) => page.waitForFunction((i) => document.activeElement?.id === i, id, { timeout: 2000 }).then(() => true, () => false);
-const esperado = (t) => /Failed to load resource: the server responded with a status of (401|422|429)/.test(t);
+// Avisos que son parte del funcionamiento normal:
+// - el mismo aviso con el texto de WebKit;
+// - el estilo de las capturas de WebKit (ver arriba).
+// - respuestas 401/422/429 de los formularios de cuenta (se prueban a propósito);
+// - Firefox anota en la consola que la política de seguridad bloqueó un script «data:» vacío: es
+//   Pyodide comprobando qué tipo de trabajador es (lo intenta y captura el bloqueo). Es correcto
+//   que se bloquee; no afecta al alumno.
+const esperado = (t) => /Failed to load resource: the server responded with a status of (401|422|429)/.test(t)
+  || /Content-Security-Policy: .*blocked a script \(script-src-elem\) at data:text\/javascript,/.test(t)
+  || /^Refused to load data:text\/javascript, because it does not appear in the script-src directive/.test(t)
+  || estiloDeCaptura(t);
 for (const vista of vistas) {
-  const ctx = await browser.newContext({ viewport: vista.viewport, isMobile: vista.isMobile, hasTouch: vista.hasTouch, colorScheme: 'dark' });
+  const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
   const page = await ctx.newPage();
   const errores = [];
   page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
@@ -131,7 +172,7 @@ for (const vista of vistas) {
 
 // Aula (interruptores aula y entorno-programacion). La CI arranca el servidor con AULA=1 y los enciende.
 for (const vista of vistas) {
-  const ctx = await browser.newContext({ viewport: vista.viewport, isMobile: vista.isMobile, hasTouch: vista.hasTouch, colorScheme: 'dark' });
+  const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
   const page = await ctx.newPage();
   const errores = [];
   page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
@@ -161,13 +202,13 @@ for (const vista of vistas) {
   const editor = page.frameLocator('#entorno').locator('textarea');
   await editor.waitFor();
   await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
-  await editor.fill('# Escribe aquí tu saludo:\nprint(Hola)\n');
+  await escribir(editor, '# Escribe aquí tu saludo:\nprint(Hola)\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 90000 });
   const error = await page.textContent('#resultado');
   ok(`${id}: el error dice la línea y lo explica`, error.includes('línea 2') && error.includes('entre comillas'), error);
   await page.screenshot({ path: `${OUT}${id}-error.png` });
-  await editor.fill('# Escribe aquí tu saludo:\nprint("Hola, soy Ana")\n');
+  await escribir(editor, '# Escribe aquí tu saludo:\nprint("Hola, soy Ana")\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-exito', { timeout: 20000 });
   await page.waitForFunction(() => document.getElementById('xp').textContent === '10', null, { timeout: 5000 }).catch(() => {});
@@ -178,11 +219,11 @@ for (const vista of vistas) {
   // Se espera a que el editor confirme el cambio de lenguaje antes de escribir.
   await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en JavaScript"]').waitFor();
   await page.waitForFunction(() => !document.getElementById('ejecutar').disabled, null, { timeout: 10000 });
-  await editor.fill('while (true) {}\n');
+  await escribir(editor, 'while (true) {}\n');
   await page.click('#ejecutar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 15000 });
   ok(`${id}: un bucle infinito se corta sin colgar la página`, (await page.textContent('#resultado')).includes('tardó demasiado'));
-  await editor.fill('console.log("Hola");\n');
+  await escribir(editor, 'console.log("Hola");\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-exito', { timeout: 15000 });
   ok(`${id}: JavaScript también aprueba`, true);

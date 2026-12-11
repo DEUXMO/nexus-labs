@@ -35,7 +35,8 @@ necesite puede ignorarlos.
 4. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial.
 5. **Se descarga solo al usarlo.** Nada del entorno se carga en la portada ni en otras rutas.
 6. **Código del alumno en un trabajador (Web Worker):** si tarda demasiado (bucle infinito), se corta
-   sin congelar la pestaña.
+   sin congelar la pestaña. El trabajador nace de un blob; como Safari no reconoce `'self'` dentro de él,
+   la CSP del entorno nombra también el origen real del sitio (`origenPropio` en `entornos.go`).
 7. **Diseño propio:** usa el sistema visual de NEXUS LABS y nombres genéricos («Cliente de API», no la marca
    de un producto real). Mockup aprobado antes de programarlo.
 

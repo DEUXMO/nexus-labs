@@ -29,8 +29,9 @@
 
 - Crear la base en Neon y el servicio en Render (gratis, sin tarjeta) siguiendo [DESPLIEGUE.md](DESPLIEGUE.md).
 - Fase 1b: recuperar la contraseña (necesita enviar correos) y, quizá, entrar con Google.
-- Fase 2: el curso de Programación ya tiene sus 18 niveles. Falta que el dueño revise los textos,
-  probar Firefox y Safari y encender `aula` y `entorno-programacion`.
+- Fase 2: el curso de Programación ya tiene sus 18 niveles y el aula pasa la prueba de pantalla en
+  Chromium, Firefox y WebKit (Safari). Falta que el dueño revise los textos y encender `aula` y
+  `entorno-programacion` en Render.
 - Propuesta pendiente de decidir: traer del editor anterior «Traza» (paso a paso) y «Variables» dentro de la caja.
 - Después: entorno de Docker (piloto siguiente) y el resto de entornos (docs/ENTORNOS.md).
 
