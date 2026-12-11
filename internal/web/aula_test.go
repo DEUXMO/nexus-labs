@@ -28,6 +28,15 @@ func (n *navegador) entrarComoAna() {
 	}
 }
 
+// escoger elige el lenguaje del curso de Programación, como desde la página del curso.
+func (n *navegador) escoger(lenguaje string) {
+	n.t.Helper()
+	res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {lenguaje}})
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/aula/programacion" {
+		n.t.Fatalf("escoger %s: %d %s", lenguaje, res.StatusCode, res.Header.Get("Location"))
+	}
+}
+
 func TestAulaApagadaNoExiste(t *testing.T) {
 	n := navegadorConFlags(t, "")
 	n.entrarComoAna()
@@ -49,6 +58,14 @@ func TestRecorridoAula(t *testing.T) {
 	}
 	n.entrarComoAna()
 
+	// Sin lenguaje escogido, el aula manda a escogerlo en la página del curso.
+	for _, p := range []string{"/aula/programacion", "/aula/programacion/LOG-1.1.1"} {
+		if res, _ := n.get(p); res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/rutas/programacion#lenguaje" {
+			t.Fatalf("%s sin lenguaje: %d %s", p, res.StatusCode, res.Header.Get("Location"))
+		}
+	}
+	n.escoger("py")
+
 	res, _ := n.get("/aula/programacion")
 	if res.Header.Get("Location") != "/aula/programacion/LOG-1.1.1" {
 		t.Fatalf("un alumno nuevo empieza en LOG-1.1.1, no en %q", res.Header.Get("Location"))
@@ -59,12 +76,18 @@ func TestRecorridoAula(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Tu primer programa", "Paso 1 de 4 · Reto 1 de 3", "Nivel 1 · Salida y variables",
-		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Lo que muestra tu programa",
-		`<code>print</code>`, `<code>console.log</code>`,
+		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Terminal", "Aprende",
+		`<code>print</code>`, `data-lenguaje-activo="py"`, "NEXUS Code", "Nivel 1 · Reto 1 de 12",
+		`<span class="ide-pestana">main.py</span>`, "Python 3 · UTF-8", `id="ver-explicacion"`,
+		"Mostrar mensajes y guardar datos",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a la pantalla del reto le falta %q", want)
 		}
+	}
+	// Solo se ve el lenguaje escogido: ni textos ni botón del otro.
+	if strings.Contains(body, "console.log") || strings.Contains(body, `data-lenguaje="js"`) || strings.Contains(body, ">JavaScript<") {
+		t.Error("con Python escogido, el aula no muestra JavaScript")
 	}
 	if strings.Contains(body, "allow-same-origin") {
 		t.Error("el entorno no puede tener allow-same-origin: podría leer la sesión del alumno")
@@ -122,6 +145,7 @@ func TestCompletadoRechazaOtrasWebs(t *testing.T) {
 func TestEntornoApagadoMuestraMantenimiento(t *testing.T) {
 	n := navegadorConFlags(t, "aula")
 	n.entrarComoAna()
+	n.escoger("py")
 	_, body := n.get("/aula/programacion/LOG-1.1.1")
 	if !strings.Contains(body, "Este entorno está en mantenimiento") || strings.Contains(body, "<iframe") {
 		t.Error("con entorno-programacion apagado no se carga el editor")

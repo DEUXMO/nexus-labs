@@ -36,6 +36,9 @@ type pageData struct {
 	// Página de una ruta
 	Ruta *vistaRuta
 
+	// Mi cuenta
+	Cuenta *vistaCuenta
+
 	// Recuperar la contraseña
 	RecuperarDisponible bool // muestra «¿Olvidaste tu contraseña?» en Entrar
 	Recuperar           vistaRecuperar

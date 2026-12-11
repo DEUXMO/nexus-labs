@@ -9,7 +9,9 @@
     <p class="entrada">{{.Ruta.Summary}}</p>
     {{if .Abierta}}
     <div class="ruta-accion">
-      {{if $.Usuario}}
+      {{if and $.Usuario (not .Lenguaje)}}
+      <p>Primero escoge con qué lenguaje vas a aprender.</p>
+      {{else if $.Usuario}}
         {{if eq .Estado "en-curso"}}
       <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Continuar nivel {{.NivelActual}}</a>
         {{else if eq .Estado "terminado"}}
@@ -26,17 +28,48 @@
     {{end}}
   </section>
 
+  {{if and .Abierta .Opciones}}
+  <section class="ruta-lenguaje" id="lenguaje" aria-labelledby="titulo-lenguaje">
+    {{if not .Lenguaje}}
+    <h2 id="titulo-lenguaje">Elige tu lenguaje para aprender programación desde cero</h2>
+    <p class="rutas-ayuda">En el aula solo verás el lenguaje que escojas. Podrás cambiarlo mientras no hayas completado ningún reto; después, al terminar los {{len .Niveles}} niveles.</p>
+    <form class="lenguaje-opciones" method="post" action="/rutas/{{.Ruta.Slug}}/lenguaje">
+      {{range .Opciones}}
+      <button type="submit" class="lenguaje-opcion" name="lenguaje" value="{{.ID}}">
+        <span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>
+        <span class="lenguaje-nombre">{{.Nombre}}</span>
+        <span class="lenguaje-descripcion">{{.Descripcion}}</span>
+        <span class="lenguaje-elegir">Aprender con {{.Nombre}}</span>
+      </button>
+      {{end}}
+    </form>
+    {{else}}
+    <h2 id="titulo-lenguaje">Tu lenguaje</h2>
+    <div class="lenguaje-actual">
+      <p>Aprendes con <strong>{{.Lenguaje.Nombre}}</strong>.</p>
+      {{if .PuedeCambiar}}
+      <form method="post" action="/rutas/{{.Ruta.Slug}}/lenguaje">
+        <button type="submit" class="boton boton-secundario" name="lenguaje" value="{{.Otro.ID}}">Cambiar a {{.Otro.Nombre}}</button>
+      </form>
+      {{else}}
+      <p class="rutas-ayuda">Cuando termines los {{len .Niveles}} niveles podrás aprender también con {{.Otro.Nombre}}.</p>
+      {{end}}
+    </div>
+    {{end}}
+  </section>
+  {{end}}
+
   {{if .Abierta}}
   <section class="ruta-niveles-lista" aria-labelledby="titulo-niveles-ruta">
     <h2 id="titulo-niveles-ruta">Niveles</h2>
-    <p class="rutas-ayuda">{{if $.Usuario}}Puedes abrir cualquier nivel. Si nunca has programado, ve en orden: cada nivel usa lo del anterior.{{else}}Entra en tu cuenta para abrir los niveles.{{end}}</p>
+    <p class="rutas-ayuda">{{if and $.Usuario (not .Lenguaje)}}Escoge tu lenguaje para abrir los niveles.{{else if $.Usuario}}Puedes abrir cualquier nivel. Si nunca has programado, ve en orden: cada nivel usa lo del anterior.{{else}}Entra en tu cuenta para abrir los niveles.{{end}}</p>
     <ol class="lista-niveles">
       {{range .Niveles}}
       <li class="fila-nivel fila-nivel-{{.Estado}}">
         <span class="nodo" aria-hidden="true"></span>
         <span class="fila-nivel-texto">
           <span class="fila-nivel-numero">Nivel {{.Numero}}</span>
-          {{if and $.Usuario .URL}}<a class="fila-nivel-enlace" href="{{.URL}}">{{.Nombre}}</a>{{else}}<span class="fila-nivel-nombre">{{.Nombre}}</span>{{end}}
+          {{if and $.Usuario $.Ruta.Lenguaje .URL}}<a class="fila-nivel-enlace" href="{{.URL}}">{{.Nombre}}</a>{{else}}<span class="fila-nivel-nombre">{{.Nombre}}</span>{{end}}
         </span>
         <span class="fila-nivel-estado">{{if eq .Estado "hecho"}}Completado{{else if eq .Estado "en-curso"}}{{.Hechos}} de {{.Retos}} retos{{else if eq .Estado "pronto"}}Próximamente{{else}}{{.Retos}} retos{{end}}</span>
       </li>

@@ -1,10 +1,9 @@
-/* Aula (pantalla del reto). Solo se carga en /aula/... Usa los tokens de app.css. */
-.pagina-aula { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
-.pagina-aula main { display: flex; min-height: 0; }
-.pagina-aula .cabecera-fila { max-width: none; padding-inline: 2.25rem; }
+/* Aula (pantalla del reto). Solo se carga en /aula/... Usa los tokens de app.css.
+   En escritorio todo el reto vive dentro de una ventana tipo Visual Studio Code («NEXUS Code»),
+   a todo el ancho, como el editor de la app anterior. */
+.pagina-aula .cabecera-fila { max-width: none; padding-inline: 2rem; }
 
 /* Cabecera del aula */
-.aula-volver { display: none; }
 .migas { flex: 1; display: flex; align-items: center; gap: 0.75rem; min-width: 0; margin-left: 1.5rem; font-size: 0.9375rem; }
 .migas a { color: var(--secundario); text-decoration: none; }
 .migas a:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 4px; }
@@ -15,250 +14,373 @@
 .marcador-mini strong { color: var(--texto); font-weight: 700; }
 .marcador-mini-xp strong { color: var(--logro); }
 
-/* Dos columnas: lección (520 px) y práctica */
-.aula {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 32.5rem minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
-}
+.aula { padding: 1.25rem 2rem 2rem; }
 .aula-pestanas { display: none; }
-.aula-leccion {
-  grid-row: 1 / 3;
-  overflow-y: auto;
-  padding: 2.25rem 2.25rem 3rem;
-  border-right: 1px solid var(--linea);
-}
-.aula-practica {
+
+/* ---------- Ventana del editor ----------
+   Colores de Visual Studio Code (Dark+ / Light+). Contraste medido: texto 7.98:1 o más,
+   texto tenue 4.56:1 o más sobre cualquier fondo de la ventana; blanco sobre el azul 4.51:1. */
+.ide {
+  --ide-fondo: #1e1e1e;
+  --ide-barra: #323233;
+  --ide-actividad: #333333;
+  --ide-lateral: #252526;
+  --ide-borde: #2b2b2b;
+  --ide-texto: #cccccc;
+  --ide-tenue: #9d9d9d;
+  --ide-azul: #007acc;
+  --ide-panel: #181818;
+  --ide-boton: #454545;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  min-height: 0;
-  padding: 1.5rem 2rem 0;
-}
-
-/* Barra de retos del nivel */
-.retos-nodos { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; flex-wrap: wrap; row-gap: 0.5rem; }
-.reto-nodo { display: flex; align-items: center; }
-.reto-nodo + .reto-nodo::before { content: ""; width: 0.75rem; height: 2px; background: var(--linea); }
-.reto-nodo.reto-inicio-paso { margin-left: 0.75rem; }
-.reto-nodo.reto-inicio-paso::before { display: none; }
-.reto-nodo a { display: inline-flex; padding: 0.25rem; border-radius: 50%; }
-.reto-nodo .nodo { width: 1rem; height: 1rem; border-width: 2px; border-color: var(--secundario); }
-.reto-hecho .nodo { background: var(--senal); border-color: var(--senal); }
-.reto-actual .nodo { border-color: var(--senal); background: radial-gradient(circle, var(--senal) 0 35%, var(--fondo) 40%); }
-.reto-hecho.reto-actual .nodo { background: var(--senal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--senal) 35%, transparent); }
-
-.aula-posicion { margin-top: 0.75rem; color: var(--secundario); font-size: 0.875rem; }
-.aula-leccion h1 { font-size: var(--t-31); margin-top: 0.5rem; }
-.aula-texto { margin-top: 1.25rem; display: grid; gap: 0.875rem; }
-.aula-texto code, .aula-tarea code, .aula-pista code, .aula-resultado code {
-  font-size: 0.9em;
-  background: var(--superficie);
   border: 1px solid var(--linea);
-  border-radius: 6px;
-  padding: 0.05em 0.35em;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ide-fondo);
+  color: var(--ide-texto);
+  font-size: 0.875rem;
 }
+[data-theme="claro"] .ide {
+  --ide-fondo: #ffffff;
+  --ide-barra: #dddddd;
+  --ide-actividad: #2c2c2c;
+  --ide-lateral: #f3f3f3;
+  --ide-borde: #e5e5e5;
+  --ide-texto: #3b3b3b;
+  --ide-tenue: #616161;
+  --ide-panel: #f8f8f8;
+  --ide-boton: #c8c8c8;
+}
+
+/* Barra de título */
+.ide-titulo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  background: var(--ide-barra);
+  border-bottom: 1px solid var(--ide-borde);
+}
+.ide-logo {
+  display: grid; place-items: center; flex: none;
+  width: 1.5rem; height: 1.5rem; border-radius: 6px;
+  background: var(--ide-azul); color: #fff; font-weight: 800; font-size: 0.75rem;
+}
+.ide-nombre { font-weight: 700; }
+.ide-insignia, .ide-tipo-reto {
+  padding: 0.125rem 0.5rem;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.ide-insignia {
+  border: 1px solid color-mix(in srgb, var(--ide-azul) 45%, transparent);
+  background: color-mix(in srgb, var(--ide-azul) 18%, transparent);
+}
+.ide-tipo-reto {
+  border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent);
+  background: color-mix(in srgb, #f59e0b 22%, transparent);
+  color: #fbbf24;
+}
+[data-theme="claro"] .ide-tipo-reto { color: #92400e; }
+.ide-titulo h1 { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--ide-texto); min-width: 0; }
+.ide-acciones { margin-left: auto; display: flex; gap: 0.5rem; }
+.ide-boton {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 7px;
+  border: 1px solid var(--ide-boton);
+  background: var(--ide-fondo);
+  color: var(--ide-texto);
+  cursor: pointer;
+}
+.ide-boton:hover { border-color: var(--ide-azul); }
+.ide-boton[aria-expanded="true"] { border-color: var(--ide-azul); background: color-mix(in srgb, var(--ide-azul) 22%, var(--ide-fondo)); }
+.ide-boton[hidden] { display: none; }
+
+/* Franja de pasos: cuatro columnas con una rayita por reto */
+.ide-pasos { background: var(--ide-lateral); border-bottom: 1px solid var(--ide-borde); }
+.ide-pasos-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.ide-paso {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 1rem 0.75rem;
+  border-right: 1px solid var(--ide-borde);
+  border-top: 2px solid transparent;
+  color: var(--ide-tenue);
+  font-size: 0.8125rem;
+  min-width: 0;
+}
+.ide-paso:last-child { border-right: 0; }
+.ide-paso-nombre { display: flex; min-width: 0; font-weight: 600; }
+.ide-paso-texto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ide-paso-num { font-weight: 800; margin-right: 0.375rem; }
+.ide-paso-actual { background: var(--ide-fondo); color: var(--ide-texto); border-top-color: var(--ide-azul); }
+.ide-paso-actual .ide-paso-nombre { font-weight: 800; }
+.retos-nodos { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; }
+.reto-nodo { flex: 1; display: flex; }
+/* El enlace es más alto que la rayita para que se pueda pulsar con comodidad. */
+.reto-nodo a { flex: 1; display: flex; align-items: center; min-height: 1rem; border-radius: 3px; }
+.reto-nodo a::before { content: ""; flex: 1; height: 0.25rem; border-radius: 2px; background: var(--ide-boton); }
+.reto-nodo a:hover::before { background: var(--ide-tenue); }
+.reto-hecho a::before { background: var(--ide-azul); }
+.reto-actual a::before { height: 0.375rem; background: color-mix(in srgb, var(--ide-azul) 45%, var(--ide-borde)); outline: 1px solid var(--ide-azul); }
+.reto-hecho.reto-actual a::before { background: var(--ide-azul); }
+.aula-posicion { display: none; }
+
+/* Guía: 1 Aprende · 2 Mira el ejemplo (se puede ocultar) */
+.guia { display: flex; background: var(--ide-panel); border-bottom: 1px solid var(--ide-borde); }
+.guia-parte { flex: 1.15 1 0; min-width: 0; padding: 1.25rem 1.5rem 1.5rem; display: grid; align-content: start; gap: 0.75rem; }
+.guia-parte + .guia-parte { flex: 1 1 0; border-left: 1px solid var(--ide-borde); }
+.guia-cabeza { display: flex; align-items: center; gap: 0.625rem; margin: 0; font-weight: 800; font-size: 0.9375rem; color: var(--ide-texto); }
+.guia-num {
+  display: grid; place-items: center; flex: none;
+  width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--ide-azul); color: #fff; font-size: 0.8125rem; font-weight: 800;
+}
+.guia-texto { font-size: 0.9375rem; line-height: 1.65; max-width: 40rem; }
+.guia-texto > p:first-child { font-size: 1rem; }
+.aula-texto { display: grid; gap: 0.75rem; }
+.aula-texto p, .ide-tarea-texto p, .aula-pista-texto p { margin: 0; }
 .aula-ejemplo {
-  margin: 1.25rem 0 0;
+  margin: 0;
   padding: 1rem 1.25rem;
-  background: var(--superficie);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-bloque);
+  background: var(--ide-fondo);
+  border: 1px solid var(--ide-borde);
+  border-radius: 8px;
   overflow-x: auto;
-  font-size: 0.9375rem;
+  font-family: var(--mono);
+  font-size: 0.875rem;
   line-height: 1.6;
 }
-.aula-tarea {
-  margin-top: 1.75rem;
-  padding: 0.25rem 0 0.25rem 1.125rem;
-  border-left: 3px solid var(--senal);
+.guia-fijate {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ide-azul) 10%, transparent);
+  border-left: 3px solid var(--ide-azul);
+  font-size: 0.875rem;
+  line-height: 1.55;
 }
-.aula-tarea h2, .aula-pista h2 { font-size: var(--t-16); margin-bottom: 0.375rem; }
-.aula-pista { margin-top: 1.75rem; }
+.guia-fijate > strong { white-space: nowrap; }
+.guia code, .ide-tarea code, .aula-pista code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: color-mix(in srgb, var(--ide-texto) 10%, transparent);
+  border-radius: 4px;
+  padding: 0.05em 0.3em;
+}
+.aula-ejemplo code { background: none; padding: 0; }
+.aula[data-explicacion="cerrada"] .guia { display: none; }
+
+/* 3 Tu tarea: siempre visible */
+.ide-tarea {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.875rem 1.5rem;
+  background: color-mix(in srgb, var(--ide-azul) 8%, var(--ide-fondo));
+  border-bottom: 1px solid var(--ide-borde);
+}
+.ide-tarea .guia-cabeza { white-space: nowrap; }
+.ide-tarea-texto { flex: 1; min-width: 16rem; font-size: 0.9375rem; line-height: 1.6; padding-top: 0.0625rem; display: grid; gap: 0.5rem; }
+.aula-pista { margin-left: auto; }
 .aula-pista summary {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--senal);
+  min-height: 2.25rem;
+  color: var(--ide-texto);
   font-weight: 700;
   text-decoration: underline;
+  text-decoration-color: var(--ide-azul);
+  text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
   list-style: none;
+  white-space: nowrap;
 }
 .aula-pista summary::-webkit-details-marker { display: none; }
+.aula-pista[open] { flex-basis: 100%; margin-left: 0; }
 .aula-pista[open] summary { display: none; }
 .aula-pista-texto {
-  padding: 1.125rem 1.25rem;
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-bloque);
-  background: var(--superficie);
-  color: var(--secundario);
-}
-.aula-pista-texto h2 { color: var(--texto); }
-
-/* Solo se ve el texto del lenguaje elegido */
-.aula[data-lenguaje-activo="py"] .por-lenguaje[data-lenguaje="js"],
-.aula[data-lenguaje-activo="js"] .por-lenguaje[data-lenguaje="py"] { display: none; }
-
-/* Práctica */
-.practica-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.selector-lenguaje {
-  display: inline-flex;
-  padding: 0.25rem;
-  gap: 0.25rem;
-  border: 1px solid var(--linea);
-  border-radius: 12px;
-}
-.selector-lenguaje button {
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.9375rem;
-  min-height: 2.5rem;
-  padding: 0 0.875rem;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--secundario);
-  cursor: pointer;
-}
-.selector-lenguaje button[aria-pressed="true"] { background: var(--superficie); border-color: var(--linea); color: var(--texto); font-weight: 700; }
-.guardado { color: var(--secundario); font-size: 0.875rem; }
-
-.marco-editor {
-  flex: 1;
-  min-height: 12rem;
-  display: flex;
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-bloque);
-  overflow: hidden;
-  background: var(--superficie);
-}
-.entorno { flex: 1; width: 100%; border: 0; display: block; }
-.marco-apagado { align-items: center; justify-content: center; padding: 2rem; }
-.aula-aviso { color: var(--secundario); text-align: center; padding: 1.5rem; }
-
-.aula-resultado {
-  padding: 1rem 1.25rem;
-  border-radius: var(--radio-bloque);
-  border: 1px solid var(--linea);
   display: grid;
   gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ide-borde);
+  border-radius: 8px;
+  background: var(--ide-panel);
+}
+.aula-pista-texto h2 { margin: 0; font-size: 0.875rem; }
+
+/* Cuerpo: barra de actividad, explorador y editor */
+.ide-cuerpo { display: flex; min-height: 0; }
+.ide-actividad {
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  width: 2.75rem; padding-top: 0.75rem; flex: none;
+  background: var(--ide-actividad); color: #858585;
+}
+.ide-icono { display: grid; place-items: center; width: 100%; height: 1.75rem; }
+.ide-icono-activo { color: #fff; box-shadow: inset 2px 0 var(--ide-azul); }
+.ide-explorador {
+  width: 11rem; flex: none; padding: 0.625rem 0;
+  background: var(--ide-lateral); border-right: 1px solid var(--ide-borde);
+  font-family: var(--mono); font-size: 0.75rem;
+}
+.ide-explorador p { margin: 0; padding: 0.25rem 0.875rem; }
+.ide-explorador-titulo { color: var(--ide-tenue); font-family: var(--fuente); font-weight: 700; }
+.ide-carpeta { font-weight: 700; }
+.ide-archivo { display: flex; gap: 0.5rem; background: color-mix(in srgb, var(--ide-azul) 25%, transparent); }
+.ide-explorador .ide-archivo { padding-left: 1.5rem; }
+.ide-archivo-tipo { font-weight: 800; color: var(--ide-texto); }
+.ide-principal { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ide-pestanas {
+  display: flex; align-items: center; gap: 0.75rem;
+  background: var(--ide-lateral); border-bottom: 1px solid var(--ide-borde);
+}
+.ide-pestana {
+  align-self: stretch; display: flex; align-items: center;
+  padding: 0.5rem 1rem; background: var(--ide-fondo); border-top: 2px solid var(--ide-azul);
+  font-family: var(--mono); font-size: 0.75rem;
+}
+.guardado { color: var(--ide-tenue); font-size: 0.75rem; }
+.aula-acciones { margin-left: auto; display: flex; gap: 0.5rem; padding: 0.3125rem 0.5rem; }
+.aula-acciones .boton { min-height: 2.25rem; padding: 0 0.875rem; font-size: 0.875rem; }
+.aula-acciones .boton-secundario { background: var(--ide-fondo); color: var(--ide-texto); border-color: var(--ide-boton); }
+.aula-acciones [hidden], .boton-escribir { display: none; }
+
+.marco-editor { flex: 1; display: flex; min-height: 22rem; height: 52vh; background: var(--ide-fondo); }
+.entorno { flex: 1; width: 100%; border: 0; display: block; }
+.marco-apagado { align-items: center; justify-content: center; padding: 2rem; }
+.aula-aviso { color: var(--ide-tenue); text-align: center; padding: 1.5rem; }
+
+/* Resultado de «Comprobar» */
+.aula-resultado {
+  margin: 0;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--ide-borde);
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
 }
 .aula-resultado[hidden] { display: none; }
-.aula-resultado-titulo { font-weight: 700; font-size: 1.0625rem; }
-.aula-resultado-error { background: var(--error-fondo); border-color: var(--error-borde); }
-.aula-resultado-error .aula-resultado[hidden] { display: none; }
-.aula-resultado-titulo { color: var(--error); }
-.aula-resultado-exito { background: color-mix(in srgb, var(--exito) 12%, var(--fondo)); border-color: var(--exito); }
-.aula-resultado-exito .aula-resultado[hidden] { display: none; }
-.aula-resultado-titulo { color: var(--texto); }
+.aula-resultado p { margin: 0; }
+.aula-resultado-titulo { font-weight: 700; font-size: 1rem; }
+.aula-resultado-error { background: var(--error-fondo); box-shadow: inset 3px 0 var(--error-borde); }
+.aula-resultado-error .aula-resultado-titulo { color: var(--error); }
+.aula-resultado-exito { background: color-mix(in srgb, var(--exito) 14%, var(--ide-fondo)); box-shadow: inset 3px 0 var(--exito); }
 .aula-xp { color: var(--logro); margin-left: 0.25rem; }
-.aula-resultado-nota { color: var(--secundario); font-size: 0.875rem; }
-.aula-original summary { cursor: pointer; color: var(--secundario); font-size: 0.875rem; min-height: 2rem; display: flex; align-items: center; }
-.aula-original pre { margin: 0.25rem 0 0; font-family: var(--mono); font-size: 0.8125rem; white-space: pre-wrap; color: var(--secundario); }
+.aula-resultado-nota { color: var(--ide-tenue); font-size: 0.875rem; }
+.aula-original summary { cursor: pointer; color: var(--ide-tenue); font-size: 0.875rem; min-height: 2rem; display: flex; align-items: center; }
+.aula-original pre { margin: 0.25rem 0 0; font-family: var(--mono); font-size: 0.8125rem; white-space: pre-wrap; }
+.aula-resultado code { font-family: var(--mono); font-size: 0.9em; }
 
-.consola {
-  padding: 0.875rem 1.25rem 1rem;
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-bloque);
-  background: var(--superficie);
-}
-.consola h2 { font-size: 0.875rem; font-weight: 700; color: var(--secundario); }
+/* Terminal */
+.consola { padding: 0.625rem 1rem 0.875rem; background: var(--ide-panel); border-top: 1px solid var(--ide-borde); }
+.consola h2 { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 700; }
+.ide-panel-pestana { display: inline-block; padding-bottom: 0.125rem; border-bottom: 1px solid var(--ide-azul); }
 .consola-salida {
-  margin: 0.5rem 0 0;
-  min-height: 3rem;
-  max-height: 9rem;
+  margin: 0;
+  min-height: 3.5rem;
+  max-height: 10rem;
   overflow: auto;
   font-family: var(--mono);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   white-space: pre-wrap;
 }
+.consola-error { color: var(--error); }
 .aviso-comprobar {
-  margin-top: 0.75rem;
+  margin: 0.75rem 0 0;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--linea);
-  color: var(--texto);
-  font-size: 0.9375rem;
+  border-top: 1px solid var(--ide-borde);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .aviso-comprobar[hidden] { display: none; }
-.boton-texto {
-  align-self: flex-start;
-  font: inherit;
-  font-size: 0.875rem;
-  color: var(--secundario);
-  background: none;
-  border: 0;
-  padding: 0.25rem 0;
-  min-height: 2.75rem;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.boton-texto:hover { color: var(--texto); }
 
-.aula-acciones {
-  grid-column: 2;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 0.75rem 2rem 1.5rem;
+/* Barra de estado */
+.ide-estado {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.25rem 0.875rem;
+  background: var(--ide-azul); color: #fff;
+  font-family: var(--mono); font-size: 0.6875rem;
 }
-.boton-secundario { background: transparent; color: var(--texto); border: 1px solid var(--linea); }
-.boton-secundario:hover:not(:disabled) { border-color: var(--secundario); }
-.boton-escribir { display: none; }
-.aula-acciones [hidden] { display: none; }
 
-/* Pantallas medianas: columna de lección más estrecha */
+/* Pantallas medianas */
 @media (max-width: 1100px) {
-  .aula { grid-template-columns: 24rem minmax(0, 1fr); }
-  .aula-leccion { padding: 1.75rem 1.5rem 2.5rem; }
-  .aula-practica { padding: 1.25rem 1.5rem 0; }
-  .aula-acciones { padding-inline: 1.5rem; }
   .migas { display: none; }
+  .aula { padding-inline: 1.25rem; }
+  .ide-explorador { width: 9rem; }
+  .guia { flex-direction: column; }
+  .guia-parte + .guia-parte { border-left: 0; border-top: 1px solid var(--ide-borde); }
 }
 
-/* Móvil: pestañas Reto / Código y botones abajo */
+/* Móvil: pestañas Reto / Código y botones fijos abajo */
 @media (max-width: 760px) {
-  .pagina-aula .cabecera-fila { padding-inline: 0.5rem 1rem; min-height: 3.75rem; gap: 0.5rem; }
-  .aula-volver {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 2.75rem; height: 2.75rem; color: var(--texto); text-decoration: none; font-size: 1.5rem;
-  }
-  .aula-marca, .boton-tema, .form-salir, .marcador-mini-racha { display: none; }
-  .migas-movil { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; font-size: 0.9375rem; }
+  .pagina-aula .cabecera-fila { padding-inline: 1rem; min-height: 3.75rem; gap: 0.5rem; }
+  .pagina-aula .marca-nombre, .pagina-aula .boton-tema, .marcador-mini-racha { display: none; }
+  .migas-movil { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; font-size: 0.875rem; }
+  .migas-movil strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .migas-movil span { color: var(--secundario); font-size: 0.8125rem; }
 
-  .aula { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .aula { padding: 0 0 5rem; }
   .aula-con-js .aula-pestanas { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linea); }
   .aula-pestanas button {
     font: inherit; font-weight: 600; min-height: 3rem; background: none; border: 0;
     color: var(--secundario); border-bottom: 3px solid transparent; cursor: pointer;
   }
   .aula-pestanas [aria-selected="true"] { color: var(--texto); font-weight: 700; border-bottom-color: var(--senal); }
-  .aula-leccion { grid-row: 2; border-right: 0; padding: 1.25rem 1.25rem 2rem; }
-  .aula-leccion h1 { font-size: var(--t-25); }
-  /* Los 12 retos caben en una línea a partir de 360 px de ancho. */
-  .retos-nodos { flex-wrap: nowrap; }
-  .reto-nodo + .reto-nodo::before { width: 0.25rem; }
-  .reto-nodo.reto-inicio-paso { margin-left: 0.5rem; }
-  .reto-nodo a { padding: 0.1875rem; }
-  .aula-practica { grid-row: 2; padding: 1.25rem 1.25rem 0.5rem; overflow-y: auto; }
-  .aula-con-js[data-vista="reto"] .aula-practica,
-  .aula-con-js[data-vista="codigo"] .aula-leccion { display: none; }
-  .guardado { display: none; }
-  .marco-editor { min-height: 15rem; flex: 0 0 auto; height: 45vh; }
-  .aula-acciones { grid-column: 1; grid-row: 3; padding: 0.75rem 1rem 1rem; border-top: 1px solid var(--linea); }
-  .aula-acciones .boton { flex: 1; }
+
+  .ide { border-radius: 0; border-inline: 0; border-top: 0; }
+  .ide-nombre, .ide-logo, .ide-insignia, .ide-actividad, .ide-explorador, .guardado { display: none; }
+  .ide-titulo { padding: 0.75rem 1rem; }
+  .ide-titulo h1 { flex-basis: 100%; order: 2; font-size: var(--t-20); }
+  .ide-acciones { margin-left: auto; }
+  .ide-pasos-lista { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ide-paso { padding: 0.5rem 0.5rem 0.625rem; }
+  .ide-paso-texto { display: none; }
+  .aula-posicion { display: block; margin: 0; padding: 0.5rem 1rem; color: var(--ide-tenue); font-size: 0.8125rem; border-top: 1px solid var(--ide-borde); }
+  .guia-parte { padding: 1.125rem 1rem 1.25rem; }
+  .ide-tarea { padding: 0.875rem 1rem; }
+  .ide-tarea-texto { min-width: 0; flex-basis: 100%; }
+  .aula-pista { margin-left: 0; }
+  .marco-editor { min-height: 15rem; height: 45vh; }
+
+  /* Los botones se quedan fijos abajo, a mano del pulgar. */
+  .aula-acciones {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    margin: 0; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--fondo); border-top: 1px solid var(--linea);
+  }
+  .aula-acciones .boton { flex: 1; min-height: 2.75rem; }
+  .aula-acciones .boton-secundario { background: var(--superficie); color: var(--texto); border-color: var(--linea); }
+  .aula-con-js[data-vista="codigo"] #ejecutar { flex: 0.8; }
+
+  /* Vista «Reto»: pasos, guía y tarea. Vista «Código»: tarea, editor y terminal. */
+  .aula-con-js[data-vista="reto"] .ide-principal > :not(.ide-pestanas),
+  .aula-con-js[data-vista="reto"] .ide-pestanas > :not(.aula-acciones),
+  .aula-con-js[data-vista="reto"] .ide-estado,
+  .aula-con-js[data-vista="reto"] #reiniciar,
+  .aula-con-js[data-vista="codigo"] .ide-pasos,
+  .aula-con-js[data-vista="codigo"] .guia { display: none; }
+  .aula-con-js[data-vista="reto"] .ide-pestanas { border: 0; }
   .aula-con-js[data-vista="reto"] .aula-acciones > :not(.boton-escribir) { display: none; }
   .aula-con-js[data-vista="reto"] .boton-escribir { display: inline-flex; }
-  .aula-con-js[data-vista="codigo"] #ejecutar { flex: 0.8; }
+  /* En el teléfono la explicación siempre se ve en la pestaña «Reto». */
+  .aula[data-explicacion="cerrada"] .guia { display: flex; }
+  .aula-con-js[data-vista="codigo"] .guia { display: none; }
 }
 @media (max-width: 760px) {
   /* Sin JavaScript el editor no funciona: en móvil se muestra solo la lección. */
-  .aula:not(.aula-con-js) .aula-practica { display: none; }
+  .aula:not(.aula-con-js) .aula-practica, .aula:not(.aula-con-js) .ide-estado { display: none; }
+  .aula:not(.aula-con-js) { padding-bottom: 0; }
 }
-.consola-error { color: var(--error); }
+@media (max-width: 760px) {
+  #ver-explicacion { display: none; }
+}

@@ -26,6 +26,10 @@ type Almacen interface {
 	Completados(ctx context.Context, usuarioID, prefijo string) ([]string, error)
 	// DiasYXP devuelve el XP total y los días (desde) en que completó algún reto.
 	DiasYXP(ctx context.Context, usuarioID string, desde time.Time) (int, []time.Time, error)
+	// Lenguaje devuelve el lenguaje que el alumno escogió en el curso, o "" si aún no escogió.
+	Lenguaje(ctx context.Context, usuarioID, curso string) (string, error)
+	// GuardarLenguaje anota (o cambia) el lenguaje escogido en el curso.
+	GuardarLenguaje(ctx context.Context, usuarioID, curso, lenguaje string, cuando time.Time) error
 }
 
 // Servicio aplica las reglas del progreso.
@@ -53,6 +57,16 @@ func (s *Servicio) Completados(ctx context.Context, usuarioID, prefijo string) (
 		m[id] = true
 	}
 	return m, nil
+}
+
+// Lenguaje devuelve el lenguaje escogido en el curso ("" si aún no escogió).
+func (s *Servicio) Lenguaje(ctx context.Context, usuarioID, curso string) (string, error) {
+	return s.A.Lenguaje(ctx, usuarioID, curso)
+}
+
+// GuardarLenguaje anota el lenguaje escogido. Quien llama decide si se puede cambiar.
+func (s *Servicio) GuardarLenguaje(ctx context.Context, usuarioID, curso, lenguaje string) error {
+	return s.A.GuardarLenguaje(ctx, usuarioID, curso, lenguaje, s.Ahora())
 }
 
 // Resumen devuelve XP y racha del alumno.

@@ -18,14 +18,14 @@
   var botonComprobar = document.getElementById('comprobar');
   var botonSiguiente = document.getElementById('siguiente');
   var botonReiniciar = document.getElementById('reiniciar');
-  var botonesLenguaje = aula.querySelectorAll('.selector-lenguaje button');
   var pestanas = { reto: document.getElementById('pestana-reto'), codigo: document.getElementById('pestana-codigo') };
   var raiz = document.documentElement;
 
   var NOMBRES = { py: 'Python', js: 'JavaScript' };
   var datos = null;        // código inicial y comprobación, de /datos
   var entornoListo = false;
-  var lenguaje = leer('nexus-lenguaje') === 'js' ? 'js' : 'py';
+  // El lenguaje lo escogió el alumno en la página del curso; el aula solo muestra ese.
+  var lenguaje = aula.getAttribute('data-lenguaje-activo') === 'js' ? 'js' : 'py';
 
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* modo privado */ } }
@@ -49,8 +49,10 @@
       pestanas[k].tabIndex = activa ? 0 : -1;
     });
     if (enfocar) {
-      if (vista === 'codigo') enviar('enfocar');
-      else pestanas.reto.focus();
+      // Chrome no deja que una caja aislada tome el foco por su cuenta: primero se lo da la página a la
+      // caja (eso sí está permitido tras un toque) y luego, ya dentro, el editor pone el cursor.
+      if (vista === 'reto') pestanas.reto.focus();
+      else if (entornoListo && marco) { marco.focus(); enviar('enfocar'); }
     }
   }
   pestanas.reto.addEventListener('click', function () { mostrarVista('reto'); });
@@ -62,28 +64,6 @@
     pestanas[otra].focus();
   });
   document.getElementById('escribir').addEventListener('click', function () { mostrarVista('codigo', true); });
-
-  // ---------- Lenguaje ----------
-
-  function elegirLenguaje(lang) {
-    lenguaje = lang;
-    guardar('nexus-lenguaje', lang);
-    aula.setAttribute('data-lenguaje-activo', lang);
-    Array.prototype.forEach.call(botonesLenguaje, function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-lenguaje') === lang ? 'true' : 'false');
-    });
-    limpiarResultado();
-    consola.textContent = '';
-    // Hasta que el editor confirme el cambio (mensaje «listo») no se puede ejecutar: así nunca corre
-    // el código del lenguaje anterior.
-    if (entornoListo) ocupado(true);
-    cargarEntorno();
-  }
-  Array.prototype.forEach.call(botonesLenguaje, function (b) {
-    b.addEventListener('click', function () {
-      if (b.getAttribute('data-lenguaje') !== lenguaje) elegirLenguaje(b.getAttribute('data-lenguaje'));
-    });
-  });
 
   // ---------- Entorno ----------
 
@@ -250,8 +230,26 @@
     enviar('tema', { tema: raiz.getAttribute('data-theme') });
   }).observe(raiz, { attributes: true, attributeFilter: ['data-theme'] });
 
+  // ---------- Explicación: se puede ocultar (solo en escritorio) y se recuerda ----------
+
+  var botonExplicacion = document.getElementById('ver-explicacion');
+  function ponerExplicacion(abierta) {
+    aula.setAttribute('data-explicacion', abierta ? 'abierta' : 'cerrada');
+    botonExplicacion.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+    botonExplicacion.textContent = abierta ? 'Ocultar la explicación' : 'Ver la explicación';
+  }
+  if (botonExplicacion) {
+    // Empieza abierta; si el alumno la cerró en otro reto, sigue cerrada.
+    ponerExplicacion(leer('nexus-explicacion') !== 'cerrada');
+    botonExplicacion.hidden = false;
+    botonExplicacion.addEventListener('click', function () {
+      var abrir = aula.getAttribute('data-explicacion') === 'cerrada';
+      ponerExplicacion(abrir);
+      guardar('nexus-explicacion', abrir ? 'abierta' : 'cerrada');
+    });
+  }
+
   aula.classList.add('aula-con-js');
-  elegirLenguaje(lenguaje);
   if (!marco) return;
   fetch(base + '/datos', { credentials: 'same-origin' })
     .then(function (r) {

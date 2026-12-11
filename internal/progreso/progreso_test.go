@@ -64,6 +64,25 @@ func probarAlmacen(t *testing.T, a Almacen, usuario string) {
 	if otros, _ := s.Completados(ctx, "00000000-0000-0000-0000-000000000000", "LOG-1."); len(otros) != 0 {
 		t.Errorf("otro alumno no debe ver este progreso: %v", otros)
 	}
+
+	// Lenguaje escogido: vacío al principio, se guarda por curso y se puede cambiar.
+	if l, err := s.Lenguaje(ctx, usuario, "programacion"); l != "" || err != nil {
+		t.Errorf("sin escoger: %q %v", l, err)
+	}
+	for _, l := range []string{"py", "js"} {
+		if err := s.GuardarLenguaje(ctx, usuario, "programacion", l); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := s.Lenguaje(ctx, usuario, "programacion"); got != l || err != nil {
+			t.Errorf("escogido %s: %q %v", l, got, err)
+		}
+	}
+	if l, _ := s.Lenguaje(ctx, usuario, "otro-curso"); l != "" {
+		t.Errorf("el lenguaje es de un curso, no de todos: %q", l)
+	}
+	if l, _ := s.Lenguaje(ctx, "00000000-0000-0000-0000-000000000000", "programacion"); l != "" {
+		t.Errorf("otro alumno no hereda el lenguaje: %q", l)
+	}
 }
 
 func TestMemoria(t *testing.T) { probarAlmacen(t, NuevaMemoria(), "u1") }

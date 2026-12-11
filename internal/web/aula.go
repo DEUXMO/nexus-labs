@@ -14,25 +14,38 @@ type vistaAula struct {
 	Curso      *contenido.Curso
 	Nivel      *contenido.Nivel
 	Reto       *contenido.Reto
-	Nodos      []nodoReto
-	NumeroReto int // posición en el nivel, desde 1
+	Pasos      []pasoAula // los pasos del nivel con sus retos (franja de arriba del editor)
+	Tipo       string     // «Base», «Trampa» o «Caso real», como en la app anterior
+	Archivo    string     // main.py o main.js (pestaña y explorador)
+	Version    string     // lo que dice la barra de estado: «Python 3» o «JavaScript»
+	NumeroReto int        // posición en el nivel, desde 1
 	TotalRetos int
 	RetoEnPaso int
 	RetosPaso  int
 	Completado bool
-	Siguiente  string // URL del siguiente reto, "" si es el último publicado
-	Lenguajes  []contenido.Lenguaje
-	Entorno    string // URL de la página del entorno; "" si está apagado
+	Siguiente  string              // URL del siguiente reto, "" si es el último publicado
+	Lenguaje   *contenido.Lenguaje // el que escogió el alumno: el aula solo muestra ese
+	Entorno    string              // URL de la página del entorno; "" si está apagado
 }
 
-// nodoReto es un punto de la barra de progreso del nivel.
+// pasoAula es un paso del nivel en la franja de pasos: su nombre y una rayita por reto.
+type pasoAula struct {
+	Numero int
+	Nombre string
+	Actual bool
+	Retos  []nodoReto
+}
+
+// nombresTipo: cómo se llama cada tipo de reto en pantalla (los nombres de la app anterior).
+var nombresTipo = map[string]string{"base": "Base", "trampa": "Trampa", "caso": "Caso real"}
+
+// nodoReto es un reto en la franja de pasos.
 type nodoReto struct {
-	URL        string
-	Etiqueta   string
-	Hecho      bool
-	Actual     bool
-	InicioPaso bool
-	Numero     int
+	URL      string
+	Etiqueta string
+	Hecho    bool
+	Actual   bool
+	Numero   int
 }
 
 // aulaCurso comprueba el interruptor y que el curso exista. Si algo falla responde 404:
@@ -44,6 +57,22 @@ func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Cu
 		return nil
 	}
 	return c
+}
+
+// lenguajeOElegir devuelve el lenguaje que el alumno escogió en el curso. Si aún no escogió, lo
+// manda a la página del curso para que escoja, y devuelve nil.
+func (s *Server) lenguajeOElegir(w http.ResponseWriter, r *http.Request, c *contenido.Curso, usuarioID string) *contenido.Lenguaje {
+	id, err := s.progreso.Lenguaje(r.Context(), usuarioID, c.Slug)
+	if err != nil {
+		s.errorInterno(w, "leer lenguaje", err)
+		return nil
+	}
+	l := buscarLenguaje(id)
+	if l == nil {
+		w.Header().Set("Cache-Control", "private, no-store")
+		http.Redirect(w, r, "/rutas/"+c.Slug+"#lenguaje", http.StatusSeeOther)
+	}
+	return l
 }
 
 func urlReto(c *contenido.Curso, r *contenido.Reto) string {
@@ -59,6 +88,9 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	u, _ := s.usuario(r)
 	if u == nil {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	if s.lenguajeOElegir(w, r, c, u.ID) == nil {
 		return
 	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
@@ -86,6 +118,10 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
+	lenguaje := s.lenguajeOElegir(w, r, c, u.ID)
+	if lenguaje == nil {
+		return
+	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.Nivel.ID+".")
 	if err != nil {
 		s.errorInterno(w, "completados", err)
@@ -101,7 +137,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		Curso: c, Nivel: reto.Nivel, Reto: reto,
 		NumeroReto: reto.Indice + 1, TotalRetos: len(reto.Nivel.Retos),
 		Completado: hechos[reto.ID],
-		Lenguajes:  contenido.Lenguajes,
+		Lenguaje:   lenguaje,
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()
 	if sig := c.Siguiente(reto); sig != nil {
@@ -110,21 +146,30 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	if s.flags.On("entorno-programacion") {
 		v.Entorno = "/static/entornos/programacion/entorno.html?v=" + s.assetVer
 	}
-	pasoAnterior := 0
+	v.Tipo = nombresTipo[reto.Tipo]
+	v.Archivo, v.Version = "main.py", "Python 3"
+	if lenguaje.ID == "js" {
+		v.Archivo, v.Version = "main.js", "JavaScript"
+	}
+	for i, nombre := range reto.Nivel.Pasos {
+		v.Pasos = append(v.Pasos, pasoAula{Numero: i + 1, Nombre: nombre, Actual: reto.Paso == i+1})
+	}
 	for i, o := range reto.Nivel.Retos {
 		estado := "pendiente"
 		if hechos[o.ID] {
 			estado = "completado"
 		}
-		v.Nodos = append(v.Nodos, nodoReto{
-			URL:        urlReto(c, o),
-			Etiqueta:   fmt.Sprintf("Reto %d: %s (%s)", i+1, o.Titulo, estado),
-			Hecho:      hechos[o.ID],
-			Actual:     o == reto,
-			InicioPaso: o.Paso != pasoAnterior && i > 0,
-			Numero:     i + 1,
+		if o.Paso < 1 || o.Paso > len(v.Pasos) {
+			continue
+		}
+		p := &v.Pasos[o.Paso-1]
+		p.Retos = append(p.Retos, nodoReto{
+			URL:      urlReto(c, o),
+			Etiqueta: fmt.Sprintf("Reto %d: %s (%s)", i+1, o.Titulo, estado),
+			Hecho:    hechos[o.ID],
+			Actual:   o == reto,
+			Numero:   i + 1,
 		})
-		pasoAnterior = o.Paso
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")

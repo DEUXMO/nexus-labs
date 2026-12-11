@@ -9,8 +9,9 @@ import (
 
 // Memoria es un Almacen que vive solo mientras corre el proceso (pruebas y local sin base).
 type Memoria struct {
-	mu    sync.Mutex
-	retos map[string]map[string]memReto // usuario -> reto
+	mu        sync.Mutex
+	retos     map[string]map[string]memReto // usuario -> reto
+	lenguajes map[string]string             // usuario + "/" + curso -> lenguaje
 }
 
 type memReto struct {
@@ -19,7 +20,9 @@ type memReto struct {
 }
 
 // NuevaMemoria crea un almacén vacío.
-func NuevaMemoria() *Memoria { return &Memoria{retos: map[string]map[string]memReto{}} }
+func NuevaMemoria() *Memoria {
+	return &Memoria{retos: map[string]map[string]memReto{}, lenguajes: map[string]string{}}
+}
 
 func (m *Memoria) Completar(_ context.Context, usuarioID, retoID string, xp int, cuando time.Time) (bool, error) {
 	m.mu.Lock()
@@ -59,4 +62,17 @@ func (m *Memoria) DiasYXP(_ context.Context, usuarioID string, desde time.Time) 
 		}
 	}
 	return xp, dias, nil
+}
+
+func (m *Memoria) Lenguaje(_ context.Context, usuarioID, curso string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.lenguajes[usuarioID+"/"+curso], nil
+}
+
+func (m *Memoria) GuardarLenguaje(_ context.Context, usuarioID, curso, lenguaje string, _ time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.lenguajes[usuarioID+"/"+curso] = lenguaje
+	return nil
 }

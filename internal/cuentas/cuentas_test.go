@@ -134,6 +134,112 @@ func probarAlmacen(t *testing.T, a Almacen) {
 	}
 
 	probarRecuperacion(t, s, u.ID, &ahora)
+	probarCambiarClave(t, s, &ahora)
+}
+
+// Cambiar la contraseña desde «Mi cuenta»: pide la actual con freno de intentos, cierra las demás
+// sesiones, conserva la de este dispositivo y anula los enlaces de recuperación pendientes.
+// Al llegar aquí la contraseña de Ana es «tercera frase larga» (probarRecuperacion).
+func probarCambiarClave(t *testing.T, s *Servicio, ahora *time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	*ahora = ahora.Add(time.Hour)
+	ana, esta, err := s.Entrar(ctx, "ana@correo.com", "tercera frase larga")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, otra, _ := s.Entrar(ctx, "ana@correo.com", "tercera frase larga")
+	_, enlace, _ := s.PedirRecuperacion(ctx, "ana@correo.com")
+
+	if err := s.CambiarClave(ctx, ana, esta, "no es la actual", "frase nueva de mi cuenta"); !errors.Is(err, ErrCredenciales) {
+		t.Errorf("con la actual mal: %v", err)
+	}
+	if err := s.CambiarClave(ctx, ana, esta, "tercera frase larga", "frase nueva de mi cuenta"); err != nil {
+		t.Fatalf("cambiar: %v", err)
+	}
+	if _, err := s.Sesion(ctx, esta); err != nil {
+		t.Error("la sesión de este dispositivo sigue abierta")
+	}
+	if _, err := s.Sesion(ctx, otra); !errors.Is(err, ErrSesionInvalida) {
+		t.Error("las sesiones de los demás dispositivos se cierran")
+	}
+	if ok, _ := s.EnlaceValido(ctx, enlace); ok {
+		t.Error("los enlaces de recuperación pendientes dejan de servir")
+	}
+	if _, _, err := s.Entrar(ctx, "ana@correo.com", "tercera frase larga"); !errors.Is(err, ErrCredenciales) {
+		t.Error("la contraseña vieja ya no sirve")
+	}
+	if _, _, err := s.Entrar(ctx, "ana@correo.com", "frase nueva de mi cuenta"); err != nil {
+		t.Errorf("la nueva sirve: %v", err)
+	}
+	// Freno: tras MaxFallos intentos con la actual mal, ni la correcta pasa durante la ventana.
+	for i := 0; i < MaxFallos; i++ {
+		_ = s.CambiarClave(ctx, ana, esta, "mala mala mala", "otra frase cualquiera")
+	}
+	if err := s.CambiarClave(ctx, ana, esta, "frase nueva de mi cuenta", "otra frase cualquiera"); !errors.Is(err, ErrDemasiados) {
+		t.Errorf("tras varios fallos se frena: %v", err)
+	}
+	if err := s.CambiarClave(ctx, ana, "token-inventado", "x", "otra frase cualquiera"); err == nil {
+		t.Error("sin una sesión válida no se cambia nada")
+	}
+	// Pasado el freno: con un token inventado no se cambia nada, y tampoco si el alumno ya no existe.
+	*ahora = ahora.Add(VentanaFallos + time.Minute)
+	if err := s.CambiarClave(ctx, ana, "token-inventado", "frase nueva de mi cuenta", "otra frase cualquiera"); !errors.Is(err, ErrSesionInvalida) {
+		t.Errorf("token inventado: %v", err)
+	}
+	fantasma := Usuario{ID: "00000000-0000-0000-0000-000000000000", Correo: ana.Correo}
+	if err := s.CambiarClave(ctx, fantasma, esta, "frase nueva de mi cuenta", "otra frase cualquiera"); err == nil {
+		t.Error("un alumno que no existe no cambia nada")
+	}
+}
+
+// almacenCambioRoto: la base falla en un paso concreto de cambiar la contraseña.
+type almacenCambioRoto struct {
+	*Memoria
+	falla string
+}
+
+func (a almacenCambioRoto) ContarFallos(ctx context.Context, correo string, desde time.Time) (int, error) {
+	if a.falla == "contar" {
+		return 0, errBaseCaida
+	}
+	return a.Memoria.ContarFallos(ctx, correo, desde)
+}
+
+func (a almacenCambioRoto) AnotarFallo(ctx context.Context, correo string, cuando time.Time) error {
+	if a.falla == "anotar" {
+		return errBaseCaida
+	}
+	return a.Memoria.AnotarFallo(ctx, correo, cuando)
+}
+
+func (a almacenCambioRoto) CambiarClave(ctx context.Context, id, hash string, conservar []byte, ahora time.Time) error {
+	if a.falla == "cambiar" {
+		return errBaseCaida
+	}
+	return a.Memoria.CambiarClave(ctx, id, hash, conservar, ahora)
+}
+
+func TestCambiarClaveConBaseCaida(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct{ falla, actual string }{
+		{"contar", "una frase larga"}, {"anotar", "no es la actual"}, {"cambiar", "una frase larga"},
+	} {
+		s := NuevoServicio(almacenCambioRoto{NuevaMemoria(), c.falla})
+		ana, tok, err := s.Registrar(ctx, Registro{Nombre: "Ana", Correo: "ana@correo.com", Clave: "una frase larga"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.CambiarClave(ctx, ana, tok, c.actual, "frase nueva de mi cuenta"); !errors.Is(err, errBaseCaida) {
+			t.Errorf("falla %s: %v", c.falla, err)
+		}
+	}
+	// Una contraseña actual larguísima no se compara (no gasta procesador): cuenta como fallo.
+	s := NuevoServicio(NuevaMemoria())
+	ana, tok, _ := s.Registrar(ctx, Registro{Nombre: "Ana", Correo: "ana@correo.com", Clave: "una frase larga"})
+	if err := s.CambiarClave(ctx, ana, tok, strings.Repeat("a", 500), "frase nueva de mi cuenta"); !errors.Is(err, ErrCredenciales) {
+		t.Errorf("actual larguísima: %v", err)
+	}
 }
 
 // Recuperar la contraseña: enlace de un solo uso, que caduca, con límite por hora, y que al usarse
