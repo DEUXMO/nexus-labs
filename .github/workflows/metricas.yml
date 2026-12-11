@@ -6,6 +6,11 @@ name: Métricas
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      pr:
+        description: Número del PR donde dejar la tabla (lo usa unir-solo cuando las métricas no corrieron)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -103,7 +108,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
           REPO: ${{ github.repository }}
         run: |
           [ -s resumen.md ] || { echo "No se generó la tabla."; exit 0; }
