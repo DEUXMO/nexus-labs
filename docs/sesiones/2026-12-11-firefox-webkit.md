@@ -25,7 +25,10 @@ Preparar el aula para encenderla: probar la ruta del alumno en Firefox y en el m
   y Firefox/WebKit lo anotan en la consola. Se filtra ese aviso concreto.
 - WebKit anota un estilo bloqueado que inyecta su herramienta de capturas (`web-inspector://`). Se filtra
   solo en WebKit.
-- Una vez Firefox se quedó colgado al abrir la primera página (local, 1 de ~6 ejecuciones). Vigilar en CI.
+- A veces el robot de Firefox se pierde el aviso «página cargada» aunque la página cargó del todo
+  (`readyState: complete`, nada pendiente; 1 de cada ~40 aperturas, visto también en CI). La prueba
+  navega con `ir()`/`esperarURL()`/`recargar()`, que preguntan a la página si terminó de cargar:
+  0 cuelgues en 90 aperturas seguidas y 5 pasadas completas seguidas en Firefox.
 
 ## Pendiente
 

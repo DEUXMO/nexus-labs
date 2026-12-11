@@ -41,6 +41,24 @@ async function escribir(editor, codigo) {
 // nuestra política de seguridad rechaza. No viene de la app: se ignora solo en WebKit.
 const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\'');
 
+// Navegar y esperar a que la página termine de cargar. Se le pregunta a la página
+// (document.readyState) en vez de esperar el aviso «load» del robot: en Firefox, a veces el robot
+// se pierde ese aviso aunque la página ya cargó del todo (visto en CI y en local, ~1 de cada 40).
+const cargada = (page) => page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 30000 });
+async function ir(page, url) {
+  const res = await page.goto(url, { waitUntil: 'commit' });
+  await cargada(page);
+  return res;
+}
+async function esperarURL(page, patron) {
+  await page.waitForURL(patron, { waitUntil: 'commit' });
+  await cargada(page);
+}
+async function recargar(page) {
+  await page.reload({ waitUntil: 'commit' });
+  await cargada(page);
+}
+
 console.log(`Navegador: ${NAVEGADOR}`);
 const browser = await motores[NAVEGADOR].launch(NAVEGADOR === 'chromium' && process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 for (const vista of vistas) {
@@ -51,7 +69,7 @@ for (const vista of vistas) {
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
     const t0 = Date.now();
-    const res = await page.goto(BASE + '/', { waitUntil: 'load' });
+    const res = await ir(page, BASE + '/');
     const ms = Date.now() - t0;
     const id = `${vista.nombre}-${tema}`;
 
@@ -85,19 +103,19 @@ for (const vista of vistas) {
 {
   const ctx = await browser.newContext({ colorScheme: 'dark' });
   const page = await ctx.newPage();
-  await page.goto(BASE + '/');
+  await ir(page, BASE + '/');
   // Se compara con el tema inicial (no con «oscuro» fijo) porque no todos los navegadores de
   // prueba respetan la preferencia de color simulada.
   const inicial = await page.getAttribute('html', 'data-theme');
   const otro = inicial === 'claro' ? 'oscuro' : 'claro';
   await page.click('#boton-tema');
   ok(`tema: el botón cambia a ${otro}`, (await page.getAttribute('html', 'data-theme')) === otro);
-  await page.reload();
+  await recargar(page);
   ok('tema: se recuerda al recargar', (await page.getAttribute('html', 'data-theme')) === otro);
   await page.keyboard.press('Tab');
   const saltar = await page.evaluate(() => document.activeElement?.className);
   ok('teclado: el primer Tab va a «Saltar al contenido»', saltar === 'saltar', String(saltar));
-  const r404 = await page.goto(BASE + '/no-existe');
+  const r404 = await ir(page, BASE + '/no-existe');
   ok('404: responde 404 con página propia', r404.status() === 404 && (await page.textContent('h1')).includes('no existe'));
   await ctx.close();
 }
@@ -127,7 +145,7 @@ for (const vista of vistas) {
   const id = `cuentas-${vista.nombre}`;
   const correo = `ana-${vista.nombre}-${Date.now()}@correo.com`;
 
-  await page.goto(BASE + '/crear-cuenta');
+  await ir(page, BASE + '/crear-cuenta');
   ok(`${id}: Crear cuenta sin errores al abrir`, (await page.locator('[aria-invalid="true"], [role="alert"]').count()) === 0);
   ok(`${id}: un solo botón principal en Crear cuenta`, (await page.locator('.boton-principal:visible').count()) === 1);
   await page.fill('#nombre', 'Ana');
@@ -144,7 +162,7 @@ for (const vista of vistas) {
   await page.click('.mostrar-clave');
   ok(`${id}: «Mostrar» enseña la contraseña`, (await page.getAttribute('#clave', 'type')) === 'text');
   await page.click('button[type=submit]');
-  await page.waitForURL('**/inicio**');
+  await esperarURL(page, '**/inicio**');
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
   ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -152,8 +170,8 @@ for (const vista of vistas) {
   await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
 
   await page.click('.boton-salir');
-  await page.waitForURL(BASE + '/');
-  await page.goto(BASE + '/inicio');
+  await esperarURL(page, BASE + '/');
+  await ir(page, BASE + '/inicio');
   ok(`${id}: después de salir, el inicio pide entrar`, page.url().endsWith('/entrar'), page.url());
 
   await page.fill('#correo', correo);
@@ -178,13 +196,13 @@ for (const vista of vistas) {
   page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
   page.on('pageerror', (e) => errores.push(e.message));
   const id = `aula-${vista.nombre}`;
-  await page.goto(BASE + '/crear-cuenta');
+  await ir(page, BASE + '/crear-cuenta');
   await page.fill('#nombre', 'Ana');
   await page.fill('#correo', `aula-${vista.nombre}-${Date.now()}@correo.com`);
   await page.fill('#clave', 'una frase larga');
   await page.click('button[type=submit]');
-  await page.waitForURL('**/inicio**');
-  const res = await page.goto(BASE + '/aula/programacion');
+  await esperarURL(page, '**/inicio**');
+  const res = await ir(page, BASE + '/aula/programacion');
   if (res.status() === 404 && process.env.AULA !== '1') {
     console.log(`- ${id}: el aula está apagada en este servidor; se salta (AULA=1 para exigirla)`);
     await ctx.close();
@@ -228,7 +246,7 @@ for (const vista of vistas) {
   await page.waitForSelector('.aula-resultado-exito', { timeout: 15000 });
   ok(`${id}: JavaScript también aprueba`, true);
   await page.click('#siguiente');
-  await page.waitForURL('**/LOG-1.1.2');
+  await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
   ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
   await ctx.close();
