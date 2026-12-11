@@ -230,6 +230,25 @@
     enviar('tema', { tema: raiz.getAttribute('data-theme') });
   }).observe(raiz, { attributes: true, attributeFilter: ['data-theme'] });
 
+  // ---------- Explicación: se puede ocultar (solo en escritorio) y se recuerda ----------
+
+  var botonExplicacion = document.getElementById('ver-explicacion');
+  function ponerExplicacion(abierta) {
+    aula.setAttribute('data-explicacion', abierta ? 'abierta' : 'cerrada');
+    botonExplicacion.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+    botonExplicacion.textContent = abierta ? 'Ocultar la explicación' : 'Ver la explicación';
+  }
+  if (botonExplicacion) {
+    // Empieza abierta; si el alumno la cerró en otro reto, sigue cerrada.
+    ponerExplicacion(leer('nexus-explicacion') !== 'cerrada');
+    botonExplicacion.hidden = false;
+    botonExplicacion.addEventListener('click', function () {
+      var abrir = aula.getAttribute('data-explicacion') === 'cerrada';
+      ponerExplicacion(abrir);
+      guardar('nexus-explicacion', abrir ? 'abierta' : 'cerrada');
+    });
+  }
+
   aula.classList.add('aula-con-js');
   if (!marco) return;
   fetch(base + '/datos', { credentials: 'same-origin' })

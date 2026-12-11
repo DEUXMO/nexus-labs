@@ -31,6 +31,8 @@
 - Fase 1b: recuperar la contraseña ya está hecho (interruptor `recuperar-clave`); falta que el dueño cree la cuenta de
   Brevo y ponga las variables en Render ([DESPLIEGUE.md](DESPLIEGUE.md)). Quizá después: entrar con Google y un dominio propio
   (con dominio propio los correos casi no caen en «correo no deseado»).
+- Al publicar este cambio, los alumnos que ya practicaban tendrán que escoger su lenguaje una vez (el aula los
+  lleva a la página del curso).
 - Fase 2: el curso de Programación ya tiene sus 18 niveles y el aula pasa la prueba de pantalla en
   Chromium, Firefox y WebKit (Safari). Falta que el dueño revise los textos y encender `aula` y
   `entorno-programacion` en Render.

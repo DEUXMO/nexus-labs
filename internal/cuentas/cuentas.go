@@ -59,6 +59,10 @@ type Almacen interface {
 	// CambiarClaveConEnlace, todo a la vez: marca el enlace como usado (ErrEnlaceInvalido si no
 	// sirve), guarda el hash nuevo, cierra todas las sesiones y anula los demás enlaces del alumno.
 	CambiarClaveConEnlace(ctx context.Context, tokenHash []byte, hash string, ahora time.Time) (Usuario, error)
+
+	// CambiarClave (desde «Mi cuenta»), todo a la vez: guarda el hash nuevo, cierra las demás
+	// sesiones del alumno (conserva la de conservar) y anula sus enlaces de recuperación pendientes.
+	CambiarClave(ctx context.Context, usuarioID, hash string, conservar []byte, ahora time.Time) error
 }
 
 // Servicio aplica las reglas de las cuentas sobre un Almacen.
@@ -189,6 +193,52 @@ func (s *Servicio) Entrar(ctx context.Context, correo, clave string) (Usuario, s
 	}
 	tok, err := s.abrirSesion(ctx, u.ID)
 	return u, tok, err
+}
+
+// CambiarClave cambia la contraseña de un alumno con sesión abierta. Pide la actual (con el mismo
+// freno de intentos que Entrar, para que una sesión olvidada abierta no sirva para adivinarla) y
+// cierra las sesiones de los demás dispositivos; la de este sigue abierta.
+func (s *Servicio) CambiarClave(ctx context.Context, u Usuario, tokenSesion, actual, nueva string) error {
+	ahora := s.Ahora()
+	fallos, err := s.A.ContarFallos(ctx, u.Correo, ahora.Add(-VentanaFallos))
+	if err != nil {
+		return err
+	}
+	if fallos >= MaxFallos {
+		return ErrDemasiados
+	}
+	if utf8.RuneCountInString(actual) > claveMaxima {
+		actual = ""
+	}
+	_, hash, err := s.A.UsuarioPorCorreo(ctx, u.Correo)
+	if err != nil {
+		return err
+	}
+	coincide, err := Comprobar(actual, hash)
+	if err != nil {
+		return err
+	}
+	if !coincide {
+		if err := s.A.AnotarFallo(ctx, u.Correo, ahora); err != nil {
+			return err
+		}
+		if fallos+1 >= MaxFallos {
+			return ErrDemasiados
+		}
+		return ErrCredenciales
+	}
+	h, ok := hashToken(tokenSesion)
+	if !ok {
+		return ErrSesionInvalida
+	}
+	nuevoHash, err := Cifrar(nueva)
+	if err != nil {
+		return err
+	}
+	if err := s.A.CambiarClave(ctx, u.ID, nuevoHash, h, ahora); err != nil {
+		return err
+	}
+	return s.A.BorrarFallos(ctx, u.Correo)
 }
 
 // Sesion devuelve el alumno dueño del token de la cookie.

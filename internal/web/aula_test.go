@@ -76,8 +76,10 @@ func TestRecorridoAula(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Tu primer programa", "Paso 1 de 4 · Reto 1 de 3", "Nivel 1 · Salida y variables",
-		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Lo que muestra tu programa",
-		`<code>print</code>`, `data-lenguaje-activo="py"`, `<p class="lenguaje-aula">Python</p>`,
+		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Terminal", "Aprende",
+		`<code>print</code>`, `data-lenguaje-activo="py"`, "NEXUS Code", "Nivel 1 · Reto 1 de 12",
+		`<span class="ide-pestana">main.py</span>`, "Python 3 · UTF-8", `id="ver-explicacion"`,
+		"Mostrar mensajes y guardar datos",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a la pantalla del reto le falta %q", want)

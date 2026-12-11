@@ -176,3 +176,27 @@ func (m *Memoria) CambiarClaveConEnlace(_ context.Context, h []byte, hash string
 	}
 	return Usuario{}, ErrEnlaceInvalido
 }
+
+func (m *Memoria) CambiarClave(_ context.Context, usuarioID, hash string, conservar []byte, _ time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for correo, u := range m.usuarios {
+		if u.ID != usuarioID {
+			continue
+		}
+		u.hash = hash
+		m.usuarios[correo] = u
+		for k, s := range m.sesiones {
+			if s.usuarioID == usuarioID && k != string(conservar) {
+				delete(m.sesiones, k)
+			}
+		}
+		for _, e := range m.enlaces {
+			if e.usuarioID == usuarioID {
+				e.usado = true
+			}
+		}
+		return nil
+	}
+	return errUsuarioNoExiste
+}

@@ -181,14 +181,30 @@ for (const vista of vistas) {
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
   const enlaceInicio = (await page.locator('.cabecera-nombre').innerText()).trim();
-  ok(`${id}: la cabecera enlaza a su inicio`, enlaceInicio === (vista.isMobile ? 'Mi inicio' : 'Ana'), enlaceInicio);
+  ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
   ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
 
-  await page.click('.boton-salir');
+  // «Mi cuenta»: se llega pulsando el nombre; cambia la contraseña y desde ahí se sale.
+  await page.click('.cabecera-nombre');
+  await esperarURL(page, '**/cuenta');
+  ok(`${id}: Mi cuenta muestra sus datos`, (await page.textContent('.cuenta-datos')).includes(correo));
+  const desbordeCuenta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: Mi cuenta sin scroll horizontal`, desbordeCuenta <= 0, `${desbordeCuenta}px`);
+  await page.screenshot({ path: `${OUT}${id}-mi-cuenta.png`, fullPage: true });
+  await page.fill('#clave-actual', 'no es esta');
+  await page.fill('#clave', 'otra frase muy larga');
+  await page.click('form[action="/cuenta/clave"] button[type=submit]');
+  ok(`${id}: contraseña actual equivocada da aviso claro`, (await page.textContent('#clave-actual-ayuda')).includes('No coincide'));
+  await page.fill('#clave-actual', 'una frase larga');
+  await page.fill('#clave', 'otra frase muy larga');
+  await page.click('form[action="/cuenta/clave"] button[type=submit]');
+  await esperarURL(page, '**/cuenta?clave=guardada');
+  ok(`${id}: guarda la contraseña nueva`, (await page.textContent('.aviso-listo')).includes('Guardamos tu contraseña nueva'));
+  await page.click('form[action="/salir"] button');
   await esperarURL(page, BASE + '/');
   await ir(page, BASE + '/inicio');
   ok(`${id}: después de salir, el inicio pide entrar`, page.url().endsWith('/entrar'), page.url());
@@ -223,7 +239,8 @@ for (const vista of vistas) {
   await page.fill('#clave', 'una frase larga');
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
-  await page.click('.boton-salir');
+  await ir(page, BASE + '/cuenta');
+  await page.click('form[action="/salir"] button');
   await esperarURL(page, BASE + '/');
   await ir(page, BASE + '/entrar');
   if ((await page.locator('a[href="/recuperar"]').count()) === 0 && process.env.RECUPERAR !== '1') {
@@ -296,8 +313,18 @@ for (const vista of vistas) {
   await page.click('.lenguaje-opcion[value=py]');
   await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
   ok(`${id}: al escoger Python empieza en el primer reto`, true);
-  ok(`${id}: el aula muestra solo Python`, (await page.textContent('.lenguaje-aula')) === 'Python' &&
+  ok(`${id}: el aula muestra solo Python`, (await page.textContent('.ide-pestana')) === 'main.py' &&
     (await page.locator('.selector-lenguaje').count()) === 0 && !(await page.textContent('#aula-leccion')).includes('console.log'));
+  if (!vista.isMobile) {
+    // La explicación se puede ocultar y se recuerda en el siguiente reto.
+    ok(`${id}: la explicación empieza abierta`, await page.isVisible('.guia') && (await page.getAttribute('#ver-explicacion', 'aria-expanded')) === 'true');
+    await page.click('#ver-explicacion');
+    ok(`${id}: «Ocultar la explicación» la oculta y la tarea sigue a la vista`, !(await page.isVisible('.guia')) && await page.isVisible('.ide-tarea'));
+    await page.reload();
+    ok(`${id}: se recuerda oculta`, !(await page.isVisible('.guia')));
+    await page.click('#ver-explicacion');
+    ok(`${id}: «Ver la explicación» la vuelve a mostrar`, await page.isVisible('.guia'));
+  }
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-reto.png` });
@@ -327,7 +354,7 @@ for (const vista of vistas) {
   await ir(page, BASE + '/rutas/programacion');
   await page.click('.lenguaje-actual button[value=js]');
   await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
-  ok(`${id}: cambia a JavaScript mientras no ha completado retos`, (await page.textContent('.lenguaje-aula')) === 'JavaScript');
+  ok(`${id}: cambia a JavaScript mientras no ha completado retos`, (await page.textContent('.ide-pestana')) === 'main.js');
   if (vista.isMobile) await page.click('#escribir');
   await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en JavaScript"]').waitFor();
   await page.waitForFunction(() => !document.getElementById('ejecutar').disabled, null, { timeout: 15000 });

@@ -145,3 +145,28 @@ func (p Postgres) CambiarClaveConEnlace(ctx context.Context, h []byte, hash stri
 	}
 	return u, tx.Commit(ctx)
 }
+
+// CambiarClave: contraseña nueva, fuera las demás sesiones y los enlaces pendientes, en una transacción.
+func (p Postgres) CambiarClave(ctx context.Context, usuarioID, hash string, conservar []byte, ahora time.Time) error {
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	tag, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2 WHERE id = $1::uuid`, usuarioID, hash)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errUsuarioNoExiste
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM sessions WHERE user_id = $1::uuid AND token_hash <> $2`, usuarioID, conservar); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE password_resets SET used_at = $2 WHERE user_id = $1::uuid AND used_at IS NULL`, usuarioID, ahora); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

@@ -1,0 +1,106 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
+)
+
+// vistaCuenta es lo que muestra «Mi cuenta» (/cuenta).
+type vistaCuenta struct {
+	Curso        *contenido.Curso    // curso con elección de lenguaje (Programación); nil si el aula está apagada
+	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
+	Otro         *contenido.Lenguaje
+	PuedeCambiar bool
+	Guardada     bool // se acaba de cambiar la contraseña
+}
+
+// datosMiCuenta arma la página con el lenguaje del alumno en Programación.
+func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, error) {
+	d := pageData{
+		Title:       "Mi cuenta | NEXUS LABS",
+		Description: "Tus datos, tu lenguaje y tu contraseña.",
+		Usuario:     u,
+		Errores:     cuentas.ErroresCampo{},
+		Cuenta:      &vistaCuenta{Guardada: r.URL.Query().Get("clave") == "guardada"},
+	}
+	c := s.cursos[Rutas[0].Slug]
+	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
+		return d, nil
+	}
+	d.Cuenta.Curso = c
+	id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
+	if err != nil {
+		return d, err
+	}
+	if d.Cuenta.Lenguaje = buscarLenguaje(id); d.Cuenta.Lenguaje != nil {
+		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
+		if err != nil {
+			return d, err
+		}
+		d.Cuenta.Otro, d.Cuenta.PuedeCambiar = otroLenguaje(id), puedeCambiarLenguaje(c, hechos)
+	}
+	return d, nil
+}
+
+// GET /cuenta: «Mi cuenta». Se llega pulsando el nombre en la cabecera.
+func (s *Server) handleCuenta(w http.ResponseWriter, r *http.Request) {
+	u, _ := s.usuario(r)
+	if u == nil {
+		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	d, err := s.datosMiCuenta(r, u)
+	if err != nil {
+		s.errorInterno(w, "mi cuenta", err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	s.render(w, http.StatusOK, "cuenta", d)
+}
+
+// POST /cuenta/clave: cambia la contraseña. Pide la actual y cierra las sesiones de los demás
+// dispositivos (la de este sigue abierta).
+func (s *Server) handleCambiarClave(w http.ResponseWriter, r *http.Request) {
+	u, tok := s.usuario(r)
+	if u == nil {
+		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limiteFormulario)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
+		return
+	}
+	d, err := s.datosMiCuenta(r, u)
+	if err != nil {
+		s.errorInterno(w, "mi cuenta", err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	nueva := r.PostFormValue("clave")
+	if m := cuentas.ValidarClave(nueva); m != "" {
+		d.Errores = cuentas.ErroresCampo{"clave": m}
+		d.Aviso = "Revisa la contraseña nueva."
+		s.render(w, http.StatusUnprocessableEntity, "cuenta", d)
+		return
+	}
+	err = s.cuentas.CambiarClave(r.Context(), *u, tok, r.PostFormValue("clave-actual"), nueva)
+	switch {
+	case err == nil:
+		http.Redirect(w, r, "/cuenta?clave=guardada", http.StatusSeeOther)
+	case errors.Is(err, cuentas.ErrDemasiados):
+		d.Bloqueado = true
+		d.Aviso = "Has probado muchas veces. Por seguridad, espera 15 minutos antes de volver a intentarlo."
+		w.Header().Set("Retry-After", "900")
+		s.render(w, http.StatusTooManyRequests, "cuenta", d)
+	case errors.Is(err, cuentas.ErrCredenciales):
+		d.Errores = cuentas.ErroresCampo{"clave-actual": "No coincide con tu contraseña actual."}
+		d.Aviso = "La contraseña actual no coincide."
+		s.render(w, http.StatusUnauthorized, "cuenta", d)
+	default:
+		s.errorInterno(w, "cambiar contraseña", err)
+	}
+}

@@ -117,15 +117,15 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	}
 }
 
-// En la cabecera, el mismo enlace dice el nombre (escritorio) y «Mi inicio» (móvil, por CSS).
+// En la cabecera, el mismo enlace dice el nombre (escritorio) y «Mi cuenta» (móvil, por CSS).
 // En el aula, el recordatorio de «Comprobar» viene oculto hasta que se ejecuta el código.
-func TestEnlaceMiInicioYAvisoComprobar(t *testing.T) {
+func TestEnlaceMiCuentaYAvisoComprobar(t *testing.T) {
 	n := navegadorConFlags(t, "aula,entorno-programacion")
 	n.entrarComoAna()
 	n.escoger("py")
 	_, body := n.get("/inicio")
-	if !strings.Contains(body, `<a class="cabecera-nombre" href="/inicio"><span class="nombre-completo">Ana</span><span class="nombre-corto">Mi inicio</span></a>`) {
-		t.Error("falta el enlace «Mi inicio» de la cabecera")
+	if !strings.Contains(body, `<a class="cabecera-nombre" href="/cuenta"><span class="nombre-completo">Ana</span><span class="nombre-corto">Mi cuenta</span></a>`) {
+		t.Error("falta el enlace «Mi cuenta» de la cabecera")
 	}
 	_, body = n.get("/aula/programacion/LOG-1.1.1")
 	if !strings.Contains(body, `id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.`) {

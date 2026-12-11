@@ -128,7 +128,7 @@ func New(o Options) (*Server, error) {
 		"texto":     contenido.HTML,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave"} {
+	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -149,6 +149,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /entrar", s.handleEntrarForm)
 	mux.HandleFunc("POST /entrar", s.handleEntrar)
 	mux.HandleFunc("POST /salir", s.handleSalir)
+	mux.HandleFunc("GET /cuenta", s.handleCuenta)
+	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("GET /recuperar", s.handleRecuperarForm)
 	mux.HandleFunc("POST /recuperar", s.handleRecuperar)
 	mux.HandleFunc("GET /nueva-clave", s.handleNuevaClaveForm)
