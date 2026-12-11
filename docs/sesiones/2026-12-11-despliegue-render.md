@@ -35,3 +35,12 @@ se use solo su capa gratis. Se eligió **Render (plan gratis) + Neon (plan grati
   La primera ejecución de `deploy.yml` con *Run workflow* lo probará de punta a punta.
 - Los tiempos reales del plan gratis (despertar, construcción) y si las métricas de producción caben en el
   presupuesto con 0,1 CPU.
+
+## Primera publicación de prueba
+
+- Render creó el servicio desde el Blueprint: `/readyz` responde «listo» (Neon conectado), `X-Version` dice
+  `deea22e`, HTTP redirige a HTTPS y están la CSP, HSTS y las demás cabeceras. El aula sigue apagada.
+- `deploy.yml` a mano: la ejecución #14 pasó; la #15 falló solo por el tiempo del servidor (p95 238 ms > 200 ms),
+  medido desde GitHub por internet. Abrió el aviso #18, que fue una falsa alarma: no hubo nada que deshacer.
+- Arreglo: límite propio para producción (`servidor_produccion`, 500 ms), que se usa con `PRODUCCION=1`.
+  El de 200 ms sigue para las mediciones locales y de los PR. Medido desde este entorno: p95 67 ms.

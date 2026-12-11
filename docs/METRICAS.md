@@ -23,7 +23,8 @@ Subir un límite exige explicar el motivo en el PR.
 
 ## 2. Después de publicar: ¿producción funciona?
 
-Workflow `deploy.yml`. Revisa `/readyz`, CSP, HSTS y las mismas métricas sobre el sitio real.
+Workflow `deploy.yml`. Revisa `/readyz`, CSP, HSTS y las mismas métricas sobre el sitio real. El tiempo del
+servidor usa el límite `servidor_produccion` (500 ms), porque se mide desde GitHub por internet hasta Render.
 Si falla, abre un aviso `vuelta-atras` con los pasos para volver a la versión anterior en Render.
 
 ## 3. Cada lunes: ¿el proceso es sano?

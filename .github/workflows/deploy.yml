@@ -103,8 +103,8 @@ jobs:
           curl -sI "$URL/" | grep -qi '^strict-transport-security:' || { echo "::error::Falta HSTS en producción"; exit 1; }
           npm ci
           npx playwright install --with-deps chromium
-          BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
-          node tests/metricas/resumen.mjs produccion.json >> "$GITHUB_STEP_SUMMARY" || true
+          PRODUCCION=1 BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
+          PRODUCCION=1 node tests/metricas/resumen.mjs produccion.json >> "$GITHUB_STEP_SUMMARY" || true
 
       # El plan gratis no permite volver atrás desde aquí sin una llave de la API de Render;
       # se avisa al dueño con los pasos para hacerlo con un botón.
