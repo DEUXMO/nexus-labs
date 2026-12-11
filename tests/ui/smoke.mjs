@@ -154,7 +154,9 @@ for (const vista of vistas) {
   await page.fill('#correo', 'ana@correo');
   await page.fill('#clave', 'corta');
   await page.click('button[type=submit]');
-  ok(`${id}: avisa del correo mal escrito`, (await page.locator('#correo[aria-invalid="true"]').count()) === 1);
+  // El formulario se envía al servidor y vuelve con los avisos: se espera a la página nueva.
+  const avisaCorreo = await page.waitForSelector('#correo[aria-invalid="true"]', { timeout: 5000 }).then(() => true, () => false);
+  ok(`${id}: avisa del correo mal escrito`, avisaCorreo);
   ok(`${id}: el foco va al primer campo con error`, await foco(page, 'correo'));
   ok(`${id}: conserva el nombre escrito`, (await page.inputValue('#nombre')) === 'Ana');
   await page.screenshot({ path: `${OUT}${id}-errores.png`, fullPage: true });
@@ -250,6 +252,11 @@ for (const vista of vistas) {
   await page.click('#siguiente');
   await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
+  ok(`${id}: consola sin errores en el aula`, errores.length === 0, errores.join(' | '));
+  // Al salir del aula, Firefox anota que canceló la descarga del editor que estaba a medias
+  // (NS_BINDING_ABORTED). Es lo normal al cambiar de página; desde aquí solo se ignora eso.
+  errores.length = 0;
+  const cancelada = (t) => t.includes('NS_BINDING_ABORTED');
 
   // Página de la ruta: se llega pulsando cualquier parte de la fila de Programación en el inicio.
   await ir(page, BASE + '/inicio');
@@ -276,7 +283,7 @@ for (const vista of vistas) {
   await ir(page, BASE + '/rutas/docker');
   ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
   await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
-  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
 }
 
