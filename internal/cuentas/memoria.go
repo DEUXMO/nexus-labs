@@ -15,6 +15,14 @@ type Memoria struct {
 	usuarios map[string]memUsuario // por correo
 	sesiones map[string]memSesion  // por hash del token
 	fallos   map[string][]time.Time
+	enlaces  map[string]*memEnlace // recuperar contraseña, por hash del código
+}
+
+type memEnlace struct {
+	usuarioID string
+	creada    time.Time
+	vence     time.Time
+	usado     bool
 }
 
 type memUsuario struct {
@@ -33,6 +41,7 @@ func NuevaMemoria() *Memoria {
 		usuarios: map[string]memUsuario{},
 		sesiones: map[string]memSesion{},
 		fallos:   map[string][]time.Time{},
+		enlaces:  map[string]*memEnlace{},
 	}
 }
 
@@ -112,4 +121,58 @@ func (m *Memoria) BorrarFallos(_ context.Context, correo string) error {
 	defer m.mu.Unlock()
 	delete(m.fallos, correo)
 	return nil
+}
+
+func (m *Memoria) CrearRecuperacion(_ context.Context, h []byte, usuarioID string, creada, vence time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.enlaces[string(h)] = &memEnlace{usuarioID: usuarioID, creada: creada, vence: vence}
+	return nil
+}
+
+func (m *Memoria) ContarRecuperaciones(_ context.Context, usuarioID string, desde time.Time) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, e := range m.enlaces {
+		if e.usuarioID == usuarioID && !e.creada.Before(desde) {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (m *Memoria) RecuperacionValida(_ context.Context, h []byte, ahora time.Time) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	e, ok := m.enlaces[string(h)]
+	return ok && !e.usado && ahora.Before(e.vence), nil
+}
+
+func (m *Memoria) CambiarClaveConEnlace(_ context.Context, h []byte, hash string, ahora time.Time) (Usuario, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	e, ok := m.enlaces[string(h)]
+	if !ok || e.usado || !ahora.Before(e.vence) {
+		return Usuario{}, ErrEnlaceInvalido
+	}
+	for correo, u := range m.usuarios {
+		if u.ID != e.usuarioID {
+			continue
+		}
+		u.hash = hash
+		m.usuarios[correo] = u
+		for k, s := range m.sesiones {
+			if s.usuarioID == u.ID {
+				delete(m.sesiones, k)
+			}
+		}
+		for _, otro := range m.enlaces {
+			if otro.usuarioID == u.ID {
+				otro.usado = true
+			}
+		}
+		return u.Usuario, nil
+	}
+	return Usuario{}, ErrEnlaceInvalido
 }

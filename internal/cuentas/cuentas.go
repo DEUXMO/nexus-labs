@@ -51,6 +51,14 @@ type Almacen interface {
 	ContarFallos(ctx context.Context, correo string, desde time.Time) (int, error)
 	AnotarFallo(ctx context.Context, correo string, cuando time.Time) error
 	BorrarFallos(ctx context.Context, correo string) error
+
+	// Recuperar la contraseña (recuperar.go).
+	CrearRecuperacion(ctx context.Context, tokenHash []byte, usuarioID string, creada, vence time.Time) error
+	ContarRecuperaciones(ctx context.Context, usuarioID string, desde time.Time) (int, error)
+	RecuperacionValida(ctx context.Context, tokenHash []byte, ahora time.Time) (bool, error)
+	// CambiarClaveConEnlace, todo a la vez: marca el enlace como usado (ErrEnlaceInvalido si no
+	// sirve), guarda el hash nuevo, cierra todas las sesiones y anula los demás enlaces del alumno.
+	CambiarClaveConEnlace(ctx context.Context, tokenHash []byte, hash string, ahora time.Time) (Usuario, error)
 }
 
 // Servicio aplica las reglas de las cuentas sobre un Almacen.
@@ -86,17 +94,33 @@ func (r *Registro) Validar() ErroresCampo {
 	case utf8.RuneCountInString(r.Nombre) > nombreMaximo:
 		e["nombre"] = "Usa un nombre más corto (máximo 60 letras)."
 	}
-	if !correoValido(r.Correo) {
-		e["correo"] = "Escribe un correo válido, por ejemplo ana@correo.com."
+	if m := ValidarCorreo(r.Correo); m != "" {
+		e["correo"] = m
 	}
-	n := utf8.RuneCountInString(r.Clave)
-	switch {
-	case n < ClaveMinima:
-		e["clave"] = "La contraseña necesita al menos 10 caracteres. Una frase fácil de recordar sirve."
-	case n > claveMaxima:
-		e["clave"] = "La contraseña es demasiado larga (máximo 200 caracteres)."
+	if m := ValidarClave(r.Clave); m != "" {
+		e["clave"] = m
 	}
 	return e
+}
+
+// ValidarCorreo devuelve el mensaje para el alumno si el correo (ya normalizado) no es válido, o "".
+func ValidarCorreo(correo string) string {
+	if !correoValido(correo) {
+		return "Escribe un correo válido, por ejemplo ana@correo.com."
+	}
+	return ""
+}
+
+// ValidarClave devuelve el mensaje para el alumno si la contraseña no cumple las reglas, o "".
+func ValidarClave(clave string) string {
+	n := utf8.RuneCountInString(clave)
+	switch {
+	case n < ClaveMinima:
+		return "La contraseña necesita al menos 10 caracteres. Una frase fácil de recordar sirve."
+	case n > claveMaxima:
+		return "La contraseña es demasiado larga (máximo 200 caracteres)."
+	}
+	return ""
 }
 
 func correoValido(c string) bool {
@@ -186,16 +210,25 @@ func (s *Servicio) Salir(ctx context.Context, token string) error {
 }
 
 func (s *Servicio) abrirSesion(ctx context.Context, usuarioID string) (string, error) {
-	b := make([]byte, largoTokenSesion)
-	if _, err := rand.Read(b); err != nil {
+	tok, h, err := nuevoToken()
+	if err != nil {
 		return "", err
 	}
-	tok := base64.RawURLEncoding.EncodeToString(b)
-	h, _ := hashToken(tok)
 	if err := s.A.CrearSesion(ctx, h, usuarioID, s.Ahora().Add(DuracionSesion)); err != nil {
 		return "", err
 	}
 	return tok, nil
+}
+
+// nuevoToken crea un código aleatorio (para la cookie o para el enlace del correo) y su hash.
+func nuevoToken() (string, []byte, error) {
+	b := make([]byte, largoTokenSesion)
+	if _, err := rand.Read(b); err != nil {
+		return "", nil, err
+	}
+	tok := base64.RawURLEncoding.EncodeToString(b)
+	h, _ := hashToken(tok)
+	return tok, h, nil
 }
 
 // hashToken: en la base solo se guarda el SHA-256 del token; si alguien leyera la

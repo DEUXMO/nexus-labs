@@ -207,6 +207,65 @@ for (const vista of vistas) {
   await ctx.close();
 }
 
+// Recuperar la contraseña (interruptor recuperar-clave). Fuera de producción los correos van a un
+// buzón de prueba que se lee en /pruebas/ultimo-correo: no se envía nada a nadie.
+for (const vista of vistas) {
+  const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+  page.on('pageerror', (e) => errores.push(e.message));
+  const id = `recuperar-${vista.nombre}`;
+  const correo = `rec-${vista.nombre}-${Date.now()}@correo.com`;
+  await ir(page, BASE + '/crear-cuenta');
+  await page.fill('#nombre', 'Ana');
+  await page.fill('#correo', correo);
+  await page.fill('#clave', 'una frase larga');
+  await page.click('button[type=submit]');
+  await esperarURL(page, '**/inicio**');
+  await page.click('.boton-salir');
+  await esperarURL(page, BASE + '/');
+  await ir(page, BASE + '/entrar');
+  if ((await page.locator('a[href="/recuperar"]').count()) === 0 && process.env.RECUPERAR !== '1') {
+    console.log(`- ${id}: recuperar la contraseña está apagado en este servidor; se salta (RECUPERAR=1 para exigirlo)`);
+    await ctx.close();
+    continue;
+  }
+  await page.click('a[href="/recuperar"]');
+  await esperarURL(page, '**/recuperar');
+  ok(`${id}: «¿Olvidaste tu contraseña?» lleva a Recuperar`, true);
+  await page.fill('#correo', correo);
+  await page.click('button[type=submit]');
+  await page.waitForSelector('.aviso-listo');
+  ok(`${id}: dice que revise su correo y el correo no deseado`, (await page.textContent('.cuenta-formulario')).includes('correo no deseado'));
+  const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+  await page.screenshot({ path: `${OUT}${id}-enviado.png` });
+
+  let texto = '';
+  for (let i = 0; i < 50 && !texto.includes('/nueva-clave?codigo='); i++) {
+    const r = await page.request.get(`${BASE}/pruebas/ultimo-correo?para=${encodeURIComponent(correo)}`);
+    texto = r.ok() ? await r.text() : '';
+    if (!texto) await page.waitForTimeout(100);
+  }
+  const enlace = (texto.match(/\/nueva-clave\?codigo=[A-Za-z0-9_-]+/) || [''])[0];
+  ok(`${id}: llega el correo con el enlace`, enlace !== '' && texto.includes('Hola, Ana:'));
+  await ir(page, BASE + enlace);
+  ok(`${id}: el enlace abre «Crea tu contraseña nueva»`, (await page.textContent('h1')) === 'Crea tu contraseña nueva');
+  ok(`${id}: el foco va a la contraseña`, await foco(page, 'clave'));
+  await page.screenshot({ path: `${OUT}${id}-nueva.png` });
+  await page.fill('#clave', 'mi frase nueva y larga');
+  await page.click('button[type=submit]');
+  await esperarURL(page, '**/inicio**');
+  ok(`${id}: guarda y entra a su inicio`, (await page.textContent('.inicio-saludo')).includes('Guardamos tu contraseña nueva.'));
+  // A partir de aquí el servidor responde 410 a propósito (enlace usado) y el navegador lo anota en consola.
+  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  await ir(page, BASE + enlace);
+  ok(`${id}: el enlace usado ya no sirve`, (await page.textContent('h1')) === 'Este enlace ya no sirve');
+  await page.screenshot({ path: `${OUT}${id}-usado.png` });
+  await ctx.close();
+}
+
 // Aula (interruptores aula y entorno-programacion). La CI arranca el servidor con AULA=1 y los enciende.
 for (const vista of vistas) {
   const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });

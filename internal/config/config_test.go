@@ -47,3 +47,49 @@ func TestVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestCorreoYSitio(t *testing.T) {
+	limpiar := func() {
+		for _, k := range []string{"SITIO_URL", "BREVO_API_KEY", "CORREO_REMITENTE", "APP_ENV", "DATABASE_URL", "PORT"} {
+			t.Setenv(k, "")
+		}
+	}
+	limpiar()
+	c, err := Load()
+	if err != nil || c.SitioURL != "http://localhost:3000" || c.BrevoClave != "" {
+		t.Fatalf("en local, SITIO_URL por defecto apunta a localhost: %+v %v", c, err)
+	}
+
+	limpiar()
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("SITIO_URL", "https://nexus.onrender.com/")
+	t.Setenv("BREVO_API_KEY", "xkeysib-prueba")
+	t.Setenv("CORREO_REMITENTE", " Hola@Correo.com ")
+	c, err = Load()
+	if err != nil || c.SitioURL != "https://nexus.onrender.com" || c.CorreoRemitente != "hola@correo.com" {
+		t.Fatalf("producción completa: %+v %v", c, err)
+	}
+
+	for nombre, malo := range map[string]string{
+		"http en producción": "http://nexus.onrender.com",
+		"con ruta":           "https://nexus.onrender.com/otra",
+		"con consulta":       "https://nexus.onrender.com?a=1",
+		"sin dirección":      "nexus.onrender.com",
+	} {
+		t.Setenv("SITIO_URL", malo)
+		if _, err := Load(); err == nil {
+			t.Errorf("SITIO_URL %s (%q) debe rechazarse", nombre, malo)
+		}
+	}
+	t.Setenv("SITIO_URL", "https://nexus.onrender.com")
+	t.Setenv("CORREO_REMITENTE", "")
+	if _, err := Load(); err == nil {
+		t.Error("BREVO_API_KEY sin CORREO_REMITENTE debe fallar al arrancar")
+	}
+	t.Setenv("CORREO_REMITENTE", "hola@correo.com")
+	t.Setenv("SITIO_URL", "")
+	if _, err := Load(); err == nil {
+		t.Error("BREVO_API_KEY sin SITIO_URL debe fallar en producción")
+	}
+}

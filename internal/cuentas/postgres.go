@@ -83,3 +83,65 @@ func (p Postgres) BorrarFallos(ctx context.Context, correo string) error {
 	_, err := p.Pool.Exec(ctx, `DELETE FROM login_failures WHERE email = $1`, correo)
 	return err
 }
+
+// CrearRecuperacion guarda el enlace y limpia los de hace más de un día.
+func (p Postgres) CrearRecuperacion(ctx context.Context, h []byte, usuarioID string, creada, vence time.Time) error {
+	_, err := p.Pool.Exec(ctx,
+		`INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES ($1, $2::uuid, $3, $4)`,
+		h, usuarioID, creada, vence)
+	if err != nil {
+		return err
+	}
+	_, err = p.Pool.Exec(ctx, `DELETE FROM password_resets WHERE created_at < $1`, creada.Add(-24*time.Hour))
+	return err
+}
+
+func (p Postgres) ContarRecuperaciones(ctx context.Context, usuarioID string, desde time.Time) (int, error) {
+	var n int
+	err := p.Pool.QueryRow(ctx,
+		`SELECT count(*) FROM password_resets WHERE user_id = $1::uuid AND created_at >= $2`, usuarioID, desde).Scan(&n)
+	return n, err
+}
+
+func (p Postgres) RecuperacionValida(ctx context.Context, h []byte, ahora time.Time) (bool, error) {
+	var ok bool
+	err := p.Pool.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM password_resets WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2)`,
+		h, ahora).Scan(&ok)
+	return ok, err
+}
+
+// CambiarClaveConEnlace lo hace todo en una transacción: si dos pestañas usan el mismo enlace a la
+// vez, solo una lo consigue (la otra ve used_at ya puesto).
+func (p Postgres) CambiarClaveConEnlace(ctx context.Context, h []byte, hash string, ahora time.Time) (Usuario, error) {
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return Usuario{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var id string
+	err = tx.QueryRow(ctx,
+		`UPDATE password_resets SET used_at = $2
+		  WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2
+		  RETURNING user_id::text`, h, ahora).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Usuario{}, ErrEnlaceInvalido
+	}
+	if err != nil {
+		return Usuario{}, err
+	}
+	u := Usuario{ID: id}
+	if err := tx.QueryRow(ctx,
+		`UPDATE users SET password_hash = $2 WHERE id = $1::uuid RETURNING email, display_name`, id, hash).
+		Scan(&u.Correo, &u.Nombre); err != nil {
+		return Usuario{}, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1::uuid`, id); err != nil {
+		return Usuario{}, err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE password_resets SET used_at = $2 WHERE user_id = $1::uuid AND used_at IS NULL`, id, ahora); err != nil {
+		return Usuario{}, err
+	}
+	return u, tx.Commit(ctx)
+}

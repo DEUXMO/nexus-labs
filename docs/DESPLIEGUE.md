@@ -50,6 +50,27 @@ Para probar: *Actions* → *Desplegar en Render* → *Run workflow* (rama `main`
 En Render: servicio `nexus-labs` → *Environment* → añade `FLAGS` (por ejemplo `aula,entorno-programacion`)
 → *Save, rebuild, and deploy*. Para apagarlas, quita el nombre y guarda igual.
 
+## Recuperar la contraseña (correos con Brevo)
+
+Render gratis bloquea el envío clásico de correos, así que la app los manda por la conexión por internet de
+Brevo (gratis: 300 correos al día). Sin estas variables, el enlace «¿Olvidaste tu contraseña?» no aparece.
+
+1. Crea una cuenta gratis en brevo.com.
+2. En Brevo: *Senders, Domains & Dedicated IPs* (remitentes) → *Senders* → *Add a sender* (añadir
+   remitente) → pon tu correo y confírmalo desde el mensaje que te llega.
+3. En Brevo: menú de tu cuenta → *SMTP & API* → pestaña *API Keys* → *Generate a new API key* (crear clave).
+   Cópiala: **es secreta** y Brevo solo la muestra una vez.
+4. En Render: servicio `nexus-labs` → *Environment* → añade:
+   - `BREVO_API_KEY` = la clave de Brevo (secreta; nunca en chats ni en el repositorio).
+   - `CORREO_REMITENTE` = el correo que confirmaste en el paso 2.
+   - `SITIO_URL` = la dirección del servicio, por ejemplo `https://nexus-labs-xxxx.onrender.com` (sin `/` al
+     final). Los enlaces del correo se arman con ella.
+5. En `FLAGS` añade `recuperar-clave` (por ejemplo `aula,entorno-programacion,recuperar-clave`) →
+   *Save, rebuild, and deploy*.
+
+Sin dominio propio, algunos correos pueden llegar a «correo no deseado»; la pantalla ya avisa de revisarlo.
+Para apagarlo, quita `recuperar-clave` de `FLAGS`.
+
 ## Seguridad del despliegue
 
 - Render no publica solo (`autoDeployTrigger: off`): publica GitHub, y solo cuando CI pasó en `main`.

@@ -61,10 +61,10 @@ jobs:
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 FLAGS=aula,entorno-programacion ./bin/server > server.log 2>&1 &
+          PORT=3000 FLAGS=aula,entorno-programacion,recuperar-clave ./bin/server > server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs localhost:3000/healthz && break; sleep 1; done
       - name: Prueba de pantalla
-        run: AULA=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+        run: AULA=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@v4
@@ -96,10 +96,10 @@ jobs:
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 FLAGS=aula,entorno-programacion ./bin/server > server.log 2>&1 &
+          PORT=3000 FLAGS=aula,entorno-programacion,recuperar-clave ./bin/server > server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs localhost:3000/healthz && break; sleep 1; done
       - name: Prueba de pantalla
-        run: NAVEGADOR=${{ matrix.navegador }} AULA=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+        run: NAVEGADOR=${{ matrix.navegador }} AULA=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@v4
