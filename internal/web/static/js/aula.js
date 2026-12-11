@@ -17,7 +17,6 @@
   var botonEjecutar = document.getElementById('ejecutar');
   var botonComprobar = document.getElementById('comprobar');
   var botonSiguiente = document.getElementById('siguiente');
-  var botonReiniciar = document.getElementById('reiniciar');
   var pestanas = { reto: document.getElementById('pestana-reto'), codigo: document.getElementById('pestana-codigo') };
   var raiz = document.documentElement;
 
@@ -215,7 +214,8 @@
     consola.textContent = 'Comprobando…';
     enviar('comprobar');
   });
-  if (botonReiniciar) {
+  // «Código inicial» está en la barra de título y, en el teléfono, dentro de la tarea plegada.
+  Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
       try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
@@ -223,7 +223,7 @@
       consola.textContent = '';
       cargarEntorno();
     });
-  }
+  });
 
   // El tema del aula se copia en el editor (la caja aislada no puede leerlo).
   new MutationObserver(function () {

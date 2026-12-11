@@ -80,6 +80,7 @@ func TestRecorridoAula(t *testing.T) {
 		`<code>print</code>`, `data-lenguaje-activo="py"`, "NEXUS Code", "Nivel 1 · Reto 1 de 12",
 		`<span class="ide-pestana">main.py</span>`, "Python 3 · UTF-8", `id="ver-explicacion"`,
 		"Mostrar mensajes y guardar datos",
+		`<details class="tarea-plegable">`, `<span class="tarea-inicio">Haz que el programa muestre`, `class="ide-boton tarea-reiniciar" data-reiniciar`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a la pantalla del reto le falta %q", want)

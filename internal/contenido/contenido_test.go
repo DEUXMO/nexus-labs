@@ -72,6 +72,13 @@ func TestCargarProgramacion(t *testing.T) {
 	}
 }
 
+func TestHTMLEnLinea(t *testing.T) {
+	got := string(HTMLEnLinea("Muestra `<b>`\n\ny **ojo**."))
+	if got != "Muestra <code>&lt;b&gt;</code> y <strong>ojo</strong>." {
+		t.Errorf("en una línea, escapado y con formato: %q", got)
+	}
+}
+
 func TestHTMLEscapaYDaFormato(t *testing.T) {
 	got := string(HTML("Usa `print(\"<b>\")` y **ojo** con *esto*.\n\n<script>alert(1)</script> ``a `b` c``"))
 	want := `<p>Usa <code>print(&#34;&lt;b&gt;&#34;)</code> y <strong>ojo</strong> con <em>esto</em>.</p>` +

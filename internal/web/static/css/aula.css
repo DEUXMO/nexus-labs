@@ -169,7 +169,7 @@
   line-height: 1.55;
 }
 .guia-fijate > strong { white-space: nowrap; }
-.guia code, .ide-tarea code, .aula-pista code {
+.guia code, .ide-tarea code, .tarea-cuerpo code, .aula-pista code {
   font-family: var(--mono);
   font-size: 0.9em;
   background: color-mix(in srgb, var(--ide-texto) 10%, transparent);
@@ -383,4 +383,50 @@
 }
 @media (max-width: 760px) {
   #ver-explicacion { display: none; }
+}
+
+/* Tarea plegable: solo en el teléfono, en la pestaña «Código». El título del reto se queda en la
+   pestaña «Reto» y la tarea es una barra que se abre al tocarla: así casi toda la pantalla es editor. */
+.tarea-plegable { display: none; }
+@media (max-width: 760px) {
+  .aula-con-js[data-vista="codigo"] .ide-titulo,
+  .aula-con-js[data-vista="codigo"] .ide-tarea { display: none; }
+  .aula-con-js[data-vista="codigo"] .tarea-plegable {
+    display: block;
+    background: color-mix(in srgb, var(--ide-azul) 8%, var(--ide-fondo));
+    border-bottom: 1px solid var(--ide-borde);
+  }
+  .tarea-plegable > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+  }
+  .tarea-plegable > summary::-webkit-details-marker { display: none; }
+  .tarea-plegable .guia-num { width: 1.25rem; height: 1.25rem; font-size: 0.75rem; }
+  .tarea-resumen {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--ide-tenue);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tarea-resumen > strong { color: var(--ide-texto); margin-right: 0.25rem; }
+  .tarea-resumen code { font-family: var(--mono); font-size: 0.9em; }
+  .tarea-flecha { color: var(--ide-texto); font-size: 0.75rem; transition: transform 0.15s; }
+  .tarea-plegable[open] .tarea-flecha { transform: rotate(180deg); }
+  .tarea-plegable[open] .tarea-inicio { display: none; }
+  .tarea-cuerpo { display: grid; justify-items: start; gap: 0.25rem; padding: 0 1rem 0.875rem; }
+  .tarea-cuerpo .ide-tarea-texto { min-width: 0; }
+  .tarea-cuerpo .aula-pista[open] { justify-self: stretch; }
+  .aula-con-js[data-vista="codigo"] .ide-pestana { padding: 0.375rem 0.875rem; }
+  .aula-con-js[data-vista="codigo"] .marco-editor { height: 58vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarea-flecha { transition: none; }
 }

@@ -230,6 +230,12 @@ func HTML(texto string) template.HTML {
 	return template.HTML(b.String()) //nolint:gosec // todo el texto pasa por escapar() antes
 }
 
+// HTMLEnLinea es como HTML pero en una sola línea y sin párrafos: sirve dentro de un botón o de un
+// <summary>, donde no caben párrafos (por ejemplo, el resumen de la tarea en el teléfono).
+func HTMLEnLinea(texto string) template.HTML {
+	return template.HTML(enLinea(strings.Join(strings.Fields(texto), " "))) //nolint:gosec // enLinea escapa todo el texto
+}
+
 // enLinea separa los trozos de código (que no llevan más formato) del texto normal. Un trozo de
 // código empieza con una o más comillas invertidas y termina con la misma cantidad.
 func enLinea(s string) string {
