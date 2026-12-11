@@ -32,6 +32,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los retos publicados se ejecutan y comprueban en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
 	},
+	"recuperar-clave": {
+		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
+		Dueno:       "DEUXMO",
+		Criterio:    "El correo llega (aunque sea a correo no deseado) y el enlace funciona en móvil y escritorio durante dos semanas sin errores en los registros",
+		Revisar:     "2027-03-31",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",

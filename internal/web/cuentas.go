@@ -165,6 +165,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		Description: "Tu progreso en NEXUS LABS.",
 		Usuario:     u,
 		Bienvenida:  r.URL.Query().Get("bienvenida") == "1",
+		ClaveNueva:  r.URL.Query().Get("clave") == "nueva",
 		Resumen:     res,
 		Inicio:      inicio,
 		Rutas:       s.rutas(),
@@ -184,6 +185,8 @@ func (s *Server) datosCuenta(titulo string) pageData {
 		Nav:         nav,
 		Rutas:       s.rutas(),
 		Errores:     cuentas.ErroresCampo{},
+
+		RecuperarDisponible: s.recuperarDisponible(),
 	}
 }
 

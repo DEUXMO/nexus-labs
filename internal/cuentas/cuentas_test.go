@@ -133,6 +133,87 @@ func probarAlmacen(t *testing.T, a Almacen) {
 		t.Errorf("correo inexistente: esperaba ErrCredenciales, llegó %v", err)
 	}
 
+	probarRecuperacion(t, s, u.ID, &ahora)
+}
+
+// Recuperar la contraseña: enlace de un solo uso, que caduca, con límite por hora, y que al usarse
+// cierra las sesiones viejas y quita el bloqueo por intentos fallidos.
+func probarRecuperacion(t *testing.T, s *Servicio, idAna string, ahora *time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	_, sesionVieja, err := s.Entrar(ctx, "ana@correo.com", "una frase larga")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, cod, err := s.PedirRecuperacion(ctx, "nadie@correo.com"); err != nil || u != nil || cod != "" {
+		t.Errorf("correo sin cuenta: no se envía nada (%v %q %v)", u, cod, err)
+	}
+	u, cod, err := s.PedirRecuperacion(ctx, "  ANA@correo.com ")
+	if err != nil || u == nil || u.ID != idAna || cod == "" {
+		t.Fatalf("pedir enlace: %v %q %v", u, cod, err)
+	}
+	if ok, _ := s.EnlaceValido(ctx, cod); !ok {
+		t.Error("el enlace recién creado sirve")
+	}
+	if ok, _ := s.EnlaceValido(ctx, "codigo-inventado"); ok {
+		t.Error("un código inventado no sirve")
+	}
+	if ok, _ := s.EnlaceValido(ctx, cod); !ok {
+		t.Error("mirar el enlace (como hacen algunos programas de correo) no lo gasta")
+	}
+
+	// Ana estaba bloqueada por intentos fallidos: recuperar la cuenta la desbloquea.
+	for i := 0; i < MaxFallos; i++ {
+		_, _, _ = s.Entrar(ctx, "ana@correo.com", "mala mala mala")
+	}
+	_, sesionNueva, err := s.Restablecer(ctx, cod, "otra frase larguísima")
+	if err != nil {
+		t.Fatalf("restablecer: %v", err)
+	}
+	if _, err := s.Sesion(ctx, sesionVieja); !errors.Is(err, ErrSesionInvalida) {
+		t.Error("cambiar la contraseña cierra las sesiones anteriores")
+	}
+	if got, err := s.Sesion(ctx, sesionNueva); err != nil || got.ID != idAna {
+		t.Errorf("tras cambiarla, queda dentro con una sesión nueva: %v", err)
+	}
+	if _, _, err := s.Restablecer(ctx, cod, "intento con el mismo enlace"); !errors.Is(err, ErrEnlaceInvalido) {
+		t.Errorf("el enlace sirve una sola vez: %v", err)
+	}
+	if _, _, err := s.Entrar(ctx, "ana@correo.com", "una frase larga"); !errors.Is(err, ErrCredenciales) {
+		t.Errorf("la contraseña vieja ya no entra: %v", err)
+	}
+	if _, _, err := s.Entrar(ctx, "ana@correo.com", "otra frase larguísima"); err != nil {
+		t.Errorf("la nueva entra y sin bloqueo: %v", err)
+	}
+
+	// Como mucho 3 enlaces por hora (cuentan también los usados).
+	_, c2, _ := s.PedirRecuperacion(ctx, "ana@correo.com")
+	_, c3, _ := s.PedirRecuperacion(ctx, "ana@correo.com")
+	u4, c4, err := s.PedirRecuperacion(ctx, "ana@correo.com")
+	if c2 == "" || c3 == "" || u4 != nil || c4 != "" || err != nil {
+		t.Errorf("límite por hora: c2=%q c3=%q 4.º=%v %q %v", c2, c3, u4, c4, err)
+	}
+	// Usar uno anula los demás pendientes.
+	if _, _, err := s.Restablecer(ctx, c2, "tercera frase larga"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := s.EnlaceValido(ctx, c3); ok {
+		t.Error("al cambiar la contraseña, los otros enlaces dejan de servir")
+	}
+
+	// Pasada la hora se puede pedir otro, y caduca a los 30 minutos.
+	*ahora = ahora.Add(time.Hour + time.Second)
+	_, c5, _ := s.PedirRecuperacion(ctx, "ana@correo.com")
+	if c5 == "" {
+		t.Fatal("pasada la hora se puede volver a pedir")
+	}
+	*ahora = ahora.Add(DuracionEnlace + time.Second)
+	if ok, _ := s.EnlaceValido(ctx, c5); ok {
+		t.Error("el enlace caduca a los 30 minutos")
+	}
+	if _, _, err := s.Restablecer(ctx, c5, "cuarta frase larga"); !errors.Is(err, ErrEnlaceInvalido) {
+		t.Errorf("un enlace caducado no cambia la contraseña: %v", err)
+	}
 }
 
 func TestServicioEnMemoria(t *testing.T) { probarAlmacen(t, NuevaMemoria()) }

@@ -28,7 +28,9 @@
 ## Pendiente
 
 - Crear la base en Neon y el servicio en Render (gratis, sin tarjeta) siguiendo [DESPLIEGUE.md](DESPLIEGUE.md).
-- Fase 1b: recuperar la contraseña (necesita enviar correos) y, quizá, entrar con Google.
+- Fase 1b: recuperar la contraseña ya está hecho (interruptor `recuperar-clave`); falta que el dueño cree la cuenta de
+  Brevo y ponga las variables en Render ([DESPLIEGUE.md](DESPLIEGUE.md)). Quizá después: entrar con Google y un dominio propio
+  (con dominio propio los correos casi no caen en «correo no deseado»).
 - Fase 2: el curso de Programación ya tiene sus 18 niveles y el aula pasa la prueba de pantalla en
   Chromium, Firefox y WebKit (Safari). Falta que el dueño revise los textos y encender `aula` y
   `entorno-programacion` en Render.
@@ -43,7 +45,8 @@
 ```
 cmd/server/            arranque, señales, apagado ordenado
 internal/config/       variables de entorno
-internal/cuentas/      contraseñas, sesiones, freno de intentos (PostgreSQL o memoria)
+internal/cuentas/      contraseñas, sesiones, freno de intentos, recuperar la contraseña (PostgreSQL o memoria)
+internal/correo/       envío de correos (Brevo) y buzón de prueba
 internal/db/           conexión y migraciones (migrations/*.sql)
 internal/flags/        interruptores de funciones
 internal/web/          rutas HTTP, plantillas, estáticos, seguridad

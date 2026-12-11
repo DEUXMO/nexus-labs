@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/DEUXMO/nexus-labs/internal/config"
+	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/db"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
@@ -76,6 +77,20 @@ func run() error {
 		return nil
 	}
 
+	// Correos: Brevo si hay clave; si no, fuera de producción, un buzón de prueba en memoria.
+	var enviador correo.Enviador
+	var buzon *correo.Buzon
+	switch {
+	case cfg.BrevoClave != "":
+		enviador = correo.Brevo{Clave: cfg.BrevoClave, Remitente: cfg.CorreoRemitente, NombreRemitente: "NEXUS LABS"}
+	case !cfg.Production():
+		buzon = &correo.Buzon{}
+		enviador = buzon
+		log.Warn("correos de prueba: se guardan en memoria y no se envían (define BREVO_API_KEY para enviarlos)")
+	default:
+		log.Info("sin BREVO_API_KEY: «¿Olvidaste tu contraseña?» queda oculto")
+	}
+
 	site, err := web.New(web.Options{
 		Logger:     log,
 		DB:         pinger,
@@ -84,6 +99,9 @@ func run() error {
 		Flags:      flags.Parse(cfg.Flags),
 		Production: cfg.Production(),
 		Version:    cfg.Version,
+		Correo:     enviador,
+		Buzon:      buzon,
+		SitioURL:   cfg.SitioURL,
 	})
 	if err != nil {
 		return err

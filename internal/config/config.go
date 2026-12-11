@@ -4,6 +4,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -23,6 +24,16 @@ type Config struct {
 	// Version es el commit publicado (APP_VERSION o, en Render, RENDER_GIT_COMMIT). Vacía en local.
 	// El despliegue la usa para saber cuándo ya está en línea la versión nueva.
 	Version string
+
+	// SitioURL es la dirección pública del sitio (https://...), sin barra final. Los enlaces de los
+	// correos se arman con ella y nunca con la cabecera Host de la petición, que un atacante podría
+	// cambiar para que el enlace apunte a una página falsa.
+	SitioURL string
+	// BrevoClave es la clave secreta de Brevo para enviar correos (variable BREVO_API_KEY).
+	// Vacía: no se envían correos reales y «¿Olvidaste tu contraseña?» no aparece en producción.
+	BrevoClave string
+	// CorreoRemitente es el correo verificado en Brevo desde el que salen los mensajes.
+	CorreoRemitente string
 }
 
 // Load lee las variables de entorno y valida lo mínimo.
@@ -33,6 +44,10 @@ func Load() (Config, error) {
 		Env:         strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV"))),
 		Flags:       os.Getenv("FLAGS"),
 		Version:     version(),
+
+		SitioURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("SITIO_URL")), "/"),
+		BrevoClave:      strings.TrimSpace(os.Getenv("BREVO_API_KEY")),
+		CorreoRemitente: strings.ToLower(strings.TrimSpace(os.Getenv("CORREO_REMITENTE"))),
 	}
 	if c.Env == "" {
 		c.Env = "local"
@@ -49,6 +64,25 @@ func Load() (Config, error) {
 	}
 	if c.Env == "production" && c.DatabaseURL == "" {
 		return c, fmt.Errorf("en producción DATABASE_URL es obligatoria")
+	}
+	if c.SitioURL == "" && c.Env != "production" {
+		c.SitioURL = fmt.Sprintf("http://localhost:%d", c.Port)
+	}
+	if c.SitioURL != "" {
+		u, err := url.Parse(c.SitioURL)
+		if err != nil || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.User != nil ||
+			(u.Scheme != "https" && !(u.Scheme == "http" && c.Env != "production")) {
+			return c, fmt.Errorf("SITIO_URL inválida %q: debe ser solo la dirección, por ejemplo https://mi-sitio.onrender.com", c.SitioURL)
+		}
+	}
+	// Brevo necesita las tres cosas a la vez; con una sola a medias el error se ve al arrancar.
+	if c.BrevoClave != "" {
+		switch {
+		case c.CorreoRemitente == "" || !strings.Contains(c.CorreoRemitente, "@") || strings.ContainsAny(c.CorreoRemitente, " <>\r\n"):
+			return c, fmt.Errorf("con BREVO_API_KEY hace falta CORREO_REMITENTE: el correo verificado en Brevo")
+		case c.SitioURL == "":
+			return c, fmt.Errorf("con BREVO_API_KEY hace falta SITIO_URL, por ejemplo https://mi-sitio.onrender.com")
+		}
 	}
 	return c, nil
 }

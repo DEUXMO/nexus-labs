@@ -35,6 +35,11 @@ type pageData struct {
 
 	// Página de una ruta
 	Ruta *vistaRuta
+
+	// Recuperar la contraseña
+	RecuperarDisponible bool // muestra «¿Olvidaste tu contraseña?» en Entrar
+	Recuperar           vistaRecuperar
+	ClaveNueva          bool // el inicio confirma que se guardó la contraseña nueva
 }
 
 type formCuenta struct {
