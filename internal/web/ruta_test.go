@@ -37,8 +37,23 @@ func TestPaginaRuta(t *testing.T) {
 		t.Fatalf("ruta sin sesión: %d", res.StatusCode)
 	}
 
-	// Con sesión y algo de avance: cada nivel enlaza a su reto pendiente.
+	// Con sesión pero sin lenguaje: primero se escoge; los niveles aún no enlazan.
 	n.entrarComoAna()
+	_, body = n.get("/rutas/programacion")
+	for _, want := range []string{
+		"Elige tu lenguaje para aprender programación desde cero",
+		`name="lenguaje" value="py"`, `name="lenguaje" value="js"`, "Aprender con Python", "Aprender con JavaScript",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("a la elección de lenguaje le falta %q", want)
+		}
+	}
+	if strings.Contains(body, `class="fila-nivel-enlace"`) || strings.Contains(body, "boton-principal") {
+		t.Error("sin lenguaje no hay enlaces a los niveles ni botón para empezar")
+	}
+
+	// Con lenguaje y algo de avance: cada nivel enlaza a su reto pendiente.
+	n.escoger("py")
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	_, body = n.get("/rutas/programacion")
 	for _, want := range []string{
@@ -47,6 +62,8 @@ func TestPaginaRuta(t *testing.T) {
 		`href="/aula/programacion/LOG-1.1.2">Salida y variables</a>`,
 		"1 de 12 retos",
 		"0 de 18 niveles completados",
+		"Aprendes con <strong>Python</strong>",
+		"Cuando termines los 18 niveles podrás aprender también con JavaScript.",
 		`href="/rutas/web">Web: frontend y backend</a>`,
 	} {
 		if !strings.Contains(body, want) {
@@ -105,6 +122,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 func TestEnlaceMiInicioYAvisoComprobar(t *testing.T) {
 	n := navegadorConFlags(t, "aula,entorno-programacion")
 	n.entrarComoAna()
+	n.escoger("py")
 	_, body := n.get("/inicio")
 	if !strings.Contains(body, `<a class="cabecera-nombre" href="/inicio"><span class="nombre-completo">Ana</span><span class="nombre-corto">Mi inicio</span></a>`) {
 		t.Error("falta el enlace «Mi inicio» de la cabecera")

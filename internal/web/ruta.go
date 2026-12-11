@@ -20,6 +20,12 @@ type vistaRuta struct {
 	NivelActual   int    // número del primer nivel sin terminar (en-curso)
 
 	Siguiente *Route // la ruta que viene después en el orden recomendado
+
+	// Lenguaje (solo con sesión y la ruta abierta).
+	Opciones     []opcionLenguaje    // tarjetas de «Elige tu lenguaje»
+	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
+	Otro         *contenido.Lenguaje // el otro lenguaje del curso
+	PuedeCambiar bool
 }
 
 // nivelRuta es una fila de la lista de niveles. Los niveles están libres: cualquiera se puede abrir.
@@ -93,6 +99,17 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		}
 		c := s.cursos[v.Ruta.Slug]
 		v.Niveles, v.NivelesHechos = calcularRuta(c, hechos)
+		if u != nil {
+			id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
+			if err != nil {
+				s.errorInterno(w, "leer lenguaje", err)
+				return
+			}
+			v.Opciones, v.Lenguaje = opcionesLenguaje, buscarLenguaje(id)
+			if v.Lenguaje != nil {
+				v.Otro, v.PuedeCambiar = otroLenguaje(id), puedeCambiarLenguaje(c, hechos)
+			}
+		}
 		inicio := calcularInicio(c, hechos)
 		v.Estado, v.NivelActual = inicio.Estado, inicio.NivelNumero
 	}

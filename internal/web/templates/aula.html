@@ -1,6 +1,6 @@
 {{define "contenido"}}
 {{with .Aula}}
-<div class="aula" id="aula" data-lenguaje-activo="py" data-vista="reto"
+<div class="aula" id="aula" data-lenguaje-activo="{{.Lenguaje.ID}}" data-vista="reto"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
@@ -22,31 +22,23 @@
     <p class="aula-posicion">Paso {{.Reto.Paso}} de {{len .Nivel.Pasos}} · Reto {{.RetoEnPaso}} de {{.RetosPaso}}</p>
     <h1 id="titulo-reto">{{.Reto.Titulo}}</h1>
 
-    {{$reto := .Reto}}
-    {{range .Lenguajes}}
-    <div class="por-lenguaje" data-lenguaje="{{.ID}}">
-      <div class="aula-texto">{{texto (index $reto.Explicacion .ID)}}</div>
-      {{with index $reto.Ejemplo .ID}}<pre class="aula-ejemplo"><code>{{.}}</code></pre>{{end}}
-      {{with index $reto.Despues .ID}}<div class="aula-texto">{{texto .}}</div>{{end}}
-      <div class="aula-tarea">
-        <h2>Tu tarea</h2>
-        {{texto (index $reto.Tarea .ID)}}
-      </div>
-      <details class="aula-pista">
-        <summary>Ver una pista</summary>
-        <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index $reto.Pista .ID)}}</div>
-      </details>
+    {{$l := .Lenguaje.ID}}
+    <div class="aula-texto">{{texto (index .Reto.Explicacion $l)}}</div>
+    {{with index .Reto.Ejemplo $l}}<pre class="aula-ejemplo"><code>{{.}}</code></pre>{{end}}
+    {{with index .Reto.Despues $l}}<div class="aula-texto">{{texto .}}</div>{{end}}
+    <div class="aula-tarea">
+      <h2>Tu tarea</h2>
+      {{texto (index .Reto.Tarea $l)}}
     </div>
-    {{end}}
+    <details class="aula-pista">
+      <summary>Ver una pista</summary>
+      <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index .Reto.Pista $l)}}</div>
+    </details>
   </section>
 
   <section class="aula-practica" id="aula-practica" aria-label="Escribe y prueba tu código">
     <div class="practica-cabeza">
-      <div class="selector-lenguaje" role="group" aria-label="Lenguaje">
-        {{range $i, $l := .Lenguajes}}
-        <button type="button" data-lenguaje="{{$l.ID}}" aria-pressed="{{if eq $i 0}}true{{else}}false{{end}}">{{$l.Nombre}}</button>
-        {{end}}
-      </div>
+      <p class="lenguaje-aula">{{.Lenguaje.Nombre}}</p>
       <p class="guardado">Tu código se guarda solo</p>
     </div>
 

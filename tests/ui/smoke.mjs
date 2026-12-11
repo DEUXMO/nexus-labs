@@ -286,7 +286,18 @@ for (const vista of vistas) {
     await ctx.close();
     continue;
   }
-  ok(`${id}: empieza en el primer reto`, page.url().endsWith('/aula/programacion/LOG-1.1.1'), page.url());
+  // Sin lenguaje escogido, el aula manda a escogerlo en la página del curso (como en la app anterior).
+  ok(`${id}: primero pide escoger el lenguaje`, page.url().includes('/rutas/programacion') &&
+    (await page.textContent('#titulo-lenguaje')).includes('Elige tu lenguaje'), page.url());
+  ok(`${id}: sin lenguaje, los niveles aún no se abren`, (await page.locator('.fila-nivel-enlace').count()) === 0);
+  const desbordeElegir = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: la elección sin scroll horizontal`, desbordeElegir <= 0, `${desbordeElegir}px`);
+  await page.screenshot({ path: `${OUT}${id}-elegir.png`, fullPage: true });
+  await page.click('.lenguaje-opcion[value=py]');
+  await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
+  ok(`${id}: al escoger Python empieza en el primer reto`, true);
+  ok(`${id}: el aula muestra solo Python`, (await page.textContent('.lenguaje-aula')) === 'Python' &&
+    (await page.locator('.selector-lenguaje').count()) === 0 && !(await page.textContent('#aula-leccion')).includes('console.log'));
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-reto.png` });
@@ -296,7 +307,7 @@ for (const vista of vistas) {
     ok(`${id}: «Escribir el código» abre el editor`, await page.isVisible('#entorno'));
   }
   const editor = page.frameLocator('#entorno').locator('textarea');
-  await editor.waitFor();
+  await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en Python"]').waitFor();
   await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
   // «Ejecutar» con código que funciona: aparece el recordatorio de que los XP se ganan con «Comprobar».
   await escribir(editor, 'print("Hola")\n');
@@ -309,29 +320,33 @@ for (const vista of vistas) {
   const error = await page.textContent('#resultado');
   ok(`${id}: el error dice la línea y lo explica`, error.includes('línea 2') && error.includes('entre comillas'), error);
   await page.screenshot({ path: `${OUT}${id}-error.png` });
-  await escribir(editor, '# Escribe aquí tu saludo:\nprint("Hola, soy Ana")\n');
-  await page.click('#comprobar');
-  await page.waitForSelector('.aula-resultado-exito', { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById('xp').textContent === '10', null, { timeout: 5000 }).catch(() => {});
-  ok(`${id}: reto superado suma 10 XP`, (await page.textContent('#xp')) === '10' && (await page.textContent('#resultado')).includes('+10 XP'));
-  ok(`${id}: aparece «Siguiente reto»`, await page.isVisible('#siguiente'));
-  await page.screenshot({ path: `${OUT}${id}-acierto.png` });
-  await page.click('.selector-lenguaje [data-lenguaje=js]');
-  // Se espera a que el editor confirme el cambio de lenguaje antes de escribir.
+  ok(`${id}: consola sin errores en el aula (Python)`, errores.length === 0, errores.join(' | '));
+  errores.length = 0;
+
+  // Sin retos completados todavía puede cambiar de lenguaje, desde la página del curso.
+  await ir(page, BASE + '/rutas/programacion');
+  await page.click('.lenguaje-actual button[value=js]');
+  await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
+  ok(`${id}: cambia a JavaScript mientras no ha completado retos`, (await page.textContent('.lenguaje-aula')) === 'JavaScript');
+  if (vista.isMobile) await page.click('#escribir');
   await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en JavaScript"]').waitFor();
-  await page.waitForFunction(() => !document.getElementById('ejecutar').disabled, null, { timeout: 10000 });
+  await page.waitForFunction(() => !document.getElementById('ejecutar').disabled, null, { timeout: 15000 });
   await escribir(editor, 'while (true) {}\n');
   await page.click('#ejecutar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 15000 });
   ok(`${id}: un bucle infinito se corta sin colgar la página`, (await page.textContent('#resultado')).includes('tardó demasiado'));
-  await escribir(editor, 'console.log("Hola");\n');
+  await escribir(editor, 'console.log("Hola, soy Ana");\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-exito', { timeout: 15000 });
-  ok(`${id}: JavaScript también aprueba`, true);
+  await page.waitForFunction(() => document.getElementById('xp').textContent === '10', null, { timeout: 5000 }).catch(() => {});
+  ok(`${id}: reto superado suma 10 XP`, (await page.textContent('#xp')) === '10' && (await page.textContent('#resultado')).includes('+10 XP'));
+  ok(`${id}: aparece «Siguiente reto»`, await page.isVisible('#siguiente'));
+  await page.screenshot({ path: `${OUT}${id}-acierto.png` });
   await page.click('#siguiente');
   await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
-  ok(`${id}: consola sin errores en el aula`, errores.length === 0, errores.join(' | '));
+  // Al salir del aula de Python, Firefox anota que canceló la descarga del editor (NS_BINDING_ABORTED).
+  ok(`${id}: consola sin errores en el aula`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
   // Al salir del aula, Firefox anota que canceló la descarga del editor que estaba a medias
   // (NS_BINDING_ABORTED). Es lo normal al cambiar de página; desde aquí solo se ignora eso.
   errores.length = 0;
@@ -347,6 +362,8 @@ for (const vista of vistas) {
   ok(`${id}: la fila de la ruta lleva a su página`, true);
   ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.fila-nivel').count()) === 18);
   ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.fila-nivel >> nth=0')).includes('1 de 12 retos'));
+  ok(`${id}: con un reto hecho, el lenguaje queda fijo`, (await page.locator('.lenguaje-actual button').count()) === 0 &&
+    (await page.textContent('.lenguaje-actual')).includes('Cuando termines los 18 niveles podrás aprender también con Python'));
   const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: ruta sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
   await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });

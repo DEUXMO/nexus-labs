@@ -2,13 +2,15 @@ package progreso
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Postgres guarda el progreso en la tabla progress (migración 0001).
+// Postgres guarda el progreso en la tabla progress (migración 0001) y el lenguaje escogido en
+// course_languages (migración 0004).
 type Postgres struct{ Pool *pgxpool.Pool }
 
 func (p Postgres) Completar(ctx context.Context, usuarioID, retoID string, xp int, cuando time.Time) (bool, error) {
@@ -54,4 +56,24 @@ func (p Postgres) DiasYXP(ctx context.Context, usuarioID string, desde time.Time
 	}
 	dias, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
 	return xp, dias, err
+}
+
+func (p Postgres) Lenguaje(ctx context.Context, usuarioID, curso string) (string, error) {
+	var l string
+	err := p.Pool.QueryRow(ctx,
+		`SELECT language FROM course_languages WHERE user_id = $1::uuid AND course = $2`,
+		usuarioID, curso).Scan(&l)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return l, err
+}
+
+func (p Postgres) GuardarLenguaje(ctx context.Context, usuarioID, curso, lenguaje string, cuando time.Time) error {
+	_, err := p.Pool.Exec(ctx,
+		`INSERT INTO course_languages (user_id, course, language, chosen_at)
+		 VALUES ($1::uuid, $2, $3, $4)
+		 ON CONFLICT (user_id, course) DO UPDATE SET language = EXCLUDED.language, chosen_at = EXCLUDED.chosen_at`,
+		usuarioID, curso, lenguaje, cuando)
+	return err
 }

@@ -20,9 +20,9 @@ type vistaAula struct {
 	RetoEnPaso int
 	RetosPaso  int
 	Completado bool
-	Siguiente  string // URL del siguiente reto, "" si es el último publicado
-	Lenguajes  []contenido.Lenguaje
-	Entorno    string // URL de la página del entorno; "" si está apagado
+	Siguiente  string              // URL del siguiente reto, "" si es el último publicado
+	Lenguaje   *contenido.Lenguaje // el que escogió el alumno: el aula solo muestra ese
+	Entorno    string              // URL de la página del entorno; "" si está apagado
 }
 
 // nodoReto es un punto de la barra de progreso del nivel.
@@ -46,6 +46,22 @@ func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Cu
 	return c
 }
 
+// lenguajeOElegir devuelve el lenguaje que el alumno escogió en el curso. Si aún no escogió, lo
+// manda a la página del curso para que escoja, y devuelve nil.
+func (s *Server) lenguajeOElegir(w http.ResponseWriter, r *http.Request, c *contenido.Curso, usuarioID string) *contenido.Lenguaje {
+	id, err := s.progreso.Lenguaje(r.Context(), usuarioID, c.Slug)
+	if err != nil {
+		s.errorInterno(w, "leer lenguaje", err)
+		return nil
+	}
+	l := buscarLenguaje(id)
+	if l == nil {
+		w.Header().Set("Cache-Control", "private, no-store")
+		http.Redirect(w, r, "/rutas/"+c.Slug+"#lenguaje", http.StatusSeeOther)
+	}
+	return l
+}
+
 func urlReto(c *contenido.Curso, r *contenido.Reto) string {
 	return "/aula/" + c.Slug + "/" + r.ID
 }
@@ -59,6 +75,9 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	u, _ := s.usuario(r)
 	if u == nil {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	if s.lenguajeOElegir(w, r, c, u.ID) == nil {
 		return
 	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
@@ -86,6 +105,10 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
+	lenguaje := s.lenguajeOElegir(w, r, c, u.ID)
+	if lenguaje == nil {
+		return
+	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.Nivel.ID+".")
 	if err != nil {
 		s.errorInterno(w, "completados", err)
@@ -101,7 +124,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		Curso: c, Nivel: reto.Nivel, Reto: reto,
 		NumeroReto: reto.Indice + 1, TotalRetos: len(reto.Nivel.Retos),
 		Completado: hechos[reto.ID],
-		Lenguajes:  contenido.Lenguajes,
+		Lenguaje:   lenguaje,
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()
 	if sig := c.Siguiente(reto); sig != nil {
