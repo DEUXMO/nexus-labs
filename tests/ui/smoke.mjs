@@ -48,13 +48,17 @@ const cargada = (page) => page.waitForFunction(() => document.readyState === 'co
 // En Firefox, a veces el robot ni siquiera ve empezar la navegación (visto en CI ~1 de cada 3
 // pasadas completas, en páginas distintas). Allí se reintenta una vez y queda anotado en el registro;
 // la página igual tiene que responder bien y pasar todas las comprobaciones.
+// inicioIntento: cuándo empezó el intento que funcionó (para medir el tiempo de carga real).
+let inicioIntento = 0;
 async function ir(page, url) {
   let res;
+  inicioIntento = Date.now();
   try {
     res = await page.goto(url, { waitUntil: 'commit', timeout: NAVEGADOR === 'firefox' ? 15000 : 30000 });
   } catch (e) {
     if (NAVEGADOR !== 'firefox' || e.name !== 'TimeoutError') throw e;
     console.log(`  (firefox: el robot no vio la navegación a ${url}; se reintenta una vez)`);
+    inicioIntento = Date.now();
     res = await page.goto(url, { waitUntil: 'commit' });
   }
   await cargada(page);
@@ -78,9 +82,8 @@ for (const vista of vistas) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const t0 = Date.now();
     const res = await ir(page, BASE + '/');
-    const ms = Date.now() - t0;
+    const ms = Date.now() - inicioIntento;
     const id = `${vista.nombre}-${tema}`;
 
     ok(`${id}: responde 200`, res.status() === 200, String(res.status()));
