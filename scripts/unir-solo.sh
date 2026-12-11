@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Une solo un Pull Request cuando todas sus revisiones están en verde y luego pide publicar.
+# Lo usa .github/workflows/unir-solo.yml (decisión del dueño, 2026-12-11).
+#
+# No se une solo (espera el «Merge» del dueño, con un aviso en el PR):
+#   - un PR marcado como «Alto riesgo»;
+#   - un PR que toca la base de datos, las cuentas, la seguridad, la publicación o las automatizaciones,
+#     aunque no esté marcado (por si la clasificación se equivoca).
+#
+# Variables: GH_TOKEN, REPO (dueño/repo), BRANCH (rama del PR), SHA (commit revisado).
+# Con SOLO_REVISAR=1 dice lo que haría, sin unir, comentar ni publicar (para probarlo a mano).
+set -euo pipefail
+
+OWNER="${REPO%%/*}"
+SOLO_REVISAR="${SOLO_REVISAR:-}"
+
+# Revisiones que deben existir y estar en verde (nombres de los trabajos de CI, Métricas y Clasificación).
+OBLIGATORIAS=(
+  "Go (formato, vet, pruebas con PostgreSQL)"
+  "Pantallas (escritorio y móvil)"
+  "Pantallas en firefox"
+  "Pantallas en webkit"
+  "Imagen de producción"
+  "Clasificación del PR"
+  "medir"
+)
+
+# Zonas delicadas: si el PR toca alguna, espera al dueño.
+DELICADAS='^(\.github/|internal/db/|internal/cuentas/|internal/correo/|internal/web/seguridad|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
+
+decir() { echo "$*"; }
+
+# Comenta en el PR una sola vez por motivo (la marca oculta evita repetir el aviso).
+avisar_una_vez() {
+  local marca="<!-- unir-solo:$1 -->" texto="$2"
+  if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] comentaría: $texto"; return; fi
+  if gh api "repos/$REPO/issues/$N/comments?per_page=100" --jq '.[].body' | grep -qF "$marca"; then return; fi
+  gh api "repos/$REPO/issues/$N/comments" -f body="$texto
+
+$marca" >/dev/null
+}
+
+case "$BRANCH" in
+  agente/*|fase*/*|feat/*|fix/*|docs/*|mejoras/*) ;;
+  *) decir "La rama $BRANCH no se une sola (solo agente/, fase*/, feat/, fix/, docs/ y mejoras/)."; exit 0 ;;
+esac
+
+PR="$(gh api "repos/$REPO/pulls?head=$OWNER:$BRANCH&state=open" --jq '.[0] // empty')"
+[ -n "$PR" ] || { decir "La rama $BRANCH no tiene un PR abierto."; exit 0; }
+N="$(jq -r .number <<<"$PR")"
+HEAD="$(jq -r .head.sha <<<"$PR")"
+[ "$(jq -r .head.repo.full_name <<<"$PR")" = "$REPO" ] || { decir "PR #$N viene de otro repositorio: no se une solo."; exit 0; }
+[ "$(jq -r .draft <<<"$PR")" = "false" ] || { decir "PR #$N es un borrador."; exit 0; }
+if [ -n "${SHA:-}" ] && [ "$SHA" != "$HEAD" ]; then
+  decir "PR #$N ya tiene commits más nuevos (${HEAD:0:7}); se decide cuando terminen sus revisiones."; exit 0
+fi
+
+# Estado de las revisiones: de cada nombre cuenta la última vez que corrió.
+REVISIONES="$(gh api "repos/$REPO/commits/$HEAD/check-runs?per_page=100&filter=all" \
+  --jq '[.check_runs[] | {name, status, conclusion, id}] | group_by(.name) | map(max_by(.id))')"
+PENDIENTES="$(jq -r '[.[] | select(.status != "completed") | .name] | join(", ")' <<<"$REVISIONES")"
+[ -z "$PENDIENTES" ] || { decir "PR #$N: faltan por terminar: $PENDIENTES"; exit 0; }
+MALAS="$(jq -r '[.[] | select((.conclusion // "") | IN("success", "skipped", "neutral") | not) | .name] | join(", ")' <<<"$REVISIONES")"
+[ -z "$MALAS" ] || { decir "PR #$N: revisiones en rojo: $MALAS. No se une."; exit 0; }
+for nombre in "${OBLIGATORIAS[@]}"; do
+  ok="$(jq -r --arg n "$nombre" '[.[] | select(.name == $n and .conclusion == "success")] | length' <<<"$REVISIONES")"
+  [ "$ok" = "1" ] || { decir "PR #$N: aún no está la revisión «$nombre»."; exit 0; }
+done
+decir "PR #$N: todas las revisiones en verde."
+
+# ¿Necesita al dueño?
+CUERPO="$(jq -r '.body // ""' <<<"$PR")"
+if printf '%s' "$CUERPO" | grep -qE '^- \[[xX]\] \*\*Alto riesgo\*\*'; then
+  avisar_una_vez "alto-riesgo" "Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para publicarlo."
+  exit 0
+fi
+ARCHIVOS="$(gh api "repos/$REPO/pulls/$N/files?per_page=100" --jq '.[].filename')"
+# shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
+TOCA="$(printf '%s\n' "$ARCHIVOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
+if [ -n "$TOCA" ]; then
+  avisar_una_vez "zona-delicada" "Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, publicación o automatizaciones), así que **no se une solo**:
+$TOCA
+
+Revísalo y pulsa «Merge» (unir) para publicarlo."
+  exit 0
+fi
+
+if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N y pediría publicar."; exit 0; fi
+
+# Unir. Con «sha» GitHub se niega si el PR cambió mientras tanto.
+if ! ERROR="$(gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
+  avisar_una_vez "no-pude-unir-${HEAD:0:7}" "Todas las revisiones están en verde, pero no pude unir este PR solo. GitHub respondió: \`$(printf '%s' "$ERROR" | head -c 300)\`
+
+Revísalo y pulsa «Merge» (unir) a mano."
+  exit 1
+fi
+decir "PR #$N unido."
+
+# Un merge hecho por una automatización no arranca las demás automatizaciones de GitHub;
+# por eso se pide la publicación aquí. Al terminar, deploy.yml avisa al dueño en el PR.
+gh api -X POST "repos/$REPO/actions/workflows/deploy.yml/dispatches" -f ref=main -f "inputs[pr]=$N" >/dev/null
+decir "Publicación pedida para el PR #$N."
