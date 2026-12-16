@@ -5,6 +5,15 @@ name: Métricas
 # o si la cobertura de pruebas baja. Skills: real-user-ui-and-perf-verifier, autonomous-feedback-loop.
 on:
   pull_request:
+    paths:
+      - 'cmd/**'
+      - 'internal/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/metricas/**'
+      - '.github/workflows/metricas.yml'
   workflow_dispatch:
     inputs:
       pr:
@@ -16,12 +25,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: metricas-${{ github.ref }}
+  group: metricas-${{ github.event.pull_request.number || inputs.pr || github.ref }}
   cancel-in-progress: true
 
 jobs:
   medir:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write
@@ -63,7 +73,12 @@ jobs:
         working-directory: rama
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "CHROME_PATH=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+            echo "Usando Chrome preinstalado: $(/usr/bin/google-chrome --version)"
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Cobertura y servidor de la rama
         working-directory: rama

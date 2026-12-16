@@ -14,17 +14,6 @@ set -euo pipefail
 OWNER="${REPO%%/*}"
 SOLO_REVISAR="${SOLO_REVISAR:-}"
 
-# Revisiones que deben existir y estar en verde (nombres de los trabajos de CI, Métricas y Clasificación).
-OBLIGATORIAS=(
-  "Go (formato, vet, pruebas con PostgreSQL)"
-  "Pantallas (escritorio y móvil)"
-  "Pantallas en firefox"
-  "Pantallas en webkit"
-  "Imagen de producción"
-  "Clasificación del PR"
-  "medir"
-)
-
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
 DELICADAS='^(\.github/|internal/db/|internal/cuentas/|internal/correo/|internal/web/seguridad|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
 
@@ -55,6 +44,31 @@ if [ -n "${SHA:-}" ] && [ "$SHA" != "$HEAD" ]; then
   decir "PR #$N ya tiene commits más nuevos (${HEAD:0:7}); se decide cuando terminen sus revisiones."; exit 0
 fi
 
+CUERPO="$(jq -r '.body // ""' <<<"$PR")"
+CLASIFICACIONES="$(printf '%s' "$CUERPO" | grep -cE '^- \[[xX]\] \*\*(Mantenimiento verificable|Cambio visible para el alumno|Alto riesgo)\*\*' || true)"
+if [ "$CLASIFICACIONES" != "1" ]; then
+  decir "PR #$N: falta marcar exactamente un tipo de cambio en la descripción (hay $CLASIFICACIONES)."; exit 0
+fi
+
+ARCHIVOS="$(gh api "repos/$REPO/pulls/$N/files?per_page=100" --paginate --jq '.[].filename')"
+
+# Revisiones obligatorias en espejo exacto con ci.yml y metricas.yml según los archivos del PR.
+OBLIGATORIAS=("Go (formato, vet, pruebas con PostgreSQL)")
+if printf '%s\n' "$ARCHIVOS" | grep -qE '^(cmd/|internal/|go\.(mod|sum)$|package(-lock)?\.json$|tests/(ui|entornos)/|\.github/workflows/ci\.yml$)'; then
+  OBLIGATORIAS+=("Pantallas (escritorio y móvil)")
+fi
+if printf '%s\n' "$ARCHIVOS" | grep -qE '^(internal/web/|tests/ui/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)'; then
+  OBLIGATORIAS+=("Pantallas en Firefox y WebKit")
+fi
+if printf '%s\n' "$ARCHIVOS" | grep -qE '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|\.github/workflows/ci\.yml$)'; then
+  OBLIGATORIAS+=("Imagen de producción")
+fi
+NECESITA_METRICAS=false
+if printf '%s\n' "$ARCHIVOS" | grep -qE '^(cmd/|internal/|go\.(mod|sum)$|package(-lock)?\.json$|tests/metricas/|\.github/workflows/metricas\.yml$)'; then
+  NECESITA_METRICAS=true
+  OBLIGATORIAS+=("medir")
+fi
+
 # Estado de las revisiones: de cada nombre cuenta la última vez que corrió.
 REVISIONES="$(gh api "repos/$REPO/commits/$HEAD/check-runs?per_page=100&filter=all" \
   --jq '[.check_runs[] | {name, status, conclusion, id}] | group_by(.name) | map(max_by(.id))')"
@@ -62,10 +76,10 @@ PENDIENTES="$(jq -r '[.[] | select(.status != "completed") | .name] | join(", ")
 [ -z "$PENDIENTES" ] || { decir "PR #$N: faltan por terminar: $PENDIENTES"; exit 0; }
 MALAS="$(jq -r '[.[] | select((.conclusion // "") | IN("success", "skipped", "neutral") | not) | .name] | join(", ")' <<<"$REVISIONES")"
 [ -z "$MALAS" ] || { decir "PR #$N: revisiones en rojo: $MALAS. No se une."; exit 0; }
+
 # Cuando el PR lo abre la automatización, GitHub a veces deja sus revisiones «esperando aprobación»
-# (action_required) y las métricas no llegan a correr. Si es así, se lanzan sobre la rama (una vez por
-# commit); al terminar, esta automatización vuelve a decidir.
-if [ "$(jq -r '[.[] | select(.name == "medir")] | length' <<<"$REVISIONES")" = "0" ]; then
+# (action_required) y las métricas no llegan a correr. Si aplican y es así, se lanzan sobre la rama.
+if [ "$NECESITA_METRICAS" = "true" ] && [ "$(jq -r '[.[] | select(.name == "medir")] | length' <<<"$REVISIONES")" = "0" ]; then
   CORRIENDO="$(gh api "repos/$REPO/actions/workflows/metricas.yml/runs?head_sha=$HEAD&per_page=20" \
     --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length')"
   if [ "$CORRIENDO" = "0" ]; then
@@ -75,6 +89,7 @@ if [ "$(jq -r '[.[] | select(.name == "medir")] | length' <<<"$REVISIONES")" = "
     exit 0
   fi
 fi
+
 for nombre in "${OBLIGATORIAS[@]}"; do
   ok="$(jq -r --arg n "$nombre" '[.[] | select(.name == $n and .conclusion == "success")] | length' <<<"$REVISIONES")"
   [ "$ok" = "1" ] || { decir "PR #$N: aún no está la revisión «$nombre»."; exit 0; }
@@ -82,12 +97,10 @@ done
 decir "PR #$N: todas las revisiones en verde."
 
 # ¿Necesita al dueño?
-CUERPO="$(jq -r '.body // ""' <<<"$PR")"
 if printf '%s' "$CUERPO" | grep -qE '^- \[[xX]\] \*\*Alto riesgo\*\*'; then
   avisar_una_vez "alto-riesgo" "Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para publicarlo."
   exit 0
 fi
-ARCHIVOS="$(gh api "repos/$REPO/pulls/$N/files?per_page=100" --jq '.[].filename')"
 # shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
 TOCA="$(printf '%s\n' "$ARCHIVOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
 if [ -n "$TOCA" ]; then
@@ -98,7 +111,7 @@ Revísalo y pulsa «Merge» (unir) para publicarlo."
   exit 0
 fi
 
-if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N y pediría publicar."; exit 0; fi
+if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N y decidiría si publicar."; exit 0; fi
 
 # Unir. Con «sha» GitHub se niega si el PR cambió mientras tanto.
 if ! ERROR="$(gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
@@ -108,6 +121,13 @@ Revísalo y pulsa «Merge» (unir) a mano."
   exit 1
 fi
 decir "PR #$N unido."
+
+# Solo pedir publicación si el PR cambia archivos de la aplicación o de despliegue.
+DESPLEGABLES="$(printf '%s\n' "$ARCHIVOS" | grep -Ev '(_test\.go$|^internal/guardrails/)' | grep -E '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|render\.yaml$)' || true)"
+if [ -z "$DESPLEGABLES" ]; then
+  decir "PR #$N no cambia código desplegable; no se pide publicación."
+  exit 0
+fi
 
 # Un merge hecho por una automatización no arranca las demás automatizaciones de GitHub;
 # por eso se pide la publicación aquí. Al terminar, deploy.yml avisa al dueño en el PR.

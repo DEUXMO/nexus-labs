@@ -29,7 +29,7 @@ jobs:
       vars.PROD_URL != '' && (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: write  # buscar el PR del commit publicado y comentar en él (comentar en un PR lo exige)
@@ -53,6 +53,16 @@ jobs:
           if [ "$MAIN" != "$SHA" ]; then
             echo "::notice::main ya tiene un commit más nuevo (${MAIN:0:7}); se publicará cuando pase su CI."
             echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            CAMBIOS="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename' 2>/dev/null || true)"
+            if [ -n "$CAMBIOS" ]; then
+              DESPLEGABLES="$(printf '%s\n' "$CAMBIOS" | grep -Ev '(_test\.go$|^internal/guardrails/)' | grep -E '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|render\.yaml$)' || true)"
+              if [ -z "$DESPLEGABLES" ]; then
+                echo "::notice::El commit ${SHA:0:7} no cambia la aplicación ni la configuración de despliegue; no se redespliega."
+                echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+            fi
           fi
           echo "seguir=true" >> "$GITHUB_OUTPUT"
 
@@ -83,12 +93,12 @@ jobs:
         if: steps.prep.outputs.seguir == 'true'
         run: |
           version() { curl -s -m 90 -o /dev/null -D - "$URL/healthz" | tr -d '\r' | awk 'tolower($1)=="x-version:" {print $2}'; }
-          for i in $(seq 1 75); do
+          for i in $(seq 1 45); do
             v="$(version || true)"
             if [ "$v" = "$SHA" ]; then echo "En línea: ${SHA:0:7}"; exit 0; fi
             sleep 20
           done
-          echo "::error::Render no publicó ${SHA:0:7} en 25 minutos. La versión anterior sigue en línea."
+          echo "::error::Render no publicó ${SHA:0:7} en 15 minutos. La versión anterior sigue en línea."
           exit 1
 
       # Verificación sobre el sitio real.
@@ -109,8 +119,12 @@ jobs:
           echo "$CSP" | grep -q "default-src 'self'" || { echo "::error::Falta la CSP en producción"; exit 1; }
           curl -sI "$URL/" | grep -qi '^strict-transport-security:' || { echo "::error::Falta HSTS en producción"; exit 1; }
           npm ci
-          npx playwright install --with-deps chromium
-          PRODUCCION=1 BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
+          if [ -x /usr/bin/google-chrome ]; then
+            CHROME_PATH=/usr/bin/google-chrome PRODUCCION=1 BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
+          else
+            npx playwright install --with-deps chromium
+            PRODUCCION=1 BASE_URL="$URL" node tests/metricas/medir.mjs produccion.json
+          fi
           PRODUCCION=1 node tests/metricas/resumen.mjs produccion.json >> "$GITHUB_STEP_SUMMARY" || true
 
       # Aviso al dueño: un comentario en el PR que lo menciona (GitHub lo manda a la app y al correo).
@@ -138,7 +152,7 @@ jobs:
         run: |
           if [ "$FALLO_ESPERA" = "true" ]; then
             TITULO="Render no publicó ${SHA:0:7}"
-            BODY="Render no terminó de publicar \`${SHA:0:7}\` en 25 minutos. Si la construcción o la revisión de salud falló, Render deja en línea la versión anterior, así que los alumnos no lo notan.
+            BODY="Render no terminó de publicar \`${SHA:0:7}\` en 15 minutos. Si la construcción o la revisión de salud falló, Render deja en línea la versión anterior, así que los alumnos no lo notan.
 
           Revisa en Render: servicio \`nexus-labs\` → *Events* y *Logs*. Corrige en una rama nueva y vuelve a publicar con un Pull Request."
           else
@@ -153,5 +167,6 @@ jobs:
   sin-configurar:
     if: vars.PROD_URL == ''
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - run: echo "::notice::Render aún no está configurado. Sigue docs/DESPLIEGUE.md para activar el despliegue."

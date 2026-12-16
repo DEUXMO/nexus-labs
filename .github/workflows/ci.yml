@@ -1,22 +1,39 @@
 name: CI
 
-# Corre en cada rama y en cada Pull Request. Si algo falla, no se publica.
+# Corre en Pull Requests y al unir a main (sin duplicarse). Si algo falla, no se publica.
 on:
   push:
-    branches: ['**']
+    branches: [main]
+    paths-ignore:
+      - 'docs/sesiones/**'
+      - 'docs/diseno/**'
+      - '.agents/**'
+      - 'AGENTS.md'
   pull_request:
+    paths-ignore:
+      - 'docs/sesiones/**'
+      - 'docs/diseno/**'
+      - '.agents/**'
+      - 'AGENTS.md'
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   go:
     name: Go (formato, vet, pruebas con PostgreSQL)
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      deps: ${{ steps.cambios.outputs.deps }}
+      ui: ${{ steps.cambios.outputs.ui }}
+      otros_nav: ${{ steps.cambios.outputs.otros_nav }}
+      docker: ${{ steps.cambios.outputs.docker }}
     services:
       postgres:
         image: postgres:16
@@ -31,6 +48,61 @@ jobs:
       TEST_DATABASE_URL: postgres://nexus:nexus@localhost:5432/nexus_test?sslmode=disable
     steps:
       - uses: actions/checkout@v5
+      - name: Detectar archivos modificados
+        id: cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          FILES=""
+          if [ "$EVENT" = "pull_request" ] && [ -n "$PR" ]; then
+            FILES="$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' 2>/dev/null || true)"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            FILES="$(gh api "repos/$REPO/compare/$BEFORE...$SHA" --jq '.files[].filename' 2>/dev/null || true)"
+          fi
+
+          if [ -z "$FILES" ]; then
+            echo "Sin lista de archivos: se ejecutan las revisiones por seguridad."
+            echo "deps=true" >> "$GITHUB_OUTPUT"
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT" = "pull_request" ]; then
+              echo "otros_nav=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "otros_nav=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          tiene() { printf '%s\n' "$FILES" | grep -qE "$1"; }
+
+          if tiene '^go\.(mod|sum)$'; then
+            echo "deps=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deps=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if tiene '^(cmd/|internal/|go\.(mod|sum)$|package(-lock)?\.json$|tests/(ui|entornos)/|\.github/workflows/ci\.yml$)'; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "$EVENT" = "pull_request" ] && tiene '^(internal/web/|tests/ui/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)'; then
+            echo "otros_nav=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "otros_nav=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if tiene '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|\.github/workflows/ci\.yml$)'; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docker=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -39,12 +111,16 @@ jobs:
       - name: Pruebas (incluye guardrails y migraciones reales)
         run: go test -count=1 -race ./...
       - name: Vulnerabilidades conocidas en dependencias
+        if: steps.cambios.outputs.deps == 'true'
         # govulncheck puede pedir un Go más nuevo que el del proyecto: se deja que lo descargue.
         run: GOTOOLCHAIN=auto go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   ui:
     name: Pantallas (escritorio y móvil)
+    needs: [go]
+    if: needs.go.outputs.ui == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -57,7 +133,14 @@ jobs:
       - run: npm ci
       - name: Retos de Programación (solución aprueba, código inicial no; Python y JavaScript)
         run: make entornos
-      - run: npx playwright install --with-deps chromium
+      - name: Preparar navegador Chrome
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "CHROME_PATH=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+            echo "Usando Chrome preinstalado: $(/usr/bin/google-chrome --version)"
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
@@ -71,17 +154,16 @@ jobs:
         with:
           name: capturas
           path: tests/ui/capturas/
-          retention-days: 7
+          retention-days: 3
 
   # La misma prueba de pantalla en los motores de Firefox y de Safari (WebKit): así un fallo que
-  # solo ocurre en iPhone o Mac se ve antes de publicar.
+  # solo ocurre en iPhone o Mac se ve antes de publicar cuando cambia la interfaz.
   otros-navegadores:
-    name: Pantallas en ${{ matrix.navegador }}
+    name: Pantallas en Firefox y WebKit
+    needs: [go]
+    if: needs.go.outputs.otros_nav == 'true'
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        navegador: [firefox, webkit]
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -92,29 +174,56 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.navegador }}
+      - name: Versión de Playwright
+        id: pw
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Caché de navegadores Firefox y WebKit
+        id: cache-pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-fw-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Instalar Firefox y WebKit
+        run: |
+          if [ "${{ steps.cache-pw.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps firefox webkit
+          else
+            npx playwright install --with-deps firefox webkit
+          fi
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
           PORT=3000 FLAGS=aula,entorno-programacion,recuperar-clave ./bin/server > server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs localhost:3000/healthz && break; sleep 1; done
-      - name: Prueba de pantalla
-        run: NAVEGADOR=${{ matrix.navegador }} AULA=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+      - name: Prueba de pantalla en Firefox
+        run: NAVEGADOR=firefox AULA=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+      - name: Prueba de pantalla en WebKit
+        run: NAVEGADOR=webkit AULA=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: capturas-${{ matrix.navegador }}
+          name: capturas-firefox-webkit
           path: tests/ui/capturas/
-          retention-days: 7
+          retention-days: 3
 
   docker:
     name: Imagen de producción
+    needs: [go]
+    if: needs.go.outputs.docker == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
       - name: Construir imagen
-        run: docker build -t nexus-labs:ci .
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: nexus-labs:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: La imagen arranca y responde
         run: |
           docker run -d --name app -p 8080:8080 -e APP_ENV=local -e PORT=8080 nexus-labs:ci

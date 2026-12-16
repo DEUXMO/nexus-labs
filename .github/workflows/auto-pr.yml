@@ -1,29 +1,26 @@
 name: Auto Pull Request
 
-# Al subir una rama de trabajo se abre su Pull Request y se pide revisión al dueño.
-# El dueño publica pulsando «Merge» cuando la CI está en verde.
+# Abre un Pull Request bajo demanda desde Actions cuando se necesite.
+# Por defecto se recomienda abrir el PR con `gh pr create` para no gastar minutos en cada push.
 on:
-  push:
-    branches:
-      - 'agente/**'
-      - 'fase*/**'
-      - 'fix/**'
-      - 'feat/**'
-      - 'docs/**'
-      - 'mejoras/**'
-      - 'seguridad/**'
-      - 'ci/**'
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: Rama para abrir el Pull Request (vacío usa la rama actual)
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: auto-pr-${{ github.ref_name }}
-  cancel-in-progress: false
+  group: auto-pr-${{ inputs.rama || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   abrir-pr:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
@@ -31,17 +28,17 @@ jobs:
       - name: Abrir Pull Request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ inputs.rama || github.ref_name }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
-          TITLE: ${{ github.event.head_commit.message }}
         run: |
           PR="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')"
           if [ -n "$PR" ]; then
             echo "Ya existe el Pull Request #$PR."
             exit 0
           fi
-          TITLE="$(printf '%s' "$TITLE" | head -n 1 | cut -c1-120)"
+          TITLE="$(gh api "repos/$REPO/commits/$BRANCH" --jq '.commit.message' 2>/dev/null | head -n 1 | cut -c1-120 || true)"
+          [ -n "$TITLE" ] || TITLE="Cambios en $BRANCH"
           # El cuerpo del PR es la plantilla del repo: quien trabaja en la rama la completa
           # (tipo de cambio, vuelta atrás, qué se probó). La CI avisa si queda sin clasificar.
           BODY="$(gh api "repos/$REPO/contents/.github/pull_request_template.md?ref=$BRANCH" --jq .content 2>/dev/null | base64 -d || true)"
