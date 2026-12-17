@@ -42,10 +42,17 @@
 - Vista maestra-detalle (como la maqueta `Niveles-v2` aprobada): **Partes** a la izquierda y **Niveles** de la parte seleccionada a la derecha, cada uno con **descripción de 1 línea** y avance («X de 12 retos»).
 - Selector de lenguaje (Python / JavaScript) en rutas multi-lenguaje, sin exigir elección en rutas de herramienta única (como Docker, Git o Linux).
 
-### D. Aula — Molde Universal «Taller NEXUS» (`/aula/{curso}/{reto}`)
-- Sustituye el clon gris de Visual Studio Code por el sistema visual propio de NEXUS LABS (tokens v2.5), eliminando barras laterales decorativas sin función (~220 px más de espacio útil) y usando los **nodos circulares de la marca** agrupados por paso.
-- Conserva intactos: barra de pasos, guía en 3 bloques (**1 Aprende · 2 Mira el ejemplo · 3 Tu tarea + Pista**), botón **«Ocultar la explicación»** con memoria de preferencia, editor con sintaxis integrada de marca, salida clara y botones **Ejecutar** / **Comprobar** (que cambia a **Siguiente reto →** al aprobar).
-- Panel lateral o diálogo nativo (`<dialog>`) de **Guía rápida** consultable sin perder el código escrito.
+### D. Aula — Molde Universal «Taller NEXUS» y entornos estilo herramienta real (`/aula/{curso}/{reto}`)
+- El marco docente exterior usa el sistema visual propio de NEXUS LABS (tokens v2.5) y los **nodos circulares de la marca** agrupados por paso.
+- Dentro de la caja aislada, cada curso adopta la **anatomía real de su herramienta profesional**, adaptada al 100 % a la paleta oficial v2.5 (sin gris `#1E1E1E` ni azul `#007ACC` ajenos, sin marcas registradas en pantalla y con exploradores plegables en 1 clic):
+  - **Programación:** estilo Visual Studio Code adaptado (explorador plegable + pestañas `main.py`/`main.js` + terminal y barra de estado en paleta v2.5).
+  - **Web Backend:** Cliente de API genérico estilo Postman + Editor HTML/CSS/JS en doble caja.
+  - **Bases de datos:** Consola SQL genérica estilo pgAdmin + Explorador documental NoSQL.
+  - **Git y Linux:** Taller Git con grafo SVG de ramas/commits + Terminal POSIX con árbol de archivos.
+  - **Docker:** Estilo Docker Desktop + Terminal sobre `docker-sim.js`.
+  - **Ciberseguridad:** Laboratorio aislado Blue / Red / Purple sobre red ficticia `192.0.2.0/24`.
+- Conserva intactos: barra de pasos, guía en 3 bloques (**1 Aprende · 2 Mira el ejemplo · 3 Tu tarea + Pista**), botón **«Ocultar la explicación»** con memoria de preferencia, salida clara y botones **Ejecutar** / **Comprobar** (que cambia a **Siguiente reto →** al aprobar).
+- Panel o diálogo nativo (`<dialog>`) de **Guía rápida** consultable sin perder el código escrito.
 
 ---
 

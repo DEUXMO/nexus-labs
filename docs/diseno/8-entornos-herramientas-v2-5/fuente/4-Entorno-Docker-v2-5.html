@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Entorno Docker · Taller Docker (DOCK-1)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --acento-ruta: #818CF8;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera */
+.cabecera {
+  height: 54px;
+  padding: 0 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.punto-ruta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-ruta);
+  flex-shrink: 0;
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.marcador-xp {
+  color: var(--logro);
+}
+.btn-sutil {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Franja de pasos */
+.franja-pasos {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.pasos-4 {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.paso-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.45);
+  border: 1px solid var(--linea);
+  min-width: 0;
+}
+.paso-grupo.activo {
+  background: var(--fondo);
+  border-color: var(--senal);
+}
+.paso-nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paso-grupo.activo .paso-nombre {
+  color: var(--texto);
+}
+.paso-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--linea);
+  color: var(--texto);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.paso-grupo.activo .paso-num {
+  background: var(--senal);
+  color: var(--tinta-senal);
+}
+.nodos-3 {
+  display: flex;
+  align-items: center;
+}
+.linea-nodo {
+  flex: 1;
+  height: 2px;
+  background: var(--linea);
+  max-width: 22px;
+}
+.linea-nodo.hecha {
+  background: var(--senal);
+}
+.franja-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-taller {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cuerpo 2 columnas */
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 400px 1fr;
+}
+
+/* Columna docente */
+.docente {
+  background: var(--fondo);
+  border-right: 1px solid var(--linea);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.reto-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.reto-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+.etiqueta-base {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.etiqueta-ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.bloque-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.guia-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.guia-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  color: var(--senal);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.guia-parrafo {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.54;
+  color: var(--texto);
+}
+.guia-parrafo code {
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12.5px;
+  color: #7DD3FC;
+}
+.ejemplo-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow: hidden;
+}
+.fijate-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--acento-ruta);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--secundario);
+}
+.fijate-caja strong {
+  color: var(--texto);
+}
+.tarea-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--senal);
+  border-radius: 12px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tarea-texto {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.52;
+}
+.pista-btn {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 3px 0;
+  color: var(--senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Columna derecha: Taller Docker */
+.practica-marco {
+  background: var(--superficie);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dock-ventana {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.dock-cab {
+  height: 46px;
+  padding: 0 14px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.dock-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.dock-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  color: var(--exito-texto);
+}
+.dock-acciones {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-sec {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.btn-pri {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.dock-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 184px 1fr;
+}
+
+/* Navegación lateral */
+.dock-nav {
+  background: var(--superficie);
+  border-right: 1px solid var(--linea);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dock-nav-tit {
+  padding: 2px 8px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--secundario);
+}
+.nav-item {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--secundario);
+  border: 1px solid transparent;
+}
+.nav-item.activo {
+  background: var(--superficie-elevada);
+  border-color: var(--senal);
+  color: var(--texto);
+}
+.nav-cnt {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  color: var(--texto);
+}
+.dock-uso {
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  font-size: 12px;
+  color: var(--secundario);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dock-uso strong {
+  color: var(--texto);
+}
+
+/* Área trabajo derecha */
+.dock-trabajo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 14px;
+  gap: 12px;
+}
+.dock-sup {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 12px;
+}
+.panel-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.panel-cab {
+  height: 36px;
+  padding: 0 10px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.tab-arch {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--linea);
+  background: var(--fondo);
+  color: var(--secundario);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+.tab-arch.activo {
+  background: var(--fondo-codigo);
+  border-color: var(--borde-control);
+  border-top: 2px solid var(--senal);
+  color: var(--texto);
+}
+.panel-codigo {
+  flex: 1;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.68;
+}
+.ln {
+  display: flex;
+  align-items: center;
+}
+.num-ln {
+  width: 20px;
+  color: #7E90AA;
+  text-align: right;
+  margin-right: 12px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.term-dock {
+  flex: 1;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.58;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.term-linea-cmd {
+  color: var(--texto);
+  word-break: break-word;
+}
+.term-ok {
+  color: var(--exito-texto);
+}
+.term-sec {
+  color: var(--secundario);
+}
+
+/* Tabla inferior contenedores */
+.cont-panel {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cont-cab {
+  height: 36px;
+  padding: 0 14px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.cont-cab span {
+  font-weight: 600;
+  color: var(--secundario);
+}
+table.cont-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  background: var(--fondo-codigo);
+}
+.cont-tabla th {
+  text-align: left;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--linea);
+  color: var(--secundario);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.cont-tabla td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--linea);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.cont-tabla tr:last-child td {
+  border-bottom: 0;
+}
+.pill-marcha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--exito-fondo);
+  color: var(--exito-texto);
+  border: 1px solid #166534;
+  font-family: var(--fuente);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.btn-detener {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.barra-estado {
+  height: 28px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación del reto">
+      <span class="punto-ruta" aria-hidden="true"></span>
+      <a href="#">Docker</a>
+      <span aria-hidden="true">/</span>
+      <strong>DOCK-1 · Nivel 1 · Contenedores y puertos</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>5 días</strong> de racha</span>
+      <span class="marcador"><strong class="marcador-xp">240</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <section class="franja-pasos" aria-label="Pasos del nivel">
+    <div class="pasos-4">
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">1</span>Imagen y contenedor</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo activo">
+        <div class="paso-nombre"><span class="paso-num">2</span>Publicar puertos</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">3</span>Volúmenes</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">4</span>Limpieza</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="franja-controles">
+      <button type="button" class="btn-taller">Ocultar la explicación</button>
+      <button type="button" class="btn-taller">Guía rápida</button>
+      <button type="button" class="btn-taller">↺ Reiniciar</button>
+    </div>
+  </section>
+
+  <main class="taller-cuerpo">
+    <section class="docente" aria-labelledby="titulo-reto">
+      <div class="reto-cabeza">
+        <div class="reto-meta">
+          <span>DOCK-1 · Paso 2 de 4</span>
+          <span class="etiqueta-base">Base</span>
+          <span class="etiqueta-ruta"><span class="punto-ruta" aria-hidden="true"></span>Docker</span>
+        </div>
+        <h1 id="titulo-reto">Arrancar un servidor web en el puerto 8080</h1>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">1</span>Aprende</h2>
+        <p class="guia-parrafo">Un contenedor funciona aislado por defecto. Para abrir una página web desde fuera debes conectar un puerto de tu equipo con el puerto interno del contenedor.</p>
+        <p class="guia-parrafo">La opción <code>-p 8080:80</code> redirige el puerto <code>8080</code> local hacia el puerto <code>80</code> del servidor web.</p>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">2</span>Mira el ejemplo</h2>
+        <div class="ejemplo-caja mono">
+          <span style="color:#7DD3FC">docker</span> run -d -p <span style="color:#86EFAC">8080:80</span> --name web <span style="color:#FDBA74">nginx:alpine</span>
+        </div>
+        <div class="fijate-caja">
+          <strong>Fíjate:</strong> <code>-d</code> deja el contenedor encendido en segundo plano y <code>--name web</code> le da un nombre fácil de recordar.
+        </div>
+      </div>
+
+      <div class="tarea-caja">
+        <h2 class="guia-titulo"><span class="guia-num">3</span>Tu tarea</h2>
+        <p class="tarea-texto">Construye y arranca el contenedor <strong>web</strong> con la imagen <code>nginx:alpine</code> escuchando en el puerto <strong>8080</strong>.</p>
+        <button type="button" class="pista-btn">Ver una pista</button>
+      </div>
+    </section>
+
+    <section class="practica-marco" aria-label="Taller Docker">
+      <div class="dock-ventana">
+        <div class="dock-cab">
+          <div class="dock-titulo">
+            <span class="punto-ruta" aria-hidden="true"></span>
+            <span>Taller Docker</span>
+          </div>
+          <span class="dock-chip">● Motor simulado activo</span>
+          <div class="dock-acciones">
+            <button type="button" class="btn-sec">Ejecutar</button>
+            <button type="button" class="btn-pri">Comprobar</button>
+          </div>
+        </div>
+
+        <div class="dock-cuerpo">
+          <nav class="dock-nav" aria-label="Recursos del entorno">
+            <div class="dock-nav-tit">ENTORNO</div>
+            <div class="nav-item activo">
+              <span>Contenedores</span>
+              <span class="nav-cnt">2</span>
+            </div>
+            <div class="nav-item">
+              <span>Imágenes</span>
+              <span class="nav-cnt">3</span>
+            </div>
+            <div class="nav-item">
+              <span>Volúmenes</span>
+              <span class="nav-cnt">1</span>
+            </div>
+            <div class="nav-item">
+              <span>Redes</span>
+              <span class="nav-cnt">2</span>
+            </div>
+
+            <div class="dock-uso">
+              <strong>Estado en memoria</strong>
+              <span>2 activos · 0 errores</span>
+              <span>Red puente: red_taller</span>
+            </div>
+          </nav>
+
+          <div class="dock-trabajo">
+            <div class="dock-sup">
+              <div class="panel-caja">
+                <div class="panel-cab">
+                  <span class="tab-arch activo">Dockerfile</span>
+                  <span class="tab-arch">docker-compose.yml</span>
+                </div>
+                <div class="panel-codigo mono">
+                  <div class="ln"><span class="num-ln">1</span><span style="color:#8B9CB5"># Imagen base ligera</span></div>
+                  <div class="ln"><span class="num-ln">2</span><span><span style="color:#7DD3FC">FROM</span> <span style="color:#E6EDF6">nginx:alpine</span></span></div>
+                  <div class="ln"><span class="num-ln">3</span><span><span style="color:#7DD3FC">COPY</span> <span style="color:#FDBA74">./sitio</span> <span style="color:#FDBA74">/usr/share/nginx/html</span></span></div>
+                  <div class="ln"><span class="num-ln">4</span><span><span style="color:#7DD3FC">EXPOSE</span> <span style="color:#86EFAC">80</span></span></div>
+                </div>
+              </div>
+
+              <div class="panel-caja">
+                <div class="panel-cab">
+                  <strong style="color:var(--texto)">Terminal Docker</strong>
+                  <span style="margin-left:auto;color:var(--exito-texto);font-weight:700">Lista</span>
+                </div>
+                <div class="term-dock mono">
+                  <div class="term-linea-cmd"><span style="color:#86EFAC">$</span> docker run -d -p <span style="color:#86EFAC">8080:80</span> --name web nginx:alpine</div>
+                  <div class="term-sec">a4f9c21d8b3e7f01c28e49b1d4a8</div>
+                  <div class="term-ok">✓ Contenedor «web» en marcha en puerto 8080→80</div>
+                  <div class="term-linea-cmd"><span style="color:#86EFAC">$</span> docker ps</div>
+                  <div class="term-sec">2 contenedores activos en red local</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cont-panel">
+              <div class="cont-cab">
+                <strong>Contenedores</strong>
+                <span>2 en marcha</span>
+              </div>
+              <table class="cont-tabla">
+                <thead>
+                  <tr>
+                    <th scope="col" style="width:17%">Nombre</th>
+                    <th scope="col" style="width:27%">Imagen</th>
+                    <th scope="col" style="width:21%">Estado</th>
+                    <th scope="col" style="width:20%">Puertos</th>
+                    <th scope="col" style="width:15%">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>web</td>
+                    <td>nginx:alpine</td>
+                    <td><span class="pill-marcha">En marcha</span></td>
+                    <td>8080→80</td>
+                    <td><button type="button" class="btn-detener">Detener</button></td>
+                  </tr>
+                  <tr>
+                    <td>base-datos</td>
+                    <td>postgres:16-alpine</td>
+                    <td><span class="pill-marcha">En marcha</span></td>
+                    <td>5432→5432</td>
+                    <td><button type="button" class="btn-detener">Detener</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <footer class="barra-estado">
+          <span>Simulador local en RAM (docker-sim.js)</span>
+          <span>DOCK-1 · Reto activo</span>
+        </footer>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

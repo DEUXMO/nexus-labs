@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Laboratorio de Seguridad · Blue, Red y Purple Team (T18)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --acento-ruta: #FB7185;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera */
+.cabecera {
+  height: 54px;
+  padding: 0 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.punto-ruta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-ruta);
+  flex-shrink: 0;
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.marcador-xp {
+  color: var(--logro);
+}
+.btn-sutil {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Franja de 4 fases Purple Team */
+.franja-fases {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.fases-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  flex: 1;
+}
+.fase-card {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.45);
+  border: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fase-card.activa {
+  background: var(--fondo);
+  border-color: var(--senal);
+}
+.fase-izq {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+.fase-card.activa .fase-izq,
+.fase-card.hecha .fase-izq {
+  color: var(--texto);
+}
+.fase-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--linea);
+  color: var(--texto);
+  flex-shrink: 0;
+}
+.fase-card.hecha .fase-num,
+.fase-card.activa .fase-num {
+  background: var(--senal);
+  color: var(--tinta-senal);
+}
+.franja-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-taller {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Banda docente serena */
+.banda-docente {
+  background: var(--fondo);
+  border-bottom: 1px solid var(--linea);
+  border-left: 4px solid var(--acento-ruta);
+  padding: 14px 24px;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.doc-izq {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.doc-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+.etiqueta-ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.etiqueta-reto {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+}
+.doc-aprende {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--secundario);
+}
+.doc-tarea {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--senal);
+  border-radius: 11px;
+  padding: 11px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.doc-tarea-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+}
+.doc-tarea p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.46;
+  color: var(--texto);
+}
+.pista-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--senal);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Zona práctica serena: 2 columnas */
+.zona-practica {
+  flex: 1;
+  min-height: 0;
+  background: var(--superficie);
+  padding: 16px 24px 18px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 18px;
+}
+.col-izq {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.mapa-panel {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-cab {
+  height: 40px;
+  padding: 0 14px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--secundario);
+}
+.ley-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dot-ok { width: 8px; height: 8px; border-radius: 50%; background: var(--exito); }
+.dot-aviso { width: 8px; height: 8px; border-radius: 50%; background: var(--logro); }
+.mapa-svg-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Tarjeta Remediación Blue Team */
+.remediacion-card {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--exito);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.rem-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rem-cab h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.pill-blue {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #10253A;
+  color: #7DD3FC;
+  border: 1px solid #0284C7;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.rem-texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--texto);
+}
+.rem-regla {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 9px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #86EFAC;
+}
+.btn-sec {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Columna derecha: Terminal de laboratorio simulada */
+.term-panel {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.aviso-ram {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.term-cuerpo {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  padding: 16px 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tabla-nmap {
+  margin-top: 8px;
+  border: 1px solid var(--linea);
+  border-radius: 9px;
+  background: var(--fondo);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.nmap-fila {
+  display: grid;
+  grid-template-columns: 95px 86px 110px 1fr;
+  gap: 8px;
+}
+.nmap-cab {
+  color: var(--secundario);
+  font-weight: 700;
+  border-bottom: 1px solid var(--linea);
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+}
+.hallazgo-resumen {
+  margin: 12px 16px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.hallazgo-resumen strong {
+  color: var(--aviso-texto);
+}
+.term-pie {
+  padding: 12px 16px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.btn-pri {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación del reto">
+      <span class="punto-ruta" aria-hidden="true"></span>
+      <a href="#">Ciberseguridad</a>
+      <span aria-hidden="true">/</span>
+      <strong>T18 · Superficie expuesta y cierre defensivo</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>9 días</strong> de racha</span>
+      <span class="marcador"><strong class="marcador-xp">520</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <section class="franja-fases" aria-label="Fases del laboratorio">
+    <div class="fases-4">
+      <div class="fase-card hecha">
+        <div class="fase-izq"><span class="fase-num">1</span>Alcance</div>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+      </div>
+      <div class="fase-card hecha">
+        <div class="fase-izq"><span class="fase-num">2</span>Enumeración Red</div>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+      </div>
+      <div class="fase-card activa">
+        <div class="fase-izq"><span class="fase-num">3</span>Validación</div>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+      </div>
+      <div class="fase-card">
+        <div class="fase-izq"><span class="fase-num">4</span>Defensa Blue</div>
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+      </div>
+    </div>
+    <div class="franja-controles">
+      <button type="button" class="btn-taller">Ocultar la explicación</button>
+      <button type="button" class="btn-taller">Guía rápida</button>
+      <button type="button" class="btn-taller">↺ Reiniciar</button>
+    </div>
+  </section>
+
+  <section class="banda-docente" aria-labelledby="titulo-reto">
+    <div class="doc-izq">
+      <div class="doc-meta">
+        <span class="etiqueta-ruta"><span class="punto-ruta" aria-hidden="true"></span>Ciberseguridad · T18</span>
+        <span class="etiqueta-reto">Blue / Red / Purple Team</span>
+      </div>
+      <h1 id="titulo-reto">Detectar un puerto expuesto y aplicar defensa</h1>
+      <p class="doc-aprende">Primero observas la red de prácticas desde fuera (Red Team) para descubrir servicios que no deberían estar abiertos y después propones el cierre mínimo sin afectar al portal público (Blue Team).</p>
+    </div>
+
+    <div class="doc-tarea">
+      <div class="doc-tarea-cab">
+        <span>3 Tu tarea</span>
+        <button type="button" class="pista-btn">Ver una pista</button>
+      </div>
+      <p>Analiza el equipo <strong>192.0.2.15</strong> en la red simulada, identifica el puerto <strong>8080</strong> abierto y valida la remediación para cerrar el panel staging.</p>
+    </div>
+  </section>
+
+  <main class="zona-practica" aria-label="Laboratorio de Seguridad">
+    <div class="col-izq">
+      <div class="mapa-panel">
+        <div class="panel-cab">
+          <span>Mapa de red aislada · 192.0.2.0/24 · RFC 5737</span>
+          <div class="leyenda">
+            <span class="ley-item"><span class="dot-ok" aria-hidden="true"></span>Permitido</span>
+            <span class="ley-item"><span class="dot-aviso" aria-hidden="true"></span>Hallazgo</span>
+          </div>
+        </div>
+        <div class="mapa-svg-wrap">
+          <svg width="100%" height="260" viewBox="0 0 650 260" role="img" aria-label="Mapa de red simulada con cortafuegos, portal público y api-staging con puerto 8080 abierto">
+            <!-- Conexiones -->
+            <line x1="180" y1="130" x2="352" y2="66" stroke="#22C55E" stroke-width="2.5"/>
+            <line x1="180" y1="130" x2="352" y2="194" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6 5"/>
+
+            <!-- Etiquetas de enlace centradas sobre cada segmento -->
+            <rect x="228" y="86" width="76" height="22" rx="6" fill="#0E291D" stroke="#22C55E"/>
+            <text x="266" y="101" fill="#86EFAC" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" text-anchor="middle">:80 OK</text>
+
+            <rect x="218" y="151" width="96" height="22" rx="6" fill="#2B210E" stroke="#D97706"/>
+            <text x="266" y="166" fill="#FDE68A" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" text-anchor="middle">:8080 abierto</text>
+
+            <!-- Nodo 1: cortafuegos -->
+            <rect x="20" y="90" width="160" height="80" rx="12" fill="#182438" stroke="#38BDF8" stroke-width="2"/>
+            <text x="100" y="118" fill="#E6EDF6" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" text-anchor="middle">cortafuegos</text>
+            <text x="100" y="138" fill="#A9B8CC" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">192.0.2.1</text>
+            <text x="100" y="156" fill="#7DD3FC" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Borde simulado</text>
+
+            <!-- Nodo 2: portal.fortaleza.local -->
+            <rect x="352" y="24" width="276" height="84" rx="12" fill="#121B2C" stroke="#22C55E" stroke-width="1.8"/>
+            <text x="372" y="51" fill="#E6EDF6" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700">portal.fortaleza.local</text>
+            <text x="372" y="72" fill="#A9B8CC" font-family="JetBrains Mono, monospace" font-size="12">192.0.2.10 · :80</text>
+            <rect x="372" y="81" width="118" height="19" rx="9" fill="#0E291D"/>
+            <text x="431" y="94" fill="#86EFAC" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700" text-anchor="middle">Servicio esperado</text>
+
+            <!-- Nodo 3: api-staging -->
+            <rect x="352" y="150" width="276" height="86" rx="12" fill="#121B2C" stroke="#D97706" stroke-width="2"/>
+            <text x="372" y="177" fill="#E6EDF6" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700">api-staging</text>
+            <text x="372" y="198" fill="#FDE68A" font-family="JetBrains Mono, monospace" font-size="12">192.0.2.15 · :8080 abierto</text>
+            <rect x="372" y="207" width="166" height="19" rx="9" fill="#2B210E"/>
+            <text x="455" y="220" fill="#FDE68A" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700" text-anchor="middle">Exposición sin filtro</text>
+          </svg>
+        </div>
+      </div>
+
+      <section class="remediacion-card" aria-label="Remediación Blue Team">
+        <div class="rem-cab">
+          <h2>Remediación Blue Team</h2>
+          <span class="pill-blue">Acción recomendada</span>
+        </div>
+        <p class="rem-texto">Cerrar puerto 8080 con regla UFW y restringir panel staging a red interna.</p>
+        <div class="rem-regla">
+          <span>ufw deny 8080/tcp · permitir solo 192.0.2.0/24</span>
+          <button type="button" class="btn-sec">Aplicar regla</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="term-panel" aria-label="Terminal de laboratorio simulada">
+      <div class="panel-cab">
+        <span>Terminal de laboratorio simulada</span>
+        <span class="aviso-ram">Red 100 % simulada en RAM · sin tráfico externo</span>
+      </div>
+
+      <div class="term-cuerpo mono">
+        <div><span style="color:#86EFAC">alumno@lab-t18:~$</span> nmap -p 22,80,8080 -sV 192.0.2.15</div>
+        <div style="color:var(--secundario)">Iniciando escaneo simulado sobre 192.0.2.15 (RFC 5737)</div>
+        <div style="color:var(--secundario)">Informe para api-staging (192.0.2.15) · Latencia simulada: 2 ms</div>
+
+        <div class="tabla-nmap">
+          <div class="nmap-fila nmap-cab">
+            <span>PUERTO</span>
+            <span>ESTADO</span>
+            <span>SERVICIO</span>
+            <span>DETALLE</span>
+          </div>
+          <div class="nmap-fila">
+            <span>22/tcp</span>
+            <span style="color:var(--secundario)">filtered</span>
+            <span>ssh</span>
+            <span style="color:var(--secundario)">Bloqueado desde borde</span>
+          </div>
+          <div class="nmap-fila">
+            <span>80/tcp</span>
+            <span style="color:var(--secundario)">closed</span>
+            <span>http</span>
+            <span style="color:var(--secundario)">Sin servicio activo</span>
+          </div>
+          <div class="nmap-fila">
+            <span style="color:#FDE68A">8080/tcp</span>
+            <span style="color:#FDE68A">open</span>
+            <span>http-proxy</span>
+            <span style="color:#FDBA74">Panel staging accesible</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hallazgo-resumen">
+        <strong>Hallazgo validado: 192.0.2.15:8080 (api-staging)</strong>
+        <span style="color:var(--secundario)">El panel de pruebas responde fuera de la red interna. Aplica la regla defensiva y comprueba el hallazgo.</span>
+      </div>
+
+      <div class="term-pie">
+        <button type="button" class="btn-sec">Limpiar salida</button>
+        <button type="button" class="btn-pri">Comprobar hallazgo</button>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
