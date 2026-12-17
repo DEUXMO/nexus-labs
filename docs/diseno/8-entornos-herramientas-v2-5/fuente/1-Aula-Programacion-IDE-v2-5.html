@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Aula de Programación · Editor de código (LOG-1.1.1)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --acento-ruta: #38BDF8;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera oficial */
+.cabecera {
+  height: 54px;
+  padding: 0 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+  min-width: 0;
+}
+.punto-ruta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-ruta);
+  flex-shrink: 0;
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+  font-weight: 700;
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.marcador-xp {
+  color: var(--logro);
+}
+.btn-sutil {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Franja de pasos */
+.franja-pasos {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.pasos-4 {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 0.95fr 1.1fr;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.paso-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.45);
+  border: 1px solid var(--linea);
+  min-width: 0;
+}
+.paso-grupo.activo {
+  background: var(--fondo);
+  border-color: var(--senal);
+}
+.paso-nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paso-grupo.activo .paso-nombre {
+  color: var(--texto);
+}
+.paso-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--linea);
+  color: var(--texto);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.paso-grupo.activo .paso-num {
+  background: var(--senal);
+  color: var(--tinta-senal);
+}
+.nodos-3 {
+  display: flex;
+  align-items: center;
+}
+.linea-nodo {
+  flex: 1;
+  height: 2px;
+  background: var(--linea);
+  max-width: 22px;
+}
+.franja-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-taller {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cuerpo principal 2 columnas */
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 452px 1fr;
+}
+
+/* Columna docente izquierda */
+.docente {
+  background: var(--fondo);
+  border-right: 1px solid var(--linea);
+  padding: 20px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  overflow: hidden;
+}
+.reto-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.reto-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+.etiqueta-base {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.etiqueta-ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.bloque-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.guia-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--texto);
+}
+.guia-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  color: var(--senal);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.guia-parrafo {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.56;
+  color: var(--texto);
+}
+.guia-parrafo code {
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 13px;
+  color: #7DD3FC;
+}
+.ejemplo-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 14px;
+}
+.fijate-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--senal);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--secundario);
+}
+.fijate-caja strong {
+  color: var(--texto);
+}
+.tarea-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--senal);
+  border-radius: 12px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tarea-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.52;
+  color: var(--texto);
+}
+.pista-btn {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: var(--senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Columna derecha: Entorno IDE completo en paleta v2.5 */
+.practica-marco {
+  background: var(--superficie);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ide-ventana {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ide-titulo-barra {
+  height: 36px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+.ide-titulo-izq {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.ide-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 46px 206px 1fr;
+}
+
+/* Barra lateral estrecha de iconos */
+.barra-actividad {
+  background: var(--superficie-elevada);
+  border-right: 1px solid var(--linea);
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.act-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--secundario);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.act-btn.activo {
+  background: var(--fondo);
+  border-color: var(--borde-control);
+  color: var(--senal);
+}
+.act-btn.activo::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--senal);
+}
+.act-sep {
+  margin-top: auto;
+}
+
+/* Panel Explorador plegable */
+.explorador {
+  background: var(--superficie);
+  border-right: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.exp-cab {
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--secundario);
+}
+.btn-plegar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.exp-arbol {
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.exp-carpeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.exp-archivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 24px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--senal);
+}
+.exp-archivo-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--acento-ruta);
+  flex-shrink: 0;
+}
+.exp-nota {
+  margin: auto 10px 12px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--secundario);
+}
+
+/* Zona editor + terminal integrada */
+.editor-zona {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--fondo);
+}
+.editor-barra {
+  height: 48px;
+  padding: 0 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.pestana-archivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde-control);
+  border-top: 2.5px solid var(--senal);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--fondo);
+  border: 1px solid var(--borde-control);
+  border-radius: 8px;
+}
+.lang-opt {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  color: var(--secundario);
+}
+.lang-opt.activo {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+}
+.guardado-chip {
+  font-size: 12px;
+  color: var(--exito-texto);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.acciones-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-sec {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.btn-pri {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.editor-codigo {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+.linea-cod {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 6px;
+  border-radius: 5px;
+}
+.linea-cod.activa {
+  background: rgba(56, 189, 248, 0.08);
+}
+.num-ln {
+  width: 24px;
+  color: #7E90AA;
+  text-align: right;
+  margin-right: 16px;
+  user-select: none;
+  flex-shrink: 0;
+}
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 17px;
+  background: var(--senal);
+  vertical-align: middle;
+  margin-left: 1px;
+}
+
+/* Panel inferior integrado tipo Terminal */
+.terminal-panel {
+  height: 196px;
+  background: var(--fondo);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.term-tabs {
+  height: 38px;
+  padding: 0 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+}
+.term-tab {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--secundario);
+  border-bottom: 2px solid transparent;
+}
+.term-tab.activo {
+  color: var(--texto);
+  border-bottom-color: var(--senal);
+}
+.term-estado {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--exito-texto);
+}
+.term-cuerpo {
+  flex: 1;
+  padding: 12px 16px;
+  background: var(--fondo-codigo);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.term-cmd {
+  color: var(--secundario);
+  font-size: 12.5px;
+}
+.term-out {
+  margin: 0;
+  color: var(--texto);
+  font-size: 14.5px;
+}
+.term-ayuda {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--linea);
+  font-family: var(--fuente);
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+
+/* Barra de estado sobria */
+.barra-estado {
+  height: 28px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+.estado-izq, .estado-der {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.estado-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto);
+  font-weight: 600;
+}
+.punto-ok {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--exito);
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación del reto">
+      <span class="punto-ruta" aria-hidden="true"></span>
+      <a href="#">Programación</a>
+      <span aria-hidden="true">/</span>
+      <strong>Nivel 1 · Salida y variables</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>0 días</strong> de racha</span>
+      <span class="marcador"><strong class="marcador-xp">0</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <section class="franja-pasos" aria-label="Pasos del nivel">
+    <div class="pasos-4">
+      <div class="paso-grupo activo">
+        <div class="paso-nombre"><span class="paso-num">1</span>Mostrar mensajes y guardar datos</div>
+        <div class="nodos-3" aria-label="Retos del paso 1: reto 1 en curso">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">2</span>Hacer cuentas</div>
+        <div class="nodos-3">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">3</span>Tipos de datos</div>
+        <div class="nodos-3">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">4</span>Tu primera decisión</div>
+        <div class="nodos-3">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="franja-controles">
+      <button type="button" class="btn-taller">Ocultar la explicación</button>
+      <button type="button" class="btn-taller">Guía rápida</button>
+      <button type="button" class="btn-taller">↺ Reiniciar</button>
+    </div>
+  </section>
+
+  <main class="taller-cuerpo">
+    <section class="docente" aria-labelledby="titulo-reto">
+      <div class="reto-cabeza">
+        <div class="reto-meta">
+          <span>Paso 1 de 4 · Reto 1 de 12</span>
+          <span class="etiqueta-base">Base</span>
+          <span class="etiqueta-ruta"><span class="punto-ruta" aria-hidden="true"></span>Programación</span>
+        </div>
+        <h1 id="titulo-reto">Tu primer programa</h1>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">1</span>Aprende</h2>
+        <p class="guia-parrafo">Un programa es una lista de instrucciones que el ordenador sigue en orden, de arriba abajo.</p>
+        <p class="guia-parrafo">La primera instrucción muestra un mensaje en pantalla. En Python escribes <code>print</code> y, entre paréntesis, el texto que quieres ver:</p>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">2</span>Mira el ejemplo</h2>
+        <div class="ejemplo-caja mono">
+          <span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">"Hola"</span>)
+        </div>
+        <div class="fijate-caja">
+          <strong>Fíjate:</strong> las comillas le dicen al ordenador que <em>Hola</em> es un texto para mostrar, no una instrucción.
+        </div>
+      </div>
+
+      <div class="tarea-caja">
+        <h2 class="guia-titulo"><span class="guia-num">3</span>Tu tarea</h2>
+        <p class="tarea-texto">Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</p>
+        <button type="button" class="pista-btn">Ver una pista</button>
+      </div>
+    </section>
+
+    <section class="practica-marco" aria-label="Editor de código">
+      <div class="ide-ventana">
+        <div class="ide-titulo-barra">
+          <div class="ide-titulo-izq">
+            <span class="punto-ruta" aria-hidden="true"></span>
+            <span>Editor de código · nivel-1</span>
+          </div>
+          <span>Entorno local en navegador</span>
+        </div>
+
+        <div class="ide-cuerpo">
+          <nav class="barra-actividad" aria-label="Herramientas del editor">
+            <button type="button" class="act-btn activo" aria-label="Mostrar u ocultar explorador">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            </button>
+            <button type="button" class="act-btn" aria-label="Abrir guía rápida">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </button>
+            <button type="button" class="act-btn act-sep" aria-label="Reiniciar código inicial">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </nav>
+
+          <aside class="explorador" aria-label="Explorador de archivos">
+            <div class="exp-cab">
+              <span>EXPLORADOR</span>
+              <button type="button" class="btn-plegar" aria-label="Plegar panel explorador">‹</button>
+            </div>
+            <div class="exp-arbol">
+              <div class="exp-carpeta">▾ nivel-1</div>
+              <div class="exp-archivo">
+                <span class="exp-archivo-punto" aria-hidden="true"></span>
+                <span>main.py</span>
+              </div>
+            </div>
+            <div class="exp-nota">
+              En niveles avanzados este panel abre varios archivos a la vez. Puedes plegarlo con <strong>‹</strong> cuando necesites más ancho.
+            </div>
+          </aside>
+
+          <div class="editor-zona">
+            <div class="editor-barra">
+              <span class="pestana-archivo">main.py</span>
+              <div class="lang-switch" role="group" aria-label="Lenguaje del editor">
+                <span class="lang-opt activo">Python</span>
+                <span class="lang-opt">JavaScript</span>
+              </div>
+              <span class="guardado-chip">✓ Guardado</span>
+              <div class="acciones-der">
+                <button type="button" class="btn-sec">Ejecutar</button>
+                <button type="button" class="btn-pri">Comprobar</button>
+              </div>
+            </div>
+
+            <div class="editor-codigo mono">
+              <div class="linea-cod"><span class="num-ln">1</span><span style="color:#8B9CB5"># Escribe aquí tu saludo:</span></div>
+              <div class="linea-cod"><span class="num-ln">2</span><span><span style="color:#E6EDF6">nombre</span> = <span style="color:#FDBA74">"Ana"</span></span></div>
+              <div class="linea-cod activa"><span class="num-ln">3</span><span><span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">"Hola, soy Ana"</span>)<span class="cursor"></span></span></div>
+              <div class="linea-cod"><span class="num-ln">4</span><span></span></div>
+              <div class="linea-cod"><span class="num-ln">5</span><span></span></div>
+              <div class="linea-cod"><span class="num-ln">6</span><span></span></div>
+            </div>
+
+            <div class="terminal-panel">
+              <div class="term-tabs">
+                <span class="term-tab activo">Salida</span>
+                <span class="term-tab">Resultado</span>
+                <span class="term-estado">Ejecución lista</span>
+              </div>
+              <div class="term-cuerpo mono">
+                <div class="term-cmd">$ python3 main.py</div>
+                <pre class="term-out">Hola, soy Ana</pre>
+                <div class="term-ayuda">¿Ya cumple la tarea? Pulsa «Comprobar» para validar el reto y ganar tus XP.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="barra-estado">
+          <div class="estado-izq">
+            <span class="estado-ok"><span class="punto-ok" aria-hidden="true"></span>Editor listo</span>
+            <span>UTF-8</span>
+          </div>
+          <div class="estado-der">
+            <span>Python 3</span>
+            <span>·</span>
+            <span>Línea 3, Col 24</span>
+            <span>·</span>
+            <span>Reto 1 de 12</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -116,3 +116,21 @@ conservando al 100 % los 18 niveles y 216 retos de Programación (`LOG-1…18`),
 
 **Decisión:** pendiente de revisión y aprobación del dueño antes de tocar plantillas Go o CSS de producción.
 
+## 8. v2.5 · Entornos estilo herramienta real adaptados a tu paleta
+
+Seis maquetas de escritorio (`1440×900`) que llevan el Molde Universal «Taller NEXUS» a todas las rutas del
+plan formativo. Cada entorno reproduce la ergonomía de una herramienta profesional real (sin usar marcas comerciales
+en los títulos ni colores ajenos al sistema): 100 % vestido con la paleta oficial NEXUS LABS v2.5, bordes accesibles
+`--borde-control`, sintaxis propia sobre `#090F1B`, un solo botón principal (`--senal`) por vista y acentos de ruta
+discretos.
+
+| Pantalla o entorno | Qué propone |
+|---|---|
+| [Aula · Editor de código](8-entornos-herramientas-v2-5/1-Aula-Programacion-IDE-v2-5.png) | Evolución del Aula de Programación (`LOG-1.1.1`) con barra lateral funcional, Explorador plegable (`‹`), pestaña `main.py`, selector Python/JavaScript, terminal integrada (`Salida` / `Resultado`) y barra de estado en `#182438` |
+| [Cliente de API](8-entornos-herramientas-v2-5/2-Entorno-API-Cliente-v2-5.png) | Entorno de Web · Backend (`#C084FC`) con colección de rutas (`GET`, `POST`, `DELETE`), selector de método + URL, cuerpo JSON y respuesta `201 Created` con latencia y tamaño |
+| [Consola SQL](8-entornos-herramientas-v2-5/3-Entorno-Datos-SQL-v2-5.png) | Entorno de Bases de datos (`#2DD4BF`) con explorador de esquema plegable (`tienda_db`), editor de consulta `JOIN` y tabla de resultados alineada sobre SQLite WASM local |
+| [Taller Docker](8-entornos-herramientas-v2-5/4-Entorno-Docker-v2-5.png) | Entorno Docker (`DOCK-1`, `#818CF8`) con navegación de recursos, editor `Dockerfile` / `docker-compose.yml`, Terminal Docker y tabla viva de contenedores en el simulador en RAM |
+| [Taller Git y Terminal Linux](8-entornos-herramientas-v2-5/5-Entorno-Git-y-Linux-v2-5.png) | Tablero partido: a la izquierda Taller Git (`GIT-3`, `#FB923C`) con grafo SVG de ramas y archivos preparados; a la derecha Terminal Linux (`LINUX-2`, `#A3E635`) con árbol POSIX y bash en RAM |
+| [Laboratorio de Seguridad](8-entornos-herramientas-v2-5/6-Entorno-Ciberseguridad-v2-5.png) | Laboratorio Blue / Red / Purple Team (`T18`, `#FB7185`) sereno, sin neón ni clichés: fases, mapa SVG de red aislada (`192.0.2.0/24 · RFC 5737`), remediación Blue Team y terminal simulada |
+
+**Decisión:** pendiente de revisión y aprobación del dueño antes de implementar los entornos en producción.

@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Entorno Bases de datos · Consola SQL</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --acento-ruta: #2DD4BF;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera */
+.cabecera {
+  height: 54px;
+  padding: 0 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.punto-ruta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-ruta);
+  flex-shrink: 0;
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.marcador-xp {
+  color: var(--logro);
+}
+.btn-sutil {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Franja de pasos */
+.franja-pasos {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.pasos-4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr 1fr;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.paso-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.45);
+  border: 1px solid var(--linea);
+  min-width: 0;
+}
+.paso-grupo.activo {
+  background: var(--fondo);
+  border-color: var(--senal);
+}
+.paso-nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paso-grupo.activo .paso-nombre {
+  color: var(--texto);
+}
+.paso-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--linea);
+  color: var(--texto);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.paso-grupo.activo .paso-num {
+  background: var(--senal);
+  color: var(--tinta-senal);
+}
+.nodos-3 {
+  display: flex;
+  align-items: center;
+}
+.linea-nodo {
+  flex: 1;
+  height: 2px;
+  background: var(--linea);
+  max-width: 22px;
+}
+.linea-nodo.hecha {
+  background: var(--senal);
+}
+.franja-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-taller {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cuerpo 2 columnas */
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 416px 1fr;
+}
+
+/* Columna docente */
+.docente {
+  background: var(--fondo);
+  border-right: 1px solid var(--linea);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.reto-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.reto-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+.etiqueta-base {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.etiqueta-ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.bloque-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.guia-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.guia-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  color: var(--senal);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.guia-parrafo {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.54;
+  color: var(--texto);
+}
+.guia-parrafo code {
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12.5px;
+  color: #7DD3FC;
+}
+.ejemplo-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.fijate-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--acento-ruta);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--secundario);
+}
+.fijate-caja strong {
+  color: var(--texto);
+}
+.tarea-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--senal);
+  border-radius: 12px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tarea-texto {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.52;
+}
+.pista-btn {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 3px 0;
+  color: var(--senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Columna derecha: Consola SQL */
+.practica-marco {
+  background: var(--superficie);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sql-ventana {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sql-cab {
+  height: 46px;
+  padding: 0 14px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.sql-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.sql-acciones {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-sec {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.btn-pri {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.sql-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 248px 1fr;
+}
+
+/* Explorador de esquema */
+.esquema {
+  background: var(--superficie);
+  border-right: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.esq-cab {
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--secundario);
+}
+.btn-plegar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.esq-arbol {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.esq-bd {
+  font-weight: 800;
+  color: var(--texto);
+}
+.esq-grupo {
+  padding-left: 10px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+.esq-tabla {
+  margin-left: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.esq-tabla.activa {
+  border-color: var(--acento-ruta);
+}
+.esq-t-nom {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.esq-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--secundario);
+}
+.esq-col {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.llave-pk {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--logro);
+}
+.llave-fk {
+  font-size: 10px;
+  font-weight: 800;
+  color: #7DD3FC;
+}
+
+/* Editor SQL + Resultados */
+.sql-der {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sql-tabs {
+  height: 38px;
+  padding: 0 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+.tab-sql {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde-control);
+  border-top: 2px solid var(--senal);
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.sql-editor {
+  background: var(--fondo-codigo);
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--linea);
+  font-size: 14px;
+  line-height: 1.68;
+  height: 184px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.ln {
+  display: flex;
+  align-items: center;
+}
+.num-ln {
+  width: 24px;
+  color: #7E90AA;
+  text-align: right;
+  margin-right: 14px;
+  user-select: none;
+}
+
+/* Panel resultados */
+.resultados {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo);
+  display: flex;
+  flex-direction: column;
+}
+.res-cab {
+  height: 38px;
+  padding: 0 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+}
+.res-tab {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--secundario);
+  border-bottom: 2px solid transparent;
+}
+.res-tab.activo {
+  color: var(--texto);
+  border-bottom-color: var(--senal);
+}
+.res-resumen {
+  margin-left: auto;
+  color: var(--exito-texto);
+  font-weight: 700;
+}
+.tabla-wrap {
+  flex: 1;
+  padding: 12px 14px;
+  overflow: hidden;
+}
+table.sql-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13.5px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+}
+.sql-tabla th {
+  text-align: left;
+  padding: 9px 12px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  color: var(--secundario);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.sql-tabla td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--linea);
+  color: var(--texto);
+}
+.sql-tabla tr:last-child td {
+  border-bottom: 0;
+}
+.sql-tabla .col-num {
+  width: 56px;
+  color: var(--secundario);
+  font-family: var(--mono);
+}
+.sql-tabla .col-dinero {
+  width: 150px;
+  text-align: right;
+  font-family: var(--mono);
+  color: #86EFAC;
+  font-weight: 700;
+}
+.sql-tabla th.col-dinero {
+  color: var(--secundario);
+  font-family: var(--fuente);
+}
+
+.barra-estado {
+  height: 28px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación del reto">
+      <span class="punto-ruta" aria-hidden="true"></span>
+      <a href="#">Bases de datos</a>
+      <span aria-hidden="true">/</span>
+      <strong>Nivel 3 · Consultas con JOIN y filtros</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>6 días</strong> de racha</span>
+      <span class="marcador"><strong class="marcador-xp">310</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <section class="franja-pasos" aria-label="Pasos del nivel">
+    <div class="pasos-4">
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">1</span>Leer tablas</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">2</span>Filtrar con WHERE</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo activo">
+        <div class="paso-nombre"><span class="paso-num">3</span>Unir tablas con JOIN</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">4</span>Agrupar y resumir</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="franja-controles">
+      <button type="button" class="btn-taller">Ocultar la explicación</button>
+      <button type="button" class="btn-taller">Guía rápida</button>
+      <button type="button" class="btn-taller">↺ Reiniciar</button>
+    </div>
+  </section>
+
+  <main class="taller-cuerpo">
+    <section class="docente" aria-labelledby="titulo-reto">
+      <div class="reto-cabeza">
+        <div class="reto-meta">
+          <span>Paso 3 de 4 · Reto 8 de 12</span>
+          <span class="etiqueta-base">Práctica</span>
+          <span class="etiqueta-ruta"><span class="punto-ruta" aria-hidden="true"></span>Datos · SQL</span>
+        </div>
+        <h1 id="titulo-reto">Unir clientes y pedidos</h1>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">1</span>Aprende</h2>
+        <p class="guia-parrafo">En una base de datos cada tipo de dato vive en su tabla: los nombres están en <code>clientes</code> y los importes en <code>pedidos</code>.</p>
+        <p class="guia-parrafo">Con <code>JOIN</code> conectas ambas tablas por la columna que comparten (<code>cliente_id</code>) y después filtras con <code>WHERE</code>.</p>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">2</span>Mira el ejemplo</h2>
+        <div class="ejemplo-caja mono">
+          <div><span style="color:#7DD3FC">SELECT</span> c.nombre, p.fecha</div>
+          <div><span style="color:#7DD3FC">FROM</span> pedidos p <span style="color:#7DD3FC">JOIN</span> clientes c <span style="color:#7DD3FC">ON</span> c.id = p.cliente_id;</div>
+        </div>
+        <div class="fijate-caja">
+          <strong>Fíjate:</strong> <code>p</code> y <code>c</code> son apodos cortos para escribir consultas limpias sin repetir el nombre completo de cada tabla.
+        </div>
+      </div>
+
+      <div class="tarea-caja">
+        <h2 class="guia-titulo"><span class="guia-num">3</span>Tu tarea</h2>
+        <p class="tarea-texto">Muestra el <strong>nombre</strong> del cliente y el <strong>total</strong> de los pedidos mayores o iguales a <strong>50</strong>, ordenados de mayor a menor.</p>
+        <button type="button" class="pista-btn">Ver una pista</button>
+      </div>
+    </section>
+
+    <section class="practica-marco" aria-label="Consola SQL">
+      <div class="sql-ventana">
+        <div class="sql-cab">
+          <div class="sql-titulo">
+            <span class="punto-ruta" aria-hidden="true"></span>
+            <span>Consola SQL · tienda_db</span>
+          </div>
+          <div class="sql-acciones">
+            <button type="button" class="btn-sec">Ejecutar consulta</button>
+            <button type="button" class="btn-pri">Comprobar</button>
+          </div>
+        </div>
+
+        <div class="sql-cuerpo">
+          <aside class="esquema" aria-label="Explorador de esquema">
+            <div class="esq-cab">
+              <span>ESQUEMA</span>
+              <button type="button" class="btn-plegar" aria-label="Plegar esquema">‹</button>
+            </div>
+            <div class="esq-arbol">
+              <div class="esq-bd">▾ tienda_db</div>
+              <div class="esq-grupo">▾ Tablas (3)</div>
+
+              <div class="esq-tabla">
+                <div class="esq-t-nom">▾ clientes</div>
+                <div class="esq-cols">
+                  <div class="esq-col"><span>id</span><span class="llave-pk">PK</span></div>
+                  <div class="esq-col"><span>nombre</span><span>TEXT</span></div>
+                  <div class="esq-col"><span>correo</span><span>TEXT</span></div>
+                </div>
+              </div>
+
+              <div class="esq-tabla activa">
+                <div class="esq-t-nom">▾ pedidos</div>
+                <div class="esq-cols">
+                  <div class="esq-col"><span>id</span><span class="llave-pk">PK</span></div>
+                  <div class="esq-col"><span>cliente_id</span><span class="llave-fk">FK</span></div>
+                  <div class="esq-col"><span>total</span><span>REAL</span></div>
+                  <div class="esq-col"><span>fecha</span><span>TEXT</span></div>
+                </div>
+              </div>
+
+              <div class="esq-tabla">
+                <div class="esq-t-nom">▸ productos (4 cols)</div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="sql-der">
+            <div class="sql-tabs">
+              <span class="tab-sql">consulta_1.sql</span>
+              <span style="color:var(--secundario)">Base de datos local de práctica</span>
+            </div>
+
+            <div class="sql-editor mono" aria-label="Editor de consulta SQL">
+              <div class="ln"><span class="num-ln">1</span><span><span style="color:#7DD3FC">SELECT</span> c.nombre, p.total</span></div>
+              <div class="ln"><span class="num-ln">2</span><span><span style="color:#7DD3FC">FROM</span> pedidos p</span></div>
+              <div class="ln"><span class="num-ln">3</span><span><span style="color:#7DD3FC">JOIN</span> clientes c <span style="color:#7DD3FC">ON</span> c.id = p.cliente_id</span></div>
+              <div class="ln"><span class="num-ln">4</span><span><span style="color:#7DD3FC">WHERE</span> p.total &gt;= <span style="color:#86EFAC">50</span></span></div>
+              <div class="ln"><span class="num-ln">5</span><span><span style="color:#7DD3FC">ORDER BY</span> p.total <span style="color:#7DD3FC">DESC</span>;</span></div>
+            </div>
+
+            <div class="resultados">
+              <div class="res-cab">
+                <span class="res-tab activo">Resultados</span>
+                <span class="res-tab">Mensajes</span>
+                <span class="res-resumen">✓ Consulta ejecutada</span>
+              </div>
+              <div class="tabla-wrap">
+                <table class="sql-tabla">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-num">#</th>
+                      <th scope="col">nombre</th>
+                      <th scope="col" class="col-dinero">total (€)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="col-num">1</td>
+                      <td>Lucía Serrano</td>
+                      <td class="col-dinero">149.90</td>
+                    </tr>
+                    <tr>
+                      <td class="col-num">2</td>
+                      <td>Mateo Vidal</td>
+                      <td class="col-dinero">95.00</td>
+                    </tr>
+                    <tr>
+                      <td class="col-num">3</td>
+                      <td>Carmen López</td>
+                      <td class="col-dinero">64.50</td>
+                    </tr>
+                    <tr>
+                      <td class="col-num">4</td>
+                      <td>Hugo Navarro</td>
+                      <td class="col-dinero">50.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="barra-estado">
+          <span>4 filas · 3 ms · SQLite WASM local en navegador</span>
+          <span>Consola SQL · Reto 8 de 12</span>
+        </footer>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

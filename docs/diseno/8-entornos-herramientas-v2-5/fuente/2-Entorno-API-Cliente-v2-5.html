@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Entorno Web Backend · Cliente de API</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --acento-ruta: #C084FC;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera */
+.cabecera {
+  height: 54px;
+  padding: 0 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.punto-ruta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-ruta);
+  flex-shrink: 0;
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.marcador-xp {
+  color: var(--logro);
+}
+.btn-sutil {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Franja de pasos */
+.franja-pasos {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.pasos-4 {
+  display: grid;
+  grid-template-columns: 1.1fr 1.35fr 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.paso-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.45);
+  border: 1px solid var(--linea);
+  min-width: 0;
+}
+.paso-grupo.activo {
+  background: var(--fondo);
+  border-color: var(--senal);
+}
+.paso-nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paso-grupo.activo .paso-nombre {
+  color: var(--texto);
+}
+.paso-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--linea);
+  color: var(--texto);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.paso-grupo.activo .paso-num {
+  background: var(--senal);
+  color: var(--tinta-senal);
+}
+.nodos-3 {
+  display: flex;
+  align-items: center;
+}
+.linea-nodo {
+  flex: 1;
+  height: 2px;
+  background: var(--linea);
+  max-width: 22px;
+}
+.linea-nodo.hecha {
+  background: var(--senal);
+}
+.franja-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-taller {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cuerpo principal */
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 420px 1fr;
+}
+
+/* Columna docente */
+.docente {
+  background: var(--fondo);
+  border-right: 1px solid var(--linea);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.reto-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.reto-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+.etiqueta-base {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.etiqueta-ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.bloque-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.guia-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.guia-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  color: var(--senal);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.guia-parrafo {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.54;
+  color: var(--texto);
+}
+.guia-parrafo code {
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12.5px;
+  color: #7DD3FC;
+}
+.ejemplo-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fijate-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--acento-ruta);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--secundario);
+}
+.fijate-caja strong {
+  color: var(--texto);
+}
+.tarea-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--senal);
+  border-radius: 12px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tarea-texto {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.52;
+}
+.pista-btn {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 3px 0;
+  color: var(--senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Columna derecha: Cliente de API */
+.practica-marco {
+  background: var(--superficie);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.api-ventana {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.api-cab {
+  height: 44px;
+  padding: 0 14px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.api-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.chip-local {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  color: var(--secundario);
+}
+.api-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 232px 1fr;
+}
+
+/* Colección izquierda */
+.coleccion {
+  background: var(--superficie);
+  border-right: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+  min-width: 0;
+}
+.col-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--secundario);
+}
+.col-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.col-item {
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--linea);
+  background: var(--fondo);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.col-item.activo {
+  background: var(--superficie-elevada);
+  border-color: var(--senal);
+}
+.col-linea {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.metodo-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.m-get { background: var(--exito-fondo); color: var(--exito-texto); }
+.m-post { background: var(--aviso-fondo); color: var(--aviso-texto); }
+.m-del { background: var(--error-fondo); color: var(--error); }
+.col-ruta {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.col-desc {
+  font-size: 12px;
+  color: var(--secundario);
+}
+.col-nota {
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--secundario);
+}
+
+/* Panel derecho petición + respuesta */
+.peticion-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.url-barra {
+  padding: 12px 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.metodo-select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.url-campo {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo-codigo);
+  color: var(--texto);
+  font-family: var(--mono);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn-sec {
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.btn-pri {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.req-tabs {
+  height: 38px;
+  padding: 0 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+}
+.req-tab {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--secundario);
+  border-bottom: 2px solid transparent;
+}
+.req-tab.activo {
+  color: var(--texto);
+  border-bottom-color: var(--senal);
+}
+.editor-json {
+  background: var(--fondo-codigo);
+  padding: 12px 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  border-bottom: 1px solid var(--linea);
+  height: 164px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.ln {
+  display: flex;
+  align-items: center;
+}
+.num-ln {
+  width: 22px;
+  color: #7E90AA;
+  text-align: right;
+  margin-right: 14px;
+  user-select: none;
+}
+
+/* Respuesta inferior */
+.respuesta-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo);
+}
+.resp-cab {
+  height: 40px;
+  padding: 0 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.resp-cab strong {
+  font-size: 13px;
+}
+.pill-201 {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--exito-fondo);
+  color: var(--exito-texto);
+  border: 1px solid #166534;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+}
+.resp-metricas {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  color: var(--secundario);
+}
+.resp-metricas strong {
+  color: var(--texto);
+}
+.resp-cuerpo {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  padding: 12px 16px;
+  font-size: 13.5px;
+  line-height: 1.62;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.barra-estado {
+  height: 28px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación del reto">
+      <span class="punto-ruta" aria-hidden="true"></span>
+      <a href="#">Web · Backend</a>
+      <span aria-hidden="true">/</span>
+      <strong>Nivel 2 · Rutas y respuestas HTTP</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>4 días</strong> de racha</span>
+      <span class="marcador"><strong class="marcador-xp">180</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <section class="franja-pasos" aria-label="Pasos del nivel">
+    <div class="pasos-4">
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">1</span>Pedir datos con GET</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo activo">
+        <div class="paso-nombre"><span class="paso-num">2</span>Enviar datos con POST</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-nodo hecha"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">3</span>Códigos de estado</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">4</span>Validar errores</div>
+        <div class="nodos-3">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="franja-controles">
+      <button type="button" class="btn-taller">Ocultar la explicación</button>
+      <button type="button" class="btn-taller">Guía rápida</button>
+      <button type="button" class="btn-taller">↺ Reiniciar</button>
+    </div>
+  </section>
+
+  <main class="taller-cuerpo">
+    <section class="docente" aria-labelledby="titulo-reto">
+      <div class="reto-cabeza">
+        <div class="reto-meta">
+          <span>Paso 2 de 4 · Reto 5 de 12</span>
+          <span class="etiqueta-base">Práctica</span>
+          <span class="etiqueta-ruta"><span class="punto-ruta" aria-hidden="true"></span>Web · Backend</span>
+        </div>
+        <h1 id="titulo-reto">Crear un recurso con POST</h1>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">1</span>Aprende</h2>
+        <p class="guia-parrafo">Cuando quieres guardar un dato nuevo en un servidor web, envías una petición <code>POST</code> con los campos en formato JSON.</p>
+        <p class="guia-parrafo">Si todo va bien, el servidor guarda el registro y responde con el código <code>201 Created</code> y la ficha creada.</p>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">2</span>Mira el ejemplo</h2>
+        <div class="ejemplo-caja mono">
+          <div><span style="color:#FDE68A">POST</span> <span style="color:#7DD3FC">/notas</span></div>
+          <div>{ <span style="color:#7DD3FC">"texto"</span>: <span style="color:#FDBA74">"Primera nota"</span> }</div>
+        </div>
+        <div class="fijate-caja">
+          <strong>Fíjate:</strong> el código <code>200</code> significa lectura correcta; el código <code>201</code> confirma que se creó un elemento nuevo.
+        </div>
+      </div>
+
+      <div class="tarea-caja">
+        <h2 class="guia-titulo"><span class="guia-num">3</span>Tu tarea</h2>
+        <p class="tarea-texto">Envía una petición <strong>POST</strong> a <code>/tareas</code> para crear una tarea nueva y verifica que la respuesta devuelva código <strong>201</strong>.</p>
+        <button type="button" class="pista-btn">Ver una pista</button>
+      </div>
+    </section>
+
+    <section class="practica-marco" aria-label="Cliente de API">
+      <div class="api-ventana">
+        <div class="api-cab">
+          <div class="api-titulo">
+            <span class="punto-ruta" aria-hidden="true"></span>
+            <span>Cliente de API</span>
+          </div>
+          <span class="chip-local">Servidor de prácticas aislado en RAM</span>
+        </div>
+
+        <div class="api-cuerpo">
+          <aside class="coleccion" aria-label="Colección de rutas">
+            <div class="col-cab">
+              <span>COLECCIÓN · TAREAS</span>
+              <span>3 rutas</span>
+            </div>
+            <div class="col-lista">
+              <div class="col-item">
+                <div class="col-linea">
+                  <span class="metodo-tag m-get">GET</span>
+                  <span class="col-ruta">/tareas</span>
+                </div>
+                <span class="col-desc">Listar todas las tareas</span>
+              </div>
+              <div class="col-item activo">
+                <div class="col-linea">
+                  <span class="metodo-tag m-post">POST</span>
+                  <span class="col-ruta">/tareas</span>
+                </div>
+                <span class="col-desc">Crear tarea nueva</span>
+              </div>
+              <div class="col-item">
+                <div class="col-linea">
+                  <span class="metodo-tag m-del">DELETE</span>
+                  <span class="col-ruta">/tareas/1</span>
+                </div>
+                <span class="col-desc">Borrar tarea por ID</span>
+              </div>
+            </div>
+            <div class="col-nota">
+              Todas las peticiones de esta colección van al servidor simulado local, sin salir a internet.
+            </div>
+          </aside>
+
+          <div class="peticion-panel">
+            <div class="url-barra">
+              <div class="metodo-select" aria-label="Método HTTP seleccionado">POST ▾</div>
+              <div class="url-campo" aria-label="Dirección de destino">https://api.taller.local/tareas</div>
+              <button type="button" class="btn-sec">Enviar</button>
+              <button type="button" class="btn-pri">Comprobar</button>
+            </div>
+
+            <div class="req-tabs" role="tablist" aria-label="Secciones de la petición">
+              <span class="req-tab">Parámetros</span>
+              <span class="req-tab">Cabeceras (2)</span>
+              <span class="req-tab activo">Cuerpo JSON</span>
+            </div>
+
+            <div class="editor-json mono" aria-label="Editor de cuerpo JSON">
+              <div class="ln"><span class="num-ln">1</span><span>{</span></div>
+              <div class="ln"><span class="num-ln">2</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"titulo"</span>: <span style="color:#FDBA74">"Repasar rutas HTTP"</span>,</span></div>
+              <div class="ln"><span class="num-ln">3</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"completada"</span>: <span style="color:#86EFAC">false</span>,</span></div>
+              <div class="ln"><span class="num-ln">4</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"prioridad"</span>: <span style="color:#FDBA74">"alta"</span></span></div>
+              <div class="ln"><span class="num-ln">5</span><span>}</span></div>
+            </div>
+
+            <div class="respuesta-panel">
+              <div class="resp-cab">
+                <strong>Respuesta</strong>
+                <span class="pill-201">201 Created</span>
+                <div class="resp-metricas">
+                  <span>Tiempo: <strong>42 ms</strong></span>
+                  <span>Tamaño: <strong>128 B</strong></span>
+                </div>
+              </div>
+              <div class="resp-cuerpo mono">
+                <div class="ln"><span class="num-ln">1</span><span>{</span></div>
+                <div class="ln"><span class="num-ln">2</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"id"</span>: <span style="color:#86EFAC">4</span>,</span></div>
+                <div class="ln"><span class="num-ln">3</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"titulo"</span>: <span style="color:#FDBA74">"Repasar rutas HTTP"</span>,</span></div>
+                <div class="ln"><span class="num-ln">4</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"completada"</span>: <span style="color:#86EFAC">false</span>,</span></div>
+                <div class="ln"><span class="num-ln">5</span><span>&nbsp;&nbsp;<span style="color:#7DD3FC">"creada_en"</span>: <span style="color:#FDBA74">"2026-12-17T14:55:00Z"</span></span></div>
+                <div class="ln"><span class="num-ln">6</span><span>}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="barra-estado">
+          <span>Cliente de API · Formato application/json</span>
+          <span>Última respuesta verificada: 201 Created · Reto 5 de 12</span>
+        </footer>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

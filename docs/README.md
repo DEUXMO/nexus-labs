@@ -1,11 +1,11 @@
 # Estado del proyecto
 
-**Fase actual:** Fases 0, 1, 1b (recuperar contraseña), 2 (aula de Programación, apagada tras `aula`, `entorno-programacion` y `recuperar-clave`) y el blindaje **P0** ya están en `main`. En marcha **P1**: documentación de requerimientos y maquetas visuales Web escritorio v2.5 (prioridad: **Web primero → Móvil después**).
+**Fase actual:** Fases 0, 1, 1b (recuperar contraseña), 2 (aula de Programación, apagada tras `aula`, `entorno-programacion` y `recuperar-clave`), el blindaje **P0** (#31), el arreglo de alertas a GitHub Mobile (#32) y los requerimientos/maquetas base **P1** (#33) ya están en `main`. En curso: **Etapa 8 de diseño** (maquetas de los 7 entornos estilo herramienta real en paleta v2.5, **Web primero → Móvil después**).
 
 ## Qué hay
 
 - Servidor Go con portada (siete rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
-- Sistema visual v2 (en `main`) y propuesta visual **v2.5 · Taller Sereno** en [docs/diseno/README.md](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero): tokens de color con contraste medido, tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio.
+- Sistema visual v2 (en `main`) y propuesta visual **v2.5 · Taller Sereno** ([Etapa 7 base](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero) y [Etapa 8 de los 7 entornos](diseno/README.md#8-v25--entornos-estilo-herramienta-real-adaptados-a-tu-paleta)): tokens de color con contraste medido, tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio.
 - Requerimientos funcionales, arquitectura, aislamiento de código y hoja de ruta organizados en [docs/requerimientos/](requerimientos/README.md).
 - PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso), `0002_intentos_entrada.sql`
   (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña) y `0004_lenguaje_curso.sql`

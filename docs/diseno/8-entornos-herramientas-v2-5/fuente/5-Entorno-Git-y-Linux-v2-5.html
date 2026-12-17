@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Entornos Git y Terminal Linux</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --acento-git: #FB923C;
+  --acento-linux: #A3E635;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera común */
+.cabecera {
+  height: 54px;
+  padding: 0 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.migas strong {
+  color: var(--texto);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.marcador-xp {
+  color: var(--logro);
+}
+.btn-sutil {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Tablero dividido 2 mitades */
+.tablero {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px 18px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.taller-marco {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.taller-cab {
+  padding: 12px 16px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.taller-cab.git {
+  border-left: 4px solid var(--acento-git);
+}
+.taller-cab.linux {
+  border-left: 4px solid var(--acento-linux);
+}
+.taller-tit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ruta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+.punto-git {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-git);
+}
+.punto-linux {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acento-linux);
+}
+h1, h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--texto);
+}
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-sec {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.btn-pri {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tarea-mini {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--senal);
+  border-radius: 10px;
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tarea-mini strong {
+  font-size: 12.5px;
+  color: var(--texto);
+}
+.tarea-mini p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--secundario);
+}
+.tarea-mini code {
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #7DD3FC;
+  font-size: 12px;
+}
+
+/* Bloques Git */
+.grafo-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.caja-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--secundario);
+}
+.estado-git {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.col-est {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.col-est-tit {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--secundario);
+}
+.archivo-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.tag-m {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--exito-texto);
+}
+.tag-ok {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--secundario);
+}
+
+/* Bloques Linux */
+.arbol-posix {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.posix-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.posix-fila {
+  display: grid;
+  grid-template-columns: 112px 1fr 118px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+}
+.posix-fila.activo {
+  background: var(--superficie-elevada);
+  border-color: var(--acento-linux);
+}
+.perm {
+  color: #7DD3FC;
+}
+.ruta-nom {
+  color: var(--texto);
+  font-weight: 700;
+}
+.dueno {
+  text-align: right;
+  color: var(--secundario);
+  font-size: 11.5px;
+}
+
+/* Terminales inferiores de ambos talleres */
+.terminal-caja {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.term-cab {
+  height: 34px;
+  padding: 0 12px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+.term-body {
+  flex: 1;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cmd-prompt {
+  color: var(--exito-texto);
+}
+.taller-pie {
+  height: 30px;
+  padding: 0 16px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación">
+      <span>Entornos de sistema y control de versiones</span>
+      <span aria-hidden="true">/</span>
+      <strong>Taller Git y Terminal Linux · Paleta v2.5</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>7 días</strong> de racha</span>
+      <span class="marcador"><strong class="marcador-xp">390</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <main class="tablero">
+    <!-- MITAD IZQUIERDA: TALLER GIT -->
+    <section class="taller-marco" aria-labelledby="tit-git">
+      <div class="taller-cab git">
+        <div class="taller-tit-wrap">
+          <span class="ruta-chip"><span class="punto-git" aria-hidden="true"></span>Git · GIT-3 · Ramas y fusión</span>
+          <h1 id="tit-git">Taller Git</h1>
+        </div>
+        <div class="acciones">
+          <button type="button" class="btn-sec">Ver una pista</button>
+          <button type="button" class="btn-pri">Comprobar</button>
+        </div>
+      </div>
+
+      <div class="taller-cuerpo">
+        <div class="tarea-mini">
+          <strong>3 Tu tarea · Trabajar en una rama aparte</strong>
+          <p>Crea la rama <code>feat/saludo</code>, guarda los cambios de <code>saludo.py</code> y confirma el commit antes de unirla con <code>main</code>.</p>
+        </div>
+
+        <div class="grafo-caja">
+          <div class="caja-cab">
+            <span>Grafo de commits y ramas</span>
+            <span style="color:var(--texto)">Rama actual: feat/saludo</span>
+          </div>
+          <svg width="100%" height="138" viewBox="0 0 620 138" role="img" aria-label="Grafo de ramas main y feat/saludo">
+            <!-- Línea main -->
+            <line x1="56" y1="38" x2="360" y2="38" stroke="#5A6E8C" stroke-width="3"/>
+            <!-- Bifurcación feat/saludo -->
+            <path d="M 190 38 C 228 38, 232 96, 275 96 L 430 96" fill="none" stroke="#FB923C" stroke-width="3"/>
+
+            <!-- Nodos main -->
+            <circle cx="56" cy="38" r="9" fill="#38BDF8"/>
+            <text x="56" y="18" fill="#A9B8CC" font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">c1 · Inicio</text>
+
+            <circle cx="190" cy="38" r="9" fill="#38BDF8"/>
+            <text x="190" y="18" fill="#A9B8CC" font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">c2 · Base app</text>
+
+            <circle cx="360" cy="38" r="9" fill="#38BDF8"/>
+            <text x="360" y="18" fill="#E6EDF6" font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">c3 · Pruebas</text>
+
+            <!-- Etiqueta main -->
+            <rect x="394" y="25" width="66" height="24" rx="12" fill="#182438" stroke="#38BDF8" stroke-width="1.5"/>
+            <text x="427" y="41" fill="#E6EDF6" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" text-anchor="middle">main</text>
+
+            <!-- Nodo feat/saludo -->
+            <circle cx="430" cy="96" r="10" fill="#0B1220" stroke="#38BDF8" stroke-width="3"/>
+            <circle cx="430" cy="96" r="4" fill="#38BDF8"/>
+            <text x="342" y="124" fill="#E6EDF6" font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">7a9c4e1 · agregar saludo</text>
+
+            <!-- Etiqueta feat/saludo -->
+            <rect x="456" y="83" width="114" height="25" rx="12.5" fill="#2B210E" stroke="#FB923C" stroke-width="1.5"/>
+            <text x="513" y="100" fill="#FDE68A" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" text-anchor="middle">feat/saludo</text>
+          </svg>
+        </div>
+
+        <div class="estado-git">
+          <div class="col-est">
+            <span class="col-est-tit">PREPARADOS (1)</span>
+            <div class="archivo-fila">
+              <span class="tag-m">M</span>
+              <span>saludo.py</span>
+            </div>
+          </div>
+          <div class="col-est">
+            <span class="col-est-tit">SIN CAMBIOS</span>
+            <div class="archivo-fila">
+              <span class="tag-ok">·</span>
+              <span>README.md</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="terminal-caja">
+          <div class="term-cab">
+            <span>Terminal Git</span>
+            <span style="color:var(--exito-texto)">Commit guardado</span>
+          </div>
+          <div class="term-body mono">
+            <div><span class="cmd-prompt">$</span> git switch -c feat/saludo</div>
+            <div style="color:var(--secundario)">Cambiado a nueva rama 'feat/saludo'</div>
+            <div><span class="cmd-prompt">$</span> git commit -m <span style="color:#FDBA74">"agregar saludo"</span></div>
+            <div style="color:var(--exito-texto)">[feat/saludo 7a9c4e1] agregar saludo</div>
+            <div style="color:var(--secundario)">1 archivo modificado, 12 inserciones(+)</div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="taller-pie">
+        <span>Repositorio simulado en memoria</span>
+        <span>GIT-3 · 1 commit adelante de main</span>
+      </footer>
+    </section>
+
+    <!-- MITAD DERECHA: TERMINAL LINUX -->
+    <section class="taller-marco" aria-labelledby="tit-linux">
+      <div class="taller-cab linux">
+        <div class="taller-tit-wrap">
+          <span class="ruta-chip"><span class="punto-linux" aria-hidden="true"></span>Linux · LINUX-2 · Archivos y permisos</span>
+          <h2 id="tit-linux">Terminal Linux</h2>
+        </div>
+        <div class="acciones">
+          <button type="button" class="btn-sec">Ver una pista</button>
+          <button type="button" class="btn-pri">Comprobar</button>
+        </div>
+      </div>
+
+      <div class="taller-cuerpo">
+        <div class="tarea-mini">
+          <strong>3 Tu tarea · Proteger un archivo y buscar texto</strong>
+          <p>Aplica permisos <code>640</code> sobre <code>/srv/api/notas.txt</code> para que solo el dueño escriba y filtra las líneas con <code>"activo"</code>.</p>
+        </div>
+
+        <div class="arbol-posix">
+          <div class="caja-cab">
+            <span>Explorador de árbol POSIX</span>
+            <span class="mono" style="color:var(--texto)">/srv/api</span>
+          </div>
+          <div class="posix-lista">
+            <div class="posix-fila">
+              <span class="perm">drwxr-xr-x</span>
+              <span class="ruta-nom">/home/alumno</span>
+              <span class="dueno">alumno:alumno</span>
+            </div>
+            <div class="posix-fila">
+              <span class="perm">drwxr-x---</span>
+              <span class="ruta-nom">/srv/api</span>
+              <span class="dueno">alumno:api</span>
+            </div>
+            <div class="posix-fila activo">
+              <span class="perm">-rw-r-----</span>
+              <span class="ruta-nom">└─ /srv/api/notas.txt</span>
+              <span class="dueno">640 · alumno:api</span>
+            </div>
+            <div class="posix-fila">
+              <span class="perm">-rwxr-x---</span>
+              <span class="ruta-nom">└─ /srv/api/arrancar.sh</span>
+              <span class="dueno">750 · alumno:api</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="terminal-caja">
+          <div class="term-cab">
+            <span>Terminal bash</span>
+            <span style="color:var(--exito-texto)">Permisos aplicados</span>
+          </div>
+          <div class="term-body mono">
+            <div><span class="cmd-prompt">alumno@taller:~$</span> ls -la /srv/api</div>
+            <div style="color:var(--secundario)">-rw-r--r-- 1 alumno api 184 dic 17 14:40 notas.txt</div>
+            <div><span class="cmd-prompt">alumno@taller:~$</span> chmod <span style="color:#86EFAC">640</span> /srv/api/notas.txt</div>
+            <div><span class="cmd-prompt">alumno@taller:~$</span> grep <span style="color:#FDBA74">"activo"</span> notas.txt</div>
+            <div style="color:var(--exito-texto)">servicio=activo puerto=8080 modo=seguro</div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="taller-pie">
+        <span>Sistema de archivos virtual en RAM</span>
+        <span>LINUX-2 · Sesión aislada</span>
+      </footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>
