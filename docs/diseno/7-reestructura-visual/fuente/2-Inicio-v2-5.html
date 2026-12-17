@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Inicio personal (/inicio)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --logro: #FBBF24;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cabecera {
+  height: 64px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--superficie);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav a {
+  text-decoration: none;
+  color: var(--secundario);
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+}
+.nav a[aria-current="page"] {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn-sutil {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.perfil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cuerpo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 26px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Saludo + racha/XP */
+.inicio-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.saludo-kicker {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--secundario);
+}
+h1 {
+  margin: 0;
+  font-size: 31px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.subtitulo {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--secundario);
+}
+.marcadores {
+  display: flex;
+  gap: 24px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 10px 20px;
+}
+.marcador-item {
+  display: flex;
+  flex-direction: column;
+}
+.marcador-num {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.marcador-etq {
+  font-size: 12.5px;
+  color: var(--secundario);
+}
+
+/* Tarjeta Foco */
+.foco-card {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  padding: 20px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.foco-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.foco-parte {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.foco-avance {
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+.nodos-camino {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nodo-paso {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 0 8px;
+}
+.nodo-paso:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 18px);
+  right: calc(-50% + 18px);
+  height: 2.5px;
+  background: var(--linea);
+}
+.nodo-paso.hecho:not(:last-child)::after {
+  background: var(--senal);
+}
+.nodo-paso-nombre {
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--secundario);
+  font-weight: 500;
+}
+.nodo-paso.actual .nodo-paso-nombre {
+  color: var(--texto);
+  font-weight: 800;
+}
+.foco-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 2px;
+}
+.foco-btn-grupo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.btn-principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font-size: 15.5px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.enlace-ruta {
+  color: var(--texto);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.foco-pista {
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+
+/* 2 accesos serenos */
+.accesos-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.acceso-card {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.acceso-texto h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.acceso-texto p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+.acceso-accion {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* Lista de 7 rutas */
+.rutas-bloque {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rutas-cab {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.rutas-cab h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.rutas-cab span {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.lista-rutas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  overflow: hidden;
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+}
+.ruta-fila {
+  display: grid;
+  grid-template-columns: 14px 230px minmax(0, 1fr) 180px 100px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-top: 1px solid var(--linea);
+}
+.ruta-fila:first-child {
+  border-top: 0;
+  background: rgba(56, 189, 248, 0.05);
+}
+.ruta-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.ruta-nombre {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.ruta-desc {
+  font-size: 13.5px;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ruta-progreso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  font-size: 13px;
+  color: var(--secundario);
+}
+.ruta-progreso strong {
+  color: var(--texto);
+}
+.barra-mini {
+  width: 56px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--linea);
+  overflow: hidden;
+}
+.barra-mini > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.ruta-niveles {
+  text-align: right;
+  font-size: 13px;
+  color: var(--secundario);
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="28" height="28" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="#" aria-current="page">Inicio</a>
+      <a href="#">Rutas</a>
+      <a href="#">Guía rápida</a>
+      <a href="#">Progreso</a>
+    </nav>
+    <div class="cabecera-der">
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <span class="perfil"><span class="avatar" aria-hidden="true">A</span>Ana</span>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <main class="cuerpo">
+    <section class="inicio-top">
+      <div>
+        <p class="saludo-kicker">Hola, Ana · Seguimos donde lo dejaste</p>
+        <h1>Sigue con Lógica booleana</h1>
+        <p class="subtitulo">Ruta de Programación · Python · Reto 4 de 12 del nivel 2</p>
+      </div>
+      <div class="marcadores" aria-label="Tu constancia">
+        <div class="marcador-item">
+          <span class="marcador-num">3 días</span>
+          <span class="marcador-etq">de racha</span>
+        </div>
+        <div class="marcador-item">
+          <span class="marcador-num" style="color:var(--logro)">150</span>
+          <span class="marcador-etq">XP totales</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="foco-card" aria-label="Foco actual">
+      <div class="foco-meta">
+        <span class="foco-parte">Parte 1 de 6 · Lógica de programación</span>
+        <span class="foco-avance">1 de 5 niveles de la parte completado · 15 de 216 retos</span>
+      </div>
+
+      <ol class="nodos-camino">
+        <li class="nodo-paso hecho">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="10.5" fill="#38BDF8"/>
+          </svg>
+          <span class="nodo-paso-nombre">1. Salida y variables</span>
+        </li>
+        <li class="nodo-paso actual">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="10.5" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/>
+            <circle cx="13" cy="13" r="4.5" fill="#38BDF8"/>
+          </svg>
+          <span class="nodo-paso-nombre">2. Lógica booleana</span>
+        </li>
+        <li class="nodo-paso">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="10.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+          </svg>
+          <span class="nodo-paso-nombre">3. Del enunciado al algoritmo</span>
+        </li>
+        <li class="nodo-paso">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="10.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+          </svg>
+          <span class="nodo-paso-nombre">4. Decisiones</span>
+        </li>
+        <li class="nodo-paso">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="10.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+          </svg>
+          <span class="nodo-paso-nombre">5. Ciclos</span>
+        </li>
+      </ol>
+
+      <div class="foco-acciones">
+        <div class="foco-btn-grupo">
+          <a class="btn-principal" href="#">Continuar nivel 2</a>
+          <a class="enlace-ruta" href="#">Ver todos los niveles de Programación →</a>
+        </div>
+        <span class="foco-pista">Verdadero, falso y cómo combinarlos · ~15 min</span>
+      </div>
+    </section>
+
+    <section class="accesos-grid" aria-label="Herramientas de apoyo">
+      <div class="acceso-card">
+        <div class="acceso-texto">
+          <h2>Guía rápida de referencia</h2>
+          <p>34 fichas copiables de Python, JavaScript, SQL, Git, Linux y Docker.</p>
+        </div>
+        <a class="acceso-accion" href="#">Abrir guía</a>
+      </div>
+      <div class="acceso-card">
+        <div class="acceso-texto">
+          <h2>Progreso global por rutas</h2>
+          <p>15 retos completados · Próximo hito: terminar la Parte 1 (Lógica).</p>
+        </div>
+        <a class="acceso-accion" href="#">Ver progreso</a>
+      </div>
+    </section>
+
+    <section class="rutas-bloque" aria-label="Tus 7 rutas">
+      <div class="rutas-cab">
+        <h2>Las 7 rutas de aprendizaje</h2>
+        <span>Orden recomendado desde cero</span>
+      </div>
+      <ul class="lista-rutas">
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#38BDF8"></span>
+          <strong class="ruta-nombre">1. Programación</strong>
+          <span class="ruta-desc">Variables, decisiones, bucles, funciones y algoritmos.</span>
+          <span class="ruta-progreso"><span class="barra-mini"><span style="width:12%;background:#38BDF8"></span></span><strong>Parte 1 de 6</strong></span>
+          <span class="ruta-niveles">1 / 18 niveles</span>
+        </li>
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#C084FC"></span>
+          <strong class="ruta-nombre">2. Web: frontend y backend</strong>
+          <span class="ruta-desc">Construye páginas web y el servidor que las atiende.</span>
+          <span class="ruta-progreso">Próximamente</span>
+          <span class="ruta-niveles">22 niveles</span>
+        </li>
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#2DD4BF"></span>
+          <strong class="ruta-nombre">3. Bases de datos</strong>
+          <span class="ruta-desc">Guarda y consulta datos con tablas SQL y NoSQL.</span>
+          <span class="ruta-progreso">Próximamente</span>
+          <span class="ruta-niveles">20 niveles</span>
+        </li>
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#FB923C"></span>
+          <strong class="ruta-nombre">4. Git</strong>
+          <span class="ruta-desc">Guarda versiones y colabora en equipo sin perder nada.</span>
+          <span class="ruta-progreso">Próximamente</span>
+          <span class="ruta-niveles">9 niveles</span>
+        </li>
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#A3E635"></span>
+          <strong class="ruta-nombre">5. Linux</strong>
+          <span class="ruta-desc">Muévete por la terminal y entiende cómo trabaja un servidor.</span>
+          <span class="ruta-progreso">Próximamente</span>
+          <span class="ruta-niveles">10 niveles</span>
+        </li>
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#818CF8"></span>
+          <strong class="ruta-nombre">6. Docker</strong>
+          <span class="ruta-desc">Empaqueta una app para que corra igual en todo equipo.</span>
+          <span class="ruta-progreso">Siguiente en llegar</span>
+          <span class="ruta-niveles">8 niveles</span>
+        </li>
+        <li class="ruta-fila">
+          <span class="ruta-punto" style="background:#FB7185"></span>
+          <strong class="ruta-nombre">7. Ciberseguridad</strong>
+          <span class="ruta-desc">Aprende cómo se analiza un sistema para saber defenderlo.</span>
+          <span class="ruta-progreso">Próximamente</span>
+          <span class="ruta-niveles">27 niveles</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

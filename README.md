@@ -14,4 +14,4 @@ make run          # http://localhost:3000
 make check        # pruebas antes de subir cambios
 ```
 
-Más detalle: [docs/README.md](docs/README.md) · Despliegue: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)
+Más detalle: [docs/README.md](docs/README.md) · Requerimientos: [docs/requerimientos/README.md](docs/requerimientos/README.md) · Diseño visual: [docs/diseno/README.md](docs/diseno/README.md) · Despliegue: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)

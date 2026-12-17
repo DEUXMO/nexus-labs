@@ -96,3 +96,23 @@ reescritos en lenguaje sencillo, sin jerga ni ciberseguridad.
 **Decisión:** aprobado por el dueño el 2026-12-10, junto con el plan de entornos aislados
 ([ENTORNOS.md](../ENTORNOS.md)) y la arquitectura ([ARQUITECTURA.md](../ARQUITECTURA.md)).
 Se mantienen Python y JavaScript, y los textos de los niveles 1 a 8 se reescriben (el dueño revisa cada nivel).
+
+## 7. v2.5 · Reestructura visual Web (escritorio primero)
+
+Rediseño completo para escritorio (`1440×900`) bajo el **Molde Universal «Taller NEXUS»**: el aula deja atrás el
+clon gris de Visual Studio Code y la barra lateral decorativa, adopta la paleta oficial de NEXUS LABS con bordes
+accesibles para controles (`--borde-control`, contraste ≥ 3:1) y una paleta de sintaxis propia sobre `#090F1B`,
+conservando al 100 % los 18 niveles y 216 retos de Programación (`LOG-1…18`), la guía en 3 pasos y el botón
+«Ocultar la explicación».
+
+| Pantalla o tablero | Qué propone |
+|---|---|
+| [Sistema v2.5](7-reestructura-visual/1-Sistema-v2-5.png) | Paleta oscura con WCAG medido, `--borde-control`, comparativa Tema Claro, sintaxis propia, escala 1,25, nodos y 7 rutas |
+| [Inicio v2.5](7-reestructura-visual/2-Inicio-v2-5.png) | Cabecera serena con 4 enlaces, racha/XP con cifras alineadas, tarjeta Foco «Parte 1 de 6», 2 accesos y las 7 rutas |
+| [Ruta y Partes v2.5](7-reestructura-visual/3-Ruta-Partes-v2-5.png) | Vista maestra-detalle de `/rutas/programacion`: 6 Partes a la izquierda, niveles de la Parte 1 a la derecha y selector Python/JavaScript |
+| [Aula · Taller NEXUS](7-reestructura-visual/4-Aula-Taller-NEXUS.png) | Nuevo molde único del Aula (`LOG-1.1.1`): pasos con nodos circulares, etiqueta «Base», guía en 3 bloques, editor `#090F1B` y salida clara |
+| [Aula · 4 Estados](7-reestructura-visual/5-Aula-Estados-v2-5.png) | Tablero con los 4 estados obligatorios: cargando Python, editor vacío recuperable, error pedagógico + fallo de guardado con «Reintentar» y éxito (+10 XP) |
+| [Guía rápida y Docker](7-reestructura-visual/6-Guia-Rapida-y-Docker.png) | Ventana de Guía rápida (`<dialog>`) abierta sin perder el código del alumno y el mismo Molde Universal alojando Docker (`DOCK-1`) |
+
+**Decisión:** pendiente de revisión y aprobación del dueño antes de tocar plantillas Go o CSS de producción.
+

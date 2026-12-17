@@ -1,0 +1,42 @@
+# Hoja de ruta y priorización de tareas
+
+## 1. Estrategia de ejecución
+
+1. **Web escritorio (`1440 px`) primero → Móvil (`390 px`) después:** primero validamos el diseño visual v2.5 y la experiencia de taller en escritorio (manteniendo siempre en verde las pruebas actuales de móvil para no romper nada), y una vez consolidado el escritorio ejecutamos la pasada específica de refinamiento móvil (`dvh`, botones táctiles `44×44 px`, barra inferior limpia y botón de tema visible en aula móvil).
+2. **Ramas seguras y un bloque por Pull Request:** nunca se trabaja directo en `main` y nunca se edita `DEUXMO/operacion-fortaleza` mientras siga atendiendo en producción.
+3. **Flujo obligatorio de Pull Requests:** cada rama terminada se sube y se abre mediante el flujo automático (`auto-pr.yml`) para que el dueño reciba la alerta como revisor en **GitHub Mobile**, se completa su ficha en español sencillo con vistas previas cuando haya diseño visual, y se acompaña de su nota de sesión en `docs/sesiones/`.
+
+---
+
+## 2. Priorización ordenada (`P0` → `P5`)
+
+| Prioridad | Rama / Estado | Qué entrega | Clasificación y pausa |
+|---|---|---|---|
+| **P0** *(Hecho · PR #31 unido)* | `seguridad/blindar-unir-solo-y-guardrails` | Corrección de rutas delicadas en `unir-solo.sh`, guardrails de `allow-same-origin` / `e.origin` / secretos / inline, `SITIO_URL` en `entornos.go`, documentación sincronizada | **Alto riesgo** *(aprobado por dueño)* |
+| **Fix alertas** *(PR #32 abierto)* | `fix/notificaciones-github-mobile` | Apertura vía robot con revisor `DEUXMO`, mención `@DEUXMO` en avisos pendientes, ramas `seguridad/` y `ci/` en modo solo-aviso, y protección de `docs/diseno/` | **Alto riesgo** *(espera Merge en GitHub Mobile)* |
+| **P1** *(Este PR)* | `docs/diseno-v2-5-reestructura` | Carpeta `docs/requerimientos/` + **6 maquetas Web escritorio v2.5** (Sistema, Inicio, Ruta por Partes, Molde Taller NEXUS, 4 Estados del Aula, Guía Rápida y vista previa Docker) | **Propuesta visual** *(espera tu visto bueno antes de tocar CSS/HTML)* |
+| **P2** *(Siguiente)* | `feat/fase-3-nucleo-y-ui-web` | Aplicación del diseño Web v2.5 en CSS/plantillas, corrección de contraste `--borde-control`, generalización multi-entorno de `contenido.go`, `entornos_registro.go` y `aula.js` (`postMessage` v2), manteniendo los 216 retos intactos | **Alto riesgo** *(por `entornos.go`)* |
+| **P3 — Ola 1** | `feat/fase-3-entorno-docker` | Primer entorno migrado: `docker-sim.js` adaptado en caja aislada v2.5 + `DOCK-1…8` (96 retos) + 96 pruebas deterministas detrás del interruptor `entorno-docker` | Cambio visible *(con flag)* |
+| **P3 — Olas 2–4** | Una rama por curso | **Ola 2:** Web (Frontend HTML/CSS/JS en doble caja + Cliente HTTP/API) → **Ola 3:** Bases de datos (SQL WASM + NoSQL) → **Ola 4:** Git y Linux → **Ola 5:** Ciberseguridad (Blue/Red/Purple) + Guía Rápida + Progreso/Radar | Cambio visible *(con flag)* |
+| **P4 — Pasada Móvil** | `feat/fase-3-pulido-movil` | Refinamiento dedicado a `390 px` en todas las pantallas y entornos migrados (tema en aula móvil, `dvh`, `scroll-padding-bottom`, barra inferior) | Propuesta móvil + Cambio visible |
+| **P5 — Corte** | `feat/fase-5-migracion-progreso` | Migración opcional de cuentas y progreso desde `operacion-fortaleza` (traduciendo `LOG-n` y `DOCK-n`), verificación en Render + Neon y retiro controlado de v1 | **Alto riesgo** |
+
+---
+
+## 3. Equipo permanente y separación estricta de responsabilidades (`dev-team-orchestrator`)
+
+Para evitar conflictos al trabajar en paralelo y garantizar que quien escribe el código no es quien lo aprueba:
+
+- **Coordinador:** gestiona ramas, PRs, documentación maestro, `internal/flags/flags.go` y `internal/web/routes.go`.
+- **Diseñador UI/UX (`ui-ux-designer`):** dueño exclusivo de `docs/diseno/**`; entrega maquetas y tokens WCAG antes de programar.
+- **Backend (`backend-dev`):** dueño exclusivo de `internal/contenido/**`, `internal/progreso/**`, migraciones nuevas `000N_*.sql` y handlers Go en `internal/web/*.go`.
+- **Frontend (`frontend-dev`):** dueño exclusivo de `internal/web/templates/*.html`, `internal/web/static/css/*.css`, `internal/web/static/js/*.js` y `internal/web/static/entornos/<nombre>/**`.
+- **QA (`qa-tester`):** dueño de `tests/entornos/**`, `tests/ui/**` y `internal/guardrails/guardrails_test.go`; verifica pruebas dobles, navegadores y presupuesto.
+- **Revisor de Seguridad (`code-security-reviewer`):** auditoría independiente en solo lectura antes de cada PR sensible.
+- **DevOps (`devops-cicd`):** flujos en `.github/workflows/`, `Dockerfile`, `render.yaml` y `scripts/*.sh`.
+
+## 4. Cuándo pediremos tu confirmación
+
+1. **Al presentar las maquetas de `P1` (y luego las de Móvil en `P4`):** para recibir tu «sí» visual antes de tocar código de pantallas.
+2. **En Pull Requests de Alto riesgo o zonas delicadas:** para que pulses **Merge** en GitHub Mobile tras ver todas las pruebas en verde.
+3. **Al encender un interruptor o publicar en Render / Neon.**
