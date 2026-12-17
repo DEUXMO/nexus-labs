@@ -1,14 +1,15 @@
 # Estado del proyecto
 
-**Fase actual:** 2 (aula de Programación) en la rama `feat/fase-2-aula`, apagada tras los interruptores `aula` y `entorno-programacion`. Fases 0 y 1 ya en `main`.
+**Fase actual:** Fases 0, 1, 1b (recuperar contraseña) y 2 (aula de Programación) ya están en `main`, apagadas tras los interruptores `aula`, `entorno-programacion` y `recuperar-clave`. Preparando Fase 3 (blindaje de seguridad P0 y reestructura visual v2.5).
 
 ## Qué hay
 
 - Servidor Go con portada (siete rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
 - Sistema visual v2: tokens de color con contraste medido, tema claro y oscuro, fuentes propias
   (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio.
-- PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso) y `0002_intentos_entrada.sql`
-  (freno de intentos), aplicadas solas al arrancar.
+- PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso), `0002_intentos_entrada.sql`
+  (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña) y `0004_lenguaje_curso.sql`
+  (lenguaje por curso), aplicadas solas al arrancar.
 - Cuentas: Crear cuenta, Entrar, Salir e Inicio personal (racha y XP). Contraseñas con argon2id, sesión en
   cookie `HttpOnly` (`__Host-` y `Secure` en producción), protección contra formularios de otras webs (CSRF)
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
@@ -47,11 +48,13 @@
 ```
 cmd/server/            arranque, señales, apagado ordenado
 internal/config/       variables de entorno
+internal/contenido/    cursos, niveles y retos en JSON embebidos
 internal/cuentas/      contraseñas, sesiones, freno de intentos, recuperar la contraseña (PostgreSQL o memoria)
 internal/correo/       envío de correos (Brevo) y buzón de prueba
 internal/db/           conexión y migraciones (migrations/*.sql)
 internal/flags/        interruptores de funciones
-internal/web/          rutas HTTP, plantillas, estáticos, seguridad
+internal/progreso/     retos completados, XP, racha y lenguaje por curso (PostgreSQL o memoria)
+internal/web/          rutas HTTP, plantillas, estáticos, entornos, seguridad
 internal/guardrails/   reglas del proyecto comprobadas en cada cambio
 tests/ui/              prueba de pantalla con Playwright
 ```

@@ -169,7 +169,7 @@
   }
 
   window.addEventListener('message', function (e) {
-    if (!marco || e.source !== marco.contentWindow) return;
+    if (!marco || e.source !== marco.contentWindow || e.origin !== 'null') return;
     var m = e.data || {};
     switch (m.tipo) {
       case 'listo':

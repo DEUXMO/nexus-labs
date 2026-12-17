@@ -57,16 +57,24 @@ func walk(t *testing.T, root string, fn func(path string, data []byte)) {
 // Sin estilos ni scripts en línea: la CSP los bloquearía y la página se rompería en producción.
 func TestTemplatesHaveNoInlineCode(t *testing.T) {
 	root := repoRoot(t)
-	inlineScript := regexp.MustCompile(`<script(?:\s[^>]*)?>\s*[^<\s]`)
-	inlineStyle := regexp.MustCompile(`(?i)<style|\sstyle="|\son[a-z]+="`)
-	walk(t, filepath.Join(root, "internal", "web", "templates"), func(p string, b []byte) {
+	inlineScript := regexp.MustCompile(`(?i)<script(?:\s[^>]*)?>\s*[^<\s]`)
+	inlineStyle := regexp.MustCompile(`(?i)<style|\sstyle\s*=\s*["']|\son[a-z]+\s*=\s*["']|href\s*=\s*["']\s*javascript:`)
+	revisar := func(p string, b []byte) {
 		s := string(b)
 		if inlineScript.MatchString(s) {
-			t.Errorf("%s: hay un <script> con código dentro. Muévelo a internal/web/static/js/", p)
+			t.Errorf("%s: hay un <script> con código dentro. Muévelo a un archivo .js externo", p)
 		}
 		if inlineStyle.MatchString(s) {
-			t.Errorf("%s: hay style=, <style> u onclick=. Usa clases en app.css y JS en static/js/", p)
+			t.Errorf("%s: hay style=, <style>, on*= o javascript:. Usa CSS y JS externos", p)
 		}
+	}
+	walk(t, filepath.Join(root, "internal", "web", "templates"), revisar)
+	walk(t, filepath.Join(root, "internal", "web", "static", "entornos"), func(p string, b []byte) {
+		rel := filepath.ToSlash(p)
+		if strings.Contains(rel, "/pyodide-") || !strings.HasSuffix(p, ".html") {
+			return
+		}
+		revisar(p, b)
 	})
 }
 
@@ -78,6 +86,8 @@ func TestNoSecretsCommitted(t *testing.T) {
 		"cuenta de servicio":     regexp.MustCompile(`"type":\s*"service_account"`),
 		"URL con contraseña":     regexp.MustCompile(`postgres(?:ql)?://[^:\s/"']+:[^@\s"'$]{6,}@[a-z0-9.-]+\.(?:com|tech|io|net)`),
 		"clave de API de Google": regexp.MustCompile(`AIza[0-9A-Za-z_-]{35}`),
+		"clave de Brevo":         regexp.MustCompile(`xkeysib-[0-9A-Za-z-]{20,}`),
+		"token de GitHub":        regexp.MustCompile(`(?:gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{20,})`),
 	}
 	walk(t, root, func(p string, b []byte) {
 		for name, re := range patterns {
@@ -263,6 +273,7 @@ func TestEntornosAislados(t *testing.T) {
 	}
 	// Fuera de su carpeta (y de sus pruebas), nadie usa sus archivos internos.
 	interno := regexp.MustCompile(`entornos/([a-z0-9-]+)/([A-Za-z0-9._/-]+)`)
+	iframeTag := regexp.MustCompile(`(?i)<iframe\b[^>]*>`)
 	walk(t, filepath.Join(root, "internal"), func(p string, b []byte) {
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
@@ -273,11 +284,232 @@ func TestEntornosAislados(t *testing.T) {
 			}
 			t.Errorf("%s usa %s, que es interno del entorno %s. Habla con él por mensajes (docs/ENTORNOS.md)", rel, m[0], m[1])
 		}
-		if strings.HasPrefix(rel, "internal/web/templates/") && strings.Contains(string(b), "allow-same-origin") {
-			t.Errorf("%s: un entorno nunca lleva allow-same-origin (podría leer la sesión del alumno)", rel)
+		if strings.HasPrefix(rel, "internal/web/templates/") {
+			for _, tag := range iframeTag.FindAllString(string(b), -1) {
+				if !strings.Contains(tag, `sandbox="allow-scripts"`) {
+					t.Errorf("%s: todo <iframe> debe aislarse con sandbox=\"allow-scripts\" (%s)", rel, tag)
+				}
+			}
+		}
+		if !strings.Contains(rel, "/pyodide-") {
+			switch {
+			case strings.HasPrefix(rel, "internal/web/templates/") && strings.Contains(string(b), "allow-same-origin"):
+				t.Errorf("%s: un entorno nunca lleva allow-same-origin (podría leer la sesión del alumno)", rel)
+			case strings.HasPrefix(rel, "internal/web/static/") && strings.HasSuffix(rel, ".html") && strings.Contains(string(b), "allow-same-origin"):
+				t.Errorf("%s: no puede incluir allow-same-origin", rel)
+			case strings.HasPrefix(rel, "internal/web/static/") && strings.HasSuffix(rel, ".js") && strings.Contains(sinComentariosJS(string(b)), "allow-same-origin"):
+				t.Errorf("%s: el código JS no puede configurar allow-same-origin", rel)
+			}
 		}
 	})
+	aulaJS, err := os.ReadFile(filepath.Join(root, "internal", "web", "static", "js", "aula.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	aulaLimpio := sinComentariosJS(string(aulaJS))
+	tieneOrigen := strings.Contains(aulaLimpio, "e.origin !== 'null'") || strings.Contains(aulaLimpio, `e.origin !== "null"`) ||
+		strings.Contains(aulaLimpio, "e.origin === 'null'") || strings.Contains(aulaLimpio, `e.origin === "null"`)
+	if !strings.Contains(aulaLimpio, "e.source") || !tieneOrigen {
+		t.Error("internal/web/static/js/aula.js debe validar e.source y e.origin === 'null' (o !== 'null') al recibir postMessage")
+	}
 	if len(nombres) == 0 {
 		t.Error("no hay ningún entorno: si se retiraron todos, borra también esta prueba")
+	}
+}
+
+func esIdentificadorJS(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '$'
+}
+
+func palabraPermiteRegex(w string) bool {
+	switch w {
+	case "return", "case", "typeof", "void", "delete", "in", "instanceof", "of", "throw", "new", "else", "do", "await", "yield":
+		return true
+	}
+	return false
+}
+
+func sinComentariosJS(s string) string {
+	var out strings.Builder
+	out.Grow(len(s))
+	var cita byte
+	puedeSerRegex := true
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if cita != 0 {
+			out.WriteByte(c)
+			if c == '\\' && i+1 < len(s) {
+				i++
+				out.WriteByte(s[i])
+			} else if c == cita {
+				cita = 0
+				puedeSerRegex = false
+			}
+			continue
+		}
+		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+			out.WriteByte(c)
+			continue
+		}
+		if c == '\'' || c == '"' || c == '`' {
+			cita = c
+			out.WriteByte(c)
+			continue
+		}
+		if c == '/' && i+1 < len(s) {
+			if s[i+1] == '/' {
+				i += 2
+				for i < len(s) && s[i] != '\n' {
+					i++
+				}
+				if i < len(s) {
+					out.WriteByte('\n')
+				}
+				continue
+			}
+			if s[i+1] == '*' {
+				i += 2
+				for i+1 < len(s) && !(s[i] == '*' && s[i+1] == '/') {
+					i++
+				}
+				i++
+				continue
+			}
+			if puedeSerRegex {
+				out.WriteByte(c)
+				enClase := false
+				for i+1 < len(s) {
+					i++
+					rc := s[i]
+					out.WriteByte(rc)
+					if rc == '\n' || rc == '\r' {
+						break
+					}
+					if rc == '\\' && i+1 < len(s) {
+						i++
+						out.WriteByte(s[i])
+						continue
+					}
+					if rc == '[' {
+						enClase = true
+					} else if rc == ']' && enClase {
+						enClase = false
+					} else if rc == '/' && !enClase {
+						break
+					}
+				}
+				puedeSerRegex = false
+				continue
+			}
+		}
+		if esIdentificadorJS(c) {
+			start := i
+			for i+1 < len(s) && esIdentificadorJS(s[i+1]) {
+				i++
+			}
+			palabra := s[start : i+1]
+			out.WriteString(palabra)
+			puedeSerRegex = palabraPermiteRegex(palabra)
+			continue
+		}
+		out.WriteByte(c)
+		puedeSerRegex = strings.IndexByte("=([,{}:;!&|?+-*%^~><}", c) >= 0 || c == '/'
+	}
+	return out.String()
+}
+
+func TestSinComentariosJS(t *testing.T) {
+	casos := []struct {
+		nombre  string
+		entrada string
+		quiere  bool
+	}{
+		{
+			nombre:  "regex con backtick impar antes de URL",
+			entrada: "s.replace(/\\*\\*|`/g, '');\nvar u = \"https://ejemplo\"; var x = \"allow-same-origin\";\n",
+			quiere:  true,
+		},
+		{
+			nombre:  "regex con comilla simple impar antes de URL",
+			entrada: "s.replace(/'/g, '');\nvar u = \"https://ejemplo\"; var x = \"allow-same-origin\";\n",
+			quiere:  true,
+		},
+		{
+			nombre:  "comentarios de linea y bloque eliminados",
+			entrada: "// allow-same-origin\n/* allow-same-origin */\nvar ok = 1;\n",
+			quiere:  false,
+		},
+		{
+			nombre:  "division aritmetica antes de comentario",
+			entrada: "var z = a / b / c; // allow-same-origin\n",
+			quiere:  false,
+		},
+	}
+	for _, c := range casos {
+		got := sinComentariosJS(c.entrada)
+		tiene := strings.Contains(got, "allow-same-origin")
+		if tiene != c.quiere {
+			t.Errorf("%s: tiene allow-same-origin = %v, se esperaba %v (salida: %q)", c.nombre, tiene, c.quiere, got)
+		}
+	}
+}
+
+// Las zonas delicadas de scripts/unir-solo.sh deben cubrir la seguridad real y apuntar a rutas
+// existentes (un error de nombre aquí dejaría que un PR sensible se una solo).
+func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
+	root := repoRoot(t)
+	b, err := os.ReadFile(filepath.Join(root, "scripts", "unir-solo.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^DELICADAS='([^']+)'`).FindSubmatch(b)
+	if len(m) < 2 {
+		t.Fatal("scripts/unir-solo.sh no define DELICADAS='...'")
+	}
+	patron := string(m[1])
+	re, err := regexp.Compile(patron)
+	if err != nil {
+		t.Fatalf("DELICADAS en scripts/unir-solo.sh no compila: %v", err)
+	}
+
+	sensibles := []string{
+		".github/workflows/deploy.yml",
+		"internal/db/migrations/0001_base.sql",
+		"internal/cuentas/cuentas.go",
+		"internal/correo/correo.go",
+		"internal/guardrails/guardrails_test.go",
+		"internal/web/security.go",
+		"internal/web/entornos.go",
+		"internal/web/server.go",
+		"internal/web/cuentas.go",
+		"internal/web/recuperar.go",
+		"internal/web/cuenta.go",
+		"internal/config/config.go",
+		"cmd/server/main.go",
+		"Dockerfile",
+		"render.yaml",
+		"go.mod",
+		"go.sum",
+		"scripts/unir-solo.sh",
+	}
+	for _, s := range sensibles {
+		if !re.MatchString(s) {
+			t.Errorf("DELICADAS en scripts/unir-solo.sh no cubre %s (se uniría sin revisión del dueño)", s)
+		}
+	}
+
+	lista := strings.TrimSuffix(strings.TrimPrefix(patron, "^("), ")")
+	if lista == patron {
+		t.Fatalf("DELICADAS debe tener la forma ^(...), tiene %q", patron)
+	}
+	for _, alt := range strings.Split(lista, "|") {
+		ruta := strings.ReplaceAll(alt, `\.`, ".")
+		if ruta == "" {
+			t.Error("DELICADAS tiene una alternativa vacía")
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root, ruta)); err != nil {
+			t.Errorf("DELICADAS nombra %q, que no existe en el repositorio (%v)", ruta, err)
+		}
 	}
 }

@@ -15,7 +15,7 @@ OWNER="${REPO%%/*}"
 SOLO_REVISAR="${SOLO_REVISAR:-}"
 
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
-DELICADAS='^(\.github/|internal/db/|internal/cuentas/|internal/correo/|internal/web/seguridad|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
+DELICADAS='^(\.github/|internal/db/|internal/cuentas/|internal/correo/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/server\.go|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
 
 decir() { echo "$*"; }
 

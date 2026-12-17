@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
@@ -23,7 +24,7 @@ import (
 //
 // Safari (WebKit) no reconoce 'self' dentro del trabajador que la caja crea desde un blob: allí
 // 'self' es el origen «null» y bloquea trabajador.js y la descarga de Python. Por eso la CSP nombra
-// además el origen real del sitio (sacado de la petición y validado; ver origenPropio).
+// además el origen real del sitio (de SITIO_URL en producción o del Host validado; ver origenPropio).
 func cspEntorno(origen string) string {
 	propio := "'self'"
 	if origen != "" {
@@ -46,17 +47,24 @@ func cspEntorno(origen string) string {
 // puerto opcional: un Host raro no puede colar nada en la cabecera CSP.
 var hostValido = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?(:[0-9]{1,5})?$`)
 
-// origenPropio devuelve el origen con el que el navegador pidió la página («https://sitio»), o ""
-// si el Host no es válido. En producción el sitio siempre va por HTTPS (Render lo exige).
-func (s *Server) origenPropio(r *http.Request) string {
+// origenPropio devuelve el origen del sitio para la CSP del entorno («https://sitio») y si
+// dependió de la cabecera Host de la petición. En producción prioriza SITIO_URL para no confiar
+// en Host; fuera de producción o sin SITIO_URL usa Host validado.
+func (s *Server) origenPropio(r *http.Request) (string, bool) {
+	if s.production && s.sitioURL != "" {
+		u, err := url.Parse(s.sitioURL)
+		if err == nil && (u.Scheme == "http" || u.Scheme == "https") && hostValido.MatchString(u.Host) {
+			return strings.ToLower(u.Scheme + "://" + u.Host), false
+		}
+	}
 	if !hostValido.MatchString(r.Host) {
-		return ""
+		return "", true
 	}
 	esquema := "http"
 	if s.production || r.TLS != nil {
 		esquema = "https"
 	}
-	return esquema + "://" + strings.ToLower(r.Host)
+	return esquema + "://" + strings.ToLower(r.Host), true
 }
 
 const prefijoEntornos = "entornos/"
@@ -107,7 +115,11 @@ func (c *cacheGzip) obtener(fsys fs.FS, nombre string) ([]byte, error) {
 // versión comprimida de los archivos grandes.
 func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre string, siguiente http.Handler) {
 	h := w.Header()
-	h.Set("Content-Security-Policy", cspEntorno(s.origenPropio(r)))
+	origen, desdeHost := s.origenPropio(r)
+	h.Set("Content-Security-Policy", cspEntorno(origen))
+	if desdeHost {
+		h.Add("Vary", "Host")
+	}
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	if strings.Contains(nombre, "/pyodide-") {
 		// La carpeta lleva la versión de Pyodide en el nombre: si cambia, cambia la URL.
