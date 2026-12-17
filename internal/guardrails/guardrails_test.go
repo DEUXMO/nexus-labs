@@ -474,6 +474,7 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 
 	sensibles := []string{
 		".github/workflows/deploy.yml",
+		"docs/diseno/README.md",
 		"internal/db/migrations/0001_base.sql",
 		"internal/cuentas/cuentas.go",
 		"internal/correo/correo.go",
@@ -495,6 +496,22 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 	for _, s := range sensibles {
 		if !re.MatchString(s) {
 			t.Errorf("DELICADAS en scripts/unir-solo.sh no cubre %s (se uniría sin revisión del dueño)", s)
+		}
+	}
+
+	script := string(b)
+	for _, aviso := range []string{`avisar_una_vez "alto-riesgo"`, `avisar_una_vez "zona-delicada"`, `avisar_una_vez "rama-manual"`} {
+		idx := strings.Index(script, aviso)
+		if idx < 0 {
+			t.Errorf("scripts/unir-solo.sh perdió %s", aviso)
+			continue
+		}
+		linea := script[idx:]
+		if nl := strings.IndexByte(linea, '\n'); nl >= 0 {
+			linea = linea[:nl]
+		}
+		if !strings.Contains(linea, "@$OWNER") {
+			t.Errorf("%s debe mencionar @$OWNER para notificar a GitHub Mobile", aviso)
 		}
 	}
 
