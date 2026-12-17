@@ -18,7 +18,7 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 - **Alineación antes de actuar:** explica qué entendiste y tu plan, y espera la aprobación explícita del dueño antes de implementar.
 - **Propuestas visuales primero:** para rediseños o cambios visuales, muestra la propuesta (mockup o captura) y espera el veredicto. Los mockups aprobados se guardan en `docs/diseno/` (carpeta numerada por etapa) como historial; nunca se borran.
 - **Enfoque docente desde cero:** cada curso se explica como a alguien que no sabe nada, de lo básico a lo avanzado. Solo el curso de Ciberseguridad se enfoca desde la seguridad.
-- **Ramas:** nunca hagas push a `main` (un Merge a `main` despliega). Prefijos: `agente/`, `fase*/`, `feat/`, `fix/`, `docs/`, `mejoras/`, `seguridad/`, `ci/`. Al subir la rama se abre el PR solo.
+- **Ramas:** nunca hagas push a `main` (un Merge a `main` despliega). Prefijos: `agente/`, `fase*/`, `feat/`, `fix/`, `docs/`, `mejoras/`, `seguridad/`, `ci/`. Abre los PRs lanzando `gh workflow run auto-pr.yml -f rama=<rama>` (así lo crea el bot con `--reviewer DEUXMO` y avisa a GitHub Mobile), completa el cuerpo con `gh pr edit` y empuja después la nota de sesión para disparar la CI.
 - **Unir y publicar (decisión del dueño, 2026-12-11):** cuando todas las revisiones de un PR están en verde, `unir-solo.yml`
   lo une y lo publica, y el dueño recibe solo el aviso «Publicado» en el PR. **No se unen solos** los PR marcados como
   «Alto riesgo» ni los que tocan zonas delicadas (base de datos, cuentas, seguridad, publicación, automatizaciones):

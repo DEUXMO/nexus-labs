@@ -15,7 +15,7 @@ OWNER="${REPO%%/*}"
 SOLO_REVISAR="${SOLO_REVISAR:-}"
 
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
-DELICADAS='^(\.github/|internal/db/|internal/cuentas/|internal/correo/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/server\.go|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
+DELICADAS='^(\.github/|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/server\.go|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
 
 decir() { echo "$*"; }
 
@@ -29,9 +29,11 @@ avisar_una_vez() {
 $marca" >/dev/null
 }
 
+SOLO_AVISAR=false
 case "$BRANCH" in
   agente/*|fase*/*|feat/*|fix/*|docs/*|mejoras/*) ;;
-  *) decir "La rama $BRANCH no se une sola (solo agente/, fase*/, feat/, fix/, docs/ y mejoras/)."; exit 0 ;;
+  seguridad/*|ci/*) SOLO_AVISAR=true ;;
+  *) decir "La rama $BRANCH no se gestiona aquí."; exit 0 ;;
 esac
 
 PR="$(gh api "repos/$REPO/pulls?head=$OWNER:$BRANCH&state=open" --jq '.[0] // empty')"
@@ -98,16 +100,20 @@ decir "PR #$N: todas las revisiones en verde."
 
 # ¿Necesita al dueño?
 if printf '%s' "$CUERPO" | grep -qE '^- \[[xX]\] \*\*Alto riesgo\*\*'; then
-  avisar_una_vez "alto-riesgo" "Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para publicarlo."
+  avisar_una_vez "alto-riesgo" "@$OWNER Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para publicarlo."
   exit 0
 fi
 # shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
 TOCA="$(printf '%s\n' "$ARCHIVOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
 if [ -n "$TOCA" ]; then
-  avisar_una_vez "zona-delicada" "Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, publicación o automatizaciones), así que **no se une solo**:
+  avisar_una_vez "zona-delicada" "@$OWNER Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, propuestas visuales, publicación o automatizaciones), así que **no se une solo**:
 $TOCA
 
 Revísalo y pulsa «Merge» (unir) para publicarlo."
+  exit 0
+fi
+if [ "$SOLO_AVISAR" = "true" ]; then
+  avisar_una_vez "rama-manual" "@$OWNER Todas las revisiones están en verde. Las ramas \`seguridad/\` y \`ci/\` **no se unen solas**: revísalo y pulsa «Merge» (unir)."
   exit 0
 fi
 
@@ -115,7 +121,7 @@ if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N y decidi
 
 # Unir. Con «sha» GitHub se niega si el PR cambió mientras tanto.
 if ! ERROR="$(gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
-  avisar_una_vez "no-pude-unir-${HEAD:0:7}" "Todas las revisiones están en verde, pero no pude unir este PR solo. GitHub respondió: \`$(printf '%s' "$ERROR" | head -c 300)\`
+  avisar_una_vez "no-pude-unir-${HEAD:0:7}" "@$OWNER Todas las revisiones están en verde, pero no pude unir este PR solo. GitHub respondió: \`$(printf '%s' "$ERROR" | head -c 300)\`
 
 Revísalo y pulsa «Merge» (unir) a mano."
   exit 1
