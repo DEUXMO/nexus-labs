@@ -114,7 +114,7 @@ conservando al 100 % los 18 niveles y 216 retos de Programación (`LOG-1…18`),
 | [Aula · 4 Estados](7-reestructura-visual/5-Aula-Estados-v2-5.png) | Tablero con los 4 estados obligatorios: cargando Python, editor vacío recuperable, error pedagógico + fallo de guardado con «Reintentar» y éxito (+10 XP) |
 | [Guía rápida y Docker](7-reestructura-visual/6-Guia-Rapida-y-Docker.png) | Ventana de Guía rápida (`<dialog>`) abierta sin perder el código del alumno y el mismo Molde Universal alojando Docker (`DOCK-1`) |
 
-**Decisión:** pendiente de revisión y aprobación del dueño antes de tocar plantillas Go o CSS de producción.
+**Decisión:** aprobada por el dueño el 2026-12-17 («Todo está aprobado / procede con lo que tengas que programar») e implementada en Web v2.5 dentro de la rama `feat/fase-3-nucleo-y-ui-web` (`app.css`, `ruta.html`, `aula.html`, `aula.css`, `partes.html`).
 
 ## 8. v2.5 · Entornos estilo herramienta real adaptados a tu paleta
 
@@ -133,4 +133,4 @@ discretos.
 | [Taller Git y Terminal Linux](8-entornos-herramientas-v2-5/5-Entorno-Git-y-Linux-v2-5.png) | Tablero partido: a la izquierda Taller Git (`GIT-3`, `#FB923C`) con grafo SVG de ramas y archivos preparados; a la derecha Terminal Linux (`LINUX-2`, `#A3E635`) con árbol POSIX y bash en RAM |
 | [Laboratorio de Seguridad](8-entornos-herramientas-v2-5/6-Entorno-Ciberseguridad-v2-5.png) | Laboratorio Blue / Red / Purple Team (`T18`, `#FB7185`) sereno, sin neón ni clichés: fases, mapa SVG de red aislada (`192.0.2.0/24 · RFC 5737`), remediación Blue Team y terminal simulada |
 
-**Decisión:** pendiente de revisión y aprobación del dueño antes de implementar los entornos en producción.
+**Decisión:** aprobada por el dueño el 2026-12-17. El núcleo multi-entorno y el primer entorno real adaptado (**Aula · Editor de código** en paleta v2.5 con explorador plegable) se implementaron en la rama `feat/fase-3-nucleo-y-ui-web`; el resto de entornos llegarán uno a uno en sus ramas desde P3 en adelante.

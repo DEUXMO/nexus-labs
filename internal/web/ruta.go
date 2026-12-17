@@ -14,14 +14,16 @@ type vistaRuta struct {
 	Abierta bool
 
 	// Solo si la ruta está abierta.
-	Niveles       []nivelRuta
-	NivelesHechos int
-	Estado        string // "nuevo", "en-curso" o "terminado" (con sesión)
-	NivelActual   int    // número del primer nivel sin terminar (en-curso)
+	Niveles          []nivelRuta
+	Partes           []parteRuta
+	NivelesHechos    int
+	Estado           string // "nuevo", "en-curso" o "terminado" (con sesión)
+	NivelActual      int    // número del primer nivel sin terminar (en-curso)
+	RequiereLenguaje bool
 
 	Siguiente *Route // la ruta que viene después en el orden recomendado
 
-	// Lenguaje (solo con sesión y la ruta abierta).
+	// Lenguaje (solo con sesión, ruta abierta y curso multi-lenguaje).
 	Opciones     []opcionLenguaje    // tarjetas de «Elige tu lenguaje»
 	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
 	Otro         *contenido.Lenguaje // el otro lenguaje del curso
@@ -30,18 +32,32 @@ type vistaRuta struct {
 
 // nivelRuta es una fila de la lista de niveles. Los niveles están libres: cualquiera se puede abrir.
 type nivelRuta struct {
-	Numero int
-	Nombre string
-	Retos  int
-	Hechos int
-	Estado string // "hecho", "en-curso", "nuevo" o "pronto" (aún sin retos)
-	URL    string // primer reto sin hacer del nivel; si está hecho, su primer reto
+	Numero  int
+	Nombre  string
+	Resumen string
+	Retos   int
+	Hechos  int
+	Estado  string // "hecho", "en-curso", "nuevo" o "pronto" (aún sin retos)
+	URL     string // primer reto sin hacer del nivel; si está hecho, su primer reto
+}
+
+// parteRuta agrupa los niveles de una parte del curso con sus totales de avance.
+type parteRuta struct {
+	Numero        int
+	Nombre        string
+	Resumen       string
+	Niveles       []nivelRuta
+	NivelesHechos int
+	RetosHechos   int
+	RetosTotal    int
+	Estado        string // "hecho", "en-curso", "nuevo" o "pronto"
+	Actual        bool
 }
 
 // calcularRuta resume el avance por nivel. hechos puede estar vacío (sin sesión).
 func calcularRuta(c *contenido.Curso, hechos map[string]bool) (niveles []nivelRuta, completos int) {
 	for _, n := range c.Niveles {
-		f := nivelRuta{Numero: n.Numero, Nombre: n.Nombre, Retos: len(n.Retos), Estado: "pronto"}
+		f := nivelRuta{Numero: n.Numero, Nombre: n.Nombre, Resumen: n.Resumen, Retos: len(n.Retos), Estado: "pronto"}
 		if len(n.Retos) > 0 {
 			var pendiente *contenido.Reto
 			for _, r := range n.Retos {
@@ -67,6 +83,49 @@ func calcularRuta(c *contenido.Curso, hechos map[string]bool) (niveles []nivelRu
 		niveles = append(niveles, f)
 	}
 	return niveles, completos
+}
+
+func calcularPartes(c *contenido.Curso, niveles []nivelRuta, nivelActual int, estadoCurso string) []parteRuta {
+	if c == nil || len(c.Partes) == 0 {
+		return nil
+	}
+	porNumero := make(map[int]nivelRuta, len(niveles))
+	for _, nr := range niveles {
+		porNumero[nr.Numero] = nr
+	}
+	out := make([]parteRuta, 0, len(c.Partes))
+	for _, p := range c.Partes {
+		pr := parteRuta{
+			Numero:  p.Numero,
+			Nombre:  p.Nombre,
+			Resumen: p.Resumen,
+			Niveles: make([]nivelRuta, 0, len(p.Niveles)),
+		}
+		for _, n := range p.Niveles {
+			nr := porNumero[n.Numero]
+			pr.Niveles = append(pr.Niveles, nr)
+			pr.RetosTotal += nr.Retos
+			pr.RetosHechos += nr.Hechos
+			if nr.Estado == "hecho" {
+				pr.NivelesHechos++
+			}
+			if n.Numero == nivelActual && estadoCurso != "terminado" {
+				pr.Actual = true
+			}
+		}
+		switch {
+		case pr.RetosTotal == 0:
+			pr.Estado = "pronto"
+		case pr.RetosHechos == pr.RetosTotal:
+			pr.Estado = "hecho"
+		case pr.RetosHechos > 0:
+			pr.Estado = "en-curso"
+		default:
+			pr.Estado = "nuevo"
+		}
+		out = append(out, pr)
+	}
+	return out
 }
 
 // GET /rutas/{ruta}: la página de una ruta. Existe para las siete rutas; las que aún no tienen
@@ -98,20 +157,24 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		c := s.cursos[v.Ruta.Slug]
+		v.RequiereLenguaje = c.RequiereLenguaje()
 		v.Niveles, v.NivelesHechos = calcularRuta(c, hechos)
-		if u != nil {
+		inicio := calcularInicio(c, hechos)
+		v.Estado, v.NivelActual = inicio.Estado, inicio.NivelNumero
+		if len(c.Partes) > 0 {
+			v.Partes = calcularPartes(c, v.Niveles, v.NivelActual, v.Estado)
+		}
+		if u != nil && v.RequiereLenguaje {
 			id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
 			if err != nil {
 				s.errorInterno(w, "leer lenguaje", err)
 				return
 			}
-			v.Opciones, v.Lenguaje = opcionesLenguaje, buscarLenguaje(id)
+			v.Opciones, v.Lenguaje = opcionesParaCurso(c), c.BuscarLenguaje(id)
 			if v.Lenguaje != nil {
-				v.Otro, v.PuedeCambiar = otroLenguaje(id), puedeCambiarLenguaje(c, hechos)
+				v.Otro, v.PuedeCambiar = c.OtroLenguaje(id), puedeCambiarLenguaje(c, hechos)
 			}
 		}
-		inicio := calcularInicio(c, hechos)
-		v.Estado, v.NivelActual = inicio.Estado, inicio.NivelNumero
 	}
 	if u != nil {
 		w.Header().Set("Cache-Control", "private, no-store")

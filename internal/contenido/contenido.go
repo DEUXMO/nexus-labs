@@ -5,8 +5,10 @@
 package contenido
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -14,7 +16,7 @@ import (
 	"strings"
 )
 
-//go:embed programacion/*.json
+//go:embed */*.json
 var archivos embed.FS
 
 // Lenguajes que entiende el editor de Programación, en el orden en que se muestran.
@@ -22,6 +24,15 @@ var Lenguajes = []Lenguaje{{ID: "py", Nombre: "Python"}, {ID: "js", Nombre: "Jav
 
 // Lenguaje es una opción del selector del aula.
 type Lenguaje struct{ ID, Nombre string }
+
+func lenguajePorID(id string) Lenguaje {
+	for _, l := range Lenguajes {
+		if l.ID == id {
+			return l
+		}
+	}
+	return Lenguaje{ID: id, Nombre: id}
+}
 
 // PorLenguaje es un texto que puede ser igual para todos los lenguajes ("texto") o
 // distinto en cada uno ({"py": "...", "js": "..."}).
@@ -31,7 +42,7 @@ type PorLenguaje map[string]string
 func (p *PorLenguaje) UnmarshalJSON(b []byte) error {
 	var uno string
 	if err := json.Unmarshal(b, &uno); err == nil {
-		*p = PorLenguaje{}
+		*p = PorLenguaje{"": uno}
 		for _, l := range Lenguajes {
 			(*p)[l.ID] = uno
 		}
@@ -45,18 +56,40 @@ func (p *PorLenguaje) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// Texto devuelve el texto para el lenguaje indicado, o el general ("") si existe.
+func (p PorLenguaje) Texto(lang string) string {
+	if lang != "" {
+		if t := p[lang]; t != "" {
+			return t
+		}
+	}
+	return p[""]
+}
+
+// TieneContenido indica si existe al menos un texto o archivo no vacío en cualquier clave.
+func (p PorLenguaje) TieneContenido() bool {
+	for _, v := range p {
+		if strings.TrimSpace(v) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // Reto es un ejercicio del aula.
 type Reto struct {
 	ID          string          `json:"id"` // LOG-1.2.3: nivel LOG-1, paso 2, reto 3
 	Paso        int             `json:"paso"`
 	Tipo        string          `json:"tipo"` // base, trampa o caso
 	Titulo      string          `json:"titulo"`
+	Entorno     string          `json:"entorno,omitempty"`
 	Explicacion PorLenguaje     `json:"explicacion"`
 	Ejemplo     PorLenguaje     `json:"ejemplo"`
 	Despues     PorLenguaje     `json:"despues"` // texto opcional tras el ejemplo
 	Tarea       PorLenguaje     `json:"tarea"`
 	Pista       PorLenguaje     `json:"pista"`
 	Inicial     PorLenguaje     `json:"inicial"`
+	Escenario   json.RawMessage `json:"escenario,omitempty"`
 	Comprobar   json.RawMessage `json:"comprobar"` // lo interpreta el entorno (comprobar.js)
 	Exito       string          `json:"exito"`
 
@@ -66,38 +99,123 @@ type Reto struct {
 
 // Nivel agrupa retos por pasos.
 type Nivel struct {
-	ID     string   `json:"id"` // LOG-n: nunca cambia
-	Nombre string   `json:"nombre"`
-	Pasos  []string `json:"pasos"`
-	Retos  []*Reto  `json:"retos"`
+	ID      string   `json:"id"` // LOG-n: nunca cambia
+	Nombre  string   `json:"nombre"`
+	Resumen string   `json:"resumen,omitempty"`
+	Pasos   []string `json:"pasos"`
+	Retos   []*Reto  `json:"retos"`
 
 	Numero int `json:"-"` // posición visible en el curso, desde 1
+	Parte  int `json:"-"` // número de parte a la que pertenece (0 si no hay partes)
+}
+
+// Parte agrupa niveles relacionados dentro de un curso.
+type Parte struct {
+	Numero  int
+	Nombre  string
+	Resumen string
+	Niveles []*Nivel
 }
 
 // Curso es una ruta con sus niveles en el orden en que se recorren.
 type Curso struct {
-	Slug    string
-	Nombre  string
-	Niveles []*Nivel
-	retos   map[string]*Reto
+	Slug      string
+	Nombre    string
+	Entorno   string
+	Lenguajes []Lenguaje
+	Niveles   []*Nivel
+	Partes    []*Parte
+	retos     map[string]*Reto
+}
+
+// RequiereLenguaje indica si el curso obliga al alumno a escoger entre varios lenguajes.
+func (c *Curso) RequiereLenguaje() bool {
+	return c != nil && len(c.Lenguajes) > 1
+}
+
+// BuscarLenguaje devuelve el lenguaje del curso con ese ID, o nil si no pertenece al curso.
+func (c *Curso) BuscarLenguaje(id string) *Lenguaje {
+	if c == nil {
+		return nil
+	}
+	for i := range c.Lenguajes {
+		if c.Lenguajes[i].ID == id {
+			return &c.Lenguajes[i]
+		}
+	}
+	return nil
+}
+
+// OtroLenguaje devuelve otro lenguaje distinto de id dentro del curso, o nil si no hay otro.
+func (c *Curso) OtroLenguaje(id string) *Lenguaje {
+	if c == nil || len(c.Lenguajes) < 2 {
+		return nil
+	}
+	for i := range c.Lenguajes {
+		if c.Lenguajes[i].ID != id {
+			return &c.Lenguajes[i]
+		}
+	}
+	return nil
+}
+
+// EntornoDe devuelve el entorno específico del reto o el entorno por defecto del curso.
+func (c *Curso) EntornoDe(r *Reto) string {
+	if r != nil && r.Entorno != "" {
+		return r.Entorno
+	}
+	if c == nil {
+		return ""
+	}
+	return c.Entorno
+}
+
+type parteIndice struct {
+	Numero  int      `json:"numero"`
+	Nombre  string   `json:"nombre"`
+	Resumen string   `json:"resumen,omitempty"`
+	Niveles []string `json:"niveles"`
 }
 
 // indice describe el orden y nombre de los niveles; los que aún no tienen retos se muestran bloqueados.
 type indice struct {
-	Nombre  string `json:"nombre"`
-	Niveles []struct {
-		ID     string `json:"id"`
-		Nombre string `json:"nombre"`
+	Nombre    string        `json:"nombre"`
+	Entorno   string        `json:"entorno,omitempty"`
+	Lenguajes *[]string     `json:"lenguajes"`
+	Partes    []parteIndice `json:"partes,omitempty"`
+	Niveles   []struct {
+		ID      string `json:"id"`
+		Nombre  string `json:"nombre"`
+		Resumen string `json:"resumen,omitempty"`
 	} `json:"niveles"`
 }
 
 // Cargar lee todos los cursos. Falla si un archivo está mal: mejor al arrancar que delante de un alumno.
 func Cargar() (map[string]*Curso, error) {
-	c, err := cargarCurso(archivos, "programacion")
+	return CargarFS(archivos)
+}
+
+// CargarFS lee todos los cursos desde un sistema de archivos arbitrario (subdirectorios con indice.json).
+func CargarFS(fsys fs.FS) (map[string]*Curso, error) {
+	entries, err := fs.ReadDir(fsys, ".")
 	if err != nil {
 		return nil, err
 	}
-	return map[string]*Curso{c.Slug: c}, nil
+	cursos := map[string]*Curso{}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		if _, err := fs.Stat(fsys, e.Name()+"/indice.json"); err != nil {
+			continue
+		}
+		c, err := cargarCurso(fsys, e.Name())
+		if err != nil {
+			return nil, err
+		}
+		cursos[c.Slug] = c
+	}
+	return cursos, nil
 }
 
 var idReto = regexp.MustCompile(`^([A-Z]+-\d+)\.(\d+)\.(\d+)$`)
@@ -111,9 +229,37 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 	if err := json.Unmarshal(b, &idx); err != nil {
 		return nil, fmt.Errorf("%s/indice.json: %w", slug, err)
 	}
-	c := &Curso{Slug: slug, Nombre: idx.Nombre, retos: map[string]*Reto{}}
+	entorno := strings.TrimSpace(idx.Entorno)
+	if entorno == "" {
+		entorno = slug
+	}
+	var langs []Lenguaje
+	if idx.Lenguajes == nil {
+		langs = append(langs, Lenguajes...)
+	} else {
+		vistosLang := make(map[string]bool, len(*idx.Lenguajes))
+		for _, id := range *idx.Lenguajes {
+			if strings.TrimSpace(id) == "" || vistosLang[id] {
+				return nil, fmt.Errorf("%s/indice.json: lenguaje inválido o repetido %q", slug, id)
+			}
+			vistosLang[id] = true
+			langs = append(langs, lenguajePorID(id))
+		}
+	}
+
+	c := &Curso{
+		Slug:      slug,
+		Nombre:    idx.Nombre,
+		Entorno:   entorno,
+		Lenguajes: langs,
+		retos:     map[string]*Reto{},
+	}
+	porID := make(map[string]*Nivel, len(idx.Niveles))
 	for i, n := range idx.Niveles {
-		nivel := &Nivel{ID: n.ID, Nombre: n.Nombre, Numero: i + 1}
+		if porID[n.ID] != nil {
+			return nil, fmt.Errorf("%s/indice.json: nivel repetido %s", slug, n.ID)
+		}
+		nivel := &Nivel{ID: n.ID, Nombre: n.Nombre, Resumen: n.Resumen, Numero: i + 1}
 		b, err := fs.ReadFile(fsys, slug+"/"+n.ID+".json")
 		if err == nil {
 			if err := json.Unmarshal(b, nivel); err != nil {
@@ -122,9 +268,14 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 			if nivel.ID != n.ID || nivel.Nombre != n.Nombre {
 				return nil, fmt.Errorf("%s/%s.json: el id o el nombre no coinciden con indice.json", slug, n.ID)
 			}
+			if nivel.Resumen == "" {
+				nivel.Resumen = n.Resumen
+			}
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%s/%s.json: %w", slug, n.ID, err)
 		}
 		for j, r := range nivel.Retos {
-			if err := validar(nivel, r); err != nil {
+			if err := validar(c, nivel, r); err != nil {
 				return nil, fmt.Errorf("%s/%s.json: %w", slug, n.ID, err)
 			}
 			if c.retos[r.ID] != nil {
@@ -133,12 +284,53 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 			r.Nivel, r.Indice = nivel, j
 			c.retos[r.ID] = r
 		}
+		porID[n.ID] = nivel
 		c.Niveles = append(c.Niveles, nivel)
+	}
+	if len(idx.Partes) > 0 {
+		asignados := make(map[string]bool, len(c.Niveles))
+		numeros := make(map[int]bool, len(idx.Partes))
+		for _, p := range idx.Partes {
+			if p.Numero < 1 || strings.TrimSpace(p.Nombre) == "" {
+				return nil, fmt.Errorf("%s/indice.json: parte inválida (%d, %q)", slug, p.Numero, p.Nombre)
+			}
+			if numeros[p.Numero] {
+				return nil, fmt.Errorf("%s/indice.json: número de parte repetido %d", slug, p.Numero)
+			}
+			numeros[p.Numero] = true
+			if len(p.Niveles) == 0 {
+				return nil, fmt.Errorf("%s/indice.json: la parte %d no tiene niveles", slug, p.Numero)
+			}
+			parte := &Parte{Numero: p.Numero, Nombre: p.Nombre, Resumen: p.Resumen}
+			for _, id := range p.Niveles {
+				n := porID[id]
+				if n == nil {
+					return nil, fmt.Errorf("%s/indice.json: la parte %d nombra el nivel %s, que no existe en niveles", slug, p.Numero, id)
+				}
+				if asignados[id] {
+					return nil, fmt.Errorf("%s/indice.json: el nivel %s está repetido en partes", slug, id)
+				}
+				asignados[id] = true
+				n.Parte = p.Numero
+				parte.Niveles = append(parte.Niveles, n)
+			}
+			c.Partes = append(c.Partes, parte)
+		}
+		for _, n := range c.Niveles {
+			if !asignados[n.ID] {
+				return nil, fmt.Errorf("%s/indice.json: el nivel %s no pertenece a ninguna parte", slug, n.ID)
+			}
+		}
 	}
 	return c, nil
 }
 
-func validar(n *Nivel, r *Reto) error {
+func tieneEscenario(raw json.RawMessage) bool {
+	limpio := bytes.TrimSpace(raw)
+	return len(limpio) > 0 && !bytes.Equal(limpio, []byte("null"))
+}
+
+func validar(c *Curso, n *Nivel, r *Reto) error {
 	m := idReto.FindStringSubmatch(r.ID)
 	if m == nil || m[1] != n.ID {
 		return fmt.Errorf("id de reto inválido %q (debe ser %s.paso.reto)", r.ID, n.ID)
@@ -149,12 +341,24 @@ func validar(n *Nivel, r *Reto) error {
 	if r.Titulo == "" || len(r.Comprobar) == 0 {
 		return fmt.Errorf("%s: falta título o comprobación", r.ID)
 	}
-	for _, l := range Lenguajes {
-		for nombre, campo := range map[string]PorLenguaje{"explicacion": r.Explicacion, "tarea": r.Tarea, "pista": r.Pista, "inicial": r.Inicial} {
-			if strings.TrimSpace(campo[l.ID]) == "" {
-				return fmt.Errorf("%s: falta %s en %s", r.ID, nombre, l.Nombre)
+	if len(c.Lenguajes) > 0 {
+		for _, l := range c.Lenguajes {
+			for nombre, campo := range map[string]PorLenguaje{"explicacion": r.Explicacion, "tarea": r.Tarea, "pista": r.Pista, "inicial": r.Inicial} {
+				if strings.TrimSpace(campo.Texto(l.ID)) == "" {
+					return fmt.Errorf("%s: falta %s en %s", r.ID, nombre, l.Nombre)
+				}
 			}
 		}
+		return nil
+	}
+	campos := map[string]PorLenguaje{"explicacion": r.Explicacion, "tarea": r.Tarea, "pista": r.Pista}
+	for nombre, campo := range campos {
+		if strings.TrimSpace(campo.Texto("")) == "" {
+			return fmt.Errorf("%s: falta %s", r.ID, nombre)
+		}
+	}
+	if !tieneEscenario(r.Escenario) && !r.Inicial.TieneContenido() {
+		return fmt.Errorf("%s: falta inicial", r.ID)
 	}
 	return nil
 }

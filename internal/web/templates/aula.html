@@ -1,7 +1,7 @@
 {{define "contenido"}}
 {{with .Aula}}
-{{$l := .Lenguaje.ID}}
-<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-vista="reto" data-explicacion="abierta"
+{{$l := $.Aula.LenguajeID}}
+<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}" data-vista="reto" data-explicacion="abierta" data-explorador="abierto"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
@@ -10,8 +10,8 @@
     <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">Código</button>
   </div>
 
-  {{/* Ventana tipo Visual Studio Code, como el editor de la app anterior («NEXUS Code»). */}}
-  <div class="ide">
+  {{/* Taller NEXUS v2.5: marco docente + entorno aislado en paleta unificada. */}}
+  <div class="ide" data-ruta="{{.Curso.Slug}}">
     <div class="ide-titulo">
       <span class="ide-logo" aria-hidden="true">&lt;/&gt;</span>
       <span class="ide-nombre">NEXUS Code</span>
@@ -42,93 +42,133 @@
       <p class="aula-posicion">Paso {{.Reto.Paso}} de {{len .Nivel.Pasos}} · Reto {{.RetoEnPaso}} de {{.RetosPaso}}</p>
     </nav>
 
-    {{$ejemplo := index .Reto.Ejemplo $l}}{{$despues := index .Reto.Despues $l}}
-    <section class="guia aula-leccion" id="aula-leccion" aria-label="Explicación del reto">
-      <div class="guia-parte">
-        <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">1</span>Aprende</h2>
-        <div class="guia-texto aula-texto">{{texto (index .Reto.Explicacion $l)}}</div>
-      </div>
-      {{if or $ejemplo $despues}}
-      <div class="guia-parte">
-        <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">2</span>Mira el ejemplo</h2>
-        {{with $ejemplo}}<pre class="aula-ejemplo"><code>{{.}}</code></pre>{{end}}
-        {{with $despues}}<div class="guia-fijate"><strong>Fíjate:</strong><div class="aula-texto">{{texto .}}</div></div>{{end}}
-      </div>
-      {{end}}
-    </section>
-
-    <section class="ide-tarea aula-tarea" aria-labelledby="titulo-tarea">
-      <h2 class="guia-cabeza" id="titulo-tarea"><span class="guia-num" aria-hidden="true">{{if or $ejemplo $despues}}3{{else}}2{{end}}</span>Tu tarea</h2>
-      <div class="ide-tarea-texto">{{texto (index .Reto.Tarea $l)}}</div>
-      <details class="aula-pista">
-        <summary>Ver una pista</summary>
-        <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index .Reto.Pista $l)}}</div>
-      </details>
-    </section>
-
-    {{/* En el teléfono, en la pestaña «Código», la tarea se pliega en una barra para dejar sitio al editor. */}}
-    <details class="tarea-plegable">
-      <summary>
-        <span class="guia-num" aria-hidden="true">{{if or $ejemplo $despues}}3{{else}}2{{end}}</span>
-        <span class="tarea-resumen"><strong>Tu tarea</strong> <span class="tarea-inicio">{{enLinea (index .Reto.Tarea $l)}}</span></span>
-        <span class="tarea-flecha" aria-hidden="true">▼</span>
-      </summary>
-      <div class="tarea-cuerpo">
-        <div class="ide-tarea-texto">{{texto (index .Reto.Tarea $l)}}</div>
-        <details class="aula-pista">
-          <summary>Ver una pista</summary>
-          <div class="aula-pista-texto"><h2>Pista</h2>{{texto (index .Reto.Pista $l)}}</div>
-        </details>
-        {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>Código inicial</button>{{end}}
-      </div>
-    </details>
-
-    <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="Escribe y prueba tu código">
-      <div class="ide-actividad" aria-hidden="true">
-        <span class="ide-icono ide-icono-activo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span>
-        <span class="ide-icono"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
-      </div>
-      <div class="ide-explorador" aria-hidden="true">
-        <p class="ide-explorador-titulo">Explorador</p>
-        <p class="ide-carpeta">▾ nivel-{{.Nivel.Numero}}</p>
-        <p class="ide-archivo"><span class="ide-archivo-tipo">{{if eq $l "js"}}JS{{else}}PY{{end}}</span>{{.Archivo}}</p>
-      </div>
-      <div class="ide-principal">
-        <div class="ide-pestanas">
-          <span class="ide-pestana">{{.Archivo}}</span>
-          <p class="guardado">Tu código se guarda solo</p>
-          <div class="aula-acciones">
-            <button type="button" class="boton boton-principal boton-escribir" id="escribir">Escribir el código</button>
-            <button type="button" class="boton boton-secundario" id="ejecutar" disabled>Ejecutar</button>
-            <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
-            {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>Siguiente reto</a>{{end}}
+    <div class="taller-cuerpo">
+      <div class="docente">
+        <section class="guia aula-leccion" id="aula-leccion" aria-label="Explicación del reto">
+          <div class="guia-parte">
+            <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">1</span>Aprende</h2>
+            <div class="guia-texto aula-texto">{{texto .Explicacion}}</div>
           </div>
-        </div>
+          {{if or .Ejemplo .Despues}}
+          <div class="guia-parte">
+            <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">2</span>Mira el ejemplo</h2>
+            {{with .Ejemplo}}<pre class="aula-ejemplo"><code>{{.}}</code></pre>{{end}}
+            {{with .Despues}}<div class="guia-fijate"><strong>Fíjate:</strong><div class="aula-texto">{{texto .}}</div></div>{{end}}
+          </div>
+          {{end}}
+        </section>
 
-        {{if .Entorno}}
-        <div class="marco-editor">
-          <iframe id="entorno" class="entorno" sandbox="allow-scripts" title="Editor de código" src="{{.Entorno}}"></iframe>
-          <noscript><p class="aula-aviso">Para escribir y probar código hace falta activar JavaScript en tu navegador.</p></noscript>
-        </div>
-        {{else}}
-        <div class="marco-editor marco-apagado">
-          <p class="aula-aviso">Este entorno está en mantenimiento. Puedes leer el reto y volver en un rato para practicar.</p>
-        </div>
-        {{end}}
-
-        <div class="aula-resultado" id="resultado" role="status" aria-live="polite" hidden></div>
-
-        <section class="consola ide-panel" aria-labelledby="titulo-consola">
-          <h2 id="titulo-consola"><span class="ide-panel-pestana">Terminal</span><span class="solo-lectores">: lo que muestra tu programa</span></h2>
-          <pre id="consola" class="consola-salida" tabindex="0"></pre>
-          <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
+        <section class="ide-tarea aula-tarea" aria-labelledby="titulo-tarea">
+          <h2 class="guia-cabeza" id="titulo-tarea"><span class="guia-num" aria-hidden="true">{{if or .Ejemplo .Despues}}3{{else}}2{{end}}</span>Tu tarea</h2>
+          <div class="ide-tarea-texto">{{texto .Tarea}}</div>
+          <details class="aula-pista">
+            <summary>Ver una pista</summary>
+            <div class="aula-pista-texto"><h3>Pista</h3>{{texto .Pista}}</div>
+          </details>
         </section>
       </div>
-    </section>
 
-    <div class="ide-estado" aria-hidden="true">
-      <span>NEXUS Code · {{.Nivel.Nombre}}</span>
-      <span>{{.Version}} · UTF-8</span>
+      {{/* En el teléfono, en la pestaña «Código», la tarea se pliega en una barra para dejar sitio al editor. */}}
+      <details class="tarea-plegable">
+        <summary>
+          <span class="guia-num" aria-hidden="true">{{if or .Ejemplo .Despues}}3{{else}}2{{end}}</span>
+          <span class="tarea-resumen"><strong>Tu tarea</strong> <span class="tarea-inicio">{{enLinea .Tarea}}</span></span>
+          <span class="tarea-flecha" aria-hidden="true">▼</span>
+        </summary>
+        <div class="tarea-cuerpo">
+          <div class="ide-tarea-texto">{{texto .Tarea}}</div>
+          <details class="aula-pista">
+            <summary>Ver una pista</summary>
+            <div class="aula-pista-texto"><h3>Pista</h3>{{texto .Pista}}</div>
+          </details>
+          {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>Código inicial</button>{{end}}
+        </div>
+      </details>
+
+      <div class="practica-marco">
+        <div class="ide-ventana">
+          <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="Escribe y prueba tu código">
+            <nav class="ide-actividad" aria-label="Herramientas del taller">
+              <button type="button" class="act-btn activo" id="toggle-explorador" aria-controls="ide-explorador" aria-expanded="true" aria-label="Mostrar u ocultar explorador">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+              </button>
+              <button type="button" class="act-btn act-sep" data-reiniciar aria-label="Reiniciar código inicial"{{if not .Entorno}} hidden{{end}}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+            </nav>
+
+            <aside class="ide-explorador" id="ide-explorador" aria-label="Explorador de archivos">
+              <div class="exp-cab">
+                <span class="ide-explorador-titulo">EXPLORADOR</span>
+                <button type="button" class="btn-plegar" id="plegar-explorador" aria-label="Plegar explorador">‹</button>
+              </div>
+              <div class="exp-arbol">
+                <p class="ide-carpeta">▾ nivel-{{.Nivel.Numero}}</p>
+                <p class="ide-archivo"><span class="exp-archivo-punto" aria-hidden="true"></span><span>{{.Archivo}}</span></p>
+              </div>
+            </aside>
+
+            <div class="ide-principal">
+              <div class="ide-pestanas">
+                <span class="ide-pestana">{{.Archivo}}</span>
+                <p class="guardado" id="estado-guardado">Tu código se guarda solo</p>
+                <div class="aula-acciones">
+                  <button type="button" class="boton boton-principal boton-escribir" id="escribir">Escribir el código</button>
+                  <button type="button" class="boton boton-secundario" id="ejecutar" disabled>Ejecutar</button>
+                  <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
+                  {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>Siguiente reto</a>{{end}}
+                </div>
+              </div>
+
+              {{if .Entorno}}
+              <div class="marco-editor">
+                <iframe id="entorno" class="entorno" sandbox="allow-scripts" title="Editor de código" src="{{.Entorno}}"></iframe>
+                <div class="estado-entorno" id="estado-entorno" role="status" aria-live="polite" hidden>
+                  <div class="carga-tarjeta">
+                    <div class="carga-cab">
+                      <strong id="estado-entorno-titulo">Preparando el entorno…</strong>
+                      <span class="carga-nota" id="estado-entorno-nota">Solo la primera vez</span>
+                    </div>
+                    <div class="barra-carga" aria-hidden="true"><span></span></div>
+                    <p class="carga-desc" id="estado-entorno-desc">Mientras termina de prepararse, puedes leer la explicación y pensar tu solución.</p>
+                  </div>
+                </div>
+                <div class="aviso-vacio" id="aviso-vacio" role="status" hidden>
+                  <div class="vacio-caja">
+                    <strong>El editor está vacío</strong>
+                    <p>Si borraste todo por accidente o quieres empezar desde la plantilla del reto, puedes recuperar el código inicial al instante.</p>
+                    <button type="button" class="ide-boton" data-reiniciar>↺ Restaurar código inicial</button>
+                  </div>
+                </div>
+                <noscript><p class="aula-aviso">Para escribir y probar código hace falta activar JavaScript en tu navegador.</p></noscript>
+              </div>
+              {{else}}
+              <div class="marco-editor marco-apagado">
+                <p class="aula-aviso">Este entorno está en mantenimiento. Puedes leer el reto y volver en un rato para practicar.</p>
+              </div>
+              {{end}}
+
+              <div class="aula-resultado" id="resultado" role="status" aria-live="polite" hidden></div>
+
+              <div class="aviso-guardado" id="aviso-guardado" role="alert" hidden>
+                <p id="aviso-guardado-texto"></p>
+                <button type="button" class="btn-reintentar" id="reintentar-accion">Reintentar</button>
+              </div>
+
+              <section class="consola ide-panel" aria-labelledby="titulo-consola">
+                <h2 id="titulo-consola"><span class="ide-panel-pestana">Terminal</span><span class="solo-lectores">: lo que muestra tu programa</span></h2>
+                <pre id="consola" class="consola-salida" tabindex="0"></pre>
+                <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
+              </section>
+            </div>
+          </section>
+
+          <div class="ide-estado" aria-hidden="true">
+            <span>NEXUS Code · {{.Nivel.Nombre}}</span>
+            <span>{{.Version}} · UTF-8</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

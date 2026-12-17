@@ -15,33 +15,17 @@ import (
 
 // Los entornos de práctica (docs/ENTORNOS.md) se cargan en un <iframe sandbox="allow-scripts">
 // sin allow-same-origin: dentro no hay cookie ni acceso al aula. Por eso sus archivos llevan
-// cabeceras propias:
-//   - CSP que permite ejecutar el código del alumno (eval, WebAssembly) y crear su trabajador
-//     desde un blob. Solo vale DENTRO de la caja: el resto del sitio sigue con la CSP estricta.
+// cabeceras propias definidas según el perfil CSP declarado en su ficha (ver entornos_registro.go):
+//   - Perfil worker-wasm: permite eval/WebAssembly y trabajador desde blob dentro de la caja.
+//   - Perfil preview-web: permite vista previa en doble caja aislada sin eval.
+//   - Perfil estricto (por defecto): solo recursos propios del entorno.
 //   - Se pueden incrustar en el propio sitio (frame-ancestors 'self'), no en webs ajenas.
 //   - Access-Control-Allow-Origin: la caja tiene origen «null» y necesita CORS para descargar
-//     Python (Pyodide) y las fuentes. Son archivos públicos: no hay nada privado que proteger.
+//     recursos públicos y fuentes. No hay nada privado que proteger.
 //
-// Safari (WebKit) no reconoce 'self' dentro del trabajador que la caja crea desde un blob: allí
-// 'self' es el origen «null» y bloquea trabajador.js y la descarga de Python. Por eso la CSP nombra
-// además el origen real del sitio (de SITIO_URL en producción o del Host validado; ver origenPropio).
-func cspEntorno(origen string) string {
-	propio := "'self'"
-	if origen != "" {
-		propio += " " + origen
-	}
-	return "default-src " + propio + "; " +
-		"script-src " + propio + " 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
-		"worker-src blob:; " +
-		"style-src 'self'; " +
-		"img-src 'self' data:; " +
-		"font-src 'self'; " +
-		"connect-src " + propio + "; " +
-		"object-src 'none'; " +
-		"base-uri 'none'; " +
-		"form-action 'none'; " +
-		"frame-ancestors 'self'"
-}
+// En worker-wasm, Safari (WebKit) no reconoce 'self' dentro del trabajador creado desde un blob:
+// allí 'self' es el origen «null». Por eso ese perfil nombra además el origen real del sitio
+// (de SITIO_URL en producción o del Host validado; ver origenPropio).
 
 // hostValido acepta solo nombres de máquina sencillos (letras, números, puntos, guiones) con un
 // puerto opcional: un Host raro no puede colar nada en la cabecera CSP.
@@ -115,9 +99,15 @@ func (c *cacheGzip) obtener(fsys fs.FS, nombre string) ([]byte, error) {
 // versión comprimida de los archivos grandes.
 func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre string, siguiente http.Handler) {
 	h := w.Header()
+	envName := strings.SplitN(strings.TrimPrefix(nombre, prefijoEntornos), "/", 2)[0]
+	perfil := PerfilCSPEstricto
+	if f, ok := s.entornos[envName]; ok && f.PerfilCSP != "" {
+		perfil = f.PerfilCSP
+	}
 	origen, desdeHost := s.origenPropio(r)
-	h.Set("Content-Security-Policy", cspEntorno(origen))
-	if desdeHost {
+	csp, usoOrigen := cspParaPerfil(perfil, origen)
+	h.Set("Content-Security-Policy", csp)
+	if usoOrigen && desdeHost {
 		h.Add("Vary", "Host")
 	}
 	h.Set("X-Frame-Options", "SAMEORIGIN")

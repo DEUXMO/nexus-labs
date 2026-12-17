@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
@@ -105,8 +107,8 @@ func TestRecorridoAula(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &d); err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("datos del reto: %d %v", res.StatusCode, err)
 	}
-	if d.Inicial["py"] == "" || d.Inicial["js"] == "" || len(d.Comprobar) == 0 {
-		t.Errorf("faltan código inicial o comprobación: %+v", d)
+	if d.Entorno != "programacion" || d.Inicial["py"] == "" || d.Inicial["js"] == "" || len(d.Comprobar) == 0 {
+		t.Errorf("faltan entorno, código inicial o comprobación: %+v", d)
 	}
 	if strings.Contains(body, "Hola, soy Ana") {
 		t.Error("los datos del reto no deben incluir la solución")
@@ -184,8 +186,8 @@ func TestAulaSinSesionNiReto(t *testing.T) {
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/entrar" {
 		t.Error("sin sesión, /aula/programacion manda a Entrar")
 	}
-	if res, _ := n.get("/aula/programacion/LOG-1.1.1/datos"); res.StatusCode != http.StatusNotFound {
-		t.Error("sin sesión no hay datos del reto")
+	if res, _ := n.get("/aula/programacion/LOG-1.1.1/datos"); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("sin sesión no hay datos del reto: %d, esperaba 401", res.StatusCode)
 	}
 	if res, _ := n.post("/aula/programacion/LOG-1.1.1/completado", nil); res.StatusCode != http.StatusUnauthorized {
 		t.Errorf("sin sesión no se guarda progreso: %d", res.StatusCode)
@@ -276,4 +278,226 @@ func TestCSPEntornoNombraElOrigen(t *testing.T) {
 			t.Errorf("Host %q (sitioURL=%q): Vary Host=%v, se esperaba %v (Vary=%v)", c.host, c.sitioURL, tieneVaryHost, c.varyHost, rec.Header().Values("Vary"))
 		}
 	}
+}
+
+func TestPerfilesCSPEntornoYRegistro(t *testing.T) {
+	// 1. Perfil estricto: sin eval, sin blob, sin depender del origen.
+	cspEstricto, uso := cspParaPerfil(PerfilCSPEstricto, "http://localhost:3000")
+	if uso {
+		t.Error("estricto no debe depender del origen")
+	}
+	for _, prohibido := range []string{"unsafe-eval", "wasm-unsafe-eval", "unsafe-inline", "blob:", "localhost:3000"} {
+		if strings.Contains(cspEstricto, prohibido) {
+			t.Errorf("perfil estricto no debe incluir %q: %s", prohibido, cspEstricto)
+		}
+	}
+	if !strings.Contains(cspEstricto, "script-src 'self'") || !strings.Contains(cspEstricto, "connect-src 'none'") || !strings.Contains(cspEstricto, "frame-ancestors 'self'") {
+		t.Errorf("perfil estricto incompleto: %s", cspEstricto)
+	}
+
+	// 2. Perfil preview-web: permite doble caja con blob: sin eval ni unsafe-inline.
+	cspPreview, uso := cspParaPerfil(PerfilCSPPreviewWeb, "http://localhost:3000")
+	if uso {
+		t.Error("preview-web no debe depender del origen")
+	}
+	for _, quiere := range []string{"script-src 'self';", "connect-src 'none';", "frame-src blob:;", "child-src blob:;", "worker-src 'none'", "frame-ancestors 'self'"} {
+		if !strings.Contains(cspPreview, quiere) {
+			t.Errorf("perfil preview-web debe incluir %q: %s", quiere, cspPreview)
+		}
+	}
+	for _, prohibido := range []string{"unsafe-inline", "unsafe-eval", "wasm-unsafe-eval", "frame-src blob: data:"} {
+		if strings.Contains(cspPreview, prohibido) {
+			t.Errorf("perfil preview-web no debe incluir %q: %s", prohibido, cspPreview)
+		}
+	}
+
+	// 3. Perfil desconocido: fail-closed a estricto.
+	cspDesconocido, uso := cspParaPerfil("desconocido", "http://localhost:3000")
+	if uso || cspDesconocido != cspEstricto {
+		t.Errorf("perfil desconocido debe aplicar fail-closed a estricto: uso=%v csp=%s", uso, cspDesconocido)
+	}
+
+	// 4. cargarEntornos con estricto + preview-web y validación de fichas inválidas.
+	fsys := fstest.MapFS{
+		"entornos/docker/ficha.json":   {Data: []byte(`{"nombre":"docker","titulo":"Docker","version":"1.0","interruptor":"entorno-docker","pagina":"entorno.html","perfil_csp":"estricto","protocolo":2}`)},
+		"entornos/docker/entorno.html": {Data: []byte("<html></html>")},
+		"entornos/web/ficha.json":      {Data: []byte(`{"nombre":"web","titulo":"Web","version":"1.0","interruptor":"entorno-web","pagina":"entorno.html","perfil_csp":"preview-web","protocolo":2}`)},
+		"entornos/web/entorno.html":    {Data: []byte("<html></html>")},
+	}
+	entornos, err := cargarEntornos(fsys)
+	if err != nil {
+		t.Fatalf("cargarEntornos válido falló: %v", err)
+	}
+	if entornos["docker"].PerfilCSP != PerfilCSPEstricto || entornos["web"].PerfilCSP != PerfilCSPPreviewWeb {
+		t.Errorf("perfiles cargados inesperados: %+v", entornos)
+	}
+
+	for nombre, ficha := range map[string]string{
+		"perfil inválido":      `{"nombre":"x","interruptor":"entorno-x","pagina":"entorno.html","perfil_csp":"abierto"}`,
+		"sin perfil":           `{"nombre":"x","interruptor":"entorno-x","pagina":"entorno.html"}`,
+		"nombre distinto":      `{"nombre":"otro","interruptor":"entorno-x","pagina":"entorno.html","perfil_csp":"estricto"}`,
+		"sin interruptor":      `{"nombre":"x","interruptor":"","pagina":"entorno.html","perfil_csp":"estricto"}`,
+		"interruptor distinto": `{"nombre":"x","interruptor":"entorno-otro","pagina":"entorno.html","perfil_csp":"estricto"}`,
+		"página distinta":      `{"nombre":"x","interruptor":"entorno-x","pagina":"falta.html","perfil_csp":"estricto"}`,
+		"página traversal":     `{"nombre":"x","interruptor":"entorno-x","pagina":"../entorno.html","perfil_csp":"estricto"}`,
+	} {
+		invalido := fstest.MapFS{
+			"entornos/x/ficha.json":   {Data: []byte(ficha)},
+			"entornos/x/entorno.html": {Data: []byte("<html></html>")},
+		}
+		if _, err := cargarEntornos(invalido); err == nil {
+			t.Errorf("%s: cargarEntornos debería fallar", nombre)
+		}
+	}
+
+	// 5. servirEntorno con estricto, preview-web y carpeta desconocida (fail-closed) sin Vary: Host.
+	s, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.static = fsys
+	s.entornos = entornos
+	for _, caso := range []struct {
+		ruta, quiere, evita string
+	}{
+		{"/static/entornos/docker/entorno.html", "script-src 'self';", "unsafe-eval"},
+		{"/static/entornos/web/entorno.html", "frame-src blob:", "unsafe-eval"},
+		{"/static/entornos/desconocido/entorno.html", "script-src 'self';", "blob:"},
+	} {
+		req := httptest.NewRequest(http.MethodGet, caso.ruta, nil)
+		req.Host = "localhost:3000"
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		csp := rec.Header().Get("Content-Security-Policy")
+		if !strings.Contains(csp, caso.quiere) || strings.Contains(csp, caso.evita) {
+			t.Errorf("%s: CSP inesperada %q", caso.ruta, csp)
+		}
+		for _, v := range rec.Header().Values("Vary") {
+			if strings.Contains(strings.ToLower(v), "host") {
+				t.Errorf("%s: no debe añadir Vary: Host cuando usoOrigen=false (%v)", caso.ruta, rec.Header().Values("Vary"))
+			}
+		}
+	}
+}
+
+func TestEntornoURL(t *testing.T) {
+	apagado, err := New(Options{Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, ok := apagado.entornoURL("programacion"); ok || u != "" {
+		t.Errorf("con entorno-programacion apagado esperaba (\"\", false), obtuve (%q, %v)", u, ok)
+	}
+	if u, ok := apagado.entornoURL("inexistente"); ok || u != "" {
+		t.Errorf("entorno inexistente esperaba (\"\", false), obtuve (%q, %v)", u, ok)
+	}
+
+	encendido, err := New(Options{Flags: flags.Parse("aula,entorno-programacion")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, ok := encendido.entornoURL("programacion")
+	if !ok || !strings.HasPrefix(u, "/static/entornos/programacion/entorno.html?v=") {
+		t.Errorf("entornoURL(programacion) = (%q, %v)", u, ok)
+	}
+}
+
+func TestAulaCursoSinLenguajeYDatos(t *testing.T) {
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-programacion")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.cursos["docker"] = cursoDockerSintetico(t)
+
+	n := &navegador{t: t, h: s.Handler()}
+	// Sin sesión, /datos responde 401.
+	if res, _ := n.get("/aula/docker/DOCK-1.1.1/datos"); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("sin sesión en /datos esperaba 401, obtuve %d", res.StatusCode)
+	}
+	n.entrarComoAna()
+
+	// Sin lenguaje escogido, NO redirige a #lenguaje: va directo al primer reto.
+	if res, _ := n.get("/aula/docker"); res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/aula/docker/DOCK-1.1.1" {
+		t.Fatalf("curso sin lenguajes debe ir al reto, no a %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+
+	// La pantalla del aula del curso sin lenguaje responde 200 y expone data-entorno y data-lenguaje-activo="".
+	res, body := n.get("/aula/docker/DOCK-1.1.1")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /aula/docker/DOCK-1.1.1 = %d", res.StatusCode)
+	}
+	for _, want := range []string{`data-lenguaje-activo=""`, `data-entorno="programacion"`, "Listar contenedores", "Lista los contenedores.", "Docker · UTF-8"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("pantalla de aula sin lenguaje debe incluir %q", want)
+		}
+	}
+	if strings.Contains(body, `<span class="ide-pestana"></span>`) || strings.Contains(body, `<span> · UTF-8</span>`) {
+		t.Error("pantalla de aula sin lenguaje no debe renderizar pestaña o versión en blanco")
+	}
+
+	// /datos incluye entorno y escenario del reto.
+	res, body = n.get("/aula/docker/DOCK-1.1.1/datos")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("/aula/docker/DOCK-1.1.1/datos = %d", res.StatusCode)
+	}
+	var d datosReto
+	if err := json.Unmarshal([]byte(body), &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.Entorno != "programacion" || string(d.Escenario) != `{"contenedores":["web"]}` {
+		t.Errorf("datosReto inesperado: %+v", d)
+	}
+
+	// construirVistaAula resuelve textos planos y deja LenguajeID == "" pero rellena Archivo y Version.
+	cDocker := s.cursos["docker"]
+	rDocker := cDocker.Reto("DOCK-1.1.1")
+	req := httptest.NewRequest(http.MethodGet, "/aula/docker/DOCK-1.1.1", nil)
+	rec := httptest.NewRecorder()
+	lang, ok := s.lenguajeDelCurso(rec, req, cDocker, "u1")
+	if !ok || lang != nil {
+		t.Fatalf("lenguajeDelCurso sin lenguajes: (%+v, %v)", lang, ok)
+	}
+	v := s.construirVistaAula(cDocker, rDocker, lang, map[string]bool{})
+	if v.LenguajeID != "" || v.EntornoID != "programacion" || v.Entorno == "" ||
+		v.Archivo == "" || v.Version != "Docker" ||
+		v.Explicacion != "Usa `docker ps`." || v.Ejemplo != "docker ps -a" || v.Despues != "Muestra todos." ||
+		v.Tarea != "Lista los contenedores." || v.Pista != "Prueba `docker ps`." {
+		t.Errorf("vistaAula sin lenguaje inesperada: %+v", v)
+	}
+}
+
+func cursoDockerSintetico(t *testing.T) *contenido.Curso {
+	t.Helper()
+	fsys := fstest.MapFS{
+		"docker/indice.json": {Data: []byte(`{
+			"nombre": "Docker",
+			"lenguajes": [],
+			"niveles": [{"id":"DOCK-1","nombre":"Contenedores","resumen":"Arrancar y detener contenedores."}]
+		}`)},
+		"docker/DOCK-1.json": {Data: []byte(`{
+			"id": "DOCK-1",
+			"nombre": "Contenedores",
+			"pasos": ["Primer paso"],
+			"retos": [{
+				"id": "DOCK-1.1.1",
+				"paso": 1,
+				"tipo": "base",
+				"titulo": "Listar contenedores",
+				"entorno": "programacion",
+				"explicacion": "Usa ` + "`docker ps`" + `.",
+				"ejemplo": "docker ps -a",
+				"despues": "Muestra todos.",
+				"tarea": "Lista los contenedores.",
+				"pista": "Prueba ` + "`docker ps`" + `.",
+				"escenario": {"contenedores":["web"]},
+				"comprobar": {"ok":true},
+				"exito": "¡Listo!"
+			}]
+		}`)},
+	}
+	cursos, err := contenido.CargarFS(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cursos["docker"]
 }

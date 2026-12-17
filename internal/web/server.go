@@ -48,6 +48,7 @@ type Server struct {
 	gzip       cacheGzip
 	progreso   *progreso.Servicio
 	cursos     map[string]*contenido.Curso
+	entornos   map[string]fichaEntorno
 	version    string
 
 	correo   correo.Enviador
@@ -89,7 +90,11 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
+	entornos, err := cargarEntornos(static)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
