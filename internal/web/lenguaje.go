@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 )
@@ -18,21 +19,38 @@ var opcionesLenguaje = []opcionLenguaje{
 	{contenido.Lenguaje{ID: "js", Nombre: "JavaScript"}, "JS", "El lenguaje de la web: da vida a las páginas en el navegador y también funciona en el servidor."},
 }
 
-// buscarLenguaje devuelve el lenguaje con ese ID, o nil si no existe.
-func buscarLenguaje(id string) *contenido.Lenguaje {
-	for i := range contenido.Lenguajes {
-		if contenido.Lenguajes[i].ID == id {
-			return &contenido.Lenguajes[i]
-		}
+// opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
+func opcionesParaCurso(c *contenido.Curso) []opcionLenguaje {
+	if !c.RequiereLenguaje() {
+		return nil
 	}
-	return nil
+	out := make([]opcionLenguaje, 0, len(c.Lenguajes))
+	for _, l := range c.Lenguajes {
+		var encontrada *opcionLenguaje
+		for i := range opcionesLenguaje {
+			if opcionesLenguaje[i].ID == l.ID {
+				encontrada = &opcionesLenguaje[i]
+				break
+			}
+		}
+		if encontrada != nil {
+			out = append(out, *encontrada)
+			continue
+		}
+		out = append(out, opcionLenguaje{Lenguaje: l, Codigo: strings.ToUpper(l.ID)})
+	}
+	return out
 }
 
-// otroLenguaje: el lenguaje que no es id (el curso tiene dos).
-func otroLenguaje(id string) *contenido.Lenguaje {
-	for i := range contenido.Lenguajes {
-		if contenido.Lenguajes[i].ID != id {
-			return &contenido.Lenguajes[i]
+// cursoConLenguaje devuelve el primer curso abierto (en el orden de Rutas) que pide escoger lenguaje.
+func (s *Server) cursoConLenguaje() *contenido.Curso {
+	if !s.flags.On("aula") {
+		return nil
+	}
+	for _, r := range Rutas {
+		c := s.cursos[r.Slug]
+		if c != nil && c.Primero() != nil && c.RequiereLenguaje() {
+			return c
 		}
 	}
 	return nil
@@ -56,7 +74,7 @@ func puedeCambiarLenguaje(c *contenido.Curso, hechos map[string]bool) bool {
 // POST /rutas/{ruta}/lenguaje: el alumno escoge (o cambia) el lenguaje del curso.
 func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 	c := s.cursos[r.PathValue("ruta")]
-	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
+	if !s.flags.On("aula") || c == nil || c.Primero() == nil || !c.RequiereLenguaje() {
 		s.handleNotFound(w, r)
 		return
 	}
@@ -70,7 +88,7 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
 		return
 	}
-	l := buscarLenguaje(r.PostFormValue("lenguaje"))
+	l := c.BuscarLenguaje(r.PostFormValue("lenguaje"))
 	if l == nil {
 		http.Error(w, "Ese lenguaje no existe en este curso.", http.StatusBadRequest)
 		return

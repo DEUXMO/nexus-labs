@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
+	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
 // «Mi cuenta»: se llega con sesión, muestra los datos y el lenguaje, y deja cambiar la contraseña.
@@ -94,5 +95,25 @@ func TestMiCuentaSinAula(t *testing.T) {
 	res, body := n.get("/cuenta")
 	if res.StatusCode != http.StatusOK || strings.Contains(body, "Tu lenguaje") {
 		t.Errorf("sin aula, Mi cuenta no muestra el bloque de lenguaje: %d", res.StatusCode)
+	}
+}
+
+// Si los únicos cursos abiertos no requieren lenguaje, Mi cuenta tampoco muestra el bloque.
+func TestMiCuentaSinCursoConLenguaje(t *testing.T) {
+	s, err := New(Options{Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(s.cursos, "programacion")
+	s.cursos["docker"] = cursoDockerSintetico(t)
+
+	if c := s.cursoConLenguaje(); c != nil {
+		t.Errorf("no debía encontrar curso con lenguaje, encontró %v", c.Slug)
+	}
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+	res, body := n.get("/cuenta")
+	if res.StatusCode != http.StatusOK || strings.Contains(body, "Tu lenguaje") {
+		t.Errorf("sin curso multi-lenguaje, Mi cuenta no debe mostrar Tu lenguaje: %d", res.StatusCode)
 	}
 }

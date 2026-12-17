@@ -181,14 +181,19 @@
     });
   }
 
+  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: true };
+
   function prepararPython() {
     if (!pythonListo) {
       estado.textContent = 'Preparando Python… La primera vez tarda unos segundos; las siguientes es inmediato.';
+      avisar('estado', { fase: 'cargando', mensaje: 'Cargando el motor de Python en tu navegador…' });
       pythonListo = pedir({ tipo: 'preparar' }).then(function () {
         estado.textContent = '';
+        avisar('estado', { fase: 'listo', capacidades: CAPACIDADES });
       }, function (err) {
         pythonListo = null;
         estado.textContent = 'No se pudo preparar Python. Revisa tu conexión y vuelve a intentarlo.';
+        avisar('estado', { fase: 'error', mensaje: 'No se pudo preparar Python. Revisa tu conexión y vuelve a intentarlo.' });
         throw err;
       });
     }
@@ -270,7 +275,7 @@
         // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando
         // el alumno escribe o pulsa Ejecutar/Comprobar. Así leer el reto no gasta datos del móvil.
         estado.textContent = '';
-        avisar('listo', { lenguaje: lenguaje });
+        avisar('listo', { lenguaje: lenguaje, capacidades: CAPACIDADES });
         break;
       case 'ejecutar': ejecutar(); break;
       case 'comprobar': comprobar(); break;
@@ -280,5 +285,5 @@
 
   crearTrabajador();
   pintar();
-  avisar('listo', { lenguaje: null });
+  avisar('listo', { lenguaje: null, capacidades: CAPACIDADES });
 })();

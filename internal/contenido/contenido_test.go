@@ -70,6 +70,52 @@ func TestCargarProgramacion(t *testing.T) {
 	if p := c.PrimeroPendiente(map[string]bool{"LOG-1.1.1": true, "LOG-1.1.2": true}); p.ID != "LOG-1.1.3" {
 		t.Errorf("debe continuar en LOG-1.1.3, no %s", p.ID)
 	}
+	if c.Entorno != "programacion" || !c.RequiereLenguaje() || c.EntornoDe(r) != "programacion" {
+		t.Errorf("metadatos del curso: entorno=%q requiere=%v entornoDe=%q", c.Entorno, c.RequiereLenguaje(), c.EntornoDe(r))
+	}
+	if l := c.BuscarLenguaje("py"); l == nil || l.Nombre != "Python" {
+		t.Errorf("BuscarLenguaje(py): %+v", l)
+	}
+	if otro := c.OtroLenguaje("py"); otro == nil || otro.ID != "js" {
+		t.Errorf("OtroLenguaje(py): %+v", otro)
+	}
+	// Las 6 partes suman 5+3+3+3+2+2=18 niveles y cada nivel lleva resumen y parte asignada.
+	esperadosPorParte := []struct {
+		numero  int
+		nombre  string
+		niveles int
+	}{
+		{1, "Lógica de programación", 5},
+		{2, "Programación estructurada", 3},
+		{3, "Estructuras de datos", 3},
+		{4, "Algoritmos", 3},
+		{5, "Objetos", 2},
+		{6, "Calidad del código", 2},
+	}
+	if len(c.Partes) != len(esperadosPorParte) {
+		t.Fatalf("programación debe tener %d partes, tiene %d", len(esperadosPorParte), len(c.Partes))
+	}
+	totalPartes := 0
+	for i, esp := range esperadosPorParte {
+		p := c.Partes[i]
+		if p.Numero != esp.numero || p.Nombre != esp.nombre || p.Resumen == "" || len(p.Niveles) != esp.niveles {
+			t.Errorf("parte %d: got=(%d, %q, %q, %d niveles), esperaba (%d, %q, %d niveles)", i+1, p.Numero, p.Nombre, p.Resumen, len(p.Niveles), esp.numero, esp.nombre, esp.niveles)
+		}
+		for _, n := range p.Niveles {
+			if n.Parte != p.Numero {
+				t.Errorf("nivel %s tiene Parte=%d, esperaba %d", n.ID, n.Parte, p.Numero)
+			}
+			totalPartes++
+		}
+	}
+	if totalPartes != 18 {
+		t.Errorf("las 6 partes deben sumar 18 niveles, suman %d", totalPartes)
+	}
+	for _, n := range c.Niveles {
+		if strings.TrimSpace(n.Resumen) == "" {
+			t.Errorf("nivel %s sin resumen de 1 línea", n.ID)
+		}
+	}
 }
 
 func TestHTMLEnLinea(t *testing.T) {
@@ -111,6 +157,17 @@ func TestContenidoMalFormadoFalla(t *testing.T) {
 		"reto repetido":            {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", reto("LOG-1.1.1", 1, ""), reto("LOG-1.1.1", 1, ""))},
 		"falta texto en un idioma": {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", strings.Replace(reto("LOG-1.1.1", 1, ""), `"tarea":"t"`, `"tarea":{"py":"t"}`, 1))},
 		"falta comprobación":       {"p/indice.json": indice, "p/LOG-1.json": nivel("LOG-1", "Uno", strings.Replace(reto("LOG-1.1.1", 1, ""), `,"comprobar":{"casos":[]}`, "", 1))},
+		"parte con nivel ajeno":    {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"Base","niveles":["LOG-1","LOG-99"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`},
+		"parte con nivel repetido": {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"A","niveles":["LOG-1"]},{"numero":2,"nombre":"B","niveles":["LOG-1","LOG-2"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`},
+		"parte omite nivel":        {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"Base","niveles":["LOG-1"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`},
+		"parte repetida":           {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"A","niveles":["LOG-1"]},{"numero":1,"nombre":"B","niveles":["LOG-2"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`},
+		"parte sin niveles":        {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"A","niveles":[]}],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`},
+		"parte inválida":           {"p/indice.json": `{"nombre":"P","partes":[{"numero":0,"nombre":"","niveles":["LOG-1"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`},
+		"lenguaje vacío":           {"p/indice.json": `{"nombre":"P","lenguajes":[""],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`},
+	}
+	casos["falta explicación en curso único"] = map[string]string{
+		"p/indice.json": `{"nombre":"P","lenguajes":[],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`,
+		"p/LOG-1.json":  `{"id":"LOG-1","nombre":"Uno","pasos":["a"],"retos":[{"id":"LOG-1.1.1","paso":1,"titulo":"T","explicacion":"","tarea":"t","pista":"p","inicial":"x","comprobar":{"ok":true}}]}`,
 	}
 	for nombre, archivos := range casos {
 		fsys := fstest.MapFS{}
@@ -139,5 +196,126 @@ func TestContenidoMalFormadoFalla(t *testing.T) {
 	}
 	if (&Curso{}).Primero() != nil {
 		t.Error("un curso sin retos no tiene primero")
+	}
+}
+
+func TestCursoSinLenguajesYPorLenguajeTexto(t *testing.T) {
+	// Curso sintético de herramienta única ("lenguajes": []) con escenario y sin inicial.
+	fsys := fstest.MapFS{
+		"docker/indice.json": {Data: []byte(`{
+			"nombre": "Docker",
+			"lenguajes": [],
+			"niveles": [{"id":"DOCK-1","nombre":"Contenedores","resumen":"Arrancar y detener contenedores."}]
+		}`)},
+		"docker/DOCK-1.json": {Data: []byte(`{
+			"id": "DOCK-1",
+			"nombre": "Contenedores",
+			"pasos": ["Primer paso"],
+			"retos": [{
+				"id": "DOCK-1.1.1",
+				"paso": 1,
+				"tipo": "base",
+				"titulo": "Listar contenedores",
+				"entorno": "docker-cli",
+				"explicacion": "Usa ` + "`docker ps`" + ` para listar.",
+				"ejemplo": "docker ps -a",
+				"despues": "Muestra activos y detenidos.",
+				"tarea": "Lista los contenedores.",
+				"pista": "Escribe ` + "`docker ps`" + `.",
+				"escenario": {"contenedores": ["web"]},
+				"comprobar": {"comando": "docker ps"},
+				"exito": "¡Bien!"
+			}]
+		}`)},
+		"vacio/nota.txt": {Data: []byte("no es un curso")},
+	}
+	cursos, err := CargarFS(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cursos) != 1 || cursos["docker"] == nil {
+		t.Fatalf("cargarTodos debió descubrir solo docker: %+v", cursos)
+	}
+	c := cursos["docker"]
+	if c.Entorno != "docker" || c.RequiereLenguaje() || len(c.Lenguajes) != 0 {
+		t.Errorf("curso sin lenguajes: entorno=%q requiere=%v lenguajes=%v", c.Entorno, c.RequiereLenguaje(), c.Lenguajes)
+	}
+	if c.OtroLenguaje("") != nil || c.BuscarLenguaje("py") != nil {
+		t.Error("curso sin lenguajes no debe devolver opciones")
+	}
+	r := c.Reto("DOCK-1.1.1")
+	if r == nil || c.EntornoDe(r) != "docker-cli" || c.EntornoDe(nil) != "docker" {
+		t.Errorf("entorno del reto: %q / %q", c.EntornoDe(r), c.EntornoDe(nil))
+	}
+	if r.Explicacion.Texto("") != "Usa `docker ps` para listar." || r.Tarea.Texto("otro") != "Lista los contenedores." {
+		t.Errorf("Texto() con cadena plana falló: %q / %q", r.Explicacion.Texto(""), r.Tarea.Texto("otro"))
+	}
+	// Curso de herramienta única con varios archivos en inicial y sin escenario debe cargar bien.
+	fsys["docker/DOCK-1.json"] = &fstest.MapFile{Data: []byte(`{
+		"id": "DOCK-1",
+		"nombre": "Contenedores",
+		"pasos": ["Primer paso"],
+		"retos": [{
+			"id": "DOCK-1.1.1",
+			"paso": 1,
+			"titulo": "Página con script",
+			"explicacion": "e",
+			"tarea": "t",
+			"pista": "p",
+			"inicial": {"index.html": "<h1>Hola</h1>", "js": "console.log(1)"},
+			"comprobar": {"ok": true}
+		}]
+	}`)}
+	cMulti, err := cargarCurso(fsys, "docker")
+	if err != nil {
+		t.Fatalf("curso sin lenguajes con inicial multi-archivo debería cargar: %v", err)
+	}
+	rMulti := cMulti.Reto("DOCK-1.1.1")
+	if rMulti == nil || rMulti.Inicial["index.html"] != "<h1>Hola</h1>" || rMulti.Inicial["js"] != "console.log(1)" {
+		t.Errorf("inicial multi-archivo inesperado: %+v", rMulti)
+	}
+	// Si no tiene escenario ni inicial (ni siquiera con cadenas vacías), debe fallar.
+	fsys["docker/DOCK-1.json"] = &fstest.MapFile{Data: []byte(`{
+		"id": "DOCK-1",
+		"nombre": "Contenedores",
+		"pasos": ["Primer paso"],
+		"retos": [{
+			"id": "DOCK-1.1.1",
+			"paso": 1,
+			"titulo": "Sin inicial ni escenario",
+			"explicacion": "e",
+			"tarea": "t",
+			"pista": "p",
+			"comprobar": {"ok": true}
+		}]
+	}`)}
+	if _, err := cargarCurso(fsys, "docker"); err == nil {
+		t.Error("sin lenguajes, sin inicial y sin escenario debe fallar")
+	}
+
+	// CargarFS ignora archivos en la raíz, propaga error en subcarpetas rotas y resuelve lenguaje desconocido ("go").
+	if _, err := CargarFS(fstest.MapFS{"nota.txt": {Data: []byte("suelto")}, "roto/indice.json": {Data: []byte("{")}}); err == nil {
+		t.Error("CargarFS debe propagar error de indice.json roto")
+	}
+	goFS := fstest.MapFS{
+		"nota.txt":       {Data: []byte("ignorar")},
+		"go/indice.json": {Data: []byte(`{"nombre":"Go","lenguajes":["go"],"niveles":[{"id":"GO-1","nombre":"Bases"}]}`)},
+		"go/GO-1.json":   {Data: []byte(`{"id":"GO-1","nombre":"Bases","pasos":["Paso"],"retos":[{"id":"GO-1.1.1","paso":1,"titulo":"Hola","explicacion":"e","tarea":"t","pista":"p","inicial":"fmt.Println()","comprobar":{"ok":true}}]}`)},
+	}
+	cursosGo, err := CargarFS(goFS)
+	if err != nil {
+		t.Fatalf("curso con lenguaje go falló: %v", err)
+	}
+	if got := cursosGo["go"].Lenguajes; len(got) != 1 || got[0] != (Lenguaje{ID: "go", Nombre: "go"}) {
+		t.Errorf("lenguaje desconocido inesperado: %+v", got)
+	}
+
+	// Receptores nil y PorLenguaje.TieneContenido en casos vacíos/espacios/con texto.
+	var nilCurso *Curso
+	if nilCurso.BuscarLenguaje("py") != nil || nilCurso.OtroLenguaje("py") != nil || nilCurso.EntornoDe(nil) != "" {
+		t.Error("métodos sobre *Curso nil deben devolver nil / vacío")
+	}
+	if (PorLenguaje{}).TieneContenido() || (PorLenguaje{"a": "  \t\n "}).TieneContenido() || !(PorLenguaje{"a": "ok"}).TieneContenido() {
+		t.Error("TieneContenido devolvió resultado inesperado")
 	}
 }

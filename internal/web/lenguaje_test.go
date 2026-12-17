@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
 // Reglas de la app anterior: mientras no completó ningún reto puede cambiar; después, el lenguaje
@@ -74,4 +76,26 @@ func TestElegirLenguaje(t *testing.T) {
 	}
 	// Volver a escoger el mismo es inofensivo.
 	n.escoger("py")
+}
+
+func TestElegirLenguajeEnCursoSinLenguajes(t *testing.T) {
+	s, err := New(Options{Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	docker := cursoDockerSintetico(t)
+	s.cursos["docker"] = docker
+
+	if ops := opcionesParaCurso(docker); ops != nil {
+		t.Errorf("curso sin lenguajes no tiene opciones: %+v", ops)
+	}
+	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 2 {
+		t.Errorf("programación debe tener 2 opciones: %+v", ops)
+	}
+
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+	if res, _ := n.post("/rutas/docker/lenguaje", url.Values{"lenguaje": {"py"}}); res.StatusCode != http.StatusNotFound {
+		t.Errorf("POST lenguaje en curso sin elección esperaba 404, obtuve %d", res.StatusCode)
+	}
 }

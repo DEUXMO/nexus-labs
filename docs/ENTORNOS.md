@@ -6,44 +6,45 @@ SQL en el navegador, el repositorio de Git, la terminal de Linux... Vienen de la
 
 ## La regla de oro
 
-El aula y los entornos **no se tocan por dentro**. Solo se hablan con mensajes fijos.
+El aula y los entornos **no se tocan por dentro**. Solo se hablan con mensajes fijos (**protocolo v2**):
 
 ```
 Aula (código principal)                      Entorno (caja aislada)
-  ── cargar {reto, lenguaje, codigo, comprobar, tema} ─▶
+  ── cargar {reto, entorno, lenguaje?, codigo?, archivos?, escenario?, comprobar, tema} ─▶
   ── ejecutar ─────────────────────────────▶
   ◀──────────────── salida {texto, error} ─
   ── comprobar ────────────────────────────▶
   ◀── resultado {aprobado, mensaje, detalle, salida, linea, original} ─
-  ◀──────────────── cambio {codigo} ───────   (para guardar el código del alumno)
-  ◀──────────────── listo / error ─────────
+  ◀──────────────── cambio {codigo} ───────   (para guardar el borrador del alumno)
+  ◀──────────────── listo {lenguaje?, capacidades?} / estado {fase, mensaje} / error ─
   ── tema {tema} ──────────────────────────▶   (claro u oscuro: la caja no puede leer el del aula)
   ── enfocar ──────────────────────────────▶   (pasa el foco al editor, p. ej. en móvil)
 ```
 
-`tema` y `enfocar` se añadieron con el primer entorno (Programación, fase 2). Un entorno que no los
-necesite puede ignorarlos.
+`capacidades` (por ejemplo `{ejecutar, comprobar, consola}`) permite que cada entorno muestre u oculte controles del aula, y `estado` (`cargando`, `listo`, `error`) alimenta los avisos de carga y recuperación sin saltos visuales ni perder el código escrito. Los cursos de herramienta única (`lenguajes: []`) no obligan a escoger lenguaje y pueden incluir `escenario` y múltiples `archivos` en `inicial`.
 
 ## Requisitos de cada entorno
 
 1. **Caja aislada:** se carga en un `<iframe sandbox="allow-scripts">` sin `allow-same-origin`.
    Desde dentro no se puede leer la cookie de sesión, la página del aula ni llamar a la API como el alumno.
-2. **Su propia carpeta:** `internal/web/static/entornos/<nombre>/`, con `ficha.json` (nombre, versión,
-   tamaño aproximado, tipos de comprobación que entiende, interruptor).
-3. **Su interruptor:** `entorno-<nombre>` en `internal/flags`, con dueño, criterio y fecha. Apagado, el aula
+2. **Registro y ficha (`ficha.json`):** vive en `internal/web/static/entornos/<nombre>/` con `ficha.json` (`nombre`, `titulo`, `version`, `interruptor`, `pagina`, `perfil_csp`, `protocolo`, tamaño aproximado y comprobaciones). `internal/web/entornos_registro.go` descubre los entornos al arrancar y rechaza fichas incompletas o inválidas.
+3. **Tres perfiles mínimos de CSP (fail-closed a `estricto`):**
+   - `estricto`: solo scripts y estilos propios del entorno (`connect-src 'none'`, `frame-src 'none'`, `worker-src 'none'`). Ideal para simuladores puros (Docker, Git, Linux, NoSQL, Ciberseguridad).
+   - `worker-wasm`: permite `Web Worker` desde `blob:` y `'unsafe-eval'` / `'wasm-unsafe-eval'` dentro de la caja opaca, nombrando el origen real para Safari (`SITIO_URL` en producción). Uso: Programación y SQL WASM.
+   - `preview-web`: permite mostrar la vista previa del alumno en una segunda caja `blob:` (`frame-src blob:`, `child-src blob:`) sin `unsafe-eval`, sin `unsafe-inline` y sin `connect-src`.
+4. **Su interruptor:** `entorno-<nombre>` en `internal/flags`, con dueño, criterio y fecha. Apagado, el aula
    muestra «Este entorno está en mantenimiento» y el resto de la app sigue igual.
-4. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial.
-5. **Se descarga solo al usarlo.** Nada del entorno se carga en la portada ni en otras rutas.
-6. **Código del alumno en un trabajador (Web Worker):** si tarda demasiado (bucle infinito), se corta
-   sin congelar la pestaña. El trabajador nace de un blob; como Safari no reconoce `'self'` dentro de él,
-   la CSP del entorno nombra también el origen real del sitio (`origenPropio` en `entornos.go`).
-7. **Diseño propio:** usa el sistema visual de NEXUS LABS y nombres genéricos («Cliente de API», no la marca
+5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial.
+6. **Se descarga solo al usarlo.** Nada del entorno se carga en la portada ni en otras rutas.
+7. **Código del alumno en un trabajador (Web Worker):** si tarda demasiado (bucle infinito), se corta
+   sin congelar la pestaña.
+8. **Diseño propio:** usa el sistema visual **v2.5** de NEXUS LABS y nombres genéricos («Cliente de API», no la marca
    de un producto real). Mockup aprobado antes de programarlo.
 
 ## Lo que comprueba la CI
 
 - Ningún archivo fuera de `static/entornos/<nombre>/` usa su código interno.
-- Cada entorno tiene `ficha.json`, interruptor y pruebas.
+- Cada entorno tiene `ficha.json` (con `perfil_csp` válido), interruptor y pruebas.
 - Las métricas de las páginas que no usan el entorno no cambian.
 
 ## Orden de llegada

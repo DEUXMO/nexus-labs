@@ -58,7 +58,7 @@ func walk(t *testing.T, root string, fn func(path string, data []byte)) {
 func TestTemplatesHaveNoInlineCode(t *testing.T) {
 	root := repoRoot(t)
 	inlineScript := regexp.MustCompile(`(?i)<script(?:\s[^>]*)?>\s*[^<\s]`)
-	inlineStyle := regexp.MustCompile(`(?i)<style|\sstyle\s*=\s*["']|\son[a-z]+\s*=\s*["']|href\s*=\s*["']\s*javascript:`)
+	inlineStyle := regexp.MustCompile(`(?i)<style|\sstyle\s*=|\son[a-z]+\s*=|href\s*=\s*["']?\s*javascript:`)
 	revisar := func(p string, b []byte) {
 		s := string(b)
 		if inlineScript.MatchString(s) {
@@ -257,9 +257,15 @@ func TestEntornosAislados(t *testing.T) {
 			Nombre      string `json:"nombre"`
 			Interruptor string `json:"interruptor"`
 			Pagina      string `json:"pagina"`
+			PerfilCSP   string `json:"perfil_csp"`
 		}
 		if err := json.Unmarshal(ficha, &f); err != nil || f.Nombre != n || f.Pagina != "entorno.html" {
 			t.Errorf("ficha.json de %s: nombre igual a la carpeta y pagina \"entorno.html\" (%v)", n, err)
+		}
+		switch f.PerfilCSP {
+		case "estricto", "worker-wasm", "preview-web":
+		default:
+			t.Errorf("ficha.json de %s: perfil_csp debe ser \"estricto\", \"worker-wasm\" o \"preview-web\", tiene %q", n, f.PerfilCSP)
 		}
 		if _, ok := flags.Known[f.Interruptor]; !ok || f.Interruptor != "entorno-"+n {
 			t.Errorf("el entorno %s necesita el interruptor entorno-%s en internal/flags", n, n)
@@ -284,7 +290,8 @@ func TestEntornosAislados(t *testing.T) {
 			}
 			t.Errorf("%s usa %s, que es interno del entorno %s. Habla con él por mensajes (docs/ENTORNOS.md)", rel, m[0], m[1])
 		}
-		if strings.HasPrefix(rel, "internal/web/templates/") {
+		esHTMLEntorno := strings.HasPrefix(rel, "internal/web/static/entornos/") && strings.HasSuffix(rel, ".html") && !strings.Contains(rel, "/pyodide-")
+		if strings.HasPrefix(rel, "internal/web/templates/") || esHTMLEntorno {
 			for _, tag := range iframeTag.FindAllString(string(b), -1) {
 				if !strings.Contains(tag, `sandbox="allow-scripts"`) {
 					t.Errorf("%s: todo <iframe> debe aislarse con sandbox=\"allow-scripts\" (%s)", rel, tag)
@@ -481,6 +488,7 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 		"internal/guardrails/guardrails_test.go",
 		"internal/web/security.go",
 		"internal/web/entornos.go",
+		"internal/web/entornos_registro.go",
 		"internal/web/server.go",
 		"internal/web/cuentas.go",
 		"internal/web/recuperar.go",
@@ -527,6 +535,28 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(root, ruta)); err != nil {
 			t.Errorf("DELICADAS nombra %q, que no existe en el repositorio (%v)", ruta, err)
+		}
+	}
+}
+
+// El Aula y el Editor de Programación deben usar solo tokens v2.5, sin colores heredados de VS Code.
+func TestSinColoresVSCodeHeredados(t *testing.T) {
+	root := repoRoot(t)
+	archivos := []string{
+		filepath.Join("internal", "web", "static", "css", "aula.css"),
+		filepath.Join("internal", "web", "static", "entornos", "programacion", "entorno.css"),
+	}
+	prohibidos := []string{"#1e1e1e", "#007acc", "#252526", "#323233"}
+	for _, rel := range archivos {
+		b, err := os.ReadFile(filepath.Join(root, rel))
+		if err != nil {
+			t.Fatalf("no se pudo leer %s: %v", rel, err)
+		}
+		contenido := strings.ToLower(string(b))
+		for _, color := range prohibidos {
+			if strings.Contains(contenido, color) {
+				t.Errorf("%s contiene el color heredado de VS Code %s; usa tokens v2.5", rel, color)
+			}
 		}
 	}
 }

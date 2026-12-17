@@ -10,14 +10,14 @@ import (
 
 // vistaCuenta es lo que muestra «Mi cuenta» (/cuenta).
 type vistaCuenta struct {
-	Curso        *contenido.Curso    // curso con elección de lenguaje (Programación); nil si el aula está apagada
+	Curso        *contenido.Curso    // primer curso abierto con elección de lenguaje; nil si no hay ninguno
 	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
 	Otro         *contenido.Lenguaje
 	PuedeCambiar bool
 	Guardada     bool // se acaba de cambiar la contraseña
 }
 
-// datosMiCuenta arma la página con el lenguaje del alumno en Programación.
+// datosMiCuenta arma la página con el lenguaje del alumno en el primer curso que permite elegirlo.
 func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, error) {
 	d := pageData{
 		Title:       "Mi cuenta | NEXUS LABS",
@@ -26,8 +26,8 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		Errores:     cuentas.ErroresCampo{},
 		Cuenta:      &vistaCuenta{Guardada: r.URL.Query().Get("clave") == "guardada"},
 	}
-	c := s.cursos[Rutas[0].Slug]
-	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
+	c := s.cursoConLenguaje()
+	if c == nil {
 		return d, nil
 	}
 	d.Cuenta.Curso = c
@@ -35,12 +35,12 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 	if err != nil {
 		return d, err
 	}
-	if d.Cuenta.Lenguaje = buscarLenguaje(id); d.Cuenta.Lenguaje != nil {
+	if d.Cuenta.Lenguaje = c.BuscarLenguaje(id); d.Cuenta.Lenguaje != nil {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {
 			return d, err
 		}
-		d.Cuenta.Otro, d.Cuenta.PuedeCambiar = otroLenguaje(id), puedeCambiarLenguaje(c, hechos)
+		d.Cuenta.Otro, d.Cuenta.PuedeCambiar = c.OtroLenguaje(id), puedeCambiarLenguaje(c, hechos)
 	}
 	return d, nil
 }

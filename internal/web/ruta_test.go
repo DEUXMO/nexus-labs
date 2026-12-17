@@ -1,8 +1,12 @@
 package web
 
 import (
+	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
 // Por nivel: hecho, en curso o nuevo, y a qué reto lleva cada uno (los niveles están libres).
@@ -130,5 +134,125 @@ func TestEnlaceMiCuentaYAvisoComprobar(t *testing.T) {
 	_, body = n.get("/aula/programacion/LOG-1.1.1")
 	if !strings.Contains(body, `id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.`) {
 		t.Error("falta el recordatorio de «Comprobar», oculto al abrir")
+	}
+}
+
+func TestRutaPartesYResumenes(t *testing.T) {
+	c := cursoProgramacion(t)
+
+	// 1. Sin avance: todos los niveles traen resumen, Parte 1 es Actual y sus totales cuadran (5+3+3+3+2+2=18).
+	niveles, _ := calcularRuta(c, map[string]bool{})
+	for _, nr := range niveles {
+		if strings.TrimSpace(nr.Resumen) == "" {
+			t.Errorf("nivel %d (%s) sin resumen", nr.Numero, nr.Nombre)
+		}
+	}
+	inicio := calcularInicio(c, map[string]bool{})
+	partes := calcularPartes(c, niveles, inicio.NivelNumero, inicio.Estado)
+	esperados := []int{5, 3, 3, 3, 2, 2}
+	if len(partes) != 6 {
+		t.Fatalf("esperaba 6 partes, obtuve %d", len(partes))
+	}
+	for i, esp := range esperados {
+		p := partes[i]
+		if p.Numero != i+1 || strings.TrimSpace(p.Nombre) == "" || strings.TrimSpace(p.Resumen) == "" ||
+			len(p.Niveles) != esp || p.RetosTotal != esp*12 || p.RetosHechos != 0 || p.Estado != "nuevo" {
+			t.Errorf("parte %d inesperada: %+v", i+1, p)
+		}
+		if (i == 0 && !p.Actual) || (i > 0 && p.Actual) {
+			t.Errorf("sin avance solo Parte 1 debe estar Actual (parte %d: Actual=%v)", i+1, p.Actual)
+		}
+	}
+
+	// 2. Nivel 1 hecho + 3 retos del nivel 2: Parte 1 en curso (1 de 5 niveles, 15 de 60 retos).
+	hechos := hechosHasta(c, 1, 3)
+	niveles, _ = calcularRuta(c, hechos)
+	inicio = calcularInicio(c, hechos)
+	partes = calcularPartes(c, niveles, inicio.NivelNumero, inicio.Estado)
+	if partes[0].NivelesHechos != 1 || partes[0].RetosHechos != 15 || partes[0].RetosTotal != 60 ||
+		partes[0].Estado != "en-curso" || !partes[0].Actual {
+		t.Errorf("parte 1 en curso inesperada: %+v", partes[0])
+	}
+
+	// 3. Parte 1 completa (5 niveles): Parte 1 hecha y Parte 2 Actual.
+	hechos = hechosHasta(c, 5, 0)
+	niveles, _ = calcularRuta(c, hechos)
+	inicio = calcularInicio(c, hechos)
+	partes = calcularPartes(c, niveles, inicio.NivelNumero, inicio.Estado)
+	if partes[0].Estado != "hecho" || partes[0].NivelesHechos != 5 || partes[0].Actual {
+		t.Errorf("parte 1 completada inesperada: %+v", partes[0])
+	}
+	if !partes[1].Actual || partes[1].Estado != "nuevo" {
+		t.Errorf("parte 2 debería ser Actual tras completar Parte 1: %+v", partes[1])
+	}
+
+	// 4. Todo el curso completado: todas hechas y ninguna Actual.
+	hechos = hechosHasta(c, len(c.Niveles), 0)
+	niveles, _ = calcularRuta(c, hechos)
+	inicio = calcularInicio(c, hechos)
+	partes = calcularPartes(c, niveles, inicio.NivelNumero, inicio.Estado)
+	for _, p := range partes {
+		if p.Estado != "hecho" || p.Actual {
+			t.Errorf("curso terminado: parte %d estado=%q actual=%v", p.Numero, p.Estado, p.Actual)
+		}
+	}
+
+	// 5. La ruta HTTP renderiza las 6 partes y los resúmenes de nivel.
+	n := navegadorConFlags(t, "aula")
+	res, body := n.get("/rutas/programacion")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /rutas/programacion = %d", res.StatusCode)
+	}
+	for _, want := range []string{
+		"1. Lógica de programación",
+		"2. Programación estructurada",
+		"3. Estructuras de datos",
+		"4. Algoritmos",
+		"5. Objetos",
+		"6. Calidad del código",
+		"Mostrar mensajes en pantalla y guardar datos en cajas con nombre.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("a /rutas/programacion le falta %q", want)
+		}
+	}
+
+	if calcularPartes(nil, nil, 0, "") != nil {
+		t.Error("calcularPartes(nil, ...) debe devolver nil")
+	}
+	nVacio := &contenido.Nivel{ID: "PRONTO-1", Numero: 1, Nombre: "Pronto"}
+	cPronto := &contenido.Curso{
+		Slug:    "pronto",
+		Niveles: []*contenido.Nivel{nVacio},
+		Partes:  []*contenido.Parte{{Numero: 1, Nombre: "Pronto", Niveles: []*contenido.Nivel{nVacio}}},
+	}
+	partesPronto := calcularPartes(cPronto, []nivelRuta{{Numero: 1, Retos: 0}}, 1, "nuevo")
+	if len(partesPronto) != 1 || partesPronto[0].Estado != "pronto" {
+		t.Errorf("parte con 0 retos debería tener estado pronto: %+v", partesPronto)
+	}
+}
+
+func TestRutaSinEleccionDeLenguaje(t *testing.T) {
+	s, err := New(Options{Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.cursos["docker"] = cursoDockerSintetico(t)
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+
+	// Como el curso no requiere lenguaje, en /rutas/docker no muestra selector de lenguaje.
+	res, body := n.get("/rutas/docker")
+	if res.StatusCode != 200 {
+		t.Fatalf("/rutas/docker = %d", res.StatusCode)
+	}
+	if strings.Contains(body, `id="lenguaje"`) || strings.Contains(body, "Elige tu lenguaje") {
+		t.Error("un curso sin elección de lenguaje no debe mostrar el bloque #lenguaje")
+	}
+	if !strings.Contains(body, "Arrancar y detener contenedores.") && !strings.Contains(body, "Contenedores") {
+		t.Error("debe mostrar los niveles de la ruta")
+	}
+	if !strings.Contains(body, `href="/aula/docker/DOCK-1.1.1"`) {
+		t.Error("sin elección de lenguaje, el nivel debe enlazar directo al reto")
 	}
 }
