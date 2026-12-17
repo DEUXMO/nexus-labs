@@ -1,19 +1,22 @@
 name: Informe semanal
 
-# Cada lunes abre un issue con la salud del proyecto: cambios publicados, tasa de reversión,
+# Abre un issue bajo demanda con la salud del proyecto: cambios publicados, tasa de reversión,
 # tiempo hasta producción, fallos de CI y estado de producción.
 # Skills: pr-sampling-and-system-audit, trust-ladder-orchestrator.
 on:
-  schedule:
-    - cron: '17 13 * * 1'   # lunes 13:17 UTC
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: informe-semanal
+  cancel-in-progress: true
+
 jobs:
   informe:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
       actions: read

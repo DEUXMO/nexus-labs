@@ -189,6 +189,37 @@ func TestWorkflowsPinRunnerVersion(t *testing.T) {
 	}
 }
 
+// Cuida los minutos gratuitos de GitHub Actions: nada de máquinas macOS/Windows (×10/×2),
+// todos los flujos con tiempo límite (timeout-minutes) y sin duplicar push en todas las ramas + pull_request.
+func TestWorkflowsStayWithinFreeBudget(t *testing.T) {
+	root := repoRoot(t)
+	files, _ := filepath.Glob(filepath.Join(root, ".github", "workflows", "*.yml"))
+	if len(files) == 0 {
+		t.Fatal("no se encontraron workflows")
+	}
+	expensiveRunner := regexp.MustCompile(`(?im)^\s*runs-on:.*(?:macos|windows)`)
+	wildcardPush := regexp.MustCompile(`(?m)^\s*branches:\s*\[\s*['"]\*\*['"]\s*\]`)
+	pullRequestEvent := regexp.MustCompile(`(?m)^\s*pull_request\s*:`)
+
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(b)
+		base := filepath.Base(f)
+		if expensiveRunner.MatchString(s) {
+			t.Errorf("%s usa un runner caro (macOS o Windows). Usa ubuntu-24.04 para mantener el gasto en $0", base)
+		}
+		if !strings.Contains(s, "timeout-minutes:") {
+			t.Errorf("%s no tiene timeout-minutes: fija un tiempo máximo en cada job para evitar corridas colgadas", base)
+		}
+		if wildcardPush.MatchString(s) && pullRequestEvent.MatchString(s) {
+			t.Errorf("%s combina push a todas las ramas (['**']) con pull_request y duplica corridas: limita push a [main]", base)
+		}
+	}
+}
+
 // Entornos aislados (docs/ENTORNOS.md): cada uno tiene su ficha, su interruptor y sus pruebas, y el resto
 // del código solo conoce su página de entrada (entorno.html). Así un entorno se puede cambiar o retirar
 // sin tocar el aula.

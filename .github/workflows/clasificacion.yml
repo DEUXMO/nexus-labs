@@ -4,16 +4,21 @@ name: Clasificación del PR
 # Se repite sola al editar la descripción, sin volver a correr toda la CI.
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened]
 
 permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: clasificacion-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   clasificacion:
     name: Clasificación del PR
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: El PR dice qué tipo de cambio es
         env:
@@ -29,4 +34,3 @@ jobs:
           if [ "$N" = "1" ]; then echo "Clasificación correcta."; exit 0; fi
           echo "::error::Marca exactamente un tipo de cambio en la descripción del PR (hay $N). Al guardar la descripción se comprueba otra vez."
           exit 1
-
