@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Guía rápida (&lt;dialog&gt;) y Docker (DOCK-1) en Taller NEXUS</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  padding: 20px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--linea);
+}
+.cab-izq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+.cab-sub {
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+
+.dos-vistas {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.vista-marco {
+  background: var(--fondo);
+  border: 1px solid var(--borde-control);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.vista-rotulo {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+.vista-rotulo span {
+  font-weight: 600;
+  color: var(--secundario);
+}
+
+/* Izquierda: Aula atenuada detrás + diálogo Guía Rápida */
+.aula-fondo-sim {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--fondo);
+}
+.fondo-barra-sim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0.6;
+  font-size: 12px;
+}
+.codigo-detras {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 10px 14px;
+  opacity: 0.55;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.backdrop-capa {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 10, 22, 0.58);
+  padding: 54px 18px 16px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+.dialog-sim {
+  width: 100%;
+  height: 100%;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.dialog-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dialog-cab h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.dialog-cab p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--secundario);
+}
+.btn-cerrar {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.buscador {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--fondo);
+  border: 1px solid var(--borde-control);
+  color: var(--secundario);
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.filtros {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--secundario);
+  white-space: nowrap;
+}
+.filtro.activo {
+  background: var(--superficie-elevada);
+  border-color: var(--senal);
+  color: var(--texto);
+}
+.punto-r {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.fichas-lista {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ficha {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ficha-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ficha-top strong {
+  font-size: 13.5px;
+}
+.ficha-cuando {
+  font-size: 12px;
+  color: var(--secundario);
+}
+.btn-copiar {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ficha pre {
+  margin: 0;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--texto);
+}
+
+/* Derecha: Docker DOCK-1 en el mismo Molde Universal Taller NEXUS */
+.docker-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.docker-top {
+  padding: 10px 18px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  border-left: 4px solid #818CF8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.docker-miga {
+  font-size: 13px;
+  color: var(--secundario);
+}
+.docker-miga strong {
+  color: var(--texto);
+}
+.docker-pasos {
+  padding: 9px 18px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.docker-nodos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.docker-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--linea);
+  background: var(--fondo);
+}
+.docker-grupo.activo {
+  border-color: var(--senal);
+}
+.docker-docente {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--linea);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  background: var(--fondo);
+}
+.doc-bloque {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.doc-bloque.tarea {
+  border-left: 3px solid var(--senal);
+}
+.doc-bloque strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.doc-bloque p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--secundario);
+}
+.doc-bloque p strong {
+  display: inline;
+  color: var(--texto);
+}
+
+.docker-practica {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 18px 14px;
+  background: var(--superficie);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.docker-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tabs-archivos {
+  display: flex;
+  gap: 6px;
+}
+.tab-arch {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--linea);
+  background: var(--fondo);
+  color: var(--secundario);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+.tab-arch.activo {
+  background: var(--fondo-codigo);
+  border-color: var(--borde-control);
+  border-top: 2px solid var(--senal);
+  color: var(--texto);
+}
+.docker-botones {
+  display: flex;
+  gap: 8px;
+}
+.btn-d-sec {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.btn-d-pri {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.docker-grid-inferior {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+.docker-editor {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.docker-terminal {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.estado-contenedores {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.estado-cont-cab {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+.cont-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.cont-tabla th {
+  text-align: left;
+  color: var(--secundario);
+  font-weight: 600;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--linea);
+}
+.cont-tabla td {
+  padding-top: 5px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.pill-exit {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--exito-fondo);
+  color: var(--exito-texto);
+  border: 1px solid #166534;
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 11px;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <div class="cab-izq">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <h1>Molde Universal «Taller NEXUS» en acción</h1>
+    </div>
+    <span class="cab-sub">Guía rápida en diálogo nativo sin perder tu código · Mismo molde unificando Docker (DOCK-1)</span>
+  </header>
+
+  <main class="dos-vistas">
+    <!-- MITAD IZQUIERDA: GUÍA RÁPIDA (<dialog>) -->
+    <section class="vista-marco" aria-label="Vista 1: Guía rápida sobre el Aula">
+      <div class="vista-rotulo">
+        <strong>1. Guía rápida (&lt;dialog&gt;) sobre el Aula</strong>
+        <span>Tu código en main.py sigue intacto detrás</span>
+      </div>
+      <div class="aula-fondo-sim">
+        <div class="fondo-barra-sim">
+          <span class="mono" style="padding:3px 10px;border-radius:7px;background:var(--fondo-codigo);border:1px solid var(--linea)">main.py</span>
+          <span style="color:var(--exito-texto)">✓ Guardado en este equipo</span>
+          <span>Ejecutar · Comprobar</span>
+        </div>
+        <div class="codigo-detras mono">
+          <div>1  # Tu programa sigue guardado detrás del diálogo</div>
+          <div>2  nombre = "Ana"</div>
+          <div>3  print("Hola, soy Ana")</div>
+        </div>
+        <div class="backdrop-capa">
+          <div class="dialog-sim" role="dialog" aria-label="Guía rápida">
+            <div class="dialog-cab">
+              <div>
+                <h2>Guía rápida</h2>
+                <p>Consulta ejemplos listos para copiar sin salir ni perder tu reto.</p>
+              </div>
+              <button type="button" class="btn-cerrar">Cerrar (Esc)</button>
+            </div>
+
+            <div class="buscador">
+              <span>Buscar comando, ejemplo o palabra clave…</span>
+              <span style="font-size:12px">34 fichas</span>
+            </div>
+
+            <div class="filtros">
+              <span class="filtro">Todas</span>
+              <span class="filtro activo"><span class="punto-r" style="background:#38BDF8"></span>Programación</span>
+              <span class="filtro"><span class="punto-r" style="background:#C084FC"></span>Web</span>
+              <span class="filtro"><span class="punto-r" style="background:#2DD4BF"></span>Datos</span>
+              <span class="filtro"><span class="punto-r" style="background:#FB923C"></span>Git</span>
+              <span class="filtro"><span class="punto-r" style="background:#A3E635"></span>Linux</span>
+              <span class="filtro"><span class="punto-r" style="background:#818CF8"></span>Docker</span>
+              <span class="filtro"><span class="punto-r" style="background:#FB7185"></span>Seguridad</span>
+            </div>
+
+            <div class="fichas-lista">
+              <div class="ficha">
+                <div class="ficha-top">
+                  <div>
+                    <strong>Variables y texto (f-strings / JS)</strong>
+                    <div class="ficha-cuando">Unir texto fijo con variables sin errores.</div>
+                  </div>
+                  <button type="button" class="btn-copiar">Copiar</button>
+                </div>
+                <pre class="mono"><span style="color:#E6EDF6">nombre</span> = <span style="color:#FDBA74">"Ana"</span>
+<span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">f"Hola, {nombre}"</span>)</pre>
+              </div>
+
+              <div class="ficha">
+                <div class="ficha-top">
+                  <div>
+                    <strong>Filtrar una lista en una línea</strong>
+                    <div class="ficha-cuando">Quedarte solo con los elementos que cumplen una condición.</div>
+                  </div>
+                  <button type="button" class="btn-copiar">Copiar</button>
+                </div>
+                <pre class="mono"><span style="color:#E6EDF6">caros</span> = [<span style="color:#E6EDF6">p</span> <span style="color:#7DD3FC">for</span> <span style="color:#E6EDF6">p</span> <span style="color:#7DD3FC">in</span> <span style="color:#E6EDF6">precios</span> <span style="color:#7DD3FC">if</span> <span style="color:#E6EDF6">p</span> &gt;= <span style="color:#86EFAC">20</span>]</pre>
+              </div>
+
+              <div class="ficha">
+                <div class="ficha-top">
+                  <div>
+                    <strong>Docker · Contenedor efímero (--rm)</strong>
+                    <div class="ficha-cuando">Probar algo rápido y borrarlo automáticamente al salir.</div>
+                  </div>
+                  <button type="button" class="btn-copiar">Copiar</button>
+                </div>
+                <pre class="mono"><span style="color:#7DD3FC">docker</span> run --rm -p <span style="color:#86EFAC">8080:80</span> nginx</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MITAD DERECHA: DOCKER DOCK-1 EN TALLER NEXUS -->
+    <section class="vista-marco" aria-label="Vista 2: Docker DOCK-1 en Taller NEXUS">
+      <div class="vista-rotulo">
+        <strong>2. Curso Docker (DOCK-1) en el mismo Molde Universal</strong>
+        <span>Paleta v2.5 · Sin barras laterales decorativas</span>
+      </div>
+      <div class="docker-cuerpo">
+        <div class="docker-top">
+          <div class="docker-miga">Docker / <strong>Nivel 1 · Fundamentos de Contenedores</strong></div>
+          <span style="font-size:12px;padding:2px 9px;border-radius:999px;background:var(--aviso-fondo);color:var(--aviso-texto);border:1px solid var(--aviso-borde);font-weight:800">DOCK-1.1.1 · Base</span>
+        </div>
+
+        <div class="docker-pasos">
+          <div class="docker-nodos">
+            <span class="docker-grupo activo">
+              <strong style="font-size:11.5px;margin-right:4px">1 Imagen vs Contenedor</strong>
+              <svg width="13" height="13" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+              <svg width="13" height="13" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/></svg>
+              <svg width="13" height="13" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/></svg>
+            </span>
+            <span class="docker-grupo">
+              <strong style="font-size:11.5px;color:var(--secundario)">2 Puertos</strong>
+              <svg width="13" height="13" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/></svg>
+            </span>
+            <span class="docker-grupo">
+              <strong style="font-size:11.5px;color:var(--secundario)">3 Limpieza</strong>
+              <svg width="13" height="13" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/></svg>
+            </span>
+          </div>
+          <span style="font-size:12px;color:var(--secundario);font-weight:700">Ocultar · Guía · ↺</span>
+        </div>
+
+        <div class="docker-docente">
+          <div class="doc-bloque">
+            <strong>1 Aprende · Imagen vs Contenedor</strong>
+            <p>Una <strong>imagen</strong> es una plantilla de solo lectura; un <strong>contenedor</strong> es una instancia creada desde esa imagen.</p>
+          </div>
+          <div class="doc-bloque tarea">
+            <strong>3 Tu tarea · Levanta hello-world</strong>
+            <p>Ejecuta el contenedor <code style="color:#7DD3FC">hello-world</code> en la terminal para verificar el motor y observar cómo descarga la imagen.</p>
+          </div>
+        </div>
+
+        <div class="docker-practica">
+          <div class="docker-tabs-bar">
+            <div class="tabs-archivos">
+              <span class="tab-arch activo">Dockerfile</span>
+              <span class="tab-arch">docker-compose.yml</span>
+            </div>
+            <div class="docker-botones">
+              <button type="button" class="btn-d-sec">Ejecutar</button>
+              <button type="button" class="btn-d-pri">Comprobar</button>
+            </div>
+          </div>
+
+          <div class="docker-grid-inferior">
+            <div class="docker-editor mono">
+              <div style="font-size:11px;color:var(--secundario);font-family:var(--fuente);margin-bottom:6px;font-weight:700">Archivos del proyecto</div>
+              <div><span style="color:#7E90AA;margin-right:10px">1</span><span style="color:#7DD3FC">FROM</span> <span style="color:#E6EDF6">alpine:</span><span style="color:#86EFAC">3.20</span></div>
+              <div><span style="color:#7E90AA;margin-right:10px">2</span><span style="color:#7DD3FC">WORKDIR</span> <span style="color:#FDBA74">/app</span></div>
+              <div><span style="color:#7E90AA;margin-right:10px">3</span><span style="color:#7DD3FC">CMD</span> [<span style="color:#FDBA74">"echo"</span>, <span style="color:#FDBA74">"Hola"</span>]</div>
+              <div style="margin-top:8px;color:#8B9CB5"># Entorno aislado v2.5</div>
+            </div>
+
+            <div class="docker-terminal mono">
+              <div style="font-size:11px;color:var(--secundario);font-family:var(--fuente);font-weight:700">Terminal de Docker</div>
+              <div><span style="color:#86EFAC">$</span> docker run hello-world</div>
+              <div style="color:var(--secundario)">Unable to find image 'hello-world:latest' locally</div>
+              <div style="color:var(--exito-texto)">Hello from Docker!</div>
+              <div style="color:var(--secundario)">Status: contenedor finalizado (0)</div>
+            </div>
+          </div>
+
+          <div class="estado-contenedores">
+            <div class="estado-cont-cab">
+              <span>Estado de contenedores e imágenes (simulador aislado)</span>
+              <span>1 imagen · 1 contenedor</span>
+            </div>
+            <table class="cont-tabla">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Imagen</th>
+                  <th>Estado</th>
+                  <th>Puerto</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>musing_euler</td>
+                  <td>hello-world:latest</td>
+                  <td><span class="pill-exit">Finalizado (0)</span></td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

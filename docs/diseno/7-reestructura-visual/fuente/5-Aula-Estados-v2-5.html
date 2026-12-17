@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Los 4 estados obligatorios del Taller NEXUS</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  padding: 22px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linea);
+}
+.cab-izq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+}
+.cab-nota {
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+.tablero {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+}
+.estado-card {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.estado-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.estado-etq {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.etq-cargando { background: #10253A; color: #7DD3FC; border: 1px solid #0284C7; }
+.etq-vacio { background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--borde-control); }
+.etq-error { background: var(--error-fondo); color: var(--error); border: 1px solid var(--error-borde); }
+.etq-exito { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito); }
+.estado-titulo {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+
+/* Mock mini barra taller */
+.mini-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mini-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde-control);
+  border-top: 2px solid var(--senal);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.mini-acciones {
+  display: flex;
+  gap: 8px;
+}
+.mini-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+.mini-btn-pri {
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font-weight: 800;
+}
+.mini-btn-off {
+  opacity: 0.45;
+}
+
+.caja-codigo {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* 1. Cargando */
+.carga-progreso {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.barra-carga {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--linea);
+  overflow: hidden;
+  position: relative;
+}
+.barra-carga > span {
+  display: block;
+  width: 58%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--senal);
+}
+
+/* 2. Vacío */
+.vacio-caja {
+  flex: 1;
+  background: var(--fondo-codigo);
+  border: 1px dashed var(--borde-control);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+.vacio-caja strong {
+  font-size: 16px;
+}
+.vacio-caja p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--secundario);
+  max-width: 420px;
+}
+
+/* 3. Error con recuperación */
+.error-pedagogico {
+  background: var(--error-fondo);
+  border: 1px solid var(--error-borde);
+  border-radius: 12px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.error-pedagogico strong {
+  color: var(--error);
+  font-size: 14.5px;
+}
+.error-pedagogico p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--texto);
+}
+.error-pedagogico code {
+  background: rgba(9, 15, 27, 0.7);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #FDE68A;
+}
+.aviso-guardado-error {
+  background: var(--aviso-fondo);
+  border: 1px solid var(--aviso-borde);
+  border-radius: 11px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aviso-guardado-error p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--aviso-texto);
+  line-height: 1.4;
+}
+.btn-reintentar {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--aviso-borde);
+  background: var(--fondo);
+  color: var(--aviso-texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 4. Éxito */
+.exito-banner {
+  background: var(--exito-fondo);
+  border: 1px solid var(--exito);
+  border-radius: 12px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.exito-banner strong {
+  display: block;
+  font-size: 16px;
+  color: var(--exito-texto);
+}
+.exito-banner span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--texto);
+}
+.nodos-exito {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+}
+.linea-mini {
+  width: 14px;
+  height: 2px;
+  background: var(--linea);
+}
+.linea-mini.on { background: var(--senal); }
+
+.salida-mini {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--secundario);
+}
+.salida-mini pre {
+  margin: 4px 0 0;
+  color: var(--texto);
+  font-size: 13.5px;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <div class="cab-izq">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <h1>Taller NEXUS · Los 4 estados obligatorios</h1>
+    </div>
+    <span class="cab-nota">Cada pantalla y entorno aislado comunica con claridad qué ocurre y cómo seguir sin perder trabajo</span>
+  </header>
+
+  <main class="tablero">
+    <!-- 1. CARGANDO -->
+    <article class="estado-card">
+      <div class="estado-cab">
+        <span class="estado-etq etq-cargando">1 · CARGANDO</span>
+        <h2 class="estado-titulo">Preparando Python por primera vez</h2>
+      </div>
+      <div class="mini-barra">
+        <span class="mini-tab">main.py</span>
+        <div class="mini-acciones">
+          <span class="mini-btn mini-btn-off">Ejecutar</span>
+          <span class="mini-btn mini-btn-pri mini-btn-off">Comprobar</span>
+        </div>
+      </div>
+      <div class="carga-progreso">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:14.5px">Cargando el motor de Python en tu navegador…</strong>
+          <span style="font-size:12.5px;color:#7DD3FC;font-weight:700">Solo la primera vez</span>
+        </div>
+        <div class="barra-carga"><span></span></div>
+        <p style="margin:0;font-size:13px;color:var(--secundario)">Mientras termina de prepararse (unos segundos), ya puedes leer la explicación y pensar tu solución.</p>
+      </div>
+      <div class="caja-codigo mono" style="opacity:0.75">
+        <div><span style="color:#7E90AA;margin-right:12px">1</span><span style="color:#8B9CB5"># Escribe aquí tu saludo:</span></div>
+        <div><span style="color:#7E90AA;margin-right:12px">2</span><span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">"Hola"</span>)</div>
+      </div>
+      <div class="salida-mini">Estado de botones: <strong style="color:var(--texto)">desactivados hasta que el motor avise «listo»</strong> (evita clics en falso).</div>
+    </article>
+
+    <!-- 2. VACÍO -->
+    <article class="estado-card">
+      <div class="estado-cab">
+        <span class="estado-etq etq-vacio">2 · VACÍO</span>
+        <h2 class="estado-titulo">Editor vacío con recuperación en un clic</h2>
+      </div>
+      <div class="mini-barra">
+        <span class="mini-tab">main.py</span>
+        <div class="mini-acciones">
+          <span class="mini-btn">Ejecutar</span>
+          <span class="mini-btn mini-btn-pri">Comprobar</span>
+        </div>
+      </div>
+      <div class="vacio-caja">
+        <strong>El editor está vacío</strong>
+        <p>Si borraste todo por accidente o quieres empezar desde la plantilla del reto, puedes recuperar el código inicial al instante.</p>
+        <button type="button" class="mini-btn" style="border-color:var(--senal);color:var(--senal)">↺ Restaurar código inicial</button>
+      </div>
+      <div class="salida-mini">
+        <span>Lo que muestra tu programa</span>
+        <pre style="color:var(--secundario)">Todavía no has ejecutado este programa. Pulsa «Ejecutar» para probarlo.</pre>
+      </div>
+    </article>
+
+    <!-- 3. ERROR CON RECUPERACIÓN -->
+    <article class="estado-card">
+      <div class="estado-cab">
+        <span class="estado-etq etq-error">3 · ERROR CON RECUPERACIÓN</span>
+        <h2 class="estado-titulo">Error pedagógico + fallo de red sin perder código</h2>
+      </div>
+      <div class="mini-barra">
+        <span class="mini-tab">main.py</span>
+        <span style="font-size:12.5px;color:var(--aviso-texto)">Tu código está a salvo en este equipo</span>
+      </div>
+      <div class="error-pedagogico" role="alert">
+        <strong>El programa se detuvo en la línea 2</strong>
+        <p>Python buscó algo llamado <code>Hola</code> y no lo encontró. Si querías mostrar ese texto, ponlo entre comillas: <code>"Hola"</code>.</p>
+        <span style="font-size:12px;color:var(--secundario)">▸ Ver mensaje original (NameError: name 'Hola' is not defined)</span>
+      </div>
+      <div class="aviso-guardado-error">
+        <p><strong>No se pudo guardar en tu cuenta</strong> (sin conexión). No pierdas cuidado: tu código sigue intacto en el editor.</p>
+        <button type="button" class="btn-reintentar">Reintentar</button>
+      </div>
+      <div class="caja-codigo mono" style="padding:9px 14px">
+        <div><span style="color:#7E90AA;margin-right:12px">1</span><span style="color:#8B9CB5"># Escribe aquí tu saludo:</span></div>
+        <div style="background:rgba(239,68,68,0.16);border-radius:4px"><span style="color:#FCA5A5;margin-right:12px">2</span><span style="color:#7DD3FC">print</span>(<span style="color:#FCA5A5;text-decoration:underline wavy #EF4444">Hola</span>)</div>
+      </div>
+    </article>
+
+    <!-- 4. ÉXITO -->
+    <article class="estado-card">
+      <div class="estado-cab">
+        <span class="estado-etq etq-exito">4 · ÉXITO</span>
+        <h2 class="estado-titulo">Reto superado, nodo encendido y paso al siguiente</h2>
+      </div>
+      <div class="mini-barra">
+        <div class="nodos-exito" aria-label="Reto 1 completado, reto 2 listo">
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#38BDF8"/></svg>
+          <span class="linea-mini on"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+          <span class="linea-mini"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+        <div class="mini-acciones">
+          <span class="mini-btn">Ejecutar</span>
+          <span class="mini-btn mini-btn-pri">Siguiente reto →</span>
+        </div>
+      </div>
+      <div class="exito-banner" role="status">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex-shrink:0">
+          <circle cx="15" cy="15" r="13" fill="#22C55E"/>
+          <path d="M9.5 15.5L13 19L20.5 11.5" stroke="#04121F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div>
+          <strong>¡Reto superado! +10 XP</strong>
+          <span>Acabas de escribir tu primer programa. Tu racha sube a 1 día.</span>
+        </div>
+      </div>
+      <div class="salida-mini">
+        <span>Lo que muestra tu programa</span>
+        <pre class="mono">Hola, soy Ana</pre>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--secundario)">
+        <span>El botón principal cambia a «Siguiente reto →» sin mover otros controles.</span>
+        <strong style="color:var(--logro)">10 XP totales</strong>
+      </div>
+    </article>
+  </main>
+</div>
+</body>
+</html>

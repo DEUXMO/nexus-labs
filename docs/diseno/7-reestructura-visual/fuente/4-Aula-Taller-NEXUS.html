@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Aula Taller NEXUS (LOG-1.1.1)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --exito-texto: #86EFAC;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Barra superior compacta */
+.cabecera {
+  height: 56px;
+  padding: 0 28px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+  font-weight: 700;
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.marcador {
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+.marcador strong {
+  color: var(--texto);
+}
+.btn-sutil {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Franja de pasos del Taller NEXUS */
+.franja-pasos {
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.pasos-4 {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 0.95fr 1.1fr;
+  gap: 10px;
+  flex: 1;
+}
+.paso-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.45);
+  border: 1px solid var(--linea);
+}
+.paso-grupo.activo {
+  background: var(--fondo);
+  border-color: var(--senal);
+}
+.paso-nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paso-grupo.activo .paso-nombre {
+  color: var(--texto);
+}
+.paso-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--linea);
+  color: var(--texto);
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.paso-grupo.activo .paso-num {
+  background: var(--senal);
+  color: var(--tinta-senal);
+}
+.nodos-3 {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.linea-nodo {
+  flex: 1;
+  height: 2px;
+  background: var(--linea);
+  max-width: 24px;
+}
+
+.franja-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-taller {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cuerpo 2 columnas del Taller NEXUS */
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 520px 1fr;
+}
+
+/* Columna izquierda docente */
+.docente {
+  background: var(--fondo);
+  border-right: 1px solid var(--linea);
+  padding: 24px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+.reto-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reto-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--secundario);
+}
+.etiqueta-base {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  border: 1px solid var(--aviso-borde);
+  font-size: 12px;
+  font-weight: 800;
+}
+h1 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.bloque-guia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.guia-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--texto);
+}
+.guia-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  color: var(--senal);
+  font-size: 12px;
+  font-weight: 800;
+}
+.guia-parrafo {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--texto);
+}
+.guia-parrafo code {
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 13.5px;
+  color: #7DD3FC;
+}
+.ejemplo-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14.5px;
+}
+.fijate-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--senal);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--secundario);
+}
+.fijate-caja strong {
+  color: var(--texto);
+}
+.tarea-caja {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--senal);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tarea-texto {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--texto);
+}
+.pista-btn {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  color: var(--senal);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Columna derecha práctica (sin clon VS Code) */
+.practica {
+  background: var(--superficie);
+  padding: 18px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.practica-barra {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pestana-archivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde-control);
+  border-top: 2.5px solid var(--senal);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.lang-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--fondo);
+  border: 1px solid var(--borde-control);
+  border-radius: 9px;
+}
+.lang-opt {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  color: var(--secundario);
+}
+.lang-opt.activo {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+}
+.guardado-chip {
+  font-size: 12.5px;
+  color: var(--exito-texto);
+  font-weight: 600;
+}
+.acciones-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn-sec {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.btn-pri {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.editor-caja {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.linea-cod {
+  display: flex;
+  align-items: center;
+  min-height: 27px;
+}
+.num-ln {
+  width: 28px;
+  color: #7E90AA;
+  text-align: right;
+  margin-right: 18px;
+  user-select: none;
+  flex-shrink: 0;
+}
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 18px;
+  background: var(--senal);
+  vertical-align: middle;
+  margin-left: 1px;
+}
+
+.salida-caja {
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 148px;
+}
+.salida-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--secundario);
+}
+.salida-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--texto);
+}
+.salida-ayuda {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--linea);
+  font-size: 13px;
+  color: var(--secundario);
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="migas" aria-label="Ubicación del reto">
+      <a href="#">Programación</a>
+      <span aria-hidden="true">/</span>
+      <strong>Nivel 1 · Salida y variables</strong>
+    </nav>
+    <div class="cabecera-der">
+      <span class="marcador"><strong>0 días</strong> de racha</span>
+      <span class="marcador"><strong style="color:var(--logro)">0</strong> XP</span>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <section class="franja-pasos" aria-label="Pasos del nivel">
+    <div class="pasos-4">
+      <div class="paso-grupo activo">
+        <div class="paso-nombre"><span class="paso-num">1</span>Mostrar mensajes y guardar datos</div>
+        <div class="nodos-3" aria-label="Retos del paso 1: reto 1 en curso">
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="8" cy="8" r="2.5" fill="#38BDF8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">2</span>Hacer cuentas</div>
+        <div class="nodos-3">
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">3</span>Tipos de datos</div>
+        <div class="nodos-3">
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+      <div class="paso-grupo">
+        <div class="paso-nombre"><span class="paso-num">4</span>Tu primera decisión</div>
+        <div class="nodos-3">
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+          <span class="linea-nodo"></span>
+          <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#0B1220" stroke="#A9B8CC" stroke-width="1.8"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="franja-controles">
+      <button type="button" class="btn-taller">Ocultar la explicación</button>
+      <button type="button" class="btn-taller">Guía rápida</button>
+      <button type="button" class="btn-taller">↺ Reiniciar</button>
+    </div>
+  </section>
+
+  <main class="taller-cuerpo">
+    <section class="docente" aria-labelledby="titulo-reto">
+      <div class="reto-cabeza">
+        <div class="reto-meta">
+          <span>Paso 1 de 4 · Reto 1 de 12</span>
+          <span class="etiqueta-base">Base</span>
+        </div>
+        <h1 id="titulo-reto">Tu primer programa</h1>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">1</span>Aprende</h2>
+        <p class="guia-parrafo">Un programa es una lista de instrucciones que el ordenador sigue en orden, de arriba abajo.</p>
+        <p class="guia-parrafo">La primera instrucción que vas a aprender muestra un mensaje en pantalla. En Python se escribe <code>print</code> y, entre paréntesis, el texto que quieres ver:</p>
+      </div>
+
+      <div class="bloque-guia">
+        <h2 class="guia-titulo"><span class="guia-num">2</span>Mira el ejemplo</h2>
+        <div class="ejemplo-caja mono">
+          <span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">"Hola"</span>)
+        </div>
+        <div class="fijate-caja">
+          <strong>Fíjate:</strong> las comillas le dicen al ordenador que <em>Hola</em> es un texto para mostrar, no una instrucción.
+        </div>
+      </div>
+
+      <div class="tarea-caja">
+        <h2 class="guia-titulo"><span class="guia-num">3</span>Tu tarea</h2>
+        <p class="tarea-texto">Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</p>
+        <button type="button" class="pista-btn">Ver una pista</button>
+      </div>
+    </section>
+
+    <section class="practica" aria-label="Taller de código">
+      <div class="practica-barra">
+        <span class="pestana-archivo">main.py</span>
+        <div class="lang-switch" role="group" aria-label="Lenguaje">
+          <span class="lang-opt activo">Python</span>
+          <span class="lang-opt">JavaScript</span>
+        </div>
+        <span class="guardado-chip">✓ Guardado en este equipo</span>
+        <div class="acciones-der">
+          <button type="button" class="btn-sec">Ejecutar</button>
+          <button type="button" class="btn-pri">Comprobar</button>
+        </div>
+      </div>
+
+      <div class="editor-caja mono">
+        <div class="linea-cod"><span class="num-ln">1</span><span style="color:#8B9CB5"># Escribe aquí tu saludo:</span></div>
+        <div class="linea-cod"><span class="num-ln">2</span><span><span style="color:#E6EDF6">nombre</span> = <span style="color:#FDBA74">"Ana"</span></span></div>
+        <div class="linea-cod"><span class="num-ln">3</span><span><span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">"Hola, soy Ana"</span>)<span class="cursor"></span></span></div>
+        <div class="linea-cod"><span class="num-ln">4</span><span></span></div>
+        <div class="linea-cod"><span class="num-ln">5</span><span></span></div>
+      </div>
+
+      <div class="salida-caja">
+        <div class="salida-cab">
+          <span>Lo que muestra tu programa</span>
+          <span style="color:var(--exito-texto);font-weight:600">Ejecución lista</span>
+        </div>
+        <pre class="salida-texto mono">Hola, soy Ana</pre>
+        <div class="salida-ayuda">¿Ya cumple la tarea? Pulsa «Comprobar» para validar el reto y ganar tus XP.</div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

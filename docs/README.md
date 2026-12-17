@@ -1,12 +1,12 @@
 # Estado del proyecto
 
-**Fase actual:** Fases 0, 1, 1b (recuperar contraseña) y 2 (aula de Programación) ya están en `main`, apagadas tras los interruptores `aula`, `entorno-programacion` y `recuperar-clave`. Preparando Fase 3 (blindaje de seguridad P0 y reestructura visual v2.5).
+**Fase actual:** Fases 0, 1, 1b (recuperar contraseña), 2 (aula de Programación, apagada tras `aula`, `entorno-programacion` y `recuperar-clave`) y el blindaje **P0** ya están en `main`. En marcha **P1**: documentación de requerimientos y maquetas visuales Web escritorio v2.5 (prioridad: **Web primero → Móvil después**).
 
 ## Qué hay
 
 - Servidor Go con portada (siete rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
-- Sistema visual v2: tokens de color con contraste medido, tema claro y oscuro, fuentes propias
-  (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio.
+- Sistema visual v2 (en `main`) y propuesta visual **v2.5 · Taller Sereno** en [docs/diseno/README.md](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero): tokens de color con contraste medido, tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio.
+- Requerimientos funcionales, arquitectura, aislamiento de código y hoja de ruta organizados en [docs/requerimientos/](requerimientos/README.md).
 - PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso), `0002_intentos_entrada.sql`
   (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña) y `0004_lenguaje_curso.sql`
   (lenguaje por curso), aplicadas solas al arrancar.

@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Ruta Programación (/rutas/programacion)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cabecera {
+  height: 64px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--superficie);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav a {
+  text-decoration: none;
+  color: var(--secundario);
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+}
+.nav a[aria-current="page"] {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn-sutil {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.perfil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cuerpo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 26px 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  margin-bottom: 8px;
+}
+.migas a {
+  color: var(--secundario);
+  text-decoration: none;
+}
+.migas strong {
+  color: var(--texto);
+}
+
+.ruta-cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  border-left: 4px solid #38BDF8;
+  padding-left: 20px;
+}
+.ruta-kicker {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #38BDF8;
+}
+h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.ruta-resumen {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--secundario);
+  max-width: 640px;
+}
+.ruta-controles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.btn-principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 26px;
+  border-radius: 10px;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* Selector claro Python / JavaScript */
+.lang-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lang-etq {
+  font-size: 13px;
+  color: var(--secundario);
+  font-weight: 600;
+}
+.selector-lang {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: 11px;
+}
+.lang-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--secundario);
+}
+.lang-btn[aria-checked="true"] {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--senal);
+}
+
+/* Maestra-detalle */
+.maestra-detalle {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 336px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* Izquierda: 6 Partes */
+.partes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.parte-item {
+  position: relative;
+}
+.parte-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 42px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--linea);
+  z-index: 0;
+}
+.parte-enlace {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  color: var(--texto);
+}
+.parte-enlace[aria-current="step"] {
+  background: var(--superficie);
+  border-color: var(--borde-control);
+  box-shadow: inset 3px 0 0 var(--senal);
+}
+.parte-titulo {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.parte-enlace[aria-current="step"] .parte-titulo {
+  font-weight: 800;
+}
+.parte-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--secundario);
+}
+
+/* Derecha: Niveles de la Parte 1 */
+.detalle-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.detalle-cab {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.detalle-cab h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+.detalle-cab p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--secundario);
+}
+.detalle-pill {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  color: var(--secundario);
+  white-space: nowrap;
+}
+
+.niveles-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.nivel-fila {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 130px 120px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--linea);
+}
+.nivel-fila:first-child {
+  border-top: 0;
+}
+.nivel-fila.actual {
+  background: var(--superficie-elevada);
+}
+.nivel-info strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.nivel-info span {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--secundario);
+}
+.nivel-retos {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--secundario);
+  text-align: right;
+}
+.nivel-fila.hecho .nivel-retos {
+  color: var(--exito-texto);
+}
+.nivel-accion {
+  text-align: right;
+}
+.accion-sec {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  color: var(--texto);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.accion-actual {
+  border-color: var(--senal);
+  color: var(--senal);
+  background: rgba(56, 189, 248, 0.1);
+}
+.accion-discreta {
+  color: var(--secundario);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nota-abierta {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--secundario);
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="28" height="28" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+        <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="#">Inicio</a>
+      <a href="#" aria-current="page">Rutas</a>
+      <a href="#">Guía rápida</a>
+      <a href="#">Progreso</a>
+    </nav>
+    <div class="cabecera-der">
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <span class="perfil"><span class="avatar" aria-hidden="true">A</span>Ana</span>
+      <button type="button" class="btn-sutil">Salir</button>
+    </div>
+  </header>
+
+  <main class="cuerpo">
+    <div>
+      <nav class="migas" aria-label="Ruta actual">
+        <a href="#">Rutas</a>
+        <span aria-hidden="true">/</span>
+        <strong>Programación</strong>
+      </nav>
+      <div class="ruta-cabecera">
+        <div>
+          <p class="ruta-kicker">Ruta 1 de 7 · 6 partes · 18 niveles · 216 retos</p>
+          <h1>Programación</h1>
+          <p class="ruta-resumen">Aprenderás a pensar como programador desde cero: guardar datos, tomar decisiones, repetir tareas y organizar código limpio en Python o JavaScript.</p>
+        </div>
+        <div class="ruta-controles">
+          <a class="btn-principal" href="#">Continuar nivel 2</a>
+          <div class="lang-wrap">
+            <span class="lang-etq">Lenguaje del curso:</span>
+            <div class="selector-lang" role="radiogroup" aria-label="Lenguaje del curso">
+              <button type="button" class="lang-btn" role="radio" aria-checked="true">Python</button>
+              <button type="button" class="lang-btn" role="radio" aria-checked="false">JavaScript</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="maestra-detalle">
+      <nav aria-label="Partes de Programación">
+        <ol class="partes-lista">
+          <li class="parte-item">
+            <a class="parte-enlace" href="#" aria-current="step">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
+                <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/>
+                <circle cx="12" cy="12" r="4" fill="#38BDF8"/>
+              </svg>
+              <span>
+                <strong class="parte-titulo">1. Lógica de programación</strong>
+                <span class="parte-meta">5 niveles · 15 de 60 retos</span>
+              </span>
+            </a>
+          </li>
+          <li class="parte-item">
+            <a class="parte-enlace" href="#">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
+                <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+              </svg>
+              <span>
+                <strong class="parte-titulo">2. Programación estructurada</strong>
+                <span class="parte-meta">3 niveles · 0 de 36 retos</span>
+              </span>
+            </a>
+          </li>
+          <li class="parte-item">
+            <a class="parte-enlace" href="#">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
+                <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+              </svg>
+              <span>
+                <strong class="parte-titulo">3. Estructuras de datos</strong>
+                <span class="parte-meta">3 niveles · 0 de 36 retos</span>
+              </span>
+            </a>
+          </li>
+          <li class="parte-item">
+            <a class="parte-enlace" href="#">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
+                <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+              </svg>
+              <span>
+                <strong class="parte-titulo">4. Algoritmos</strong>
+                <span class="parte-meta">3 niveles · 0 de 36 retos</span>
+              </span>
+            </a>
+          </li>
+          <li class="parte-item">
+            <a class="parte-enlace" href="#">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
+                <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+              </svg>
+              <span>
+                <strong class="parte-titulo">5. Objetos</strong>
+                <span class="parte-meta">2 niveles · 0 de 24 retos</span>
+              </span>
+            </a>
+          </li>
+          <li class="parte-item">
+            <a class="parte-enlace" href="#">
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;margin-top:1px">
+                <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+              </svg>
+              <span>
+                <strong class="parte-titulo">6. Calidad del código</strong>
+                <span class="parte-meta">2 niveles · 0 de 24 retos</span>
+              </span>
+            </a>
+          </li>
+        </ol>
+      </nav>
+
+      <section class="detalle-panel" aria-labelledby="titulo-parte-1">
+        <div class="detalle-cab">
+          <div>
+            <h2 id="titulo-parte-1">Parte 1 · Lógica de programación</h2>
+            <p>Cada nivel tiene 4 pasos guiados con 3 retos prácticos cada uno (12 retos en total).</p>
+          </div>
+          <span class="detalle-pill">1 de 5 niveles hechos</span>
+        </div>
+
+        <ol class="niveles-lista">
+          <li class="nivel-fila hecho">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#38BDF8"/>
+            </svg>
+            <div class="nivel-info">
+              <strong>Nivel 1 · Salida y variables</strong>
+              <span>Mostrar mensajes en pantalla y guardar datos en cajas con nombre.</span>
+            </div>
+            <span class="nivel-retos">12 de 12 retos</span>
+            <span class="nivel-accion"><a class="accion-discreta" href="#">Repasar</a></span>
+          </li>
+
+          <li class="nivel-fila actual">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/>
+              <circle cx="12" cy="12" r="4" fill="#38BDF8"/>
+            </svg>
+            <div class="nivel-info">
+              <strong>Nivel 2 · Lógica booleana</strong>
+              <span>Comparar valores con verdadero y falso para combinar condiciones.</span>
+            </div>
+            <span class="nivel-retos" style="color:var(--texto)">3 de 12 retos</span>
+            <span class="nivel-accion"><a class="accion-sec accion-actual" href="#">Abrir reto 4 →</a></span>
+          </li>
+
+          <li class="nivel-fila">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong>Nivel 3 · Del enunciado al algoritmo</strong>
+              <span>Convertir un problema cotidiano en pasos claros antes de escribir código.</span>
+            </div>
+            <span class="nivel-retos">0 de 12 retos</span>
+            <span class="nivel-accion"><a class="accion-sec" href="#">Empezar</a></span>
+          </li>
+
+          <li class="nivel-fila">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong>Nivel 4 · Decisiones</strong>
+              <span>Hacer que el programa elija un camino u otro según cada caso.</span>
+            </div>
+            <span class="nivel-retos">0 de 12 retos</span>
+            <span class="nivel-accion"><a class="accion-sec" href="#">Empezar</a></span>
+          </li>
+
+          <li class="nivel-fila">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong>Nivel 5 · Ciclos</strong>
+              <span>Repetir tareas automáticamente sin copiar el mismo código una y otra vez.</span>
+            </div>
+            <span class="nivel-retos">0 de 12 retos</span>
+            <span class="nivel-accion"><a class="accion-sec" href="#">Empezar</a></span>
+          </li>
+        </ol>
+
+        <p class="nota-abierta">Todos los niveles están abiertos: puedes avanzar en el orden sugerido o entrar directamente al tema que quieras repasar.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

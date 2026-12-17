@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Sistema Visual Taller Sereno</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5A6E8C;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --error: #FCA5A5;
+  --error-fondo: #2A1316;
+  --error-borde: #EF4444;
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  padding: 22px 36px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linea);
+}
+.marca-linea {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.marca-nombre {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--secundario);
+}
+.pildora-version {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borde-control);
+  color: var(--texto);
+}
+h1 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.bajada {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--secundario);
+  max-width: 780px;
+}
+.resumen-reglas {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.regla-chip {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 11.5px;
+  color: var(--secundario);
+  line-height: 1.35;
+}
+.regla-chip strong {
+  display: block;
+  color: var(--texto);
+  font-size: 12.5px;
+}
+
+.rejilla {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  gap: 22px;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 0;
+}
+.bloque-titulo {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bloque-nota {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--secundario);
+}
+
+/* Tabla paleta oscura */
+.tabla-paleta {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 12.5px;
+}
+.tabla-paleta th {
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--secundario);
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+}
+.tabla-paleta td {
+  padding: 5.5px 10px;
+  border-top: 1px solid var(--linea);
+  vertical-align: middle;
+}
+.muestra {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--borde-control);
+  vertical-align: middle;
+}
+.token-nombre {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--texto);
+  white-space: nowrap;
+}
+.hex-celda {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--secundario);
+  white-space: nowrap;
+}
+.rol-celda {
+  color: var(--secundario);
+}
+.badge-wcag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--exito-fondo);
+  color: var(--exito-texto);
+  border: 1px solid #166534;
+  white-space: nowrap;
+}
+.badge-ui {
+  background: #10253A;
+  color: #7DD3FC;
+  border-color: #0284C7;
+}
+.badge-divisor {
+  background: var(--superficie-elevada);
+  color: var(--secundario);
+  border-color: var(--linea);
+}
+
+/* 7 rutas */
+.rutas-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.ruta-chip {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ruta-barra {
+  display: flex;
+  height: 20px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--linea);
+}
+.ruta-barra span { flex: 1; }
+.ruta-chip strong { font-size: 11.5px; font-weight: 700; }
+.ruta-chip code { font-size: 10.5px; color: var(--secundario); line-height: 1.3; }
+
+/* Tarjeta Comparativa Tema Claro */
+.claro-card {
+  background: #F5F7FA;
+  color: #0F1A2A;
+  border: 1px solid var(--borde-control);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.claro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #D5DDE8;
+}
+.claro-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #0F1A2A;
+}
+.claro-meta {
+  font-size: 11px;
+  color: #4A5A70;
+  font-weight: 600;
+}
+.claro-cuerpo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #FFFFFF;
+  border: 1px solid #64748B;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.claro-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 10px;
+}
+.claro-sw {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: #4A5A70;
+  line-height: 1.25;
+}
+.claro-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  border: 1px solid #64748B;
+  flex-shrink: 0;
+}
+.claro-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #0369A1;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Sintaxis propia */
+.sintaxis-caja {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.codigo-pre {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--texto);
+}
+.ln {
+  display: inline-block;
+  width: 18px;
+  color: #7E90AA;
+  text-align: right;
+  margin-right: 12px;
+  user-select: none;
+}
+.sintaxis-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  padding-top: 7px;
+  border-top: 1px solid var(--linea);
+  font-size: 11px;
+  color: var(--secundario);
+}
+.sin-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sin-color {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* Tipografía y Nodos */
+.panel-oscuro {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  padding: 9px 14px;
+}
+.escala-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.escala-fila {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(36, 50, 74, 0.55);
+}
+.escala-fila:last-child { border-bottom: 0; }
+.escala-meta {
+  width: 92px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--secundario);
+  font-family: var(--mono);
+}
+.nodos-fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.nodo-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.nodo-item strong {
+  display: block;
+  font-size: 12.5px;
+}
+.nodo-item span {
+  display: block;
+  font-size: 11px;
+  color: var(--secundario);
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <div>
+      <div class="marca-linea">
+        <svg width="24" height="24" viewBox="0 0 100 100" fill="none" role="img" aria-label="Isotipo NEXUS LABS">
+          <path d="M28 74V26L72 74V26" stroke="#e6edf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="9" fill="#0b1220" stroke="#e6edf6" stroke-width="6"/>
+          <circle cx="72" cy="26" r="10.5" fill="#38bdf8"/>
+        </svg>
+        <span class="marca-nombre">NEXUS LABS</span>
+        <span class="pildora-version">Sistema Visual v2.5 · Taller Sereno</span>
+      </div>
+      <h1>Sistema visual unificado: tokens, contraste, sintaxis y nodos</h1>
+      <p class="bajada">Evolución de v2 para el Molde Universal «Taller NEXUS»: elimina el clon gris de VS Code, añade borde accesible para controles y paleta de código con contraste verificado.</p>
+    </div>
+    <div class="resumen-reglas">
+      <div class="regla-chip"><strong>Un botón principal</strong>Solo Señal llama a la acción.</div>
+      <div class="regla-chip"><strong>Bordes ≥ 3:1 (WCAG)</strong><code>--borde-control</code> en botones y campos.</div>
+      <div class="regla-chip"><strong>Sin ligaduras en código</strong><code>JetBrains Mono</code> carácter a carácter.</div>
+    </div>
+  </header>
+
+  <main class="rejilla">
+    <!-- Columna izquierda: Paleta Oscura + 7 Rutas -->
+    <section class="col">
+      <div>
+        <h2 class="bloque-titulo">
+          <span>Paleta oscura oficial y contraste medido (WCAG)</span>
+          <span class="bloque-nota">Base por defecto del Taller NEXUS</span>
+        </h2>
+        <table class="tabla-paleta">
+          <thead>
+            <tr>
+              <th style="width:32px"></th>
+              <th>Token CSS</th>
+              <th>HEX</th>
+              <th>Función en pantalla</th>
+              <th>Contraste</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="muestra" style="background:#0B1220"></span></td>
+              <td class="token-nombre">--fondo</td>
+              <td class="hex-celda">#0B1220</td>
+              <td class="rol-celda">Lienzo general de la app</td>
+              <td><span class="badge-wcag badge-divisor">Base</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#121B2C"></span></td>
+              <td class="token-nombre">--superficie</td>
+              <td class="hex-celda">#121B2C</td>
+              <td class="rol-celda">Tarjetas, paneles y diálogo</td>
+              <td><span class="badge-wcag badge-divisor">Panel</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#182438"></span></td>
+              <td class="token-nombre">--superficie-elevada</td>
+              <td class="hex-celda">#182438</td>
+              <td class="rol-celda">Franja de pasos y cabeceras</td>
+              <td><span class="badge-wcag badge-divisor">Realce</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#090F1B"></span></td>
+              <td class="token-nombre">--fondo-codigo</td>
+              <td class="hex-celda">#090F1B</td>
+              <td class="rol-celda">Editor y ejemplos de código</td>
+              <td><span class="badge-wcag badge-divisor">Código</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#24324A"></span></td>
+              <td class="token-nombre">--linea</td>
+              <td class="hex-celda">#24324A</td>
+              <td class="rol-celda">Divisores suaves entre zonas</td>
+              <td><span class="badge-wcag badge-divisor">1,45:1</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#5A6E8C"></span></td>
+              <td class="token-nombre">--borde-control</td>
+              <td class="hex-celda">#5A6E8C</td>
+              <td class="rol-celda">Borde de botones y campos</td>
+              <td><span class="badge-wcag badge-ui">3,61:1 UI</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#E6EDF6"></span></td>
+              <td class="token-nombre">--texto</td>
+              <td class="hex-celda">#E6EDF6</td>
+              <td class="rol-celda">Lectura principal</td>
+              <td><span class="badge-wcag">15,88:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#A9B8CC"></span></td>
+              <td class="token-nombre">--secundario</td>
+              <td class="hex-celda">#A9B8CC</td>
+              <td class="rol-celda">Metadatos y texto de apoyo</td>
+              <td><span class="badge-wcag">9,29:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#38BDF8"></span></td>
+              <td class="token-nombre">--senal / --tinta-senal</td>
+              <td class="hex-celda">#38BDF8 / #04121F</td>
+              <td class="rol-celda">Botón único y nodo activo</td>
+              <td><span class="badge-wcag">8,82:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#0E291D;border-color:#22C55E"></span></td>
+              <td class="token-nombre">--exito · fondo · texto</td>
+              <td class="hex-celda">#22C55E · #0E291D · #86EFAC</td>
+              <td class="rol-celda">Reto superado y guardado</td>
+              <td><span class="badge-wcag">11,05:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#FBBF24"></span></td>
+              <td class="token-nombre">--logro</td>
+              <td class="hex-celda">#FBBF24</td>
+              <td class="rol-celda">Puntos de experiencia (XP)</td>
+              <td><span class="badge-wcag">11,22:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#2B210E;border-color:#D97706"></span></td>
+              <td class="token-nombre">--aviso-fondo · texto · borde</td>
+              <td class="hex-celda">#2B210E · #FDE68A · #D97706</td>
+              <td class="rol-celda">Etiquetas de reto y avisos</td>
+              <td><span class="badge-wcag">12,71:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="muestra" style="background:#2A1316;border-color:#EF4444"></span></td>
+              <td class="token-nombre">--error · fondo · borde</td>
+              <td class="hex-celda">#FCA5A5 · #2A1316 · #EF4444</td>
+              <td class="rol-celda">Errores claros con recuperación</td>
+              <td><span class="badge-wcag">9,20:1 AAA</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h2 class="bloque-titulo">
+          <span>Colores de las 7 rutas (oscuro | claro)</span>
+          <span class="bloque-nota">Solo identifican la ruta; nunca sustituyen a Señal</span>
+        </h2>
+        <div class="rutas-grid">
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#38BDF8"></span><span style="background:#0369A1"></span></div>
+            <strong>Programación</strong>
+            <code>#38BDF8<br>#0369A1</code>
+          </div>
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#C084FC"></span><span style="background:#7E22CE"></span></div>
+            <strong>Web</strong>
+            <code>#C084FC<br>#7E22CE</code>
+          </div>
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#2DD4BF"></span><span style="background:#0F766E"></span></div>
+            <strong>Datos</strong>
+            <code>#2DD4BF<br>#0F766E</code>
+          </div>
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#FB923C"></span><span style="background:#C2410C"></span></div>
+            <strong>Git</strong>
+            <code>#FB923C<br>#C2410C</code>
+          </div>
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#A3E635"></span><span style="background:#4D7C0F"></span></div>
+            <strong>Linux</strong>
+            <code>#A3E635<br>#4D7C0F</code>
+          </div>
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#818CF8"></span><span style="background:#4338CA"></span></div>
+            <strong>Docker</strong>
+            <code>#818CF8<br>#4338CA</code>
+          </div>
+          <div class="ruta-chip">
+            <div class="ruta-barra"><span style="background:#FB7185"></span><span style="background:#BE123C"></span></div>
+            <strong>Seguridad</strong>
+            <code>#FB7185<br>#BE123C</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna derecha: Tema Claro + Sintaxis + Tipografía + Nodos -->
+    <section class="col">
+      <div>
+        <h2 class="bloque-titulo">
+          <span>Comparativa: Tema Claro v2.5</span>
+          <span class="bloque-nota">Mismo sistema, tonos profundos ≥ 4,4:1</span>
+        </h2>
+        <div class="claro-card">
+          <div class="claro-top">
+            <span class="claro-marca">
+              <svg width="20" height="20" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                <path d="M28 74V26L72 74V26" stroke="#0F1A2A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="28" cy="74" r="9" fill="#F5F7FA" stroke="#0F1A2A" stroke-width="6"/>
+                <circle cx="72" cy="26" r="10.5" fill="#0369A1"/>
+              </svg>
+              NEXUS LABS · Claro
+            </span>
+            <span class="claro-meta">Fondo #F5F7FA · Superficie #FFFFFF · Borde #64748B (4,76:1)</span>
+          </div>
+          <div class="claro-cuerpo">
+            <div class="claro-swatches">
+              <div class="claro-sw"><span class="claro-dot" style="background:#0F1A2A"></span><span>Texto<br><strong>#0F1A2A</strong></span></div>
+              <div class="claro-sw"><span class="claro-dot" style="background:#4A5A70"></span><span>Apoyo<br><strong>#4A5A70</strong></span></div>
+              <div class="claro-sw"><span class="claro-dot" style="background:#15803D"></span><span>Éxito<br><strong>#15803D</strong></span></div>
+              <div class="claro-sw"><span class="claro-dot" style="background:#B45309"></span><span>Logro<br><strong>#B45309</strong></span></div>
+              <div class="claro-sw"><span class="claro-dot" style="background:#991B1B"></span><span>Error<br><strong>#991B1B</strong></span></div>
+            </div>
+            <span class="claro-btn">Señal #0369A1 · 5,93:1</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="bloque-titulo">
+          <span>Paleta de sintaxis propia (sobre #090F1B)</span>
+          <span class="bloque-nota">JetBrains Mono · sin ligaduras</span>
+        </h2>
+        <div class="sintaxis-caja">
+          <pre class="codigo-pre"><code><span class="ln">1</span><span style="color:#8B9CB5"># Saludo sencillo para quien empieza</span>
+<span class="ln">2</span><span style="color:#7DD3FC">def</span> <span style="color:#E6EDF6">saludar</span>(<span style="color:#E6EDF6">nombre</span>):
+<span class="ln">3</span>    <span style="color:#E6EDF6">dias</span> = <span style="color:#86EFAC">3</span>
+<span class="ln">4</span>    <span style="color:#7DD3FC">print</span>(<span style="color:#FDBA74">f"Hola, {nombre} · día {dias}"</span>)</code></pre>
+          <div class="sintaxis-leyenda">
+            <span class="sin-item"><span class="sin-color" style="background:#7DD3FC"></span>Clave <code>#7DD3FC</code> (11,5:1)</span>
+            <span class="sin-item"><span class="sin-color" style="background:#FDBA74"></span>Cadena <code>#FDBA74</code> (11,4:1)</span>
+            <span class="sin-item"><span class="sin-color" style="background:#86EFAC"></span>Número <code>#86EFAC</code> (13,7:1)</span>
+            <span class="sin-item"><span class="sin-color" style="background:#8B9CB5"></span>Comentario <code>#8B9CB5</code> (6,9:1)</span>
+            <span class="sin-item"><span class="sin-color" style="background:#7E90AA"></span>Línea <code>#7E90AA</code> (5,9:1)</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="bloque-titulo">
+          <span>Escala tipográfica modular 1,25 (tercera mayor)</span>
+          <span class="bloque-nota">Plus Jakarta Sans</span>
+        </h2>
+        <div class="panel-oscuro">
+          <div class="escala-lista">
+            <div class="escala-fila"><span class="escala-meta">Display · 39</span><span style="font-size:27px;font-weight:800;line-height:1.1">Título de portada</span></div>
+            <div class="escala-fila"><span class="escala-meta">H1 · 31</span><span style="font-size:22px;font-weight:800;line-height:1.15">Título de pantalla</span></div>
+            <div class="escala-fila"><span class="escala-meta">H2 · 25</span><span style="font-size:18px;font-weight:700;line-height:1.18">Subtítulo de sección</span></div>
+            <div class="escala-fila"><span class="escala-meta">H3 · 20</span><span style="font-size:15.5px;font-weight:700;line-height:1.2">Título de tarjeta</span></div>
+            <div class="escala-fila"><span class="escala-meta">Cuerpo · 16</span><span style="font-size:14.5px;font-weight:400;line-height:1.25">Texto claro y cercano para aprender sin prisas.</span></div>
+            <div class="escala-fila"><span class="escala-meta">Nota · 13</span><span style="font-size:12.5px;font-weight:600;color:var(--secundario);line-height:1.25">Ayudas, migas, pasos y estados</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="bloque-titulo">
+          <span>Los 3 estados de nodos de avance</span>
+          <span class="bloque-nota">Mismo lenguaje en rutas, niveles y retos</span>
+        </h2>
+        <div class="nodos-fila">
+          <div class="nodo-item">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#A9B8CC" stroke-width="2"/>
+            </svg>
+            <div><strong>○ Sin empezar</strong><span>Anillo neutro</span></div>
+          </div>
+          <div class="nodo-item" style="border-color:var(--senal)">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/>
+              <circle cx="12" cy="12" r="4" fill="#38BDF8"/>
+            </svg>
+            <div><strong>◉ En curso</strong><span>Anillo + punto Señal</span></div>
+          </div>
+          <div class="nodo-item">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#38BDF8"/>
+            </svg>
+            <div><strong>● Completado</strong><span>Nodo sólido Señal</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
