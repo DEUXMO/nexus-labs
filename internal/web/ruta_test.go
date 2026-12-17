@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
@@ -214,6 +215,20 @@ func TestRutaPartesYResumenes(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("a /rutas/programacion le falta %q", want)
 		}
+	}
+
+	if calcularPartes(nil, nil, 0, "") != nil {
+		t.Error("calcularPartes(nil, ...) debe devolver nil")
+	}
+	nVacio := &contenido.Nivel{ID: "PRONTO-1", Numero: 1, Nombre: "Pronto"}
+	cPronto := &contenido.Curso{
+		Slug:    "pronto",
+		Niveles: []*contenido.Nivel{nVacio},
+		Partes:  []*contenido.Parte{{Numero: 1, Nombre: "Pronto", Niveles: []*contenido.Nivel{nVacio}}},
+	}
+	partesPronto := calcularPartes(cPronto, []nivelRuta{{Numero: 1, Retos: 0}}, 1, "nuevo")
+	if len(partesPronto) != 1 || partesPronto[0].Estado != "pronto" {
+		t.Errorf("parte con 0 retos debería tener estado pronto: %+v", partesPronto)
 	}
 }
 

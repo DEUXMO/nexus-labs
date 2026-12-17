@@ -162,7 +162,12 @@ func TestContenidoMalFormadoFalla(t *testing.T) {
 		"parte omite nivel":        {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"Base","niveles":["LOG-1"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`},
 		"parte repetida":           {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"A","niveles":["LOG-1"]},{"numero":1,"nombre":"B","niveles":["LOG-2"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"},{"id":"LOG-2","nombre":"Dos"}]}`},
 		"parte sin niveles":        {"p/indice.json": `{"nombre":"P","partes":[{"numero":1,"nombre":"A","niveles":[]}],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`},
+		"parte inválida":           {"p/indice.json": `{"nombre":"P","partes":[{"numero":0,"nombre":"","niveles":["LOG-1"]}],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`},
 		"lenguaje vacío":           {"p/indice.json": `{"nombre":"P","lenguajes":[""],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`},
+	}
+	casos["falta explicación en curso único"] = map[string]string{
+		"p/indice.json": `{"nombre":"P","lenguajes":[],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`,
+		"p/LOG-1.json":  `{"id":"LOG-1","nombre":"Uno","pasos":["a"],"retos":[{"id":"LOG-1.1.1","paso":1,"titulo":"T","explicacion":"","tarea":"t","pista":"p","inicial":"x","comprobar":{"ok":true}}]}`,
 	}
 	for nombre, archivos := range casos {
 		fsys := fstest.MapFS{}
@@ -286,5 +291,31 @@ func TestCursoSinLenguajesYPorLenguajeTexto(t *testing.T) {
 	}`)}
 	if _, err := cargarCurso(fsys, "docker"); err == nil {
 		t.Error("sin lenguajes, sin inicial y sin escenario debe fallar")
+	}
+
+	// CargarFS ignora archivos en la raíz, propaga error en subcarpetas rotas y resuelve lenguaje desconocido ("go").
+	if _, err := CargarFS(fstest.MapFS{"nota.txt": {Data: []byte("suelto")}, "roto/indice.json": {Data: []byte("{")}}); err == nil {
+		t.Error("CargarFS debe propagar error de indice.json roto")
+	}
+	goFS := fstest.MapFS{
+		"nota.txt":       {Data: []byte("ignorar")},
+		"go/indice.json": {Data: []byte(`{"nombre":"Go","lenguajes":["go"],"niveles":[{"id":"GO-1","nombre":"Bases"}]}`)},
+		"go/GO-1.json":   {Data: []byte(`{"id":"GO-1","nombre":"Bases","pasos":["Paso"],"retos":[{"id":"GO-1.1.1","paso":1,"titulo":"Hola","explicacion":"e","tarea":"t","pista":"p","inicial":"fmt.Println()","comprobar":{"ok":true}}]}`)},
+	}
+	cursosGo, err := CargarFS(goFS)
+	if err != nil {
+		t.Fatalf("curso con lenguaje go falló: %v", err)
+	}
+	if got := cursosGo["go"].Lenguajes; len(got) != 1 || got[0] != (Lenguaje{ID: "go", Nombre: "go"}) {
+		t.Errorf("lenguaje desconocido inesperado: %+v", got)
+	}
+
+	// Receptores nil y PorLenguaje.TieneContenido en casos vacíos/espacios/con texto.
+	var nilCurso *Curso
+	if nilCurso.BuscarLenguaje("py") != nil || nilCurso.OtroLenguaje("py") != nil || nilCurso.EntornoDe(nil) != "" {
+		t.Error("métodos sobre *Curso nil deben devolver nil / vacío")
+	}
+	if (PorLenguaje{}).TieneContenido() || (PorLenguaje{"a": "  \t\n "}).TieneContenido() || !(PorLenguaje{"a": "ok"}).TieneContenido() {
+		t.Error("TieneContenido devolvió resultado inesperado")
 	}
 }

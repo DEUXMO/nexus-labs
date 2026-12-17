@@ -317,8 +317,9 @@ func TestPerfilesCSPEntornoYRegistro(t *testing.T) {
 		t.Errorf("perfil desconocido debe aplicar fail-closed a estricto: uso=%v csp=%s", uso, cspDesconocido)
 	}
 
-	// 4. cargarEntornos con estricto + preview-web y validación de fichas inválidas.
+	// 4. cargarEntornos con estricto + preview-web, archivo suelto ignorado y validación de fichas inválidas.
 	fsys := fstest.MapFS{
+		"entornos/nota.txt":            {Data: []byte("archivo suelto")},
 		"entornos/docker/ficha.json":   {Data: []byte(`{"nombre":"docker","titulo":"Docker","version":"1.0","interruptor":"entorno-docker","pagina":"entorno.html","perfil_csp":"estricto","protocolo":2}`)},
 		"entornos/docker/entorno.html": {Data: []byte("<html></html>")},
 		"entornos/web/ficha.json":      {Data: []byte(`{"nombre":"web","titulo":"Web","version":"1.0","interruptor":"entorno-web","pagina":"entorno.html","perfil_csp":"preview-web","protocolo":2}`)},
@@ -328,8 +329,20 @@ func TestPerfilesCSPEntornoYRegistro(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cargarEntornos válido falló: %v", err)
 	}
-	if entornos["docker"].PerfilCSP != PerfilCSPEstricto || entornos["web"].PerfilCSP != PerfilCSPPreviewWeb {
+	if len(entornos) != 2 || entornos["docker"].PerfilCSP != PerfilCSPEstricto || entornos["web"].PerfilCSP != PerfilCSPPreviewWeb {
 		t.Errorf("perfiles cargados inesperados: %+v", entornos)
+	}
+	if _, err := cargarEntornos(fstest.MapFS{}); err == nil {
+		t.Error("sin carpeta entornos/ debe fallar")
+	}
+	if _, err := cargarEntornos(fstest.MapFS{"entornos/sinficha/entorno.html": {Data: []byte("<html></html>")}}); err == nil {
+		t.Error("carpeta sin ficha.json debe fallar")
+	}
+	if _, err := cargarEntornos(fstest.MapFS{"entornos/roto/ficha.json": {Data: []byte("{")}}); err == nil {
+		t.Error("ficha.json con JSON roto debe fallar")
+	}
+	if _, err := cargarEntornos(fstest.MapFS{"entornos/x/ficha.json": {Data: []byte(`{"nombre":"x","interruptor":"entorno-x","pagina":"entorno.html","perfil_csp":"estricto"}`)}}); err == nil {
+		t.Error("ficha válida sin entorno.html debe fallar")
 	}
 
 	for nombre, ficha := range map[string]string{
@@ -340,6 +353,7 @@ func TestPerfilesCSPEntornoYRegistro(t *testing.T) {
 		"interruptor distinto": `{"nombre":"x","interruptor":"entorno-otro","pagina":"entorno.html","perfil_csp":"estricto"}`,
 		"página distinta":      `{"nombre":"x","interruptor":"entorno-x","pagina":"falta.html","perfil_csp":"estricto"}`,
 		"página traversal":     `{"nombre":"x","interruptor":"entorno-x","pagina":"../entorno.html","perfil_csp":"estricto"}`,
+		"protocolo negativo":   `{"nombre":"x","interruptor":"entorno-x","pagina":"entorno.html","perfil_csp":"estricto","protocolo":-1}`,
 	} {
 		invalido := fstest.MapFS{
 			"entornos/x/ficha.json":   {Data: []byte(ficha)},
@@ -347,6 +361,22 @@ func TestPerfilesCSPEntornoYRegistro(t *testing.T) {
 		}
 		if _, err := cargarEntornos(invalido); err == nil {
 			t.Errorf("%s: cargarEntornos debería fallar", nombre)
+		}
+	}
+
+	tipos := map[string]string{
+		"a.wasm": "application/wasm",
+		"a.mjs":  "text/javascript; charset=utf-8",
+		"a.js":   "text/javascript; charset=utf-8",
+		"a.json": "application/json",
+		"a.zip":  "application/zip",
+		"a.css":  "text/css; charset=utf-8",
+		"a.html": "text/html; charset=utf-8",
+		"a.txt":  "",
+	}
+	for archivo, want := range tipos {
+		if got := tipoPorExtension(archivo); got != want {
+			t.Errorf("tipoPorExtension(%q) = %q, esperaba %q", archivo, got, want)
 		}
 	}
 
@@ -500,4 +530,45 @@ func cursoDockerSintetico(t *testing.T) *contenido.Curso {
 		t.Fatal(err)
 	}
 	return cursos["docker"]
+}
+
+func TestConstruirVistaAulaArchivosYFallbacks(t *testing.T) {
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-programacion")})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. langID == "js" selecciona main.js y JavaScript.
+	cProg := s.cursos["programacion"]
+	rProg := cProg.Primero()
+	js := cProg.BuscarLenguaje("js")
+	vJS := s.construirVistaAula(cProg, rProg, js, map[string]bool{})
+	if vJS.Archivo != "main.js" || vJS.Version != "JavaScript" {
+		t.Errorf("con js esperaba main.js / JavaScript, obtuve (%q, %q)", vJS.Archivo, vJS.Version)
+	}
+
+	// 2. Cursos sin lenguaje: prioridad index.html > Dockerfile > orden alfabético > c.Nombre > entornoID.
+	construirCaso := func(nombreCurso, entornoID string, inicial contenido.PorLenguaje, pasoReto int) *vistaAula {
+		n := &contenido.Nivel{ID: "X-1", Numero: 1, Nombre: "Uno", Pasos: []string{"Paso 1"}}
+		r := &contenido.Reto{ID: "X-1.1.1", Paso: pasoReto, Tipo: "base", Titulo: "R", Inicial: inicial, Nivel: n}
+		n.Retos = []*contenido.Reto{r}
+		c := &contenido.Curso{Slug: "x", Nombre: nombreCurso, Entorno: entornoID, Niveles: []*contenido.Nivel{n}}
+		return s.construirVistaAula(c, r, nil, map[string]bool{})
+	}
+
+	if v := construirCaso("Web", "programacion", contenido.PorLenguaje{"styles.css": "body{}", "index.html": "<h1></h1>"}, 1); v.Archivo != "index.html" || v.Version != "Web" {
+		t.Errorf("prioridad index.html falló: (%q, %q)", v.Archivo, v.Version)
+	}
+	if v := construirCaso("Contenedores", "programacion", contenido.PorLenguaje{"app.py": "x=1", "Dockerfile": "FROM alpine"}, 1); v.Archivo != "Dockerfile" {
+		t.Errorf("prioridad Dockerfile falló: %q", v.Archivo)
+	}
+	if v := construirCaso("SQL", "programacion", contenido.PorLenguaje{"z.sql": "SELECT 2", "a.sql": "SELECT 1"}, 1); v.Archivo != "a.sql" {
+		t.Errorf("orden alfabético de inicial falló: %q", v.Archivo)
+	}
+	// Nombre de curso vacío y sin inicial: cae en entornoID para Archivo y f.Titulo para Version,
+	// y un reto con Paso fuera de rango (0) se omite sin romper los nodos.
+	vVacio := construirCaso("", "programacion", nil, 0)
+	if vVacio.Archivo != "programacion" || vVacio.Version != s.entornos["programacion"].Titulo || len(vVacio.Pasos[0].Retos) != 0 {
+		t.Errorf("respaldo con curso sin nombre ni paso válido inesperado: Archivo=%q Version=%q Pasos=%+v", vVacio.Archivo, vVacio.Version, vVacio.Pasos)
+	}
 }
