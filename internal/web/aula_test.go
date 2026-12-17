@@ -234,15 +234,19 @@ func TestEntornoSinGzipYArchivosPequenos(t *testing.T) {
 // nombra también el origen real, y un Host extraño no puede colarse en la cabecera.
 func TestCSPEntornoNombraElOrigen(t *testing.T) {
 	casos := []struct {
-		host, produccion, quiere string
+		host, produccion, sitioURL, quiere string
+		varyHost                           bool
+		evitar                             string
 	}{
-		{"localhost:3000", "", "script-src 'self' http://localhost:3000 'unsafe-eval'"},
-		{"Nexus-Labs.onrender.com", "si", "script-src 'self' https://nexus-labs.onrender.com 'unsafe-eval'"},
-		{"malo.com; script-src *", "", "script-src 'self' 'unsafe-eval'"},
-		{"malo.com:99999999", "", "script-src 'self' 'unsafe-eval'"},
+		{"localhost:3000", "", "", "script-src 'self' http://localhost:3000 'unsafe-eval'", true, ""},
+		{"127.0.0.1:4123", "", "http://localhost:3000", "script-src 'self' http://127.0.0.1:4123 'unsafe-eval'", true, "localhost:3000"},
+		{"Nexus-Labs.onrender.com", "si", "", "script-src 'self' https://nexus-labs.onrender.com 'unsafe-eval'", true, ""},
+		{"otro.ejemplo", "si", "https://nexus-labs.onrender.com", "script-src 'self' https://nexus-labs.onrender.com 'unsafe-eval'", false, "otro.ejemplo"},
+		{"malo.com; script-src *", "", "", "script-src 'self' 'unsafe-eval'", true, "malo.com"},
+		{"malo.com:99999999", "", "", "script-src 'self' 'unsafe-eval'", true, "malo.com"},
 	}
 	for _, c := range casos {
-		s, err := New(Options{Production: c.produccion != ""})
+		s, err := New(Options{Production: c.produccion != "", SitioURL: c.sitioURL})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -254,8 +258,22 @@ func TestCSPEntornoNombraElOrigen(t *testing.T) {
 		if !strings.Contains(csp, c.quiere) {
 			t.Errorf("Host %q: falta %q en %s", c.host, c.quiere, csp)
 		}
-		if !strings.Contains(csp, "connect-src 'self'") || strings.Contains(csp, "malo.com") {
-			t.Errorf("Host %q: CSP inesperada %s", c.host, csp)
+		if !strings.Contains(csp, "connect-src 'self'") {
+			t.Errorf("Host %q: falta connect-src 'self' en %s", c.host, csp)
+		}
+		if c.evitar != "" && strings.Contains(csp, c.evitar) {
+			t.Errorf("Host %q: no debe incluir %q en %s", c.host, c.evitar, csp)
+		}
+		var tieneVaryHost bool
+		for _, v := range rec.Header().Values("Vary") {
+			for _, parte := range strings.Split(v, ",") {
+				if strings.EqualFold(strings.TrimSpace(parte), "Host") {
+					tieneVaryHost = true
+				}
+			}
+		}
+		if tieneVaryHost != c.varyHost {
+			t.Errorf("Host %q (sitioURL=%q): Vary Host=%v, se esperaba %v (Vary=%v)", c.host, c.sitioURL, tieneVaryHost, c.varyHost, rec.Header().Values("Vary"))
 		}
 	}
 }

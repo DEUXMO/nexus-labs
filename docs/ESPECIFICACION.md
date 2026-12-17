@@ -40,9 +40,9 @@ capturas revisadas y una nota en `docs/sesiones/`.
 
 ## Fases
 
-0. **Base:** esqueleto Go, sistema visual v2, PostgreSQL con migraciones, CI, despliegue preparado. ← esta
-1. **Cuentas:** registro, entrada y salida; Inicio personal («Sigue con…»).
-2. **Aula + Programación:** editor, validación, Curso 1 (`LOG-1…18`). Interruptor `aula`.
-3. **Resto de rutas**, una por PR. Docker y su simulador al final.
+0. **Base:** esqueleto Go, sistema visual v2, PostgreSQL con migraciones, CI, despliegue preparado. *(en `main`)*
+1. **Cuentas:** registro, entrada, recuperación de clave, Mi cuenta e Inicio personal («Sigue con…»). *(en `main`)*
+2. **Aula + Programación:** editor, validación, Curso 1 (`LOG-1…18`, 216 retos). Interruptores `aula` y `entorno-programacion`. *(en `main`)*
+3. **Resto de rutas y entornos aislados**, una por PR (precedido por blindaje P0 y reestructura visual v2.5). ← esta
 4. **Progreso:** XP, rachas, niveles y Radar. Interruptor `radar`.
 5. **Cambio de producción:** dominio, migración opcional de alumnos de Firebase, retirar la app anterior.
