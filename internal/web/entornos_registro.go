@@ -23,6 +23,7 @@ type fichaEntorno struct {
 	Pagina      string   `json:"pagina"`
 	PerfilCSP   string   `json:"perfil_csp"`
 	Protocolo   int      `json:"protocolo"`
+	PanelPropio bool     `json:"panel_propio,omitempty"`
 	Lenguajes   []string `json:"lenguajes"`
 }
 

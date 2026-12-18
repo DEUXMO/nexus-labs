@@ -118,6 +118,79 @@ func TestCargarProgramacion(t *testing.T) {
 	}
 }
 
+func TestCargarDocker(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["docker"]
+	if c == nil || len(c.Niveles) != 8 {
+		t.Fatalf("docker debe tener 8 niveles, tiene %v", c)
+	}
+	if c.Entorno != "docker" || c.RequiereLenguaje() {
+		t.Errorf("metadatos de docker inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
+	}
+
+	totalRetos := 0
+	for i, n := range c.Niveles {
+		wantID := "DOCK-" + strconv.Itoa(i+1)
+		if n.ID != wantID {
+			t.Errorf("nivel %d: id=%q, esperaba %q", i+1, n.ID, wantID)
+		}
+		if len(n.Pasos) != 4 || len(n.Retos) != 12 {
+			t.Errorf("%s debe tener 12 retos en 4 pasos: %d en %d", n.ID, len(n.Retos), len(n.Pasos))
+			continue
+		}
+		if strings.TrimSpace(n.Resumen) == "" {
+			t.Errorf("nivel %s sin resumen de 1 línea", n.ID)
+		}
+		for j, r := range n.Retos {
+			totalRetos++
+			paso, tipo := j/3+1, []string{"base", "trampa", "caso"}[j%3]
+			wantReto := n.ID + "." + strconv.Itoa(paso) + "." + strconv.Itoa(j%3+1)
+			if r.ID != wantReto || r.Paso != paso || r.Tipo != tipo {
+				t.Errorf("%s: reto %d got=(%q, paso %d, %s), want=%q", n.ID, j+1, r.ID, r.Paso, r.Tipo, wantReto)
+			}
+			if c.EntornoDe(r) != "docker" {
+				t.Errorf("%s: EntornoDe=%q, esperaba docker", r.ID, c.EntornoDe(r))
+			}
+			if len(r.Escenario) == 0 || len(r.Comprobar) == 0 {
+				t.Errorf("%s: faltan escenario o comprobar", r.ID)
+			}
+		}
+	}
+	if totalRetos != 96 {
+		t.Errorf("docker debe tener 96 retos, suman %d", totalRetos)
+	}
+	if s := c.Siguiente(c.Reto("DOCK-1.4.3")); s == nil || s.ID != "DOCK-2.1.1" {
+		t.Errorf("después de DOCK-1.4.3 va DOCK-2.1.1, no %v", s)
+	}
+	if c.Siguiente(c.Reto("DOCK-8.4.3")) != nil {
+		t.Error("tras DOCK-8.4.3 no hay siguiente")
+	}
+
+	esperados := []int{3, 2, 3}
+	if len(c.Partes) != len(esperados) {
+		t.Fatalf("docker debe tener 3 partes, tiene %d", len(c.Partes))
+	}
+	suma := 0
+	for i, wantLen := range esperados {
+		p := c.Partes[i]
+		if p.Numero != i+1 || strings.TrimSpace(p.Nombre) == "" || strings.TrimSpace(p.Resumen) == "" || len(p.Niveles) != wantLen {
+			t.Errorf("parte %d inesperada: num=%d nombre=%q niveles=%d (esperaba %d)", i+1, p.Numero, p.Nombre, len(p.Niveles), wantLen)
+		}
+		for _, n := range p.Niveles {
+			if n.Parte != p.Numero {
+				t.Errorf("nivel %s tiene Parte=%d, esperaba %d", n.ID, n.Parte, p.Numero)
+			}
+			suma++
+		}
+	}
+	if suma != 8 {
+		t.Errorf("las 3 partes de docker deben sumar 8 niveles, suman %d", suma)
+	}
+}
+
 func TestHTMLEnLinea(t *testing.T) {
 	got := string(HTMLEnLinea("Muestra `<b>`\n\ny **ojo**."))
 	if got != "Muestra <code>&lt;b&gt;</code> y <strong>ojo</strong>." {

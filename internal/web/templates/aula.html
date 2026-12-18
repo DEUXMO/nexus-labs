@@ -1,26 +1,26 @@
 {{define "contenido"}}
 {{with .Aula}}
 {{$l := $.Aula.LenguajeID}}
-<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}" data-vista="reto" data-explicacion="abierta" data-explorador="abierto"
+<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}} data-vista="reto" data-explicacion="abierta" data-explorador="abierto"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
   <div class="aula-pestanas" role="tablist" aria-label="Qué quieres ver">
     <button type="button" role="tab" id="pestana-reto" aria-controls="aula-leccion" aria-selected="true">Reto</button>
-    <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">Código</button>
+    <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">{{if .PanelPropio}}Taller{{else}}Código{{end}}</button>
   </div>
 
   {{/* Taller NEXUS v2.5: marco docente + entorno aislado en paleta unificada. */}}
   <div class="ide" data-ruta="{{.Curso.Slug}}">
     <div class="ide-titulo">
       <span class="ide-logo" aria-hidden="true">&lt;/&gt;</span>
-      <span class="ide-nombre">NEXUS Code</span>
+      <span class="ide-nombre">{{.NombreTaller}}</span>
       <span class="ide-insignia">Nivel {{.Nivel.Numero}} · Reto {{.NumeroReto}} de {{.TotalRetos}}</span>
       {{with .Tipo}}<span class="ide-tipo-reto">{{.}}</span>{{end}}
       <h1 id="titulo-reto">{{.Reto.Titulo}}</h1>
       <div class="ide-acciones">
         <button type="button" class="ide-boton" id="ver-explicacion" aria-controls="aula-leccion" aria-expanded="true" hidden>Ocultar la explicación</button>
-        <button type="button" class="ide-boton" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>Código inicial</button>
+        <button type="button" class="ide-boton" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>
       </div>
     </div>
 
@@ -68,7 +68,7 @@
         </section>
       </div>
 
-      {{/* En el teléfono, en la pestaña «Código», la tarea se pliega en una barra para dejar sitio al editor. */}}
+      {{/* En el teléfono, en la pestaña «Código»/«Taller», la tarea se pliega en una barra para dejar sitio al entorno. */}}
       <details class="tarea-plegable">
         <summary>
           <span class="guia-num" aria-hidden="true">{{if or .Ejemplo .Despues}}3{{else}}2{{end}}</span>
@@ -81,13 +81,14 @@
             <summary>Ver una pista</summary>
             <div class="aula-pista-texto"><h3>Pista</h3>{{texto .Pista}}</div>
           </details>
-          {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>Código inicial</button>{{end}}
+          {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
         </div>
       </details>
 
       <div class="practica-marco">
         <div class="ide-ventana">
-          <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="Escribe y prueba tu código">
+          <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="{{if .PanelPropio}}{{.NombreTaller}}{{else}}Escribe y prueba tu código{{end}}">
+            {{if not .PanelPropio}}
             <nav class="ide-actividad" aria-label="Herramientas del taller">
               <button type="button" class="act-btn activo" id="toggle-explorador" aria-controls="ide-explorador" aria-expanded="true" aria-label="Mostrar u ocultar explorador">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
@@ -107,13 +108,14 @@
                 <p class="ide-archivo"><span class="exp-archivo-punto" aria-hidden="true"></span><span>{{.Archivo}}</span></p>
               </div>
             </aside>
+            {{end}}
 
             <div class="ide-principal">
               <div class="ide-pestanas">
-                <span class="ide-pestana">{{.Archivo}}</span>
+                <span class="ide-pestana">{{if .PanelPropio}}{{.NombreTaller}}{{else}}{{.Archivo}}{{end}}</span>
                 <p class="guardado" id="estado-guardado">Tu código se guarda solo</p>
                 <div class="aula-acciones">
-                  <button type="button" class="boton boton-principal boton-escribir" id="escribir">Escribir el código</button>
+                  <button type="button" class="boton boton-principal boton-escribir" id="escribir">{{if .PanelPropio}}Abrir el taller{{else}}Escribir el código{{end}}</button>
                   <button type="button" class="boton boton-secundario" id="ejecutar" disabled>Ejecutar</button>
                   <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
                   {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>Siguiente reto</a>{{end}}
@@ -122,7 +124,7 @@
 
               {{if .Entorno}}
               <div class="marco-editor">
-                <iframe id="entorno" class="entorno" sandbox="allow-scripts" title="Editor de código" src="{{.Entorno}}"></iframe>
+                <iframe id="entorno" class="entorno" sandbox="allow-scripts" title="{{.TituloMarco}}" src="{{.Entorno}}"></iframe>
                 <div class="estado-entorno" id="estado-entorno" role="status" aria-live="polite" hidden>
                   <div class="carga-tarjeta">
                     <div class="carga-cab">
@@ -133,6 +135,7 @@
                     <p class="carga-desc" id="estado-entorno-desc">Mientras termina de prepararse, puedes leer la explicación y pensar tu solución.</p>
                   </div>
                 </div>
+                {{if not .PanelPropio}}
                 <div class="aviso-vacio" id="aviso-vacio" role="status" hidden>
                   <div class="vacio-caja">
                     <strong>El editor está vacío</strong>
@@ -140,7 +143,8 @@
                     <button type="button" class="ide-boton" data-reiniciar>↺ Restaurar código inicial</button>
                   </div>
                 </div>
-                <noscript><p class="aula-aviso">Para escribir y probar código hace falta activar JavaScript en tu navegador.</p></noscript>
+                {{end}}
+                <noscript><p class="aula-aviso">Para usar este entorno hace falta activar JavaScript en tu navegador.</p></noscript>
               </div>
               {{else}}
               <div class="marco-editor marco-apagado">
@@ -155,17 +159,21 @@
                 <button type="button" class="btn-reintentar" id="reintentar-accion">Reintentar</button>
               </div>
 
+              {{if .PanelPropio}}
+              <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
+              {{else}}
               <section class="consola ide-panel" aria-labelledby="titulo-consola">
                 <h2 id="titulo-consola"><span class="ide-panel-pestana">Terminal</span><span class="solo-lectores">: lo que muestra tu programa</span></h2>
                 <pre id="consola" class="consola-salida" tabindex="0"></pre>
                 <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
               </section>
+              {{end}}
             </div>
           </section>
 
           <div class="ide-estado" aria-hidden="true">
-            <span>NEXUS Code · {{.Nivel.Nombre}}</span>
-            <span>{{.Version}} · UTF-8</span>
+            <span>{{.NombreTaller}} · {{.Nivel.Nombre}}</span>
+            <span>{{if .PanelPropio}}{{.Version}}{{else}}{{.Version}} · UTF-8{{end}}</span>
           </div>
         </div>
       </div>

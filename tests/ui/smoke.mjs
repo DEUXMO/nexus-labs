@@ -412,11 +412,137 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  await ir(page, BASE + '/rutas/docker');
+  await ir(page, BASE + '/rutas/web');
   ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
   await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
+}
+
+// Curso y Taller Docker (interruptor entorno-docker).
+if (process.env.DOCKER) {
+  for (const vista of vistas) {
+    const tema = vista.isMobile ? 'claro' : 'oscuro';
+    const ctx = await browser.newContext({ ...opciones(vista), colorScheme: tema === 'claro' ? 'light' : 'dark' });
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const id = `docker-${vista.nombre}`;
+
+    await ir(page, BASE + '/crear-cuenta');
+    await page.fill('#nombre', 'Ana');
+    await page.fill('#correo', `docker-${vista.nombre}-${Date.now()}@correo.com`);
+    await page.fill('#clave', 'una frase larga');
+    await page.click('button[type=submit]');
+    await esperarURL(page, '**/inicio**');
+
+    await ir(page, BASE + '/rutas/docker');
+    ok(`${id}: /rutas/docker muestra 3 partes y 8 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 3 &&
+      (await page.locator('.fila-nivel').count()) === 8 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/docker sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
+
+    await ir(page, BASE + '/aula/docker/DOCK-1.1.1');
+    ok(`${id}: el aula de Docker activa panel_propio="si"`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si');
+    await page.waitForFunction(() => {
+      const btn = document.getElementById('comprobar');
+      const est = document.getElementById('estado-entorno');
+      return btn && !btn.disabled && (!est || est.hidden);
+    }, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marco = page.frameLocator('#entorno');
+    const cmdInput = marco.locator('#cmd-input');
+    await cmdInput.waitFor({ state: 'visible' });
+    ok(`${id}: sin overlay de editor vacío en Taller Docker inicial`,
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+
+    // Modal nativo "Docker real": bloqueado antes de resolver y cierra con Escape.
+    await marco.locator('#btn-docker-real').click();
+    await marco.locator('#modal-real[open]').waitFor({ state: 'visible' });
+    const txtRealesAntes = (await marco.locator('#modal-comandos').textContent()) || '';
+    ok(`${id}: modal Docker real abre bloqueado antes de completar el reto`,
+      (await marco.locator('#modal-real').evaluate((d) => d.open === true)) &&
+      txtRealesAntes.includes('Completa este reto primero') &&
+      !txtRealesAntes.includes('docker run hello-world') &&
+      (await marco.locator('#btn-copiar-reales').isDisabled()));
+    await page.keyboard.press('Escape');
+    await marco.locator('#modal-real').waitFor({ state: 'hidden', timeout: 5000 });
+    ok(`${id}: modal Docker real cierra con Escape`,
+      await marco.locator('#modal-real').evaluate((d) => d.open === false));
+
+    // XSS en terminal: no crea HTML ni ejecuta script.
+    await cmdInput.fill('echo <img src=x onerror=window.__xss=1>');
+    await cmdInput.press('Enter');
+    await marco.locator('#term-salida', { hasText: 'onerror=window.__xss=1' }).waitFor({ timeout: 5000 });
+    ok(`${id}: la terminal escapa HTML sin XSS`,
+      (await marco.locator('#term-salida img').count()) === 0 &&
+      (await marco.locator(':root').evaluate(() => window.__xss)) === undefined);
+
+    // Comprobar antes de resolver falla con mensaje claro.
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 10000 });
+    ok(`${id}: comprobar antes de resolver avisa y no suma XP`,
+      (await page.textContent('#xp')) === '0');
+
+    // Resolver DOCK-1.1.1 en el simulador.
+    await cmdInput.fill('docker run hello-world');
+    await cmdInput.press('Enter');
+    await marco.locator('#term-salida', { hasText: 'Hello from Docker!' }).waitFor({ timeout: 5000 });
+    const salida = await marco.locator('#term-salida').textContent();
+    const tabla = await marco.locator('#tabla-body').textContent();
+    ok(`${id}: docker run hello-world produce salida e inspector`,
+      salida.includes('Hello from Docker!') && tabla.includes('hello-world'));
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
+    const hrefSig = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: DOCK-1.1.1 aprobado suma 10 XP y enlaza a DOCK-1.1.2`,
+      (await page.textContent('#xp')) === '10' &&
+      (await page.isVisible('#siguiente')) &&
+      hrefSig === '/aula/docker/DOCK-1.1.2');
+
+    await marco.locator('#btn-docker-real').click();
+    await marco.locator('#modal-real[open]').waitFor({ state: 'visible' });
+    await marco.locator('#modal-comandos', { hasText: 'docker run hello-world' }).waitFor({ timeout: 5000 });
+    ok(`${id}: comandos reales desbloqueados al completar DOCK-1.1.1`,
+      !(await marco.locator('#btn-copiar-reales').isDisabled()));
+    await page.keyboard.press('Escape');
+    await marco.locator('#modal-real').waitFor({ state: 'hidden', timeout: 5000 });
+
+    ok(`${id}: sin overlay de editor vacío tras completar en Taller Docker`,
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    const desbordePadre = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const desbordeMarco = await marco.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: aula y taller Docker sin scroll horizontal`,
+      desbordePadre <= 0 && desbordeMarco <= 0, `padre=${desbordePadre}px taller=${desbordeMarco}px`);
+    await page.screenshot({ path: `${OUT}${id}.png` });
+
+    // Dockerfile linter en DOCK-4.1.1.
+    await ir(page, BASE + '/aula/docker/DOCK-4.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) {
+      await page.click('#escribir');
+      await marco.locator('#tab-archivos').click();
+    }
+    const editorArchivo = marco.locator('#editor-archivo');
+    await editorArchivo.waitFor({ state: 'visible' });
+    ok(`${id}: DOCK-4.1.1 abre Dockerfile por defecto`,
+      (await marco.locator('.pestana-archivo[aria-selected="true"]').textContent()).includes('Dockerfile'));
+    await escribir(editorArchivo, 'FROM python:latest\nCMD python app.py\n');
+    await marco.locator('#caja-lint:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
+    ok(`${id}: lintDockerfile avisa en vivo sobre :latest`,
+      (await marco.locator('#caja-lint').textContent()).includes('LatestTag'));
+
+    ok(`${id}: consola sin errores en Taller Docker`,
+      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
 }
 
 await browser.close();

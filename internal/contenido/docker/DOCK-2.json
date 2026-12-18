@@ -1,0 +1,328 @@
+{
+  "id": "DOCK-2",
+  "nombre": "Ciclo de vida, Inspección, Exec/cp y Etiquetado",
+  "pasos": [
+    "Ciclo de vida",
+    "Inspección y OOM",
+    "Exec y archivos",
+    "Rename y Tag"
+  ],
+  "retos": [
+    {
+      "id": "DOCK-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Ejecutar aplicación real y preparar un contenedor con docker create",
+      "explicacion": "docker run crea e inicia en un paso, mientras docker create descarga la imagen si hace falta, reserva el nombre y guarda la configuración (puertos, variables) dejando el contenedor en estado created; el puerto del host se ocupa recién al hacer docker start.\n\nEn automatizaciones y despliegues por etapas puedes preparar contenedores de respaldo con create antes de activarlos con start.",
+      "ejemplo": "docker run -d --name tienda-web -p 8080:8080 jpadillaa/grocerylistapp:latest\ndocker create --name respaldo nginx:alpine",
+      "despues": "Un contenedor en created no consume CPU ni aparece en docker ps sin -a, pero ya reserva su nombre.",
+      "tarea": "Despliega la aplicación web tienda-web con la imagen jpadillaa/grocerylistapp:latest publicando -p 8080:8080, y prepara además un contenedor llamado respaldo con nginx:alpine usando docker create (sin iniciarlo, debe quedar en estado created).",
+      "pista": "Ejecuta primero docker run -d --name tienda-web -p 8080:8080 jpadillaa/grocerylistapp:latest.\n\nUsa docker create --name respaldo nginx:alpine para dejar respaldo sin iniciar.",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name tienda-web -p 8080:8080 jpadillaa/grocerylistapp:latest",
+          "docker create --name respaldo nginx:alpine",
+          "docker ps -a"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.1.1"
+      },
+      "exito": "¡Correcto! tienda-web está sirviendo en 8080 y respaldo quedó preparado en estado created."
+    },
+    {
+      "id": "DOCK-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Contenedor congelado (Paused): reanudar sin recrear",
+      "explicacion": "docker pause congela el proceso principal mediante cgroups sin matarlo ni reiniciar su tiempo de vida; docker unpause lo devuelve al estado running al instante.\n\nSi ves \"(Paused)\" en docker ps, el servicio parece encendido pero no responde a curl ni a docker exec hasta reanudarlo.",
+      "ejemplo": "docker ps\ndocker unpause <contenedor>\ncurl http://localhost:<puerto>",
+      "despues": "Recrear o reiniciar un contenedor pausado desperdicia trabajo y pierde estado en memoria cuando solo bastaba con unpause.",
+      "tarea": "El contenedor api-pausada ya existe y conserva su estado en memoria, pero está congelado (Paused) y no responde en el puerto 8080. Reanúdalo sin recrearlo ni reiniciarlo y comprueba con curl que responde HTTP 200.",
+      "pista": "Ejecuta docker ps para confirmar que api-pausada muestra (Paused).\n\nReanúdalo con docker unpause api-pausada (no lo borres ni lo reinicies).\n\nVerifica que responde con curl http://localhost:8080.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name api-pausada --label origin=original -p 8080:80 nginx:alpine",
+          "docker pause api-pausada"
+        ],
+        "comandos_reales": [
+          "docker ps",
+          "docker unpause api-pausada",
+          "curl -I http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.1.2"
+      },
+      "exito": "¡Trampa superada! Reanudaste api-pausada al instante conservando su proceso y sirviendo tráfico."
+    },
+    {
+      "id": "DOCK-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Limpiar entorno y desplegar múltiples instancias con puertos distintos",
+      "explicacion": "Varios contenedores pueden ejecutarse desde la misma imagen en paralelo siempre que cada uno tenga un nombre único y un puerto distinto en el host.\n\nAsí se prueban múltiples instancias independientes de una aplicación como GroceryListApp antes de balancear carga entre ellas.",
+      "ejemplo": "docker ps -a\ndocker rm -f <contenedores>\ndocker run -d --name <instancia> -p <puerto_host>:8080 <imagen>",
+      "despues": "Mientras exista un contenedor ocupando el puerto 8081 en el host, ninguna instancia nueva podrá publicarse en 8081.",
+      "tarea": "Retira el contenedor bloqueado y los detenidos viejo-1 y viejo-2. Luego levanta dos instancias de jpadillaa/grocerylistapp:latest: app-1 en -p 8081:8080 y app-2 en -p 8082:8080.",
+      "pista": "Lista todo con docker ps -a y retira bloqueado, viejo-1 y viejo-2 con docker rm -f.\n\nLevanta app-1 con -p 8081:8080 jpadillaa/grocerylistapp:latest.\n\nLevanta app-2 con -p 8082:8080 jpadillaa/grocerylistapp:latest.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name bloqueado -p 8081:80 nginx:alpine",
+          "docker run --name viejo-1 alpine:3.20 echo 1",
+          "docker run --name viejo-2 busybox:1.36 echo 2"
+        ],
+        "comandos_reales": [
+          "docker rm -f bloqueado viejo-1 viejo-2",
+          "docker run -d --name app-1 -p 8081:8080 jpadillaa/grocerylistapp:latest",
+          "docker run -d --name app-2 -p 8082:8080 jpadillaa/grocerylistapp:latest",
+          "docker ps"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.1.3"
+      },
+      "exito": "¡Caso Real completado! Dos instancias independientes de GroceryListApp corren en paralelo en 8081 y 8082."
+    },
+    {
+      "id": "DOCK-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Extraer IP y puertos con inspect -f y port",
+      "explicacion": "Con docker inspect -f \"{{...}}\" extraes campos puntuales sin leer cientos de líneas de JSON, y docker port muestra exactamente qué puerto del host apunta al contenedor.\n\nLos scripts de automatización usan inspect -f para obtener IPs internas y verificar mapeos de red de forma limpia.",
+      "ejemplo": "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web-audit > ip.txt\ndocker port web-audit > puerto.txt",
+      "despues": "Recuerda cerrar bien las comillas simples alrededor de la plantilla Go en la terminal.",
+      "tarea": "El contenedor web-audit está corriendo. Extrae su IP en la red bridge guardándola en el archivo ip.txt y guarda la salida de docker port web-audit en puerto.txt.",
+      "pista": "Para la IP ejecuta: docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web-audit > ip.txt\n\nPara los puertos ejecuta: docker port web-audit > puerto.txt",
+      "escenario": {
+        "setup": [
+          "docker run -d --name web-audit -p 8090:80 -e APP_MODE=staging nginx:alpine"
+        ],
+        "comandos_reales": [
+          "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web-audit > ip.txt",
+          "docker port web-audit > puerto.txt",
+          "cat ip.txt && cat puerto.txt"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.2.1"
+      },
+      "exito": "¡Perfecto! Extrajiste la IP (172.17.0.2) con inspect -f y el mapeo 80/tcp -> 0.0.0.0:8090."
+    },
+    {
+      "id": "DOCK-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Cazando un OOMKilled (Exit 137) en MySQL",
+      "explicacion": "Cuando un proceso dentro del contenedor intenta usar más RAM de la permitida por --memory, el kernel Linux lo mata inmediatamente con señal SIGKILL (ExitCode 137) y marca OOMKilled=true.\n\nUna base de datos como MySQL necesita memoria suficiente para arrancar su buffer pool; asignarle 64MB la hará morir apenas iniciar.",
+      "ejemplo": "docker inspect -f '{{.State.OOMKilled}}' <contenedor>\ndocker rm <contenedor>\ndocker run -d --name <contenedor> -e MYSQL_ROOT_PASSWORD=<clave> --memory <limite> <imagen>",
+      "despues": "docker start por sí solo no corrige un límite --memory demasiado bajo: lo habitual es recrear el contenedor con más RAM (o ajustar antes el límite con docker update --memory).",
+      "tarea": "El contenedor mysql-oom se detuvo nada más arrancar. Inspecciona State.OOMKilled y ExitCode, elimina mysql-oom y vuelve a levantarlo (imagen mysql:8, MYSQL_ROOT_PASSWORD=clave_db) asignando al menos --memory 512m.",
+      "pista": "Comprueba la causa real: docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' mysql-oom\n\nElimina el contenedor roto con docker rm mysql-oom.\n\nRecréalo con --memory 512m y -e MYSQL_ROOT_PASSWORD=clave_db usando mysql:8.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name mysql-oom -e MYSQL_ROOT_PASSWORD=clave_db --memory 64m mysql:8"
+        ],
+        "comandos_reales": [
+          "docker inspect -f '{{.State.OOMKilled}}' mysql-oom",
+          "docker rm mysql-oom",
+          "docker run -d --name mysql-oom -e MYSQL_ROOT_PASSWORD=clave_db --memory 512m mysql:8",
+          "docker stats --no-stream mysql-oom"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.2.2"
+      },
+      "exito": "¡Diagnóstico certero! Confirmaste el OOMKilled (137) y levantaste mysql-oom con 512MiB."
+    },
+    {
+      "id": "DOCK-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Rescate doble: puerto secuestrado (Created) y base en OOM (137)",
+      "explicacion": "En servidores con fallos encadenados encontrarás contenedores en estado Created (fallaron al abrir red) y contenedores Exited(137) por falta de RAM.\n\nSaber leer docker ps -a y docker inspect te permite resolver ambos incidentes en minutos sin adivinar.",
+      "ejemplo": "docker ps -a\ndocker inspect -f '{{.State.OOMKilled}} {{.State.Error}}' <contenedor>\ndocker rm <antiguo> && docker start <creado>",
+      "despues": "Si intentas hacer docker start portal-v2 antes de retirar ocupante, seguirá fallando por \"port is already allocated\".",
+      "tarea": "En este host hay dos incidentes: portal-v2 quedó en Created porque ocupante retiene el puerto 8085, y db-ventas cayó con OOMKilled (64m). Retira ocupante, arranca portal-v2 y verifica curl http://localhost:8085; y recrea db-ventas (mysql:8, MYSQL_ROOT_PASSWORD=ventas_pass) con --memory 512m.",
+      "pista": "Retira el contenedor que ocupa el puerto: docker rm -f ocupante, luego inicia portal-v2 con docker start portal-v2 y haz curl http://localhost:8085.\n\nBorra db-ventas con docker rm db-ventas.\n\nRecrea db-ventas con docker run -d --name db-ventas -e MYSQL_ROOT_PASSWORD=ventas_pass --memory 512m mysql:8.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name ocupante -p 8085:80 nginx:alpine",
+          "docker run -d --name portal-v2 -p 8085:80 nginx:alpine",
+          "docker run -d --name db-ventas -e MYSQL_ROOT_PASSWORD=ventas_pass --memory 64m mysql:8"
+        ],
+        "comandos_reales": [
+          "docker rm -f ocupante",
+          "docker start portal-v2",
+          "curl -I http://localhost:8085",
+          "docker rm db-ventas",
+          "docker run -d --name db-ventas -e MYSQL_ROOT_PASSWORD=ventas_pass --memory 512m mysql:8"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.2.3"
+      },
+      "exito": "¡Rescate completado! Liberaste el puerto para portal-v2 y recuperaste db-ventas con RAM suficiente."
+    },
+    {
+      "id": "DOCK-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Copiar archivos entre el host y el contenedor con docker cp",
+      "explicacion": "docker cp usa el formato origen destino identificando el sistema de archivos interno como contenedor:/ruta.\n\nEs la vía más rápida para extraer una configuración base de Nginx o inyectar un HTML de prueba sin reconstruir toda la imagen.",
+      "ejemplo": "docker cp ./index.html web-cp:/usr/share/nginx/html/\ndocker cp web-cp:/etc/nginx/nginx.conf ./nginx.conf\ncurl -s http://localhost:8080",
+      "despues": "Si la carpeta destino existe, docker cp conserva el nombre del archivo con o sin barra final; la barra final solo importa cuando la carpeta destino no existe (devuelve error).",
+      "tarea": "En tu proyecto tienes ./index.html. Cópialo dentro de web-cp:/usr/share/nginx/html/, extrae web-cp:/etc/nginx/nginx.conf hacia ./nginx.conf en el host y verifica con curl http://localhost:8080.",
+      "pista": "Sube el archivo: docker cp ./index.html web-cp:/usr/share/nginx/html/\n\nDescarga la configuración: docker cp web-cp:/etc/nginx/nginx.conf ./nginx.conf\n\nComprueba la respuesta en http://localhost:8080 con curl.",
+      "escenario": {
+        "files": {
+          "index.html": "<h1>Portal NEXUS v2</h1>\n"
+        },
+        "setup": [
+          "docker run -d --name web-cp -p 8080:80 nginx:alpine"
+        ],
+        "comandos_reales": [
+          "docker cp ./index.html web-cp:/usr/share/nginx/html/",
+          "docker cp web-cp:/etc/nginx/nginx.conf ./nginx.conf",
+          "curl -s http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.3.1"
+      },
+      "exito": "¡Bien hecho! Transferiste index.html al contenedor, extrajiste nginx.conf al host y verificaste la respuesta HTTP."
+    },
+    {
+      "id": "DOCK-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Exec en contenedor detenido e intérprete sh en Alpine",
+      "explicacion": "Un contenedor Exited no tiene proceso corriendo donde inyectar docker exec, y las imágenes Alpine eliminan bash para pesar solo unos megabytes.\n\nEs el tropiezo clásico al saltar de Ubuntu/Debian a Alpine en producción.",
+      "ejemplo": "docker ps -a\ndocker start <contenedor>\ndocker exec <contenedor> <shell> -c \"<comando>\"",
+      "despues": "Si intentas docker exec caja-alpine bash fallará con \"executable file not found in $PATH\"; usa sh en su lugar.",
+      "tarea": "caja-alpine (imagen alpine:3.20) está detenida. Arranca primero el contenedor y usa docker exec con sh para escribir exactamente \"ok\" en /tmp/verificado.txt dentro del contenedor.",
+      "pista": "Inicia el contenedor detenido con docker start caja-alpine.\n\nUsa sh (Alpine no tiene bash): docker exec caja-alpine sh -c \"echo ok > /tmp/verificado.txt\"",
+      "escenario": {
+        "setup": [
+          "docker run -d --name caja-alpine alpine:3.20 sleep 3600",
+          "docker stop caja-alpine"
+        ],
+        "comandos_reales": [
+          "docker start caja-alpine",
+          "docker exec caja-alpine sh -c \"echo ok > /tmp/verificado.txt\"",
+          "docker exec caja-alpine cat /tmp/verificado.txt"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.3.2"
+      },
+      "exito": "¡Trampa superada! Iniciaste caja-alpine y ejecutaste sh correctamente dentro de Alpine."
+    },
+    {
+      "id": "DOCK-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Respaldo y publicación en caliente sin detener producción",
+      "explicacion": "Puedes extraer configuraciones vivas con docker cp y actualizar archivos estáticos sin reiniciar ni recrear un servidor web activo.\n\nDurante ventanas de mantenimiento rápidas, respaldar la configuración actual antes de aplicar cambios evita pérdidas ante un rollback.",
+      "ejemplo": "docker cp <contenedor>:<ruta_conf> ./default.conf.bak\ndocker cp ./mantenimiento.html <contenedor>:/usr/share/nginx/html/index.html\ncurl -s http://localhost:<puerto>",
+      "despues": "Si detienes o recreas tienda-prod, cortarás las conexiones activas de los usuarios; haz ambos cp en vivo.",
+      "tarea": "Sin detener ni recrear tienda-prod (escuchando en 8088), respalda su archivo /etc/nginx/conf.d/default.conf como ./default.conf.bak en tu proyecto, copia ./mantenimiento.html dentro como /usr/share/nginx/html/index.html y compruébalo con curl http://localhost:8088.",
+      "pista": "Respalda primero: docker cp tienda-prod:/etc/nginx/conf.d/default.conf ./default.conf.bak\n\nPublica la página: docker cp ./mantenimiento.html tienda-prod:/usr/share/nginx/html/index.html\n\nVerifica que responde: curl -s http://localhost:8088 (sin hacer stop ni restart).",
+      "escenario": {
+        "files": {
+          "mantenimiento.html": "<h1>Sitio en mantenimiento programado</h1>\n"
+        },
+        "setup": [
+          "docker run -d --name tienda-prod --label env=prod -p 8088:80 nginx:alpine"
+        ],
+        "comandos_reales": [
+          "docker cp tienda-prod:/etc/nginx/conf.d/default.conf ./default.conf.bak",
+          "docker cp ./mantenimiento.html tienda-prod:/usr/share/nginx/html/index.html",
+          "curl -s http://localhost:8088"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.3.3"
+      },
+      "exito": "¡Cambio en caliente exitoso! Respaldaste la configuración y publicaste la página sin interrumpir tienda-prod."
+    },
+    {
+      "id": "DOCK-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Renombrar un contenedor en vivo y etiquetar su imagen",
+      "explicacion": "docker rename actualiza la referencia del nombre en el daemon sin reiniciar el proceso ni alterar su puerto o ID; docker tag crea un alias de etiqueta sobre una imagen existente.\n\nEtiquetar con versiones explícitas como mi-frontend:1.0 prepara el artefacto para despliegues trazables.",
+      "ejemplo": "docker rename app-temp frontend-v1\ndocker tag nginx:alpine mi-frontend:1.0",
+      "despues": "docker tag no copia bytes en disco: simplemente añade otro nombre a la misma imagen inmutable.",
+      "tarea": "Renombra el contenedor activo app-temp a frontend-v1 sin detenerlo ni recrearlo, y etiqueta la imagen nginx:alpine también como mi-frontend:1.0.",
+      "pista": "Renombra el contenedor: docker rename app-temp frontend-v1\n\nEtiqueta la imagen: docker tag nginx:alpine mi-frontend:1.0",
+      "escenario": {
+        "setup": [
+          "docker run -d --name app-temp --label origin=orig -p 8080:80 nginx:alpine"
+        ],
+        "comandos_reales": [
+          "docker rename app-temp frontend-v1",
+          "docker tag nginx:alpine mi-frontend:1.0",
+          "docker ps && docker images"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.4.1"
+      },
+      "exito": "¡Exacto! Renombraste el contenedor en caliente a frontend-v1 y creaste la etiqueta mi-frontend:1.0."
+    },
+    {
+      "id": "DOCK-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Conflicto de nombre con contenedor caído que debes conservar",
+      "explicacion": "Aunque un contenedor falle y pase a Exited, su nombre sigue bloqueado por Docker para proteger sus logs y sistema de archivos.\n\nEn incidentes reales muchas veces no quieres borrar el contenedor fallido porque contiene pruebas del error, sino apartar su nombre para levantar el reemplazo.",
+      "ejemplo": "docker ps -a\ndocker rename <viejo> <respaldo>\ndocker run -d --name <nombre> -p <puerto>:80 <imagen>",
+      "despues": "Si intentas docker run --name api sin apartar o borrar el anterior, Docker devuelve Conflict.",
+      "tarea": "Existe un contenedor detenido llamado api que falló previamente y debes conservar para auditoría. Renómbralo a api-old sin borrarlo y levanta el nuevo servicio api usando nginx:alpine en -p 8080:80.",
+      "pista": "Aparta primero el contenedor detenido: docker rename api api-old\n\nAhora el nombre api está libre: docker run -d --name api -p 8080:80 nginx:alpine",
+      "escenario": {
+        "setup": [
+          "docker run --name api --label rev=old alpine:3.20 echo fallo_previo"
+        ],
+        "comandos_reales": [
+          "docker ps -a",
+          "docker rename api api-old",
+          "docker run -d --name api -p 8080:80 nginx:alpine"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.4.2"
+      },
+      "exito": "¡Resuelto! Conservaste api-old intacto para auditoría y levantaste el nuevo api en el puerto 8080."
+    },
+    {
+      "id": "DOCK-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Limpieza por filtro $(docker ps -aq -f status=exited) y release tag",
+      "explicacion": "Combinar filtros (-f status=exited) y sustitución de comandos $(docker ps -aq -f status=exited) permite borrar exactamente los contenedores muertos respetando producción.\n\nEsta técnica es estándar en tareas de mantenimiento automático y CI sin tocar ningún servicio vivo.",
+      "ejemplo": "docker ps -a -f status=exited\ndocker rm $(docker ps -aq -f status=exited)\ndocker tag <origen> <nuevo_nombre:tag>",
+      "despues": "Omite el filtro status=exited en $(...) y podrías intentar borrar contenedores activos; respeta siempre a prod-app.",
+      "tarea": "En el host corren prod-app (jpadillaa/grocerylistapp:latest) junto a tres contenedores finalizados (job-1, job-2, job-3). Elimina únicamente los contenedores finalizados sin interrumpir prod-app y etiqueta jpadillaa/grocerylistapp:latest como grocery:release-2.",
+      "pista": "Filtra y elimina solo los detenidos: docker rm $(docker ps -aq -f status=exited)\n\nEtiqueta la imagen de la app: docker tag jpadillaa/grocerylistapp:latest grocery:release-2",
+      "escenario": {
+        "setup": [
+          "docker run -d --name prod-app --label tier=prod -p 8080:8080 jpadillaa/grocerylistapp:latest",
+          "docker run --name job-1 alpine:3.20 echo ok",
+          "docker run --name job-2 alpine:3.20 echo ok",
+          "docker run --name job-3 busybox:1.36 echo ok"
+        ],
+        "comandos_reales": [
+          "docker rm $(docker ps -aq -f status=exited)",
+          "docker tag jpadillaa/grocerylistapp:latest grocery:release-2",
+          "docker ps -a && docker images"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-2.4.3"
+      },
+      "exito": "¡Nivel 2 completado! Aplicaste limpieza filtrada sin tocar producción y etiquetaste la nueva versión."
+    }
+  ]
+}

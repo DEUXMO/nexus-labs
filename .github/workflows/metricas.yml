@@ -86,8 +86,10 @@ jobs:
           go test -count=1 -coverprofile=cover.out ./internal/...
           echo "COBERTURA_RAMA=$(go tool cover -func cover.out | awk '/^total:/ {sub("%","",$3); print $3}')" >> "$GITHUB_ENV"
           go build -o server ./cmd/server
-          PORT=3000 FLAGS=aula,entorno-programacion ./server > server.log 2>&1 &
-          for i in $(seq 1 30); do curl -fs localhost:3000/healthz >/dev/null && break; sleep 1; done
+          PORT=3000 FLAGS=aula,entorno-programacion,entorno-docker ./server > server.log 2>&1 &
+          ok=0
+          for i in $(seq 1 30); do if curl -fs localhost:3000/healthz >/dev/null; then ok=1; break; fi; sleep 1; done
+          if [ "$ok" -ne 1 ]; then cat server.log; exit 1; fi
 
       - name: Cobertura y servidor de main
         working-directory: base
@@ -98,7 +100,9 @@ jobs:
           [ -f cover.out ] && echo "COBERTURA_MAIN=$(go tool cover -func cover.out | awk '/^total:/ {sub("%","",$3); print $3}')" >> "$GITHUB_ENV"
           go build -o server ./cmd/server
           PORT=3001 ./server > server.log 2>&1 &
-          for i in $(seq 1 30); do curl -fs localhost:3001/healthz >/dev/null && break; sleep 1; done
+          ok=0
+          for i in $(seq 1 30); do if curl -fs localhost:3001/healthz >/dev/null; then ok=1; break; fi; sleep 1; done
+          if [ "$ok" -ne 1 ]; then cat server.log; exit 1; fi
 
       - name: Medir main
         working-directory: rama

@@ -32,6 +32,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los retos publicados se ejecutan y comprueban en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
 	},
+	"entorno-docker": {
+		Descripcion: "Taller Docker simulado en navegador con retos DOCK-1..8 (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 96 retos DOCK-1..8 aprueban con su solución, rechazan el estado inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores ni regresiones",
+		Revisar:     "2027-06-30",
+	},
 	"recuperar-clave": {
 		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
 		Dueno:       "DEUXMO",

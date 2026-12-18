@@ -32,6 +32,7 @@
   var NOMBRES = { py: 'Python', js: 'JavaScript' };
   var datos = null;        // código inicial, escenario y comprobación, de /datos
   var entornoListo = false;
+  var generacionCarga = 0;
   var accionPendiente = null;
   var capacidadComprobar = true;
   var langAttr = aula.getAttribute('data-lenguaje-activo') || '';
@@ -88,7 +89,7 @@
 
   function actualizarVacio(codigo, archivos) {
     if (!avisoVacio) return;
-    if (hayContenidoEnArchivos(archivos)) {
+    if (aula.getAttribute('data-panel-propio') === 'si' || (datos && datos.escenario) || hayContenidoEnArchivos(archivos)) {
       avisoVacio.hidden = true;
       return;
     }
@@ -161,6 +162,7 @@
 
   function cargarEntorno() {
     if (!datos || !entornoListo) return;
+    generacionCarga += 1;
     var guardado = leer(claveCodigo(lenguaje));
     var ini = codigoInicial();
     var codigo = guardado !== null ? guardado : ini;
@@ -175,7 +177,8 @@
       archivos: archivos,
       escenario: datos.escenario || undefined,
       comprobar: datos.comprobar,
-      tema: raiz.getAttribute('data-theme')
+      tema: raiz.getAttribute('data-theme'),
+      generacion: generacionCarga
     });
     actualizarVacio(codigo, archivos);
   }
@@ -223,6 +226,7 @@
   }
 
   function mostrarSalida(texto, original) {
+    if (!consola) return;
     consola.textContent = texto || '';
     if (original) {
       if (texto) consola.appendChild(document.createTextNode('\n'));
@@ -246,6 +250,9 @@
         if (x) x.textContent = p.xp;
         if (racha) racha.textContent = p.racha + (p.racha === 1 ? ' día' : ' días');
         aula.setAttribute('data-completado', 'si');
+        if (Array.isArray(p.comandos_reales) && p.comandos_reales.length > 0) {
+          enviar('reales', { comandos: p.comandos_reales });
+        }
       })
       .catch(function (e) {
         var msg = e.message === 'sesion'
@@ -303,6 +310,7 @@
         }
         break;
       case 'cambio':
+        if (typeof m.generacion === 'number' && m.generacion !== generacionCarga) break;
         if (typeof m.codigo === 'string') {
           var okGuardado = guardar(claveCodigo(lenguaje), m.codigo);
           if (estadoGuardado) {
@@ -337,21 +345,21 @@
 
   botonEjecutar.addEventListener('click', function () {
     ocupado(true);
-    consola.textContent = 'Ejecutando…';
+    if (consola) consola.textContent = 'Ejecutando…';
     enviar('ejecutar');
   });
   botonComprobar.addEventListener('click', function () {
     ocupado(true);
-    consola.textContent = 'Comprobando…';
+    if (consola) consola.textContent = 'Comprobando…';
     enviar('comprobar');
   });
-  // «Código inicial» está en la barra de título, barra de actividad, aviso vacío y tarea plegada.
+  // «Código inicial» / «Reiniciar» está en la barra de título, barra de actividad, aviso vacío y tarea plegada.
   Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
       try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
       limpiarResultado();
-      consola.textContent = '';
+      if (consola) consola.textContent = '';
       if (avisoVacio) avisoVacio.hidden = true;
       cargarEntorno();
       enviar('enfocar');
@@ -425,6 +433,7 @@
           cargarEntorno();
         } else {
           ocultarCargando();
+          enviar('ping');
         }
       })
       .catch(function (e) {
@@ -438,5 +447,8 @@
 
   aula.classList.add('aula-con-js');
   if (!marco) return;
+  marco.addEventListener('load', function () {
+    if (!entornoListo) enviar('ping');
+  });
   cargarDatos();
 })();

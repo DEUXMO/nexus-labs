@@ -1,0 +1,289 @@
+{
+  "DOCK-5.1.1": {
+    "files": {
+      "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nLABEL org.opencontainers.image.version=\"1.0.0\"\nUSER nobody\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\n"
+    },
+    "commands": [
+      "docker build -t api-ligera:1.0.0 ."
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM python:latest\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nLABEL org.opencontainers.image.version=\"1.0.0\"\nUSER nobody\nCMD [\"python\", \"app.py\"]\n"
+        },
+        "commands": [
+          "docker build -t api-ligera:1.0.0 ."
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nLABEL org.opencontainers.image.version=\"1.0.0\"\nUSER nobody\nCMD [\"python\", \"app.py\"]\n"
+        },
+        "commands": [
+          "docker build -t api-ligera:1.0.0 ."
+        ]
+      }
+    ]
+  },
+  "DOCK-5.1.2": {
+    "files": {
+      "Dockerfile": "FROM alpine:3.20\nRUN apk add --no-cache curl\nUSER nobody\nCMD [\"curl\", \"--version\"]\n"
+    },
+    "commands": [
+      "docker build -t cli-alpine:1.0 .",
+      "docker run --name test-apk cli-alpine:1.0"
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nRUN apk add --no-cache curl\nCMD [\"curl\", \"--version\"]\n"
+        },
+        "commands": [
+          "docker build -t cli-alpine:1.0 .",
+          "docker run --name test-apk cli-alpine:1.0"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.1.3": {
+    "files": {
+      ".dockerignore": "node_modules/\n.env\ntests/\nDockerfile\n",
+      "Dockerfile": "FROM node:20-alpine\nWORKDIR /app\nCOPY package.json .\nRUN npm install --omit=dev\nCOPY --chown=node:node . .\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]\n"
+    },
+    "commands": [
+      "docker build -t node-ligera:1.0.0 .",
+      "docker run -d --name web-node -p 3000:3000 node-ligera:1.0.0",
+      "curl -s http://localhost:3000/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          ".dockerignore": "node_modules/\n.env\ntests/\nDockerfile\n",
+          "Dockerfile": "FROM node:20-alpine\nWORKDIR /app\nCOPY package.json .\nRUN npm install\nCOPY --chown=node:node . .\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]\n"
+        },
+        "commands": [
+          "docker build -t node-ligera:1.0.0 .",
+          "docker run -d --name web-node -p 3000:3000 node-ligera:1.0.0",
+          "curl -s http://localhost:3000/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.2.1": {
+    "files": {
+      "Dockerfile": "FROM golang:1.21-alpine AS builder\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\n\nFROM alpine:3.20\nRUN adduser -D appuser\nCOPY --from=builder /build/main /app/main\nUSER appuser\nCMD [\"/app/main\"]\n"
+    },
+    "commands": [
+      "docker build -t goapp:1.0 ."
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker build -t goapp:1.0 ."
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nRUN adduser -D appuser\nWORKDIR /app\nCOPY main.go /app/main\nUSER appuser\nCMD [\"/app/main\"]\n"
+        },
+        "commands": [
+          "docker build -t goapp:1.0 ."
+        ]
+      }
+    ]
+  },
+  "DOCK-5.2.2": {
+    "files": {
+      "Dockerfile": "FROM golang:1.21-alpine AS builder\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\n\nFROM alpine:3.20\nCOPY --from=builder /build/main /app/main\nUSER nobody\nCMD [\"/app/main\"]\n"
+    },
+    "commands": [
+      "docker build --target builder -t goapp:builder .",
+      "docker build -t goapp:prod ."
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM golang:1.21-alpine AS builder\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\n\nFROM alpine:3.20\nCOPY --from=builder /build/main /app/main\nUSER nobody\nCMD [\"/app/main\"]\n"
+        },
+        "commands": [
+          "docker build -t goapp:prod ."
+        ]
+      }
+    ]
+  },
+  "DOCK-5.2.3": {
+    "files": {
+      "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nCOPY --from=builder /opt/venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nWORKDIR /app\nCOPY --chown=appuser:appuser . .\nUSER appuser\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\n"
+    },
+    "commands": [
+      "docker build -t py-ms:1.0 .",
+      "docker run -d --name api-ms -p 5010:5000 py-ms:1.0",
+      "curl -s http://localhost:5010/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\nCOPY --from=builder /opt/venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nWORKDIR /app\nCOPY . .\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\n"
+        },
+        "commands": [
+          "docker build -t py-ms:1.0 .",
+          "docker run -d --name api-ms -p 5010:5000 py-ms:1.0",
+          "curl -s http://localhost:5010/health"
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY --chown=appuser:appuser . .\nUSER appuser\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\n"
+        },
+        "commands": [
+          "docker build -t py-ms:1.0 .",
+          "docker run -d --name api-ms -p 5010:5000 py-ms:1.0",
+          "curl -s http://localhost:5010/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.3.1": {
+    "commands": [
+      "echo \"dckr_pat_seguro123\" | docker login -u ana --password-stdin",
+      "docker tag mi-app:1.0.0 ana/mi-app:1.0.0",
+      "docker push ana/mi-app:1.0.0"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker tag mi-app:1.0.0 ana/mi-app:1.0.0",
+          "docker push ana/mi-app:1.0.0"
+        ]
+      },
+      {
+        "commands": [
+          "docker login -u ana -p dckr_pat_seguro123",
+          "docker tag mi-app:1.0.0 ana/mi-app:1.0.0",
+          "docker push ana/mi-app:1.0.0"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.3.2": {
+    "commands": [
+      "echo \"tok_999\" | docker login -u devops --password-stdin",
+      "docker tag otro-equipo/servicio:1.0.0 devops/servicio:1.0.0",
+      "docker push devops/servicio:1.0.0"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "echo \"tok_999\" | docker login -u devops --password-stdin",
+          "docker push otro-equipo/servicio:1.0.0"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.3.3": {
+    "files": {
+      "Dockerfile": "FROM alpine:3.20\nLABEL org.opencontainers.image.version=\"1.0.1\"\nCMD [\"echo\", \"release-1.0.1\"]\n"
+    },
+    "commands": [
+      "docker build -t ana/portal:1.0.1 .",
+      "docker push ana/portal:1.0.1",
+      "docker rmi ana/portal:1.0.1",
+      "docker run --name check-release ana/portal:1.0.1"
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nLABEL org.opencontainers.image.version=\"1.0.1\"\nCMD [\"echo\", \"release-1.0.1\"]\n"
+        },
+        "commands": [
+          "docker build -t ana/portal:1.0.0 .",
+          "docker push ana/portal:1.0.0",
+          "docker run --name check-release ana/portal:1.0.0"
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nLABEL org.opencontainers.image.version=\"1.0.1\"\nCMD [\"echo\", \"release-1.0.1\"]\n"
+        },
+        "commands": [
+          "docker build -t ana/portal:1.0.1 .",
+          "docker push ana/portal:1.0.1",
+          "docker run --name check-release ana/portal:1.0.1"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.4.1": {
+    "files": {
+      "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n"
+    },
+    "commands": [
+      "docker build -t grocerylistapp:2.0.0 ."
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nWORKDIR /build\nRUN python -m venv /opt/venv\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nFROM python:3.11.9-slim-bookworm AS runtime\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY . .\nEXPOSE 8080\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:8080 \\\"app.main:app\\\"\"]\n"
+        },
+        "commands": [
+          "docker build -t grocerylistapp:2.0.0 ."
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n"
+        },
+        "commands": [
+          "docker build -t grocerylistapp:2.0.0 ."
+        ]
+      }
+    ]
+  },
+  "DOCK-5.4.2": {
+    "files": {
+      "Dockerfile": "FROM python:3.11.9-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nUSER nobody\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:${PORT}/health || exit 1\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n"
+    },
+    "commands": [
+      "docker build -t grocery-okhc:1.0 .",
+      "docker rm -f grocery-hc",
+      "docker run -d --name grocery-hc -p 8085:8080 grocery-okhc:1.0"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker build -t grocery-okhc:1.0 .",
+          "docker rm -f grocery-hc",
+          "docker run -d --name grocery-hc -p 8085:8080 grocery-okhc:1.0"
+        ]
+      }
+    ]
+  },
+  "DOCK-5.4.3": {
+    "files": {
+      "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n"
+    },
+    "commands": [
+      "docker build -t grocerylistapp:2.0.0 .",
+      "docker run -d --name grocerylist --restart unless-stopped --memory 256m --cpus 0.5 --read-only --tmpfs /tmp -p 8080:8080 -v grocerylist-data:/data grocerylistapp:2.0.0",
+      "curl -s http://localhost:8080/health",
+      "echo \"pat_lab06\" | docker login -u alumno --password-stdin",
+      "docker tag grocerylistapp:2.0.0 alumno/grocerylistapp:2.0.0",
+      "docker push alumno/grocerylistapp:2.0.0"
+    ],
+    "bad": [
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n"
+        },
+        "commands": [
+          "docker build -t grocerylistapp:2.0.0 .",
+          "docker run -d --name grocerylist --restart unless-stopped --memory 256m --cpus 0.5 -p 8080:8080 -v grocerylist-data:/data grocerylistapp:2.0.0",
+          "curl -s http://localhost:8080/health",
+          "echo \"pat_lab06\" | docker login -u alumno --password-stdin",
+          "docker tag grocerylistapp:2.0.0 alumno/grocerylistapp:2.0.0",
+          "docker push alumno/grocerylistapp:2.0.0"
+        ]
+      }
+    ]
+  }
+}

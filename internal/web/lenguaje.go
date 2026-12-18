@@ -49,7 +49,7 @@ func (s *Server) cursoConLenguaje() *contenido.Curso {
 	}
 	for _, r := range Rutas {
 		c := s.cursos[r.Slug]
-		if c != nil && c.Primero() != nil && c.RequiereLenguaje() {
+		if s.rutaAbierta(r.Slug) && c != nil && c.RequiereLenguaje() {
 			return c
 		}
 	}
@@ -73,8 +73,9 @@ func puedeCambiarLenguaje(c *contenido.Curso, hechos map[string]bool) bool {
 
 // POST /rutas/{ruta}/lenguaje: el alumno escoge (o cambia) el lenguaje del curso.
 func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
-	c := s.cursos[r.PathValue("ruta")]
-	if !s.flags.On("aula") || c == nil || c.Primero() == nil || !c.RequiereLenguaje() {
+	slug := r.PathValue("ruta")
+	c := s.cursos[slug]
+	if !s.rutaAbierta(slug) || c == nil || !c.RequiereLenguaje() {
 		s.handleNotFound(w, r)
 		return
 	}

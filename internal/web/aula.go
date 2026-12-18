@@ -13,28 +13,32 @@ import (
 
 // vistaAula es lo que la plantilla aula.html necesita para pintar un reto.
 type vistaAula struct {
-	Curso       *contenido.Curso
-	Nivel       *contenido.Nivel
-	Reto        *contenido.Reto
-	Pasos       []pasoAula // los pasos del nivel con sus retos (franja de arriba del editor)
-	Tipo        string     // «Base», «Trampa» o «Caso real», como en la app anterior
-	Archivo     string     // main.py o main.js (pestaña y explorador)
-	Version     string     // lo que dice la barra de estado: «Python 3» o «JavaScript»
-	NumeroReto  int        // posición en el nivel, desde 1
-	TotalRetos  int
-	RetoEnPaso  int
-	RetosPaso   int
-	Completado  bool
-	Siguiente   string              // URL del siguiente reto, "" si es el último publicado
-	Lenguaje    *contenido.Lenguaje // el que escogió el alumno (nil si el curso no requiere lenguaje)
-	Entorno     string              // URL de la página del entorno; "" si está apagado
-	EntornoID   string              // identificador del entorno activo del reto
-	LenguajeID  string              // identificador del lenguaje activo, o "" si es de herramienta única
-	Explicacion string              // explicación resuelta para el lenguaje activo
-	Ejemplo     string              // ejemplo resuelto para el lenguaje activo
-	Despues     string              // texto opcional tras el ejemplo resuelto
-	Tarea       string              // tarea resuelta para el lenguaje activo
-	Pista       string              // pista resuelta para el lenguaje activo
+	Curso             *contenido.Curso
+	Nivel             *contenido.Nivel
+	Reto              *contenido.Reto
+	Pasos             []pasoAula // los pasos del nivel con sus retos (franja de arriba del editor)
+	Tipo              string     // «Base», «Trampa» o «Caso real», como en la app anterior
+	Archivo           string     // main.py o main.js (pestaña y explorador)
+	Version           string     // lo que dice la barra de estado: «Python 3» o «JavaScript»
+	NumeroReto        int        // posición en el nivel, desde 1
+	TotalRetos        int
+	RetoEnPaso        int
+	RetosPaso         int
+	Completado        bool
+	Siguiente         string              // URL del siguiente reto, "" si es el último publicado
+	Lenguaje          *contenido.Lenguaje // el que escogió el alumno (nil si el curso no requiere lenguaje)
+	Entorno           string              // URL de la página del entorno; "" si está apagado
+	EntornoID         string              // identificador del entorno activo del reto
+	LenguajeID        string              // identificador del lenguaje activo, o "" si es de herramienta única
+	PanelPropio       bool                // true si el entorno trae explorador y terminal propios dentro del iframe
+	NombreTaller      string              // «NEXUS Code» o el título del taller propio
+	TituloMarco       string              // atributo title accesible del iframe
+	EtiquetaReiniciar string              // «Código inicial» o «Reiniciar»
+	Explicacion       string              // explicación resuelta para el lenguaje activo
+	Ejemplo           string              // ejemplo resuelto para el lenguaje activo
+	Despues           string              // texto opcional tras el ejemplo resuelto
+	Tarea             string              // tarea resuelta para el lenguaje activo
+	Pista             string              // pista resuelta para el lenguaje activo
 }
 
 // pasoAula es un paso del nivel en la franja de pasos: su nombre y una rayita por reto.
@@ -57,11 +61,12 @@ type nodoReto struct {
 	Numero   int
 }
 
-// aulaCurso comprueba el interruptor y que el curso exista. Si algo falla responde 404:
+// aulaCurso comprueba el interruptor del aula, del curso y que exista. Si algo falla responde 404:
 // con el interruptor apagado, el aula no existe para nadie.
 func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Curso {
-	c := s.cursos[r.PathValue("curso")]
-	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
+	slug := r.PathValue("curso")
+	c := s.cursos[slug]
+	if !s.rutaAbierta(slug) || c == nil {
 		s.handleNotFound(w, r)
 		return nil
 	}
@@ -126,24 +131,39 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	}
 	entornoID := c.EntornoDe(reto)
 	entornoURL, _ := s.entornoURL(entornoID)
+	ficha, tieneFicha := s.entornos[entornoID]
+	panelPropio := tieneFicha && ficha.PanelPropio
 
 	v := &vistaAula{
-		Curso:       c,
-		Nivel:       reto.Nivel,
-		Reto:        reto,
-		NumeroReto:  reto.Indice + 1,
-		TotalRetos:  len(reto.Nivel.Retos),
-		Completado:  hechos[reto.ID],
-		Lenguaje:    lenguaje,
-		Entorno:     entornoURL,
-		EntornoID:   entornoID,
-		LenguajeID:  langID,
-		Explicacion: reto.Explicacion.Texto(langID),
-		Ejemplo:     reto.Ejemplo.Texto(langID),
-		Despues:     reto.Despues.Texto(langID),
-		Tarea:       reto.Tarea.Texto(langID),
-		Pista:       reto.Pista.Texto(langID),
-		Tipo:        nombresTipo[reto.Tipo],
+		Curso:             c,
+		Nivel:             reto.Nivel,
+		Reto:              reto,
+		NumeroReto:        reto.Indice + 1,
+		TotalRetos:        len(reto.Nivel.Retos),
+		Completado:        hechos[reto.ID],
+		Lenguaje:          lenguaje,
+		Entorno:           entornoURL,
+		EntornoID:         entornoID,
+		LenguajeID:        langID,
+		PanelPropio:       panelPropio,
+		NombreTaller:      "NEXUS Code",
+		TituloMarco:       "Editor de código",
+		EtiquetaReiniciar: "Código inicial",
+		Explicacion:       reto.Explicacion.Texto(langID),
+		Ejemplo:           reto.Ejemplo.Texto(langID),
+		Despues:           reto.Despues.Texto(langID),
+		Tarea:             reto.Tarea.Texto(langID),
+		Pista:             reto.Pista.Texto(langID),
+		Tipo:              nombresTipo[reto.Tipo],
+	}
+	if panelPropio {
+		v.NombreTaller = ficha.Titulo
+		if v.NombreTaller == "" {
+			v.NombreTaller = c.Nombre
+		}
+		v.TituloMarco = v.NombreTaller
+		v.EtiquetaReiniciar = "Reiniciar"
+		v.Version = "Simulador local en RAM"
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()
 	if sig := c.Siguiente(reto); sig != nil {
@@ -177,9 +197,11 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		if v.Archivo == "" {
 			v.Archivo = entornoID
 		}
-		v.Version = c.Nombre
-		if f, ok := s.entornos[entornoID]; ok && v.Version == "" {
-			v.Version = f.Titulo
+		if v.Version == "" {
+			v.Version = c.Nombre
+			if tieneFicha && v.Version == "" {
+				v.Version = ficha.Titulo
+			}
 		}
 	}
 	for i, nombre := range reto.Nivel.Pasos {
@@ -259,6 +281,43 @@ type datosReto struct {
 	Exito     string            `json:"exito"`
 }
 
+// escenarioParaAlumno omite comandos_reales mientras el alumno no haya completado el reto,
+// para no entregar comandos de solución antes de tiempo en la pestaña Red /datos.
+func escenarioParaAlumno(raw json.RawMessage, completado bool) json.RawMessage {
+	if len(raw) == 0 || completado {
+		return raw
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil
+	}
+	if _, tiene := m["comandos_reales"]; !tiene {
+		return raw
+	}
+	delete(m, "comandos_reales")
+	if len(m) == 0 {
+		return nil
+	}
+	filtrado, err := json.Marshal(m)
+	if err != nil {
+		return nil
+	}
+	return filtrado
+}
+
+func comandosRealesDe(raw json.RawMessage) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var parsed struct {
+		ComandosReales []string `json:"comandos_reales"`
+	}
+	if err := json.Unmarshal(raw, &parsed); err != nil || len(parsed.ComandosReales) == 0 {
+		return nil
+	}
+	return parsed.ComandosReales
+}
+
 // GET /aula/{curso}/{reto}/datos
 func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 	c := s.aulaCurso(w, r)
@@ -275,22 +334,28 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "No encontrado.", http.StatusNotFound)
 		return
 	}
-	w.Header().Set("Cache-Control", "private, no-cache")
+	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.ID)
+	if err != nil {
+		s.errorInterno(w, "progreso", err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	escribirJSON(w, http.StatusOK, datosReto{
 		ID:        reto.ID,
 		Entorno:   c.EntornoDe(reto),
 		Inicial:   reto.Inicial,
-		Escenario: reto.Escenario,
+		Escenario: escenarioParaAlumno(reto.Escenario, hechos[reto.ID]),
 		Comprobar: reto.Comprobar,
 		Exito:     reto.Exito,
 	})
 }
 
 type respuestaCompletado struct {
-	Nuevo bool `json:"nuevo"`
-	XP    int  `json:"xp"`
-	Racha int  `json:"racha"`
-	Suma  int  `json:"suma"`
+	Nuevo          bool     `json:"nuevo"`
+	XP             int      `json:"xp"`
+	Racha          int      `json:"racha"`
+	Suma           int      `json:"suma"`
+	ComandosReales []string `json:"comandos_reales,omitempty"`
 }
 
 // POST /aula/{curso}/{reto}/completado: el entorno aprobó el reto en el navegador del alumno.
@@ -325,7 +390,13 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 		suma = progreso.XPPorReto
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	escribirJSON(w, http.StatusOK, respuestaCompletado{Nuevo: nuevo, XP: res.XP, Racha: res.Racha, Suma: suma})
+	escribirJSON(w, http.StatusOK, respuestaCompletado{
+		Nuevo:          nuevo,
+		XP:             res.XP,
+		Racha:          res.Racha,
+		Suma:           suma,
+		ComandosReales: comandosRealesDe(reto.Escenario),
+	})
 }
 
 func escribirJSON(w http.ResponseWriter, status int, v any) {

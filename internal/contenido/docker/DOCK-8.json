@@ -1,0 +1,446 @@
+{
+  "id": "DOCK-8",
+  "nombre": "Redes, Persistencia y Diagnóstico de Aplicaciones Compuestas",
+  "pasos": [
+    "Redes con docker",
+    "Topologías",
+    "Persistencia",
+    "Diagnóstico"
+  ],
+  "retos": [
+    {
+      "id": "DOCK-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Crear la red app-net y llegar a un servicio por su nombre",
+      "explicacion": "docker network create crea una red bridge propia. Los contenedores que arrancan con --network en esa red se encuentran por su nombre gracias al DNS interno de Docker.\n\nEs la base de cualquier aplicación con más de un contenedor: el cliente llama a \"catalogo\", no a 172.18.0.2.",
+      "ejemplo": "docker network create app-net\ndocker run -d --name catalogo --network app-net nginx:alpine\ndocker run -d --name cliente --network app-net alpine sleep 3600\ndocker exec cliente wget -qO- http://catalogo",
+      "despues": "catalogo no necesita -p: un servicio que solo consumen otros contenedores no publica puertos.",
+      "tarea": "1) Crea la red app-net. 2) Arranca catalogo (nginx:alpine) en app-net, sin publicar puertos. 3) Arranca cliente (alpine sleep 3600) en la misma red. 4) Desde cliente, pide la página de catalogo por su nombre con wget.",
+      "pista": "Crea la red con docker network create app-net y compruébala con docker network ls.\n\nUsa --network app-net en los dos docker run. No pongas -p en catalogo.\n\nPrueba el nombre con docker exec cliente wget -qO- http://catalogo (ping -c 2 catalogo o nslookup catalogo también comprueban el nombre, pero el reto se completa pidiendo la página con wget).",
+      "escenario": {
+        "pestana": "terminal",
+        "comandos_reales": [
+          "docker network create app-net",
+          "docker run -d --name catalogo --network app-net nginx:alpine",
+          "docker run -d --name cliente --network app-net alpine sleep 3600",
+          "docker exec cliente wget -qO- http://catalogo",
+          "docker network inspect app-net --format '{{range .Containers}}{{.Name}} {{end}}'"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.1.1"
+      },
+      "exito": "¡Red propia funcionando! cliente encontró a catalogo por su nombre, sin IP y sin puertos publicados."
+    },
+    {
+      "id": "DOCK-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "\"bad address\": un contenedor quedó en la red bridge por defecto",
+      "explicacion": "inventario se creó sin --network y quedó en la red bridge por defecto; caja está en red-tienda. No comparten red, así que caja no puede resolver el nombre inventario. docker network connect añade un contenedor que ya existe a otra red, sin recrearlo.\n\nRecrear un contenedor para cambiarle la red puede hacerte perder lo que tenía dentro. Conectar es inmediato y no lo toca.",
+      "ejemplo": "docker exec caja ping -c 2 inventario\ndocker inspect inventario --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'\ndocker network connect red-tienda inventario\ndocker exec caja wget -qO- http://inventario/lote.txt",
+      "despues": "inventario guarda /usr/share/nginx/html/lote.txt dentro del contenedor (sin volumen). Si lo borras y lo creas de nuevo, ese archivo se pierde.",
+      "tarea": "caja no puede resolver inventario. 1) Confirma el síntoma con docker exec caja ping -c 2 inventario. 2) Sin borrar ni recrear inventario, conéctalo a red-tienda. 3) Desde caja, lee http://inventario/lote.txt con wget.",
+      "pista": "Mira en qué red está cada uno: docker network inspect red-tienda y docker inspect inventario.\n\nAñade inventario a la red de caja con docker network connect red-tienda inventario.\n\nComprueba con docker exec caja wget -qO- http://inventario/lote.txt: debe responder lote-77.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name inventario nginx:alpine",
+          "docker exec inventario sh -c \"echo lote-77 > /usr/share/nginx/html/lote.txt\"",
+          "docker network create red-tienda",
+          "docker run -d --name caja --network red-tienda alpine sleep 3600"
+        ],
+        "pestana": "terminal",
+        "comandos_reales": [
+          "docker exec caja ping -c 2 inventario",
+          "docker network connect red-tienda inventario",
+          "docker exec caja wget -qO- http://inventario/lote.txt"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.1.2"
+      },
+      "exito": "¡Resuelto sin recrear nada! inventario se unió a red-tienda y caja lo encuentra por nombre."
+    },
+    {
+      "id": "DOCK-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "GroceryListApp detrás de Nginx con docker run (sin Compose)",
+      "explicacion": "Con una red propia, Nginx reenvía las peticiones a http://app:8080 usando el nombre del contenedor. Solo web publica un puerto; app queda accesible únicamente para los contenedores de app-net.\n\nEs lo que Compose hace por ti. Montarlo a mano una vez deja claro qué es la red, qué es el nombre y qué es el puerto publicado.",
+      "ejemplo": "docker network create app-net\ndocker run -d --name app --network app-net -v grocerylist-data:/data grocerylistapp:1.0.0\ndocker run -d --name web --network app-net -p 8100:80 \\\n  -v $(pwd)/default.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine\ncurl http://localhost:8100/health",
+      "despues": "Arranca app antes que web: Nginx comprueba al iniciar que el nombre app existe y, si no lo encuentra, se detiene con \"host not found in upstream\".",
+      "tarea": "La imagen grocerylistapp:1.0.0 ya está construida. 1) Crea la red app-net. 2) Arranca app en app-net con el volumen grocerylist-data en /data, sin -p. 3) Crea default.conf con proxy_pass http://app:8080; 4) Arranca web (nginx:alpine) en app-net con -p 8100:80 y default.conf montado en solo lectura. 5) Comprueba curl http://localhost:8100/health.",
+      "pista": "Crea Files -> default.conf con: server { listen 80; location / { proxy_pass http://app:8080; } }\n\napp: docker run -d --name app --network app-net -v grocerylist-data:/data grocerylistapp:1.0.0 (sin -p).\n\nweb: añade --network app-net, -p 8100:80 y -v $(pwd)/default.conf:/etc/nginx/conf.d/default.conf:ro. Comprueba con docker exec web nslookup app.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n"
+        },
+        "setup": [
+          "docker build -t grocerylistapp:1.0.0 ."
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker network create app-net",
+          "docker run -d --name app --network app-net -v grocerylist-data:/data grocerylistapp:1.0.0",
+          "cat <<'EOF' > default.conf\nserver {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\nEOF",
+          "docker run -d --name web --network app-net -p 8100:80 -v $(pwd)/default.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine",
+          "curl -s http://localhost:8100/health",
+          "docker exec web nslookup app"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.1.3"
+      },
+      "exito": "¡Proxy inverso montado a mano! web es la única puerta de entrada y encuentra a app por su nombre."
+    },
+    {
+      "id": "DOCK-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Dos redes en Compose: web en frontend, monitor en backend y app en ambas",
+      "explicacion": "Si compose.yml no declara redes, Compose crea una sola (proyecto_default) y todos los servicios se ven. Al declarar frontend y backend decides qué grupos comparten conectividad.\n\nweb solo necesita hablar con app. monitor solo necesita hablar con app. No hay razón para que web y monitor se vean.",
+      "ejemplo": "networks:\n  frontend:\n  backend:\n# web -> [frontend] · monitor -> [backend] · app -> [frontend, backend]\ndocker compose up -d --build\ncurl http://localhost:8120/health\ndocker compose exec monitor ping -c 2 app\ndocker compose exec monitor ping -c 2 -W 2 web",
+      "despues": "Que app esté en las dos redes no la convierte en un enrutador: web y monitor siguen sin poder hablarse.",
+      "tarea": "compose.yml no declara redes. 1) Declara las redes frontend y backend. 2) Pon web solo en frontend, monitor solo en backend y app en las dos. 3) Levanta con docker compose up -d --build. 4) Comprueba curl http://localhost:8120/health y que monitor llega a app pero no a web.",
+      "pista": "Añade al final de compose.yml: networks: con frontend: y backend: debajo.\n\nEn cada servicio añade networks: con la lista que le toca (app lleva las dos).\n\nTras docker compose up -d --build, ping de monitor a app funciona y a web responde \"bad address\".",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8120:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n  monitor:\n    image: alpine\n    command: sleep 3600\nvolumes:\n  grocerylist-data:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > compose.yml\nservices:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n    networks:\n      - frontend\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8120:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\n  monitor:\n    image: alpine\n    command: sleep 3600\n    networks:\n      - backend\nvolumes:\n  grocerylist-data:\nnetworks:\n  frontend:\n  backend:\nEOF",
+          "docker compose up -d --build",
+          "curl -s http://localhost:8120/health",
+          "docker compose exec monitor ping -c 2 app",
+          "docker compose exec monitor ping -c 2 -W 2 web"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.2.1"
+      },
+      "exito": "¡Topología segmentada! web y monitor no comparten red; app habla con los dos."
+    },
+    {
+      "id": "DOCK-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Publicar el puerto de app no arregló nada: web y app no comparten red",
+      "explicacion": "web está en frontend y app solo en backend. Alguien intentó arreglarlo publicando 8080:8080 en app. Desde el anfitrión app responde, pero web sigue sin encontrarla: Nginx se detiene con \"host not found in upstream\".\n\nEs uno de los errores más frecuentes: confundir el acceso desde el anfitrión (ports) con el acceso entre contenedores (red compartida).",
+      "ejemplo": "docker compose ps -a\ndocker compose logs --tail 5 web\ndocker network inspect proyecto_frontend --format '{{range .Containers}}{{.Name}} {{end}}'\n# app: sin ports, networks: [frontend, backend]\ndocker compose up -d\ncurl http://localhost:8121/health",
+      "despues": "No metas a web en backend: quedaría en la misma red que cache, que debe seguir aislada.",
+      "tarea": "web aparece como Exited (1). 1) Lee la causa en docker compose logs web. 2) Quita ports de app. 3) Añade app también a frontend (web sigue solo en frontend y cache solo en backend). 4) Ejecuta docker compose up -d y comprueba curl http://localhost:8121/health.",
+      "pista": "docker compose logs web muestra: host not found in upstream \"app:8080\". web no ve a app.\n\nEn compose.yml borra las líneas ports de app y añade - frontend a su lista de networks.\n\ndocker compose up -d recrea app y arranca web. Comprueba curl http://localhost:8121/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    ports:\n      - \"8080:8080\"\n    networks:\n      - backend\n  cache:\n    image: redis:7-alpine\n    networks:\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8121:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\nnetworks:\n  frontend:\n  backend:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "setup": [
+          "docker compose up -d --build"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker compose logs --tail 5 web",
+          "cat <<'EOF' > compose.yml\nservices:\n  app:\n    build: .\n    networks:\n      - frontend\n      - backend\n  cache:\n    image: redis:7-alpine\n    networks:\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8121:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\nnetworks:\n  frontend:\n  backend:\nEOF",
+          "docker compose up -d",
+          "curl -s http://localhost:8121/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.2.2"
+      },
+      "exito": "¡Causa real corregida! La red compartida conecta a web con app; el puerto publicado sobraba."
+    },
+    {
+      "id": "DOCK-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "504 tras recrear la pila: proxy_pass apuntaba a una IP fija",
+      "explicacion": "Alguien copió la IP de app (172.18.0.2) en nginx/default.conf. Funcionó hasta que la pila se recreó con down y up: Docker puede asignar otra IP y Nginx responde 504 Gateway Timeout. El nombre del servicio se resuelve siempre a la IP vigente.\n\nLas IP de los contenedores son efímeras. Una configuración que depende de ellas se rompe sola, sin que nadie toque el código.",
+      "ejemplo": "curl -I http://localhost:8125/health\ndocker compose logs --tail 2 web\ndocker inspect proyecto-app-1 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'\n# nginx/default.conf -> proxy_pass http://app:8080;\ndocker compose restart web\ncurl http://localhost:8125/health",
+      "despues": "Cambiar la IP vieja por la nueva \"arregla\" el síntoma hoy y vuelve a fallar en la próxima recreación (y aunque en un Docker real a veces la IP pueda coincidir al azar, nunca debes depender de ella).",
+      "tarea": "La pila se recreó y http://localhost:8125/health responde 504. 1) Mira el error en docker compose logs --tail 2 web y la IP actual de app. 2) Cambia proxy_pass para usar el nombre del servicio: http://app:8080; 3) Reinicia web con docker compose restart web. 4) Comprueba curl http://localhost:8125/health.",
+      "pista": "El registro de web dice upstream: \"http://172.18.0.2:8080\": esa IP ya no es la de app.\n\nEn Files -> nginx/default.conf escribe proxy_pass http://app:8080; (nombre del servicio).\n\nNginx lee su configuración al arrancar: docker compose restart web y después curl http://localhost:8125/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8125:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://172.18.0.2:8080;\n    }\n}\n"
+        },
+        "setup": [
+          "docker compose up -d --build",
+          "docker compose down",
+          "docker compose up -d",
+          "curl -s -o /dev/null http://localhost:8125/health"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker compose logs --tail 2 web",
+          "cat <<'EOF' > nginx/default.conf\nserver {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\nEOF",
+          "docker compose restart web",
+          "curl -s http://localhost:8125/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.2.3"
+      },
+      "exito": "¡Configuración a prueba de recreaciones! web encuentra a app por nombre, tenga la IP que tenga."
+    },
+    {
+      "id": "DOCK-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Tres montajes con tres propósitos en GroceryListApp",
+      "explicacion": "web recibe su configuración con un bind mount de solo lectura. app ve el código local con un bind mount (./app:/app/app) y guarda sus datos en el volumen nombrado grocerylist-data:/data.\n\nCada montaje responde a una pregunta: ¿de dónde viene esta información y debe sobrevivir al contenedor?",
+      "ejemplo": "# web:  - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n# app:  - ./app:/app/app\n#       - grocerylist-data:/data\ndocker compose up -d --build\necho \"# prueba bind\" > app/test_bind.py\ndocker compose exec app cat /app/app/test_bind.py\ncurl http://localhost:8130/health",
+      "despues": "Un bind mount ./data:/data también guardaría los datos, pero atados a una carpeta de tu PC. Para datos de la aplicación se usa el volumen nombrado.",
+      "tarea": "compose.yml no tiene ningún montaje. 1) En web monta ./nginx/default.conf en /etc/nginx/conf.d/default.conf con :ro. 2) En app monta ./app en /app/app y el volumen grocerylist-data en /data (decláralo en volumes:). 3) docker compose up -d --build. 4) Crea app/test_bind.py en el anfitrión, léelo dentro del contenedor y comprueba curl http://localhost:8130/health.",
+      "pista": "Añade volumes: a web y a app, y al final del archivo volumes: con grocerylist-data: debajo.\n\nTras docker compose up -d --build, ejecuta echo \"# prueba bind\" > app/test_bind.py.\n\ndocker compose exec app cat /app/app/test_bind.py muestra el archivo que creaste fuera: eso es un bind mount.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8130:80\"\n    depends_on:\n      app:\n        condition: service_healthy\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > compose.yml\nservices:\n  app:\n    build: .\n    volumes:\n      - ./app:/app/app\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8130:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\nEOF",
+          "docker compose up -d --build",
+          "echo \"# prueba bind\" > app/test_bind.py",
+          "docker compose exec app cat /app/app/test_bind.py",
+          "curl -s http://localhost:8130/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.3.1"
+      },
+      "exito": "¡Tres montajes, tres propósitos! Configuración en solo lectura, código por bind mount y datos en volumen nombrado."
+    },
+    {
+      "id": "DOCK-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Los datos desaparecen: el volumen está montado en /datos",
+      "explicacion": "El volumen grocerylist-data existe, pero está montado en /datos. La aplicación escribe en /data, que queda fuera del volumen nombrado (y como el Dockerfile declara VOLUME [\"/data\"], Docker guarda esos datos en un volumen anónimo de nombre largo que verás en Volumes). Todo funciona, hasta que los contenedores se recrean y la lista aparece vacía.\n\nEste fallo no da ningún error ni aparece en los registros. Solo se ve comparando la ruta del montaje con la ruta donde la aplicación escribe.",
+      "ejemplo": "docker inspect proyecto-app-1 --format '{{json .Mounts}}'\n# compose.yml -> - grocerylist-data:/data\ndocker compose up -d\ndocker compose exec app sh -c \"echo leche > /data/lista.txt\"\ndocker compose down && docker compose up -d\ndocker compose exec app cat /data/lista.txt",
+      "despues": "Que el volumen exista no demuestra que la aplicación esté escribiendo dentro de él.",
+      "tarea": "La lista se perdió al recrear la pila. 1) Mira dónde está montado el volumen con docker inspect. 2) Corrige compose.yml: grocerylist-data:/data. 3) docker compose up -d y guarda leche en /data/lista.txt. 4) Recrea con docker compose down (sin -v) y docker compose up -d. 5) Comprueba que el dato sigue y curl http://localhost:8131/health.",
+      "pista": "docker inspect muestra \"Destination\":\"/datos\". La aplicación usa DATA_DIR=/data.\n\nCambia /datos por /data en compose.yml y ejecuta docker compose up -d para recrear app.\n\nGuarda el dato, ejecuta docker compose down (SIN -v) y docker compose up -d, y léelo de nuevo.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/datos\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8131:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "setup": [
+          "docker compose up -d --build",
+          "docker compose exec app sh -c \"echo leche > /data/lista.txt\"",
+          "docker compose down",
+          "docker compose up -d"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker inspect proyecto-app-1 --format '{{json .Mounts}}'",
+          "cat <<'EOF' > compose.yml\nservices:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8131:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\nEOF",
+          "docker compose up -d",
+          "docker compose exec app sh -c \"echo leche > /data/lista.txt\"",
+          "docker compose down",
+          "docker compose up -d",
+          "docker compose exec app cat /data/lista.txt",
+          "curl -s http://localhost:8131/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.3.2"
+      },
+      "exito": "¡Persistencia demostrada! El dato sobrevivió a la recreación porque el volumen está en la ruta correcta."
+    },
+    {
+      "id": "DOCK-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Respaldar un volumen y restaurarlo después de un down -v",
+      "explicacion": "Un volumen nombrado sobrevive a los contenedores, pero no a docker compose down -v ni a un disco dañado. Un contenedor temporal (--rm) que monta el volumen y una carpeta del anfitrión permite copiar los datos fuera y devolverlos después.\n\nPersistencia no es lo mismo que respaldo. Antes de una operación destructiva se saca una copia y se comprueba que se puede restaurar.",
+      "ejemplo": "mkdir -p respaldo\ndocker run --rm -v proyecto_grocerylist-data:/origen:ro -v $(pwd)/respaldo:/respaldo \\\n  alpine cp /origen/lista.txt /respaldo/lista.txt\ndocker compose down -v && docker compose up -d\ndocker run --rm -v proyecto_grocerylist-data:/destino -v $(pwd)/respaldo:/respaldo:ro \\\n  alpine cp /respaldo/lista.txt /destino/lista.txt",
+      "despues": "Monta el volumen de origen con :ro al respaldar: la copia nunca debe poder modificar los datos originales.",
+      "tarea": "La lista (leche y huevos) vive en el volumen proyecto_grocerylist-data. 1) Copia lista.txt a la carpeta respaldo/ con un contenedor alpine temporal (volumen en :ro). 2) Simula el desastre: docker compose down -v. 3) Levanta de nuevo con docker compose up -d. 4) Restaura lista.txt desde respaldo/ al volumen con otro contenedor temporal. 5) Compruébalo con docker compose exec app cat /data/lista.txt.",
+      "pista": "El nombre real del volumen lleva el prefijo del proyecto: docker volume ls muestra proyecto_grocerylist-data.\n\nRespaldo: docker run --rm -v proyecto_grocerylist-data:/origen:ro -v $(pwd)/respaldo:/respaldo alpine cp /origen/lista.txt /respaldo/lista.txt\n\nTras down -v y up -d, restaura invirtiendo el sentido: el volumen en /destino y respaldo/ en :ro.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8132:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "setup": [
+          "docker compose up -d --build",
+          "docker compose exec app sh -c \"echo leche > /data/lista.txt\"",
+          "docker compose exec app sh -c \"echo huevos >> /data/lista.txt\""
+        ],
+        "pestana": "terminal",
+        "comandos_reales": [
+          "mkdir -p respaldo",
+          "docker run --rm -v proyecto_grocerylist-data:/origen:ro -v $(pwd)/respaldo:/respaldo alpine cp /origen/lista.txt /respaldo/lista.txt",
+          "cat respaldo/lista.txt",
+          "docker compose down -v",
+          "docker compose up -d",
+          "docker run --rm -v proyecto_grocerylist-data:/destino -v $(pwd)/respaldo:/respaldo:ro alpine cp /respaldo/lista.txt /destino/lista.txt",
+          "docker compose exec app cat /data/lista.txt"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.3.3"
+      },
+      "exito": "¡Respaldo y restauración probados! El volumen se destruyó y los datos volvieron desde la copia."
+    },
+    {
+      "id": "DOCK-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Compose no arranca: falta el archivo .env",
+      "explicacion": "Aquí .env cumple dos papeles: Compose lo lee para sustituir ${PORT} en el healthcheck de compose.yml y env_file: .env pasa sus variables al contenedor. Al renombrar .env a .env.backup aparecen a la vez el aviso de PORT vacío y el error de archivo no encontrado.\n\ndocker compose config muestra la configuración tal como Compose la entiende. Es la primera evidencia cuando algo no arranca.",
+      "ejemplo": "docker compose config -q\nls -la\nmv .env.backup .env\ndocker compose up -d --build\ndocker compose exec app env | grep -E \"PORT|FLASK_CONFIG|DB_PATH\"\ncurl http://localhost:8140/health",
+      "despues": "Quitar env_file de compose.yml hace que arranque, pero la aplicación se queda sin su configuración.",
+      "tarea": "docker compose up falla. 1) Lee el error con docker compose config -q. 2) Recupera el archivo: mv .env.backup .env. 3) Levanta con docker compose up -d --build. 4) Comprueba las variables dentro de app y curl http://localhost:8140/health.",
+      "pista": "El error dice: env file .../.env not found. ls -la muestra que existe .env.backup.\n\nRecupéralo con mv .env.backup .env (o cp) y valida con docker compose config -q: sin salida es que está bien.\n\nTras docker compose up -d --build, docker compose exec app env debe mostrar FLASK_CONFIG y DB_PATH.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    env_file: .env\n    volumes:\n      - grocerylist-data:/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl --fail http://localhost:${PORT}/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      start_period: 5s\n      retries: 3\n    networks:\n      - appnet\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8140:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - appnet\nvolumes:\n  grocerylist-data:\nnetworks:\n  appnet:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n",
+          ".env.backup": "PORT=8080\nFLASK_CONFIG=app.config.DevelopmentConfig\nDATA_DIR=/data\nDB_PATH=/data/shop.db\n",
+          ".env.example": "# Copia este archivo como .env y completa los valores\nPORT=8080\nFLASK_CONFIG=app.config.Config\nDATA_DIR=/data\nDB_PATH=/data/shop.db\n",
+          ".gitignore": ".env\n.env.*\n!.env.example\n"
+        },
+        "pestana": "terminal",
+        "comandos_reales": [
+          "cat <<'EOF' > .env\nPORT=8080\nFLASK_CONFIG=app.config.DevelopmentConfig\nDATA_DIR=/data\nDB_PATH=/data/shop.db\nEOF",
+          "docker compose config -q",
+          "docker compose up -d --build",
+          "docker compose exec app env | grep -E \"PORT|FLASK_CONFIG|DB_PATH\"",
+          "curl -s http://localhost:8140/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.4.1"
+      },
+      "exito": "¡Diagnóstico correcto! El fallo estaba en la configuración externa, no en la imagen ni en el código."
+    },
+    {
+      "id": "DOCK-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "\"host not found in upstream\": el nombre no es el del servicio",
+      "explicacion": "Dentro de la red de Compose, el nombre de cada servicio es la clave bajo services:. nginx/default.conf llama a grocery:8080, pero el servicio se llama app. El nombre no se resuelve y Nginx se detiene al arrancar.\n\nUsar el nombre de la aplicación, de la imagen o del contenedor en lugar del nombre del servicio es un error típico en cadenas de conexión.",
+      "ejemplo": "docker compose ps -a\ndocker compose logs --tail 4 web\ndocker compose exec app getent hosts grocery   # no resuelve\n# nginx/default.conf -> proxy_pass http://app:8080;\ndocker compose up -d\ncurl http://localhost:8141/health",
+      "despues": "Renombrar el servicio o inventarle un alias para que coincida con el error esconde la causa: se corrige el nombre en quien llama.",
+      "tarea": "web aparece como Exited (1). 1) Confirma el estado con docker compose ps -a. 2) Lee la causa en docker compose logs --tail 4 web. 3) Corrige nginx/default.conf para usar el nombre real del servicio. 4) docker compose up -d y curl http://localhost:8141/health.",
+      "pista": "El registro dice: host not found in upstream \"grocery:8080\". En compose.yml el servicio se llama app.\n\nEn Files -> nginx/default.conf cambia grocery por app: proxy_pass http://app:8080;\n\ndocker compose up -d vuelve a arrancar web. Comprueba curl http://localhost:8141/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8141:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://grocery:8080;\n    }\n}\n"
+        },
+        "setup": [
+          "docker compose up -d --build"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker compose ps -a",
+          "docker compose logs --tail 4 web",
+          "cat <<'EOF' > nginx/default.conf\nserver {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\nEOF",
+          "docker compose up -d",
+          "curl -s http://localhost:8141/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.4.2"
+      },
+      "exito": "¡Nombre corregido en su origen! El nombre de red de un servicio es su clave en compose.yml."
+    },
+    {
+      "id": "DOCK-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Auditoría final: tres fallos en la pila de GroceryListApp",
+      "explicacion": "La pila que recibes tiene tres problemas a la vez: web y app están en redes distintas, el volumen está montado en /datos y app publica el puerto 8080 sin necesidad. Cada uno se confirma con evidencia antes de corregirlo.\n\nEs el trabajo real de mantener una aplicación compuesta: comparar lo que dice compose.yml con lo que de verdad está en ejecución.",
+      "ejemplo": "docker compose ps -a && docker compose logs --tail 4 web\ndocker inspect proyecto-app-1 --format '{{json .Mounts}}'\n# app y web -> networks: [appnet] · app sin ports · grocerylist-data:/data\ndocker compose up -d\ndocker compose exec app sh -c \"echo arroz > /data/lista.txt\"\ndocker compose down && docker compose up -d\ncurl http://localhost:8150/health",
+      "despues": "El fallo del volumen no produce ningún error: si solo arreglas lo que falla a la vista, los datos se seguirán perdiendo.",
+      "tarea": "web está detenido y los datos no persisten. 1) Deja web y app en una única red appnet (quita frontend y backend) y app sin ports. 2) Monta el volumen en /data. 3) docker compose up -d y guarda arroz en /data/lista.txt. 4) Recrea con docker compose down (sin -v) y docker compose up -d. 5) Comprueba curl http://localhost:8150/health.",
+      "pista": "Red: sustituye frontend y backend por appnet en los dos servicios y en la sección networks: del final.\n\napp: borra sus líneas ports y cambia grocerylist-data:/datos por grocerylist-data:/data. Conserva env_file, el bind mount, el healthcheck y restart.\n\nGuarda arroz, ejecuta docker compose down (SIN -v) y docker compose up -d, y comprueba curl http://localhost:8150/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.env\nsecrets/\n*.db\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nAPP_ENV = os.environ.get(\"APP_ENV\", \"dev\")\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/info\")\ndef info():\n    return f\"env={APP_ENV}\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    env_file: .env\n    ports:\n      - \"8080:8080\"\n    volumes:\n      - ./app:/app/app\n      - grocerylist-data:/datos\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl --fail http://localhost:${PORT}/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      start_period: 5s\n      retries: 3\n    networks:\n      - backend\n    restart: unless-stopped\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8150:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\n    restart: unless-stopped\nvolumes:\n  grocerylist-data:\nnetworks:\n  frontend:\n  backend:\n",
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n",
+          ".env": "PORT=8080\nFLASK_CONFIG=app.config.DevelopmentConfig\nDATA_DIR=/data\nDB_PATH=/data/shop.db\n",
+          ".env.example": "# Copia este archivo como .env y completa los valores\nPORT=8080\nFLASK_CONFIG=app.config.Config\nDATA_DIR=/data\nDB_PATH=/data/shop.db\n",
+          ".gitignore": ".env\n.env.*\n!.env.example\n"
+        },
+        "setup": [
+          "docker compose up -d --build"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker compose ps -a",
+          "cat <<'EOF' > compose.yml\nservices:\n  app:\n    build: .\n    env_file: .env\n    volumes:\n      - ./app:/app/app\n      - grocerylist-data:/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl --fail http://localhost:${PORT}/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      start_period: 5s\n      retries: 3\n    networks:\n      - appnet\n    restart: unless-stopped\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8150:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - appnet\n    restart: unless-stopped\nvolumes:\n  grocerylist-data:\nnetworks:\n  appnet:\nEOF",
+          "docker compose up -d",
+          "docker compose exec app sh -c \"echo arroz > /data/lista.txt\"",
+          "docker compose down",
+          "docker compose up -d",
+          "docker compose exec app cat /data/lista.txt",
+          "curl -s http://localhost:8150/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-8.4.3"
+      },
+      "exito": "¡Curso de Docker completado! Red justa, servicio interno sin exponer y datos que sobreviven: ya puedes pasar a hardening y Kubernetes."
+    }
+  ]
+}

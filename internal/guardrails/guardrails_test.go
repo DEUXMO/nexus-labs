@@ -487,6 +487,11 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 		"internal/correo/correo.go",
 		"internal/guardrails/guardrails_test.go",
 		"internal/web/security.go",
+		"internal/flags/flags.go",
+		"internal/web/aula.go",
+		"internal/web/routes.go",
+		"internal/web/templates/aula.html",
+		"internal/web/static/js/aula.js",
 		"internal/web/entornos.go",
 		"internal/web/entornos_registro.go",
 		"internal/web/server.go",
@@ -545,6 +550,7 @@ func TestSinColoresVSCodeHeredados(t *testing.T) {
 	archivos := []string{
 		filepath.Join("internal", "web", "static", "css", "aula.css"),
 		filepath.Join("internal", "web", "static", "entornos", "programacion", "entorno.css"),
+		filepath.Join("internal", "web", "static", "entornos", "docker", "entorno.css"),
 	}
 	prohibidos := []string{"#1e1e1e", "#007acc", "#252526", "#323233"}
 	for _, rel := range archivos {
@@ -558,5 +564,39 @@ func TestSinColoresVSCodeHeredados(t *testing.T) {
 				t.Errorf("%s contiene el color heredado de VS Code %s; usa tokens v2.5", rel, color)
 			}
 		}
+	}
+}
+
+// Ningún archivo JS de entornos para el navegador debe incluir constantes de solución ni respuestas precargadas.
+func TestSinSolucionesEnEntornos(t *testing.T) {
+	root := repoRoot(t)
+	base := filepath.Join(root, "internal", "web", "static", "entornos")
+	re := regexp.MustCompile(`\b[A-Z0-9_]+_SOL\b|GROCERY_DF_TARGET|GROCERY_V2_OPT`)
+	err := filepath.WalkDir(base, func(ruta string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == "vendor" || strings.HasPrefix(d.Name(), "pyodide-") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		nombre := d.Name()
+		if !strings.HasSuffix(nombre, ".js") || strings.HasPrefix(nombre, "pyodide-") {
+			return nil
+		}
+		b, err := os.ReadFile(ruta)
+		if err != nil {
+			return err
+		}
+		if match := re.FindString(string(b)); match != "" {
+			rel, _ := filepath.Rel(root, ruta)
+			t.Errorf("%s contiene identificador de solución prohibido (%s)", rel, match)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("no se pudo recorrer %s: %v", base, err)
 	}
 }
