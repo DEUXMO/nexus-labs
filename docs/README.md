@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** Fases 0, 1, 1b, 2, el blindaje **P0** (#31), alertas Mobile (#32), diseños Web v2.5 (#33 y #34) y el núcleo Web v2.5 **P2** (#35) ya están en `main`. Rama actual **P3 — Ola 1** (`feat/fase-3-entorno-docker`): curso y Taller Docker (**DOCK-1…8**, 96 retos) detrás del interruptor `entorno-docker`.
+**Fase actual:** Fases 0, 1, 1b, 2, el blindaje **P0** (#31), alertas Mobile (#32), diseños Web v2.5 (#33 y #34), el núcleo Web v2.5 **P2** (#35) y el curso y Taller Docker **P3 — Ola 1** (#36) ya están en `main`. Siguiente tramo: **P3 — Olas 2–5** y mejoras de documentación operativa.
 
 ## Qué hay
 
@@ -20,8 +20,7 @@
 - Interruptores de funciones (`FLAGS`).
 - CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla en Chromium/Firefox/WebKit y construcción de la imagen.
 - Despliegue a Render (plan gratis) preparado; se activa al seguir [DESPLIEGUE.md](DESPLIEGUE.md).
-- Skills completas: mapa de funciones ([FEATURE_MAP.md](FEATURE_MAP.md)), interruptores con dueño y fecha,
-  clasificación de cada PR, escalera de confianza en `AGENTS.md` y enrutador `nexus-mode`.
+- Skills y agentes documentados: 17 skills en `.agents/skills/`, guía completa de los 8 subagentes en [AGENTES_Y_SKILLS.md](AGENTES_Y_SKILLS.md), mapa de funciones ([FEATURE_MAP.md](FEATURE_MAP.md)), interruptores con dueño y fecha, clasificación de cada PR, escalera de confianza en `AGENTS.md` y enrutador `nexus-mode`.
 - Métricas por PR, verificación tras publicar con vuelta atrás automática, vigilancia de `main` e informe semanal: [METRICAS.md](METRICAS.md).
 
 ## Pendiente

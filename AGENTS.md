@@ -32,12 +32,15 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 
 ## 3. Enrutador de tareas y skills (`.agents/skills/`)
 
-Toda tarea no trivial empieza por `nexus-mode`, que enruta a las demás y dice dónde vive cada paso en este repo.
+Toda tarea no trivial empieza por `nexus-mode`, que enruta a las 17 skills del repositorio y dice dónde vive cada paso. Para trabajar con el equipo completo de 8 subagentes o conocer la configuración completa, consulta [docs/AGENTES_Y_SKILLS.md](docs/AGENTES_Y_SKILLS.md) y `dev-team-orchestrator`.
 
 | Si la tarea es… | Skill | Verificación mínima |
 |---|---|---|
 | Feature, bugfix o refactor | `intent-first-spec` + `autonomous-feedback-loop` | `make check` |
+| Trabajo multi-fase con los 8 subagentes | `dev-team-orchestrator` | verificación independiente por `qa-tester` y `code-security-reviewer` |
+| Lógica de servidor (Go / PostgreSQL) o interfaz web | `backend-engineering` / `frontend-engineering` | `make check` + `make ui` si cambia la vista |
 | Cambio visual, UI, móvil o rendimiento | `director-arte-disenador-grafico-senior` + `real-user-ui-and-perf-verifier` | `make ui` + revisar capturas |
+| Auditoría de seguridad e informes | `security-code-audit` + `security-audit-reporting` | veredicto `APROBADO` en solo lectura |
 | Regla recurrente, CI, seguridad | `deterministic-guardrails` | `go test ./internal/guardrails` |
 | Función nueva arriesgada | `safe-shipping-feature-flags` (`internal/flags`) | prueba con el interruptor encendido y apagado |
 | Varios frentes en paralelo | `swarm-coordinator-agent` | `make check` tras integrar |
