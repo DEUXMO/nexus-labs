@@ -8,14 +8,23 @@ type Route struct {
 	Summary     string // una frase: qué sabrás hacer al terminar
 	IDPrefix    string // prefijo de los IDs de reto que se conservan de la app anterior
 	Niveles     int    // cuántos niveles (retos) tendrá la ruta
+	Flag        string // interruptor opcional propio del curso además de «aula»
 	Status      string // "abierta" si se puede practicar ya; "pronto" si no (lo calcula Server.rutas)
 	StatusLabel string
 }
 
-// rutaAbierta dice si una ruta se puede practicar: el aula encendida y el curso con retos.
+// rutaAbierta dice si una ruta se puede practicar: el aula encendida, el curso con retos y su interruptor si tiene.
 func (s *Server) rutaAbierta(slug string) bool {
 	c := s.cursos[slug]
-	return s.flags.On("aula") && c != nil && c.Primero() != nil
+	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
+		return false
+	}
+	for _, r := range Rutas {
+		if r.Slug == slug && r.Flag != "" {
+			return s.flags.On(r.Flag)
+		}
+	}
+	return true
 }
 
 // rutas devuelve las rutas con su estado actual. El estado no se escribe a mano: sale del
@@ -40,6 +49,6 @@ var Rutas = []Route{
 	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Niveles: 20},
 	{Slug: "git", Name: "Git", Summary: "Guarda versiones de tu trabajo y colabora sin perder nada.", Niveles: 9},
 	{Slug: "linux", Name: "Linux", Summary: "Muévete por la terminal y entiende cómo funciona un servidor.", Niveles: 10},
-	{Slug: "docker", Name: "Docker", Summary: "Empaqueta una aplicación para que funcione igual en cualquier máquina.", IDPrefix: "DOCK", Niveles: 8},
+	{Slug: "docker", Name: "Docker", Summary: "Empaqueta una aplicación para que funcione igual en cualquier máquina.", IDPrefix: "DOCK", Niveles: 8, Flag: "entorno-docker"},
 	{Slug: "seguridad", Name: "Ciberseguridad", Summary: "Aprende cómo se ataca un sistema para saber defenderlo.", Niveles: 27},
 }

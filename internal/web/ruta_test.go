@@ -233,7 +233,7 @@ func TestRutaPartesYResumenes(t *testing.T) {
 }
 
 func TestRutaSinEleccionDeLenguaje(t *testing.T) {
-	s, err := New(Options{Flags: flags.Parse("aula")})
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-docker")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,5 +254,31 @@ func TestRutaSinEleccionDeLenguaje(t *testing.T) {
 	}
 	if !strings.Contains(body, `href="/aula/docker/DOCK-1.1.1"`) {
 		t.Error("sin elección de lenguaje, el nivel debe enlazar directo al reto")
+	}
+}
+
+func TestRutaDockerInterruptor(t *testing.T) {
+	// Con entorno-docker apagado, /rutas/docker dice Próximamente.
+	apagado := navegadorConFlags(t, "aula")
+	res, body := apagado.get("/rutas/docker")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `id="titulo-pronto"`) {
+		t.Fatalf("con entorno-docker apagado esperaba Próximamente, obtuve %d", res.StatusCode)
+	}
+
+	// Con entorno-docker encendido, muestra las 3 partes reales y 8 niveles sin pedir lenguaje.
+	encendido := navegadorConFlags(t, "aula,entorno-docker")
+	encendido.entrarComoAna()
+	res, body = encendido.get("/rutas/docker")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /rutas/docker = %d", res.StatusCode)
+	}
+	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
+		t.Error("con entorno-docker encendido no debe mostrar Próximamente ni selector de lenguaje")
+	}
+	if got := strings.Count(body, `class="fila-nivel `); got != 8 {
+		t.Errorf("esperaba 8 niveles en /rutas/docker, hay %d", got)
+	}
+	if !strings.Contains(body, "Orquestación Multi-Contenedor con Docker Compose") || !strings.Contains(body, `href="/aula/docker/DOCK-1.1.1"`) {
+		t.Error("faltan el nivel DOCK-6 o el enlace directo al primer reto DOCK-1.1.1")
 	}
 }

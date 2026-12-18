@@ -1,0 +1,389 @@
+{
+  "id": "DOCK-5",
+  "nombre": "Optimización, Multi-stage Builds, HEALTHCHECK y Registry",
+  "pasos": [
+    "Optimizar capas",
+    "Multi-stage Builds",
+    "Etiquetado y Push",
+    "Lab 06 Optimizado"
+  ],
+  "retos": [
+    {
+      "id": "DOCK-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Optimizar imagen Python: de :latest (>1 GB) a slim + OCI LABEL",
+      "explicacion": "Cambiar python:latest por python:3.12-slim, ordenar COPY requirements.txt . antes de COPY . ., añadir --no-cache-dir a pip y documentar la versión con etiquetas OCI baja el peso de >1 GB a ~130 MB.\n\nEvita reconstrucciones lentas, elimina la caché de pip de la imagen y fija la versión exacta de Python.",
+      "ejemplo": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nLABEL org.opencontainers.image.version=\"1.0.0\"\nUSER nobody\nCMD [\"python\", \"app.py\"]",
+      "despues": "En la imagen inicial ya construida api-pesada:1.0 verás que pesa más de 1 GB por partir de :latest y copiar todo antes de instalar.",
+      "tarea": "api-pesada:1.0 supera 1 GB por usar python:latest, copiar todo antes de pip install y omitir --no-cache-dir. Corrige Dockerfile usando FROM python:3.12-slim, WORKDIR /app, orden de caché correcto con --no-cache-dir, etiqueta OCI LABEL org.opencontainers.image.version=\"1.0.0\" y USER nobody. Construye api-ligera:1.0.0.",
+      "pista": "Cambia FROM python:latest a FROM python:3.12-slim en Files -> Dockerfile.\n\nMueve COPY requirements.txt . + RUN pip install --no-cache-dir -r requirements.txt antes de COPY . ., añade LABEL org.opencontainers.image.version=\"1.0.0\" y USER nobody.\n\nGuarda y construye: docker build -t api-ligera:1.0.0 .",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:latest\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nCMD [\"python\", \"app.py\"]\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"API optimizada\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n"
+        },
+        "setup": [
+          "docker build -t api-pesada:1.0 ."
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nLABEL org.opencontainers.image.version=\"1.0.0\"\nUSER nobody\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\nEOF",
+          "docker build -t api-ligera:1.0.0 ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.1.1"
+      },
+      "exito": "¡Imagen adelgazada! Pasaste de >1 GB a ~130 MB con caché óptima, etiqueta OCI y sin root."
+    },
+    {
+      "id": "DOCK-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "apt-get en Alpine (apk add --no-cache) y usuario sin privilegios",
+      "explicacion": "Alpine usa musl libc y el gestor apk (no apt-get). Usar apt-get en FROM alpine:3.20 falla con \"/bin/sh: apt-get: not found\".\n\nConocer apk add --no-cache te permite crear utilidades mínimas (~10 MB) sin perder compatibilidad.",
+      "ejemplo": "FROM alpine:3.20\nRUN apk add --no-cache <paquete>\nUSER nobody\nCMD [\"curl\", \"--version\"]",
+      "despues": "Además de cambiar apt-get por apk add --no-cache curl (o apk --no-cache add curl), añade USER nobody para cumplir principio de mínimo privilegio.",
+      "tarea": "El Dockerfile sobre alpine:3.20 intenta instalar curl con apt-get y falla al construir. Corrígelo usando RUN apk add --no-cache curl, añade USER nobody, construye cli-alpine:1.0 y ejecuta el contenedor test-apk (sin --rm) verificando que curl imprime su versión.",
+      "pista": "Sustituye RUN apt-get ... por RUN apk add --no-cache curl en Files -> Dockerfile y añade USER nobody.\n\nConstruye: docker build -t cli-alpine:1.0 . y ejecuta: docker run --name test-apk cli-alpine:1.0",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nRUN apt-get update && apt-get install -y curl\nCMD [\"curl\", \"--version\"]\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM alpine:3.20\nRUN apk add --no-cache curl\nUSER nobody\nCMD [\"curl\", \"--version\"]\nEOF",
+          "docker build -t cli-alpine:1.0 .",
+          "docker run --name test-apk cli-alpine:1.0"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.1.2"
+      },
+      "exito": "¡Trampa Alpine superada! Imagen mínima con apk add --no-cache y USER nobody."
+    },
+    {
+      "id": "DOCK-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Adelgazar app Node.js de 1.1 GB a <220 MB con --omit=dev y USER node",
+      "explicacion": "node:20 pesa ~1.1 GB mientras node:20-alpine pesa ~133 MB. Además, instalar con npm install --omit=dev excluye herramientas de prueba como jest de la imagen de producción.\n\nCombinar base Alpine, caché de package.json, --omit=dev y USER node (usuario UID 1000 precreado en la imagen oficial de Node) es el estándar en producción.",
+      "ejemplo": "FROM node:20-alpine\nWORKDIR /app\nCOPY package.json .\nRUN npm install --omit=dev\nCOPY --chown=node:node . .\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+      "despues": "Recuerda añadir .dockerignore para que node_modules locales o .env no entren en COPY . ., y usa COPY --chown=node:node.",
+      "tarea": "node-pesada:1.0 supera 1.1 GB e instala devDependencies (jest) como root. Optimiza Dockerfile con FROM node:20-alpine, WORKDIR /app, COPY package.json ., RUN npm install --omit=dev, COPY --chown=node:node . ., USER node y CMD [\"node\", \"server.js\"]. Crea .dockerignore (excluyendo node_modules, .env, tests/), construye node-ligera:1.0.0, levanta web-node en -p 3000:3000 y comprueba /health.",
+      "pista": "Crea .dockerignore excluyendo node_modules/, .env y tests/.\n\nEdita Dockerfile cambiando a node:20-alpine, instalando package.json con npm install --omit=dev antes de COPY --chown=node:node . ., y añadiendo USER node.\n\nConstruye node-ligera:1.0.0, ejecuta docker run -d --name web-node -p 3000:3000 node-ligera:1.0.0 y prueba curl http://localhost:3000/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM node:20\nWORKDIR /app\nCOPY . .\nRUN npm install\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]\n",
+          "package.json": "{\n  \"name\": \"node-api\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": {\n    \"express\": \"^4.19.2\"\n  },\n  \"devDependencies\": {\n    \"jest\": \"^29.7.0\"\n  }\n}\n",
+          "server.js": "const express = require(\"express\");\nconst app = express();\napp.get(\"/\", (req, res) => res.send(\"Node ligero\"));\napp.get(\"/health\", (req, res) => res.json({ status: \"ok\" }));\napp.listen(3000, \"0.0.0.0\");\n",
+          ".env": "JWT_SECRET=dev\n",
+          "tests/server.test.js": "test(\"ok\", () => {});\n"
+        },
+        "setup": [
+          "docker build -t node-pesada:1.0 ."
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "printf \"node_modules/\\n.env\\ntests/\\nDockerfile\\n\" > .dockerignore",
+          "cat <<'EOF' > Dockerfile\nFROM node:20-alpine\nWORKDIR /app\nCOPY package.json .\nRUN npm install --omit=dev\nCOPY --chown=node:node . .\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]\nEOF",
+          "docker build -t node-ligera:1.0.0 .",
+          "docker run -d --name web-node -p 3000:3000 node-ligera:1.0.0",
+          "curl -s http://localhost:3000/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.1.3"
+      },
+      "exito": "¡De >1.1 GB a ~140 MB! Imagen Node Alpine sin devDependencies, sin secretos y ejecutando como USER node."
+    },
+    {
+      "id": "DOCK-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Multi-stage en Go: reducir de >230 MB a menos de 30 MB",
+      "explicacion": "En Go, compilar dentro de golang:1.21-alpine genera un binario estático (~8 MB). Copiar solo /build/main hacia FROM alpine:3.20 descarta el compilador de ~230 MB y todo el código .go.\n\nAdemás de ahorrar >90% de disco, la imagen de producción no tiene compilador ni código fuente en caso de intrusión.",
+      "ejemplo": "FROM golang:1.21-alpine AS builder\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\n\nFROM alpine:3.20\nRUN adduser -D appuser\nCOPY --from=builder /build/main /app/main\nUSER appuser\nCMD [\"/app/main\"]",
+      "despues": "Crea appuser en la segunda etapa (alpine:3.20) con RUN adduser -D appuser y termina con USER appuser y CMD [\"/app/main\"].",
+      "tarea": "Convierte Dockerfile de una etapa (golang:1.21-alpine) en multi-stage: Etapa 1 AS builder compila /build/main con RUN go build -o main .; Etapa 2 FROM alpine:3.20 crea appuser, copia solo el binario a /app/main con COPY --from=builder, fija USER appuser y CMD [\"/app/main\"]. Construye goapp:1.0 y comprueba que pesa menos de 30 MB.",
+      "pista": "En Files -> Dockerfile añade AS builder en el primer FROM y crea una segunda etapa FROM alpine:3.20.\n\nUsa COPY --from=builder /build/main /app/main, crea appuser con adduser -D appuser, pon USER appuser y CMD [\"/app/main\"].\n\nConstruye con docker build -t goapp:1.0 .",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM golang:1.21-alpine\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\nCMD [\"/build/main\"]\n",
+          "go.mod": "module nexus-demo\n",
+          "main.go": "package main\nfunc main(){}\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM golang:1.21-alpine AS builder\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\n\nFROM alpine:3.20\nRUN adduser -D appuser\nCOPY --from=builder /build/main /app/main\nUSER appuser\nCMD [\"/app/main\"]\nEOF",
+          "docker build -t goapp:1.0 ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.2.1"
+      },
+      "exito": "¡Multi-stage logrado! goapp:1.0 pesa <30 MB, corre sin root y sin compilador ni código fuente."
+    },
+    {
+      "id": "DOCK-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Alias roto en COPY --from y depuración con --target",
+      "explicacion": "Si el primer FROM dice AS compila pero el COPY dice --from=builder, BuildKit intenta buscar \"builder\" en Docker Hub y falla con \"pull access denied\". Además, --target <etapa> permite construir solo la etapa intermedia para depurar.\n\nSaber alinear aliases de etapa y compilar una etapa intermedia con --target ahorra mucho tiempo diagnosticando compilaciones en CI.",
+      "ejemplo": "# Corrige AS compila -> AS builder en Dockerfile\ndocker build --target builder -t goapp:builder .\ndocker build -t goapp:prod .",
+      "despues": "Asegúrate de corregir el alias en Dockerfile a AS builder (para que coincida con COPY --from=builder) y generar TANTO goapp:builder (--target builder) como goapp:prod.",
+      "tarea": "El Dockerfile falla porque COPY --from=builder referencia un alias que se llamó compila. Unifica el nombre a builder, construye la etapa de compilación por separado como goapp:builder usando --target builder, y luego construye la imagen final de producción goapp:prod (< 30 MB).",
+      "pista": "En Files -> Dockerfile cambia \"AS compila\" por \"AS builder\" y guarda.\n\nConstruye la etapa intermedia: docker build --target builder -t goapp:builder .\n\nConstruye la imagen final: docker build -t goapp:prod .",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM golang:1.21-alpine AS compila\nWORKDIR /build\nCOPY go.mod main.go ./\nRUN go build -o main .\n\nFROM alpine:3.20\nCOPY --from=builder /build/main /app/main\nUSER nobody\nCMD [\"/app/main\"]\n",
+          "go.mod": "module nexus-demo\n",
+          "main.go": "package main\nfunc main(){}\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "sed -i \"s/AS compila/AS builder/\" Dockerfile",
+          "docker build --target builder -t goapp:builder .",
+          "docker build -t goapp:prod ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.2.2"
+      },
+      "exito": "¡Alias corregido y --target dominado! Compilaste goapp:builder y goapp:prod limpiamente."
+    },
+    {
+      "id": "DOCK-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Multi-stage Python con /opt/venv, USER no-root y HEALTHCHECK",
+      "explicacion": "En Python, crear un virtualenv (/opt/venv) en la etapa builder e importar solo esa carpeta en runtime separa herramientas de compilación de la ejecución final, sumando USER appuser y HEALTHCHECK con curl.\n\nPermite verificar automáticamente la salud real de la aplicación con docker inspect / docker ps (healthy) corriendo sin privilegios de root.",
+      "ejemplo": "FROM python:3.11.9-slim-bookworm AS runtime\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nCOPY --from=builder /opt/venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nWORKDIR /app\nCOPY --chown=appuser:appuser . .\nUSER appuser\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]",
+      "despues": "No olvides instalar curl en la etapa runtime para que el HEALTHCHECK funcione, ni anteponer ENV PATH=\"/opt/venv/bin:$PATH\". En Docker real el estado arranca como health: starting durante unos segundos antes de pasar a healthy.",
+      "tarea": "En Files completa la segunda etapa (AS runtime) de Dockerfile: instala curl en un único RUN limpio, crea el usuario appuser, copia /opt/venv desde builder, fija WORKDIR /app y COPY --chown=appuser:appuser . ., cambia a USER appuser, define HEALTHCHECK CMD curl --fail http://localhost:5000/health || exit 1 y CMD [\"python\", \"app.py\"]. Construye py-ms:1.0, despliega api-ms en -p 5010:5000 y verifica curl http://localhost:5010/health.",
+      "pista": "Completa la etapa AS runtime en Files -> Dockerfile instalando curl + useradd appuser en un solo RUN, copiando /opt/venv desde builder, poniendo USER appuser y HEALTHCHECK.\n\nConstruye docker build -t py-ms:1.0 . y ejecuta docker run -d --name api-ms -p 5010:5000 py-ms:1.0\n\nComprueba con curl http://localhost:5010/health y docker ps (verás healthy; en Docker real pasa brevemente por starting antes).",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\n# Añade debajo la etapa FROM python:3.11.9-slim-bookworm AS runtime\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"API optimizada\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM python:3.11.9-slim-bookworm AS builder\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nCOPY --from=builder /opt/venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nWORKDIR /app\nCOPY --chown=appuser:appuser . .\nUSER appuser\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\nEOF",
+          "docker build -t py-ms:1.0 .",
+          "docker run -d --name api-ms -p 5010:5000 py-ms:1.0",
+          "curl -s http://localhost:5010/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.2.3"
+      },
+      "exito": "¡Multi-stage Python completo! /opt/venv aislado, usuario appuser y estado healthy."
+    },
+    {
+      "id": "DOCK-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Login con --password-stdin, docker tag y docker push",
+      "explicacion": "Docker Hub y los registros privados guardan imágenes bajo <usuario>/<repo>:<tag>. Si tu imagen local se llama mi-app:1.0.0, primero debes crear el alias <tu_usuario>/mi-app:1.0.0 con docker tag.\n\nSepara el nombre local de compilación del repositorio remoto asignado a tu cuenta o equipo.",
+      "ejemplo": "echo \"dckr_pat_seguro123\" | docker login -u ana --password-stdin\ndocker tag mi-app:1.0.0 ana/mi-app:1.0.0\ndocker push ana/mi-app:1.0.0",
+      "despues": "Si intentas hacer push sin docker login o usando un nombre sin tu prefijo ana/, el registro rechazará la subida. En entornos reales carga el token desde una variable o archivo (echo \"$TOKEN\" | docker login ... o cat token.txt | docker login ...) para no guardarlo en el historial.",
+      "tarea": "La imagen mi-app:1.0.0 ya existe localmente y la cuenta \"ana\" tiene como token \"dckr_pat_seguro123\". Inicia sesión usando --password-stdin (sin -p), etiqueta la imagen como ana/mi-app:1.0.0 y súbela con docker push.",
+      "pista": "Autentica sin -p (en producción usa echo \"$TOKEN\" | ... o cat token.txt | ...): echo \"dckr_pat_seguro123\" | docker login -u ana --password-stdin\n\nEtiqueta y publica: docker tag mi-app:1.0.0 ana/mi-app:1.0.0 && docker push ana/mi-app:1.0.0",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nCMD [\"echo\", \"mi-app v1.0.0\"]\n"
+        },
+        "setup": [
+          "docker build -t mi-app:1.0.0 ."
+        ],
+        "registryUsers": {
+          "ana": "dckr_pat_seguro123"
+        },
+        "pestana": "terminal",
+        "comandos_reales": [
+          "echo \"dckr_pat_seguro123\" | docker login -u ana --password-stdin",
+          "docker tag mi-app:1.0.0 ana/mi-app:1.0.0",
+          "docker push ana/mi-app:1.0.0"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.3.1"
+      },
+      "exito": "¡Publicado! Autenticaste de forma segura y subiste ana/mi-app:1.0.0."
+    },
+    {
+      "id": "DOCK-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Error denied: requested access (namespace ajeno y sin sesión)",
+      "explicacion": "Intentar hacer docker push de otro-equipo/servicio:1.0.0 falla siempre con \"denied: requested access to the resource is denied\", bien porque no hay sesión iniciada o porque el namespace no coincide con tu usuario.\n\nEn registros reales los repositorios pertenecen a cuentas u organizaciones concretas; el error denied obliga a verificar tu sesión y tu tag.",
+      "ejemplo": "echo \"$TOKEN\" | docker login -u <usuario> --password-stdin\ndocker tag <origen> <usuario>/<repo>:<tag>\ndocker push <usuario>/<repo>:<tag>",
+      "despues": "Debes iniciar sesión como devops (token \"tok_999\") usando --password-stdin (en la vida real desde una variable $TOKEN o archivo token.txt) y crear el tag devops/servicio:1.0.0 antes de hacer push.",
+      "tarea": "La imagen otro-equipo/servicio:1.0.0 está lista localmente, pero pertenece a otro namespace y no has iniciado sesión. Autentícate como usuario \"devops\" (token \"tok_999\") con --password-stdin, re-etiqueta la imagen como devops/servicio:1.0.0 y publícala con docker push.",
+      "pista": "Prueba ver el error con docker push otro-equipo/servicio:1.0.0.\n\nHaz login con --password-stdin para el usuario devops y token tok_999.\n\nRe-etiqueta a devops/servicio:1.0.0 y ejecuta docker push devops/servicio:1.0.0.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nCMD [\"echo\", \"servicio listo\"]\n"
+        },
+        "setup": [
+          "docker build -t otro-equipo/servicio:1.0.0 ."
+        ],
+        "registryUsers": {
+          "devops": "tok_999"
+        },
+        "pestana": "terminal",
+        "comandos_reales": [
+          "echo \"tok_999\" | docker login -u devops --password-stdin",
+          "docker tag otro-equipo/servicio:1.0.0 devops/servicio:1.0.0",
+          "docker push devops/servicio:1.0.0"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.3.2"
+      },
+      "exito": "¡Acceso resuelto! Corregiste el namespace y autenticaste la cuenta correcta."
+    },
+    {
+      "id": "DOCK-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Publicar parche 1.0.1 sin sobrescribir 1.0.0 y verificar pull remoto",
+      "explicacion": "Nunca reconstruyas ni sobrescribas un tag ya publicado en producción (como 1.0.0). Para sacar una corrección crea un nuevo tag (1.0.1) dejando 1.0.0 intacto, publícalo y valida descargándolo desde el registro.\n\nCualquier servidor que aún corra 1.0.0 conserva su digest trazable, mientras los nuevos despliegues adoptan 1.0.1.",
+      "ejemplo": "# Edita Dockerfile -> version=\"1.0.1\" y CMD [\"echo\", \"release-1.0.1\"]\ndocker build -t ana/portal:1.0.1 .\ndocker push ana/portal:1.0.1\ndocker rmi ana/portal:1.0.1\ndocker run --name check-release ana/portal:1.0.1",
+      "despues": "Recuerda borrar la copia local de ana/portal:1.0.1 con docker rmi antes del docker run final para demostrar que Docker la descarga desde el registro.",
+      "tarea": "ana/portal:1.0.0 ya está publicada en el registro (sesión iniciada con usuario ana, token \"tok_ana\"). Actualiza Dockerfile poniendo LABEL org.opencontainers.image.version=\"1.0.1\" y CMD [\"echo\", \"release-1.0.1\"]. Construye y publica el nuevo parche ana/portal:1.0.1 (sin tocar 1.0.0), bórrala localmente con docker rmi ana/portal:1.0.1 y ejecuta docker run --name check-release ana/portal:1.0.1 para probar la descarga desde el registro.",
+      "pista": "Cambia 1.0.0 por 1.0.1 en LABEL y CMD dentro de Files -> Dockerfile y guarda.\n\nConstruye y publica: docker build -t ana/portal:1.0.1 . && docker push ana/portal:1.0.1\n\nBorra la imagen local y pruébala desde el registro: docker rmi ana/portal:1.0.1 && docker run --name check-release ana/portal:1.0.1",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\nLABEL org.opencontainers.image.version=\"1.0.0\"\nCMD [\"echo\", \"release-1.0.0\"]\n"
+        },
+        "setup": [
+          "docker build -t ana/portal:1.0.0 .",
+          "echo \"tok_ana\" | docker login -u ana --password-stdin",
+          "docker push ana/portal:1.0.0"
+        ],
+        "registryUsers": {
+          "ana": "tok_ana"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM alpine:3.20\nLABEL org.opencontainers.image.version=\"1.0.1\"\nCMD [\"echo\", \"release-1.0.1\"]\nEOF",
+          "docker build -t ana/portal:1.0.1 .",
+          "docker push ana/portal:1.0.1",
+          "docker rmi ana/portal:1.0.1",
+          "docker run --name check-release ana/portal:1.0.1"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.3.3"
+      },
+      "exito": "¡Versionado inmutable! 1.0.0 sigue intacta, 1.0.1 publicada y verificada tras pull remoto."
+    },
+    {
+      "id": "DOCK-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Dockerfile optimizado de GroceryListApp (multi-stage + Tini + OCI)",
+      "explicacion": "Partimos de python:3.11.9-slim-bookworm en dos etapas: builder crea /opt/venv e instala requirements.txt; runtime instala tini y curl en un solo RUN, crea appuser, importa /opt/venv, añade etiquetas OCI, HEALTHCHECK y ENTRYPOINT [\"/usr/bin/tini\", \"--\"] seguido de exec gunicorn.\n\nLa forma JSON de CMD no expande ${PORT}; por eso sh -c expande ${PORT} y \"exec gunicorn\" reemplaza a sh para que Tini reenvíe SIGTERM directo a Gunicorn.",
+      "ejemplo": "FROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]",
+      "despues": "Asegúrate de usar etiquetas org.opencontainers.image.title y org.opencontainers.image.version=\"2.0.0\", USER appuser, ENTRYPOINT [\"/usr/bin/tini\", \"--\"] y exec gunicorn.",
+      "tarea": "Completa el Dockerfile de GroceryListApp v2 en Files con: dos etapas (AS builder con /opt/venv y AS runtime), instalación única de tini + curl con limpieza apt, usuario appuser, COPY --from=builder /opt/venv /opt/venv, LABEL org.opencontainers.image.title=\"GroceryListApp\" y org.opencontainers.image.version=\"2.0.0\", USER appuser, HEALTHCHECK en /health, ENTRYPOINT [\"/usr/bin/tini\", \"--\"] y CMD con exec gunicorn. Construye grocerylistapp:2.0.0.",
+      "pista": "La etapa AS builder (/opt/venv) ya viene escrita arriba en Files -> Dockerfile; añade debajo la etapa AS runtime completa con tini, curl, appuser:appgroup, COPY --chown=appuser:appgroup . . y etiquetas OCI.\n\nVerifica que tienes USER appuser, HEALTHCHECK, ENTRYPOINT [\"/usr/bin/tini\", \"--\"] y CMD [\"sh\", \"-c\", \"exec gunicorn ...\"].\n\nConstruye: docker build -t grocerylistapp:2.0.0 .",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\n# Añade debajo la etapa FROM python:3.11.9-slim-bookworm AS runtime\n",
+          ".dockerignore": ".env\ntests/\ndata/\n*.db\n*.md\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\nDB_PATH = os.environ.get(\"DB_PATH\", f\"{DATA_DIR}/shop.db\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\", \"data_dir\": DATA_DIR, \"db\": DB_PATH})\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\nEOF",
+          "docker build -t grocerylistapp:2.0.0 ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.4.1"
+      },
+      "exito": "¡Imagen v2.0.0 lista! Multi-stage, Tini, appuser, metadatos OCI y HEALTHCHECK en regla."
+    },
+    {
+      "id": "DOCK-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Contenedor unhealthy porque falta curl en la imagen",
+      "explicacion": "Un HEALTHCHECK que ejecuta curl --fail devuelve fallo (unhealthy) si la imagen olvidó instalar curl con apt-get o apk, aunque la app sí responda por red.\n\nVer el estado unhealthy en docker ps te avisa al instante de que el propio comando de sondeo falló dentro del contenedor.",
+      "ejemplo": "# En Dockerfile: RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\ndocker build -t grocery-okhc:1.0 .\ndocker rm -f grocery-hc && docker run -d --name grocery-hc -p 8085:8080 grocery-okhc:1.0",
+      "despues": "En Debian slim instala curl dentro de un solo RUN junto a apt-get update y rm -rf /var/lib/apt/lists/*.",
+      "tarea": "El contenedor grocery-hc está running (unhealthy) porque su HEALTHCHECK intenta llamar a curl sin tenerlo instalado en la imagen. Corrige Dockerfile instalando curl (con update y limpieza en el mismo RUN), construye grocery-okhc:1.0, retira grocery-hc roto, relánzalo con el mismo nombre grocery-hc en -p 8085:8080 y comprueba que pasa a healthy.",
+      "pista": "Inspecciona el fallo con docker ps o docker inspect grocery-hc --format=\"{{json .State.Health}}\".\n\nAñade el RUN con apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* antes de USER nobody en Dockerfile y guarda.\n\nConstruye grocery-okhc:1.0, retira grocery-hc y levántalo de nuevo en -p 8085:8080.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nUSER nobody\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:${PORT}/health || exit 1\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\nDB_PATH = os.environ.get(\"DB_PATH\", f\"{DATA_DIR}/shop.db\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\", \"data_dir\": DATA_DIR, \"db\": DB_PATH})\n"
+        },
+        "setup": [
+          "docker build -t grocery-nohc:1.0 .",
+          "docker run -d --name grocery-hc -p 8085:8080 grocery-nohc:1.0"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker ps -a",
+          "cat <<'EOF' > Dockerfile\nFROM python:3.11.9-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nUSER nobody\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:${PORT}/health || exit 1\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\nEOF",
+          "docker build -t grocery-okhc:1.0 .",
+          "docker rm -f grocery-hc",
+          "docker run -d --name grocery-hc -p 8085:8080 grocery-okhc:1.0",
+          "docker ps"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.4.2"
+      },
+      "exito": "¡Salud recuperada! Con curl instalado en runtime, grocery-hc reporta healthy."
+    },
+    {
+      "id": "DOCK-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Endurecer, desplegar y publicar GroceryListApp v2 en el registro",
+      "explicacion": "El cierre de nivel combina imagen endurecida (multi-stage, tini, appuser, HEALTHCHECK), ejecución con --read-only + --tmpfs /tmp + -v grocerylist-data:/data + límites RAM/CPU, y publicación en el registro del alumno.\n\nDemuestra dominio completo del ciclo construir → asegurar → verificar salud → publicar sin root y sin sobrescribir tags.",
+      "ejemplo": "1) Añade USER appuser + HEALTHCHECK en Dockerfile\n2) docker build -t grocerylistapp:2.0.0 .\n3) docker run -d --name grocerylist --restart unless-stopped --memory 256m --cpus 0.5 --read-only --tmpfs /tmp -p 8080:8080 -v grocerylist-data:/data grocerylistapp:2.0.0\n4) curl /health + login --password-stdin + docker tag + docker push",
+      "despues": "Al Dockerfile inicial le faltan USER appuser y HEALTHCHECK: añádelos antes de construir grocerylistapp:2.0.0, y recuerda loguearte como \"alumno\" (pat_lab06) con --password-stdin.",
+      "tarea": "Completa el Dockerfile de GroceryListApp v2 añadiendo USER appuser y HEALTHCHECK (--interval=30s CMD curl --fail http://localhost:${PORT}/health || exit 1). Construye grocerylistapp:2.0.0, despliega el contenedor grocerylist con --restart unless-stopped, --memory 256m, --cpus 0.5, --read-only, --tmpfs /tmp, -p 8080:8080 y -v grocerylist-data:/data, comprueba curl http://localhost:8080/health, autentícate como \"alumno\" (\"pat_lab06\") usando --password-stdin y publica alumno/grocerylistapp:2.0.0.",
+      "pista": "Abre Files -> Dockerfile y añade USER appuser y HEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:${PORT}/health || exit 1 antes del ENTRYPOINT.\n\nConstruye grocerylistapp:2.0.0 y arranca grocerylist con --restart unless-stopped --memory 256m --cpus 0.5 --read-only --tmpfs /tmp -p 8080:8080 -v grocerylist-data:/data, luego haz curl http://localhost:8080/health.\n\nPublica: echo \"pat_lab06\" | docker login -u alumno --password-stdin && docker tag grocerylistapp:2.0.0 alumno/grocerylistapp:2.0.0 && docker push alumno/grocerylistapp:2.0.0",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\n# Faltan USER appuser y HEALTHCHECK aquí\nVOLUME [\"/data\"]\nEXPOSE 8080\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\ntests/\ndata/\n*.db\n*.md\nDockerfile\n.dockerignore\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\nDB_PATH = os.environ.get(\"DB_PATH\", f\"{DATA_DIR}/shop.db\")\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List v2</h1>\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\", \"data_dir\": DATA_DIR, \"db\": DB_PATH})\n"
+        },
+        "registryUsers": {
+          "alumno": "pat_lab06"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data DB_PATH=/data/shop.db PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\nEOF",
+          "docker build -t grocerylistapp:2.0.0 .",
+          "docker run -d --name grocerylist --restart unless-stopped --memory 256m --cpus 0.5 --read-only --tmpfs /tmp -p 8080:8080 -v grocerylist-data:/data grocerylistapp:2.0.0",
+          "curl -s http://localhost:8080/health",
+          "echo \"pat_lab06\" | docker login -u alumno --password-stdin",
+          "docker tag grocerylistapp:2.0.0 alumno/grocerylistapp:2.0.0",
+          "docker push alumno/grocerylistapp:2.0.0"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-5.4.3"
+      },
+      "exito": "¡Nivel 5 completado! Construiste, endureciste, verificaste salud y publicaste GroceryListApp v2.0.0."
+    }
+  ]
+}

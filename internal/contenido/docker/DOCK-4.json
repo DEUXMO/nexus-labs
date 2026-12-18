@@ -1,0 +1,401 @@
+{
+  "id": "DOCK-4",
+  "nombre": "Dockerfile, Capas, .dockerignore y Contenerización Real",
+  "pasos": [
+    "Anatomía Dockerfile",
+    "Red, CMD y ENTRYPOINT",
+    ".dockerignore y caché",
+    "Lab GroceryListApp"
+  ],
+  "retos": [
+    {
+      "id": "DOCK-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primera imagen Flask desde un Dockerfile",
+      "explicacion": "Con FROM, WORKDIR /app, COPY requirements.txt ., RUN pip install --no-cache-dir -r requirements.txt, COPY . ., EXPOSE 5000 y CMD [\"python\", \"app.py\"] empaquetas una API Python limpia y lista para ejecutarse.\n\nEs la estructura estándar para contenerizar servicios Python ligeros usando variantes slim y el formato JSON recomendado para CMD.",
+      "ejemplo": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]",
+      "despues": "Recuerda pulsar Guardar en la pestaña Files antes de lanzar docker build, y verifica al final que el servicio responde en /health.",
+      "tarea": "En la pestaña Files tienes app.py y requirements.txt. Completa Dockerfile usando python:3.12-slim, WORKDIR /app, instalando requirements.txt con --no-cache-dir, copiando el código, EXPOSE 5000 y CMD [\"python\", \"app.py\"]. Construye la imagen hola-flask:1.0, arranca el contenedor api-hola en -p 5000:5000 y comprueba curl http://localhost:5000/health.",
+      "pista": "Edita Dockerfile en Files completando WORKDIR /app, COPY requirements.txt ., RUN pip install --no-cache-dir -r requirements.txt, COPY . ., EXPOSE 5000 y CMD [\"python\", \"app.py\"], y pulsa Guardar.\n\nConstruye la imagen: docker build -t hola-flask:1.0 .\n\nArranca el contenedor y pruébalo: docker run -d --name api-hola -p 5000:5000 hola-flask:1.0 && curl http://localhost:5000/health",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\n# Completa WORKDIR, COPY, RUN, EXPOSE y CMD en formato JSON\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\nEOF",
+          "docker build -t hola-flask:1.0 .",
+          "docker run -d --name api-hola -p 5000:5000 hola-flask:1.0",
+          "curl -s http://localhost:5000/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.1.1"
+      },
+      "exito": "¡Excelente! Construiste hola-flask:1.0 con capas ordenadas y verificaste api-hola en /health."
+    },
+    {
+      "id": "DOCK-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "RUN apt-get install sin apt-get update ni limpieza",
+      "explicacion": "Las imágenes oficiales Debian/Ubuntu borran los índices de paquetes para pesar menos. Ejecutar apt-get install sin apt-get update en el mismo RUN falla con \"Unable to locate package\"; olvidar rm -rf /var/lib/apt/lists/* deja ~19 MB extra en la capa.\n\nEncadenar update + install + limpieza en un único RUN hace el build reproducible y mantiene pequeña la imagen.",
+      "ejemplo": "FROM python:3.12-slim\nWORKDIR /app\nRUN apt-get update && apt-get install -y --no-install-recommends <paquete> && rm -rf /var/lib/apt/lists/*\nCMD [\"curl\", \"--version\"]",
+      "despues": "Separar apt-get update y apt-get install en dos instrucciones RUN distintas rompe futuros builds si la primera capa sale de caché desactualizada.",
+      "tarea": "El Dockerfile actual falla al construir porque ejecuta apt-get install -y curl sin actualizar índices ni limpiar listas. Corrígelo encadenando en UN solo RUN: apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*, construye util-curl:1.0 y ejecuta un contenedor llamado check-curl (sin --rm) que muestre la versión de curl.",
+      "pista": "Abre Dockerfile en Files y une en una sola línea: RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\n\nGuarda el archivo y ejecuta: docker build -t util-curl:1.0 .\n\nLanza check-curl: docker run --name check-curl util-curl:1.0",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nRUN apt-get install -y curl\nCMD [\"curl\", \"--version\"]\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM python:3.12-slim\nWORKDIR /app\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\nCMD [\"curl\", \"--version\"]\nEOF",
+          "docker build -t util-curl:1.0 .",
+          "docker run --name check-curl util-curl:1.0"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.1.2"
+      },
+      "exito": "¡Trampa evitada! Encadenaste update, install y limpieza en una sola capa limpia."
+    },
+    {
+      "id": "DOCK-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Rescatar ModuleNotFoundError en una API Flask",
+      "explicacion": "Cuando un Dockerfile olvida ejecutar RUN pip install -r requirements.txt, docker build termina en verde pero el contenedor muere al segundo 0 con ModuleNotFoundError.\n\nSiempre hay que revisar docker logs del contenedor caído antes de corregir el Dockerfile y desplegar la nueva etiqueta.",
+      "ejemplo": "docker logs servicio-api\n# En Dockerfile: COPY requirements.txt . -> RUN pip install --no-cache-dir -r requirements.txt -> COPY . .\ndocker build -t api-lista:1.0 .\ndocker rm -f servicio-api && docker run -d --name servicio-api -p 5050:5000 api-lista:1.0",
+      "despues": "No basta copiar requirements.txt dentro de la imagen: es obligatorio instalar sus paquetes con pip install (y conviene hacerlo antes de COPY . . para aprovechar la caché).",
+      "tarea": "servicio-api se lanzó en -p 5050:5000 desde api-rota:1.0 y cayó al instante. Revisa sus logs para confirmar el error, corrige Dockerfile añadiendo COPY requirements.txt . y RUN pip install --no-cache-dir -r requirements.txt antes de COPY . ., construye api-lista:1.0, retira servicio-api roto, arranca servicio-api con api-lista:1.0 en -p 5050:5000 y compruébalo en /health.",
+      "pista": "Ejecuta docker logs servicio-api y verás ModuleNotFoundError: No module named 'flask'.\n\nEn Files -> Dockerfile agrega COPY requirements.txt . y RUN pip install --no-cache-dir -r requirements.txt antes de COPY . ., y pulsa Guardar.\n\nConstruye api-lista:1.0, borra servicio-api viejo y levántalo con -p 5050:5000; verifica con curl http://localhost:5050/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n"
+        },
+        "setup": [
+          "docker build -t api-rota:1.0 .",
+          "docker run -d --name servicio-api -p 5050:5000 api-rota:1.0"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker logs servicio-api",
+          "cat <<'EOF' > Dockerfile\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\nEOF",
+          "docker build -t api-lista:1.0 .",
+          "docker rm -f servicio-api",
+          "docker run -d --name servicio-api -p 5050:5000 api-lista:1.0",
+          "curl -s http://localhost:5050/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.1.3"
+      },
+      "exito": "¡Rescate completado! Diagnosticaste el ModuleNotFoundError y desplegaste api-lista:1.0 saludable."
+    },
+    {
+      "id": "DOCK-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Combinar ENTRYPOINT, CMD, ARG y ENV en una imagen",
+      "explicacion": "ARG se evalúa al construir (--build-arg) y puede alimentar un LABEL o RUN sin quedar en ENV; ENTRYPOINT [\"bin\", ...] se mantiene aunque el alumno pase otro argumento que sustituya a CMD.\n\nTe permite parametrizar versiones de compilación en CI/CD y crear contenedores reutilizables con comportamiento por defecto.",
+      "ejemplo": "FROM alpine:3.20\nARG APP_VERSION=1.0\nENV APP_ENV=produccion\nLABEL version=\"${APP_VERSION}\"\nENTRYPOINT [\"echo\", \"Saludo:\"]\nCMD [\"hola\"]",
+      "despues": "Si pasas --build-arg APP_VERSION=2.0 pero olvidaste declarar ARG APP_VERSION en el Dockerfile, el valor queda vacío.",
+      "tarea": "Edita Dockerfile para usar FROM alpine:3.20, declarar ARG APP_VERSION=1.0, fijar ENV APP_ENV=produccion y LABEL version=\"${APP_VERSION}\", definir ENTRYPOINT [\"echo\", \"Saludo:\"] y CMD [\"hola\"]. Construye con --build-arg APP_VERSION=2.0 -t saludador:2.0 . Luego ejecuta saludo-def sin argumentos y saludo-custom pasando \"mundo\".",
+      "pista": "Completa Dockerfile en Files con ARG, ENV, LABEL, ENTRYPOINT [\"echo\", \"Saludo:\"] y CMD [\"hola\"] y guárdalo.\n\nConstruye: docker build --build-arg APP_VERSION=2.0 -t saludador:2.0 .\n\nPrueba ambos modos: docker run --name saludo-def saludador:2.0 y docker run --name saludo-custom saludador:2.0 mundo",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM alpine:3.20\n# Define ARG APP_VERSION=1.0, ENV APP_ENV=produccion, LABEL, ENTRYPOINT y CMD\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > Dockerfile\nFROM alpine:3.20\nARG APP_VERSION=1.0\nENV APP_ENV=produccion\nLABEL version=\"${APP_VERSION}\"\nENTRYPOINT [\"echo\", \"Saludo:\"]\nCMD [\"hola\"]\nEOF",
+          "docker build --build-arg APP_VERSION=2.0 -t saludador:2.0 .",
+          "docker run --name saludo-def saludador:2.0",
+          "docker run --name saludo-custom saludador:2.0 mundo"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.2.1"
+      },
+      "exito": "¡Dominado! Combinaste ENTRYPOINT + CMD sobrescribible y separaste ARG (build) de ENV (runtime)."
+    },
+    {
+      "id": "DOCK-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "App escuchando en 127.0.0.1 (Connection reset by peer)",
+      "explicacion": "Dentro de un contenedor, 127.0.0.1 apunta únicamente a su propia interfaz de loopback privada; Docker necesita que el servidor escuche en 0.0.0.0 para reenviar tráfico desde -p 5000:5000.\n\nEs la trampa número uno cuando una app funciona perfecto en tu portátil pero falla con \"Recv failure: Connection reset by peer\" dentro de Docker.",
+      "ejemplo": "docker logs <contenedor>\n# Cambia host=\"127.0.0.1\" a host=\"0.0.0.0\" en app.py\ndocker build -t api-local:2.0 .\ndocker rm -f api-web && docker run -d --name api-web -p 5000:5000 api-local:2.0",
+      "despues": "Inspecciona docker logs api-web antes de editar: verás \"Running on http://127.0.0.1:5000\" en lugar de \"Running on all addresses (0.0.0.0)\".",
+      "tarea": "El contenedor api-web está en ejecución en -p 5000:5000, pero curl http://localhost:5000/health falla porque app.py usa host=\"127.0.0.1\". Corrige app.py a host=\"0.0.0.0\", construye api-local:2.0, reemplaza el contenedor api-web en -p 5000:5000 y comprueba /health.",
+      "pista": "Ejecuta curl http://localhost:5000/health y docker logs api-web para confirmar que escucha solo en 127.0.0.1.\n\nEn Files -> app.py cambia host=\"127.0.0.1\" por host=\"0.0.0.0\" y pulsa Guardar.\n\nConstruye api-local:2.0, borra api-web viejo, arranca api-web con api-local:2.0 en -p 5000:5000 y prueba curl http://localhost:5000/health.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"127.0.0.1\", port=int(os.environ.get(\"PORT\", 5000)))\n"
+        },
+        "setup": [
+          "docker build -t api-local:1.0 .",
+          "docker run -d --name api-web -p 5000:5000 api-local:1.0"
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "docker logs api-web",
+          "sed -i \"s/127.0.0.1/0.0.0.0/\" app.py",
+          "docker build -t api-local:2.0 .",
+          "docker rm -f api-web",
+          "docker run -d --name api-web -p 5000:5000 api-local:2.0",
+          "curl -s http://localhost:5000/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.2.2"
+      },
+      "exito": "¡Trampa resuelta! Al enlazar en 0.0.0.0, Docker puede publicar el servicio al host."
+    },
+    {
+      "id": "DOCK-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Corregir CMD shell (JSONArgsRecommended) y compilar con -f",
+      "explicacion": "Los proyectos reales suelen guardar varios Dockerfiles (por ejemplo docker/Dockerfile.prod) y BuildKit avisa cuando CMD está en forma shell (\"JSONArgsRecommended\") porque envuelve el proceso bajo /bin/sh -c.\n\nUsar -f apunta al archivo exacto sin duplicarlo en la raíz, y CMD [\"python\", \"app.py\"] hace que SIGTERM llegue limpio a tu proceso.",
+      "ejemplo": "# En docker/Dockerfile.prod: ENV PORT=5000, LABEL env=\"prod\", CMD [\"python\", \"app.py\"]\ndocker build -f <ruta_dockerfile> -t <imagen:tag> .\ndocker run -d --name app-prod -p 5005:5000 <imagen:tag>",
+      "despues": "No crees otro Dockerfile en la raíz: corrige docker/Dockerfile.prod y compila indicando -f docker/Dockerfile.prod.",
+      "tarea": "Abre docker/Dockerfile.prod en Files: tiene CMD python app.py en forma shell. Cámbialo a CMD [\"python\", \"app.py\"], añade LABEL env=\"prod\" y ENV PORT=5000, construye servicio-prod:1.0 usando -f docker/Dockerfile.prod, despliega app-prod en -p 5005:5000 y compruébalo en /health.",
+      "pista": "Edita docker/Dockerfile.prod en Files: añade ENV PORT=5000, LABEL env=\"prod\" y sustituye CMD python app.py por CMD [\"python\", \"app.py\"].\n\nConstruye indicando la ruta: docker build -f docker/Dockerfile.prod -t servicio-prod:1.0 .\n\nDespliega app-prod en -p 5005:5000 y verifica curl http://localhost:5005/health.",
+      "escenario": {
+        "files": {
+          "docker/Dockerfile.prod": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 5000\nCMD python app.py\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "cat <<'EOF' > docker/Dockerfile.prod\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=5000\nLABEL env=\"prod\"\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\nEOF",
+          "docker build -f docker/Dockerfile.prod -t servicio-prod:1.0 .",
+          "docker run -d --name app-prod -p 5005:5000 servicio-prod:1.0",
+          "curl -s http://localhost:5005/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.2.3"
+      },
+      "exito": "¡Caso real superado! Compilaste desde docker/Dockerfile.prod sin advertencias shell y validaste /health."
+    },
+    {
+      "id": "DOCK-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Crear .dockerignore para excluir archivos locales y pruebas",
+      "explicacion": ".dockerignore usa patrones por línea (como *.log, *.md, tests/, .env, Dockerfile) para filtrar el contexto antes de COPY . .\n\nUna imagen de producción solo debe contener el código y dependencias estrictamente necesarias para ejecutar el servicio.",
+      "ejemplo": "# .dockerignore\n.env\n*.log\n*.md\ntests/\nDockerfile",
+      "despues": "En Files pulsa \"+ Nuevo archivo\", escribe \".dockerignore\" y no olvides guardarlo antes de lanzar docker build.",
+      "tarea": "El proyecto tiene app.py, requirements.txt, README.md, debug.log, tests/test_app.py y .env. Crea un archivo .dockerignore que excluya .env, *.log, *.md, tests/ y Dockerfile, y luego construye la imagen app-limpia:1.0.",
+      "pista": "En Files pulsa \"+ Nuevo archivo\", créalo con nombre .dockerignore y añade:\n.env\n*.log\n*.md\ntests/\nDockerfile\n\nPulsa Guardar y luego ejecuta: docker build -t app-limpia:1.0 .",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n",
+          "README.md": "# Documentacion interna\n",
+          "debug.log": "DEBUG boot ok\n",
+          "tests/test_app.py": "def test_ok(): assert True\n",
+          ".env": "SECRET_KEY=demo\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "printf \".env\\n*.log\\n*.md\\ntests/\\nDockerfile\\n\" > .dockerignore",
+          "docker build -t app-limpia:1.0 ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.3.1"
+      },
+      "exito": "¡Contexto limpio! app-limpia:1.0 contiene únicamente el código de la aplicación."
+    },
+    {
+      "id": "DOCK-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Secreto .env y base local filtrados por .dockerignore incompleto",
+      "explicacion": "Tener un .dockerignore con solo *.md da falsa sensación de seguridad: COPY . . sigue metiendo .env, data/local.db y llaves privadas dentro de las capas de la imagen.\n\nCualquier persona con acceso a docker image save o iniciando un contenedor con esa imagen puede extraer secretos copiados a una capa.",
+      "ejemplo": "# En .dockerignore agrega reglas para:\n.env\n*.db\ndata/\nsecretos/",
+      "despues": "No basta borrar un secreto en un RUN posterior porque sigue vivo en la capa del COPY anterior; hay que bloquearlo desde .dockerignore antes de construir.",
+      "tarea": "Ya se construyó app-filtrada:1.0 usando un .dockerignore que solo ignora *.md, filtrando .env, data/local.db y secretos/key.pem en la imagen. Completa .dockerignore para excluir .env, *.db, data/ y secretos/, y construye la versión segura app-segura:2.0.",
+      "pista": "Abre .dockerignore en Files y añade líneas para .env, data/, *.db y secretos/, y pulsa Guardar.\n\nReconstruye una imagen limpia: docker build -t app-segura:2.0 .",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]\n",
+          ".dockerignore": "*.md\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n",
+          "README.md": "# Notas\n",
+          "data/local.db": "sqlite-local\n",
+          "secretos/key.pem": "PRIVATE_KEY_DEMO\n",
+          ".env": "API_SECRET=ultra-secreto\n"
+        },
+        "setup": [
+          "docker build -t app-filtrada:1.0 ."
+        ],
+        "pestana": "files",
+        "comandos_reales": [
+          "printf \"*.md\\n.env\\n*.db\\ndata/\\nsecretos/\\n\" > .dockerignore",
+          "docker build -t app-segura:2.0 ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.3.2"
+      },
+      "exito": "¡Fuga bloqueada! Ni .env, ni bases locales ni llaves privadas viajaron a app-segura:2.0."
+    },
+    {
+      "id": "DOCK-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Orden de caché de capas al reconstruir tras cambiar el código",
+      "explicacion": "Si copias primero requirements.txt e instalas pip antes de COPY . ., al modificar app.py para sacar la versión 2 Docker reutiliza desde caché toda la instalación de Python.\n\nEn proyectos con decenas de paquetes esto convierte reconstrucciones de varios minutos en compilaciones de menos de un segundo.",
+      "ejemplo": "1) Ordena Dockerfile + crea .dockerignore\n2) docker build -t api-cache:1.0 .\n3) Edita app.py -> \"Hola v2\"\n4) docker build -t api-cache:2.0 . -> docker run -d --name api-v2 -p 5002:5000 api-cache:2.0",
+      "despues": "El Dockerfile inicial tiene COPY . . antes de pip install (cache-busting). Corrígelo primero antes de construir la 1.0.",
+      "tarea": "Reordena Dockerfile para copiar e instalar requirements.txt antes de COPY . . y crea .dockerignore excluyendo .git, .env, tests/, *.md y Dockerfile. Construye api-cache:1.0. Luego edita app.py cambiando el saludo raíz \"/\" a \"Hola v2\", construye api-cache:2.0 (verás CACHED en pip install), despliega api-v2 en -p 5002:5000 y verifica con curl http://localhost:5002/.",
+      "pista": "En Dockerfile pon: COPY requirements.txt . luego RUN pip install --no-cache-dir -r requirements.txt y después COPY . .\n\nCrea .dockerignore excluyendo .git, .env, tests/, *.md y Dockerfile; construye docker build -t api-cache:1.0 .\n\nCambia \"Hola desde Flask en Docker\" por \"Hola v2\" en app.py, guarda, construye api-cache:2.0, arranca api-v2 en -p 5002:5000 y ejecuta curl http://localhost:5002/.",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nRUN pip install --no-cache-dir -r requirements.txt\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\n",
+          "requirements.txt": "flask==3.0.3\n",
+          "app.py": "from flask import Flask, jsonify\nimport os\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"Hola desde Flask en Docker\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\"})\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=int(os.environ.get(\"PORT\", 5000)))\n",
+          "README.md": "# API Cache Demo\n",
+          "tests/test_api.py": "def test_ok(): pass\n",
+          ".git/HEAD": "ref: refs/heads/main\n",
+          ".env": "SECRET=123\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "printf \".git\\n.env\\ntests/\\n*.md\\nDockerfile\\n\" > .dockerignore",
+          "cat <<'EOF' > Dockerfile\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\nEOF",
+          "docker build -t api-cache:1.0 .",
+          "sed -i \"s/Hola desde Flask en Docker/Hola v2/\" app.py",
+          "docker build -t api-cache:2.0 .",
+          "docker run -d --name api-v2 -p 5002:5000 api-cache:2.0",
+          "curl -s http://localhost:5002/"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.3.3"
+      },
+      "exito": "¡Caché aprovechada! api-cache:2.0 reutilizó las dependencias y sirvió \"Hola v2\"."
+    },
+    {
+      "id": "DOCK-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Preparar Dockerfile y .dockerignore de GroceryListApp",
+      "explicacion": "GroceryListApp corre Flask bajo Gunicorn leyendo PORT=8080, DATA_DIR=/data y DB_PATH=/data/shop.db. La forma JSON pura de CMD no expande ${PORT}, así que aquí se invoca sh -c anteponiendo \"exec\" a gunicorn para que Gunicorn reemplace a sh como PID 1 y reciba SIGTERM directamente (coherente con el Paso 2).\n\nGarantiza que la app tenga servidor WSGI estable en 0.0.0.0:8080, expanda PORT sin dejar a sh bloqueando señales y prepare /data para montar el volumen SQLite.",
+      "ejemplo": "FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nENV DATA_DIR=/data\nENV DB_PATH=/data/shop.db\nRUN mkdir -p /data\nEXPOSE 8080\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]",
+      "despues": "Excluye en .dockerignore la carpeta data/, *.db, tests/, *.md, .env, Dockerfile y .dockerignore para que ni la base local, ni la documentación ni las pruebas entren en la imagen.",
+      "tarea": "Tienes el repositorio base de GroceryListApp. Crea .dockerignore (excluyendo .env, tests/, data/, *.db, *.md, Dockerfile, .dockerignore) y Dockerfile con FROM python:3.11-slim, WORKDIR /app, instalación ordenada de requirements.txt, COPY . ., ENV PORT=8080, DATA_DIR=/data y DB_PATH=/data/shop.db, RUN mkdir -p /data, EXPOSE 8080 y CMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]. Construye grocerylistapp:1.0.0.",
+      "pista": "Crea .dockerignore en Files con: .env, tests/, data/, *.db, *.md, Dockerfile y .dockerignore.\n\nCrea Dockerfile con python:3.11-slim, WORKDIR /app, pip install antes de COPY . ., las 3 ENV (PORT=8080, DATA_DIR=/data, DB_PATH=/data/shop.db), RUN mkdir -p /data, EXPOSE 8080 y CMD [\"sh\", \"-c\", \"exec gunicorn ...\"].\n\nConstruye la imagen con docker build -t grocerylistapp:1.0.0 .",
+      "escenario": {
+        "files": {
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\nDB_PATH = os.environ.get(\"DB_PATH\", \"/data/shop.db\")\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List</h1><p>Lista de compras</p>\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\", \"db\": DB_PATH})\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "README.md": "# GroceryListApp\n",
+          "tests/test_main.py": "def test_health(): assert True\n",
+          "data/shop.db": "dev-sqlite\n",
+          ".env": "SECRET_KEY=local-dev\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "printf \".env\\ntests/\\ndata/\\n*.db\\n*.md\\nDockerfile\\n.dockerignore\\n\" > .dockerignore",
+          "cat <<'EOF' > Dockerfile\nFROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nENV DATA_DIR=/data\nENV DB_PATH=/data/shop.db\nRUN mkdir -p /data\nEXPOSE 8080\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\nEOF",
+          "docker build -t grocerylistapp:1.0.0 ."
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.4.1"
+      },
+      "exito": "¡Imagen grocerylistapp:1.0.0 lista! Capas ordenadas, variables configuradas y contexto limpio."
+    },
+    {
+      "id": "DOCK-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Puerto 8080 ocupado (Address already in use) en GroceryListApp",
+      "explicacion": "Cuando el puerto 8080 del anfitrión está ocupado por otro servicio, docker run -p 8080:8080 falla al enlazar; la solución no es reescribir el Dockerfile sino remapear el puerto del host (-p 8081:8080).\n\nDesacopla el puerto interno estable de la imagen (8080) del puerto libre en cada servidor anfitrión.",
+      "ejemplo": "docker volume create grocerylist-data\ndocker run -d --name <nombre> -p <puerto_libre>:8080 -v <volumen>:/data grocerylistapp:1.0.0\ncurl -s http://localhost:<puerto_libre>/health",
+      "despues": "No cambies EXPOSE ni Gunicorn cuando el choque está en el host: basta cambiar la parte izquierda de -p HOST:CONTENEDOR.",
+      "tarea": "La imagen grocerylistapp:1.0.0 ya está construida, pero el puerto 8080 del host está ocupado. Despliega el contenedor grocerylist remapeándolo al puerto libre 8081 (-p 8081:8080), monta el volumen nombrado grocerylist-data:/data y comprueba curl http://localhost:8081/health.",
+      "pista": "Si probaste -p 8080:8080 verás el fallo de puerto ocupado (retira el contenedor fallido con docker rm grocerylist si quedó creado) y lanza con -p 8081:8080.\n\nEjecuta: docker volume create grocerylist-data && docker run -d --name grocerylist -p 8081:8080 -v grocerylist-data:/data grocerylistapp:1.0.0\n\nVerifica la salud: curl http://localhost:8081/health",
+      "escenario": {
+        "files": {
+          "Dockerfile": "FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nENV DATA_DIR=/data\nENV DB_PATH=/data/shop.db\nRUN mkdir -p /data\nEXPOSE 8080\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".dockerignore": ".env\n*.db\ndata/\ntests/\n*.md\nDockerfile\n.dockerignore\n",
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\nDB_PATH = os.environ.get(\"DB_PATH\", \"/data/shop.db\")\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List</h1><p>Lista de compras</p>\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\", \"db\": DB_PATH})\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n"
+        },
+        "setup": [
+          "docker build -t grocerylistapp:1.0.0 ."
+        ],
+        "hostBusyPorts": [
+          8080
+        ],
+        "pestana": "terminal",
+        "comandos_reales": [
+          "docker volume create grocerylist-data",
+          "docker run -d --name grocerylist -p 8081:8080 -v grocerylist-data:/data grocerylistapp:1.0.0",
+          "curl -s http://localhost:8081/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.4.2"
+      },
+      "exito": "¡Puerto resuelto! Remapeaste al 8081 del host manteniendo intacta la imagen."
+    },
+    {
+      "id": "DOCK-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Contenerización completa de GroceryListApp con persistencia y stop/start",
+      "explicacion": "El ciclo completo de producción combina .dockerignore, Dockerfile optimizado, construcción con tag semántico, volumen nombrado para /data, política --restart unless-stopped y validación tras docker stop + docker start.\n\nDemuestra de extremo a extremo que código, imagen, puerto, proceso Gunicorn y datos persistentes funcionan tras un reinicio controlado.",
+      "ejemplo": "1) Crea .dockerignore + Dockerfile\n2) docker build -t grocerylistapp:1.0.0 .\n3) docker volume create grocerylist-data && docker run -d --name grocerylist -p 8080:8080 -v grocerylist-data:/data --restart unless-stopped grocerylistapp:1.0.0\n4) Guarda /data/registro.txt, haz stop + start y curl /health",
+      "despues": "Si olvidas escribir dentro de /data o no ejecutas el ciclo stop + start tras crear /data/registro.txt, no habrás probado la persistencia tras reinicio.",
+      "tarea": "Partes del código fuente limpio (sin Dockerfile ni .dockerignore). Crea .dockerignore (excluyendo .env, data/, *.db, tests/, *.md, Dockerfile, .dockerignore) y Dockerfile de GroceryListApp, construye grocerylistapp:1.0.0, crea el volumen grocerylist-data y lanza grocerylist (-p 8080:8080, -v grocerylist-data:/data, --restart unless-stopped). Guarda \"leche\" en /data/registro.txt mediante docker exec, detén y vuelve a iniciar el contenedor (docker stop + docker start) y verifica curl http://localhost:8080/health.",
+      "pista": "Crea .dockerignore y Dockerfile en Files (con python:3.11-slim, ENV PORT=8080, DATA_DIR=/data, DB_PATH=/data/shop.db, RUN mkdir -p /data, EXPOSE 8080 y Gunicorn) y construye grocerylistapp:1.0.0.\n\nCrea el volumen y levanta el servicio: docker volume create grocerylist-data && docker run -d --name grocerylist -p 8080:8080 -v grocerylist-data:/data --restart unless-stopped grocerylistapp:1.0.0\n\nEscribe el dato y prueba reinicio: docker exec grocerylist sh -c \"echo leche > /data/registro.txt\" && docker stop grocerylist && docker start grocerylist && curl http://localhost:8080/health",
+      "escenario": {
+        "files": {
+          "app/__init__.py": "",
+          "app/main.py": "from flask import Flask, jsonify\nimport os\n\nPORT = int(os.environ.get(\"PORT\", 8080))\nDATA_DIR = os.environ.get(\"DATA_DIR\", \"/data\")\nDB_PATH = os.environ.get(\"DB_PATH\", \"/data/shop.db\")\n\napp = Flask(__name__)\n\n@app.route(\"/\")\ndef index():\n    return \"<h1>Grocery List</h1><p>Lista de compras</p>\"\n\n@app.route(\"/health\")\ndef health():\n    return jsonify({\"status\": \"ok\", \"db\": DB_PATH})\n",
+          "requirements.txt": "flask==3.0.3\ngunicorn==23.0.0\n",
+          "README.md": "# GroceryListApp\n",
+          "tests/test_main.py": "def test_health(): assert True\n",
+          "data/shop.db": "dev-sqlite\n",
+          ".env": "SECRET_KEY=local-dev\n"
+        },
+        "pestana": "files",
+        "comandos_reales": [
+          "printf \".env\\ntests/\\ndata/\\n*.db\\n*.md\\nDockerfile\\n.dockerignore\\n\" > .dockerignore",
+          "cat <<'EOF' > Dockerfile\nFROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV PORT=8080\nENV DATA_DIR=/data\nENV DB_PATH=/data/shop.db\nRUN mkdir -p /data\nEXPOSE 8080\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\nEOF",
+          "docker build -t grocerylistapp:1.0.0 .",
+          "docker volume create grocerylist-data",
+          "docker run -d --name grocerylist -p 8080:8080 -v grocerylist-data:/data --restart unless-stopped grocerylistapp:1.0.0",
+          "docker exec grocerylist sh -c \"echo leche > /data/registro.txt\"",
+          "docker stop grocerylist",
+          "docker start grocerylist",
+          "curl -s http://localhost:8080/health"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-4.4.3"
+      },
+      "exito": "¡Nivel 4 completado! Contenerizaste GroceryListApp de principio a fin con caché, .dockerignore y persistencia."
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+  "DOCK-8.1.1": {
+    "commands": [
+      "docker network create app-net",
+      "docker run -d --name catalogo --network app-net nginx:alpine",
+      "docker run -d --name cliente --network app-net alpine sleep 3600",
+      "docker exec cliente wget -qO- http://catalogo"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker network create app-net",
+          "docker run -d --name catalogo --network app-net -p 8080:80 nginx:alpine",
+          "docker run -d --name cliente --network app-net alpine sleep 3600",
+          "docker exec cliente wget -qO- http://catalogo"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.1.2": {
+    "commands": [
+      "docker exec caja ping -c 2 inventario",
+      "docker network connect red-tienda inventario",
+      "docker exec caja wget -qO- http://inventario/lote.txt"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker rm -f inventario",
+          "docker run -d --name inventario --network red-tienda nginx:alpine",
+          "docker exec caja wget -qO- http://inventario/lote.txt"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.1.3": {
+    "files": {
+      "default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+    },
+    "commands": [
+      "docker network create app-net",
+      "docker run -d --name app --network app-net -v grocerylist-data:/data grocerylistapp:1.0.0",
+      "docker run -d --name web --network app-net -p 8100:80 -v $(pwd)/default.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine",
+      "curl -s http://localhost:8100/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "commands": [
+          "docker network create app-net",
+          "docker run -d --name app --network app-net -p 8080:8080 -v grocerylist-data:/data grocerylistapp:1.0.0",
+          "docker run -d --name web --network app-net -p 8100:80 -v $(pwd)/default.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine",
+          "curl -s http://localhost:8100/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.2.1": {
+    "files": {
+      "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n    networks:\n      - frontend\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8120:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\n  monitor:\n    image: alpine\n    command: sleep 3600\n    networks:\n      - backend\nvolumes:\n  grocerylist-data:\nnetworks:\n  frontend:\n  backend:\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "curl -s http://localhost:8120/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n    networks:\n      - frontend\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8120:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\n      - backend\n  monitor:\n    image: alpine\n    command: sleep 3600\n    networks:\n      - backend\nvolumes:\n  grocerylist-data:\nnetworks:\n  frontend:\n  backend:\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8120/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.2.2": {
+    "files": {
+      "compose.yml": "services:\n  app:\n    build: .\n    networks:\n      - frontend\n      - backend\n  cache:\n    image: redis:7-alpine\n    networks:\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8121:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\nnetworks:\n  frontend:\n  backend:\n"
+    },
+    "commands": [
+      "docker compose up -d",
+      "curl -s http://localhost:8121/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  app:\n    build: .\n    ports:\n      - \"8080:8080\"\n    networks:\n      - frontend\n      - backend\n  cache:\n    image: redis:7-alpine\n    networks:\n      - backend\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8121:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - frontend\nnetworks:\n  frontend:\n  backend:\n"
+        },
+        "commands": [
+          "docker compose up -d",
+          "curl -s http://localhost:8121/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.2.3": {
+    "files": {
+      "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+    },
+    "commands": [
+      "docker compose restart web",
+      "curl -s http://localhost:8125/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+        },
+        "commands": [
+          "curl -s http://localhost:8125/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.3.1": {
+    "files": {
+      "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - ./app:/app/app\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8130:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "echo \"# prueba bind\" > app/test_bind.py",
+      "docker compose exec app cat /app/app/test_bind.py",
+      "curl -s http://localhost:8130/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - ./app:/app/app\n      - ./data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8130:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "echo \"# prueba bind\" > app/test_bind.py",
+          "curl -s http://localhost:8130/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.3.2": {
+    "files": {
+      "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8131:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+    },
+    "commands": [
+      "docker compose up -d",
+      "docker compose exec app sh -c \"echo leche > /data/lista.txt\"",
+      "docker compose down",
+      "docker compose up -d",
+      "docker compose exec app cat /data/lista.txt",
+      "curl -s http://localhost:8131/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  app:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8131:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+        },
+        "commands": [
+          "docker compose up -d",
+          "docker compose exec app sh -c \"echo leche > /data/lista.txt\"",
+          "docker compose down -v",
+          "docker compose up -d",
+          "curl -s http://localhost:8131/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.3.3": {
+    "commands": [
+      "mkdir -p respaldo",
+      "docker run --rm -v proyecto_grocerylist-data:/origen:ro -v $(pwd)/respaldo:/respaldo alpine cp /origen/lista.txt /respaldo/lista.txt",
+      "docker compose down -v",
+      "docker compose up -d",
+      "docker run --rm -v proyecto_grocerylist-data:/destino -v $(pwd)/respaldo:/respaldo:ro alpine cp /respaldo/lista.txt /destino/lista.txt",
+      "docker compose exec app cat /data/lista.txt"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "mkdir -p respaldo",
+          "docker run -v proyecto_grocerylist-data:/origen:ro -v $(pwd)/respaldo:/respaldo alpine cp /origen/lista.txt /respaldo/lista.txt",
+          "docker compose down -v",
+          "docker compose up -d",
+          "docker run -v proyecto_grocerylist-data:/destino -v $(pwd)/respaldo:/respaldo:ro alpine cp /respaldo/lista.txt /destino/lista.txt"
+        ]
+      },
+      {
+        "files": {
+          "respaldo/lista.txt": "leche\nhuevos\n"
+        },
+        "commands": [
+          "docker compose down -v",
+          "docker compose up -d",
+          "docker compose exec app sh -c \"printf 'leche\\nhuevos\\n' > /data/lista.txt\""
+        ]
+      },
+      {
+        "commands": [
+          "mkdir -p respaldo",
+          "docker run --rm -v proyecto_grocerylist-data:/origen -v $(pwd)/respaldo:/respaldo alpine cp /origen/lista.txt /respaldo/lista.txt",
+          "docker compose down -v",
+          "docker compose up -d",
+          "docker run --rm -v proyecto_grocerylist-data:/destino -v $(pwd)/respaldo:/respaldo:ro alpine cp /respaldo/lista.txt /destino/lista.txt",
+          "docker compose exec app cat /data/lista.txt"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.4.1": {
+    "commands": [
+      "mv .env.backup .env",
+      "docker compose config -q",
+      "docker compose up -d --build",
+      "curl -s http://localhost:8140/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  app:\n    build: .\n    environment:\n      PORT: \"8080\"\n      FLASK_CONFIG: app.config.DevelopmentConfig\n      DATA_DIR: /data\n      DB_PATH: /data/shop.db\n    volumes:\n      - grocerylist-data:/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl --fail http://localhost:${PORT}/health || exit 1\"]\n    networks:\n      - appnet\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8140:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - appnet\nvolumes:\n  grocerylist-data:\nnetworks:\n  appnet:\n"
+        },
+        "commands": [
+          "mv .env.backup .env",
+          "docker compose up -d --build",
+          "curl -s http://localhost:8140/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.4.2": {
+    "files": {
+      "nginx/default.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app:8080;\n    }\n}\n"
+    },
+    "commands": [
+      "docker compose up -d",
+      "curl -s http://localhost:8141/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  grocery:\n    build: .\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8141:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      grocery:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+        },
+        "commands": [
+          "docker compose up -d",
+          "curl -s http://localhost:8141/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-8.4.3": {
+    "files": {
+      "compose.yml": "services:\n  app:\n    build: .\n    env_file: .env\n    volumes:\n      - ./app:/app/app\n      - grocerylist-data:/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl --fail http://localhost:${PORT}/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      start_period: 5s\n      retries: 3\n    networks:\n      - appnet\n    restart: unless-stopped\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8150:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - appnet\n    restart: unless-stopped\nvolumes:\n  grocerylist-data:\nnetworks:\n  appnet:\n"
+    },
+    "commands": [
+      "docker compose up -d",
+      "docker compose exec app sh -c \"echo arroz > /data/lista.txt\"",
+      "docker compose down",
+      "docker compose up -d",
+      "curl -s http://localhost:8150/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  app:\n    build: .\n    env_file: .env\n    ports:\n      - \"8080:8080\"\n    volumes:\n      - ./app:/app/app\n      - grocerylist-data:/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl --fail http://localhost:${PORT}/health || exit 1\"]\n    networks:\n      - appnet\n    restart: unless-stopped\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8150:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - appnet\n    restart: unless-stopped\nvolumes:\n  grocerylist-data:\nnetworks:\n  appnet:\n"
+        },
+        "commands": [
+          "docker compose up -d",
+          "docker compose exec app sh -c \"echo arroz > /data/lista.txt\"",
+          "docker compose down",
+          "docker compose up -d",
+          "curl -s http://localhost:8150/health"
+        ]
+      }
+    ]
+  }
+}

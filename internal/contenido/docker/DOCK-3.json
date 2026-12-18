@@ -1,0 +1,331 @@
+{
+  "id": "DOCK-3",
+  "nombre": "Restart Policies, Endurecimiento, Bind Mounts (:ro) y Volúmenes",
+  "pasos": [
+    "Reinicio y update",
+    "Endurecimiento",
+    "Apache y Bind Mounts",
+    "DBs y Volúmenes"
+  ],
+  "retos": [
+    {
+      "id": "DOCK-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Política unless-stopped y ajuste en vivo con docker update",
+      "explicacion": "docker update modifica Memory, CPUs y RestartPolicy sobre un contenedor existente sin detenerlo ni recrearlo.\n\nEvita ventanas de mantenimiento cuando un worker necesita tope de memoria o reintentos limitados (on-failure:3).",
+      "ejemplo": "docker run -d --name api-resiliente -p 8080:80 --restart unless-stopped nginx:alpine\ndocker update --memory 256m --cpus 0.5 --restart on-failure:3 worker-lento",
+      "despues": "docker update no permite cambiar puertos ni variables de entorno (-p o -e): para eso sí hace falta recrear el contenedor.",
+      "tarea": "Despliega api-resiliente con nginx:alpine en -p 8080:80 y política --restart unless-stopped. Además, actualiza en caliente al contenedor existente worker-lento (sin detenerlo ni recrearlo) para fijar --memory 256m, --cpus 0.5 y --restart on-failure:3.",
+      "pista": "Levanta api-resiliente: docker run -d --name api-resiliente -p 8080:80 --restart unless-stopped nginx:alpine\n\nAplica los límites en caliente: docker update --memory 256m --cpus 0.5 --restart on-failure:3 worker-lento",
+      "escenario": {
+        "setup": [
+          "docker run -d --name worker-lento --label origin=orig alpine:3.20 sleep 3600"
+        ],
+        "comandos_reales": [
+          "docker run -d --name api-resiliente -p 8080:80 --restart unless-stopped nginx:alpine",
+          "docker update --memory 256m --cpus 0.5 --restart on-failure:3 worker-lento",
+          "docker inspect -f \"{{.HostConfig.RestartPolicy.Name}} {{.HostConfig.Memory}}\" worker-lento"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.1.1"
+      },
+      "exito": "¡Correcto! api-resiliente tiene unless-stopped y worker-lento quedó acotado en vivo con docker update."
+    },
+    {
+      "id": "DOCK-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Bucle Restarting (1): diagnosticar y romper el ciclo",
+      "explicacion": "Cuando un contenedor con --restart always falla al iniciar (por ejemplo PostgreSQL sin POSTGRES_PASSWORD), Docker lo relanza una y otra vez dejándolo en estado Restarting (1).\n\nUna política de reinicio nunca repara un error de configuración; solo multiplica los reintentos fallidos y llena los logs.",
+      "ejemplo": "docker ps -a\ndocker logs <contenedor>\ndocker rm -f <contenedor>\ndocker run -d --name <contenedor> -e POSTGRES_PASSWORD=<clave> --restart <politica> <imagen>",
+      "despues": "Si olvidas comprobar docker ps y docker logs, puedes creer que el contenedor \"acaba de arrancar\" cuando lleva minutos estrellándose.",
+      "tarea": "db-bucle está atrapado en estado Restarting (1). Revisa sus logs para confirmar la causa, elimínalo y recréalo con postgres:16-alpine, -e POSTGRES_PASSWORD=clave_segura y política --restart unless-stopped para que quede running estable.",
+      "pista": "Comprueba su estado con docker ps y lee la causa con docker logs db-bucle.\n\nRetira el contenedor roto: docker rm -f db-bucle.\n\nRecréalo sano: docker run -d --name db-bucle -e POSTGRES_PASSWORD=clave_segura --restart unless-stopped postgres:16-alpine",
+      "escenario": {
+        "setup": [
+          "docker run -d --name db-bucle --restart always postgres:16-alpine"
+        ],
+        "comandos_reales": [
+          "docker ps -a",
+          "docker logs db-bucle",
+          "docker rm -f db-bucle",
+          "docker run -d --name db-bucle -e POSTGRES_PASSWORD=clave_segura --restart unless-stopped postgres:16-alpine"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.1.2"
+      },
+      "exito": "¡Bucle resuelto! Diagnosticaste el fallo de configuración y levantaste db-bucle estable."
+    },
+    {
+      "id": "DOCK-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Endurecer servicios vivos y rescatar base en Restarting",
+      "explicacion": "En una pila ya desplegada puedes aplicar docker update a los servicios sanos sin interrumpirlos y recrear únicamente el contenedor con configuración rota.\n\nMinimiza el impacto en producción: ni web-live ni cache-live sufren cortes mientras rescatas db-caida.",
+      "ejemplo": "docker ps -a\ndocker update --restart <politica> --memory <limite> <serv1> <serv2>\ndocker rm -f <rota> && docker run -d ...",
+      "despues": "Si reinicias o recreas web-live o cache-live por comodidad, interrumpirás servicios que ya estaban funcionando.",
+      "tarea": "web-live (nginx:alpine en 8081) y cache-live (redis:7-alpine) corren sin límites ni política de reinicio, mientras db-caida está en bucle Restarting (1). Aplica en caliente --restart unless-stopped y --memory 256m a web-live y cache-live sin detenerlos, y recrea db-caida (postgres:16-alpine, POSTGRES_PASSWORD=prod_pass, --restart unless-stopped, --memory 512m).",
+      "pista": "Actualiza ambos vivos en una sola orden: docker update --restart unless-stopped --memory 256m web-live cache-live\n\nRetira la base en bucle: docker rm -f db-caida\n\nLevanta db-caida sana con POSTGRES_PASSWORD=prod_pass, --restart unless-stopped y --memory 512m.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name web-live --label env=prod -p 8081:80 nginx:alpine",
+          "docker run -d --name cache-live --label env=prod redis:7-alpine",
+          "docker run -d --name db-caida --restart always postgres:16-alpine"
+        ],
+        "comandos_reales": [
+          "docker update --restart unless-stopped --memory 256m web-live cache-live",
+          "docker rm -f db-caida",
+          "docker run -d --name db-caida -e POSTGRES_PASSWORD=prod_pass --restart unless-stopped --memory 512m postgres:16-alpine"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.1.3"
+      },
+      "exito": "¡Impecable! Endureciste web-live y cache-live sin tiempo de caída y recuperaste db-caida."
+    },
+    {
+      "id": "DOCK-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Contenedor endurecido con -u nobody, -w, --read-only y --label",
+      "explicacion": "Puedes combinar en docker run el usuario sin privilegios (-u nobody), directorio de trabajo (-w /tmp), sistema de archivos raíz de solo lectura (--read-only) y metadatos (--label clave=valor).\n\nFacilita auditorías automáticas y evita que un atacante modifique binarios o scripts dentro del contenedor.",
+      "ejemplo": "docker run -d --name app-segura -u nobody -w /tmp --read-only --label env=prod --label owner=backend alpine:3.20 sleep 3600",
+      "despues": "El usuario indicado en -u debe existir en /etc/passwd dentro de la imagen (en Alpine, nobody viene precreado).",
+      "tarea": "Lanza un contenedor en segundo plano llamado app-segura con alpine:3.20 ejecutando sleep 3600, usuario nobody (-u), directorio -w /tmp, raíz --read-only y etiquetas --label env=prod y --label owner=backend.",
+      "pista": "Añade dos banderas --label: --label env=prod --label owner=backend.\n\nVerifica que usas -u nobody, -w /tmp, --read-only y el comando final sleep 3600.",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name app-segura -u nobody -w /tmp --read-only --label env=prod --label owner=backend alpine:3.20 sleep 3600",
+          "docker inspect -f \"{{.Config.User}} {{.Config.WorkingDir}} {{.HostConfig.ReadonlyRootfs}}\" app-segura"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.2.1"
+      },
+      "exito": "¡Excelente! app-segura corre con usuario sin privilegios, workdir /tmp, raíz solo lectura y etiquetas."
+    },
+    {
+      "id": "DOCK-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Raíz en solo lectura con montaje temporal escribible (--tmpfs /data)",
+      "explicacion": "Cuando --read-only protege el sistema de archivos raíz (/), cualquier escritura falla con \"Read-only file system\". Al combinar -u nobody con --read-only, usar --tmpfs /data monta una carpeta en memoria donde nobody puede escribir sin chocar con permisos de root, y su contenido desaparece al detener el contenedor.\n\nEn Docker real un volumen nombrado nuevo sobre una ruta inexistente pertenece a root y daría \"Permission denied\" a nobody; --tmpfs resuelve el almacenamiento temporal de forma segura en RAM.",
+      "ejemplo": "docker run -d --name <nombre> -u nobody --read-only --tmpfs /data alpine:3.20 sleep 3600\ndocker exec <nombre> sh -c \"echo listo > /data/estado.txt\"",
+      "despues": "Si intentas escribir en /tmp/test.txt o usas -v sin preparar permisos con -u nobody fallará; monta --tmpfs /data para estado efímero.",
+      "tarea": "Ejecuta el contenedor worker-ro con alpine:3.20 (sleep 3600), -u nobody, --read-only y almacenamiento temporal en memoria --tmpfs /data. Luego escribe \"listo\" en /data/estado.txt usando docker exec con sh.",
+      "pista": "Arranca el contenedor con -u nobody --read-only --tmpfs /data alpine:3.20 sleep 3600.\n\nEscribe dentro del montaje tmpfs: docker exec worker-ro sh -c \"echo listo > /data/estado.txt\"",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name worker-ro -u nobody --read-only --tmpfs /data alpine:3.20 sleep 3600",
+          "docker exec worker-ro sh -c \"echo listo > /data/estado.txt\"",
+          "docker exec worker-ro cat /data/estado.txt"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.2.2"
+      },
+      "exito": "¡Trampa resuelta! Protegiste la raíz con --read-only y habilitaste escritura temporal en RAM con --tmpfs /data."
+    },
+    {
+      "id": "DOCK-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Apache endurecido en producción sirviendo contenido :ro",
+      "explicacion": "Combinar imagen ligera (httpd:2.4-alpine), bind mount :ro, límite de memoria, política unless-stopped y etiqueta convierte un laboratorio en un servicio web preparado para producción (la ruta interna /usr/local/apache2/htdocs/ que usa Apache se detalla en el Paso 3).\n\nEvita que Apache altere archivos del host, acota su memoria y garantiza su recuperación automática tras reinicios del servidor.",
+      "ejemplo": "docker run -d --name <nombre> -p 8080:80 -v <carpeta>:<ruta_apache>:ro --restart <pol> --memory <ram> --label app=<valor> httpd:2.4-alpine",
+      "despues": "No olvides el sufijo :ro al montar ./sitio:/usr/local/apache2/htdocs/:ro ni el punto de verificación HTTP con curl.",
+      "tarea": "Despliega mi-apache usando httpd:2.4-alpine en -p 8080:80, montando -v ./sitio:/usr/local/apache2/htdocs/:ro, con --restart unless-stopped, --memory 256m y --label app=portal-apache. Comprueba que sirve con curl http://localhost:8080.",
+      "pista": "La ruta interna de Apache es /usr/local/apache2/htdocs/ y debe terminar en :ro.\n\nEjecuta: docker run -d --name mi-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro --restart unless-stopped --memory 256m --label app=portal-apache httpd:2.4-alpine\n\nLuego verifica con curl http://localhost:8080.",
+      "escenario": {
+        "files": {
+          "sitio/index.html": "<h1>Servidor Apache en Docker</h1>\n<p>Contenido montado en solo lectura.</p>\n"
+        },
+        "comandos_reales": [
+          "docker run -d --name mi-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro --restart unless-stopped --memory 256m --label app=portal-apache httpd:2.4-alpine",
+          "curl -s http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.2.3"
+      },
+      "exito": "¡Servicio listo! Apache corre con variante Alpine, montaje :ro, límite de memoria, reinicio automático y etiqueta."
+    },
+    {
+      "id": "DOCK-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Comparar httpd:2.4 vs Alpine y servir sitio con bind mount",
+      "explicacion": "Los distintos tags de una imagen ofrecen variantes de tamaño y sistema base; elegir httpd:2.4-alpine ahorra espacio en disco y tiempo de descarga respecto a httpd:2.4.\n\nComparar tamaños con docker images httpd ayuda a justificar la elección de imágenes base ligeras.",
+      "ejemplo": "docker pull httpd:2.4\ndocker pull httpd:2.4-alpine\ndocker run -d --name web-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine",
+      "despues": "Monta la carpeta con :ro si Apache solo necesita leer el HTML y no escribir en tu disco.",
+      "tarea": "Descarga httpd:2.4 y httpd:2.4-alpine para comparar sus tamaños (docker images httpd). Luego inicia web-apache con httpd:2.4-alpine en -p 8080:80 montando ./sitio en /usr/local/apache2/htdocs/:ro y verifica con curl http://localhost:8080.",
+      "pista": "Ejecuta docker pull httpd:2.4 y docker pull httpd:2.4-alpine.\n\nLevanta web-apache con httpd:2.4-alpine, -p 8080:80 y -v ./sitio:/usr/local/apache2/htdocs/:ro, y haz curl http://localhost:8080.",
+      "escenario": {
+        "files": {
+          "sitio/index.html": "<h1>Hola desde Apache Docker</h1>\n"
+        },
+        "comandos_reales": [
+          "docker pull httpd:2.4",
+          "docker pull httpd:2.4-alpine",
+          "docker images httpd",
+          "docker run -d --name web-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine",
+          "curl -s http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.3.1"
+      },
+      "exito": "¡Correcto! Comparaste las variantes de httpd y publicaste el sitio desde ./sitio en solo lectura."
+    },
+    {
+      "id": "DOCK-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Ruta de montaje equivocada (Nginx vs Apache)",
+      "explicacion": "Montar una carpeta en /usr/share/nginx/html dentro de un contenedor Apache no surte efecto: Apache sigue mostrando su página predeterminada \"It works!\" desde /usr/local/apache2/htdocs/.\n\nEs uno de los fallos más frecuentes al copiar ejemplos de Nginx hacia Apache o viceversa sin adaptar DocumentRoot.",
+      "ejemplo": "docker inspect -f \"{{json .Mounts}}\" <contenedor>\ndocker rm -f <contenedor>\ndocker run -d --name <contenedor> -p 8080:80 -v <carpeta>:<ruta_apache>:ro httpd:2.4-alpine",
+      "despues": "Además de corregir la ruta interna a /usr/local/apache2/htdocs/, asegúrate de añadir :ro.",
+      "tarea": "El contenedor apache-mal tiene montado ./web en una ruta equivocada (/usr/share/nginx/html) y sin :ro, por eso sirve \"It works!\" en lugar de tu HTML. Retíralo y recréalo como apache-mal (httpd:2.4-alpine, -p 8080:80) montando ./web:/usr/local/apache2/htdocs/:ro, luego compruébalo con curl.",
+      "pista": "Inspecciona el montaje roto o borra el contenedor: docker rm -f apache-mal.\n\nRecrea apache-mal montando ./web:/usr/local/apache2/htdocs/:ro y ejecuta curl http://localhost:8080.",
+      "escenario": {
+        "files": {
+          "web/index.html": "<h1>Catalogo v3</h1>\n"
+        },
+        "setup": [
+          "docker run -d --name apache-mal -p 8080:80 -v ./web:/usr/share/nginx/html httpd:2.4-alpine"
+        ],
+        "comandos_reales": [
+          "docker inspect -f \"{{json .Mounts}}\" apache-mal",
+          "docker rm -f apache-mal",
+          "docker run -d --name apache-mal -p 8080:80 -v ./web:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine",
+          "curl -s http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.3.2"
+      },
+      "exito": "¡Trampa resuelta! Corregiste el DocumentRoot de Apache y lo protegiste con :ro."
+    },
+    {
+      "id": "DOCK-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Actualizar el sitio desde el host sin reiniciar el contenedor",
+      "explicacion": "Al usar un bind mount, el contenedor lee directamente del directorio del host; editar sitio/index.html en tu editor (pestaña Files) o por shell actualiza el sitio en tiempo real.\n\nEn desarrollo y despliegues estáticos ágiles ves cada cambio al instante sin reconstruir ni reiniciar Apache.",
+      "ejemplo": "Edita sitio/index.html en Files (o echo ... > sitio/index.html)\ncurl -s http://localhost:8080",
+      "despues": "Si intentas escribir dentro de /usr/local/apache2/htdocs/ desde docker exec cuando está montado como :ro, fallará: los cambios se hacen en ./sitio/index.html en el host.",
+      "tarea": "portal-vivo ya está sirviendo ./sitio/index.html en modo :ro sobre el puerto 8080. Sin detener ni recrear portal-vivo, modifica ./sitio/index.html en tu proyecto (pestaña Files o shell) para que incluya el texto \"Version 2\" y verifica con curl http://localhost:8080.",
+      "pista": "Abre la pestaña Files -> sitio/index.html, añade \"Version 2\" y pulsa Guardar (o usa echo \"<h1>Version 2</h1>\" > sitio/index.html en terminal).\n\nComprueba con curl http://localhost:8080 que Apache sirve la nueva versión sin haberlo reiniciado.",
+      "escenario": {
+        "files": {
+          "sitio/index.html": "<h1>Version 1</h1>\n"
+        },
+        "setup": [
+          "docker run -d --name portal-vivo --label env=live -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine"
+        ],
+        "comandos_reales": [
+          "echo \"<h1>Version 2</h1>\" > sitio/index.html",
+          "curl -s http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.3.3"
+      },
+      "exito": "¡Actualización en caliente comprobada! El bind mount reflejó \"Version 2\" sin tocar portal-vivo."
+    },
+    {
+      "id": "DOCK-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "PostgreSQL persistente con volumen nombrado y --env-file",
+      "explicacion": "Crear un volumen (docker volume create) y montarlo en /var/lib/postgresql/data junto a --env-file .env separa credenciales y datos del ciclo de vida del contenedor.\n\nEs el patrón oficial del laboratorio de PostgreSQL en Docker para bases reproducibles y persistentes.",
+      "ejemplo": "docker volume create pgdata-lab\ndocker run -d --name mi-postgres -p 5432:5432 --env-file .env -v pgdata-lab:/var/lib/postgresql/data postgres:17.5\ndocker exec mi-postgres psql -U estudiante -d universidad -c \"CREATE TABLE cursos (...); INSERT INTO cursos (nombre) VALUES (...);\"",
+      "despues": "En psql recuerda indicar -U estudiante y -d universidad porque el contenedor fue inicializado con esas credenciales de .env.",
+      "tarea": "Tienes el archivo .env configurado en tu proyecto. Crea el volumen pgdata-lab, despliega mi-postgres (postgres:17.5, -p 5432:5432, --env-file .env, -v pgdata-lab:/var/lib/postgresql/data) y crea dentro de universidad la tabla cursos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)) insertando al menos 1 fila.",
+      "pista": "Crea el volumen con docker volume create pgdata-lab.\n\nArranca mi-postgres usando --env-file .env y -v pgdata-lab:/var/lib/postgresql/data postgres:17.5.\n\nCrea la tabla e inserta una fila: docker exec mi-postgres psql -U estudiante -d universidad -c \"CREATE TABLE cursos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)); INSERT INTO cursos (nombre) VALUES ('Docker');\"",
+      "escenario": {
+        "files": {
+          ".env": "POSTGRES_USER=estudiante\nPOSTGRES_PASSWORD=docker2025\nPOSTGRES_DB=universidad\n"
+        },
+        "comandos_reales": [
+          "docker volume create pgdata-lab",
+          "docker run -d --name mi-postgres -p 5432:5432 --env-file .env -v pgdata-lab:/var/lib/postgresql/data postgres:17.5",
+          "docker exec mi-postgres psql -U estudiante -d universidad -c \"CREATE TABLE cursos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)); INSERT INTO cursos (nombre) VALUES ('Docker');\""
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.4.1"
+      },
+      "exito": "¡Bien hecho! PostgreSQL corre con .env, puerto 5432 y datos guardados dentro de pgdata-lab."
+    },
+    {
+      "id": "DOCK-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Base con volumen anónimo huérfano: migrar a volumen nombrado",
+      "explicacion": "La imagen oficial de PostgreSQL declara un volumen en /var/lib/postgresql/data. Si la arrancas sin indicar -v nombre:/var/lib/postgresql/data, Docker crea automáticamente un volumen anónimo (de nombre aleatorio); al borrar el contenedor ese volumen queda huérfano ocupando disco y el contenedor nuevo estrena otro vacío.\n\nDetectar a tiempo qué bases usan volúmenes anónimos en docker inspect te evita que los datos queden desconectados y la aplicación arranque con tablas vacías tras una actualización.",
+      "ejemplo": "docker stop <contenedor>\ndocker rm <contenedor>\ndocker volume create <volumen>\ndocker run -d --name <contenedor> --env-file .env -v <volumen>:/var/lib/postgresql/data postgres:16-alpine",
+      "despues": "Si despliegas sin volumen nombrado, un nuevo docker run crea otro volumen anónimo vacío en lugar de reutilizar el anterior. Detén la base con docker stop antes de docker rm y define un volumen nombrado desde el inicio.",
+      "tarea": "db-efimera se lanzó sin volumen nombrado (Docker le asignó un volumen anónimo que no se reutilizará al recrearla). Detén y retira db-efimera, crea el volumen nombrado pg-seguro, vuelve a levantar db-efimera (postgres:16-alpine, --env-file .env) montando pg-seguro:/var/lib/postgresql/data y crea la tabla alumnos con al menos 1 fila.",
+      "pista": "Apaga y retira la instancia con volumen anónimo: docker stop db-efimera && docker rm db-efimera.\n\nCrea el volumen pg-seguro y lanza db-efimera con -v pg-seguro:/var/lib/postgresql/data --env-file .env postgres:16-alpine.\n\nCrea la tabla alumnos e inserta un registro con docker exec db-efimera psql -U estudiante -d universidad -c \"...\"",
+      "escenario": {
+        "files": {
+          ".env": "POSTGRES_USER=estudiante\nPOSTGRES_PASSWORD=docker2025\nPOSTGRES_DB=universidad\n"
+        },
+        "setup": [
+          "docker run -d --name db-efimera --env-file .env postgres:16-alpine"
+        ],
+        "comandos_reales": [
+          "docker stop db-efimera",
+          "docker rm db-efimera",
+          "docker volume create pg-seguro",
+          "docker run -d --name db-efimera --env-file .env -v pg-seguro:/var/lib/postgresql/data postgres:16-alpine",
+          "docker exec db-efimera psql -U estudiante -d universidad -c \"CREATE TABLE alumnos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)); INSERT INTO alumnos (nombre) VALUES ('Ana');\""
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.4.2"
+      },
+      "exito": "¡Trampa superada! Migraste db-efimera a un volumen nombrado persistente en pg-seguro."
+    },
+    {
+      "id": "DOCK-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Destruir y recrear contenedores conservando datos de PostgreSQL y Redis",
+      "explicacion": "La prueba de fuego de persistencia consiste en destruir contenedores viejos (pg-v1 y cache-v1), levantar versiones nuevas (pg-v2 y cache-v2) conectadas a los mismos volúmenes y verificar que registros y claves siguen intactos.\n\nAsí actualizas versiones de base de datos o aplicas nuevas políticas --restart sin perder ni un registro.",
+      "ejemplo": "docker stop <viejos>\ndocker rm <viejos>\ndocker run -d --name pg-v2 --env-file .env -v pgdata-prod:/var/lib/postgresql/data --restart unless-stopped postgres:16-alpine\ndocker run -d --name cache-v2 -v redis-prod:/data --restart unless-stopped redis:7-alpine",
+      "despues": "Haz primero docker stop (apagado ordenado para que PostgreSQL y Redis guarden a disco) y luego docker rm; nunca uses docker rm -f sobre bases de datos ni ejecutes docker volume rm.",
+      "tarea": "pg-v1 (volumen pgdata-prod, ya tiene la tabla pedidos con \"Laptop\") y cache-v1 (volumen redis-prod, ya tiene la clave estado=\"activo\") van a actualizarse. Detén y elimina pg-v1 y cache-v1 de forma ordenada SIN tocar los volúmenes, levanta pg-v2 (postgres:16-alpine, --env-file .env, -v pgdata-prod:/var/lib/postgresql/data, --restart unless-stopped) y cache-v2 (redis:7-alpine, -v redis-prod:/data, --restart unless-stopped), y añade una segunda fila a pedidos desde pg-v2.",
+      "pista": "Primero apaga con calma para que guarden a disco: docker stop pg-v1 cache-v1, y luego bórralos: docker rm pg-v1 cache-v1 (sin tocar los volúmenes).\n\nLevanta pg-v2 montando pgdata-prod y cache-v2 montando redis-prod, ambos con --restart unless-stopped.\n\nInserta una segunda fila en pedidos: docker exec pg-v2 psql -U estudiante -d universidad -c \"INSERT INTO pedidos (item) VALUES ('Teclado');\"",
+      "escenario": {
+        "files": {
+          ".env": "POSTGRES_USER=estudiante\nPOSTGRES_PASSWORD=docker2025\nPOSTGRES_DB=universidad\n"
+        },
+        "setup": [
+          "docker volume create pgdata-prod",
+          "docker volume create redis-prod",
+          "docker run -d --name pg-v1 --env-file .env -v pgdata-prod:/var/lib/postgresql/data postgres:16-alpine",
+          "docker exec pg-v1 psql -U estudiante -d universidad -c \"CREATE TABLE pedidos (id SERIAL PRIMARY KEY, item VARCHAR(100)); INSERT INTO pedidos (item) VALUES ('Laptop');\"",
+          "docker run -d --name cache-v1 -v redis-prod:/data redis:7-alpine",
+          "docker exec cache-v1 redis-cli SET estado activo"
+        ],
+        "comandos_reales": [
+          "docker stop pg-v1 cache-v1",
+          "docker rm pg-v1 cache-v1",
+          "docker run -d --name pg-v2 --env-file .env -v pgdata-prod:/var/lib/postgresql/data --restart unless-stopped postgres:16-alpine",
+          "docker run -d --name cache-v2 -v redis-prod:/data --restart unless-stopped redis:7-alpine",
+          "docker exec pg-v2 psql -U estudiante -d universidad -c \"INSERT INTO pedidos (item) VALUES ('Teclado');\"",
+          "docker exec cache-v2 redis-cli GET estado"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-3.4.3"
+      },
+      "exito": "¡Nivel 3 completado! Destruiste v1 y levantaste v2 conservando datos de PostgreSQL y Redis en sus volúmenes."
+    }
+  ]
+}

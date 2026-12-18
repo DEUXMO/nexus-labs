@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller Docker</title>
+  <link rel="stylesheet" href="entorno.css">
+</head>
+<body>
+  <div class="taller" id="taller" data-vista="terminal" data-pestana-inspector="contenedores">
+    <header class="taller-cab">
+      <div class="taller-estado">
+        <span class="insignia-motor"><span class="punto-motor" aria-hidden="true"></span>Motor simulado activo</span>
+        <span class="ruta-trabajo" id="ruta-trabajo">~/proyecto</span>
+      </div>
+      <div class="taller-utilidades">
+        <div class="movil-tabs" role="tablist" aria-label="Panel del taller">
+          <button type="button" role="tab" id="tab-terminal" aria-selected="true">Terminal</button>
+          <button type="button" role="tab" id="tab-archivos" aria-selected="false" tabindex="-1">Archivos <span class="tab-cont" id="cnt-archivos">0</span></button>
+        </div>
+        <button type="button" class="btn-real" id="btn-docker-real">Docker real</button>
+      </div>
+    </header>
+
+    <div class="taller-rejilla">
+      <aside class="barra-lateral" aria-label="Recursos de Docker">
+        <p class="lateral-titulo">ENTORNO</p>
+        <nav class="lateral-nav" aria-label="Vistas del simulador">
+          <button type="button" class="nav-recurso activo" data-vista-rec="contenedores" aria-pressed="true">
+            <span>Contenedores</span>
+            <span class="nav-cuenta" id="cnt-contenedores">0</span>
+          </button>
+          <button type="button" class="nav-recurso" data-vista-rec="imagenes" aria-pressed="false">
+            <span>Imágenes</span>
+            <span class="nav-cuenta" id="cnt-imagenes">0</span>
+          </button>
+          <button type="button" class="nav-recurso" data-vista-rec="volumenes" aria-pressed="false">
+            <span>Volúmenes</span>
+            <span class="nav-cuenta" id="cnt-volumenes">0</span>
+          </button>
+          <button type="button" class="nav-recurso" data-vista-rec="redes" aria-pressed="false">
+            <span>Redes</span>
+            <span class="nav-cuenta" id="cnt-redes">0</span>
+          </button>
+        </nav>
+        <div class="estado-memoria" aria-live="polite">
+          <p class="mem-titulo">Estado en memoria</p>
+          <p class="mem-dato" id="estado-activos">0 activos · 0 errores</p>
+          <p class="mem-sub" id="estado-red">Red puente: bridge</p>
+        </div>
+      </aside>
+
+      <main class="zona-trabajo">
+        <div class="paneles-superiores">
+          <section class="panel-archivos" aria-label="Archivos del proyecto">
+            <div class="panel-cab">
+              <div class="pestanas-archivos" id="pestanas-archivos" role="tablist" aria-label="Archivos abiertos"></div>
+              <button type="button" class="btn-mini" id="btn-nuevo-archivo">+ Archivo</button>
+            </div>
+            <div class="barra-nuevo-archivo" id="form-nuevo-archivo" hidden>
+              <label for="input-nombre-archivo" class="solo-lectores">Nombre del archivo nuevo</label>
+              <input id="input-nombre-archivo" type="text" autocomplete="off" spellcheck="false" placeholder="Dockerfile, compose.yml, .env…">
+              <button type="button" class="btn-mini btn-crear" id="btn-crear-archivo">Crear</button>
+              <button type="button" class="btn-mini" id="btn-cancelar-archivo">Cancelar</button>
+            </div>
+            <div class="editor-envoltura" id="editor-envoltura">
+              <label for="editor-archivo" class="solo-lectores">Contenido del archivo seleccionado</label>
+              <textarea id="editor-archivo" class="editor-codigo" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea>
+              <p class="sin-archivos" id="sin-archivos">Este reto se resuelve directo en la terminal. Si quieres crear un archivo (<code>Dockerfile</code>, <code>compose.yml</code>, <code>.env</code>), pulsa «+ Archivo».</p>
+            </div>
+            <div class="caja-lint" id="caja-lint" role="status" hidden></div>
+          </section>
+
+          <section class="panel-terminal" aria-label="Terminal de Docker">
+            <div class="panel-cab">
+              <span class="term-titulo">Terminal Docker</span>
+              <div class="term-cab-acciones">
+                <span class="term-estado" id="term-estado">Lista</span>
+                <button type="button" class="btn-mini" id="btn-limpiar-term">Limpiar</button>
+              </div>
+            </div>
+            <div class="term-salida" id="term-salida" tabindex="0" aria-live="polite" aria-label="Salida de la terminal"></div>
+            <div class="term-entrada" id="form-term">
+              <label for="cmd-input" class="prompt-etiqueta" id="prompt-texto">$</label>
+              <input id="cmd-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Comando Docker…" aria-label="Comando de Docker">
+              <button type="button" class="btn-mini btn-ejecutar-cmd" id="btn-ir-term">Ir</button>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel-inspector" aria-labelledby="titulo-inspector">
+          <div class="inspector-cab">
+            <h2 id="titulo-inspector">Contenedores</h2>
+            <span class="inspector-resumen" id="inspector-resumen">0 registrados</span>
+          </div>
+          <div class="tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-inspector">
+            <table class="tabla-recursos">
+              <thead id="tabla-head"></thead>
+              <tbody id="tabla-body"></tbody>
+            </table>
+            <p class="tabla-vacia" id="tabla-vacia" hidden>Aún no hay elementos en esta vista.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="modal-real" class="modal-real" closedby="any" aria-labelledby="titulo-real">
+      <div class="modal-cab">
+        <h2 id="titulo-real">Hazlo con Docker real</h2>
+        <button type="button" class="btn-cerrar-x" id="btn-cerrar-x" aria-label="Cerrar ventana">×</button>
+      </div>
+      <p class="modal-intro">Prueba los mismos comandos en tu propia máquina o en un laboratorio temporal (<code>labs.play-with-docker.com</code>):</p>
+      <pre class="modal-comandos" id="modal-comandos" tabindex="0"></pre>
+      <div class="modal-acciones">
+        <button type="button" class="btn-secundario" id="btn-copiar-reales">Copiar comandos</button>
+        <span class="copiado-aviso" id="copiado-aviso" role="status" aria-live="polite"></span>
+        <button type="button" class="btn-primario" id="btn-cerrar-modal">Cerrar</button>
+      </div>
+    </dialog>
+  </div>
+
+  <script src="vendor/js-yaml.min.js"></script>
+  <script src="docker-sim.js"></script>
+  <script src="comprobar.js"></script>
+  <script src="entorno.js"></script>
+</body>
+</html>

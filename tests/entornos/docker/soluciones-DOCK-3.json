@@ -1,0 +1,216 @@
+{
+  "DOCK-3.1.1": {
+    "commands": [
+      "docker run -d --name api-resiliente -p 8080:80 --restart unless-stopped nginx:alpine",
+      "docker update --memory 256m --cpus 0.5 --restart on-failure:3 worker-lento"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker run -d --name api-resiliente -p 8080:80 nginx:alpine",
+          "docker update --memory 256m --cpus 0.5 --restart on-failure:3 worker-lento"
+        ]
+      },
+      {
+        "commands": [
+          "docker run -d --name api-resiliente -p 8080:80 --restart unless-stopped nginx:alpine",
+          "docker rm -f worker-lento",
+          "docker run -d --name worker-lento --memory 256m --cpus 0.5 --restart on-failure:3 alpine:3.20 sleep 3600"
+        ]
+      },
+      {
+        "commands": [
+          "docker run -d --name api-resiliente -p 8080:80 --restart unless-stopped nginx:alpine",
+          "docker update --memory 256m --cpus 0.5 --restart on-failure worker-lento"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.1.2": {
+    "commands": [
+      "docker rm -f db-bucle",
+      "docker run -d --name db-bucle -e POSTGRES_PASSWORD=clave_segura --restart unless-stopped postgres:16-alpine"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker logs db-bucle"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.1.3": {
+    "commands": [
+      "docker update --restart unless-stopped --memory 256m web-live cache-live",
+      "docker rm -f db-caida",
+      "docker run -d --name db-caida -e POSTGRES_PASSWORD=prod_pass --restart unless-stopped --memory 512m postgres:16-alpine"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker restart web-live",
+          "docker update --restart unless-stopped --memory 256m web-live cache-live",
+          "docker rm -f db-caida",
+          "docker run -d --name db-caida -e POSTGRES_PASSWORD=prod_pass --restart unless-stopped --memory 512m postgres:16-alpine"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.2.1": {
+    "commands": [
+      "docker run -d --name app-segura -u nobody -w /tmp --read-only --label env=prod --label owner=backend alpine:3.20 sleep 3600"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker run -d --name app-segura -u nobody -w /tmp --label env=prod --label owner=backend alpine:3.20 sleep 3600"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.2.2": {
+    "commands": [
+      "docker run -d --name worker-ro -u nobody --read-only --tmpfs /data alpine:3.20 sleep 3600",
+      "docker exec worker-ro sh -c \"echo listo > /data/estado.txt\""
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker run -d --name worker-ro -u nobody --tmpfs /data alpine:3.20 sleep 3600",
+          "docker exec worker-ro sh -c \"echo listo > /data/estado.txt\""
+        ]
+      },
+      {
+        "commands": [
+          "docker run -d --name worker-ro -u nobody --read-only -v cache-tmp:/data alpine:3.20 sleep 3600",
+          "docker exec worker-ro sh -c \"echo listo > /data/estado.txt\""
+        ]
+      }
+    ]
+  },
+  "DOCK-3.2.3": {
+    "commands": [
+      "docker run -d --name mi-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro --restart unless-stopped --memory 256m --label app=portal-apache httpd:2.4-alpine",
+      "curl -s http://localhost:8080"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker run -d --name mi-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/ --restart unless-stopped --memory 256m --label app=portal-apache httpd:2.4-alpine",
+          "curl -s http://localhost:8080"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.3.1": {
+    "commands": [
+      "docker pull httpd:2.4",
+      "docker pull httpd:2.4-alpine",
+      "docker run -d --name web-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine",
+      "curl -s http://localhost:8080"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker run -d --name web-apache -p 8080:80 -v ./sitio:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine",
+          "curl -s http://localhost:8080"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.3.2": {
+    "commands": [
+      "docker rm -f apache-mal",
+      "docker run -d --name apache-mal -p 8080:80 -v ./web:/usr/local/apache2/htdocs/:ro httpd:2.4-alpine",
+      "curl -s http://localhost:8080"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "curl -s http://localhost:8080"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.3.3": {
+    "files": {
+      "sitio/index.html": "<h1>Version 2</h1>\n"
+    },
+    "commands": [
+      "curl -s http://localhost:8080"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "curl -s http://localhost:8080"
+        ]
+      },
+      {
+        "commands": [
+          "curl -s http://localhost:8080",
+          "echo \"<h1>Version 2</h1>\" > sitio/index.html"
+        ]
+      },
+      {
+        "files": {
+          "sitio/index.html": "<h1>Version 2</h1>\n"
+        },
+        "commands": [
+          "docker restart portal-vivo",
+          "curl -s http://localhost:8080"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.4.1": {
+    "commands": [
+      "docker volume create pgdata-lab",
+      "docker run -d --name mi-postgres -p 5432:5432 --env-file .env -v pgdata-lab:/var/lib/postgresql/data postgres:17.5",
+      "docker exec mi-postgres psql -U estudiante -d universidad -c \"CREATE TABLE cursos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)); INSERT INTO cursos (nombre) VALUES ('Docker');\""
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker run -d --name mi-postgres -p 5432:5432 --env-file .env postgres:17.5"
+        ]
+      }
+    ]
+  },
+  "DOCK-3.4.2": {
+    "commands": [
+      "docker stop db-efimera",
+      "docker rm db-efimera",
+      "docker volume create pg-seguro",
+      "docker run -d --name db-efimera --env-file .env -v pg-seguro:/var/lib/postgresql/data postgres:16-alpine",
+      "docker exec db-efimera psql -U estudiante -d universidad -c \"CREATE TABLE alumnos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)); INSERT INTO alumnos (nombre) VALUES ('Ana');\""
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker exec db-efimera psql -U estudiante -d universidad -c \"CREATE TABLE alumnos (id SERIAL PRIMARY KEY, nombre VARCHAR(100)); INSERT INTO alumnos (nombre) VALUES ('Ana');\""
+        ]
+      }
+    ]
+  },
+  "DOCK-3.4.3": {
+    "commands": [
+      "docker stop pg-v1 cache-v1",
+      "docker rm pg-v1 cache-v1",
+      "docker run -d --name pg-v2 --env-file .env -v pgdata-prod:/var/lib/postgresql/data --restart unless-stopped postgres:16-alpine",
+      "docker run -d --name cache-v2 -v redis-prod:/data --restart unless-stopped redis:7-alpine",
+      "docker exec pg-v2 psql -U estudiante -d universidad -c \"INSERT INTO pedidos (item) VALUES ('Teclado');\""
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker stop pg-v1 cache-v1",
+          "docker rm pg-v1 cache-v1",
+          "docker volume rm pgdata-prod redis-prod",
+          "docker run -d --name pg-v2 --env-file .env -v pgdata-prod:/var/lib/postgresql/data --restart unless-stopped postgres:16-alpine",
+          "docker run -d --name cache-v2 -v redis-prod:/data --restart unless-stopped redis:7-alpine",
+          "docker exec pg-v2 psql -U estudiante -d universidad -c \"INSERT INTO pedidos (item) VALUES ('Teclado');\""
+        ]
+      }
+    ]
+  }
+}

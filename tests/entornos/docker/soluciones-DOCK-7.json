@@ -1,0 +1,330 @@
+{
+  "DOCK-7.1.1": {
+    "files": {
+      ".env": "APP_PORT=8090\nAPP_ENV=staging\nLOG_LEVEL=info\nPOSTGRES_USER=app\nPOSTGRES_PASSWORD=clave_staging\nPOSTGRES_DB=appdb\n"
+    },
+    "commands": [
+      "docker compose config -q",
+      "docker compose up -d --build",
+      "curl -s http://localhost:8090/info"
+    ],
+    "bad": [
+      {
+        "files": {
+          ".env": "APP_PORT=8090\nAPP_ENV=dev\nLOG_LEVEL=info\nPOSTGRES_USER=app\nPOSTGRES_PASSWORD=clave_staging\nPOSTGRES_DB=appdb\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8090/info"
+        ]
+      },
+      {
+        "files": {
+          "compose.yml": "services:\n  db:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_PASSWORD: clave_staging\n      POSTGRES_DB: appdb\n  api:\n    build: .\n    ports:\n      - \"8090:5000\"\n    environment:\n      APP_ENV: staging\n      LOG_LEVEL: info\n    depends_on:\n      - db\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8090/info"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.1.2": {
+    "files": {
+      ".env": "APP_PORT=8091\nLOG_LEVEL=info\n"
+    },
+    "commands": [
+      "docker compose config -q",
+      "docker compose up -d --build",
+      "curl -s http://localhost:8091/info"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker compose up -d --build"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.1.3": {
+    "files": {
+      "prod.env": "APP_ENV=production\nAPP_PORT=8092\nLOG_LEVEL=warn\n"
+    },
+    "commands": [
+      "docker compose --env-file prod.env up -d",
+      "curl -s http://localhost:8092/info"
+    ],
+    "bad": [
+      {
+        "files": {
+          "prod.env": "APP_ENV=production\nAPP_PORT=8092\nLOG_LEVEL=warn\n"
+        },
+        "commands": [
+          "docker compose up -d",
+          "curl -s http://localhost:8090/info"
+        ]
+      },
+      {
+        "files": {
+          ".env": "APP_ENV=production\nAPP_PORT=8092\nLOG_LEVEL=warn\n"
+        },
+        "commands": [
+          "docker compose up -d",
+          "curl -s http://localhost:8092/info"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.2.1": {
+    "files": {
+      "compose.yml": "services:\n  api:\n    build: .\n    env_file: ./app.env\n    ports:\n      - \"8090:5000\"\n  db:\n    image: postgres:16-alpine\n    env_file: ./db.env\n"
+    },
+    "commands": [
+      "docker compose up -d --build"
+    ],
+    "bad": [
+      {
+        "files": {
+          "compose.yml": "services:\n  api:\n    build: .\n    env_file:\n      - ./app.env\n      - ./db.env\n    ports:\n      - \"8090:5000\"\n  db:\n    image: postgres:16-alpine\n    env_file: ./db.env\n"
+        },
+        "commands": [
+          "docker compose up -d --build"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.2.2": {
+    "files": {
+      ".env": "WEB_PORT=8093\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "curl -s http://localhost:8093/mode"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8093/mode"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.2.3": {
+    "files": {
+      "compose.yml": "services:\n  api:\n    build: .\n    env_file: ./app.env\n    ports:\n      - \"8094:5000\"\n    environment:\n      APP_ENV: staging\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "curl -s http://localhost:8094/info",
+      "docker compose run --name probe-trace -e LOG_LEVEL=trace api env"
+    ],
+    "bad": [
+      {
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8094/info",
+          "docker compose run --name probe-trace -e LOG_LEVEL=trace api env"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.3.1": {
+    "files": {
+      "Dockerfile": "FROM python:3.11.9-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY --chown=appuser:appuser . .\nUSER appuser\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\n",
+      ".dockerignore": ".env\n.env.*\n*.env\nsecrets/\nDockerfile\n.dockerignore\n",
+      ".env": "API_SECRET=rotada_en_runtime_99\n",
+      "compose.yml": "services:\n  api:\n    image: secure-api:1.0.0\n    build: .\n    env_file: .env\n    ports:\n      - \"8095:5000\"\n"
+    },
+    "commands": [
+      "docker compose up -d --build"
+    ],
+    "bad": [
+      {
+        "files": {
+          ".dockerignore": ".env\n.env.*\n*.env\nsecrets/\nDockerfile\n.dockerignore\n",
+          ".env": "API_SECRET=rotada_en_runtime_99\n",
+          "compose.yml": "services:\n  api:\n    image: secure-api:1.0.0\n    build: .\n    env_file: .env\n    ports:\n      - \"8095:5000\"\n"
+        },
+        "commands": [
+          "docker compose up -d --build"
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY --chown=appuser:appuser . .\nUSER appuser\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\n",
+          ".env": "API_SECRET=rotada_en_runtime_99\n",
+          "compose.yml": "services:\n  api:\n    image: secure-api:1.0.0\n    build: .\n    env_file: .env\n    ports:\n      - \"8095:5000\"\n"
+        },
+        "commands": [
+          "docker compose up -d --build"
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && useradd -m appuser\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY --chown=appuser:appuser . .\nUSER appuser\nEXPOSE 5000\nHEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://localhost:5000/health || exit 1\nCMD [\"python\", \"app.py\"]\n",
+          ".dockerignore": ".env\n.env.*\n*.env\nsecrets/\nDockerfile\n.dockerignore\n",
+          ".env": "",
+          "compose.yml": "services:\n  api:\n    image: secure-api:1.0.0\n    build: .\n    env_file: .env\n    environment:\n      API_SECRET: rotada_en_yaml\n    ports:\n      - \"8095:5000\"\n"
+        },
+        "commands": [
+          "docker compose up -d --build"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.3.2": {
+    "files": {
+      ".env.example": "DB_USER=app\nDB_PASS=\n",
+      ".gitignore": ".env\n.env.*\nsecrets/\n!.env.example\n",
+      ".env": "DB_USER=app\nDB_PASS=RotadaSeguro2026!\n"
+    },
+    "commands": [
+      "docker compose up -d"
+    ],
+    "bad": [
+      {
+        "files": {
+          ".gitignore": ".env\n.env.*\nsecrets/\n!.env.example\n",
+          ".env": "DB_USER=app\nDB_PASS=RotadaSeguro2026!\n"
+        },
+        "commands": [
+          "docker compose down",
+          "docker compose up -d"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.3.3": {
+    "files": {
+      "secrets/db_password.txt": "clave_archivo_seguro\n",
+      ".gitignore": ".env\n.env.*\nsecrets/\n!.env.example\n",
+      ".dockerignore": ".env\n.env.*\n*.env\nsecrets/\nDockerfile\n.dockerignore\n",
+      "compose.yml": "services:\n  api:\n    build: .\n    ports:\n      - \"8096:5000\"\n    environment:\n      DB_PASSWORD_FILE: /run/secrets/db_password\n    volumes:\n      - ./secrets/db_password.txt:/run/secrets/db_password:ro\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "curl -s http://localhost:8096/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          "secrets/db_password.txt": "clave_archivo_seguro\n",
+          ".gitignore": ".env\n.env.*\nsecrets/\n!.env.example\n",
+          "compose.yml": "services:\n  api:\n    build: .\n    ports:\n      - \"8096:5000\"\n    environment:\n      DB_PASSWORD_FILE: /run/secrets/db_password\n    volumes:\n      - ./secrets/db_password.txt:/run/secrets/db_password:ro\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8096/health"
+        ]
+      },
+      {
+        "files": {
+          "secrets/db_password.txt": "clave_archivo_seguro\n",
+          ".gitignore": ".env\n.env.*\nsecrets/\n!.env.example\n",
+          ".dockerignore": ".env\n.env.*\n*.env\nsecrets/\nDockerfile\n.dockerignore\n",
+          "compose.yml": "services:\n  api:\n    build: .\n    ports:\n      - \"8096:5000\"\n    environment:\n      DB_PASSWORD: clave_archivo_seguro\n      DB_PASSWORD_FILE: /run/secrets/db_password\n    volumes:\n      - ./secrets/db_password.txt:/run/secrets/db_password\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8096/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.4.1": {
+    "files": {
+      ".env": "WEB_PORT=8890\nAPP_ENV=staging\n",
+      ".env.example": "WEB_PORT=\nAPP_ENV=\n",
+      "compose.yml": "services:\n  app:\n    build: .\n    env_file: .env\n    restart: unless-stopped\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"${WEB_PORT}:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "curl -s http://localhost:8890/info",
+      "curl -s http://localhost:8890/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          ".env": "WEB_PORT=8890\nAPP_ENV=staging\n",
+          ".env.example": "WEB_PORT=8890\nAPP_ENV=staging\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    env_file: .env\n    restart: unless-stopped\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"${WEB_PORT}:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8890/info",
+          "curl -s http://localhost:8890/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.4.2": {
+    "files": {
+      "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+      ".env": "WEB_PORT=8890\nAPP_ENV=staging\nSECRET_KEY=app_key_runtime_2026\n",
+      "db.env": "POSTGRES_USER=grocery\nPOSTGRES_PASSWORD=db_runtime_2026\nPOSTGRES_DB=grocerydb\n",
+      ".gitignore": ".env\n.env.*\n*.env\nsecrets/\n!.env.example\n",
+      "compose.yml": "services:\n  db:\n    image: postgres:16-alpine\n    env_file: db.env\n    volumes:\n      - grocerylist-db:/var/lib/postgresql/data\n  app:\n    build: .\n    env_file: .env\n    depends_on:\n      - db\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"${WEB_PORT}:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n  grocerylist-db:\n"
+    },
+    "commands": [
+      "docker compose up -d --build",
+      "curl -s http://localhost:8890/health"
+    ],
+    "bad": [
+      {
+        "files": {
+          ".env": "WEB_PORT=8890\nAPP_ENV=staging\nSECRET_KEY=app_key_runtime_2026\n",
+          "db.env": "POSTGRES_USER=grocery\nPOSTGRES_PASSWORD=db_runtime_2026\nPOSTGRES_DB=grocerydb\n",
+          ".gitignore": ".env\ndb.env\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8890/health"
+        ]
+      },
+      {
+        "files": {
+          "Dockerfile": "FROM python:3.11.9-slim-bookworm AS builder\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1\nWORKDIR /build\nRUN python -m venv /opt/venv\nENV PATH=\"/opt/venv/bin:$PATH\"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.11.9-slim-bookworm AS runtime\nLABEL org.opencontainers.image.title=\"GroceryListApp\" org.opencontainers.image.version=\"2.0.0\"\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8080 DATA_DIR=/data PATH=\"/opt/venv/bin:$PATH\"\nRUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* && groupadd --gid 1000 appgroup && useradd --uid 1000 --gid appgroup --create-home appuser && mkdir -p /data && chown appuser:appgroup /data\nCOPY --from=builder /opt/venv /opt/venv\nWORKDIR /app\nCOPY --chown=appuser:appgroup . .\nUSER appuser\nVOLUME [\"/data\"]\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 CMD curl --fail http://localhost:${PORT}/health || exit 1\nENTRYPOINT [\"/usr/bin/tini\", \"--\"]\nCMD [\"sh\", \"-c\", \"exec gunicorn --bind 0.0.0.0:${PORT} \\\"app.main:app\\\"\"]\n",
+          ".env": "WEB_PORT=8890\nAPP_ENV=staging\nSECRET_KEY=app_key_runtime_2026\n",
+          "db.env": "POSTGRES_USER=grocery\nPOSTGRES_PASSWORD=db_runtime_2026\nPOSTGRES_DB=grocerydb\n",
+          ".gitignore": ".env\n.env.*\n*.env\nsecrets/\n!.env.example\n",
+          "compose.yml": "services:\n  db:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: grocery\n      POSTGRES_PASSWORD: db_runtime_2026\n      POSTGRES_DB: grocerydb\n  app:\n    build: .\n    env_file: .env\n    depends_on:\n      - db\n    volumes:\n      - grocerylist-data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8890:80\"\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\nvolumes:\n  grocerylist-data:\n"
+        },
+        "commands": [
+          "docker compose up -d --build",
+          "curl -s http://localhost:8890/health"
+        ]
+      }
+    ]
+  },
+  "DOCK-7.4.3": {
+    "files": {
+      "prod.env": "WEB_PORT=8891\nAPP_ENV=production\n",
+      "secrets/session.key": "clave_sesion_prod_2026\n",
+      ".gitignore": ".env\n.env.*\n*.env\nsecrets/\n!.env.example\n",
+      "compose.yml": "services:\n  app:\n    build: .\n    env_file: prod.env\n    restart: unless-stopped\n    environment:\n      SESSION_KEY_FILE: /run/secrets/session_key\n    volumes:\n      - grocerylist-data:/data\n      - ./secrets/session.key:/run/secrets/session_key:ro\n    networks:\n      - grocery-net\n  web:\n    image: nginx:alpine\n    ports:\n      - \"${WEB_PORT}:80\"\n    restart: unless-stopped\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - grocery-net\nvolumes:\n  grocerylist-data:\nnetworks:\n  grocery-net:\n"
+    },
+    "commands": [
+      "docker compose --env-file prod.env up -d --build",
+      "curl -s http://localhost:8891/",
+      "curl -s http://localhost:8891/health",
+      "curl -s http://localhost:8891/info"
+    ],
+    "bad": [
+      {
+        "files": {
+          "prod.env": "WEB_PORT=8891\nAPP_ENV=production\n",
+          "secrets/session.key": "clave_sesion_prod_2026\n",
+          ".gitignore": ".env\n.env.*\n*.env\nsecrets/\n!.env.example\n",
+          "compose.yml": "services:\n  app:\n    build: .\n    env_file: prod.env\n    restart: unless-stopped\n    environment:\n      SESSION_KEY: clave_sesion_prod_2026\n      SESSION_KEY_FILE: /run/secrets/session_key\n    volumes:\n      - grocerylist-data:/data\n      - ./secrets/session.key:/run/secrets/session_key:ro\n    networks:\n      - grocery-net\n  web:\n    image: nginx:alpine\n    ports:\n      - \"${WEB_PORT}:80\"\n    restart: unless-stopped\n    volumes:\n      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      app:\n        condition: service_healthy\n    networks:\n      - grocery-net\nvolumes:\n  grocerylist-data:\nnetworks:\n  grocery-net:\n"
+        },
+        "commands": [
+          "docker compose --env-file prod.env up -d --build",
+          "curl -s http://localhost:8891/",
+          "curl -s http://localhost:8891/health",
+          "curl -s http://localhost:8891/info"
+        ]
+      }
+    ]
+  }
+}

@@ -24,8 +24,9 @@ test-db:        ## Pruebas con PostgreSQL real: TEST_DATABASE_URL=postgres://...
 	@test -n "$$TEST_DATABASE_URL" || (echo "Define TEST_DATABASE_URL"; exit 1)
 	go test -count=1 ./...
 
-entornos:       ## Cada reto aprueba con su solución y no con el código inicial (Python y JavaScript)
+entornos:       ## Cada reto aprueba con su solución y no con el código inicial (Programación y Docker)
 	node tests/entornos/programacion/probar.cjs
+	node tests/entornos/docker/probar.cjs
 
 ui:             ## Prueba de pantalla con Playwright contra un servidor ya arrancado
 	BASE_URL=$(BASE_URL) node tests/ui/smoke.mjs

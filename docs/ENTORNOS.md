@@ -27,18 +27,18 @@ Aula (código principal)                      Entorno (caja aislada)
 
 1. **Caja aislada:** se carga en un `<iframe sandbox="allow-scripts">` sin `allow-same-origin`.
    Desde dentro no se puede leer la cookie de sesión, la página del aula ni llamar a la API como el alumno.
-2. **Registro y ficha (`ficha.json`):** vive en `internal/web/static/entornos/<nombre>/` con `ficha.json` (`nombre`, `titulo`, `version`, `interruptor`, `pagina`, `perfil_csp`, `protocolo`, tamaño aproximado y comprobaciones). `internal/web/entornos_registro.go` descubre los entornos al arrancar y rechaza fichas incompletas o inválidas.
+2. **Registro y ficha (`ficha.json`):** vive en `internal/web/static/entornos/<nombre>/` con `ficha.json` (`nombre`, `titulo`, `version`, `interruptor`, `pagina`, `perfil_csp`, `protocolo`, `panel_propio` opcional para talleres con explorador y terminal propios dentro de la caja, tamaño aproximado y comprobaciones). `internal/web/entornos_registro.go` descubre los entornos al arrancar y rechaza fichas incompletas o inválidas.
 3. **Tres perfiles mínimos de CSP (fail-closed a `estricto`):**
    - `estricto`: solo scripts y estilos propios del entorno (`connect-src 'none'`, `frame-src 'none'`, `worker-src 'none'`). Ideal para simuladores puros (Docker, Git, Linux, NoSQL, Ciberseguridad).
    - `worker-wasm`: permite `Web Worker` desde `blob:` y `'unsafe-eval'` / `'wasm-unsafe-eval'` dentro de la caja opaca, nombrando el origen real para Safari (`SITIO_URL` en producción). Uso: Programación y SQL WASM.
    - `preview-web`: permite mostrar la vista previa del alumno en una segunda caja `blob:` (`frame-src blob:`, `child-src blob:`) sin `unsafe-eval`, sin `unsafe-inline` y sin `connect-src`.
 4. **Su interruptor:** `entorno-<nombre>` en `internal/flags`, con dueño, criterio y fecha. Apagado, el aula
    muestra «Este entorno está en mantenimiento» y el resto de la app sigue igual.
-5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial.
+5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial (`make entornos`).
 6. **Se descarga solo al usarlo.** Nada del entorno se carga en la portada ni en otras rutas.
-7. **Código del alumno en un trabajador (Web Worker):** si tarda demasiado (bucle infinito), se corta
-   sin congelar la pestaña.
-8. **Diseño propio:** usa el sistema visual **v2.5** de NEXUS LABS y nombres genéricos («Cliente de API», no la marca
+7. **Código del alumno en un trabajador (Web Worker) o simulador puro en RAM:** si tarda demasiado (bucle infinito), se corta
+   sin congelar la pestaña; si es simulador puro (como Docker), evalúa localmente en memoria sin red ni `eval`.
+8. **Diseño propio:** usa el sistema visual **v2.5** de NEXUS LABS y nombres genéricos («Taller Docker», «Cliente de API», no la marca
    de un producto real). Mockup aprobado antes de programarlo.
 
 ## Lo que comprueba la CI
@@ -49,10 +49,10 @@ Aula (código principal)                      Entorno (caja aislada)
 
 ## Orden de llegada
 
-| Entorno | Curso | Cuándo |
+| Entorno | Curso | Estado |
 |---|---|---|
-| Editor (Python y JavaScript) | Programación | Fase 2 (el primero: prueba el sistema) |
-| Simulador de Docker | Docker | Piloto siguiente: ya trae sus pruebas de la app anterior |
+| Editor (Python y JavaScript) | Programación | Fase 2 · `entorno-programacion` (216 retos) |
+| Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
 | SQL en el navegador y NoSQL | Bases de datos | Después |
 | Editor web con vista previa | Web | Después |
 | Repositorio de Git | Git | Después |

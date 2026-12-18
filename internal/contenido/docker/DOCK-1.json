@@ -1,0 +1,304 @@
+{
+  "id": "DOCK-1",
+  "nombre": "Fundamentos de Contenedores, Puertos, Variables y Limpieza",
+  "pasos": [
+    "Imagen vs Contenedor",
+    "Puertos y tráfico",
+    "Variables y límites",
+    "Imágenes y limpieza"
+  ],
+  "retos": [
+    {
+      "id": "DOCK-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Ejecutar tu primer contenedor (hello-world)",
+      "explicacion": "El comando docker run busca la imagen localmente; si no está, la descarga del registro y arranca un contenedor que ejecuta su proceso principal.\n\nhello-world verifica en segundos que el CLI se comunica con el daemon, descarga imágenes y aísla procesos correctamente.",
+      "ejemplo": "docker run hello-world",
+      "despues": "Cuando el mensaje termina de imprimirse, el contenedor pasa a estado Exited (0), pero sigue registrado hasta que lo borres.\n\nBasado en el material “Fundamentos de Docker” compartido por el profesor del curso.",
+      "tarea": "Ejecuta el contenedor de verificación hello-world para comprobar el motor y observar cómo descarga la imagen y crea el contenedor.",
+      "pista": "Usa docker run seguido del nombre de la imagen.\n\nEl comando exacto es: docker run hello-world",
+      "escenario": {
+        "comandos_reales": [
+          "docker run hello-world",
+          "docker ps -a",
+          "docker images"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.1.1"
+      },
+      "exito": "¡Bien hecho! Docker descargó hello-world:latest, ejecutó el contenedor y el proceso salió limpiamente con código 0."
+    },
+    {
+      "id": "DOCK-1.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Contenedor olvidado y ejecución efímera con --rm",
+      "explicacion": "Los contenedores de tareas puntuales quedan en Exited si no se limpian. La bandera --rm elimina el contenedor automáticamente al terminar.\n\nEn scripts de CI/CD y pruebas rápidas con Python o Node, --rm evita llenar el servidor con cientos de contenedores muertos.",
+      "ejemplo": "docker rm <contenedor>\ndocker run --rm <imagen_python> python -c \"print('ok')\"",
+      "despues": "Si olvidas --rm, los contenedores detenidos siguen apareciendo en docker ps -a y bloquean el borrado de su imagen.",
+      "tarea": "Hay un contenedor detenido llamado prueba-vieja ensuciando el entorno. Elimínalo y ejecuta una prueba efímera con python:3.12-slim usando --rm para que no quede ningún contenedor guardado.",
+      "pista": "Primero lista todo con docker ps -a para confirmar el contenedor detenido.\n\nBorra prueba-vieja con docker rm prueba-vieja.\n\nLuego ejecuta python:3.12-slim con --rm: docker run --rm python:3.12-slim python -c \"print('ok')\"",
+      "escenario": {
+        "setup": [
+          "docker run --name prueba-vieja hello-world"
+        ],
+        "comandos_reales": [
+          "docker ps -a",
+          "docker rm prueba-vieja",
+          "docker run --rm python:3.12-slim python -c \"print('ok')\"",
+          "docker ps -a"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.1.2"
+      },
+      "exito": "¡Exacto! Limpiaste el contenedor olvidado y ejecutaste Python con --rm sin dejar basura en el host."
+    },
+    {
+      "id": "DOCK-1.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Una imagen inmutable, dos instancias independientes",
+      "explicacion": "De una sola imagen inmutable (como nginx:alpine) puedes arrancar varios contenedores aislados en paralelo sin duplicar la imagen.\n\nAsí escalan horizontalmente los microservicios: una única imagen verificada da vida a múltiples réplicas independientes.",
+      "ejemplo": "docker run -d --name <nombre> -p <puerto_host>:80 nginx:alpine\ncurl -s http://localhost:8081",
+      "despues": "Cada contenedor en segundo plano (-d) necesita un --name único y un puerto del host distinto para no chocar.",
+      "tarea": "Despliega dos contenedores en segundo plano a partir de la misma imagen nginx:alpine: web-azul en el puerto 8081:80 y web-verde en el puerto 8082:80. Luego haz una petición curl a ambos puertos para verificar que responden.",
+      "pista": "Levanta primero web-azul: docker run -d --name web-azul -p 8081:80 nginx:alpine\n\nLevanta web-verde en otro puerto: docker run -d --name web-verde -p 8082:80 nginx:alpine\n\nComprueba ambos con curl http://localhost:8081 y curl http://localhost:8082",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name web-azul -p 8081:80 nginx:alpine",
+          "docker run -d --name web-verde -p 8082:80 nginx:alpine",
+          "curl -s http://localhost:8081",
+          "curl -s http://localhost:8082"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.1.3"
+      },
+      "exito": "¡Caso Real resuelto! Una misma imagen nginx:alpine sirvió para aislar dos instancias independientes respondiendo por HTTP."
+    },
+    {
+      "id": "DOCK-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Publicar un servidor web con -p 8080:80",
+      "explicacion": "La bandera -d ejecuta el contenedor en segundo plano y -p 8080:80 reenvía el tráfico del puerto 8080 del host al puerto 80 donde escucha nginx.\n\nEs la base para exponer APIs, sitios estáticos y paneles de administración de forma controlada.",
+      "ejemplo": "docker run -d --name portal -p 8080:80 nginx\ncurl http://localhost:8080",
+      "despues": "El orden de -p siempre es HOST:CONTENEDOR; invertirlo a 80:8080 enviará el tráfico a un puerto donde nginx no escucha.",
+      "tarea": "Inicia un contenedor en segundo plano llamado portal usando la imagen nginx, publicando el puerto 8080 del host hacia el 80 del contenedor, y comprueba su respuesta con curl http://localhost:8080.",
+      "pista": "Ejecuta: docker run -d --name portal -p 8080:80 nginx\n\nPrueba que responde con: curl http://localhost:8080",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name portal -p 8080:80 nginx",
+          "curl -I http://localhost:8080"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.2.1"
+      },
+      "exito": "¡Correcto! portal está publicado en el puerto 8080 y respondió 200 OK."
+    },
+    {
+      "id": "DOCK-1.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Puerto ocupado y contenedor sin publicar",
+      "explicacion": "Si otro contenedor ya ocupa el puerto 8000, Docker rechazará cualquier nuevo contenedor que intente enlazar ese mismo puerto.\n\nEn despliegues reales, olvidar retirar una versión anterior provoca errores de tipo \"port is already allocated\".",
+      "ejemplo": "docker rm -f <antiguo> <nuevo>\ndocker run -d --name <nombre> -p <puerto_host>:80 <imagen>",
+      "despues": "Un contenedor creado sin -p muestra su estado Up, pero no responde en localhost; además, no puedes añadir -p a un contenedor ya creado sin recrearlo.",
+      "tarea": "El contenedor tienda-vieja está ocupando el puerto 8000 y nueva-web arrancó sin publicar puertos. Retira ambos, vuelve a crear nueva-web (imagen nginx:alpine) publicando -p 8000:80 y compruébalo con curl.",
+      "pista": "Inspecciona qué hay activo con docker ps.\n\nElimina tienda-vieja y nueva-web (docker rm -f tienda-vieja nueva-web).\n\nRecrea nueva-web con -p 8000:80 y prueba curl http://localhost:8000.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name tienda-vieja -p 8000:80 nginx:alpine",
+          "docker run -d --name nueva-web nginx:alpine"
+        ],
+        "comandos_reales": [
+          "docker ps",
+          "docker rm -f tienda-vieja nueva-web",
+          "docker run -d --name nueva-web -p 8000:80 nginx:alpine",
+          "curl -s http://localhost:8000"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.2.2"
+      },
+      "exito": "¡Trampa resuelta! Liberaste el puerto 8000 y recreaste nueva-web con el mapeo correcto."
+    },
+    {
+      "id": "DOCK-1.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Puerto ocupado en el anfitrión: publicar dos servicios web",
+      "explicacion": "Cuando un proceso externo del servidor ya usa el puerto 8080, Docker no puede atar ningún contenedor ahí y debes elegir puertos libres en el host.\n\nEn servidores compartidos conviven Apache, Nginx o servicios previos en el puerto 8080; saber diagnosticar \"address already in use\" ahorra horas.",
+      "ejemplo": "docker run -d --name <servicio> -p <puerto_libre>:80 <imagen>\ncurl -s http://localhost:<puerto_libre>",
+      "despues": "Aunque el servicio interno de nginx y httpd escucha en el puerto 80 dentro de cada contenedor, en el host puedes mapearlos a puertos distintos como 8081 y 8082.",
+      "tarea": "En este servidor el puerto 8080 está ocupado por otro proceso del sistema. Despliega frontend (nginx:alpine en 8081:80) y docs (httpd:alpine en 8082:80), y verifica ambos con curl.",
+      "pista": "Si intentas usar 8080 verás \"bind: address already in use\".\n\nUsa 8081:80 para frontend (nginx:alpine) y 8082:80 para docs (httpd:alpine).\n\nEjecuta curl http://localhost:8081 y curl http://localhost:8082.",
+      "escenario": {
+        "hostBusyPorts": [
+          8080
+        ],
+        "comandos_reales": [
+          "docker run -d --name frontend -p 8081:80 nginx:alpine",
+          "docker run -d --name docs -p 8082:80 httpd:alpine",
+          "curl -s http://localhost:8081",
+          "curl -s http://localhost:8082"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.2.3"
+      },
+      "exito": "¡Excelente! Evitaste la colisión del puerto 8080 y dejaste frontend y docs sirviendo tráfico."
+    },
+    {
+      "id": "DOCK-1.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Configurar PostgreSQL con variables de entorno (-e)",
+      "explicacion": "Las imágenes oficiales leen variables de entorno durante su inicialización para crear usuarios, contraseñas y bases de datos sin editar archivos internos.\n\nSepara la configuración de la imagen para no guardar contraseñas fijas dentro del artefacto.",
+      "ejemplo": "docker run -d --name db-lab -e POSTGRES_USER=alumno -e POSTGRES_PASSWORD=clave_segura -e POSTGRES_DB=tienda postgres:16-alpine",
+      "despues": "Cada variable requiere su propia bandera -e CLAVE=VALOR (sin espacios alrededor del signo =).",
+      "tarea": "Levanta un contenedor en segundo plano llamado db-lab con la imagen postgres:16-alpine y las variables POSTGRES_USER=alumno, POSTGRES_PASSWORD=clave_segura y POSTGRES_DB=tienda.",
+      "pista": "Añade tres banderas -e antes del nombre de la imagen postgres:16-alpine.\n\nVerifica que POSTGRES_USER=alumno, POSTGRES_PASSWORD=clave_segura y POSTGRES_DB=tienda coincidan exactamente.",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name db-lab -e POSTGRES_USER=alumno -e POSTGRES_PASSWORD=clave_segura -e POSTGRES_DB=tienda postgres:16-alpine",
+          "docker logs db-lab"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.3.1"
+      },
+      "exito": "¡Perfecto! PostgreSQL arrancó inicializando usuario, contraseña y base de datos mediante variables -e."
+    },
+    {
+      "id": "DOCK-1.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Diagnosticar un contenedor que muere al arrancar",
+      "explicacion": "Cuando un contenedor con -d desaparece de docker ps, sigue visible en docker ps -a y su causa exacta está en docker logs.\n\nLeer logs antes de adivinar es la regla número uno de diagnóstico en contenedores.",
+      "ejemplo": "docker logs <contenedor>\ndocker rm <contenedor>\ndocker run -d --name <contenedor> -e <VAR>=<valor> <imagen>",
+      "despues": "docker start no sirve si el problema eran variables faltantes: hay que eliminar el contenedor roto y crearlo de nuevo con -e.",
+      "tarea": "El contenedor db-rota falló nada más arrancar. Revisa su error con docker logs db-rota, elimínalo y vuelve a crear db-rota (postgres:16-alpine) pasando un POSTGRES_PASSWORD no vacío para que quede running.",
+      "pista": "Ejecuta docker logs db-rota para leer el motivo del fallo.\n\nBorra el contenedor caído con docker rm db-rota.\n\nRecréalo con -e POSTGRES_PASSWORD=secreto_db.",
+      "escenario": {
+        "setup": [
+          "docker run -d --name db-rota postgres:16-alpine"
+        ],
+        "comandos_reales": [
+          "docker ps -a",
+          "docker logs db-rota",
+          "docker rm db-rota",
+          "docker run -d --name db-rota -e POSTGRES_PASSWORD=secreto_db postgres:16-alpine"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.3.2"
+      },
+      "exito": "¡Diagnóstico completado! Leíste el fallo y levantaste db-rota con la configuración obligatoria."
+    },
+    {
+      "id": "DOCK-1.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Despliegue acotado con variables y límites de CPU/RAM",
+      "explicacion": "Las banderas --memory y --cpus instruyen al kernel (Cgroups) para restringir la RAM máxima y el tiempo de CPU de un contenedor.\n\nEvita que un servicio con fuga de memoria tumbe todo el servidor anfitrión (OOM en el host).",
+      "ejemplo": "docker run -d --name <nombre> -p <host>:80 -e <K>=<V> --memory <tamaño> --cpus <n> <imagen>",
+      "despues": "Si olvidas los límites en producción, un único contenedor ruidoso puede acaparar CPU y memoria de los demás.",
+      "tarea": "Despliega el servicio api-prod con nginx:alpine en -p 9090:80, variables -e APP_ENV=production y -e LOG_LEVEL=warn, y límites de Cgroups --memory 256m y --cpus 0.5.",
+      "pista": "Incluye -p 9090:80, -e APP_ENV=production y -e LOG_LEVEL=warn.\n\nAñade --memory 256m y --cpus 0.5 antes de nginx:alpine.\n\nLuego puedes verificar los límites con docker stats --no-stream api-prod.",
+      "escenario": {
+        "comandos_reales": [
+          "docker run -d --name api-prod -p 9090:80 -e APP_ENV=production -e LOG_LEVEL=warn --memory 256m --cpus 0.5 nginx:alpine",
+          "docker stats --no-stream api-prod"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.3.3"
+      },
+      "exito": "¡Impecable! api-prod está corriendo con su configuración y límites de memoria/CPU activos en Cgroups."
+    },
+    {
+      "id": "DOCK-1.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Descargar imágenes con etiqueta explícita (docker pull)",
+      "explicacion": "docker pull descarga una imagen al almacén local sin crear ningún contenedor. Fijar la versión en el tag evita sorpresas cuando cambia latest.\n\nFijar versiones como alpine:3.20 y redis:7-alpine hace que tus despliegues sean reproducibles.",
+      "ejemplo": "docker pull alpine:3.20\ndocker pull redis:7-alpine\ndocker images",
+      "despues": "Omitir el tag hace que Docker descargue :latest, que puede cambiar de versión mayor sin aviso.",
+      "tarea": "Descarga únicamente las imágenes alpine:3.20 y redis:7-alpine (sin crear contenedores). Puedes revisar sus tamaños con docker images.",
+      "pista": "Ejecuta docker pull alpine:3.20 y luego docker pull redis:7-alpine.\n\nNo uses docker run: solo debes descargar las imágenes.",
+      "escenario": {
+        "comandos_reales": [
+          "docker pull alpine:3.20",
+          "docker pull redis:7-alpine",
+          "docker images"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.4.1"
+      },
+      "exito": "¡Correcto! Ambas imágenes están almacenadas localmente con versiones fijas."
+    },
+    {
+      "id": "DOCK-1.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Imagen bloqueada por un contenedor detenido",
+      "explicacion": "Docker protege la integridad referencial: si un contenedor detenido apunta a una imagen, docker rmi rechazará eliminarla.\n\nEntender este conflicto evita usar -f a ciegas cuando en realidad solo olvidaste borrar un contenedor antiguo.",
+      "ejemplo": "docker rm <contenedor_detenido>\ndocker rmi <imagen>",
+      "despues": "Aunque el contenedor ya terminó (Exited), sigue referenciando las capas de su imagen hasta que ejecutes docker rm.",
+      "tarea": "Intenta eliminar la imagen alpine:3.20: verás que el contenedor detenido tarea-vieja lo impide. Borra primero tarea-vieja y después elimina alpine:3.20, manteniendo intacta busybox:1.36.",
+      "pista": "Comprueba el bloqueo intentando docker rmi alpine:3.20.\n\nBorra tarea-vieja con docker rm tarea-vieja.\n\nAhora vuelve a ejecutar docker rmi alpine:3.20 sin tocar busybox:1.36.",
+      "escenario": {
+        "setup": [
+          "docker pull busybox:1.36",
+          "docker run --name tarea-vieja alpine:3.20 echo listo"
+        ],
+        "comandos_reales": [
+          "docker ps -a",
+          "docker rm tarea-vieja",
+          "docker rmi alpine:3.20",
+          "docker images"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.4.2"
+      },
+      "exito": "¡Resuelto! Eliminaste la referencia del contenedor detenido y pudiste liberar la imagen alpine:3.20."
+    },
+    {
+      "id": "DOCK-1.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Limpieza segura sin tumbar servicios en producción",
+      "explicacion": "docker container prune elimina contenedores detenidos y docker image prune -a borra todas las imágenes que ningún contenedor esté usando.\n\nPermite recuperar disco en servidores saturados respetando los contenedores que siguen en ejecución.",
+      "ejemplo": "docker container prune [opciones]\ndocker image prune [opciones]",
+      "despues": "Asegúrate siempre de qué contenedores están detenidos antes de ejecutar prune: todo lo que no esté usado por un contenedor existente desaparecerá.",
+      "tarea": "En el host hay contenedores temporales detenidos (tmp-1, tmp-2) e imágenes sin usar (ubuntu:24.04, debian:12), mientras web-prod sigue sirviendo tráfico. Limpia todos los contenedores detenidos y todas las imágenes no usadas sin detener web-prod.",
+      "pista": "Revisa primero qué está corriendo con docker ps -a y docker images.\n\nBorra los contenedores detenidos: docker container prune -f\n\nBorra todas las imágenes sin contenedor asociado: docker image prune -a -f",
+      "escenario": {
+        "setup": [
+          "docker run -d --name web-prod --label env=prod-live -p 8080:80 nginx:alpine",
+          "docker pull ubuntu:24.04",
+          "docker pull debian:12",
+          "docker run --name tmp-1 alpine:3.20 echo a",
+          "docker run --name tmp-2 busybox:1.36 echo b"
+        ],
+        "comandos_reales": [
+          "docker ps -a",
+          "docker container prune -f",
+          "docker image prune -a -f",
+          "docker ps && docker images"
+        ]
+      },
+      "comprobar": {
+        "validador": "DOCK-1.4.3"
+      },
+      "exito": "¡Nivel 1 completado! Limpiaste el disco recuperando espacio y manteniendo web-prod en línea."
+    }
+  ]
+}

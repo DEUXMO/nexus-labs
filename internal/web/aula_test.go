@@ -433,7 +433,7 @@ func TestEntornoURL(t *testing.T) {
 }
 
 func TestAulaCursoSinLenguajeYDatos(t *testing.T) {
-	s, err := New(Options{Flags: flags.Parse("aula,entorno-programacion")})
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-programacion,entorno-docker")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -493,6 +493,128 @@ func TestAulaCursoSinLenguajeYDatos(t *testing.T) {
 		v.Explicacion != "Usa `docker ps`." || v.Ejemplo != "docker ps -a" || v.Despues != "Muestra todos." ||
 		v.Tarea != "Lista los contenedores." || v.Pista != "Prueba `docker ps`." {
 		t.Errorf("vistaAula sin lenguaje inesperada: %+v", v)
+	}
+}
+
+func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
+	// 1. Con entorno-docker apagado, el aula responde 404 y no expone URL de entorno.
+	apagado, err := New(Options{Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, ok := apagado.entornoURL("docker"); ok || u != "" {
+		t.Errorf("con entorno-docker apagado esperaba (\"\", false), obtuve (%q, %v)", u, ok)
+	}
+	nOff := &navegador{t: t, h: apagado.Handler()}
+	nOff.entrarComoAna()
+	for _, p := range []string{"/aula/docker", "/aula/docker/DOCK-1.1.1", "/aula/docker/DOCK-1.1.1/datos"} {
+		if res, _ := nOff.get(p); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-docker apagado: %d, esperaba 404", p, res.StatusCode)
+		}
+	}
+
+	// 2. Con entorno-docker encendido, sirve Taller Docker con CSP estricta y panel_propio="si".
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-docker")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, ok := s.entornoURL("docker")
+	if !ok || !strings.HasPrefix(u, "/static/entornos/docker/entorno.html?v=") {
+		t.Fatalf("entornoURL(docker) = (%q, %v)", u, ok)
+	}
+
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+
+	res, _ := n.get("/aula/docker")
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/aula/docker/DOCK-1.1.1" {
+		t.Fatalf("/aula/docker debe ir directo a DOCK-1.1.1, obtuve %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+
+	res, body := n.get("/aula/docker/DOCK-1.1.1")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /aula/docker/DOCK-1.1.1 = %d", res.StatusCode)
+	}
+	for _, want := range []string{
+		`data-panel-propio="si"`,
+		`data-entorno="docker"`,
+		"Taller Docker",
+		"Simulador local en RAM",
+		`id="aviso-comprobar"`,
+		`sandbox="allow-scripts"`,
+		`src="/static/entornos/docker/entorno.html?v=`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("el aula de Docker debe incluir %q", want)
+		}
+	}
+	for _, avoid := range []string{`class="ide-explorador"`, `class="ide-actividad"`, `class="consola"`, `id="aviso-vacio"`, "allow-same-origin"} {
+		if strings.Contains(body, avoid) {
+			t.Errorf("con panel_propio=si el aula no debe incluir %q", avoid)
+		}
+	}
+
+	// CSP estricto en entorno.html de Docker sin unsafe-eval ni Vary: Host.
+	res, _ = n.get("/static/entornos/docker/entorno.html")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET entorno.html = %d", res.StatusCode)
+	}
+	csp := res.Header.Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe-eval") {
+		t.Errorf("CSP inesperada en entorno Docker: %q", csp)
+	}
+	for _, v := range res.Header.Values("Vary") {
+		if strings.Contains(strings.ToLower(v), "host") {
+			t.Errorf("no esperaba Vary: Host en estricto (%v)", res.Header.Values("Vary"))
+		}
+	}
+
+	// /datos oculta comandos_reales antes de completar (Cache-Control: private, no-store); /completado los desbloquea y suma +10 XP.
+	res, body = n.get("/aula/docker/DOCK-1.1.1/datos")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /datos = %d", res.StatusCode)
+	}
+	if cc := res.Header.Get("Cache-Control"); cc != "private, no-store" {
+		t.Errorf("GET /datos debe devolver Cache-Control %q, obtuve %q", "private, no-store", cc)
+	}
+	if strings.Contains(body, "comandos_reales") || strings.Contains(body, "docker run hello-world") {
+		t.Errorf("GET /datos antes de completar no debe exponer comandos_reales: %s", body)
+	}
+	var d datosReto
+	if err := json.Unmarshal([]byte(body), &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.Entorno != "docker" || len(d.Escenario) != 0 || !strings.Contains(string(d.Comprobar), "DOCK-1.1.1") {
+		t.Errorf("datosReto Docker inesperado antes de completar: %+v", d)
+	}
+
+	// Un reto con más campos en escenario conserva sus datos salvo comandos_reales.
+	res, body = n.get("/aula/docker/DOCK-1.2.3/datos")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /datos DOCK-1.2.3 = %d", res.StatusCode)
+	}
+	if !strings.Contains(body, "hostBusyPorts") || strings.Contains(body, "comandos_reales") {
+		t.Errorf("GET /datos DOCK-1.2.3 inesperado: %s", body)
+	}
+
+	res, body = n.post("/aula/docker/DOCK-1.1.1/completado", nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("POST completado = %d", res.StatusCode)
+	}
+	var rc respuestaCompletado
+	if err := json.Unmarshal([]byte(body), &rc); err != nil || !rc.Nuevo || rc.XP != 10 || rc.Suma != 10 {
+		t.Errorf("completado Docker inesperado: %s (%v)", body, err)
+	}
+	if len(rc.ComandosReales) == 0 || !strings.Contains(strings.Join(rc.ComandosReales, "\n"), "docker run hello-world") {
+		t.Errorf("POST completado debe incluir comandos_reales con hello-world, obtuve %+v", rc.ComandosReales)
+	}
+
+	res, body = n.get("/aula/docker/DOCK-1.1.1/datos")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /datos tras completar = %d", res.StatusCode)
+	}
+	if !strings.Contains(body, "comandos_reales") || !strings.Contains(body, "docker run hello-world") {
+		t.Errorf("GET /datos tras completar debe incluir comandos_reales: %s", body)
 	}
 }
 

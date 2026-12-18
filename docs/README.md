@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** Fases 0, 1, 1b (recuperar contraseña), 2 (aula de Programación, apagada tras `aula`, `entorno-programacion` y `recuperar-clave`), el blindaje **P0** (#31), las alertas a GitHub Mobile (#32) y los diseños Web v2.5 de **Etapas 7 y 8** (#33 y #34) ya están en `main`. Listo para revisión **P2** (`feat/fase-3-nucleo-y-ui-web`): núcleo multi-entorno (`entornos_registro.go`), vista de rutas en 6 Partes e interfaz **v2.5 · Taller NEXUS** para el Aula y el Editor de Programación.
+**Fase actual:** Fases 0, 1, 1b, 2, el blindaje **P0** (#31), alertas Mobile (#32), diseños Web v2.5 (#33 y #34) y el núcleo Web v2.5 **P2** (#35) ya están en `main`. Rama actual **P3 — Ola 1** (`feat/fase-3-entorno-docker`): curso y Taller Docker (**DOCK-1…8**, 96 retos) detrás del interruptor `entorno-docker`.
 
 ## Qué hay
 
@@ -13,11 +13,12 @@
 - Cuentas: Crear cuenta, Entrar, Salir e Inicio personal (racha y XP). Contraseñas con argon2id, sesión en
   cookie `HttpOnly` (`__Host-` y `Secure` en producción), protección contra formularios de otras webs (CSRF)
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
-- Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única sin elección obligatoria de lenguaje y protocolo `postMessage` v2 con los 4 estados obligatorios (cargando, vacío recuperable, error con reintento en 1 clic sin perder código, éxito).
-- Aula de Programación v2.5 (interruptores `aula` y `entorno-programacion`): los 18 niveles del curso (`LOG-1`…`LOG-8`; 216 retos) organizados en **6 Partes** con descripción de 1 línea, editor estilo IDE con explorador plegable en la paleta v2.5 (sin colores heredados de VS Code), nodos circulares por paso y errores explicados en lenguaje sencillo.
+- Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única (`lenguajes: []`), paneles propios (`panel_propio`) y protocolo `postMessage` v2 con los 4 estados obligatorios.
+- Aula de Programación v2.5 (interruptores `aula` y `entorno-programacion`): los 18 niveles del curso (`LOG-1`…`LOG-18`; 216 retos) organizados en **6 Partes** con descripción de 1 línea, editor estilo IDE con explorador plegable en la paleta v2.5 (sin colores heredados de VS Code), nodos circulares por paso y errores explicados en lenguaje sencillo.
+- Curso y Taller Docker v2.5 (interruptor `entorno-docker`): los 8 niveles completos (`DOCK-1`…`DOCK-8`; 96 retos en 3 Partes `3+2+3`), simulador en RAM (`docker-sim.js` + `js-yaml`), analizador de `Dockerfile` y `compose.yml`, inspector de recursos, modal nativo «Docker real», CSP `estricto` y 96 validadores deterministas verificados sin tocar el DOM ni la red.
 - Cabeceras de seguridad con CSP estricta (sin código en línea); cada entorno tiene su perfil mínimo aislado.
 - Interruptores de funciones (`FLAGS`).
-- CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla y construcción de la imagen.
+- CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla en Chromium/Firefox/WebKit y construcción de la imagen.
 - Despliegue a Render (plan gratis) preparado; se activa al seguir [DESPLIEGUE.md](DESPLIEGUE.md).
 - Skills completas: mapa de funciones ([FEATURE_MAP.md](FEATURE_MAP.md)), interruptores con dueño y fecha,
   clasificación de cada PR, escalera de confianza en `AGENTS.md` y enrutador `nexus-mode`.
@@ -29,16 +30,14 @@
 - Fase 1b: recuperar la contraseña ya está hecho (interruptor `recuperar-clave`); falta que el dueño cree la cuenta de
   Brevo y ponga las variables en Render ([DESPLIEGUE.md](DESPLIEGUE.md)). Quizá después: entrar con Google y un dominio propio
   (con dominio propio los correos casi no caen en «correo no deseado»).
-- Al publicar este cambio, los alumnos que ya practicaban tendrán que escoger su lenguaje una vez (el aula los
+- Al publicar este cambio, los alumnos que ya practicaban Programación tendrán que escoger su lenguaje una vez (el aula los
   lleva a la página del curso).
-- Fase 2: el curso de Programación ya tiene sus 18 niveles y el aula pasa la prueba de pantalla en
-  Chromium, Firefox y WebKit (Safari). Falta que el dueño revise los textos y encender `aula` y
-  `entorno-programacion` en Render.
+- Fase 2 y P3 Ola 1 (Docker): ambos cursos pasan las pruebas automáticas y de pantalla en Chromium, Firefox y WebKit. Falta que el dueño revise textos y encienda `aula`, `entorno-programacion` y `entorno-docker` en Render cuando quiera abrirlos.
 - Propuesta pendiente de decidir: traer del editor anterior «Traza» (paso a paso) y «Variables» dentro de la caja.
 - Propuesta pendiente de decidir (dueño, 2026-12-11): niveles **en orden** con candado (los hechos y el actual se
   abren; los siguientes se ven bloqueados hasta terminar el anterior). Hoy están **libres** a propósito, para
   poder probar cualquier nivel. Se cambiaría en `calcularRuta` (`ruta.go`) y en `handleAulaReto`.
-- Después: entorno de Docker (piloto siguiente) y el resto de entornos (docs/ENTORNOS.md).
+- Después: **P3 — Olas 2–5** (Web + API, SQL/NoSQL, Git y Linux, Ciberseguridad Blue/Red/Purple) y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura
 
