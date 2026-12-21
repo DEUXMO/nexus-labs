@@ -45,7 +45,7 @@ func (s *Server) rutas() []Route {
 // guardar datos, versionar, manejar el sistema, empaquetar y, al final, proteger.
 var Rutas = []Route{
 	{Slug: "programacion", Name: "Programación", Summary: "Escribe tus primeros programas: variables, decisiones, bucles y funciones.", IDPrefix: "LOG", Niveles: 18},
-	{Slug: "web", Name: "Web: frontend y backend", Summary: "Construye una página y el servidor que le responde.", Niveles: 22},
+	{Slug: "web", Name: "Web: frontend y backend", Summary: "Construye una página y el servidor que le responde.", Niveles: 8, Flag: "entorno-web"},
 	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Niveles: 20},
 	{Slug: "git", Name: "Git", Summary: "Guarda versiones de tu trabajo y colabora sin perder nada.", Niveles: 9},
 	{Slug: "linux", Name: "Linux", Summary: "Muévete por la terminal y entiende cómo funciona un servidor.", Niveles: 10},

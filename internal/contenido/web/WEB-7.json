@@ -1,0 +1,108 @@
+{
+  "id": "WEB-7",
+  "nombre": "Errores RFC 7807, pagos idempotentes, PKCE y caché",
+  "pasos": [
+    "Formato RFC 7807",
+    "Llave idempotente",
+    "Perfil Argon2id y PKCE",
+    "Caché Redis"
+  ],
+  "retos": [
+    {
+      "id": "WEB-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Inspeccionar un error estándar RFC 7807 (422)",
+      "entorno": "api",
+      "explicacion": "El estándar RFC 7807 propone devolver siempre los mismos campos en un error JSON: type, title, status y detail.\n\nAsí cualquier cliente sabe dónde buscar el mensaje claro sin recibir detalles internos.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/problem-demo",
+      "despues": "Un error predecible hace más sencillo mostrar avisos claros en la pantalla del usuario.",
+      "tarea": "Envía GET /api/v1/problem-demo para inspeccionar una respuesta 422 con formato RFC 7807.",
+      "pista": "Escribe /api/v1/problem-demo en la URL y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-7.1.1"
+      },
+      "exito": "¡RFC 7807 verificado! Recibiste un error 422 claro y bien estructurado."
+    },
+    {
+      "id": "WEB-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Evitar cobros dobles con idempotencyKey",
+      "entorno": "api",
+      "explicacion": "Cuando un cliente pierde señal al pagar y pulsa «Enviar» dos veces, una llave de idempotencia le permite al servidor reconocer que se trata del mismo intento y evitar cobrar doble.\n\nSi falta la llave, el servidor rechaza el pago con 400.",
+      "ejemplo": "Método: POST\nRuta: /api/v1/pagos\nCuerpo: {\"monto\": 50, \"idempotencyKey\": \"pay-901\"}",
+      "despues": "La idempotencia es fundamental en cualquier operación sensible con reintentos.",
+      "tarea": "Envía POST /api/v1/pagos incluyendo monto e idempotencyKey en el Cuerpo JSON para obtener 201.",
+      "pista": "Usa POST en /api/v1/pagos con {\"monto\": 50, \"idempotencyKey\": \"pay-901\"}.",
+      "escenario": {
+        "method": "POST",
+        "url": "/api/v1/pagos",
+        "auth": "Bearer token-admin-2026",
+        "body": "{\"monto\": 50}",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-7.2.1"
+      },
+      "exito": "¡Pago idempotente validado! Los reintentos con la misma llave no duplican el cobro."
+    },
+    {
+      "id": "WEB-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Consultar perfil de credenciales (Argon2id y PKCE)",
+      "entorno": "api",
+      "explicacion": "En el servidor, las contraseñas nunca se guardan tal cual: se protegen con Argon2id, un algoritmo lento a propósito que encarece adivinarlas.\n\nEn aplicaciones móviles o web modernas, OAuth2 con PKCE asegura el intercambio de códigos de acceso.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/auth/pkce-status",
+      "despues": "Jamás uses MD5 ni SHA-1 para guardar contraseñas de personas.",
+      "tarea": "Consulta GET /api/v1/auth/pkce-status para inspeccionar el perfil de protección de cuentas.",
+      "pista": "Cambia la ruta a /api/v1/auth/pkce-status y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-7.3.1"
+      },
+      "exito": "¡Correcto! Inspeccionaste el resumen de Argon2id y OAuth2 con PKCE."
+    },
+    {
+      "id": "WEB-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Revisar defensas de caché en Redis",
+      "entorno": "api",
+      "explicacion": "Una caché guarda resultados frecuentes para responder más rápido. Añadir una pequeña variación aleatoria al tiempo de vencimiento evita que miles de claves expiren a la vez y sobrecarguen la base de datos.\n\nGuardar brevemente respuestas vacías también frena consultas repetidas de IDs inexistentes.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/cache/stats",
+      "despues": "Estas dos medidas simples mantienen estable la base de datos bajo picos de visitas.",
+      "tarea": "Envía GET /api/v1/cache/stats para comprobar la configuración de caché simulada.",
+      "pista": "Escribe /api/v1/cache/stats en la ruta y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-7.4.1"
+      },
+      "exito": "¡Nivel 7 completado! Conoces RFC 7807, idempotencia, Argon2id/PKCE y defensa de caché."
+    }
+  ]
+}

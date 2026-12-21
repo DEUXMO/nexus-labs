@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cliente de API · NEXUS LABS</title>
+  <link rel="stylesheet" href="entorno.css">
+</head>
+<body>
+  <div class="taller" id="taller">
+    <header class="barra-superior">
+      <div class="barra-izq">
+        <span class="estado-punto" aria-hidden="true"></span>
+        <strong class="barra-titulo">Cliente de API</strong>
+        <span class="barra-sub">Servidor simulado en memoria</span>
+      </div>
+      <button type="button" class="btn-secundario" id="btn-reset-limite">Reiniciar ventana</button>
+    </header>
+
+    <section class="barra-peticion" aria-label="Constructor de petición HTTP">
+      <label class="solo-lectores" for="api-metodo">Método HTTP</label>
+      <select id="api-metodo" class="campo-metodo">
+        <option value="GET">GET</option>
+        <option value="POST">POST</option>
+        <option value="PUT">PUT</option>
+        <option value="DELETE">DELETE</option>
+      </select>
+      <label class="solo-lectores" for="api-url">Ruta de la API</label>
+      <input id="api-url" class="campo-url" type="text" spellcheck="false" autocomplete="off" placeholder="/api/v1/productos">
+      <button type="button" class="btn-enviar" id="btn-enviar">Enviar</button>
+    </section>
+
+    <div class="cuerpo">
+      <section class="panel-entrada" aria-label="Datos de la petición">
+        <div class="pestanas" role="tablist" aria-label="Secciones de la petición">
+          <button type="button" class="pestana" id="tab-auth" role="tab" aria-selected="true" aria-controls="vista-auth">Cabecera Authorization</button>
+          <button type="button" class="pestana" id="tab-body" role="tab" aria-selected="false" aria-controls="vista-body" tabindex="-1">Cuerpo JSON</button>
+          <button type="button" class="pestana" id="tab-hist" role="tab" aria-selected="false" aria-controls="vista-hist" tabindex="-1">Historial</button>
+        </div>
+
+        <div id="vista-auth" class="vista-tab" role="tabpanel" aria-labelledby="tab-auth">
+          <label class="etiqueta" for="api-auth">Authorization</label>
+          <input id="api-auth" class="campo-texto" type="text" spellcheck="false" autocomplete="off" placeholder="Bearer token-admin-2026">
+          <p class="ayuda">Deja el campo vacío para probar un rechazo 401 o usa <code>Bearer token-user-2026</code> / <code>Bearer token-admin-2026</code>.</p>
+        </div>
+
+        <div id="vista-body" class="vista-tab" role="tabpanel" aria-labelledby="tab-body" hidden>
+          <label class="etiqueta" for="api-body">Cuerpo en formato JSON</label>
+          <textarea id="api-body" class="editor-json" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder='{"nombre": "Webcam 4K", "precio": 120}'></textarea>
+        </div>
+
+        <div id="vista-hist" class="vista-tab" role="tabpanel" aria-labelledby="tab-hist" hidden>
+          <ul id="api-historial" class="lista-historial"></ul>
+          <p id="hist-vacio" class="ayuda">Todavía no has enviado peticiones en este reto.</p>
+        </div>
+      </section>
+
+      <section class="panel-respuesta" aria-label="Respuesta del servidor">
+        <div class="resp-cab">
+          <span class="resp-estado" id="resp-estado" data-nivel="neutro">Sin enviar</span>
+          <span class="resp-meta" id="resp-tiempo">—</span>
+          <span class="resp-meta" id="resp-limite">Cupo: 5/5</span>
+        </div>
+        <pre id="resp-cuerpo" class="resp-cuerpo" tabindex="0">Pulsa «Enviar» para ejecutar tu primera petición HTTP contra el servidor simulado.</pre>
+      </section>
+    </div>
+
+    <footer class="barra-estado">
+      <span id="estado-conteo">0 peticiones enviadas</span>
+      <span>Simulación local · Sin red externa</span>
+    </footer>
+  </div>
+
+  <script src="api-sim.js"></script>
+  <script src="comprobar.js"></script>
+  <script src="entorno.js"></script>
+</body>
+</html>

@@ -282,3 +282,27 @@ func TestRutaDockerInterruptor(t *testing.T) {
 		t.Error("faltan el nivel DOCK-6 o el enlace directo al primer reto DOCK-1.1.1")
 	}
 }
+
+func TestRutaWebInterruptor(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula")
+	res, body := apagado.get("/rutas/web")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `id="titulo-pronto"`) {
+		t.Fatalf("con entorno-web apagado esperaba Próximamente, obtuve %d", res.StatusCode)
+	}
+
+	encendido := navegadorConFlags(t, "aula,entorno-web,entorno-api")
+	encendido.entrarComoAna()
+	res, body = encendido.get("/rutas/web")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /rutas/web = %d", res.StatusCode)
+	}
+	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
+		t.Error("con entorno-web encendido no debe mostrar Próximamente ni selector de lenguaje")
+	}
+	if got := strings.Count(body, `class="fila-nivel `); got != 8 {
+		t.Errorf("esperaba 8 niveles en /rutas/web, hay %d", got)
+	}
+	if !strings.Contains(body, `href="/aula/web/WEB-1.1.1"`) || !strings.Contains(body, "Frontend: HTML, CSS y JavaScript") {
+		t.Error("faltan la parte Frontend o el enlace directo al reto WEB-1.1.1")
+	}
+}

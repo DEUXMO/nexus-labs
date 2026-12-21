@@ -1,0 +1,96 @@
+{
+  "id": "WEB-3",
+  "nombre": "Conexión con APIs: fetch, async/await y texto seguro",
+  "pasos": [
+    "Leer datos con fetch",
+    "Manejar errores",
+    "Enviar JSON con POST",
+    "Mostrar texto seguro"
+  ],
+  "retos": [
+    {
+      "id": "WEB-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Petición HTTP con fetch y async/await",
+      "entorno": "web",
+      "explicacion": "fetch() pide datos a un servidor y devuelve una promesa porque la red tarda un instante. Con async y await escribes esa espera de forma clara, línea por línea.\n\nDespués conviertes la respuesta en un objeto JavaScript usando await res.json().",
+      "ejemplo": "async function cargarProductos() {\n  const res = await fetch(\"/api/v1/productos\");\n  const data = await res.json();\n  return data;\n}",
+      "despues": "Así se comunica una página web real con cualquier servidor backend.",
+      "tarea": "Completa la función async cargarProductos en app.js usando await fetch(\"/api/v1/productos\") y await res.json().",
+      "pista": "Declara const res = await fetch(\"/api/v1/productos\"); y luego const data = await res.json(); dentro de cargarProductos.",
+      "inicial": {
+        "index.html": "<pre id=\"out\">Listo para consultar...</pre>\n",
+        "styles.css": "body { font-family: ui-monospace, monospace; background: #0c1424; color: #7dd3fc; padding: 20px; }\n",
+        "app.js": "async function cargarProductos() {\n  // Usa await fetch(\"/api/v1/productos\") y await res.json()\n}\n"
+      },
+      "comprobar": {
+        "validador": "WEB-3.1.1"
+      },
+      "exito": "¡Excelente! Ya sabes pedir y leer datos JSON desde una API con async/await."
+    },
+    {
+      "id": "WEB-3.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Proteger peticiones con try/catch y res.ok",
+      "entorno": "web",
+      "explicacion": "La red puede fallar o el servidor puede responder un error 404 o 500. Un detalle muy importante: fetch() no lanza un error automático cuando recibe 404 o 500, así que debes revisar res.ok manualmente.\n\nEnvolver la llamada en try/catch evita pantallas rotas.",
+      "ejemplo": "try {\n  if (!res.ok) throw new Error(\"Error HTTP\");\n} catch (err) {\n  return null;\n}",
+      "despues": "Mostrar un mensaje claro al usuario cuando algo falla es señal de una buena aplicación.",
+      "tarea": "En app.js, envuelve la lógica de consultar(res) en un bloque try/catch y comprueba la propiedad res.ok.",
+      "pista": "Dentro de consultar(res) escribe try { if (!res.ok) throw new Error(\"Fallo\"); } catch (err) { return \"error\"; }",
+      "inicial": {
+        "index.html": "<div id=\"status\">Listo</div>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\n",
+        "app.js": "async function consultar(res) {\n  // Agrega try / catch y valida !res.ok\n}\n"
+      },
+      "comprobar": {
+        "validador": "WEB-3.2.1"
+      },
+      "exito": "¡Bien hecho! Tu código ahora detecta tanto fallos de red como respuestas HTTP de error."
+    },
+    {
+      "id": "WEB-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Enviar datos JSON al servidor con POST",
+      "entorno": "web",
+      "explicacion": "Para crear un elemento en el servidor envías una petición con method: \"POST\", la cabecera Content-Type: application/json y el cuerpo convertido a texto con JSON.stringify.\n\nSi olvidas JSON.stringify, el servidor recibirá el texto \"[object Object]\" en lugar de tus datos.",
+      "ejemplo": "fetch(\"/api/v1/productos\", {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify({ nombre })\n});",
+      "despues": "En los siguientes niveles probarás exactamente este mismo flujo desde el Cliente de API.",
+      "tarea": "En app.js, completa enviarProducto para que use method: \"POST\" y body: JSON.stringify({ nombre }).",
+      "pista": "Añade method: \"POST\", headers: { \"Content-Type\": \"application/json\" }, y body: JSON.stringify({ nombre }).",
+      "inicial": {
+        "index.html": "<p>Creando producto en el servidor...</p>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\n",
+        "app.js": "function enviarProducto(nombre) {\n  return fetch(\"/api/v1/productos\", {\n    // Agrega method: \"POST\" y body con JSON.stringify\n  });\n}\n"
+      },
+      "comprobar": {
+        "validador": "WEB-3.3.1"
+      },
+      "exito": "¡Perfecto! Tu código ya envía datos JSON válidos al servidor mediante POST."
+    },
+    {
+      "id": "WEB-3.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Mostrar datos externos con textContent",
+      "entorno": "web",
+      "explicacion": "Cuando muestras en pantalla texto que vino de un usuario o de una API, usar innerHTML interpreta ese texto como código HTML real. En cambio, textContent lo trata siempre como texto plano.\n\nEs la costumbre más importante para evitar que texto inesperado rompa tu página.",
+      "ejemplo": "const el = document.getElementById(\"card\");\nel.textContent = producto.nombre;",
+      "despues": "Evita innerHTML cuando solo necesites mostrar nombres, mensajes o números.",
+      "tarea": "En app.js, asigna el parámetro nombre dentro de el usando textContent y sin usar innerHTML.",
+      "pista": "Escribe el.textContent = nombre; dentro de pintarSeguro(nombre).",
+      "inicial": {
+        "index.html": "<div id=\"card\">Sin datos</div>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #4ade80; padding: 20px; }\n",
+        "app.js": "function pintarSeguro(nombre) {\n  const el = document.getElementById(\"card\");\n  // Asigna nombre de forma segura usando textContent\n}\n"
+      },
+      "comprobar": {
+        "validador": "WEB-3.4.1"
+      },
+      "exito": "¡Parte 1 completada! Ya dominas HTML, CSS, JavaScript y consumo seguro de APIs."
+    }
+  ]
+}

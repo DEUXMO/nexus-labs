@@ -412,7 +412,7 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  await ir(page, BASE + '/rutas/web');
+  await ir(page, BASE + '/rutas/datos');
   ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
   await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
@@ -540,6 +540,87 @@ if (process.env.DOCKER) {
       (await marco.locator('#caja-lint').textContent()).includes('LatestTag'));
 
     ok(`${id}: consola sin errores en Taller Docker`,
+      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+if (process.env.WEB === '1') {
+  for (const vista of vistas) {
+    const id = `web-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna Web', correo: `web-${vista.nombre}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+
+    await ir(page, BASE + '/rutas/web');
+    ok(`${id}: /rutas/web muestra 2 partes y 8 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 2 &&
+      (await page.locator('.fila-nivel').count()) === 8 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/web sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
+
+    // 1) Taller Web (WEB-1.1.1, doble caja blob:, preview-web)
+    await ir(page, BASE + '/aula/web/WEB-1.1.1');
+    ok(`${id}: Taller Web activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoWeb = page.frameLocator('#entorno');
+    const editorWeb = marcoWeb.locator('#editor-codigo');
+    await editorWeb.waitFor({ state: 'visible' });
+    await escribir(editorWeb, '<main class="card">\n  <h1>Panel Nexus</h1>\n  <button type="button">Abrir</button>\n</main>\n');
+    await marcoWeb.locator('#btn-actualizar').click();
+    const srcdocPrevio = await marcoWeb.locator('#visor-previo').getAttribute('srcdoc');
+    const sandboxPrevio = await marcoWeb.locator('#visor-previo').getAttribute('sandbox');
+    ok(`${id}: vista previa usa srcdoc en caja aislada`,
+      typeof srcdocPrevio === 'string' && srcdocPrevio.includes('Panel Nexus') && sandboxPrevio === 'allow-scripts');
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigWeb = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: WEB-1.1.1 aprobado suma 10 XP y enlaza a WEB-1.2.1`,
+      (await page.textContent('#xp')) === '10' && hrefSigWeb === '/aula/web/WEB-1.2.1');
+    const dPadreW = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoW = await marcoWeb.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Taller Web sin scroll horizontal`, dPadreW <= 0 && dMarcoW <= 0, `padre=${dPadreW}px taller=${dMarcoW}px`);
+    await page.screenshot({ path: `${OUT}${id}.png` });
+
+    // 2) Cliente de API (WEB-4.1.1, estricto)
+    await ir(page, BASE + '/aula/web/WEB-4.1.1');
+    ok(`${id}: Cliente de API activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoApi = page.frameLocator('#entorno');
+    await marcoApi.locator('#btn-enviar').click();
+    await marcoApi.locator('#resp-estado', { hasText: '200 OK' }).waitFor({ timeout: 5000 });
+    const cuerpoApi = await marcoApi.locator('#resp-cuerpo').textContent();
+    ok(`${id}: GET /api/v1/productos responde 200 OK con catálogo`, cuerpoApi.includes('Teclado Mecánico'));
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '20', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigApi = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: WEB-4.1.1 aprobado suma 10 XP (total 20) y enlaza a WEB-4.2.1`,
+      (await page.textContent('#xp')) === '20' && hrefSigApi === '/aula/web/WEB-4.2.1');
+    const dPadreA = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoA = await marcoApi.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Cliente de API sin scroll horizontal`, dPadreA <= 0 && dMarcoA <= 0, `padre=${dPadreA}px taller=${dMarcoA}px`);
+    await page.screenshot({ path: `${OUT}api-${vista.nombre}.png` });
+
+    ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }

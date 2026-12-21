@@ -300,7 +300,7 @@ func TestPerfilesCSPEntornoYRegistro(t *testing.T) {
 	if uso {
 		t.Error("preview-web no debe depender del origen")
 	}
-	for _, quiere := range []string{"script-src 'self';", "connect-src 'none';", "frame-src blob:;", "child-src blob:;", "worker-src 'none'", "frame-ancestors 'self'"} {
+	for _, quiere := range []string{"script-src 'self' data:;", "style-src 'self' data:;", "connect-src 'none';", "frame-src blob:;", "child-src blob:;", "worker-src 'none'", "frame-ancestors 'self'"} {
 		if !strings.Contains(cspPreview, quiere) {
 			t.Errorf("perfil preview-web debe incluir %q: %s", quiere, cspPreview)
 		}
@@ -615,6 +615,53 @@ func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
 	}
 	if !strings.Contains(body, "comandos_reales") || !strings.Contains(body, "docker run hello-world") {
 		t.Errorf("GET /datos tras completar debe incluir comandos_reales: %s", body)
+	}
+}
+
+func TestEntornosWebYAPI(t *testing.T) {
+	sOff, err := New(Options{Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nOff := &navegador{t: t, h: sOff.Handler()}
+	nOff.entrarComoAna()
+	if res, _ := nOff.get("/aula/web/WEB-1.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("con entorno-web apagado esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-web,entorno-api")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+
+	// Taller Web: CSP preview-web, panel_propio y /datos.
+	res, body := n.get("/aula/web/WEB-1.1.1")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `data-panel-propio="si"`) || strings.Contains(body, `id="aviso-vacio"`) {
+		t.Fatalf("GET /aula/web/WEB-1.1.1 inesperado: %d", res.StatusCode)
+	}
+	res, _ = n.get("/static/entornos/web/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src blob:;") || strings.Contains(csp, "unsafe-eval") {
+		t.Errorf("CSP inesperada en Taller Web: %q", csp)
+	}
+
+	// Cliente de API: CSP estricto, panel_propio y /datos + /completado.
+	res, body = n.get("/aula/web/WEB-4.1.1")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `data-entorno="api"`) || !strings.Contains(body, `data-panel-propio="si"`) {
+		t.Fatalf("GET /aula/web/WEB-4.1.1 inesperado: %d", res.StatusCode)
+	}
+	res, _ = n.get("/static/entornos/api/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self';") || !strings.Contains(csp, "frame-src 'none';") {
+		t.Errorf("CSP inesperada en Cliente de API: %q", csp)
+	}
+	res, body = n.get("/aula/web/WEB-4.1.1/datos")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `"entorno":"api"`) {
+		t.Errorf("GET /datos WEB-4.1.1 inesperado: %d %s", res.StatusCode, body)
+	}
+	res, body = n.post("/aula/web/WEB-4.1.1/completado", nil)
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `"xp":10`) {
+		t.Errorf("POST completado WEB-4.1.1 inesperado: %d %s", res.StatusCode, body)
 	}
 }
 

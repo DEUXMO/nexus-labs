@@ -1,0 +1,96 @@
+{
+  "id": "WEB-2",
+  "nombre": "Eventos del DOM, formularios y clases CSS",
+  "pasos": [
+    "Escuchar clics",
+    "Controlar formularios",
+    "Listas desde datos",
+    "Alternar clases"
+  ],
+  "retos": [
+    {
+      "id": "WEB-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Escuchar clics con addEventListener",
+      "entorno": "web",
+      "explicacion": "En lugar de mezclar código dentro del HTML, conectas los botones desde JavaScript usando document.getElementById y addEventListener.\n\nPara mostrar texto sencillo usa siempre textContent: es más claro y seguro que innerHTML.",
+      "ejemplo": "btn.addEventListener(\"click\", () => {\n  msg.textContent = \"Activo\";\n});",
+      "despues": "Separar HTML, CSS y JavaScript hace mucho más fácil mantener y probar tus páginas.",
+      "tarea": "En app.js, escucha el evento click en btn y actualiza msg.textContent con un mensaje nuevo.",
+      "pista": "Usa btn.addEventListener(\"click\", () => { msg.textContent = \"¡Activado!\"; });",
+      "inicial": {
+        "index.html": "<button type=\"button\" id=\"btn\">Activar</button>\n<p id=\"msg\">En espera...</p>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #e2e8f0; padding: 20px; }\nbutton { padding: 8px 14px; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 700; border: 0; cursor: pointer; }\n",
+        "app.js": "const btn = document.getElementById(\"btn\");\nconst msg = document.getElementById(\"msg\");\n// Agrega addEventListener(\"click\", ...) aquí\n"
+      },
+      "comprobar": {
+        "validador": "WEB-2.1.1"
+      },
+      "exito": "¡Perfecto! Conectaste el evento click y actualizaste el texto con textContent."
+    },
+    {
+      "id": "WEB-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Evitar la recarga del formulario con preventDefault",
+      "entorno": "web",
+      "explicacion": "Por defecto, al enviar un formulario el navegador recarga la página completa. Llamar a e.preventDefault() detiene esa recarga para que puedas validar o guardar los datos desde JavaScript.\n\nEs la base de todos los formularios interactivos modernos.",
+      "ejemplo": "form.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n});",
+      "despues": "Sin preventDefault(), cualquier estado temporal que tenías en memoria se pierde al enviar.",
+      "tarea": "En app.js, escucha el evento submit sobre form y llama a e.preventDefault().",
+      "pista": "Escribe form.addEventListener(\"submit\", (e) => { e.preventDefault(); });",
+      "inicial": {
+        "index.html": "<form id=\"loginForm\">\n  <input id=\"email\" placeholder=\"correo@ejemplo.com\" />\n  <button type=\"submit\">Enviar</button>\n</form>\n<p id=\"estado\"></p>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\ninput { padding: 7px 10px; border-radius: 6px; border: 1px solid #334a6e; background: #132038; color: #f8fafc; margin-right: 6px; }\nbutton { padding: 7px 12px; border-radius: 6px; background: #38bdf8; color: #062133; border: 0; font-weight: 700; cursor: pointer; }\n",
+        "app.js": "const form = document.getElementById(\"loginForm\");\n// Escucha \"submit\" y llama e.preventDefault()\n"
+      },
+      "comprobar": {
+        "validador": "WEB-2.2.1"
+      },
+      "exito": "¡Correcto! Tu formulario ya intercepta el envío sin recargar la página."
+    },
+    {
+      "id": "WEB-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Pintar una lista a partir de un arreglo",
+      "entorno": "web",
+      "explicacion": "Una buena práctica en Frontend es guardar primero los datos en un arreglo y luego crear los elementos visibles a partir de él.\n\nCon document.createElement(\"li\") y appendChild construyes nodos de forma segura sin concatenar HTML.",
+      "ejemplo": "tareas.forEach((texto) => {\n  const li = document.createElement(\"li\");\n  li.textContent = texto;\n  ul.appendChild(li);\n});",
+      "despues": "Así funcionan internamente bibliotecas como React, Vue o Svelte: la pantalla refleja tus datos.",
+      "tarea": "En app.js, recorre el arreglo tareas y agrega un elemento li por cada tarea usando createElement y appendChild.",
+      "pista": "Dentro de tareas.forEach usa const li = document.createElement(\"li\"); li.textContent = t; ul.appendChild(li);",
+      "inicial": {
+        "index.html": "<ul id=\"lista\"></ul>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #e2e8f0; padding: 20px; }\nli { margin-bottom: 6px; }\n",
+        "app.js": "const tareas = [\"Diseñar API\", \"Probar respuesta JSON\"];\nconst ul = document.getElementById(\"lista\");\n// Recorre tareas y agrega <li> con createElement y appendChild\n"
+      },
+      "comprobar": {
+        "validador": "WEB-2.3.1"
+      },
+      "exito": "¡Genial! Estás generando elementos del DOM de forma segura a partir de un arreglo."
+    },
+    {
+      "id": "WEB-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Alternar clases CSS con classList.toggle",
+      "entorno": "web",
+      "explicacion": "Cambiar el aspecto de un elemento encendiendo o apagando una clase CSS mantiene tu diseño ordenado y fácil de leer.\n\nclassList.toggle(\"activo\") añade la clase si no estaba y la quita si ya existía.",
+      "ejemplo": "badge.classList.toggle(\"activo\");",
+      "despues": "Menús desplegables, temas claro/oscuro y tarjetas seleccionadas usan classList.",
+      "tarea": "En app.js, utiliza classList.toggle(\"activo\") sobre badge para alternar su apariencia.",
+      "pista": "Agrega la línea badge.classList.toggle(\"activo\"); al final de app.js.",
+      "inicial": {
+        "index.html": "<span id=\"badge\" class=\"pill\">Modo normal</span>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; padding: 24px; }\n.pill { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #334155; color: #f8fafc; }\n.pill.activo { background: #22c55e; color: #052e16; font-weight: 700; }\n",
+        "app.js": "const badge = document.getElementById(\"badge\");\n// Alterna la clase \"activo\" con classList.toggle\n"
+      },
+      "comprobar": {
+        "validador": "WEB-2.4.1"
+      },
+      "exito": "¡Nivel 2 completado! Ya controlas eventos, formularios, listas y clases CSS."
+    }
+  ]
+}

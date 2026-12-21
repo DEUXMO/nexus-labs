@@ -53,11 +53,11 @@ Aula (código principal)                      Entorno (caja aislada)
 |---|---|---|
 | Editor (Python y JavaScript) | Programación | Fase 2 · `entorno-programacion` (216 retos) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
+| Taller Web (HTML/CSS/JS en doble caja `blob:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
+| Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | SQL en el navegador y NoSQL | Bases de datos | Después |
-| Editor web con vista previa | Web | Después |
 | Repositorio de Git | Git | Después |
 | Terminal | Linux | Después |
-| Cliente de API | Web (backend) | Después |
 | Laboratorio aislado | Ciberseguridad | Al final |
 
 ## Límite conocido

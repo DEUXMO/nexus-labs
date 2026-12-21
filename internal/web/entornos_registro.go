@@ -41,8 +41,8 @@ const cspPerfilEstricto = "default-src 'self'; " +
 	"frame-ancestors 'self'"
 
 const cspPerfilPreviewWeb = "default-src 'self'; " +
-	"script-src 'self'; " +
-	"style-src 'self'; " +
+	"script-src 'self' data:; " +
+	"style-src 'self' data:; " +
 	"img-src 'self' data: blob:; " +
 	"font-src 'self'; " +
 	"connect-src 'none'; " +

@@ -1,0 +1,108 @@
+{
+  "id": "WEB-8",
+  "nombre": "Trabajos en cola (202), webhooks HMAC y métricas RED",
+  "pasos": [
+    "Cola asíncrona 202",
+    "Webhook con firma",
+    "Estado Outbox",
+    "Métricas RED"
+  ],
+  "retos": [
+    {
+      "id": "WEB-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Encolar una tarea larga con HTTP 202 Accepted",
+      "entorno": "api",
+      "explicacion": "Cuando una acción tarda varios segundos (como generar un PDF o enviar muchos correos), conviene responder enseguida 202 Accepted con un identificador de tarea y procesarla en segundo plano.\n\nSi falla varias veces, se mueve a una cola aparte para revisarla después.",
+      "ejemplo": "Método: POST\nRuta: /api/v1/jobs\nCuerpo: {\"tipo\": \"reporte_pdf\"}",
+      "despues": "Responder rápido evita cortes de espera en el navegador del alumno.",
+      "tarea": "Envía POST /api/v1/jobs para encolar un trabajo y recibir 202 Accepted.",
+      "pista": "Usa POST en /api/v1/jobs con {\"tipo\": \"reporte_pdf\"} y pulsa «Enviar».",
+      "escenario": {
+        "method": "POST",
+        "url": "/api/v1/jobs",
+        "auth": "Bearer token-admin-2026",
+        "body": "{\"tipo\": \"reporte_pdf\"}",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-8.1.1"
+      },
+      "exito": "¡202 Accepted! El trabajo quedó encolado con respaldo DLQ."
+    },
+    {
+      "id": "WEB-8.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Validar webhooks con firma HMAC-SHA256",
+      "entorno": "api",
+      "explicacion": "Cuando un proveedor externo avisa que se completó un pago (mediante un webhook), envía una firma calculada con un secreto compartido.\n\nComprobar esa firma impide que alguien envíe un aviso falso diciendo que ya pagó.",
+      "ejemplo": "Método: POST\nRuta: /api/v1/webhooks/stripe\nCuerpo: {\"evento\": \"pago.ok\", \"hmacValid\": true}",
+      "despues": "Si la firma no coincide (hmacValid: false), el servidor debe rechazar el aviso con 401.",
+      "tarea": "Envía POST /api/v1/webhooks/stripe con hmacValid en true dentro del Cuerpo JSON para obtener 200 OK.",
+      "pista": "Cambia hmacValid de false a true en «Cuerpo JSON» y pulsa «Enviar».",
+      "escenario": {
+        "method": "POST",
+        "url": "/api/v1/webhooks/stripe",
+        "auth": "Bearer token-admin-2026",
+        "body": "{\"evento\": \"pago.ok\", \"hmacValid\": false}",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-8.2.1"
+      },
+      "exito": "¡Firma verificada! El webhook pasó la comprobación HMAC-SHA256."
+    },
+    {
+      "id": "WEB-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Consultar consistencia del patrón Outbox",
+      "entorno": "api",
+      "explicacion": "Cuando guardas un cambio en la base de datos y además necesitas avisar a otro servicio, el patrón Outbox guarda ambos registros dentro de la misma transacción.\n\nAsí nunca queda una orden pagada sin su aviso correspondiente.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/outbox/status",
+      "despues": "En proyectos pequeños basta una sola base de datos; estos patrones se reservan para sistemas distribuidos.",
+      "tarea": "Envía GET /api/v1/outbox/status para comprobar que no hay eventos pendientes.",
+      "pista": "Cambia la ruta a /api/v1/outbox/status y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-8.3.1"
+      },
+      "exito": "¡Outbox verificado! La cola y la réplica de lectura aparecen sincronizadas."
+    },
+    {
+      "id": "WEB-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Inspeccionar métricas RED y observabilidad",
+      "entorno": "api",
+      "explicacion": "Para saber cómo se comporta un servidor en producción se miden tres señales clave conocidas como RED: ritmo de peticiones (Rate), porcentaje de errores (Errors) y duración (Duration).\n\nCon esos datos puedes detectar lentitud antes de que los usuarios la noten.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/metrics",
+      "despues": "Acompañar los registros con un identificador de traza facilita seguir una petición de principio a fin.",
+      "tarea": "Envía GET /api/v1/metrics para inspeccionar el resumen de métricas RED.",
+      "pista": "Escribe /api/v1/metrics en la ruta y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-8.4.1"
+      },
+      "exito": "¡Ruta Web completada! Ya comprendes tanto el navegador como el servidor que le responde."
+    }
+  ]
+}
