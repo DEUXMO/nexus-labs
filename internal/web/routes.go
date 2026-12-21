@@ -46,7 +46,7 @@ func (s *Server) rutas() []Route {
 var Rutas = []Route{
 	{Slug: "programacion", Name: "Programación", Summary: "Escribe tus primeros programas: variables, decisiones, bucles y funciones.", IDPrefix: "LOG", Niveles: 18},
 	{Slug: "web", Name: "Web: frontend y backend", Summary: "Construye una página y el servidor que le responde.", Niveles: 8, Flag: "entorno-web"},
-	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Niveles: 20},
+	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Niveles: 16, Flag: "entorno-sql"},
 	{Slug: "git", Name: "Git", Summary: "Guarda versiones de tu trabajo y colabora sin perder nada.", Niveles: 9},
 	{Slug: "linux", Name: "Linux", Summary: "Muévete por la terminal y entiende cómo funciona un servidor.", Niveles: 10},
 	{Slug: "docker", Name: "Docker", Summary: "Empaqueta una aplicación para que funcione igual en cualquier máquina.", IDPrefix: "DOCK", Niveles: 8, Flag: "entorno-docker"},

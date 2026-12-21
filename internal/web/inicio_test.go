@@ -112,7 +112,7 @@ func TestInicioTerminado(t *testing.T) {
 
 // La página completa: tras completar un reto, el inicio invita a continuar donde quedó.
 func TestInicioContinuar(t *testing.T) {
-	n := navegadorConFlags(t, "aula")
+	n := navegadorConFlags(t, "aula,entorno-programacion")
 	n.entrarComoAna()
 	_, body := n.get("/inicio")
 	if !strings.Contains(body, "Empezar nivel 1") || !strings.Contains(body, "Empiezas aquí") {

@@ -553,6 +553,8 @@ func TestSinColoresVSCodeHeredados(t *testing.T) {
 		filepath.Join("internal", "web", "static", "entornos", "docker", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "web", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "api", "entorno.css"),
+		filepath.Join("internal", "web", "static", "entornos", "sql", "entorno.css"),
+		filepath.Join("internal", "web", "static", "entornos", "nosql", "entorno.css"),
 	}
 	prohibidos := []string{"#1e1e1e", "#007acc", "#252526", "#323233"}
 	for _, rel := range archivos {

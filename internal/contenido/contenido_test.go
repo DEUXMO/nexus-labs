@@ -155,6 +155,44 @@ func TestCargarWeb(t *testing.T) {
 	}
 }
 
+func TestCargarDatos(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["datos"]
+	if c == nil || len(c.Partes) != 2 || len(c.Niveles) != 16 {
+		t.Fatalf("datos debe tener 2 partes y 16 niveles, tiene %v", c)
+	}
+	if c.Entorno != "sql" || c.RequiereLenguaje() {
+		t.Errorf("metadatos de datos inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
+	}
+	total := 0
+	for i, n := range c.Niveles {
+		wantID := "SQL-" + strconv.Itoa(i+1)
+		wantEnv := "sql"
+		if i >= 8 {
+			wantID = "NOSQL-" + strconv.Itoa(i-7)
+			wantEnv = "nosql"
+		}
+		if n.ID != wantID {
+			t.Errorf("nivel %d: id=%q, esperaba %q", i+1, n.ID, wantID)
+		}
+		if len(n.Retos) != 4 {
+			t.Errorf("%s debe tener 4 retos, tiene %d", n.ID, len(n.Retos))
+		}
+		for _, r := range n.Retos {
+			total++
+			if c.EntornoDe(r) != wantEnv {
+				t.Errorf("%s: EntornoDe=%q, esperaba %q", r.ID, c.EntornoDe(r), wantEnv)
+			}
+		}
+	}
+	if total != 64 {
+		t.Errorf("datos debe sumar 64 retos, suma %d", total)
+	}
+}
+
 func TestCargarDocker(t *testing.T) {
 	cursos, err := Cargar()
 	if err != nil {

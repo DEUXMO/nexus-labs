@@ -334,6 +334,10 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "No encontrado.", http.StatusNotFound)
 		return
 	}
+	if _, ok := s.entornoURL(c.EntornoDe(reto)); !ok {
+		http.Error(w, "Este entorno está en mantenimiento.", http.StatusServiceUnavailable)
+		return
+	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.ID)
 	if err != nil {
 		s.errorInterno(w, "progreso", err)
@@ -373,6 +377,10 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 	}
 	if reto == nil {
 		http.Error(w, "No encontrado.", http.StatusNotFound)
+		return
+	}
+	if _, ok := s.entornoURL(c.EntornoDe(reto)); !ok {
+		http.Error(w, "Este entorno está en mantenimiento.", http.StatusServiceUnavailable)
 		return
 	}
 	nuevo, err := s.progreso.Completar(r.Context(), u.ID, reto.ID)

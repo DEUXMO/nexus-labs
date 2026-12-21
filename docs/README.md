@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** Fases 0, 1, 1b, 2, el blindaje **P0** (#31), alertas Mobile (#32), diseños Web v2.5 (#33 y #34), el núcleo Web v2.5 **P2** (#35), el curso y Taller Docker **P3 — Ola 1** (#36) y la guía de agentes (#37) ya están en `main`. Rama actual **P3 — Ola 2** (`feat/fase-3-entorno-web`): curso Web (`WEB-1…8`, 32 retos) con Taller Web (`preview-web`) y Cliente de API (`estricto`).
+**Fase actual:** Fases 0, 1, 1b, 2, el blindaje **P0** (#31), alertas Mobile (#32), diseños Web v2.5 (#33 y #34), el núcleo Web v2.5 **P2** (#35), Docker **P3 — Ola 1** (#36), guía de agentes (#37), Web y API **P3 — Ola 2** (#38) y su ajuste visual (#39) ya están en `main`. Rama actual **P3 — Ola 3** (`feat/fase-3-entorno-datos`): curso Bases de datos (`SQL-1…8` y `NOSQL-1…8`, 64 retos) con Consola SQL y Explorador NoSQL (CSP `estricto`).
 
 ## Qué hay
 
@@ -15,7 +15,8 @@
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
 - Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única (`lenguajes: []`), paneles propios (`panel_propio`) y protocolo `postMessage` v2 con los 4 estados obligatorios.
 - Aula de Programación v2.5 (interruptores `aula` y `entorno-programacion`): los 18 niveles del curso (`LOG-1`…`LOG-18`; 216 retos) organizados en **6 Partes** con descripción de 1 línea, editor estilo IDE con explorador plegable en la paleta v2.5 (sin colores heredados de VS Code), nodos circulares por paso y errores explicados en lenguaje sencillo.
-- Curso Web v2.5 (interruptores `entorno-web` y `entorno-api`): 8 niveles (`WEB-1…8`, 32 retos en 2 Partes), Taller Web en doble caja aislada (`blob:`, CSP `preview-web`) para HTML/CSS/JS y Cliente de API simulado en memoria (CSP `estricto`) para HTTP/JSON, autenticación, límites 429, idempotencia, webhooks y métricas RED.
+- Curso Web v2.5 (interruptores `entorno-web` y `entorno-api`): 8 niveles (`WEB-1…8`, 32 retos en 2 Partes), Taller Web en doble caja aislada (`srcdoc` + `data:`, CSP `preview-web`) para HTML/CSS/JS y Cliente de API simulado en memoria (CSP `estricto`) para HTTP/JSON, autenticación, límites 429, idempotencia, webhooks y métricas RED.
+- Curso Bases de datos v2.5 (interruptores `entorno-sql` y `entorno-nosql`): 16 niveles (`SQL-1…8` y `NOSQL-1…8`, 64 retos en 2 Partes), Consola SQL pura en memoria (tablas, `JOIN`, `GROUP BY`, DDL y transacciones) y Explorador NoSQL documental (JSON, operadores, pipelines y protección recursiva de prototipos), ambos bajo CSP `estricto`.
 - Curso y Taller Docker v2.5 (interruptor `entorno-docker`): los 8 niveles completos (`DOCK-1`…`DOCK-8`; 96 retos en 3 Partes `3+2+3`), simulador en RAM (`docker-sim.js` + `js-yaml`), analizador de `Dockerfile` y `compose.yml`, inspector de recursos, modal nativo «Docker real», CSP `estricto` y 96 validadores deterministas verificados sin tocar el DOM ni la red.
 - Cabeceras de seguridad con CSP estricta (sin código en línea); cada entorno tiene su perfil mínimo aislado.
 - Interruptores de funciones (`FLAGS`).

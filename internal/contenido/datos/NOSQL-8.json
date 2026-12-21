@@ -1,0 +1,88 @@
+{
+  "id": "NOSQL-8",
+  "nombre": "Índices y modelado documental",
+  "pasos": [
+    "Índice simple",
+    "Índice compuesto",
+    "Índice único",
+    "Pedido embebido"
+  ],
+  "retos": [
+    {
+      "id": "NOSQL-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Crear un índice simple",
+      "entorno": "nosql",
+      "explicacion": "createIndex({ campo: 1 }) acelera las búsquedas sobre ese campo en colecciones grandes.",
+      "ejemplo": "db.productos.createIndex({ categoria: 1 })",
+      "despues": "Sin índice, una base documental tiene que recorrer todos los documentos uno por uno.",
+      "tarea": "Crea un índice sobre pais en la colección usuarios usando createIndex({ pais: 1 }).",
+      "pista": "Escribe db.usuarios.createIndex({ pais: 1 }).",
+      "inicial": {
+        "consulta.js": "db.usuarios.find({ pais: \"Colombia\" })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-8.1.1"
+      },
+      "exito": "¡Excelente! Tu colección usuarios ahora tiene índice por pais."
+    },
+    {
+      "id": "NOSQL-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Índice compuesto en productos",
+      "entorno": "nosql",
+      "explicacion": "Si tus consultas filtran por categoria y ordenan por precio, un índice compuesto { categoria: 1, precio: -1 } cubre ambas operaciones.",
+      "ejemplo": "db.pedidos.createIndex({ estado: 1, total: -1 })",
+      "despues": "Coloca primero los campos de igualdad y al final los de rango u orden.",
+      "tarea": "Crea un índice compuesto en productos con categoria: 1 y precio: -1.",
+      "pista": "Escribe db.productos.createIndex({ categoria: 1, precio: -1 }).",
+      "inicial": {
+        "consulta.js": "db.productos.createIndex({ categoria: 1 })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-8.2.1"
+      },
+      "exito": "¡Muy bien! Optimizaste filtros y orden en una sola estructura."
+    },
+    {
+      "id": "NOSQL-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Índice único con opciones",
+      "entorno": "nosql",
+      "explicacion": "Al pasar { unique: true } como segundo argumento de createIndex, la base impide guardar dos documentos con el mismo valor en ese campo.",
+      "ejemplo": "db.sesiones.createIndex({ usuario: 1 }, { unique: true })",
+      "despues": "Ideal para correos, nombres de usuario o códigos SKU.",
+      "tarea": "Crea un índice único sobre nombre en usuarios usando { unique: true }.",
+      "pista": "Escribe db.usuarios.createIndex({ nombre: 1 }, { unique: true }).",
+      "inicial": {
+        "consulta.js": "db.usuarios.createIndex({ nombre: 1 })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-8.3.1"
+      },
+      "exito": "¡Perfecto! Garantizaste unicidad desde la propia base de datos."
+    },
+    {
+      "id": "NOSQL-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Modelado embebido: pedido con items",
+      "entorno": "nosql",
+      "explicacion": "En NoSQL se embeben datos que nacen y se leen juntos (como un pedido con su lista de artículos) para evitar múltiples consultas.",
+      "ejemplo": "db.pedidos.insertOne({ cliente: \"Ana\", categoria: \"oficina\", total: 120, estado: \"pagado\", items: [{ nombre: \"Teclado\", qty: 1 }] })",
+      "despues": "Si un arreglo puede crecer sin límite, usa referencias por id en vez de embeber todo.",
+      "tarea": "Inserta en pedidos un documento con cliente, total, estado \"pagado\" y un arreglo items con al menos un objeto producto.",
+      "pista": "Escribe db.pedidos.insertOne({ cliente: \"Lucía\", categoria: \"periferico\", total: 130, estado: \"pagado\", items: [{ nombre: \"Teclado\", qty: 1 }, { nombre: \"Mouse\", qty: 1 }] }).",
+      "inicial": {
+        "consulta.js": "db.pedidos.insertOne({ cliente: \"Lucía\", total: 130, estado: \"pagado\" })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-8.4.1"
+      },
+      "exito": "¡Felicidades! Completaste los 8 niveles de NoSQL en NEXUS LABS."
+    }
+  ]
+}
