@@ -579,8 +579,10 @@ if (process.env.WEB === '1') {
     await editorWeb.waitFor({ state: 'visible' });
     await escribir(editorWeb, '<main class="card">\n  <h1>Panel Nexus</h1>\n  <button type="button">Abrir</button>\n</main>\n');
     await marcoWeb.locator('#btn-actualizar').click();
-    const srcPrevio = await marcoWeb.locator('#visor-previo').getAttribute('src');
-    ok(`${id}: vista previa usa URL blob aislada`, typeof srcPrevio === 'string' && srcPrevio.startsWith('blob:'));
+    const srcdocPrevio = await marcoWeb.locator('#visor-previo').getAttribute('srcdoc');
+    const sandboxPrevio = await marcoWeb.locator('#visor-previo').getAttribute('sandbox');
+    ok(`${id}: vista previa usa srcdoc en caja aislada`,
+      typeof srcdocPrevio === 'string' && srcdocPrevio.includes('Panel Nexus') && sandboxPrevio === 'allow-scripts');
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });

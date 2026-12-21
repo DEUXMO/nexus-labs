@@ -19,7 +19,6 @@
   var comprobacion = null;
   var generacionActual = 0;
   var esperaBorrador = null;
-  var blobUrlActual = null;
 
   function avisar(tipo, datos) {
     var m = datos || {};
@@ -79,17 +78,6 @@
     estadoArchivo.textContent = archivoActivo;
   }
 
-  function revocarBlob() {
-    if (blobUrlActual && root.URL && root.URL.revokeObjectURL) {
-      root.URL.revokeObjectURL(blobUrlActual);
-    }
-    blobUrlActual = null;
-  }
-
-  if (root.addEventListener) {
-    root.addEventListener('pagehide', revocarBlob);
-  }
-
   function construirDocumentoPrevio(cssDataUrl, jsDataUrl) {
     var html = String(archivos['index.html'] || '');
     var csp = "default-src 'none'; script-src data:; style-src data:; img-src data:;";
@@ -110,26 +98,21 @@
   }
 
   function actualizarVistaPrevia() {
-    revocarBlob();
-    if (root.Blob && root.URL && root.URL.createObjectURL) {
-      var cssBase = '.nexus-preview-error{color:#fca5a5;font-family:monospace;font-size:12px;margin-top:12px;}\n';
-      var cssDataUrl = 'data:text/css;charset=utf-8,' + encodeURIComponent(cssBase + String(archivos['styles.css'] || ''));
-      var jsCodigo = [
-        'try {',
-        String(archivos['app.js'] || ''),
-        '} catch (err) {',
-        '  var p = document.createElement("pre");',
-        '  p.className = "nexus-preview-error";',
-        '  p.textContent = "Error JS: " + (err && err.message ? err.message : String(err));',
-        '  document.body.appendChild(p);',
-        '}'
-      ].join('\n');
-      var jsDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(jsCodigo);
-      var doc = construirDocumentoPrevio(cssDataUrl, jsDataUrl);
-      var htmlBlob = new root.Blob([doc], { type: 'text/html;charset=utf-8' });
-      blobUrlActual = root.URL.createObjectURL(htmlBlob);
-      visorPrevio.src = blobUrlActual;
-    }
+    var cssBase = '.nexus-preview-error{color:#fca5a5;font-family:monospace;font-size:12px;margin-top:12px;}\n';
+    var cssDataUrl = 'data:text/css;charset=utf-8,' + encodeURIComponent(cssBase + String(archivos['styles.css'] || ''));
+    var jsCodigo = [
+      'try {',
+      String(archivos['app.js'] || ''),
+      '} catch (err) {',
+      '  var p = document.createElement("pre");',
+      '  p.className = "nexus-preview-error";',
+      '  p.textContent = "Error JS: " + (err && err.message ? err.message : String(err));',
+      '  document.body.appendChild(p);',
+      '}'
+    ].join('\n');
+    var jsDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(jsCodigo);
+    var doc = construirDocumentoPrevio(cssDataUrl, jsDataUrl);
+    visorPrevio.srcdoc = doc;
     previoEstado.textContent = 'Actualizada';
   }
 
