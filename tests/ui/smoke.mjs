@@ -608,6 +608,8 @@ if (process.env.WEB === '1') {
     await marcoApi.locator('#resp-estado', { hasText: '200 OK' }).waitFor({ timeout: 5000 });
     const cuerpoApi = await marcoApi.locator('#resp-cuerpo').textContent();
     ok(`${id}: GET /api/v1/productos responde 200 OK con catálogo`, cuerpoApi.includes('Teclado Mecánico'));
+    const altoResp = await marcoApi.locator('#resp-cuerpo').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: respuesta JSON visible con altura cómoda`, altoResp >= 120, `${Math.round(altoResp)}px`);
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
