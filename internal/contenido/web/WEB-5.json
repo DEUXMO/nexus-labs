@@ -1,0 +1,108 @@
+{
+  "id": "WEB-5",
+  "nombre": "Autenticación (401), permisos por rol (403) y rutas 404",
+  "pasos": [
+    "Bloqueo sin sesión",
+    "Permiso denegado",
+    "Acceso de administrador",
+    "Ruta inexistente"
+  ],
+  "retos": [
+    {
+      "id": "WEB-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Comprobar el bloqueo sin credencial (401)",
+      "entorno": "api",
+      "explicacion": "Un filtro de autenticación revisa la cabecera Authorization antes de dejar pasar la petición. Si no envías una credencial válida (Bearer <token>), responde 401 Unauthorized.\n\n401 responde a la pregunta «¿quién eres?».",
+      "ejemplo": "Método: GET\nRuta: /api/v1/productos\nAuthorization: (vacío)",
+      "despues": "Este control evita que visitantes anónimos lean o modifiquen información privada.",
+      "tarea": "Borra la cabecera Authorization y envía GET /api/v1/productos para comprobar la respuesta 401.",
+      "pista": "En «Cabecera Authorization» deja el campo en blanco y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-5.1.1"
+      },
+      "exito": "¡401 confirmado! El servidor bloqueó la petición porque faltaba el token."
+    },
+    {
+      "id": "WEB-5.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Distinguir 401 de falta de permiso (403)",
+      "entorno": "api",
+      "explicacion": "Un usuario con sesión iniciada pero rol normal (token-user-2026) puede consultar productos, pero no debe entrar en zonas administrativas como /api/v1/admin/audit.\n\nEn ese caso el servidor responde 403 Forbidden: «sé quién eres, pero no tienes permiso».",
+      "ejemplo": "Método: GET\nRuta: /api/v1/admin/audit\nAuthorization: Bearer token-user-2026",
+      "despues": "Cada ruta administrativa debe comprobar el rol del usuario, no solo si inició sesión.",
+      "tarea": "Configura Authorization con Bearer token-user-2026 y envía GET /api/v1/admin/audit para ver el rechazo 403.",
+      "pista": "Cambia la ruta a /api/v1/admin/audit, pon Bearer token-user-2026 en Authorization y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-user-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-5.2.1"
+      },
+      "exito": "¡Exacto! El rol estándar fue rechazado con 403 Forbidden en la ruta administrativa."
+    },
+    {
+      "id": "WEB-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Entrar a auditoría con rol administrador (200)",
+      "entorno": "api",
+      "explicacion": "Cuando la credencial pertenece a una cuenta con rol administrador (token-admin-2026), el control de permisos concede el acceso y devuelve 200 OK.\n\nProbar ambos casos (permitido y denegado) asegura que tus reglas no bloqueen a quien sí debe entrar.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/admin/audit\nAuthorization: Bearer token-admin-2026",
+      "despues": "En una aplicación real el servidor siempre verifica la firma del token antes de confiar en su rol.",
+      "tarea": "Usa Bearer token-admin-2026 y envía GET /api/v1/admin/audit para recibir 200 OK.",
+      "pista": "Reemplaza el token por Bearer token-admin-2026 y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/admin/audit",
+        "auth": "Bearer token-user-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-5.3.1"
+      },
+      "exito": "¡Acceso permitido 200 OK! Recibiste los eventos de auditoría con el rol administrador."
+    },
+    {
+      "id": "WEB-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Respuesta limpia en rutas inexistentes (404)",
+      "entorno": "api",
+      "explicacion": "Cuando un cliente pide una ruta que no existe, el servidor responde JSON claro con código 404 Not Found en lugar de mostrar trazas internas del código.\n\nUn formato uniforme facilita la vida a quien consume la API.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/no-existe",
+      "despues": "No mostrar rutas internas ni versiones exactas del servidor en errores evita dar pistas innecesarias.",
+      "tarea": "Envía GET /api/v1/no-existe con un token válido y verifica la respuesta JSON 404 Not Found.",
+      "pista": "Escribe /api/v1/no-existe en la URL manteniendo Authorization y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-5.4.1"
+      },
+      "exito": "¡Nivel 5 completado! Ya distingues 401, 403, 200 de administrador y 404 limpio."
+    }
+  ]
+}

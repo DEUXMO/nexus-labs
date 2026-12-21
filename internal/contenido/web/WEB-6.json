@@ -1,0 +1,108 @@
+{
+  "id": "WEB-6",
+  "nombre": "Salud del servicio y límite de peticiones (429)",
+  "pasos": [
+    "Revisar /health",
+    "Activar límite 429",
+    "Renovar ventana",
+    "POST protegido"
+  ],
+  "retos": [
+    {
+      "id": "WEB-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Consultar el punto de salud /api/v1/health",
+      "entorno": "api",
+      "explicacion": "Las plataformas de alojamiento consultan periódicamente una ruta rápida como /api/v1/health para saber si el servicio responde bien.\n\nEse endpoint debe contestar de inmediato sin hacer consultas pesadas.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/health",
+      "despues": "Si la base de datos o una dependencia cae, el servicio puede avisar antes de acumular esperas.",
+      "tarea": "Envía GET /api/v1/health para comprobar que el servidor responde 200 OK y su estado saludable.",
+      "pista": "Cambia la URL a /api/v1/health y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-6.1.1"
+      },
+      "exito": "¡Salud confirmada 200 OK! El servicio responde listo para recibir tráfico."
+    },
+    {
+      "id": "WEB-6.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Activar el límite de peticiones (429 Too Many Requests)",
+      "entorno": "api",
+      "explicacion": "Para evitar que un solo cliente sature el servidor, se aplica un límite de peticiones por minuto. Al superarlo, la API responde 429 Too Many Requests.\n\nEn este taller el cupo es de 5 peticiones por ventana.",
+      "ejemplo": "Enviar GET /api/v1/productos más de 5 veces seguidas",
+      "despues": "El límite protege la disponibilidad sin afectar a personas que navegan a ritmo normal.",
+      "tarea": "Envía varias peticiones a /api/v1/productos hasta superar el cupo de 5 y recibir un código 429.",
+      "pista": "Pulsa «Enviar» repetidas veces sobre GET /api/v1/productos hasta ver el estado 429.",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 4
+      },
+      "comprobar": {
+        "validador": "WEB-6.2.1"
+      },
+      "exito": "¡429 disparado! El freno de peticiones protegió la API al superar el cupo."
+    },
+    {
+      "id": "WEB-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Renovar la ventana y recuperar 200 OK",
+      "entorno": "api",
+      "explicacion": "Un límite de peticiones nunca bloquea para siempre: cuando termina la ventana de tiempo, el contador vuelve a cero y el cliente vuelve a recibir 200 OK.\n\nAsí proteges el servicio sin castigar de forma permanente.",
+      "ejemplo": "1. Pulsa «Reiniciar ventana»\n2. Envía GET /api/v1/productos",
+      "despues": "Cuando hay varias réplicas del servidor, el contador se guarda en un almacén compartido como Redis.",
+      "tarea": "Pulsa «Reiniciar ventana» y luego envía GET /api/v1/productos para comprobar que el servicio vuelve a responder 200 OK.",
+      "pista": "Primero haz clic en «Reiniciar ventana» y después en «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 6
+      },
+      "comprobar": {
+        "validador": "WEB-6.3.1"
+      },
+      "exito": "¡Servicio recuperado! Tras renovar la ventana el servidor volvió a responder 200 OK."
+    },
+    {
+      "id": "WEB-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Crear recurso con límite activo y sesión válida",
+      "entorno": "api",
+      "explicacion": "En una aplicación real todas las capas actúan en cadena: primero límite de ritmo, luego autenticación, después validación de datos y por último guardado.\n\nCada capa frena un tipo distinto de problema.",
+      "ejemplo": "Método: POST\nRuta: /api/v1/productos\nAuthorization: Bearer token-admin-2026\nCuerpo: {\"nombre\": \"Router WiFi\", \"precio\": 180}",
+      "despues": "Comprobar el flujo completo confirma que la seguridad y la funcionalidad conviven sin estorbarse.",
+      "tarea": "Con la ventana limpia y token administrador, envía POST /api/v1/productos con un JSON válido para obtener 201 Created.",
+      "pista": "Usa POST, confirma Bearer token-admin-2026, escribe {\"nombre\": \"Router WiFi\", \"precio\": 180} en «Cuerpo JSON» y pulsa «Enviar».",
+      "escenario": {
+        "method": "POST",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "{\"nombre\": \"\", \"precio\": 0}",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-6.4.1"
+      },
+      "exito": "¡Nivel 6 completado! Ya entiendes /health, límites 429, recuperación y creación protegida."
+    }
+  ]
+}

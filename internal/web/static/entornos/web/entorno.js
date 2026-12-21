@@ -1,0 +1,251 @@
+(function (root) {
+  'use strict';
+
+  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var ORDEN_ARCHIVOS = ['index.html', 'styles.css', 'app.js'];
+
+  var taller = document.getElementById('taller');
+  var tabCodigo = document.getElementById('tab-codigo');
+  var tabVista = document.getElementById('tab-vista');
+  var btnActualizar = document.getElementById('btn-actualizar');
+  var pestanasEl = document.getElementById('pestanas-archivos');
+  var editorEl = document.getElementById('editor-codigo');
+  var visorPrevio = document.getElementById('visor-previo');
+  var previoEstado = document.getElementById('previo-estado');
+  var estadoArchivo = document.getElementById('estado-archivo');
+
+  var archivos = Object.create(null);
+  var archivoActivo = 'index.html';
+  var comprobacion = null;
+  var generacionActual = 0;
+  var esperaBorrador = null;
+  var blobUrlActual = null;
+
+  function avisar(tipo, datos) {
+    var m = datos || {};
+    m.tipo = tipo;
+    parent.postMessage(m, '*');
+  }
+
+  function esClaveSegura(nombre) {
+    return nombre && nombre !== '__proto__' && nombre !== 'constructor' && nombre !== 'prototype';
+  }
+
+  function mostrarVistaMovil(vista, enfocar) {
+    var v = vista === 'vista' ? 'vista' : 'codigo';
+    taller.setAttribute('data-vista', v);
+    var enCodigo = v === 'codigo';
+    tabCodigo.setAttribute('aria-selected', enCodigo ? 'true' : 'false');
+    tabCodigo.tabIndex = enCodigo ? 0 : -1;
+    tabVista.setAttribute('aria-selected', enCodigo ? 'false' : 'true');
+    tabVista.tabIndex = enCodigo ? -1 : 0;
+    if (enfocar && enCodigo) editorEl.focus();
+  }
+
+  tabCodigo.addEventListener('click', function () { mostrarVistaMovil('codigo', true); });
+  tabVista.addEventListener('click', function () { mostrarVistaMovil('vista', false); actualizarVistaPrevia(); });
+
+  function listaArchivos() {
+    var res = [];
+    ORDEN_ARCHIVOS.forEach(function (n) {
+      if (Object.prototype.hasOwnProperty.call(archivos, n)) res.push(n);
+    });
+    Object.keys(archivos).forEach(function (n) {
+      if (res.indexOf(n) < 0 && esClaveSegura(n)) res.push(n);
+    });
+    return res;
+  }
+
+  function renderPestanas() {
+    pestanasEl.textContent = '';
+    var nombres = listaArchivos();
+    if (nombres.length === 0) return;
+    if (nombres.indexOf(archivoActivo) < 0) archivoActivo = nombres[0];
+    nombres.forEach(function (nombre) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pestana';
+      b.textContent = nombre;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', nombre === archivoActivo ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        archivoActivo = nombre;
+        renderPestanas();
+        editorEl.focus();
+      });
+      pestanasEl.appendChild(b);
+    });
+    editorEl.value = Object.prototype.hasOwnProperty.call(archivos, archivoActivo) ? archivos[archivoActivo] : '';
+    estadoArchivo.textContent = archivoActivo;
+  }
+
+  function revocarBlob() {
+    if (blobUrlActual && root.URL && root.URL.revokeObjectURL) {
+      root.URL.revokeObjectURL(blobUrlActual);
+    }
+    blobUrlActual = null;
+  }
+
+  if (root.addEventListener) {
+    root.addEventListener('pagehide', revocarBlob);
+  }
+
+  function construirDocumentoPrevio(cssDataUrl, jsDataUrl) {
+    var html = String(archivos['index.html'] || '');
+    var csp = "default-src 'none'; script-src data:; style-src data:; img-src data:;";
+    return [
+      '<!DOCTYPE html>',
+      '<html lang="es">',
+      '<head>',
+      '<meta charset="utf-8">',
+      '<meta http-equiv="Content-Security-Policy" content="' + csp + '">',
+      cssDataUrl ? '<link rel="stylesheet" href="' + cssDataUrl + '">' : '',
+      '</head>',
+      '<body>',
+      html,
+      jsDataUrl ? '<script src="' + jsDataUrl + '"></script>' : '',
+      '</body>',
+      '</html>'
+    ].join('\n');
+  }
+
+  function actualizarVistaPrevia() {
+    revocarBlob();
+    if (root.Blob && root.URL && root.URL.createObjectURL) {
+      var cssBase = '.nexus-preview-error{color:#fca5a5;font-family:monospace;font-size:12px;margin-top:12px;}\n';
+      var cssDataUrl = 'data:text/css;charset=utf-8,' + encodeURIComponent(cssBase + String(archivos['styles.css'] || ''));
+      var jsCodigo = [
+        'try {',
+        String(archivos['app.js'] || ''),
+        '} catch (err) {',
+        '  var p = document.createElement("pre");',
+        '  p.className = "nexus-preview-error";',
+        '  p.textContent = "Error JS: " + (err && err.message ? err.message : String(err));',
+        '  document.body.appendChild(p);',
+        '}'
+      ].join('\n');
+      var jsDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(jsCodigo);
+      var doc = construirDocumentoPrevio(cssDataUrl, jsDataUrl);
+      var htmlBlob = new root.Blob([doc], { type: 'text/html;charset=utf-8' });
+      blobUrlActual = root.URL.createObjectURL(htmlBlob);
+      visorPrevio.src = blobUrlActual;
+    }
+    previoEstado.textContent = 'Actualizada';
+  }
+
+  function copiarArchivosPlano() {
+    var copia = {};
+    listaArchivos().forEach(function (n) { copia[n] = archivos[n]; });
+    return copia;
+  }
+
+  function programarBorrador() {
+    var gen = generacionActual;
+    clearTimeout(esperaBorrador);
+    esperaBorrador = setTimeout(function () {
+      esperaBorrador = null;
+      avisar('cambio', {
+        codigo: JSON.stringify({ v: 2, files: copiarArchivosPlano() }),
+        archivos: copiarArchivosPlano(),
+        generacion: gen
+      });
+    }, 250);
+  }
+
+  editorEl.addEventListener('input', function () {
+    if (!esClaveSegura(archivoActivo)) return;
+    archivos[archivoActivo] = editorEl.value;
+    previoEstado.textContent = 'Sin actualizar';
+    programarBorrador();
+  });
+
+  btnActualizar.addEventListener('click', function () {
+    if (esClaveSegura(archivoActivo)) archivos[archivoActivo] = editorEl.value;
+    actualizarVistaPrevia();
+  });
+
+  function cargarReto(m) {
+    clearTimeout(esperaBorrador);
+    esperaBorrador = null;
+    generacionActual = typeof (m && m.generacion) === 'number' ? m.generacion : 0;
+    comprobacion = (m && m.comprobar) || null;
+    archivos = Object.create(null);
+
+    var iniciales = (m && m.archivos && typeof m.archivos === 'object') ? m.archivos : {};
+    Object.keys(iniciales).forEach(function (k) {
+      if (esClaveSegura(k) && typeof iniciales[k] === 'string') {
+        archivos[k] = iniciales[k];
+      }
+    });
+
+    if (m && typeof m.codigo === 'string' && m.codigo.trim()) {
+      try {
+        var borrador = JSON.parse(m.codigo);
+        if (borrador && borrador.files && typeof borrador.files === 'object') {
+          Object.keys(borrador.files).forEach(function (k) {
+            if (esClaveSegura(k) && typeof borrador.files[k] === 'string') {
+              archivos[k] = borrador.files[k];
+            }
+          });
+        }
+      } catch (e) { /* se ignoran borradores antiguos no válidos */ }
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(archivos, 'index.html')) archivos['index.html'] = '';
+    if (!Object.prototype.hasOwnProperty.call(archivos, 'styles.css')) archivos['styles.css'] = '';
+    if (!Object.prototype.hasOwnProperty.call(archivos, 'app.js')) archivos['app.js'] = '';
+
+    var valId = comprobacion && comprobacion.validador ? String(comprobacion.validador) : '';
+    if (/^WEB-1\.(?:2|3|4)\./.test(valId)) archivoActivo = 'styles.css';
+    else if (/^WEB-(?:2|3)\./.test(valId)) archivoActivo = 'app.js';
+    else archivoActivo = 'index.html';
+
+    renderPestanas();
+    actualizarVistaPrevia();
+    mostrarVistaMovil('codigo', false);
+    avisar('listo', { capacidades: CAPACIDADES });
+  }
+
+  root.addEventListener('message', function (e) {
+    if (e.source !== parent) return;
+    var m = e.data || {};
+    if (m.tema === 'claro' || m.tema === 'oscuro') {
+      document.documentElement.setAttribute('data-theme', m.tema);
+    }
+    switch (m.tipo) {
+      case 'cargar':
+        cargarReto(m);
+        break;
+      case 'ejecutar':
+        if (esClaveSegura(archivoActivo)) archivos[archivoActivo] = editorEl.value;
+        actualizarVistaPrevia();
+        avisar('salida', { texto: 'Vista previa actualizada.' });
+        break;
+      case 'comprobar':
+        if (esClaveSegura(archivoActivo)) archivos[archivoActivo] = editorEl.value;
+        actualizarVistaPrevia();
+        var id = comprobacion && comprobacion.validador;
+        if (!id || !root.WebComprobar) {
+          avisar('resultado', { aprobado: false, mensaje: 'El taller todavía no está listo.', salida: [], linea: null, original: '' });
+          break;
+        }
+        var res = root.WebComprobar.validar(id, copiarArchivosPlano());
+        avisar('resultado', {
+          aprobado: !!(res && res.ok),
+          mensaje: (res && res.msg) || '',
+          salida: [],
+          linea: null,
+          original: ''
+        });
+        break;
+      case 'enfocar':
+        editorEl.focus();
+        break;
+      case 'ping':
+        avisar('listo', { capacidades: CAPACIDADES });
+        break;
+    }
+  });
+
+  avisar('listo', { capacidades: CAPACIDADES });
+})(typeof globalThis !== 'undefined' ? globalThis : window);

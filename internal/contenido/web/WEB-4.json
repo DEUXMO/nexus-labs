@@ -1,0 +1,108 @@
+{
+  "id": "WEB-4",
+  "nombre": "Ciclo HTTP y APIs REST (GET, POST, 400 y DELETE)",
+  "pasos": [
+    "Consultar con GET",
+    "Crear con POST",
+    "Validar entrada 400",
+    "Borrar con DELETE"
+  ],
+  "retos": [
+    {
+      "id": "WEB-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primera petición REST: GET y 200 OK",
+      "entorno": "api",
+      "explicacion": "En un servidor web cada operación usa un verbo HTTP (GET leer, POST crear, DELETE borrar) y una dirección llamada ruta (por ejemplo, /api/v1/productos).\n\nEl código 200 OK indica que la consulta funcionó y devolvió los datos.",
+      "ejemplo": "Método: GET\nRuta: /api/v1/productos\nAuthorization: Bearer token-admin-2026",
+      "despues": "Una petición GET nunca debe modificar ni borrar información en el servidor.",
+      "tarea": "Envía una petición GET a /api/v1/productos con la cabecera Authorization preparada para obtener 200 OK y ver el catálogo.",
+      "pista": "Deja el método en GET, confirma la ruta /api/v1/productos y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-4.1.1"
+      },
+      "exito": "¡Excelente! Recibiste 200 OK con el listado JSON de productos."
+    },
+    {
+      "id": "WEB-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Crear un recurso nuevo con POST y 201 Created",
+      "entorno": "api",
+      "explicacion": "El verbo POST envía información en el cuerpo de la petición (en formato JSON). Cuando el servidor guarda un registro nuevo, responde 201 Created.\n\nEn JSON estricto, todas las claves deben ir entre comillas dobles.",
+      "ejemplo": "Método: POST\nRuta: /api/v1/productos\nCuerpo: {\"nombre\": \"Webcam 4K\", \"precio\": 120}",
+      "despues": "Devolver 201 en vez de 200 deja claro que se creó un recurso nuevo.",
+      "tarea": "Cambia el método a POST, escribe un producto válido en la pestaña Cuerpo JSON (nombre y precio mayor que 0) y envíalo a /api/v1/productos para recibir 201.",
+      "pista": "Usa POST, abre «Cuerpo JSON» y escribe {\"nombre\": \"Webcam 4K\", \"precio\": 120}. Luego pulsa «Enviar».",
+      "escenario": {
+        "method": "POST",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "{\"nombre\": \"\", \"precio\": 0}",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-4.2.1"
+      },
+      "exito": "¡201 Created! El servidor validó tu JSON y creó el producto en memoria."
+    },
+    {
+      "id": "WEB-4.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Comprobar la validación de entrada (400 Bad Request)",
+      "entorno": "api",
+      "explicacion": "Un servidor confiable nunca acepta datos inválidos: si falta el nombre o el precio es negativo, debe rechazar la petición antes de guardar nada respondiendo 400 Bad Request.\n\nLos códigos 4xx significan un error en los datos enviados por el cliente; los 5xx indican un fallo interno del servidor.",
+      "ejemplo": "Método: POST\nRuta: /api/v1/productos\nCuerpo: {\"nombre\": \"Error\", \"precio\": -10}",
+      "despues": "Validar desde la entrada evita precios negativos y fallos inesperados en la base de datos.",
+      "tarea": "Envía un POST a /api/v1/productos con un precio negativo o sin nombre para comprobar que responde 400 Bad Request.",
+      "pista": "Mantén POST y envía {\"nombre\": \"Prueba\", \"precio\": -10} en «Cuerpo JSON».",
+      "escenario": {
+        "method": "POST",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "{\"nombre\": \"Teclado\", \"precio\": 90}",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-4.3.1"
+      },
+      "exito": "¡Validación comprobada! El servidor rechazó los datos incorrectos con 400 Bad Request."
+    },
+    {
+      "id": "WEB-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Eliminar un recurso por ID con DELETE",
+      "entorno": "api",
+      "explicacion": "Para borrar un elemento concreto se añade su identificador al final de la ruta (por ejemplo, /api/v1/productos/1) usando el verbo DELETE.\n\nSi el identificador no existe, una buena API responde 404 Not Found.",
+      "ejemplo": "Método: DELETE\nRuta: /api/v1/productos/1",
+      "despues": "Usar verbos claros sobre sustantivos hace que tu API sea fácil de entender para cualquier persona.",
+      "tarea": "Envía una petición DELETE a /api/v1/productos/1 para eliminar el primer producto y recibir 200 OK.",
+      "pista": "Cambia el método a DELETE, escribe /api/v1/productos/1 en la ruta y pulsa «Enviar».",
+      "escenario": {
+        "method": "GET",
+        "url": "/api/v1/productos",
+        "auth": "Bearer token-admin-2026",
+        "body": "",
+        "rateLimit": 5,
+        "reqCount": 0
+      },
+      "comprobar": {
+        "validador": "WEB-4.4.1"
+      },
+      "exito": "¡Nivel 4 completado! Ya manejas GET 200, POST 201, validación 400 y DELETE 200."
+    }
+  ]
+}

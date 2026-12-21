@@ -38,6 +38,18 @@ var Known = map[string]Flag{
 		Criterio:    "Los 96 retos DOCK-1..8 aprueban con su solución, rechazan el estado inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores ni regresiones",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-web": {
+		Descripcion: "Taller Web aislado (HTML, CSS y JS en doble caja) para retos Frontend (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 12 retos WEB-1..3 aprueban con su solución, rechazan el estado inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
+	"entorno-api": {
+		Descripcion: "Cliente de API simulado en memoria (HTTP/JSON) para retos Backend (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 20 retos WEB-4..8 aprueban con su solución, rechazan el estado inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"recuperar-clave": {
 		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
 		Dueno:       "DEUXMO",
