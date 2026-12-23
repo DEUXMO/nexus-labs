@@ -1,0 +1,118 @@
+{
+  "id": "GIT-6",
+  "nombre": "Conflictos, stash y revert",
+  "pasos": [
+    "Guardar en stash",
+    "Recuperar stash",
+    "Resolver conflicto",
+    "Revertir commit"
+  ],
+  "retos": [
+    {
+      "id": "GIT-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Guardar cambios temporales con git stash",
+      "entorno": "git",
+      "explicacion": "Si estás a la mitad de un cambio y necesitas cambiar urgente de rama, git stash guarda tu trabajo en un cajón temporal y deja limpia tu carpeta.",
+      "ejemplo": "git stash",
+      "despues": "Tu código no se pierde: queda guardado en la pila de stashes.",
+      "tarea": "Guarda tus cambios pendientes en el cajón temporal usando git stash.",
+      "pista": "Escribe git stash.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 1,
+        "dirty": {
+          "app.js": "// trabajo a medias\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-6.1.1"
+      },
+      "exito": "¡Excelente! Tu trabajo quedó guardado de forma segura en el stash."
+    },
+    {
+      "id": "GIT-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Recuperar trabajo con git stash pop",
+      "entorno": "git",
+      "explicacion": "Cuando vuelves a tu tarea, git stash pop saca el último cambio guardado y lo aplica de nuevo en tu carpeta.",
+      "ejemplo": "git stash pop",
+      "despues": "pop aplica el stash y lo quita de la pila.",
+      "tarea": "Recupera los cambios del stash usando git stash pop.",
+      "pista": "Escribe git stash pop.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 1,
+        "stashes": [
+          {
+            "msg": "WIP en main",
+            "files": {
+              "app.js": "// recuperado"
+            }
+          }
+        ]
+      },
+      "comprobar": {
+        "validador": "GIT-6.2.1"
+      },
+      "exito": "¡Muy bien! Retomaste tu trabajo exactamente donde lo dejaste."
+    },
+    {
+      "id": "GIT-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Resolver un conflicto de fusión",
+      "entorno": "git",
+      "explicacion": "Si dos ramas editaron la misma línea de un archivo, Git pausa el merge y te pide elegir la versión correcta.\n\nTras editar el archivo, confirmas la resolución con git add archivo y git commit -m \"...\".",
+      "ejemplo": "git add index.html\ngit commit -m \"Resuelve conflicto en index.html\"",
+      "despues": "Los conflictos no son un error grave: solo significan que Git te pide decidir qué versión conservar.",
+      "tarea": "Marca el conflicto en index.html como resuelto con git add index.html y ciérralo con git commit.",
+      "pista": "Ejecuta git add index.html y git commit -m \"Resuelve conflicto\".",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "conflicts": [
+          "index.html"
+        ]
+      },
+      "comprobar": {
+        "validador": "GIT-6.3.1"
+      },
+      "exito": "¡Correcto! Resolviste el conflicto sin perder trabajo de ninguna rama."
+    },
+    {
+      "id": "GIT-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Deshacer un commit publicado con git revert",
+      "entorno": "git",
+      "explicacion": "Cuando un commit ya está en main compartido, no se borra el historial: git revert HEAD crea un nuevo commit que deshace exactamente sus cambios.",
+      "ejemplo": "git revert HEAD",
+      "despues": "Es la forma segura de volver atrás cuando todo el equipo usa la misma rama.",
+      "tarea": "Revierte el último commit de forma segura usando git revert HEAD.",
+      "pista": "Escribe git revert HEAD.",
+      "inicial": {
+        "comandos.sh": "git log --oneline\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 3
+      },
+      "comprobar": {
+        "validador": "GIT-6.4.1"
+      },
+      "exito": "¡Nivel GIT-6 completado! Sabes manejar stashes, conflictos y reverts."
+    }
+  ]
+}

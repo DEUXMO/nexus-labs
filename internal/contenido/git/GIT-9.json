@@ -1,0 +1,123 @@
+{
+  "id": "GIT-9",
+  "nombre": "Flujo profesional: PR, cherry-pick y rebase",
+  "pasos": [
+    "Rama lista para PR",
+    "Copiar un commit",
+    "Rebase sobre main",
+    "Etiqueta final"
+  ],
+  "retos": [
+    {
+      "id": "GIT-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Preparar y subir una rama para PR",
+      "entorno": "git",
+      "explicacion": "Un Pull Request (solicitud de cambio) empieza igual siempre: crear rama, confirmar tus cambios y hacer push al servidor.",
+      "ejemplo": "git switch -c feat/api\ntouch api.js\ngit add api.js\ngit commit -m \"Agrega ruta\"\ngit push -u origin feat/api",
+      "despues": "Nunca hagas push directo a main cuando trabajas en equipo.",
+      "tarea": "Crea feat/api, agrega api.js con touch, haz commit y súbela con git push -u origin feat/api.",
+      "pista": "Usa switch -c, touch, add, commit y push -u origin feat/api.",
+      "inicial": {
+        "comandos.sh": "# Prepara la rama para Pull Request\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/demo.git"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-9.1.1"
+      },
+      "exito": "¡Excelente! Tu rama feat/api está lista para abrir un Pull Request."
+    },
+    {
+      "id": "GIT-9.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Traer un commit puntual con cherry-pick",
+      "entorno": "git",
+      "explicacion": "git cherry-pick codigo copia un único commit desde otra rama sin traer todo el resto de la rama.",
+      "ejemplo": "git cherry-pick c3",
+      "despues": "Muy útil para aplicar un arreglo urgente (hotfix) a una versión estable.",
+      "tarea": "Aplica el commit c3 de hotfix en main usando git cherry-pick c3.",
+      "pista": "Escribe git cherry-pick c3.",
+      "inicial": {
+        "comandos.sh": "git log --oneline\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "branchWithCommit": {
+          "name": "hotfix/pago",
+          "file": "fix.js",
+          "msg": "Corrige pago"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-9.2.1"
+      },
+      "exito": "¡Muy bien! Aplicaste únicamente el commit c3 en main."
+    },
+    {
+      "id": "GIT-9.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Actualizar tu rama con git rebase",
+      "entorno": "git",
+      "explicacion": "git rebase main vuelve a colocar los commits de tu rama encima de la punta más reciente de main, dejando un historial lineal y limpio.",
+      "ejemplo": "git rebase main",
+      "despues": "Haz rebase solo sobre ramas propias que aún no comparte nadie más.",
+      "tarea": "Estando en feat/perfil, actualiza tu base sobre main con git rebase main.",
+      "pista": "Escribe git rebase main.",
+      "inicial": {
+        "comandos.sh": "git branch\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "head": "feat/perfil",
+        "divergentBranch": {
+          "name": "feat/perfil",
+          "file": "perfil.js",
+          "msg": "Agrega perfil"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-9.3.1"
+      },
+      "exito": "¡Correcto! Tu rama feat/perfil ahora parte del último commit de main."
+    },
+    {
+      "id": "GIT-9.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Cierre profesional: merge y tag v2.0.0",
+      "entorno": "git",
+      "explicacion": "Una entrega limpia integra la rama aprobada en main y marca la versión con un tag.",
+      "ejemplo": "git merge feat/perfil\ngit tag v2.0.0",
+      "despues": "El tag sirve de punto de referencia exacto si alguna vez necesitas volver atrás.",
+      "tarea": "Une feat/perfil en main y etiqueta la versión como v2.0.0.",
+      "pista": "Ejecuta git merge feat/perfil y luego git tag v2.0.0.",
+      "inicial": {
+        "comandos.sh": "git branch\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "branchWithCommit": {
+          "name": "feat/perfil",
+          "file": "perfil.js",
+          "msg": "Perfil listo"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-9.4.1"
+      },
+      "exito": "¡Felicidades! Completaste los 9 niveles de Git en NEXUS LABS."
+    }
+  ]
+}
