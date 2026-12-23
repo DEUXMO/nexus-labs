@@ -62,6 +62,18 @@ var Known = map[string]Flag{
 		Criterio:    "Los 32 retos NOSQL-1..8 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-git": {
+		Descripcion: "Taller Git simulado en memoria para retos de control de versiones y ramas (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 36 retos GIT-1..9 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
+	"entorno-linux": {
+		Descripcion: "Terminal Linux simulada en memoria para retos de navegación, archivos, tuberías y red (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 40 retos LIN-1..10 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"recuperar-clave": {
 		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
 		Dueno:       "DEUXMO",

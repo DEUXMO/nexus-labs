@@ -1,0 +1,117 @@
+{
+  "id": "GIT-5",
+  "nombre": "Unir trabajo: merge y limpieza de ramas",
+  "pasos": [
+    "Merge fast-forward",
+    "Merge de 3 vías",
+    "Borrar rama unida",
+    "Rama + commit + merge"
+  ],
+  "retos": [
+    {
+      "id": "GIT-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Unir una rama con git merge",
+      "entorno": "git",
+      "explicacion": "Cuando terminas una tarea en tu rama, vuelves a main y ejecutas git merge rama para integrar sus commits.\n\nSi main no avanzó mientras tanto, Git solo mueve el puntero (fast-forward).",
+      "ejemplo": "git merge feat/boton",
+      "despues": "Siempre ejecuta git merge estando parado en la rama que recibirá los cambios.",
+      "tarea": "Estando en main, une los cambios de la rama feat/menu con git merge.",
+      "pista": "Escribe git merge feat/menu.",
+      "inicial": {
+        "comandos.sh": "git branch\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "branchWithCommit": {
+          "name": "feat/menu",
+          "file": "menu.html",
+          "msg": "Agrega menú"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-5.1.1"
+      },
+      "exito": "¡Excelente! Los commits de feat/menu ya están integrados en main."
+    },
+    {
+      "id": "GIT-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Fusión de 3 vías entre ramas divergentes",
+      "entorno": "git",
+      "explicacion": "Si tanto main como la otra rama tienen commits nuevos, Git crea un commit de fusión especial que junta ambas historias.",
+      "ejemplo": "git merge feat/tema",
+      "despues": "Así se conserva el contexto completo de cómo avanzó cada rama.",
+      "tarea": "Une la rama feat/tema dentro de main usando git merge feat/tema.",
+      "pista": "Escribe git merge feat/tema.",
+      "inicial": {
+        "comandos.sh": "git log --oneline\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "divergentBranch": {
+          "name": "feat/tema",
+          "file": "tema.css",
+          "msg": "Tema oscuro"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-5.2.1"
+      },
+      "exito": "¡Muy bien! Git creó el commit de fusión uniendo ambas ramas."
+    },
+    {
+      "id": "GIT-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Eliminar una rama ya unida con branch -d",
+      "entorno": "git",
+      "explicacion": "Después de unir una rama, ya no la necesitas. git branch -d nombre la borra de forma segura (se niega si aún no está unida).",
+      "ejemplo": "git branch -d feat/boton",
+      "despues": "Mantener pocas ramas viejas evita confusiones en el equipo.",
+      "tarea": "Borra la rama feat/menu ya fusionada usando git branch -d feat/menu.",
+      "pista": "Escribe git branch -d feat/menu.",
+      "inicial": {
+        "comandos.sh": "git branch\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "extraBranches": [
+          "feat/menu"
+        ]
+      },
+      "comprobar": {
+        "validador": "GIT-5.3.1"
+      },
+      "exito": "¡Correcto! Limpiaste la rama sin perder ningún commit."
+    },
+    {
+      "id": "GIT-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Ciclo completo: rama, commit y merge",
+      "entorno": "git",
+      "explicacion": "En el día a día encadenas estos pasos: crear rama, editar/agregar, hacer commit, volver a main y hacer merge.",
+      "ejemplo": "git switch -c feat/pie\ntouch pie.html\ngit add pie.html\ngit commit -m \"Agrega pie\"\ngit switch main\ngit merge feat/pie",
+      "despues": "Este flujo te protege de romper main mientras desarrollas.",
+      "tarea": "Crea la rama feat/pie, crea pie.html con touch, haz add + commit, vuelve a main y ejecuta git merge feat/pie.",
+      "pista": "Sigue los 6 pasos: switch -c, touch, add, commit, switch main, merge feat/pie.",
+      "inicial": {
+        "comandos.sh": "# Ejecuta el ciclo completo\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 1
+      },
+      "comprobar": {
+        "validador": "GIT-5.4.1"
+      },
+      "exito": "¡Nivel GIT-5 completado! Ya dominas el ciclo completo de ramas y fusiones."
+    }
+  ]
+}

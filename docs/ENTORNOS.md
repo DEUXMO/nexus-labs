@@ -57,8 +57,8 @@ Aula (código principal)                      Entorno (caja aislada)
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | Consola SQL (`sql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (SQL) | P3 Ola 3 · `entorno-sql` (32 retos `SQL-1…8`, `tests/entornos/sql/probar.cjs`) |
 | Explorador NoSQL (`nosql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (NoSQL) | P3 Ola 3 · `entorno-nosql` (32 retos `NOSQL-1…8`, `tests/entornos/nosql/probar.cjs`) |
-| Repositorio de Git | Git | Después |
-| Terminal | Linux | Después |
+| Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
+| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio aislado | Ciberseguridad | Al final |
 
 ## Límite conocido

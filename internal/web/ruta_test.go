@@ -330,3 +330,39 @@ func TestRutaDatosInterruptor(t *testing.T) {
 		t.Error("faltan la parte SQL o el enlace directo al reto SQL-1.1.1")
 	}
 }
+
+func TestRutasGitYLinuxInterruptor(t *testing.T) {
+	casos := []struct {
+		slug    string
+		flag    string
+		niveles int
+		reto    string
+		texto   string
+	}{
+		{"git", "entorno-git", 9, "GIT-1.1.1", "git init"},
+		{"linux", "entorno-linux", 10, "LIN-1.1.1", "pwd"},
+	}
+	for _, tc := range casos {
+		apagado := navegadorConFlags(t, "aula")
+		res, body := apagado.get("/rutas/" + tc.slug)
+		if res.StatusCode != http.StatusOK || !strings.Contains(body, `id="titulo-pronto"`) {
+			t.Fatalf("con %s apagado /rutas/%s esperaba Próximamente, obtuve %d", tc.flag, tc.slug, res.StatusCode)
+		}
+
+		encendido := navegadorConFlags(t, "aula,"+tc.flag)
+		encendido.entrarComoAna()
+		res, body = encendido.get("/rutas/" + tc.slug)
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("GET /rutas/%s = %d", tc.slug, res.StatusCode)
+		}
+		if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
+			t.Errorf("con %s encendido no debe mostrar Próximamente ni selector de lenguaje", tc.flag)
+		}
+		if got := strings.Count(body, `class="fila-nivel `); got != tc.niveles {
+			t.Errorf("esperaba %d niveles en /rutas/%s, hay %d", tc.niveles, tc.slug, got)
+		}
+		if !strings.Contains(body, `href="/aula/`+tc.slug+`/`+tc.reto+`"`) {
+			t.Errorf("falta enlace directo a %s en /rutas/%s", tc.reto, tc.slug)
+		}
+	}
+}

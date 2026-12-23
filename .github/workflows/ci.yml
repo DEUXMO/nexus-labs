@@ -131,7 +131,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Retos de Programación, Docker, Web, API, SQL y NoSQL (solución aprueba, código inicial no)
+      - name: Retos de Programación, Docker, Web, API, SQL, NoSQL, Git y Linux (solución aprueba, código inicial no)
         run: make entornos
       - name: Preparar navegador Chrome
         run: |
@@ -144,12 +144,12 @@ jobs:
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,recuperar-clave ./bin/server > server.log 2>&1 &
+          PORT=3000 FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-git,entorno-linux,recuperar-clave ./bin/server > server.log 2>&1 &
           ok=0
           for i in $(seq 1 30); do if curl -fs localhost:3000/healthz; then ok=1; break; fi; sleep 1; done
           if [ "$ok" -ne 1 ]; then cat server.log; exit 1; fi
       - name: Prueba de pantalla
-        run: AULA=1 DOCKER=1 WEB=1 DATOS=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+        run: AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@v4
@@ -195,14 +195,14 @@ jobs:
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,recuperar-clave ./bin/server > server.log 2>&1 &
+          PORT=3000 FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-git,entorno-linux,recuperar-clave ./bin/server > server.log 2>&1 &
           ok=0
           for i in $(seq 1 30); do if curl -fs localhost:3000/healthz; then ok=1; break; fi; sleep 1; done
           if [ "$ok" -ne 1 ]; then cat server.log; exit 1; fi
       - name: Prueba de pantalla en Firefox
-        run: NAVEGADOR=firefox AULA=1 DOCKER=1 WEB=1 DATOS=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+        run: NAVEGADOR=firefox AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Prueba de pantalla en WebKit
-        run: NAVEGADOR=webkit AULA=1 DOCKER=1 WEB=1 DATOS=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
+        run: NAVEGADOR=webkit AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 RECUPERAR=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@v4

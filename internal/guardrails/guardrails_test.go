@@ -555,6 +555,8 @@ func TestSinColoresVSCodeHeredados(t *testing.T) {
 		filepath.Join("internal", "web", "static", "entornos", "api", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "sql", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "nosql", "entorno.css"),
+		filepath.Join("internal", "web", "static", "entornos", "git", "entorno.css"),
+		filepath.Join("internal", "web", "static", "entornos", "linux", "entorno.css"),
 	}
 	prohibidos := []string{"#1e1e1e", "#007acc", "#252526", "#323233"}
 	for _, rel := range archivos {
@@ -602,5 +604,62 @@ func TestSinSolucionesEnEntornos(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("no se pudo recorrer %s: %v", base, err)
+	}
+}
+
+// Los entornos con perfil_csp "estricto" no deben usar ejecución dinámica, inserción de HTML crudo ni red.
+func TestEntornosEstrictosSinFuncionesPeligrosas(t *testing.T) {
+	root := repoRoot(t)
+	base := filepath.Join(root, "internal", "web", "static", "entornos")
+	entries, err := os.ReadDir(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prohibido := regexp.MustCompile(`\beval\s*\(|\bnew\s+Function\s*\(|\.(?:innerHTML|outerHTML)\b|\bdocument\.write\s*\(|\binsertAdjacentHTML\b|\bfetch\s*\(|\bXMLHttpRequest\b`)
+	revisados := 0
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		fichaBytes, err := os.ReadFile(filepath.Join(base, e.Name(), "ficha.json"))
+		if err != nil {
+			continue
+		}
+		var f struct {
+			PerfilCSP string `json:"perfil_csp"`
+		}
+		if err := json.Unmarshal(fichaBytes, &f); err != nil || f.PerfilCSP != "estricto" {
+			continue
+		}
+		err = filepath.WalkDir(filepath.Join(base, e.Name()), func(p string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if d.Name() == "vendor" || strings.HasPrefix(d.Name(), "pyodide-") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(d.Name(), ".js") {
+				return nil
+			}
+			b, err := os.ReadFile(p)
+			if err != nil {
+				return err
+			}
+			revisados++
+			if match := prohibido.FindString(sinComentariosJS(string(b))); match != "" {
+				rel, _ := filepath.Rel(root, p)
+				t.Errorf("%s (perfil estricto) usa API prohibida (%s)", rel, match)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if revisados == 0 {
+		t.Error("no se revisó ningún archivo JS en entornos estrictos")
 	}
 }

@@ -813,3 +813,52 @@ func TestConstruirVistaAulaArchivosYFallbacks(t *testing.T) {
 		t.Errorf("respaldo con curso sin nombre ni paso válido inesperado: Archivo=%q Version=%q Pasos=%+v", vVacio.Archivo, vVacio.Version, vVacio.Pasos)
 	}
 }
+
+func TestEntornosGitYLinux(t *testing.T) {
+	casos := []struct {
+		slug    string
+		flag    string
+		reto    string
+		entorno string
+	}{
+		{"git", "entorno-git", "GIT-1.1.1", "git"},
+		{"linux", "entorno-linux", "LIN-1.1.1", "linux"},
+	}
+	for _, tc := range casos {
+		apagado := navegadorConFlags(t, "aula")
+		apagado.entrarComoAna()
+		if res, _ := apagado.get("/aula/" + tc.slug + "/" + tc.reto); res.StatusCode != http.StatusNotFound {
+			t.Errorf("con %s apagado esperaba 404 en /aula/%s/%s, obtuve %d", tc.flag, tc.slug, tc.reto, res.StatusCode)
+		}
+
+		encendido := navegadorConFlags(t, "aula,"+tc.flag)
+		encendido.entrarComoAna()
+		res, body := encendido.get("/aula/" + tc.slug + "/" + tc.reto)
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("GET /aula/%s/%s = %d", tc.slug, tc.reto, res.StatusCode)
+		}
+		for _, want := range []string{`data-panel-propio="si"`, `data-entorno="` + tc.entorno + `"`, `/static/entornos/` + tc.entorno + `/entorno.html`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("/aula/%s/%s falta %q", tc.slug, tc.reto, want)
+			}
+		}
+
+		res, _ = encendido.get("/static/entornos/" + tc.entorno + "/entorno.html")
+		csp := res.Header.Get("Content-Security-Policy")
+		if res.StatusCode != http.StatusOK || !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe-eval") || strings.Contains(csp, "blob:") {
+			t.Errorf("CSP inesperada para %s: status=%d csp=%q", tc.entorno, res.StatusCode, csp)
+		}
+
+		res, body = encendido.get("/aula/" + tc.slug + "/" + tc.reto + "/datos")
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("/datos %s/%s = %d", tc.slug, tc.reto, res.StatusCode)
+		}
+		var d datosReto
+		if err := json.Unmarshal([]byte(body), &d); err != nil {
+			t.Fatal(err)
+		}
+		if d.Entorno != tc.entorno {
+			t.Errorf("/datos %s/%s entorno=%q, esperaba %q", tc.slug, tc.reto, d.Entorno, tc.entorno)
+		}
+	}
+}
