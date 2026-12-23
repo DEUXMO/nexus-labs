@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · 4 Estados Obligatorios y Tema Claro · Ciberseguridad</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #070C16;
+  color: #E6EDF6;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  padding: 20px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.titulo-hoja {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.titulo-hoja h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.titulo-hoja span {
+  font-size: 12.5px;
+  color: #A9B8CC;
+}
+.rejilla {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+}
+
+/* Panel genérico oscuro */
+.panel {
+  border-radius: 16px;
+  border: 1px solid #24324A;
+  background: #121B2C;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.panel-top {
+  padding: 10px 16px;
+  border-bottom: 1px solid #24324A;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  background: #182438;
+}
+.tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.caja-estado {
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.consola-mini {
+  flex: 1;
+  min-height: 0;
+  border-radius: 10px;
+  border: 1px solid #24324A;
+  background: #090F1B;
+  padding: 12px 14px;
+  font-size: 11.8px;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+.btn-sec {
+  border: 1px solid #5E7393;
+  background: transparent;
+  color: #E6EDF6;
+}
+.btn-pri {
+  border: 0;
+  background: #38BDF8;
+  color: #04121F;
+  font-weight: 800;
+}
+.btn-ok {
+  border: 1px solid #22C55E;
+  background: #0E291D;
+  color: #86EFAC;
+}
+
+/* Barra skeleton de carga */
+.skel {
+  height: 11px;
+  border-radius: 6px;
+  background: #182438;
+}
+
+/* Panel 4: Tema Claro v2.5 completo */
+.panel-claro {
+  background: #F5F7FA;
+  border-color: #CBD5E1;
+  border-top: 2px solid #BE123C;
+  color: #0F1A2A;
+}
+.panel-claro .panel-top {
+  background: #FFFFFF;
+  border-bottom-color: #D5DDE8;
+  color: #0F1A2A;
+}
+.claro-shell {
+  flex: 1;
+  min-height: 0;
+  margin: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #D5DDE8;
+  border-top: 2px solid #BE123C;
+  background: #FFFFFF;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.claro-bar {
+  padding: 9px 12px;
+  border-bottom: 1px solid #D5DDE8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.claro-guia {
+  padding: 8px 12px;
+  background: #EAF0F7;
+  border-bottom: 1px solid #D5DDE8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #0F1A2A;
+}
+.claro-term {
+  flex: 1;
+  min-height: 0;
+  background: #F0F4F9;
+  padding: 10px 12px;
+  font-size: 11.2px;
+  line-height: 1.55;
+  color: #0F1A2A;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.claro-input-bar {
+  padding: 8px 12px;
+  background: #FFFFFF;
+  border-top: 1px solid #D5DDE8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.claro-input {
+  flex: 1;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #64748B;
+  background: #F0F4F9;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  font-size: 11.5px;
+  color: #4A5A70;
+}
+.claro-run {
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 8px;
+  background: #0369A1;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+}
+.claro-btn-pista {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #FEF3C7;
+  border: 1px solid #B45309;
+  color: #92400E;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.claro-btn-guia {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #FFF1F2;
+  border: 1px solid #BE123C;
+  color: #BE123C;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <div class="titulo-hoja">
+    <h1>Etapa 9 · 4 Estados Obligatorios y Tema Claro (WCAG AA/AAA)</h1>
+    <span>Laboratorio de Seguridad · Tokens oficiales NEXUS LABS v2.5 · Red aislada RFC 5737</span>
+  </div>
+
+  <div class="rejilla">
+    <!-- Panel 1: Cargando / Listo (Vacío) -->
+    <section class="panel" style="border-top:2px solid #38BDF8">
+      <div class="panel-top">
+        <span>1. Estado cargando y listo (sin saltos visuales)</span>
+        <span class="tag" style="background:rgba(56,189,248,0.14);color:#7DD3FC">Cargando / Vacío</span>
+      </div>
+      <div class="panel-body">
+        <div class="caja-estado" style="background:#182438;border:1px solid #24324A">
+          <strong style="color:#7DD3FC">Inicializando entorno aislado en memoria…</strong><br>
+          <span style="color:#A9B8CC">Preparando archivos de la misión T17 (<span class="mono">scope.txt</span>, <span class="mono">notas_roe.md</span>) sobre <span class="mono">192.0.2.0/24</span>. Ningún dato sale de tu navegador.</span>
+        </div>
+        <div class="consola-mini mono" style="justify-content:flex-start;gap:11px;padding-top:16px">
+          <div style="color:#7DD3FC">● Montando sistema de laboratorio virtual (0/1)…</div>
+          <div class="skel" style="width:62%"></div>
+          <div class="skel" style="width:44%"></div>
+          <div class="skel" style="width:74%"></div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid #24324A;color:#A9B8CC;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px">
+            <strong style="color:#E6EDF6">Cuando está listo (vacío):</strong> consola despejada con aviso «Escribe <span class="mono">ls</span> o <span class="mono">cat scope.txt</span> para comenzar».
+          </div>
+        </div>
+        <div class="btn-row">
+          <span style="margin-right:auto;font-size:12px;color:#A9B8CC">Conserva la altura exacta para evitar saltos (CLS = 0)</span>
+          <span class="btn btn-sec" style="opacity:0.65">Ejecutar</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Error recuperable + Pista 1/2 -->
+    <section class="panel" style="border-top:2px solid #EF4444">
+      <div class="panel-top">
+        <span>2. Error pedagógico recuperable + Pista progresiva</span>
+        <span class="tag" style="background:#2A1316;color:#FCA5A5;border:1px solid #EF4444">Fuera de alcance</span>
+      </div>
+      <div class="panel-body">
+        <div class="caja-estado" style="background:#2A1316;border:1px solid #EF4444">
+          <strong style="color:#FCA5A5">Destino bloqueado por reglas de compromiso (RoE)</strong><br>
+          <span style="color:#E6EDF6">El comando <span class="mono">nmap 8.8.8.8</span> apunta fuera de <span class="mono">192.0.2.0/24</span>. Tu historial en consola no se perdió: corrige el objetivo al rango autorizado.</span>
+        </div>
+        <div class="caja-estado" style="background:#2B210E;border:1px solid #D97706">
+          <strong style="color:#FDE68A">Pista 1 de 2 · Verifica tu permiso primero</strong><br>
+          <span style="color:#E6EDF6">Lee el archivo <span class="mono">scope.txt</span> con <span class="mono">cat scope.txt</span> para ver la dirección exacta autorizada (<span class="mono">192.0.2.15</span>).</span>
+        </div>
+        <div class="consola-mini mono" style="justify-content:flex-start">
+          <div><span style="color:#FB7185;font-weight:700">lab$</span> nmap 8.8.8.8</div>
+          <div style="color:#FCA5A5">BLOQUEADO: IP externa fuera del alcance autorizado.</div>
+          <div style="color:#A9B8CC">Sugerencia: ejecuta «cat scope.txt» antes de continuar.</div>
+        </div>
+        <div class="btn-row">
+          <span class="btn btn-sec">Limpiar aviso</span>
+          <span class="btn btn-pri">Reintentar</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: Éxito + Reporte Markdown -->
+    <section class="panel" style="border-top:2px solid #22C55E">
+      <div class="panel-top">
+        <span>3. Misión completada y reporte de hallazgo</span>
+        <span class="tag" style="background:#0E291D;color:#86EFAC;border:1px solid #22C55E">Éxito · +25 XP</span>
+      </div>
+      <div class="panel-body">
+        <div class="caja-estado" style="background:#0E291D;border:1px solid #22C55E">
+          <strong style="color:#86EFAC">✓ Misión T17 completada · Kill Chain 4 / 4</strong><br>
+          <span style="color:#E6EDF6">Documentaste el alcance autorizado, la superficie expuesta y la remediación Blue Team correspondiente.</span>
+        </div>
+        <div class="consola-mini mono" style="justify-content:flex-start">
+          <div style="color:#86EFAC;font-weight:700">REPORTE DE HALLAZGO (T17)</div>
+          <div><span style="color:#A9B8CC">Objetivo :</span> fortaleza.local (192.0.2.15)</div>
+          <div><span style="color:#A9B8CC">Evidencia:</span> FLAG{alcance_verificado_roe}</div>
+          <div><span style="color:#A9B8CC">Impacto  :</span> Exposición pasiva de subdominio interno</div>
+          <div><span style="color:#A9B8CC">Defensa  :</span> Restringir DNS interno y revisar inventario</div>
+        </div>
+        <div class="btn-row">
+          <span class="btn btn-ok">Copiar reporte .md</span>
+          <span class="btn btn-sec">Descargar .md</span>
+          <span class="btn btn-pri">Siguiente misión →</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 4: Tema Claro v2.5 completo -->
+    <section class="panel panel-claro">
+      <div class="panel-top">
+        <span>4. Tema Claro oficial v2.5 (contraste medido)</span>
+        <span class="tag" style="background:#FFF1F2;color:#BE123C;border:1px solid #BE123C">Claro · AA/AAA</span>
+      </div>
+      <div class="claro-shell">
+        <div class="claro-bar">
+          <div>
+            <div class="mono" style="font-size:9.5px;font-weight:800;color:#BE123C">RED TEAM CTF · T17</div>
+            <div style="font-size:13px;font-weight:800;color:#0F1A2A">Inventario Pasivo y Alcance Autorizado</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <span class="claro-btn-pista">Pista 0/2</span>
+            <span class="claro-btn-guia">Ocultar Guía</span>
+          </div>
+        </div>
+        <div class="claro-guia">
+          <div>
+            <strong style="color:#BE123C;display:block;font-size:9.5px;text-transform:uppercase">Concepto Paso 1</strong>
+            Confirma reglas y rango <span class="mono">192.0.2.0/24</span> antes de enumerar activos.
+          </div>
+          <div>
+            <strong style="color:#166534;display:block;font-size:9.5px;text-transform:uppercase">Defensa Blue Team</strong>
+            Audita subdominios públicos y aplica mínimo privilegio.
+          </div>
+        </div>
+        <div class="claro-term mono">
+          <div><span style="color:#BE123C;font-weight:700">lab$</span> cat scope.txt</div>
+          <div style="color:#4A5A70">Red permitida: 192.0.2.0/24 · RFC 5737</div>
+          <div style="color:#4A5A70">Objetivo activo: fortaleza.local (192.0.2.15)</div>
+          <div style="color:#166534;font-weight:700;margin-top:4px">✓ Paso 1 completado · Kill Chain 1/4</div>
+        </div>
+        <div class="claro-input-bar">
+          <span class="mono" style="font-size:11.5px;font-weight:800;color:#BE123C">lab$</span>
+          <div class="claro-input mono">Escribe comando o 'hint'…</div>
+          <div class="claro-run">Ejecutar</div>
+        </div>
+      </div>
+      <div style="padding:0 16px 11px;display:flex;justify-content:space-between;font-size:11px;color:#4A5A70">
+        <span>Cero franjas oscuras residuales en modo claro</span>
+        <span class="mono">Borde control #64748B (4.76:1)</span>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
