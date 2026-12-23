@@ -1,0 +1,88 @@
+{
+  "id": "SQL-8",
+  "nombre": "Índices, transacciones y buenas prácticas SQL",
+  "pasos": [
+    "Crear índice",
+    "Confirmar con COMMIT",
+    "Deshacer con ROLLBACK",
+    "Índice compuesto"
+  ],
+  "retos": [
+    {
+      "id": "SQL-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Acelerar búsquedas con CREATE INDEX",
+      "entorno": "sql",
+      "explicacion": "Sin índice, la base debe leer todas las filas para encontrar un correo. Con CREATE INDEX crea un directorio ordenado que acelera la búsqueda enormemente.",
+      "ejemplo": "CREATE INDEX idx_pedidos_estado ON pedidos (estado);",
+      "despues": "No crees índices en todas las columnas: aceleran lecturas pero hacen un poco más lentas las escrituras.",
+      "tarea": "Crea el índice idx_alumnos_correo sobre la columna correo de la tabla alumnos.",
+      "pista": "Escribe CREATE INDEX idx_alumnos_correo ON alumnos (correo);.",
+      "inicial": {
+        "consulta.sql": "SELECT * FROM alumnos WHERE correo = 'ana@nexus.dev';\n"
+      },
+      "comprobar": {
+        "validador": "SQL-8.1.1"
+      },
+      "exito": "¡Excelente! Tu índice acelera las búsquedas por correo."
+    },
+    {
+      "id": "SQL-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Transacción segura con BEGIN y COMMIT",
+      "entorno": "sql",
+      "explicacion": "Una transacción agrupa varios cambios para que ocurran todos o ninguno (como una transferencia bancaria).\n\nBEGIN inicia el bloque y COMMIT guarda los cambios definitivamente.",
+      "ejemplo": "BEGIN;\nUPDATE productos SET stock = 40 WHERE id = 1;\nCOMMIT;",
+      "despues": "Si algo falla a la mitad antes de COMMIT, la base protege la consistencia de los datos.",
+      "tarea": "Inicia una transacción con BEGIN, actualiza el stock del producto id = 1 a 30 y confirma con COMMIT.",
+      "pista": "Escribe BEGIN; UPDATE productos SET stock = 30 WHERE id = 1; COMMIT;.",
+      "inicial": {
+        "consulta.sql": "UPDATE productos SET stock = 30 WHERE id = 1;\n"
+      },
+      "comprobar": {
+        "validador": "SQL-8.2.1"
+      },
+      "exito": "¡Bien hecho! Aplicaste el cambio dentro de una transacción confirmada."
+    },
+    {
+      "id": "SQL-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Deshacer errores con ROLLBACK",
+      "entorno": "sql",
+      "explicacion": "Si durante una transacción te das cuenta de un error, ROLLBACK revierte todos los cambios realizados desde el BEGIN.\n\nLos datos vuelven exactamente al estado anterior.",
+      "ejemplo": "BEGIN;\nDELETE FROM pedidos WHERE id = 5;\nROLLBACK;",
+      "despues": "ROLLBACK es tu red de seguridad en operaciones críticas.",
+      "tarea": "Inicia con BEGIN, borra el pedido id = 1 y revierte el cambio con ROLLBACK.",
+      "pista": "Escribe BEGIN; DELETE FROM pedidos WHERE id = 1; ROLLBACK;.",
+      "inicial": {
+        "consulta.sql": "DELETE FROM pedidos WHERE id = 1;\n"
+      },
+      "comprobar": {
+        "validador": "SQL-8.3.1"
+      },
+      "exito": "¡Perfecto! El pedido id = 1 sigue intacto gracias a ROLLBACK."
+    },
+    {
+      "id": "SQL-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Índice compuesto para dos filtros",
+      "entorno": "sql",
+      "explicacion": "Cuando siempre filtras por dos columnas juntas (por ejemplo, categoria y precio), un índice compuesto ordena ambas columnas a la vez.",
+      "ejemplo": "CREATE INDEX idx_pedidos_estado_total ON pedidos (estado, total);",
+      "despues": "El orden de las columnas dentro del índice importa: pon primero la que más filtras.",
+      "tarea": "Crea el índice idx_productos_cat_precio sobre productos (categoria, precio).",
+      "pista": "Escribe CREATE INDEX idx_productos_cat_precio ON productos (categoria, precio);.",
+      "inicial": {
+        "consulta.sql": "CREATE INDEX idx_productos_cat ON productos (categoria);\n"
+      },
+      "comprobar": {
+        "validador": "SQL-8.4.1"
+      },
+      "exito": "¡Felicidades! Completaste los 8 niveles de SQL en NEXUS LABS."
+    }
+  ]
+}

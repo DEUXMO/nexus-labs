@@ -1,0 +1,88 @@
+{
+  "id": "NOSQL-4",
+  "nombre": "Borrar documentos de forma segura",
+  "pasos": [
+    "Borrar uno",
+    "Borrar varios",
+    "Limpiar sesiones",
+    "Verificar borrado"
+  ],
+  "retos": [
+    {
+      "id": "NOSQL-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Borrar un documento con deleteOne()",
+      "entorno": "nosql",
+      "explicacion": "deleteOne(filtro) elimina únicamente el primer documento que coincida con la condición.",
+      "ejemplo": "db.sesiones.deleteOne({ usuario: \"diego\" })",
+      "despues": "Es más seguro usar deleteOne() cuando esperas borrar solo un registro.",
+      "tarea": "Elimina un documento de sesiones donde dispositivo sea \"tablet\" usando deleteOne().",
+      "pista": "Escribe db.sesiones.deleteOne({ dispositivo: \"tablet\" }).",
+      "inicial": {
+        "consulta.js": "db.sesiones.find()\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-4.1.1"
+      },
+      "exito": "¡Bien hecho! Eliminaste solo el documento coincidente."
+    },
+    {
+      "id": "NOSQL-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Borrar varios con deleteMany()",
+      "entorno": "nosql",
+      "explicacion": "deleteMany(filtro) borra todos los documentos que cumplan el filtro. Usar un filtro vacío {} borra toda la colección.",
+      "ejemplo": "db.pedidos.deleteMany({ estado: \"cancelado\" })",
+      "despues": "Nunca lances deleteMany({}) en producción sin respaldo.",
+      "tarea": "Elimina todas las sesiones inactivas ({ activa: false }) usando deleteMany().",
+      "pista": "Escribe db.sesiones.deleteMany({ activa: false }).",
+      "inicial": {
+        "consulta.js": "db.sesiones.find({ activa: false })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-4.2.1"
+      },
+      "exito": "¡Excelente! Limpiaste todas las sesiones inactivas."
+    },
+    {
+      "id": "NOSQL-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Borrar un pedido específico",
+      "entorno": "nosql",
+      "explicacion": "Filtra por un campo identificativo claro (como cliente) al borrar para no afectar registros de otros usuarios.",
+      "ejemplo": "db.pedidos.deleteOne({ cliente: \"Diego\" })",
+      "despues": "Verifica siempre qué documentos coinciden con el filtro antes de borrar.",
+      "tarea": "Borra el pedido del cliente \"Elena\" usando db.pedidos.deleteOne({ cliente: \"Elena\" }).",
+      "pista": "Escribe db.pedidos.deleteOne({ cliente: \"Elena\" }).",
+      "inicial": {
+        "consulta.js": "db.pedidos.deleteMany({})\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-4.3.1"
+      },
+      "exito": "¡Perfecto! Borrado preciso sin efectos secundarios."
+    },
+    {
+      "id": "NOSQL-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Borrar por condición numérica",
+      "entorno": "nosql",
+      "explicacion": "Puedes combinar deleteMany con operadores como $lt para limpiar registros antiguos o agotados.",
+      "ejemplo": "db.productos.deleteMany({ stock: { $lt: 5 } })",
+      "despues": "Un buen mantenimiento mantiene las colecciones pequeñas y veloces.",
+      "tarea": "Elimina los productos con stock menor que 10 usando deleteMany({ stock: { $lt: 10 } }).",
+      "pista": "Escribe db.productos.deleteMany({ stock: { $lt: 10 } }).",
+      "inicial": {
+        "consulta.js": "db.productos.find({ stock: { $lt: 10 } })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-4.4.1"
+      },
+      "exito": "¡Nivel NoSQL-4 completado! Ya sabes eliminar documentos de forma segura."
+    }
+  ]
+}

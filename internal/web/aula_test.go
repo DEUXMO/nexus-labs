@@ -665,6 +665,78 @@ func TestEntornosWebYAPI(t *testing.T) {
 	}
 }
 
+func TestEntornosSQLYNoSQLYProteccionM1(t *testing.T) {
+	// M1: entorno-web encendido pero entorno-api apagado => 503 en /datos y /completado de WEB-4.1.1.
+	sSoloWeb, err := New(Options{Flags: flags.Parse("aula,entorno-web")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nSoloWeb := &navegador{t: t, h: sSoloWeb.Handler()}
+	nSoloWeb.entrarComoAna()
+	if res, _ := nSoloWeb.get("/aula/web/WEB-4.1.1/datos"); res.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("M1: esperaba 503 en /datos WEB-4.1.1 sin entorno-api, obtuve %d", res.StatusCode)
+	}
+	if res, _ := nSoloWeb.post("/aula/web/WEB-4.1.1/completado", nil); res.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("M1: esperaba 503 en /completado WEB-4.1.1 sin entorno-api, obtuve %d", res.StatusCode)
+	}
+
+	// M1: entorno-sql encendido pero entorno-nosql apagado => 503 en /datos y /completado de NOSQL-1.1.1.
+	sSoloSQL, err := New(Options{Flags: flags.Parse("aula,entorno-sql")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nSoloSQL := &navegador{t: t, h: sSoloSQL.Handler()}
+	nSoloSQL.entrarComoAna()
+	if res, _ := nSoloSQL.get("/aula/datos/NOSQL-1.1.1/datos"); res.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("M1: esperaba 503 en /datos NOSQL-1.1.1 sin entorno-nosql, obtuve %d", res.StatusCode)
+	}
+	if res, _ := nSoloSQL.post("/aula/datos/NOSQL-1.1.1/completado", nil); res.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("M1: esperaba 503 en /completado NOSQL-1.1.1 sin entorno-nosql, obtuve %d", res.StatusCode)
+	}
+
+	// Ambos encendidos: CSP estricto, panel_propio, /datos y /completado OK.
+	s, err := New(Options{Flags: flags.Parse("aula,entorno-sql,entorno-nosql")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := &navegador{t: t, h: s.Handler()}
+	n.entrarComoAna()
+
+	res, body := n.get("/aula/datos/SQL-1.1.1")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `data-entorno="sql"`) || !strings.Contains(body, `data-panel-propio="si"`) {
+		t.Fatalf("GET /aula/datos/SQL-1.1.1 inesperado: %d", res.StatusCode)
+	}
+	res, _ = n.get("/static/entornos/sql/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self';") || !strings.Contains(csp, "frame-src 'none';") {
+		t.Errorf("CSP inesperada en Consola SQL: %q", csp)
+	}
+	res, body = n.get("/aula/datos/SQL-1.1.1/datos")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `"entorno":"sql"`) {
+		t.Errorf("GET /datos SQL-1.1.1 inesperado: %d %s", res.StatusCode, body)
+	}
+	res, body = n.post("/aula/datos/SQL-1.1.1/completado", nil)
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `"xp":10`) {
+		t.Errorf("POST completado SQL-1.1.1 inesperado: %d %s", res.StatusCode, body)
+	}
+
+	res, body = n.get("/aula/datos/NOSQL-1.1.1")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `data-entorno="nosql"`) || !strings.Contains(body, `data-panel-propio="si"`) {
+		t.Fatalf("GET /aula/datos/NOSQL-1.1.1 inesperado: %d", res.StatusCode)
+	}
+	res, _ = n.get("/static/entornos/nosql/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self';") || !strings.Contains(csp, "frame-src 'none';") {
+		t.Errorf("CSP inesperada en Explorador NoSQL: %q", csp)
+	}
+	res, body = n.get("/aula/datos/NOSQL-1.1.1/datos")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `"entorno":"nosql"`) {
+		t.Errorf("GET /datos NOSQL-1.1.1 inesperado: %d %s", res.StatusCode, body)
+	}
+	res, body = n.post("/aula/datos/NOSQL-1.1.1/completado", nil)
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `"xp":20`) {
+		t.Errorf("POST completado NOSQL-1.1.1 inesperado: %d %s", res.StatusCode, body)
+	}
+}
+
 func cursoDockerSintetico(t *testing.T) *contenido.Curso {
 	t.Helper()
 	fsys := fstest.MapFS{

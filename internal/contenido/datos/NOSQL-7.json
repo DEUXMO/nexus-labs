@@ -1,0 +1,88 @@
+{
+  "id": "NOSQL-7",
+  "nombre": "Pipeline de agregación: $match, $group y $sort",
+  "pasos": [
+    "Filtrar con $match",
+    "Agrupar con $group",
+    "Ordenar resumen con $sort",
+    "Pipeline de 3 etapas"
+  ],
+  "retos": [
+    {
+      "id": "NOSQL-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Primera etapa: $match",
+      "entorno": "nosql",
+      "explicacion": "aggregate([ etapa1, etapa2, ... ]) transforma los documentos paso a paso como una línea de montaje.\n\n$match filtra qué documentos entran a la línea.",
+      "ejemplo": "db.pedidos.aggregate([{ $match: { estado: \"pagado\" } }])",
+      "despues": "Pon $match al inicio para procesar la menor cantidad posible de documentos.",
+      "tarea": "Filtra en pedidos los que tienen estado \"pagado\" usando aggregate y $match.",
+      "pista": "Escribe db.pedidos.aggregate([{ $match: { estado: \"pagado\" } }]).",
+      "inicial": {
+        "consulta.js": "db.pedidos.find({ estado: \"pagado\" })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-7.1.1"
+      },
+      "exito": "¡Excelente! Diste el primer paso en el pipeline de agregación."
+    },
+    {
+      "id": "NOSQL-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Agrupar y sumar con $group",
+      "entorno": "nosql",
+      "explicacion": "$group agrupa por el campo _id (por ejemplo \"$estado\" o \"$categoria\") y calcula totales con $sum o promedios con $avg.",
+      "ejemplo": "db.pedidos.aggregate([{ $group: { _id: \"$estado\", total: { $sum: \"$total\" } } }])",
+      "despues": "El signo $ dentro de comillas (\"$total\") hace referencia al valor de ese campo en cada documento.",
+      "tarea": "Agrupa pedidos por estado sumando el campo total en un campo ingresos.",
+      "pista": "Escribe db.pedidos.aggregate([{ $group: { _id: \"$estado\", ingresos: { $sum: \"$total\" } } }]).",
+      "inicial": {
+        "consulta.js": "db.pedidos.aggregate([{ $match: { estado: \"pagado\" } }])\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-7.2.1"
+      },
+      "exito": "¡Muy bien! Resumiste tus pedidos por estado."
+    },
+    {
+      "id": "NOSQL-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Contar por categoría con $group y $sort",
+      "entorno": "nosql",
+      "explicacion": "Puedes contar documentos por grupo usando { $sum: 1 } y después ordenar con $sort.",
+      "ejemplo": "db.usuarios.aggregate([{ $group: { _id: \"$pais\", total: { $sum: 1 } } }, { $sort: { total: -1 } }])",
+      "despues": "Las etapas reciben exactamente la salida de la etapa anterior.",
+      "tarea": "Agrupa productos por categoria contando con { $sum: 1 } en cantidad y ordena con $sort descendente.",
+      "pista": "Escribe db.productos.aggregate([{ $group: { _id: \"$categoria\", cantidad: { $sum: 1 } } }, { $sort: { cantidad: -1 } }]).",
+      "inicial": {
+        "consulta.js": "db.productos.aggregate([{ $group: { _id: \"$categoria\", cantidad: { $sum: 1 } } }])\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-7.3.1"
+      },
+      "exito": "¡Correcto! Combinaste agrupación y orden en un pipeline."
+    },
+    {
+      "id": "NOSQL-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Pipeline completo: $match + $group + $sort",
+      "entorno": "nosql",
+      "explicacion": "Un reporte real suele filtrar primero ($match), resumir después ($group) y ordenar al final ($sort).",
+      "ejemplo": "db.pedidos.aggregate([{ $match: { estado: \"pagado\" } }, { $group: { _id: \"$categoria\", ventas: { $sum: \"$total\" } } }, { $sort: { ventas: -1 } }])",
+      "despues": "Cada etapa hace una sola cosa clara, por eso los pipelines son tan fáciles de leer.",
+      "tarea": "Crea un pipeline sobre pedidos con $match (estado \"pagado\"), $group (por \"$categoria\", ventas con $sum de \"$total\") y $sort (ventas: -1).",
+      "pista": "Escribe db.pedidos.aggregate([{ $match: { estado: \"pagado\" } }, { $group: { _id: \"$categoria\", ventas: { $sum: \"$total\" } } }, { $sort: { ventas: -1 } }]).",
+      "inicial": {
+        "consulta.js": "db.pedidos.aggregate([{ $match: { estado: \"pagado\" } }])\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-7.4.1"
+      },
+      "exito": "¡Nivel NoSQL-7 completado! Ya armas reportes completos con agregaciones."
+    }
+  ]
+}

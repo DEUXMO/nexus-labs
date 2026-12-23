@@ -34,7 +34,7 @@ func TestCalcularRuta(t *testing.T) {
 
 func TestPaginaRuta(t *testing.T) {
 	// Sin sesión: se ven los niveles, pero sin enlaces, y se invita a crear cuenta.
-	n := navegadorConFlags(t, "aula")
+	n := navegadorConFlags(t, "aula,entorno-programacion")
 	res, body := n.get("/rutas/programacion")
 	if res.StatusCode != 200 || !strings.Contains(body, "Crear cuenta para empezar") || !strings.Contains(body, "Salida y variables") ||
 		strings.Contains(body, `class="fila-nivel-enlace"`) {
@@ -304,6 +304,30 @@ func TestRutaWebInterruptor(t *testing.T) {
 	}
 	if !strings.Contains(body, `href="/aula/web/WEB-1.1.1"`) || !strings.Contains(body, "Frontend: HTML, CSS y JavaScript") {
 		t.Error("faltan la parte Frontend o el enlace directo al reto WEB-1.1.1")
+	}
+}
+
+func TestRutaDatosInterruptor(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula")
+	res, body := apagado.get("/rutas/datos")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `id="titulo-pronto"`) {
+		t.Fatalf("con entorno-sql apagado esperaba Próximamente, obtuve %d", res.StatusCode)
+	}
+
+	encendido := navegadorConFlags(t, "aula,entorno-sql,entorno-nosql")
+	encendido.entrarComoAna()
+	res, body = encendido.get("/rutas/datos")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /rutas/datos = %d", res.StatusCode)
+	}
+	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
+		t.Error("con entorno-sql encendido no debe mostrar Próximamente ni selector de lenguaje")
+	}
+	if got := strings.Count(body, `class="fila-nivel `); got != 16 {
+		t.Errorf("esperaba 16 niveles en /rutas/datos, hay %d", got)
+	}
+	if !strings.Contains(body, `href="/aula/datos/SQL-1.1.1"`) || !strings.Contains(body, "SQL: tablas, consultas y relaciones") {
+		t.Error("faltan la parte SQL o el enlace directo al reto SQL-1.1.1")
 	}
 }
 
