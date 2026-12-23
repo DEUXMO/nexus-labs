@@ -19,10 +19,12 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 - **Propuestas visuales primero:** para rediseños o cambios visuales, muestra la propuesta (mockup o captura) y espera el veredicto. Los mockups aprobados se guardan en `docs/diseno/` (carpeta numerada por etapa) como historial; nunca se borran.
 - **Enfoque docente desde cero:** cada curso se explica como a alguien que no sabe nada, de lo básico a lo avanzado. Solo el curso de Ciberseguridad se enfoca desde la seguridad.
 - **Ramas (`rama` → `develop` → `main`):** nunca hagas push directo a `main` (un Merge a `main` despliega en Render). Todo trabajo sale desde **`develop`** con prefijos `agente/`, `fase*/`, `feat/`, `fix/`, `docs/`, `mejoras/`, `seguridad/`, `ci/`. Abre los PRs hacia `develop` lanzando `gh workflow run auto-pr.yml -f rama=<rama>` (usa `develop` por defecto; solo para publicar **`develop` → `main`** añade `-f base=main`), completa el cuerpo con `gh pr edit` y empuja después la nota de sesión para disparar la CI.
-- **Unir y publicar (decisión del dueño, 2026-12-11):** cuando todas las revisiones de un PR están en verde, `unir-solo.yml`
-  lo une y lo publica, y el dueño recibe solo el aviso «Publicado» en el PR. **No se unen solos** los PR marcados como
-  «Alto riesgo» ni los que tocan zonas delicadas (base de datos, cuentas, seguridad, publicación, automatizaciones):
-  esos esperan el «Merge» del dueño. Por eso el PR debe quedar **bien clasificado y verificado antes de subir la rama**.
+- **Unir y publicar (decisión del dueño, 2026-12-11 / 2026-12-23):** cuando todas las revisiones de un PR están en verde, `unir-solo.yml`
+  lo une en `develop` (o en `main` si corresponde) y, en cuanto `develop` pasa la CI, `promover-develop.yml` abre o actualiza
+  automáticamente el PR `develop` → `main` y avisa al dueño en GitHub Mobile. **No se unen solos** los PR marcados como
+  «Alto riesgo» ni los que tocan zonas delicadas (base de datos, cuentas, seguridad, publicación, automatizaciones), ni la
+  promoción `develop` → `main`: esos esperan el único clic manual de «Merge» del dueño. Por eso el PR debe quedar **bien
+  clasificado y verificado antes de subir la rama**.
 - **IDs de retos:** nunca cambies `LOG-n` ni `DOCK-n`; el progreso de la app anterior se migra con ellos.
 - **Migraciones:** nunca edites ni borres una migración publicada; crea `000N_descripcion.sql` nuevo.
 - **Sin secretos en el repo:** la conexión a la base vive en Secret Manager; los datos de GitHub Actions en variables.

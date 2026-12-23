@@ -15,6 +15,7 @@
   </section>
 
   <dl class="marcador">
+    <div class="marcador-dato"><dt>{{if eq .Inicio.RetosHechosTotal 1}}reto{{else}}retos{{end}}</dt><dd>{{.Inicio.RetosHechosTotal}}</dd></div>
     <div class="marcador-dato"><dt>de racha</dt><dd>{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
     <div class="marcador-dato marcador-xp"><dt>XP</dt><dd>{{.Resumen.XP}}</dd></div>
   </dl>
@@ -69,14 +70,15 @@
   <section class="rutas inicio-rutas" id="rutas" aria-labelledby="titulo-rutas">
     <h2 id="titulo-rutas">Rutas en el orden recomendado</h2>
     <ol class="lista-rutas">
-      {{range $i, $r := .Rutas}}
+      {{range $r := .Inicio.RutasProgreso}}
       <li class="ruta ruta-con-datos" data-ruta="{{$r.Slug}}">
         <span class="ruta-marca" aria-hidden="true"></span>
         <div class="ruta-texto">
           <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
           <p>{{$r.Summary}}</p>
+          {{if gt $r.RetosHechos 0}}<progress class="ruta-progreso" value="{{$r.RetosHechos}}" max="{{$r.TotalRetos}}" aria-label="Avance en {{$r.Name}}">{{$r.RetosHechos}} de {{$r.TotalRetos}} retos</progress>{{end}}
         </div>
-        <span class="ruta-estado{{if eq $i 0}} ruta-estado-actual{{end}}">{{if eq $i 0}}{{if eq $.Inicio.Estado "en-curso"}}En curso · {{$.Inicio.NivelesHechos}} de {{$.Inicio.TotalNiveles}} niveles{{else if eq $.Inicio.Estado "terminado"}}Completada{{else}}Empiezas aquí{{end}}{{else if eq $r.Status "abierta"}}Sin empezar{{else}}Próximamente{{end}}</span>
+        <span class="ruta-estado{{if $r.Actual}} ruta-estado-actual{{end}}">{{$r.EstadoTexto}}</span>
         <span class="ruta-niveles">{{$r.Niveles}} niveles</span>
       </li>
       {{end}}

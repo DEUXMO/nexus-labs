@@ -65,12 +65,13 @@ func run() error {
 			log.Info("migraciones aplicadas", "nombres", applied)
 		}
 		pinger = pool
-		servicio = cuentas.NuevoServicio(cuentas.Postgres{Pool: pool})
+		servicio = cuentas.NuevoServicio(cuentas.Postgres{Pool: pool}).ConAdmins(cfg.AdminEmails)
 		avance = progreso.NuevoServicio(progreso.Postgres{Pool: pool})
 	} else {
 		if *onlyMigrate {
 			return errors.New("-migrate necesita DATABASE_URL")
 		}
+		servicio = cuentas.NuevoServicio(cuentas.NuevaMemoria()).ConAdmins(cfg.AdminEmails)
 		log.Warn("arrancando sin base de datos: /readyz responderá 503 y las cuentas viven en memoria (se pierden al reiniciar)")
 	}
 	if *onlyMigrate {

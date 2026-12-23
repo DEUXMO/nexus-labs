@@ -34,6 +34,8 @@ type Config struct {
 	BrevoClave string
 	// CorreoRemitente es el correo verificado en Brevo desde el que salen los mensajes.
 	CorreoRemitente string
+	// AdminEmails lista correos (separados por comas en ADMIN_EMAILS) con rol administrador.
+	AdminEmails []string
 }
 
 // Load lee las variables de entorno y valida lo mínimo.
@@ -48,6 +50,7 @@ func Load() (Config, error) {
 		SitioURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("SITIO_URL")), "/"),
 		BrevoClave:      strings.TrimSpace(os.Getenv("BREVO_API_KEY")),
 		CorreoRemitente: strings.ToLower(strings.TrimSpace(os.Getenv("CORREO_REMITENTE"))),
+		AdminEmails:     parseListaCorreos(os.Getenv("ADMIN_EMAILS")),
 	}
 	if c.Env == "" {
 		c.Env = "local"
@@ -105,3 +108,17 @@ func version() string {
 
 // Production indica si el servidor corre en producción.
 func (c Config) Production() bool { return c.Env == "production" }
+
+func parseListaCorreos(raw string) []string {
+	var out []string
+	vistos := map[string]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		correo := strings.ToLower(strings.TrimSpace(part))
+		if correo == "" || vistos[correo] {
+			continue
+		}
+		vistos[correo] = true
+		out = append(out, correo)
+	}
+	return out
+}

@@ -15,7 +15,7 @@ OWNER="${REPO%%/*}"
 SOLO_REVISAR="${SOLO_REVISAR:-}"
 
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
-DELICADAS='^(\.github/|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
+DELICADAS='^(\.github/|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/web/admin\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
 
 decir() { echo "$*"; }
 
@@ -130,7 +130,12 @@ fi
 decir "PR #$N unido."
 
 if [ "$BASE" != "main" ]; then
-  decir "PR #$N unido en $BASE (no en main): no se pide publicación en Render."
+  if [ "$BASE" = "develop" ]; then
+    gh api -X POST "repos/$REPO/actions/workflows/promover-develop.yml/dispatches" -f ref=main >/dev/null 2>&1 || true
+    decir "PR #$N unido en develop (no se publica en Render); se pidió abrir/actualizar el PR develop -> main."
+  else
+    decir "PR #$N unido en $BASE (no en main): no se pide publicación en Render."
+  fi
   exit 0
 fi
 

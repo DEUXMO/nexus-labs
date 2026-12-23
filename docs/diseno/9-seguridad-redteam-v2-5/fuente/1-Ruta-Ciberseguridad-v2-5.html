@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Ruta Ciberseguridad (/rutas/seguridad)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5E7393;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --ruta-seguridad: #FB7185;
+  --ruta-seguridad-suave: rgba(251, 113, 133, 0.12);
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cabecera {
+  height: 64px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--superficie);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav a {
+  text-decoration: none;
+  color: var(--secundario);
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+}
+.nav a[aria-current="page"] {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marcador {
+  font-size: 13.5px;
+  color: var(--secundario);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 10px;
+  border-right: 1px solid var(--linea);
+}
+.marcador strong { color: var(--texto); }
+.marcador .xp { color: var(--logro); font-weight: 800; }
+.btn-sutil {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.perfil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.cuerpo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 20px 32px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--secundario);
+  margin-bottom: 8px;
+}
+.migas strong { color: var(--texto); }
+.ruta-cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  border-left: 4px solid var(--ruta-seguridad);
+  padding-left: 20px;
+}
+.ruta-kicker {
+  margin: 0 0 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ruta-seguridad);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.02em;
+}
+.ruta-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ruta-seguridad);
+}
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+}
+.ruta-resumen {
+  margin: 7px 0 0;
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--secundario);
+  max-width: 700px;
+}
+.ruta-controles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.pill-entorno {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  padding: 5px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--exito);
+}
+.btn-principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.maestra-detalle {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 346px 1fr;
+  gap: 30px;
+  align-items: start;
+}
+.partes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.parte-item { position: relative; }
+.parte-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: 44px;
+  bottom: -15px;
+  width: 2px;
+  background: var(--linea);
+  z-index: 0;
+}
+.parte-enlace {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgba(18, 27, 44, 0.45);
+  color: var(--texto);
+}
+.parte-enlace[aria-current="step"] {
+  background: var(--superficie);
+  border-color: var(--borde-control);
+  box-shadow: inset 3px 0 0 var(--ruta-seguridad);
+}
+.parte-titulo {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.parte-enlace[aria-current="step"] .parte-titulo { font-weight: 800; }
+.parte-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--secundario);
+  line-height: 1.38;
+}
+.parte-badge {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ruta-seguridad-suave);
+  color: var(--ruta-seguridad);
+}
+.parte-badge-ok {
+  background: var(--exito-fondo);
+  color: var(--exito-texto);
+}
+.parte-badge-prox {
+  background: var(--superficie-elevada);
+  color: var(--secundario);
+}
+
+.nota-segura {
+  margin-top: 14px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  font-size: 12.5px;
+  color: var(--secundario);
+  line-height: 1.48;
+}
+.nota-segura strong {
+  color: var(--texto);
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.detalle-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.detalle-cab {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.detalle-cab h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.detalle-cab p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: var(--secundario);
+}
+.detalle-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  color: var(--secundario);
+  white-space: nowrap;
+}
+.niveles-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.nivel-fila {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 98px 118px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--linea);
+}
+.nivel-fila:first-child { border-top: 0; }
+.nivel-fila.actual {
+  background: var(--superficie-elevada);
+  box-shadow: inset 3px 0 0 var(--ruta-seguridad);
+}
+.nivel-info strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.nivel-info > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--secundario);
+  line-height: 1.4;
+}
+.nivel-codigo {
+  display: inline;
+  color: var(--ruta-seguridad);
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-right: 8px;
+}
+.nivel-retos {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--secundario);
+  text-align: right;
+  white-space: nowrap;
+}
+.nivel-fila.hecho .nivel-retos { color: var(--exito-texto); }
+.nivel-accion { text-align: right; }
+.accion-sec {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.accion-actual {
+  border-color: var(--ruta-seguridad);
+  color: #FECDD3;
+  background: var(--ruta-seguridad-suave);
+}
+.accion-discreta {
+  color: var(--secundario);
+  font-size: 13px;
+  font-weight: 600;
+}
+.nota-abierta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--secundario);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="22" fill="#0B1220" stroke="#24324A" stroke-width="4"/>
+        <path d="M28 74V26L72 74V26" fill="none" stroke="#E6EDF6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8" fill="#0B1220" stroke="#E6EDF6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="12" fill="#38BDF8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="#">Inicio</a>
+      <a href="#" aria-current="page">Rutas</a>
+      <a href="#">Guía rápida</a>
+      <a href="#">Progreso</a>
+    </nav>
+    <div class="cabecera-der">
+      <div class="marcador">
+        <span><strong>9 días</strong> de racha</span>
+        <span class="xp">520 XP</span>
+      </div>
+      <button type="button" class="btn-sutil">Tema: Oscuro</button>
+      <span class="perfil"><span class="avatar">A</span>Alex</span>
+    </div>
+  </header>
+
+  <main class="cuerpo">
+    <div>
+      <nav class="migas" aria-label="Ubicación">
+        <span>Inicio</span><span>›</span><span>Rutas</span><span>›</span><strong>Ciberseguridad</strong>
+      </nav>
+      <section class="ruta-cabecera">
+        <div>
+          <p class="ruta-kicker"><span class="ruta-punto" aria-hidden="true"></span>RUTA 7 DE 7 · 27 NIVELES EN 4 PARTES</p>
+          <h1>Ciberseguridad: Blue, Red y Purple Team</h1>
+          <p class="ruta-resumen">Aprende cómo se expone, audita y defiende un sistema desde cero dentro de un laboratorio aislado en memoria (<span class="mono">192.0.2.0/24</span>), siempre con reglas de alcance y remediación defensiva.</p>
+        </div>
+        <div class="ruta-controles">
+          <span class="pill-entorno"><span class="pill-dot" aria-hidden="true"></span>Laboratorio aislado en RAM · sin red externa</span>
+          <a class="btn-principal" href="#">Continuar T17 →</a>
+        </div>
+      </section>
+    </div>
+
+    <div class="maestra-detalle">
+      <aside aria-label="Partes del curso">
+        <ol class="partes-lista">
+          <li class="parte-item">
+            <div class="parte-enlace">
+              <svg width="22" height="22" viewBox="0 0 22 22" style="flex-shrink:0;margin-top:2px" aria-hidden="true">
+                <circle cx="11" cy="11" r="10" fill="#22C55E"/>
+                <path d="M6.8 11.2l2.8 2.8 5.6-5.8" fill="none" stroke="#04121F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div>
+                <span class="parte-titulo">Parte 1 · Fundamentos y Red Aislada</span>
+                <span class="parte-meta">Niveles T0–T7 · Alcance, redes y riesgo</span>
+                <span class="parte-badge parte-badge-ok">8 / 8 completados</span>
+              </div>
+            </div>
+          </li>
+          <li class="parte-item">
+            <div class="parte-enlace">
+              <svg width="22" height="22" viewBox="0 0 22 22" style="flex-shrink:0;margin-top:2px" aria-hidden="true">
+                <circle cx="11" cy="11" r="10" fill="#22C55E"/>
+                <path d="M6.8 11.2l2.8 2.8 5.6-5.8" fill="none" stroke="#04121F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div>
+                <span class="parte-titulo">Parte 2 · Defensa Blue Team</span>
+                <span class="parte-meta">Niveles T8–T16 · Registros, alertas y cierre</span>
+                <span class="parte-badge parte-badge-ok">9 / 9 completados</span>
+              </div>
+            </div>
+          </li>
+          <li class="parte-item">
+            <div class="parte-enlace" aria-current="step">
+              <svg width="22" height="22" viewBox="0 0 22 22" style="flex-shrink:0;margin-top:2px" aria-hidden="true">
+                <circle cx="11" cy="11" r="9" fill="#0B1220" stroke="#FB7185" stroke-width="3"/>
+                <circle cx="11" cy="11" r="3.6" fill="#FB7185"/>
+              </svg>
+              <div>
+                <span class="parte-titulo">Parte 3 · Red Team CTF</span>
+                <span class="parte-meta">Niveles T17–T24 · Laboratorio práctico paso a paso</span>
+                <span class="parte-badge">En curso · 1 / 8 hechos</span>
+              </div>
+            </div>
+          </li>
+          <li class="parte-item">
+            <div class="parte-enlace">
+              <svg width="22" height="22" viewBox="0 0 22 22" style="flex-shrink:0;margin-top:2px" aria-hidden="true">
+                <circle cx="11" cy="11" r="9" fill="#0B1220" stroke="#5E7393" stroke-width="2"/>
+              </svg>
+              <div>
+                <span class="parte-titulo">Parte 4 · Purple Team y Reporte</span>
+                <span class="parte-meta">Niveles T25–T27 · Evidencia, severidad y entrega</span>
+                <span class="parte-badge parte-badge-prox">0 / 3 pendientes</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="nota-segura">
+          <strong>Entorno ético RFC 5737</strong>
+          Todos los escenarios corren simulados en tu navegador sobre <span class="mono">192.0.2.0/24</span> (<span class="mono">fortaleza.local</span>). Ningún comando sale a internet ni toca sistemas reales.
+        </div>
+      </aside>
+
+      <section class="detalle-panel" aria-labelledby="titulo-parte">
+        <div class="detalle-cab">
+          <div>
+            <h2 id="titulo-parte">Parte 3 · Red Team CTF (T17–T24)</h2>
+            <p>Practica el ciclo ofensivo controlado en 4 pasos por misión, siempre cerrando con remediación Blue Team.</p>
+          </div>
+          <span class="detalle-pill">8 misiones · 32 pasos</span>
+        </div>
+
+        <ol class="niveles-lista">
+          <li class="nivel-fila actual">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#0B1220" stroke="#FB7185" stroke-width="2.8"/>
+              <circle cx="10" cy="10" r="3" fill="#FB7185"/>
+            </svg>
+            <div class="nivel-info">
+              <strong><span class="nivel-codigo mono">T17</span>Inventario Pasivo y Alcance Autorizado (OSINT)</strong>
+              <span>Confirma reglas de compromiso en <span class="mono">scope.txt</span> antes de enumerar activos.</span>
+            </div>
+            <span class="nivel-retos">1 / 4 pasos</span>
+            <div class="nivel-accion"><a class="accion-sec accion-actual" href="#">Continuar</a></div>
+          </li>
+          <li class="nivel-fila">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#0B1220" stroke="#5E7393" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong><span class="nivel-codigo mono">T18</span>Detección de Puertos y Superficie Expuesta</strong>
+              <span>Identifica servicios inesperados en <span class="mono">192.0.2.15</span> y valida reglas de cierre.</span>
+            </div>
+            <span class="nivel-retos">0 / 4 pasos</span>
+            <div class="nivel-accion"><a class="accion-sec" href="#">Abrir</a></div>
+          </li>
+          <li class="nivel-fila">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#0B1220" stroke="#5E7393" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong><span class="nivel-codigo mono">T19</span>Enumeración Web y Cabeceras de Seguridad</strong>
+              <span>Inspecciona rutas, cookies y cabeceras HTTP desde la consola simulada.</span>
+            </div>
+            <span class="nivel-retos">0 / 4 pasos</span>
+            <div class="nivel-accion"><span class="accion-discreta">Disponible</span></div>
+          </li>
+          <li class="nivel-fila">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#0B1220" stroke="#5E7393" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong><span class="nivel-codigo mono">T20</span>Autenticación, Sesiones y Credenciales Débiles</strong>
+              <span>Analiza intentos repetidos, bloqueos y almacenamiento seguro de claves.</span>
+            </div>
+            <span class="nivel-retos">0 / 4 pasos</span>
+            <div class="nivel-accion"><span class="accion-discreta">Disponible</span></div>
+          </li>
+          <li class="nivel-fila">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#0B1220" stroke="#5E7393" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong><span class="nivel-codigo mono">T21</span>Inyección y Validación Deficiente de Entradas</strong>
+              <span>Comprueba entradas no filtradas y verifica la corrección parametrizada.</span>
+            </div>
+            <span class="nivel-retos">0 / 4 pasos</span>
+            <div class="nivel-accion"><span class="accion-discreta">Disponible</span></div>
+          </li>
+          <li class="nivel-fila">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#0B1220" stroke="#5E7393" stroke-width="2"/>
+            </svg>
+            <div class="nivel-info">
+              <strong><span class="nivel-codigo mono">T22</span>Escalada de Privilegios en Servidor Linux</strong>
+              <span>Revisa permisos de archivos, binarios especiales y principio de mínimo privilegio.</span>
+            </div>
+            <span class="nivel-retos">0 / 4 pasos</span>
+            <div class="nivel-accion"><span class="accion-discreta">Disponible</span></div>
+          </li>
+        </ol>
+
+        <p class="nota-abierta">
+          <span>Mostrando 6 de 8 misiones de la Parte 3 · Siguen T23 (Movimiento Lateral) y T24 (Detección y Contención).</span>
+          <span>Siguiente etapa: Parte 4 · T25–T27</span>
+        </p>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

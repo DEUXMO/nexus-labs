@@ -239,6 +239,42 @@ func TestCargarGitYLinux(t *testing.T) {
 	}
 }
 
+func TestCargarSeguridad(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["seguridad"]
+	if c == nil || len(c.Partes) != 4 || len(c.Niveles) != 16 {
+		t.Fatalf("seguridad debe tener 4 partes y 16 niveles, tiene %v", c)
+	}
+	if c.Entorno != "seguridad" || c.RequiereLenguaje() {
+		t.Errorf("seguridad metadatos inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
+	}
+	total := 0
+	for i, n := range c.Niveles {
+		wantID := "SEG-" + strconv.Itoa(i+1)
+		if n.ID != wantID {
+			t.Errorf("seguridad nivel %d: id=%q, esperaba %q", i+1, n.ID, wantID)
+		}
+		if len(n.Retos) != 4 {
+			t.Errorf("%s debe tener 4 retos, tiene %d", n.ID, len(n.Retos))
+		}
+		for _, r := range n.Retos {
+			total++
+			if c.EntornoDe(r) != "seguridad" {
+				t.Errorf("%s: EntornoDe=%q, esperaba seguridad", r.ID, c.EntornoDe(r))
+			}
+			if len(r.Escenario) == 0 || len(r.Comprobar) == 0 {
+				t.Errorf("%s: faltan escenario o comprobar", r.ID)
+			}
+		}
+	}
+	if total != 64 {
+		t.Errorf("seguridad debe sumar 64 retos, suma %d", total)
+	}
+}
+
 func TestCargarDocker(t *testing.T) {
 	cursos, err := Cargar()
 	if err != nil {

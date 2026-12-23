@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var editorEl = document.getElementById('editor-git');
   var btnEjecutar = document.getElementById('btn-ejecutar');
@@ -91,15 +91,17 @@
   }
 
   btnEjecutar.addEventListener('click', ejecutarComandos);
-  btnReset.addEventListener('click', function () {
-    if (!sim) return;
-    sim.reiniciar(escenarioActual);
-    renderEstado(sim.estado());
-    resEstadoEl.textContent = 'Listo';
-    resEstadoEl.setAttribute('data-nivel', 'neutro');
-    resMetaEl.textContent = 'Repositorio restaurado al estado del reto.';
-    resSalidaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Git.';
-  });
+  if (btnReset) {
+    btnReset.addEventListener('click', function () {
+      if (!sim) return;
+      sim.reiniciar(escenarioActual);
+      renderEstado(sim.estado());
+      resEstadoEl.textContent = 'Listo';
+      resEstadoEl.setAttribute('data-nivel', 'neutro');
+      resMetaEl.textContent = 'Repositorio restaurado al estado del reto.';
+      resSalidaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Git.';
+    });
+  }
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);

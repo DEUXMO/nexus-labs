@@ -1,0 +1,220 @@
+{
+  "id": "SEG-4",
+  "nombre": "Cortafuegos UFW, puertos expuestos y cabeceras HTTP",
+  "pasos": [
+    "Confirmar alcance",
+    "Revisar puertos",
+    "Cerrar el puerto",
+    "Validar cierre"
+  ],
+  "retos": [
+    {
+      "id": "SEG-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Leer scope.txt antes de endurecer",
+      "entorno": "seguridad",
+      "explicacion": "Confirma el servidor `192.0.2.15` antes de tocar reglas de firewall.",
+      "ejemplo": "cat scope.txt",
+      "despues": "Evita cortar tráfico legítimo en equipos fuera de tu cambio.",
+      "tarea": "Lee `scope.txt`.",
+      "pista": "Escribe `cat scope.txt`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-4",
+        "badge": "Blue Team 2 · Hardening y Cortafuegos",
+        "tituloMision": "Cortafuegos UFW, puertos expuestos y cabeceras HTTP",
+        "objetivo": "api-staging.fortaleza.local",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Administrador Blue Team",
+        "accesoFinal": "Puerto staging cerrado",
+        "pasoNum": 1,
+        "pasoTitulo": "Leer scope.txt antes de endurecer",
+        "misionPaso": "Lee `scope.txt`.",
+        "concepto": "Confirma el servidor `192.0.2.15` antes de tocar reglas de firewall.",
+        "porQue": "Evita cortar tráfico legítimo en equipos fuera de tu cambio.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat scope.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Escribe `cat scope.txt`.",
+          "Comando de referencia en este paso: cat scope.txt"
+        ],
+        "defensa": "Cierra todo puerto que no necesite exposición pública, usa principio de mínimo privilegio y envía cabeceras CSP/HSTS.",
+        "flag": "FLAG{BLUE_HARDENING_OK_SEG4}",
+        "req": "scopeChecked",
+        "enumHint": "ss -tuln",
+        "verifyHint": "ufw deny 8080/tcp",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : api-staging.fortaleza.local (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Regla recomendada: ufw deny 8080/tcp para restringir el panel de pruebas.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-4.1.1"
+      },
+      "exito": "Alcance de hardening confirmado."
+    },
+    {
+      "id": "SEG-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Listar servicios escuchando con ss -tuln",
+      "entorno": "seguridad",
+      "explicacion": "`ss -tuln` muestra qué puertos están abiertos esperando conexiones.",
+      "ejemplo": "ss -tuln",
+      "despues": "Los paneles de prueba en `:8080` suelen quedar expuestos por olvido.",
+      "tarea": "Lista los puertos abiertos usando `ss -tuln`.",
+      "pista": "Escribe `ss -tuln`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-4",
+        "badge": "Blue Team 2 · Hardening y Cortafuegos",
+        "tituloMision": "Cortafuegos UFW, puertos expuestos y cabeceras HTTP",
+        "objetivo": "api-staging.fortaleza.local",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Administrador Blue Team",
+        "accesoFinal": "Puerto staging cerrado",
+        "pasoNum": 2,
+        "pasoTitulo": "Listar servicios escuchando con ss -tuln",
+        "misionPaso": "Lista los puertos abiertos usando `ss -tuln`.",
+        "concepto": "`ss -tuln` muestra qué puertos están abiertos esperando conexiones.",
+        "porQue": "Los paneles de prueba en `:8080` suelen quedar expuestos por olvido.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: ss -tuln",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Escribe `ss -tuln`.",
+          "Comando de referencia en este paso: ss -tuln"
+        ],
+        "defensa": "Cierra todo puerto que no necesite exposición pública, usa principio de mínimo privilegio y envía cabeceras CSP/HSTS.",
+        "flag": "FLAG{BLUE_HARDENING_OK_SEG4}",
+        "req": "enumDone",
+        "enumHint": "ss -tuln",
+        "verifyHint": "ufw deny 8080/tcp",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : api-staging.fortaleza.local (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Regla recomendada: ufw deny 8080/tcp para restringir el panel de pruebas.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-4.2.1"
+      },
+      "exito": "Identificaste el puerto `8080/tcp` abierto en `api-staging`."
+    },
+    {
+      "id": "SEG-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Aplicar ufw deny 8080/tcp",
+      "entorno": "seguridad",
+      "explicacion": "El cierre mínimo bloquea solo el puerto de pruebas sin tumbar el sitio principal.",
+      "ejemplo": "ufw deny 8080/tcp",
+      "despues": "Cada regla aplicada debe validarse para confirmar que el servicio crítico sigue vivo.",
+      "tarea": "Bloquea el puerto `8080/tcp` con `ufw deny 8080/tcp`.",
+      "pista": "Escribe `ufw deny 8080/tcp`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-4",
+        "badge": "Blue Team 2 · Hardening y Cortafuegos",
+        "tituloMision": "Cortafuegos UFW, puertos expuestos y cabeceras HTTP",
+        "objetivo": "api-staging.fortaleza.local",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Administrador Blue Team",
+        "accesoFinal": "Puerto staging cerrado",
+        "pasoNum": 3,
+        "pasoTitulo": "Aplicar ufw deny 8080/tcp",
+        "misionPaso": "Bloquea el puerto `8080/tcp` con `ufw deny 8080/tcp`.",
+        "concepto": "El cierre mínimo bloquea solo el puerto de pruebas sin tumbar el sitio principal.",
+        "porQue": "Cada regla aplicada debe validarse para confirmar que el servicio crítico sigue vivo.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: ufw deny 8080/tcp",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Escribe `ufw deny 8080/tcp`.",
+          "Comando de referencia en este paso: ufw deny 8080/tcp"
+        ],
+        "defensa": "Cierra todo puerto que no necesite exposición pública, usa principio de mínimo privilegio y envía cabeceras CSP/HSTS.",
+        "flag": "FLAG{BLUE_HARDENING_OK_SEG4}",
+        "req": "verifyDone",
+        "enumHint": "ss -tuln",
+        "verifyHint": "ufw deny 8080/tcp",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : api-staging.fortaleza.local (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Regla recomendada: ufw deny 8080/tcp para restringir el panel de pruebas.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-4.3.1"
+      },
+      "exito": "Regla aplicada: puerto 8080/tcp bloqueado."
+    },
+    {
+      "id": "SEG-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Leer flag.txt con el hardening aplicado",
+      "entorno": "seguridad",
+      "explicacion": "Registra la verificación leyendo `flag.txt`.",
+      "ejemplo": "cat flag.txt",
+      "despues": "Documenta tanto el antes como el después de la regla.",
+      "tarea": "Lee `flag.txt`.",
+      "pista": "Ejecuta `cat flag.txt`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-4",
+        "badge": "Blue Team 2 · Hardening y Cortafuegos",
+        "tituloMision": "Cortafuegos UFW, puertos expuestos y cabeceras HTTP",
+        "objetivo": "api-staging.fortaleza.local",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Administrador Blue Team",
+        "accesoFinal": "Puerto staging cerrado",
+        "pasoNum": 4,
+        "pasoTitulo": "Leer flag.txt con el hardening aplicado",
+        "misionPaso": "Lee `flag.txt`.",
+        "concepto": "Registra la verificación leyendo `flag.txt`.",
+        "porQue": "Documenta tanto el antes como el después de la regla.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat flag.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Ejecuta `cat flag.txt`.",
+          "Comando de referencia en este paso: cat flag.txt"
+        ],
+        "defensa": "Cierra todo puerto que no necesite exposición pública, usa principio de mínimo privilegio y envía cabeceras CSP/HSTS.",
+        "flag": "FLAG{BLUE_HARDENING_OK_SEG4}",
+        "req": "flagCaptured",
+        "enumHint": "ss -tuln",
+        "verifyHint": "ufw deny 8080/tcp",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : api-staging.fortaleza.local (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Regla recomendada: ufw deny 8080/tcp para restringir el panel de pruebas.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-4.4.1"
+      },
+      "exito": "¡Nivel SEG-4 completado! Completaste la Parte Blue Team."
+    }
+  ]
+}

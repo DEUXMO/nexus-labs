@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Laboratorio Red Team CTF Escritorio (T17)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5E7393;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --ruta-seguridad: #FB7185;
+  --ruta-seguridad-suave: rgba(251, 113, 133, 0.12);
+  --ruta-seguridad-borde: rgba(251, 113, 133, 0.42);
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+code, pre, .mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.lienzo {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera NEXUS LABS */
+.cabecera {
+  height: 58px;
+  padding: 0 28px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--texto);
+}
+.marca-nombre {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--secundario);
+  padding-left: 16px;
+  border-left: 1px solid var(--linea);
+}
+.punto-ruta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ruta-seguridad);
+}
+.migas strong { color: var(--texto); }
+.cabecera-der {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marcador {
+  font-size: 13px;
+  color: var(--secundario);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 10px;
+  border-right: 1px solid var(--linea);
+}
+.marcador strong { color: var(--texto); }
+.marcador .xp { color: var(--logro); font-weight: 800; }
+.btn-nav {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Marco de página que aloja el taller unificado */
+.contenedor-taller {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 28px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Contenedor único unificado inspirado en operacion-fortaleza + tokens v2.5 */
+.taller-marco {
+  flex: 1;
+  min-height: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-top: 2px solid var(--ruta-seguridad);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 18px 44px rgba(4, 10, 22, 0.42);
+}
+
+/* Barra superior compacta del laboratorio */
+.taller-topbar {
+  padding: 13px 20px;
+  background: rgba(18, 27, 44, 0.96);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.topbar-izq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.icono-consola {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--ruta-seguridad-suave);
+  border: 1px solid var(--ruta-seguridad-borde);
+  color: var(--ruta-seguridad);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.topbar-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ruta-seguridad);
+  text-transform: uppercase;
+}
+.topbar-titulo {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--texto);
+  letter-spacing: -0.01em;
+}
+.topbar-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.btn-pista {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--aviso-borde);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.btn-guia {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--ruta-seguridad-borde);
+  background: var(--ruta-seguridad-suave);
+  color: #FECDD3;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.btn-reset {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Franja plegable de guía pedagógica en 3 columnas */
+.guia-franja {
+  padding: 14px 20px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: grid;
+  grid-template-columns: 1.05fr 1.05fr 0.9fr;
+  gap: 20px;
+  flex-shrink: 0;
+}
+.guia-col h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.guia-col.c1 h2 { color: var(--ruta-seguridad); }
+.guia-col.c2 h2 { color: var(--aviso-texto); }
+.guia-col.c3 h2 { color: var(--exito-texto); }
+.guia-col p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto);
+}
+.guia-cmds {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--exito-texto);
+}
+
+/* Cuerpo 12 columnas (4 izquierda + 8 derecha) */
+.taller-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.panel-izq {
+  grid-column: span 4;
+  padding: 18px 20px;
+  background: rgba(14, 22, 37, 0.7);
+  border-right: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.bloque-etq {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundario);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bloque-etq.rosa { color: var(--ruta-seguridad); justify-content: flex-start; gap: 6px; }
+.dato-caja {
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dato-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--secundario);
+}
+.acceso-pill {
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.acceso-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--senal);
+}
+
+.killchain-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--linea);
+  background: var(--superficie);
+  font-size: 13px;
+}
+.kc-item.hecho {
+  background: var(--exito-fondo);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.kc-item.actual {
+  background: var(--superficie-elevada);
+  border-color: var(--senal);
+}
+.kc-item strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.kc-item.hecho strong { color: var(--exito-texto); }
+.kc-item span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--secundario);
+  margin-top: 1px;
+}
+
+.defensa-card {
+  margin-top: auto;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--exito-fondo);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+}
+.defensa-card h3 {
+  margin: 0 0 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--exito-texto);
+}
+.defensa-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--texto);
+}
+
+/* Panel derecho: Paso activo + Consola de laboratorio */
+.panel-der {
+  grid-column: span 8;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.paso-banner {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--superficie);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.paso-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.paso-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ruta-seguridad);
+  letter-spacing: 0.02em;
+}
+.btn-siguiente {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--exito-fondo);
+  border: 1px solid var(--exito);
+  color: var(--exito-texto);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.paso-mision {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ruta-seguridad-suave);
+  border: 1px solid var(--ruta-seguridad-borde);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--texto);
+}
+
+.consola-salida {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  padding: 16px 20px;
+  font-size: 12.8px;
+  line-height: 1.68;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.c-meta { color: var(--secundario); }
+.c-prompt { color: var(--ruta-seguridad); font-weight: 700; }
+.c-cmd { color: var(--texto); font-weight: 600; }
+.c-ok { color: var(--exito-texto); }
+.c-aviso { color: var(--aviso-texto); }
+.c-bloque {
+  border-left: 2px solid var(--linea);
+  padding-left: 12px;
+  color: var(--texto);
+}
+
+.consola-input-bar {
+  padding: 11px 16px 11px 20px;
+  background: var(--superficie);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.prompt-fijo {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ruta-seguridad);
+  flex-shrink: 0;
+}
+.input-sim {
+  flex: 1;
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo-codigo);
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--secundario);
+}
+.btn-ejecutar {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Barra de estado inferior */
+.taller-status {
+  padding: 8px 20px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+.status-ok { color: var(--exito-texto); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <header class="cabecera">
+    <a class="marca" href="#">
+      <svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="22" fill="#0B1220" stroke="#24324A" stroke-width="4"/>
+        <path d="M28 74V26L72 74V26" fill="none" stroke="#E6EDF6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8" fill="#0B1220" stroke="#E6EDF6" stroke-width="6"/>
+        <circle cx="72" cy="26" r="12" fill="#38BDF8"/>
+      </svg>
+      <span class="marca-nombre">NEXUS LABS</span>
+    </a>
+    <div class="migas">
+      <span class="punto-ruta" aria-hidden="true"></span>
+      <span>Rutas</span><span>›</span><span>Ciberseguridad</span><span>›</span><strong>T17 · Inventario Pasivo y Alcance</strong>
+    </div>
+    <div class="cabecera-der">
+      <div class="marcador">
+        <span><strong>9 días</strong> de racha</span>
+        <span class="xp">520 XP</span>
+      </div>
+      <button type="button" class="btn-nav">Guía rápida</button>
+      <button type="button" class="btn-nav">Tema: Oscuro</button>
+    </div>
+  </header>
+
+  <main class="contenedor-taller">
+    <section class="taller-marco" aria-label="Laboratorio Red Team CTF">
+      <!-- Barra superior compacta del laboratorio -->
+      <div class="taller-topbar">
+        <div class="topbar-izq">
+          <div class="icono-consola mono" aria-hidden="true">&gt;_</div>
+          <div>
+            <div class="topbar-kicker mono">RED TEAM CTF · RECONOCIMIENTO Y ALCANCE</div>
+            <h1 class="topbar-titulo">T17: Inventario Pasivo y Alcance Autorizado (OSINT)</h1>
+          </div>
+        </div>
+        <div class="topbar-acciones">
+          <button type="button" class="btn-pista mono">Pista (0/2)</button>
+          <button type="button" class="btn-guia">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            Ocultar Guía
+          </button>
+          <button type="button" class="btn-reset">↺ Reiniciar</button>
+        </div>
+      </div>
+
+      <!-- Franja plegable de guía en 3 columnas -->
+      <div class="guia-franja">
+        <div class="guia-col c1">
+          <h2>Concepto del Paso 1</h2>
+          <p>Toda evaluación Red Team ética comienza confirmando las reglas de compromiso (RoE) y las IP autorizadas en <span class="mono">scope.txt</span> antes de lanzar cualquier herramienta.</p>
+        </div>
+        <div class="guia-col c2">
+          <h2>Por Qué Importa y Cuidado</h2>
+          <p>Evita probar sistemas fuera de autorización y documenta exactamente el objetivo asignado. Nunca lances escaneos sobre dominios o direcciones que no figuren en tu alcance.</p>
+        </div>
+        <div class="guia-col c3">
+          <h2>Comandos Exploratorios</h2>
+          <div class="guia-cmds mono">ls · pwd · ls herramientas<br>cat scope.txt · cat notas_roe.md<br>cat defensa.txt · hint</div>
+        </div>
+      </div>
+
+      <!-- Cuerpo de 12 columnas -->
+      <div class="taller-cuerpo">
+        <aside class="panel-izq" aria-label="Objetivo y progreso Kill Chain">
+          <div>
+            <div class="bloque-etq rosa">Objetivo de Laboratorio</div>
+            <div class="dato-caja mono">
+              <span>fortaleza.local</span>
+              <span class="dato-sub">192.0.2.15</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="bloque-etq">Nivel de Acceso Actual</div>
+            <div class="acceso-pill">
+              <span class="acceso-dot" aria-hidden="true"></span>
+              <span>Sin acceso · Reconocimiento pasivo</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="bloque-etq">
+              <span>Kill Chain y Evidencias</span>
+              <span style="color:var(--texto)">1 / 4 pasos</span>
+            </div>
+            <div class="killchain-lista">
+              <div class="kc-item hecho">
+                <svg width="18" height="18" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true">
+                  <circle cx="10" cy="10" r="9" fill="#22C55E"/>
+                  <path d="M6 10.2l2.6 2.6 5.4-5.4" fill="none" stroke="#04121F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div>
+                  <strong>1. Alcance verificado</strong>
+                  <span class="mono">scope.txt confirmado</span>
+                </div>
+              </div>
+              <div class="kc-item actual">
+                <svg width="18" height="18" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7.5" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/>
+                  <circle cx="10" cy="10" r="2.8" fill="#38BDF8"/>
+                </svg>
+                <div>
+                  <strong>2. Enumerar activos</strong>
+                  <span>Pendiente · En curso</span>
+                </div>
+              </div>
+              <div class="kc-item">
+                <svg width="18" height="18" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7.5" fill="#0B1220" stroke="#5E7393" stroke-width="1.8"/>
+                </svg>
+                <div>
+                  <strong>3. Validar exposición</strong>
+                  <span>Entorno aislado en RAM</span>
+                </div>
+              </div>
+              <div class="kc-item">
+                <svg width="18" height="18" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7.5" fill="#0B1220" stroke="#5E7393" stroke-width="1.8"/>
+                </svg>
+                <div>
+                  <strong>4. Evidencia y reporte</strong>
+                  <span>Capturar flag y remediación</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="defensa-card">
+            <h3>Defensa / Remediación Blue Team</h3>
+            <p>Mantén un inventario actualizado de activos expuestos, publica solo los servicios necesarios y registra toda consulta de reconocimiento sobre subdominios internos.</p>
+          </div>
+        </aside>
+
+        <div class="panel-der">
+          <div class="paso-banner">
+            <div class="paso-head">
+              <div class="paso-label mono">PASO 1 DE 4 · Verificar Alcance Autorizado del Laboratorio (scope.txt)</div>
+              <button type="button" class="btn-siguiente">Siguiente paso →</button>
+            </div>
+            <div class="paso-mision">Confirma el alcance autorizado del laboratorio leyendo <strong class="mono">scope.txt</strong> o listando el directorio con <strong class="mono">ls</strong>.</div>
+          </div>
+
+          <div class="consola-salida mono">
+            <div class="c-meta">Consola de Laboratorio (aislada en RAM) — Misión T17: Inventario Pasivo y Alcance Autorizado</div>
+            <div class="c-meta">Objetivo asignado: fortaleza.local (192.0.2.15) · Escribe "ls", "cat scope.txt", "hint" o "help" para iniciar.</div>
+
+            <div style="margin-top:6px"><span class="c-prompt">lab$</span> <span class="c-cmd">ls</span></div>
+            <div class="c-bloque">scope.txt &nbsp;&nbsp; notas_roe.md &nbsp;&nbsp; defensa.txt &nbsp;&nbsp; herramientas/</div>
+
+            <div><span class="c-prompt">lab$</span> <span class="c-cmd">cat scope.txt</span></div>
+            <div class="c-bloque">
+              ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio)<br>
+              - Dominio permitido : fortaleza.local<br>
+              - Red permitida &nbsp;&nbsp;&nbsp;&nbsp;: 192.0.2.0/24<br>
+              - Objetivo activo &nbsp;&nbsp;: 192.0.2.15 (api-staging)<br>
+              - Prohibido &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: Denegación de servicio y destinos externos
+            </div>
+
+            <div class="c-ok">✓ Paso 1 completado: verificaste el alcance autorizado antes de ejecutar reconocimiento.</div>
+            <div class="c-aviso">→ Ahora puedes pasar al Paso 2 para listar activos pasivos en notas_roe.md o probar "help".</div>
+          </div>
+
+          <div class="consola-input-bar">
+            <span class="prompt-fijo mono">lab$</span>
+            <div class="input-sim mono">Escribe comando de laboratorio (o 'hint' / 'help') y pulsa Enter…</div>
+            <button type="button" class="btn-ejecutar">Ejecutar</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="taller-status mono">
+        <span>Laboratorio Aislado RFC 5737 (192.0.2.0/24) · Sin tráfico externo</span>
+        <span class="status-ok">Progreso Kill Chain: 1 / 4 pasos</span>
+      </footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

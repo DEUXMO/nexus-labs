@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
   var ORDEN_ARCHIVOS = ['index.html', 'styles.css', 'app.js'];
 
   var taller = document.getElementById('taller');
@@ -98,7 +98,14 @@
   }
 
   function actualizarVistaPrevia() {
-    var cssBase = '.nexus-preview-error{color:#fca5a5;font-family:monospace;font-size:12px;margin-top:12px;}\n';
+    var claro = document.documentElement.getAttribute('data-theme') === 'claro';
+    var fondo = claro ? '#ffffff' : '#090f1b';
+    var texto = claro ? '#0f1a2a' : '#e6edf6';
+    var borde = claro ? '#d5dde8' : '#24324a';
+    var errColor = claro ? '#991b1b' : '#fca5a5';
+    var cssBase = 'html,body{background:' + fondo + ';color:' + texto + ';font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}' +
+      '.card{border-color:' + borde + ';}' +
+      '.nexus-preview-error{color:' + errColor + ';font-family:monospace;font-size:12px;margin-top:12px;}\n';
     var cssDataUrl = 'data:text/css;charset=utf-8,' + encodeURIComponent(cssBase + String(archivos['styles.css'] || ''));
     var jsCodigo = [
       'try {',
@@ -192,8 +199,14 @@
   root.addEventListener('message', function (e) {
     if (e.source !== parent) return;
     var m = e.data || {};
+    var temaCambio = false;
     if (m.tema === 'claro' || m.tema === 'oscuro') {
+      temaCambio = document.documentElement.getAttribute('data-theme') !== m.tema;
       document.documentElement.setAttribute('data-theme', m.tema);
+    }
+    if (m.tipo === 'tema' && temaCambio) {
+      actualizarVistaPrevia();
+      return;
     }
     switch (m.tipo) {
       case 'cargar':

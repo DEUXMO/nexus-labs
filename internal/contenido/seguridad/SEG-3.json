@@ -1,0 +1,224 @@
+{
+  "id": "SEG-3",
+  "nombre": "Análisis de auth.log y detección de fuerza bruta",
+  "pasos": [
+    "Confirmar alcance",
+    "Filtrar fallos",
+    "Aplicar defensa",
+    "Cerrar triage"
+  ],
+  "retos": [
+    {
+      "id": "SEG-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Validar servidor en scope.txt",
+      "entorno": "seguridad",
+      "explicacion": "Verifica qué servidor estás analizando en `scope.txt`.",
+      "ejemplo": "cat scope.txt",
+      "despues": "Mantener orden en la evidencia es clave en respuesta a incidentes.",
+      "tarea": "Lee `scope.txt` para confirmar el activo `srv-auth-lab`.",
+      "pista": "Escribe `cat scope.txt`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-3",
+        "badge": "Blue Team 1 · Registros y Detección",
+        "tituloMision": "Análisis de auth.log y detección de fuerza bruta",
+        "objetivo": "srv-auth-lab",
+        "ip": "192.0.2.10",
+        "accesoInicial": "Analista Blue Team",
+        "accesoFinal": "Incidente detectado",
+        "pasoNum": 1,
+        "pasoTitulo": "Validar servidor en scope.txt",
+        "misionPaso": "Lee `scope.txt` para confirmar el activo `srv-auth-lab`.",
+        "concepto": "Verifica qué servidor estás analizando en `scope.txt`.",
+        "porQue": "Mantener orden en la evidencia es clave en respuesta a incidentes.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat scope.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Escribe `cat scope.txt`.",
+          "Comando de referencia en este paso: cat scope.txt"
+        ],
+        "defensa": "Centraliza logs, activa bloqueo temporal tras intentos fallidos y usa autenticación multifactor (MFA).",
+        "flag": "FLAG{LOG_TRIAGE_BLUE_SEG3}",
+        "req": "scopeChecked",
+        "enumHint": "grep Failed auth.log",
+        "verifyHint": "cat defensa.txt",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : srv-auth-lab (192.0.2.10)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Deshabilita el acceso directo de root por SSH y bloquea IPs tras 5 fallos seguidos.\n",
+          "auth.log": "Dec 23 10:01:02 sshd: Accepted password for ana from 192.0.2.50\nDec 23 10:04:11 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:12 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:14 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:16 sshd: Failed password for admin from 192.0.2.99\nDec 23 10:04:18 sshd: Failed password for root from 192.0.2.99\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-3.1.1"
+      },
+      "exito": "Servidor de registros confirmado."
+    },
+    {
+      "id": "SEG-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Buscar intentos fallidos con grep Failed auth.log",
+      "entorno": "seguridad",
+      "explicacion": "En vez de leer miles de líneas, `grep` extrae exactamente los eventos que te interesan.",
+      "ejemplo": "grep Failed auth.log",
+      "despues": "Agrupar fallos consecutivos delata intentos automatizados de fuerza bruta.",
+      "tarea": "Filtra las líneas con `Failed` dentro de `auth.log`.",
+      "pista": "Escribe `grep Failed auth.log`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-3",
+        "badge": "Blue Team 1 · Registros y Detección",
+        "tituloMision": "Análisis de auth.log y detección de fuerza bruta",
+        "objetivo": "srv-auth-lab",
+        "ip": "192.0.2.10",
+        "accesoInicial": "Analista Blue Team",
+        "accesoFinal": "Incidente detectado",
+        "pasoNum": 2,
+        "pasoTitulo": "Buscar intentos fallidos con grep Failed auth.log",
+        "misionPaso": "Filtra las líneas con `Failed` dentro de `auth.log`.",
+        "concepto": "En vez de leer miles de líneas, `grep` extrae exactamente los eventos que te interesan.",
+        "porQue": "Agrupar fallos consecutivos delata intentos automatizados de fuerza bruta.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: grep Failed auth.log",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Escribe `grep Failed auth.log`.",
+          "Comando de referencia en este paso: grep Failed auth.log"
+        ],
+        "defensa": "Centraliza logs, activa bloqueo temporal tras intentos fallidos y usa autenticación multifactor (MFA).",
+        "flag": "FLAG{LOG_TRIAGE_BLUE_SEG3}",
+        "req": "enumDone",
+        "enumHint": "grep Failed auth.log",
+        "verifyHint": "cat defensa.txt",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : srv-auth-lab (192.0.2.10)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Deshabilita el acceso directo de root por SSH y bloquea IPs tras 5 fallos seguidos.\n",
+          "auth.log": "Dec 23 10:01:02 sshd: Accepted password for ana from 192.0.2.50\nDec 23 10:04:11 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:12 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:14 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:16 sshd: Failed password for admin from 192.0.2.99\nDec 23 10:04:18 sshd: Failed password for root from 192.0.2.99\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-3.2.1"
+      },
+      "exito": "Detectaste 5 intentos fallidos desde `192.0.2.99`."
+    },
+    {
+      "id": "SEG-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Revisar recomendaciones en defensa.txt",
+      "entorno": "seguridad",
+      "explicacion": "Detectar sin actuar deja abierta la puerta: revisa cómo contener el incidente.",
+      "ejemplo": "cat defensa.txt",
+      "despues": "Cerrar `root` remoto y aplicar límites de intentos frena el ataque de raíz.",
+      "tarea": "Consulta `defensa.txt` y aplica el criterio de cierre.",
+      "pista": "Escribe `cat defensa.txt`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-3",
+        "badge": "Blue Team 1 · Registros y Detección",
+        "tituloMision": "Análisis de auth.log y detección de fuerza bruta",
+        "objetivo": "srv-auth-lab",
+        "ip": "192.0.2.10",
+        "accesoInicial": "Analista Blue Team",
+        "accesoFinal": "Incidente detectado",
+        "pasoNum": 3,
+        "pasoTitulo": "Revisar recomendaciones en defensa.txt",
+        "misionPaso": "Consulta `defensa.txt` y aplica el criterio de cierre.",
+        "concepto": "Detectar sin actuar deja abierta la puerta: revisa cómo contener el incidente.",
+        "porQue": "Cerrar `root` remoto y aplicar límites de intentos frena el ataque de raíz.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat defensa.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Escribe `cat defensa.txt`.",
+          "Comando de referencia en este paso: cat defensa.txt"
+        ],
+        "defensa": "Centraliza logs, activa bloqueo temporal tras intentos fallidos y usa autenticación multifactor (MFA).",
+        "flag": "FLAG{LOG_TRIAGE_BLUE_SEG3}",
+        "req": "verifyDone",
+        "enumHint": "grep Failed auth.log",
+        "verifyHint": "cat defensa.txt",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : srv-auth-lab (192.0.2.10)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Deshabilita el acceso directo de root por SSH y bloquea IPs tras 5 fallos seguidos.\n",
+          "auth.log": "Dec 23 10:01:02 sshd: Accepted password for ana from 192.0.2.50\nDec 23 10:04:11 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:12 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:14 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:16 sshd: Failed password for admin from 192.0.2.99\nDec 23 10:04:18 sshd: Failed password for root from 192.0.2.99\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-3.3.1"
+      },
+      "exito": "Contención defensiva documentada."
+    },
+    {
+      "id": "SEG-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Leer flag.txt con el triage completo",
+      "entorno": "seguridad",
+      "explicacion": "Acredita la detección y respuesta leyendo `flag.txt`.",
+      "ejemplo": "cat flag.txt",
+      "despues": "Todo triage cierra con un indicador concreto y una acción preventiva.",
+      "tarea": "Obtén la evidencia con `cat flag.txt`.",
+      "pista": "Ejecuta `cat flag.txt`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "SEG-3",
+        "badge": "Blue Team 1 · Registros y Detección",
+        "tituloMision": "Análisis de auth.log y detección de fuerza bruta",
+        "objetivo": "srv-auth-lab",
+        "ip": "192.0.2.10",
+        "accesoInicial": "Analista Blue Team",
+        "accesoFinal": "Incidente detectado",
+        "pasoNum": 4,
+        "pasoTitulo": "Leer flag.txt con el triage completo",
+        "misionPaso": "Obtén la evidencia con `cat flag.txt`.",
+        "concepto": "Acredita la detección y respuesta leyendo `flag.txt`.",
+        "porQue": "Todo triage cierra con un indicador concreto y una acción preventiva.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat flag.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Ejecuta `cat flag.txt`.",
+          "Comando de referencia en este paso: cat flag.txt"
+        ],
+        "defensa": "Centraliza logs, activa bloqueo temporal tras intentos fallidos y usa autenticación multifactor (MFA).",
+        "flag": "FLAG{LOG_TRIAGE_BLUE_SEG3}",
+        "req": "flagCaptured",
+        "enumHint": "grep Failed auth.log",
+        "verifyHint": "cat defensa.txt",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : srv-auth-lab (192.0.2.10)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Deshabilita el acceso directo de root por SSH y bloquea IPs tras 5 fallos seguidos.\n",
+          "auth.log": "Dec 23 10:01:02 sshd: Accepted password for ana from 192.0.2.50\nDec 23 10:04:11 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:12 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:14 sshd: Failed password for root from 192.0.2.99\nDec 23 10:04:16 sshd: Failed password for admin from 192.0.2.99\nDec 23 10:04:18 sshd: Failed password for root from 192.0.2.99\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-3.4.1"
+      },
+      "exito": "¡Nivel SEG-3 completado! Ya detectas fuerza bruta en logs."
+    }
+  ]
+}
