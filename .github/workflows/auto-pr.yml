@@ -9,6 +9,10 @@ on:
         description: Rama para abrir el Pull Request (vacío usa la rama actual)
         required: false
         default: ''
+      base:
+        description: Rama destino del Pull Request (develop por defecto; main solo para publicar develop)
+        required: false
+        default: 'develop'
 
 permissions:
   contents: read
@@ -29,12 +33,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH: ${{ inputs.rama || github.ref_name }}
+          BASE: ${{ inputs.base || 'develop' }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
         run: |
-          PR="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ "$BASE" != "develop" ] && [ "$BASE" != "main" ]; then
+            echo "::error::Rama base no permitida: $BASE (solo se admite develop o main)."
+            exit 1
+          fi
+          PR="$(gh pr list --repo "$REPO" --base "$BASE" --head "$BRANCH" --state open --json number --jq '.[0].number')"
           if [ -n "$PR" ]; then
-            echo "Ya existe el Pull Request #$PR."
+            echo "Ya existe el Pull Request #$PR hacia $BASE."
             exit 0
           fi
           TITLE="$(gh api "repos/$REPO/commits/$BRANCH" --jq '.commit.message' 2>/dev/null | head -n 1 | cut -c1-120 || true)"
@@ -42,6 +51,6 @@ jobs:
           # El cuerpo del PR es la plantilla del repo: quien trabaja en la rama la completa
           # (tipo de cambio, vuelta atrás, qué se probó). La CI avisa si queda sin clasificar.
           BODY="$(gh api "repos/$REPO/contents/.github/pull_request_template.md?ref=$BRANCH" --jq .content 2>/dev/null | base64 -d || true)"
-          [ -n "$BODY" ] || BODY="Rama \`$BRANCH\` lista para revisar. Espera a que la CI esté en verde y pulsa **Merge** para publicar."
-          gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$TITLE" --body "$BODY" --reviewer "$OWNER" \
-            || gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$TITLE" --body "$BODY"
+          [ -n "$BODY" ] || BODY="Rama \`$BRANCH\` lista para revisar. Espera a que la CI esté en verde y pulsa **Merge** para unir en \`$BASE\`."
+          gh pr create --repo "$REPO" --base "$BASE" --head "$BRANCH" --title "$TITLE" --body "$BODY" --reviewer "$OWNER" \
+            || gh pr create --repo "$REPO" --base "$BASE" --head "$BRANCH" --title "$TITLE" --body "$BODY"

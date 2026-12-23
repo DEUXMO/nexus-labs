@@ -3,8 +3,8 @@
 ## 1. Estrategia de ejecución
 
 1. **Web escritorio (`1440 px`) primero → Móvil (`390 px`) después:** primero validamos el diseño visual v2.5 y la experiencia de taller en escritorio (manteniendo siempre en verde las pruebas actuales de móvil para no romper nada), y una vez consolidado el escritorio ejecutamos la pasada específica de refinamiento móvil (`dvh`, botones táctiles `44×44 px`, barra inferior limpia y botón de tema visible en aula móvil).
-2. **Ramas seguras y un bloque por Pull Request:** nunca se trabaja directo en `main` y nunca se edita `DEUXMO/operacion-fortaleza` mientras siga atendiendo en producción.
-3. **Flujo obligatorio de Pull Requests:** cada rama terminada se sube y se abre mediante el flujo automático (`auto-pr.yml`) para que el dueño reciba la alerta como revisor en **GitHub Mobile**, se completa su ficha en español sencillo con vistas previas cuando haya diseño visual, y se acompaña de su nota de sesión en `docs/sesiones/`.
+2. **Ramas seguras (`rama` → `develop` → `main`):** todo trabajo nuevo sale desde `develop` y se integra primero en `develop` para evitar conflictos en `main`. Nunca se hace push directo a `main`, solo el PR `develop` → `main` publica en Render cuando el dueño lo decide, y nunca se edita `DEUXMO/operacion-fortaleza` mientras siga atendiendo en producción.
+3. **Flujo obligatorio de Pull Requests:** cada rama terminada se sube y se abre hacia `develop` mediante el flujo automático (`auto-pr.yml`, con `-f base=main` solo para el PR final `develop` → `main`) para que el dueño reciba la alerta como revisor en **GitHub Mobile**, se completa su ficha en español sencillo con vistas previas cuando haya diseño visual, y se acompaña de su nota de sesión en `docs/sesiones/`.
 
 ---
 

@@ -1,9 +1,9 @@
 name: CI
 
-# Corre en Pull Requests y al unir a main (sin duplicarse). Si algo falla, no se publica.
+# Corre en Pull Requests y al unir a develop o main (sin duplicarse). Solo main publica en Render.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths-ignore:
       - 'docs/sesiones/**'
       - 'docs/diseno/**'
@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
 jobs:
   go:
