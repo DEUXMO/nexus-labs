@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var metodoEl = document.getElementById('api-metodo');
   var urlEl = document.getElementById('api-url');

@@ -153,3 +153,17 @@ prompt `lab$`) y red aislada RFC 5737 (`192.0.2.0/24`).
 
 **Estado:** propuesta pendiente de aprobación del dueño antes de programar la rama `feat/fase-3-entorno-seguridad`.
 
+## 10. v2.5 · Academia general: 2 roles, Lobbies y marco unificado
+
+Maquetas interactivas de escritorio aprobadas por el dueño para consolidar la academia general desde cero con **dos roles reales** (`Estudiante` y `Administrador`, sin rol de docente porque los retos se validan solos y las actualizaciones llegan por bandeja multi-fuente) y un marco único de aula sin controles duplicados.
+
+| Pantalla o vista | Qué propone |
+|---|---|
+| [Lobby Estudiante · Oscuro](10-academia-roles-y-lobbies-v2-5/1-Lobby-Estudiante-Oscuro-v2-5.png) | Inicio del estudiante con saludo, tarjeta «Continúa donde lo dejaste», racha/XP/retos y catálogo de las 7 rutas en orden pedagógico (Programación como puerta de entrada) |
+| [Lobby Estudiante · Claro (Día 1)](10-academia-roles-y-lobbies-v2-5/2-Lobby-Estudiante-Claro-Dia1-v2-5.png) | Estado inicial sin avance en tema claro oficial v2.5 |
+| [Lobby Administrador · Oscuro](10-academia-roles-y-lobbies-v2-5/3-Lobby-Administrador-Oscuro-v2-5.png) | Panel `/admin` con KPIs de salud, estado de módulos e interruptores (`FLAGS`), gestión de cuentas y roles, y bandeja de actualizaciones por módulo |
+| [Lobby Administrador · Claro (Al día)](10-academia-roles-y-lobbies-v2-5/4-Lobby-Administrador-Claro-v2-5.png) | Estado limpio sin revisiones pendientes en tema claro |
+| [Módulo Git · Ruta](10-academia-roles-y-lobbies-v2-5/5-Modulo-Git-Ruta-v2-5.png) | Interior del módulo con acceso limpio a partes y niveles |
+| [Módulo Git · Aula unificada](10-academia-roles-y-lobbies-v2-5/6-Modulo-Git-Aula-v2-5.png) | Marco unificado sin botones ni barras inferiores repetidas |
+
+**Decisión:** aprobadas por el dueño el 2026-12-23 e implementadas en la rama `feat/fase-4-base-roles-y-lobbies` (Entrega 0: base común de roles, lobbies y limpieza del marco `panel_propio`).

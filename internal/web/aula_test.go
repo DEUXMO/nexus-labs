@@ -548,7 +548,7 @@ func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
 			t.Errorf("el aula de Docker debe incluir %q", want)
 		}
 	}
-	for _, avoid := range []string{`class="ide-explorador"`, `class="ide-actividad"`, `class="consola"`, `id="aviso-vacio"`, "allow-same-origin"} {
+	for _, avoid := range []string{`class="ide-explorador"`, `class="ide-actividad"`, `class="consola"`, `class="ide-estado"`, `id="aviso-vacio"`, "allow-same-origin"} {
 		if strings.Contains(body, avoid) {
 			t.Errorf("con panel_propio=si el aula no debe incluir %q", avoid)
 		}
