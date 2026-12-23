@@ -13,11 +13,14 @@ import (
 // Postgres es el Almacen de producción.
 type Postgres struct{ Pool *pgxpool.Pool }
 
-func (p Postgres) CrearUsuario(ctx context.Context, correo, nombre, hash string) (Usuario, error) {
-	u := Usuario{Correo: correo, Nombre: nombre}
+func (p Postgres) CrearUsuario(ctx context.Context, correo, nombre, hash, rol string) (Usuario, error) {
+	if rol == "" {
+		rol = RolEstudiante
+	}
+	u := Usuario{Correo: correo, Nombre: nombre, Rol: rol}
 	err := p.Pool.QueryRow(ctx,
-		`INSERT INTO users (email, display_name, password_hash) VALUES ($1, $2, $3) RETURNING id::text`,
-		correo, nombre, hash).Scan(&u.ID)
+		`INSERT INTO users (email, display_name, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id::text, role, created_at`,
+		correo, nombre, hash, rol).Scan(&u.ID, &u.Rol, &u.CreadoEn)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // violación de UNIQUE
 		return Usuario{}, ErrCorreoUsado
@@ -29,10 +32,10 @@ func (p Postgres) UsuarioPorCorreo(ctx context.Context, correo string) (Usuario,
 	var u Usuario
 	var hash string
 	err := p.Pool.QueryRow(ctx,
-		`SELECT id::text, email, display_name, password_hash FROM users WHERE email = $1`, correo).
-		Scan(&u.ID, &u.Correo, &u.Nombre, &hash)
+		`SELECT id::text, email, display_name, role, created_at, password_hash FROM users WHERE email = $1`, correo).
+		Scan(&u.ID, &u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Usuario{}, "", errUsuarioNoExiste
+		return Usuario{}, "", ErrUsuarioNoExiste
 	}
 	return u, hash, err
 }
@@ -46,10 +49,10 @@ func (p Postgres) CrearSesion(ctx context.Context, h []byte, usuarioID string, v
 func (p Postgres) UsuarioPorSesion(ctx context.Context, h []byte, ahora time.Time) (Usuario, error) {
 	var u Usuario
 	err := p.Pool.QueryRow(ctx,
-		`SELECT u.id::text, u.email, u.display_name
+		`SELECT u.id::text, u.email, u.display_name, u.role, u.created_at
 		   FROM sessions s JOIN users u ON u.id = s.user_id
 		  WHERE s.token_hash = $1 AND s.expires_at > $2`, h, ahora).
-		Scan(&u.ID, &u.Correo, &u.Nombre)
+		Scan(&u.ID, &u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Usuario{}, ErrSesionInvalida
 	}
@@ -59,6 +62,62 @@ func (p Postgres) UsuarioPorSesion(ctx context.Context, h []byte, ahora time.Tim
 func (p Postgres) BorrarSesion(ctx context.Context, h []byte) error {
 	_, err := p.Pool.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1`, h)
 	return err
+}
+
+func (p Postgres) ListarUsuarios(ctx context.Context) ([]Usuario, error) {
+	rows, err := p.Pool.Query(ctx,
+		`SELECT id::text, email, display_name, role, created_at FROM users ORDER BY created_at ASC, email ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Usuario
+	for rows.Next() {
+		var u Usuario
+		if err := rows.Scan(&u.ID, &u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func (p Postgres) CambiarRol(ctx context.Context, usuarioID, rol string) error {
+	if !RolValido(rol) {
+		return ErrRolInvalido
+	}
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var actual string
+	err = tx.QueryRow(ctx, `SELECT role FROM users WHERE id = $1::uuid FOR UPDATE`, usuarioID).Scan(&actual)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "22P02" { // uuid inválido
+		return ErrUsuarioNoExiste
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrUsuarioNoExiste
+	}
+	if err != nil {
+		return err
+	}
+	if actual == RolAdministrador && rol == RolEstudiante {
+		var admins int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM users WHERE role = 'administrador'`).Scan(&admins); err != nil {
+			return err
+		}
+		if admins <= 1 {
+			return ErrUltimoAdmin
+		}
+	}
+	if actual != rol {
+		if _, err := tx.Exec(ctx, `UPDATE users SET role = $2 WHERE id = $1::uuid`, usuarioID, rol); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func (p Postgres) ContarFallos(ctx context.Context, correo string, desde time.Time) (int, error) {
@@ -132,8 +191,8 @@ func (p Postgres) CambiarClaveConEnlace(ctx context.Context, h []byte, hash stri
 	}
 	u := Usuario{ID: id}
 	if err := tx.QueryRow(ctx,
-		`UPDATE users SET password_hash = $2 WHERE id = $1::uuid RETURNING email, display_name`, id, hash).
-		Scan(&u.Correo, &u.Nombre); err != nil {
+		`UPDATE users SET password_hash = $2 WHERE id = $1::uuid RETURNING email, display_name, role, created_at`, id, hash).
+		Scan(&u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn); err != nil {
 		return Usuario{}, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1::uuid`, id); err != nil {

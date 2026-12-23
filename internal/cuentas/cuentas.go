@@ -24,11 +24,35 @@ const (
 	largoTokenSesion = 32
 )
 
-// Usuario es lo que las pantallas necesitan saber del alumno.
+// Roles válidos de una cuenta.
+const (
+	RolEstudiante    = "estudiante"
+	RolAdministrador = "administrador"
+)
+
+// RolValido indica si rol es uno de los dos roles aceptados.
+func RolValido(rol string) bool {
+	return rol == RolEstudiante || rol == RolAdministrador
+}
+
+// Usuario es lo que las pantallas necesitan saber de la cuenta.
 type Usuario struct {
-	ID     string
-	Correo string
-	Nombre string
+	ID       string
+	Correo   string
+	Nombre   string
+	Rol      string
+	CreadoEn time.Time
+}
+
+// EsAdmin indica si la cuenta tiene rol administrador.
+func (u Usuario) EsAdmin() bool { return u.Rol == RolAdministrador }
+
+// EtiquetaRol devuelve el nombre visible del rol en español.
+func (u Usuario) EtiquetaRol() string {
+	if u.EsAdmin() {
+		return "Administrador"
+	}
+	return "Estudiante"
 }
 
 // Errores que las pantallas traducen a mensajes claros.
@@ -37,20 +61,27 @@ var (
 	ErrCredenciales    = errors.New("el correo o la contraseña no coinciden")
 	ErrDemasiados      = errors.New("demasiados intentos fallidos")
 	ErrSesionInvalida  = errors.New("sesión inexistente o caducada")
-	errUsuarioNoExiste = errors.New("usuario inexistente")
+	ErrRolInvalido     = errors.New("rol inválido")
+	ErrUltimoAdmin     = errors.New("no se puede quitar el rol al último administrador")
+	ErrUsuarioNoExiste = errors.New("usuario inexistente")
+	errUsuarioNoExiste = ErrUsuarioNoExiste
 )
 
 // Almacen es donde viven los datos: PostgreSQL en producción y memoria en pruebas
 // o al arrancar en local sin base de datos.
 type Almacen interface {
-	CrearUsuario(ctx context.Context, correo, nombre, hash string) (Usuario, error) // ErrCorreoUsado si ya existe
-	UsuarioPorCorreo(ctx context.Context, correo string) (Usuario, string, error)   // devuelve también el hash
+	CrearUsuario(ctx context.Context, correo, nombre, hash, rol string) (Usuario, error) // ErrCorreoUsado si ya existe
+	UsuarioPorCorreo(ctx context.Context, correo string) (Usuario, string, error)        // devuelve también el hash
 	CrearSesion(ctx context.Context, tokenHash []byte, usuarioID string, vence time.Time) error
 	UsuarioPorSesion(ctx context.Context, tokenHash []byte, ahora time.Time) (Usuario, error)
 	BorrarSesion(ctx context.Context, tokenHash []byte) error
 	ContarFallos(ctx context.Context, correo string, desde time.Time) (int, error)
 	AnotarFallo(ctx context.Context, correo string, cuando time.Time) error
 	BorrarFallos(ctx context.Context, correo string) error
+
+	// Gestión de cuentas y roles (panel de administración).
+	ListarUsuarios(ctx context.Context) ([]Usuario, error)
+	CambiarRol(ctx context.Context, usuarioID, rol string) error
 
 	// Recuperar la contraseña (recuperar.go).
 	CrearRecuperacion(ctx context.Context, tokenHash []byte, usuarioID string, creada, vence time.Time) error
@@ -67,12 +98,33 @@ type Almacen interface {
 
 // Servicio aplica las reglas de las cuentas sobre un Almacen.
 type Servicio struct {
-	A     Almacen
-	Ahora func() time.Time
+	A      Almacen
+	Ahora  func() time.Time
+	Admins map[string]bool
 }
 
 // NuevoServicio crea el servicio con el reloj real.
 func NuevoServicio(a Almacen) *Servicio { return &Servicio{A: a, Ahora: time.Now} }
+
+// ConAdmins define la lista de correos que se registran o promueven como administrador.
+func (s *Servicio) ConAdmins(correos []string) *Servicio {
+	if len(correos) == 0 {
+		return s
+	}
+	admins := make(map[string]bool, len(correos))
+	for _, c := range correos {
+		n := NormalizarCorreo(c)
+		if n != "" {
+			admins[n] = true
+		}
+	}
+	s.Admins = admins
+	return s
+}
+
+func (s *Servicio) esCorreoAdmin(correo string) bool {
+	return s.Admins != nil && s.Admins[NormalizarCorreo(correo)]
+}
 
 // Registro son los datos del formulario Crear cuenta.
 type Registro struct {
@@ -145,7 +197,11 @@ func (s *Servicio) Registrar(ctx context.Context, r Registro) (Usuario, string, 
 	if err != nil {
 		return Usuario{}, "", err
 	}
-	u, err := s.A.CrearUsuario(ctx, r.Correo, r.Nombre, hash)
+	rol := RolEstudiante
+	if s.esCorreoAdmin(r.Correo) {
+		rol = RolAdministrador
+	}
+	u, err := s.A.CrearUsuario(ctx, r.Correo, r.Nombre, hash, rol)
 	if err != nil {
 		return Usuario{}, "", err
 	}
@@ -169,7 +225,7 @@ func (s *Servicio) Entrar(ctx context.Context, correo, clave string) (Usuario, s
 	}
 	u, hash, err := s.A.UsuarioPorCorreo(ctx, correo)
 	existe := err == nil
-	if err != nil && !errors.Is(err, errUsuarioNoExiste) {
+	if err != nil && !errors.Is(err, ErrUsuarioNoExiste) {
 		return Usuario{}, "", err
 	}
 	if !existe {
@@ -191,8 +247,27 @@ func (s *Servicio) Entrar(ctx context.Context, correo, clave string) (Usuario, s
 	if err := s.A.BorrarFallos(ctx, correo); err != nil {
 		return Usuario{}, "", err
 	}
+	if s.esCorreoAdmin(u.Correo) && !u.EsAdmin() {
+		if err := s.A.CambiarRol(ctx, u.ID, RolAdministrador); err != nil {
+			return Usuario{}, "", err
+		}
+		u.Rol = RolAdministrador
+	}
 	tok, err := s.abrirSesion(ctx, u.ID)
 	return u, tok, err
+}
+
+// ListarUsuarios devuelve las cuentas ordenadas sin hashes de contraseña.
+func (s *Servicio) ListarUsuarios(ctx context.Context) ([]Usuario, error) {
+	return s.A.ListarUsuarios(ctx)
+}
+
+// CambiarRol actualiza el rol de una cuenta validando que sea válido y sin dejar el sistema sin administradores.
+func (s *Servicio) CambiarRol(ctx context.Context, usuarioID, rol string) error {
+	if !RolValido(rol) {
+		return ErrRolInvalido
+	}
+	return s.A.CambiarRol(ctx, usuarioID, rol)
 }
 
 // CambiarClave cambia la contraseña de un alumno con sesión abierta. Pide la actual (con el mismo

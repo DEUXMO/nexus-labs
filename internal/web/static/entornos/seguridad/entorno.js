@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var tallerEl = document.getElementById('taller');
   var badgeEl = document.getElementById('lab-badge');

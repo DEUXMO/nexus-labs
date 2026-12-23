@@ -155,10 +155,13 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, "completados", err)
 		return
 	}
+	rutas := s.rutas()
 	var inicio vistaInicio
 	if c := s.cursos[Rutas[0].Slug]; c != nil {
 		inicio = calcularInicio(c, hechos)
 	}
+	inicio.RetosHechosTotal = len(hechos)
+	inicio.RutasProgreso = calcularProgresoRutas(rutas, s.cursos, hechos, inicio)
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "inicio", pageData{
 		Title:       "Tu inicio | NEXUS LABS",
@@ -168,7 +171,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		ClaveNueva:  r.URL.Query().Get("clave") == "nueva",
 		Resumen:     res,
 		Inicio:      inicio,
-		Rutas:       s.rutas(),
+		Rutas:       rutas,
 		Primera:     Rutas[0],
 		AulaAbierta: s.flags.On("aula"),
 	})

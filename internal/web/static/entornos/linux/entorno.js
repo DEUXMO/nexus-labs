@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var editorEl = document.getElementById('editor-linux');
   var btnEjecutar = document.getElementById('btn-ejecutar');
@@ -81,15 +81,17 @@
   }
 
   btnEjecutar.addEventListener('click', ejecutarComandos);
-  btnReset.addEventListener('click', function () {
-    if (!sim) return;
-    sim.reiniciar();
-    renderEstado(sim.estado());
-    resEstadoEl.textContent = 'Listo';
-    resEstadoEl.setAttribute('data-nivel', 'neutro');
-    resMetaEl.textContent = 'Sistema restaurado al estado inicial.';
-    resSalidaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Linux.';
-  });
+  if (btnReset) {
+    btnReset.addEventListener('click', function () {
+      if (!sim) return;
+      sim.reiniciar();
+      renderEstado(sim.estado());
+      resEstadoEl.textContent = 'Listo';
+      resEstadoEl.setAttribute('data-nivel', 'neutro');
+      resMetaEl.textContent = 'Sistema restaurado al estado inicial.';
+      resSalidaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Linux.';
+    });
+  }
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);

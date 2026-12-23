@@ -39,6 +39,9 @@ type pageData struct {
 	// Mi cuenta
 	Cuenta *vistaCuenta
 
+	// Panel de administración
+	Admin *vistaAdmin
+
 	// Recuperar la contraseña
 	RecuperarDisponible bool // muestra «¿Olvidaste tu contraseña?» en Entrar
 	Recuperar           vistaRecuperar

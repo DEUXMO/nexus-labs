@@ -322,7 +322,70 @@ func probarRecuperacion(t *testing.T, s *Servicio, idAna string, ahora *time.Tim
 	}
 }
 
-func TestServicioEnMemoria(t *testing.T) { probarAlmacen(t, NuevaMemoria()) }
+func probarRoles(t *testing.T, a Almacen) {
+	ctx := context.Background()
+	s := NuevoServicio(a)
+	est, _, err := s.Registrar(ctx, Registro{Nombre: "Estudiante", Correo: "estudiante-rol@correo.com", Clave: "una frase larga"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if est.Rol != RolEstudiante || est.EsAdmin() || est.EtiquetaRol() != "Estudiante" {
+		t.Fatalf("rol por defecto inesperado: %+v", est)
+	}
+
+	sAdmin := NuevoServicio(a).ConAdmins([]string{"Admin-Rol@Correo.COM"})
+	adm, _, err := sAdmin.Registrar(ctx, Registro{Nombre: "Admin", Correo: "admin-rol@correo.com", Clave: "una frase larga"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !adm.EsAdmin() || adm.EtiquetaRol() != "Administrador" {
+		t.Fatalf("ADMIN_EMAILS no asignó rol administrador al registrar: %+v", adm)
+	}
+
+	// Promover a un usuario existente al iniciar sesión si su correo entra en ADMIN_EMAILS.
+	otro, _, err := s.Registrar(ctx, Registro{Nombre: "Otro", Correo: "otro-rol@correo.com", Clave: "una frase larga"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sPromo := NuevoServicio(a).ConAdmins([]string{"otro-rol@correo.com"})
+	otroPromo, _, err := sPromo.Entrar(ctx, "otro-rol@correo.com", "una frase larga")
+	if err != nil || !otroPromo.EsAdmin() {
+		t.Fatalf("ADMIN_EMAILS no promovió al entrar: %+v %v", otroPromo, err)
+	}
+
+	lista, err := s.ListarUsuarios(ctx)
+	if err != nil || len(lista) < 3 {
+		t.Fatalf("ListarUsuarios devolvió %d usuarios (%v)", len(lista), err)
+	}
+
+	// Rol inválido y usuario inexistente.
+	if err := s.CambiarRol(ctx, est.ID, "superusuario"); !errors.Is(err, ErrRolInvalido) {
+		t.Errorf("rol inválido: esperaba ErrRolInvalido, llegó %v", err)
+	}
+	if err := s.CambiarRol(ctx, "00000000-0000-0000-0000-000000000000", RolAdministrador); !errors.Is(err, ErrUsuarioNoExiste) {
+		t.Errorf("usuario inexistente: esperaba ErrUsuarioNoExiste, llegó %v", err)
+	}
+
+	// Con 2 administradores sí se puede degradar uno, pero al último NO.
+	if err := s.CambiarRol(ctx, otro.ID, RolEstudiante); err != nil {
+		t.Fatalf("degradar cuando hay 2 admins debería funcionar: %v", err)
+	}
+	if err := s.CambiarRol(ctx, adm.ID, RolEstudiante); !errors.Is(err, ErrUltimoAdmin) {
+		t.Fatalf("degradar al último admin debe devolver ErrUltimoAdmin, llegó %v", err)
+	}
+	// Verificar que sigue siendo admin al leer sesión.
+	if err := s.CambiarRol(ctx, est.ID, RolAdministrador); err != nil {
+		t.Fatalf("promover estudiante falló: %v", err)
+	}
+	if err := s.CambiarRol(ctx, est.ID, RolEstudiante); err != nil {
+		t.Fatalf("degradar estudiante promovido falló: %v", err)
+	}
+}
+
+func TestServicioEnMemoria(t *testing.T) {
+	probarAlmacen(t, NuevaMemoria())
+	probarRoles(t, NuevaMemoria())
+}
 
 func TestServicioEnPostgres(t *testing.T) {
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -341,12 +404,14 @@ func TestServicioEnPostgres(t *testing.T) {
 	limpiar(t, pool)
 	t.Cleanup(func() { limpiar(t, pool) })
 	probarAlmacen(t, Postgres{Pool: pool})
+	limpiar(t, pool)
+	probarRoles(t, Postgres{Pool: pool})
 }
 
 func limpiar(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(),
-		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com')`); err != nil {
+		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com', 'estudiante-rol@correo.com', 'admin-rol@correo.com', 'otro-rol@correo.com')`); err != nil {
 		t.Fatal(err)
 	}
 }

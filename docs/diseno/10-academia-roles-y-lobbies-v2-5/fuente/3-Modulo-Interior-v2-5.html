@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mockup · Interior de Módulo (Ruta y Aula) — NEXUS LABS</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Paleta medida de NEXUS LABS v2.5 (Taller Sereno) encapsulada dentro del lienzo */
+    #mockup-canvas[data-tema="oscuro"] {
+      --nl-fondo: #0b1220;
+      --nl-superficie: #121b2c;
+      --nl-elevada: #182438;
+      --nl-codigo: #090f1b;
+      --nl-linea: #24324a;
+      --nl-borde-ctrl: #5e7393;
+      --nl-texto: #e6edf6;
+      --nl-secundario: #a9b8cc;
+      --nl-senal: #38bdf8;
+      --nl-tinta-senal: #04121f;
+      --nl-exito: #22c55e;
+      --nl-exito-fondo: #0e291d;
+      --nl-exito-texto: #86efac;
+      --nl-logro: #fbbf24;
+      --nl-logro-fondo: #2b210e;
+      --nl-logro-texto: #fde68a;
+      --nl-error: #fca5a5;
+      --nl-error-fondo: #2a1316;
+      --nl-sombra: 0 24px 60px rgba(2, 6, 23, 0.55);
+      --nl-suave: rgba(56, 189, 248, 0.12);
+      --nl-ruta-programacion: #38bdf8;
+      --nl-ruta-git: #fb923c;
+      --nl-ruta-seguridad: #fb7185;
+      --nl-ruta-git-suave: rgba(251, 146, 60, 0.14);
+      --nl-ruta-seg-suave: rgba(251, 113, 133, 0.14);
+      color-scheme: dark;
+    }
+
+    #mockup-canvas[data-tema="claro"] {
+      --nl-fondo: #f5f7fa;
+      --nl-superficie: #ffffff;
+      --nl-elevada: #eaf0f7;
+      --nl-codigo: #f0f4f9;
+      --nl-linea: #d5dde8;
+      --nl-borde-ctrl: #64748b;
+      --nl-texto: #0f1a2a;
+      --nl-secundario: #4a5a70;
+      --nl-senal: #0369a1;
+      --nl-tinta-senal: #ffffff;
+      --nl-exito: #15803d;
+      --nl-exito-fondo: #ecfdf5;
+      --nl-exito-texto: #166534;
+      --nl-logro: #b45309;
+      --nl-logro-fondo: #fef3c7;
+      --nl-logro-texto: #92400e;
+      --nl-error: #991b1b;
+      --nl-error-fondo: #fef2f2;
+      --nl-sombra: 0 20px 50px rgba(15, 26, 42, 0.10);
+      --nl-suave: rgba(3, 105, 161, 0.09);
+      --nl-ruta-programacion: #0369a1;
+      --nl-ruta-git: #c2410c;
+      --nl-ruta-seguridad: #be123c;
+      --nl-ruta-git-suave: rgba(194, 65, 12, 0.10);
+      --nl-ruta-seg-suave: rgba(190, 18, 60, 0.09);
+      color-scheme: light;
+    }
+
+    .nl-canvas {
+      background: var(--nl-fondo);
+      color: var(--nl-texto);
+      border: 1px solid var(--nl-linea);
+      box-shadow: var(--nl-sombra);
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, max-width 0.25s ease;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .nl-surface { background: var(--nl-superficie); border: 1px solid var(--nl-linea); }
+    .nl-elevated { background: var(--nl-elevada); border: 1px solid var(--nl-linea); }
+    .nl-muted { color: var(--nl-secundario); }
+    .nl-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .nl-btn-primary {
+      background: var(--nl-senal);
+      color: var(--nl-tinta-senal);
+      border: 1px solid transparent;
+      font-weight: 700;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .nl-btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .nl-btn-secondary {
+      background: var(--nl-elevada);
+      color: var(--nl-texto);
+      border: 1px solid var(--nl-borde-ctrl);
+      font-weight: 600;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .nl-btn-secondary:hover { border-color: var(--nl-senal); }
+
+    .nl-btn-ghost {
+      background: transparent;
+      color: var(--nl-texto);
+      border: 1px solid var(--nl-borde-ctrl);
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .nl-btn-ghost:hover { background: var(--nl-elevada); }
+
+    .nl-focus:focus-visible { outline: 2px solid var(--nl-senal); outline-offset: 2px; }
+
+    /* Nodos de progreso */
+    .nl-node {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--nl-borde-ctrl);
+      background: var(--nl-fondo);
+    }
+    .nl-node-done { border-color: var(--nl-exito); background: var(--nl-exito); color: #ffffff; }
+    .nl-node-active { border-color: var(--nl-senal); background: var(--nl-fondo); box-shadow: 0 0 0 3px var(--nl-suave); }
+    .nl-node-active::after { content: ""; width: 5px; height: 5px; border-radius: 9999px; background: var(--nl-senal); }
+
+    .nl-node-sm { width: 10px; height: 10px; border-width: 1.8px; }
+    .nl-node-sm.nl-node-active::after { width: 4px; height: 4px; }
+
+    .nl-area-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--nl-elevada);
+      border: 1px solid var(--nl-linea);
+      color: var(--mod-accent, var(--nl-senal));
+      flex-shrink: 0;
+    }
+
+    .nl-area-icon-sm {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--nl-elevada);
+      border: 1px solid var(--nl-linea);
+      color: var(--mod-accent, var(--nl-senal));
+      flex-shrink: 0;
+    }
+
+    /* Mesa de diseño (controles externos) */
+    .bench-seg {
+      display: inline-flex;
+      border-radius: 8px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .bench-seg button {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .bench-seg button[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    /* Marco escritorio / móvil */
+    .nl-canvas[data-dispositivo="escritorio"] { max-width: 1280px; width: 100%; border-radius: 20px; }
+    .nl-canvas[data-dispositivo="movil"] { max-width: 390px; width: 100%; border-radius: 28px; border-width: 2px; border-color: var(--nl-borde-ctrl); }
+
+    /* Clases propias de layout responsive (sin conflictos con utilidades Tailwind) */
+    .nl-topbar-pad { padding: 12px 24px; }
+    .nl-content-pad { padding: 22px 24px 26px; }
+    .nl-back-label { display: inline; }
+    .nl-brand-text { display: inline; }
+    .nl-crumb-full { display: inline; }
+    .nl-crumb-short { display: none; }
+    .nl-streak-chip { display: inline-flex; align-items: center; gap: 6px; }
+    .nl-theme-label { display: inline; }
+    .nl-icon-btn { height: 32px; min-width: 32px; padding: 0 10px; }
+    .nl-avatar-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9999px; }
+
+    /* Pantalla Ruta */
+    .nl-ruta-hero { display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .nl-ruta-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px; align-items: start; }
+    .nl-lang-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    /* Pantalla Aula */
+    .nl-mobile-tabs { display: none; }
+    .nl-mobile-task-bar { display: none; }
+    .nl-mobile-goto-btn { display: none; }
+    .nl-aula-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .nl-btn-toggle-guia { display: inline-flex; }
+    .nl-aula-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .nl-aula-steps-compact { display: none; }
+    .nl-aula-split { display: grid; grid-template-columns: minmax(0, 4.4fr) minmax(0, 7.6fr); gap: 18px; align-items: stretch; }
+    .nl-aula-split[data-guia="oculta"] { grid-template-columns: 1fr; }
+    .nl-aula-split[data-guia="oculta"] .nl-docente-col { display: none; }
+    .nl-docente-col { display: flex; flex-direction: column; gap: 14px; }
+    .nl-taller-col { display: flex; flex-direction: column; min-width: 0; }
+    .nl-taller-bar { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; flex-wrap: wrap; }
+    .nl-git-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; }
+    .nl-aula-h1 { font-size: 18px; line-height: 1.25; }
+
+    /* Overrides vista móvil simulada (390px) */
+    .nl-canvas[data-dispositivo="movil"] .nl-topbar-pad { padding: 11px 14px; }
+    .nl-canvas[data-dispositivo="movil"] .nl-content-pad { padding: 14px 14px 20px; }
+    .nl-canvas[data-dispositivo="movil"] .nl-back-label,
+    .nl-canvas[data-dispositivo="movil"] .nl-brand-text,
+    .nl-canvas[data-dispositivo="movil"] .nl-crumb-full,
+    .nl-canvas[data-dispositivo="movil"] .nl-streak-chip,
+    .nl-canvas[data-dispositivo="movil"] .nl-theme-label,
+    .nl-canvas[data-dispositivo="movil"] .nl-btn-toggle-guia,
+    .nl-canvas[data-dispositivo="movil"] .nl-aula-steps { display: none; }
+    .nl-canvas[data-dispositivo="movil"] .nl-crumb-short { display: inline; }
+
+    .nl-canvas[data-dispositivo="movil"] .nl-icon-btn { width: 32px; padding: 0; }
+    .nl-canvas[data-dispositivo="movil"] .nl-ruta-hero { flex-direction: column; gap: 14px; }
+    .nl-canvas[data-dispositivo="movil"] .nl-ruta-hero .nl-btn-primary { width: 100%; }
+    .nl-canvas[data-dispositivo="movil"] .nl-ruta-grid { grid-template-columns: 1fr; }
+    .nl-canvas[data-dispositivo="movil"] .nl-lang-grid { grid-template-columns: 1fr; }
+
+    .nl-canvas[data-dispositivo="movil"] .nl-mobile-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+    .nl-canvas[data-dispositivo="movil"] .nl-aula-steps-compact { display: block; }
+    .nl-canvas[data-dispositivo="movil"] .nl-aula-split { grid-template-columns: 1fr; }
+    .nl-canvas[data-dispositivo="movil"] .nl-aula-h1 { font-size: 16px; }
+    .nl-canvas[data-dispositivo="movil"] .nl-git-top { grid-template-columns: 1fr; }
+
+    /* Alternancia de pestañas Reto / Taller en móvil */
+    .nl-canvas[data-dispositivo="movil"][data-movil-tab="reto"] .nl-taller-col { display: none; }
+    .nl-canvas[data-dispositivo="movil"][data-movil-tab="reto"] .nl-mobile-goto-btn { display: inline-flex; width: 100%; }
+    .nl-canvas[data-dispositivo="movil"][data-movil-tab="taller"] .nl-docente-col { display: none; }
+    .nl-canvas[data-dispositivo="movil"][data-movil-tab="taller"] .nl-mobile-task-bar { display: block; }
+
+    /* Overrides en pantallas estrechas reales (< 640px) */
+    @media (max-width: 960px) {
+      .nl-ruta-grid { grid-template-columns: 1fr; }
+      .nl-aula-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 639px) {
+      .nl-topbar-pad { padding: 11px 14px; }
+      .nl-content-pad { padding: 14px 14px 20px; }
+      .nl-back-label,
+      .nl-brand-text,
+      .nl-crumb-full,
+      .nl-streak-chip,
+      .nl-theme-label,
+      .nl-btn-toggle-guia,
+      .nl-aula-steps { display: none; }
+      .nl-crumb-short { display: inline; }
+      .nl-icon-btn { width: 32px; padding: 0; }
+      .nl-ruta-hero { flex-direction: column; gap: 14px; }
+      .nl-ruta-hero .nl-btn-primary { width: 100%; }
+      .nl-lang-grid { grid-template-columns: 1fr; }
+      .nl-mobile-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+      .nl-aula-steps-compact { display: block; }
+      .nl-aula-h1 { font-size: 16px; }
+      .nl-git-top { grid-template-columns: 1fr; }
+      .nl-canvas[data-movil-tab="reto"] .nl-taller-col { display: none; }
+      .nl-canvas[data-movil-tab="reto"] .nl-mobile-goto-btn { display: inline-flex; width: 100%; }
+      .nl-canvas[data-movil-tab="taller"] .nl-docente-col { display: none; }
+      .nl-canvas[data-movil-tab="taller"] .nl-mobile-task-bar { display: block; }
+      .nl-canvas[data-dispositivo="escritorio"] { border-radius: 14px; }
+      .nl-canvas[data-dispositivo="movil"] { border-radius: 18px; }
+    }
+
+    .nl-tab-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--nl-secundario);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .nl-tab-btn[aria-selected="true"] {
+      color: var(--nl-texto);
+      background: var(--nl-superficie);
+      border-color: var(--nl-linea);
+    }
+
+    .nl-mobile-tab {
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--nl-secundario);
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+    .nl-mobile-tab[aria-selected="true"] {
+      color: var(--nl-senal);
+      border-bottom-color: var(--nl-senal);
+    }
+
+    .nl-code-area {
+      background: var(--nl-codigo);
+      color: var(--nl-texto);
+      border: 1px solid var(--nl-linea);
+      border-radius: 10px;
+      outline: none;
+      width: 100%;
+      resize: none;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .nl-code-area:focus {
+      border-color: var(--nl-senal);
+      box-shadow: 0 0 0 2px var(--nl-suave);
+    }
+
+    .nl-parte-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--nl-linea);
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .nl-parte-btn:hover { background: var(--nl-elevada); }
+    .nl-parte-btn[aria-current="true"] {
+      background: var(--nl-elevada);
+      border-color: var(--mod-accent, var(--nl-senal));
+    }
+
+    .nl-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      max-width: min(460px, calc(100vw - 32px));
+    }
+    .nl-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="w-full px-3 sm:px-6 py-4 sm:py-5 space-y-5">
+
+    <!-- Mesa de diseño (controles externos al mockup) -->
+    <div class="max-w-[1280px] mx-auto bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-sm font-bold text-[var(--foreground)]">Mesa de diseño · Interior de un módulo (Ruta y Aula)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Marco unificado sin controles duplicados: prueba Git con grafo SVG, Programación con Variables y Seguridad limpia.</div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0 max-w-full">
+        <div class="flex items-center gap-2 min-w-0 max-w-full">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium shrink-0">Módulo</span>
+          <div class="bench-seg" role="group" aria-label="Elegir módulo">
+            <button type="button" id="btn-mod-git" aria-pressed="true" onclick="setModulo('git')">04 · Git</button>
+            <button type="button" id="btn-mod-programacion" aria-pressed="false" onclick="setModulo('programacion')">01 · Prog.</button>
+            <button type="button" id="btn-mod-seguridad" aria-pressed="false" onclick="setModulo('seguridad')">07 · Seg.</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 min-w-0 max-w-full">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium shrink-0">Pantalla</span>
+          <div class="bench-seg" role="group" aria-label="Elegir pantalla">
+            <button type="button" id="btn-pant-aula" aria-pressed="true" onclick="setPantalla('aula')">Aula</button>
+            <button type="button" id="btn-pant-ruta" aria-pressed="false" onclick="setPantalla('ruta')">Ruta</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 min-w-0 max-w-full">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium shrink-0">Tema</span>
+          <div class="bench-seg" role="group" aria-label="Tema">
+            <button type="button" id="btn-tema-oscuro" aria-pressed="true" onclick="setTema('oscuro')">Oscuro</button>
+            <button type="button" id="btn-tema-claro" aria-pressed="false" onclick="setTema('claro')">Claro</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 min-w-0 max-w-full">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium shrink-0">Vista</span>
+          <div class="bench-seg" role="group" aria-label="Dispositivo">
+            <button type="button" id="btn-vista-escritorio" aria-pressed="true" onclick="setDispositivo('escritorio')">Escritorio</button>
+            <button type="button" id="btn-vista-movil" aria-pressed="false" onclick="setDispositivo('movil')">Móvil (390px)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lienzo real del mockup -->
+    <div class="flex justify-center w-full">
+      <div id="mockup-canvas" class="nl-canvas overflow-hidden" data-tema="oscuro" data-dispositivo="escritorio" data-movil-tab="reto">
+
+        <!-- Barra superior común -->
+        <header class="nl-topbar-pad flex items-center justify-between gap-2" style="border-bottom: 1px solid var(--nl-linea); background: var(--nl-superficie);">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="mostrarAviso('Vuelve a la Lobby del Estudiante aprobada.')" class="nl-btn-ghost nl-focus px-2.5 py-1 text-xs font-semibold shrink-0" style="border-color: var(--nl-linea);" aria-label="Volver al inicio">
+              <span aria-hidden="true">←</span>
+              <span class="nl-back-label">Inicio</span>
+            </button>
+
+            <div class="flex items-center gap-2 min-w-0">
+              <svg width="26" height="26" viewBox="0 0 100 100" aria-hidden="true" class="shrink-0">
+                <rect width="100" height="100" rx="22" fill="#0b1220" stroke="#24324a" stroke-width="3" />
+                <path d="M28 74V26L72 74V26" fill="none" stroke="#e6edf6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="28" cy="74" r="8" fill="#0b1220" stroke="#e6edf6" stroke-width="6" />
+                <circle cx="72" cy="26" r="12" fill="#38bdf8" />
+              </svg>
+              <span class="nl-brand-text text-xs font-extrabold tracking-tight shrink-0">NEXUS LABS</span>
+              <span class="nl-muted text-xs shrink-0" aria-hidden="true">/</span>
+              <span id="topbar-breadcrumb-full" class="nl-crumb-full text-xs font-bold truncate">Control de Versiones (Git)</span>
+              <span id="topbar-breadcrumb-short" class="nl-crumb-short text-xs font-bold truncate">Git</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="nl-streak-chip text-xs font-semibold px-2.5 py-1 rounded-full" style="background: var(--nl-elevada); border: 1px solid var(--nl-linea); font-variant-numeric: tabular-nums;">
+              <span style="color: var(--nl-logro);">●</span>
+              <span>4 días</span>
+            </span>
+
+            <button type="button" id="inner-theme-btn" onclick="toggleTema()" class="nl-btn-ghost nl-icon-btn nl-focus text-xs font-semibold" aria-label="Cambiar tema">
+              <span id="inner-theme-icon" aria-hidden="true"></span>
+              <span class="nl-theme-label" id="inner-theme-label">Tema claro</span>
+            </button>
+
+            <button type="button" onclick="mostrarAviso('Ana Morales · Rol Estudiante')" class="nl-elevated nl-avatar-btn nl-focus text-xs font-bold" style="color: var(--nl-tinta-senal); background: var(--nl-senal); border: none;">AM</button>
+          </div>
+        </header>
+
+        <!-- Pestañas móviles Reto | Taller (solo visible en Pantalla Aula en móvil) -->
+        <div id="mobile-aula-tabs" class="nl-mobile-tabs" role="tablist" aria-label="Cambiar entre explicación y taller" style="background: var(--nl-superficie); border-bottom: 1px solid var(--nl-linea);">
+          <button type="button" role="tab" id="tab-movil-reto" class="nl-mobile-tab nl-focus" aria-selected="true" onclick="setMovilTab('reto')">Reto</button>
+          <button type="button" role="tab" id="tab-movil-taller" class="nl-mobile-tab nl-focus" aria-selected="false" onclick="setMovilTab('taller')">Taller</button>
+        </div>
+
+        <!-- CONTENIDO DINÁMICO -->
+        <main class="nl-content-pad space-y-5">
+
+          <!-- ========== PANTALLA A: RUTA DEL MÓDULO ========== -->
+          <div id="vista-ruta" class="hidden space-y-5"></div>
+
+          <!-- ========== PANTALLA B: AULA UNIFICADA ========== -->
+          <div id="vista-aula" class="space-y-4">
+
+            <!-- UN solo encabezado del taller (regla anti-duplicados) -->
+            <section class="nl-surface rounded-2xl p-4 space-y-3.5" id="aula-header-card">
+              <div class="nl-aula-head">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="aula-mod-icon" class="nl-area-icon-sm"></div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span id="aula-taller-nombre" class="text-xs font-extrabold">Taller Git</span>
+                      <span id="aula-badge-nivel" class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background: var(--nl-elevada); border: 1px solid var(--nl-linea); font-variant-numeric: tabular-nums;">Nivel 1 · Reto 1 de 4</span>
+                    </div>
+                    <h1 id="aula-reto-titulo" class="nl-aula-h1 font-extrabold mt-0.5">Preparar cambios antes de guardar</h1>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="btn-toggle-guia" class="nl-btn-ghost nl-btn-toggle-guia nl-focus px-3 py-1.5 text-xs font-semibold" onclick="toggleGuia()">Ocultar guía</button>
+                  <button type="button" id="btn-reiniciar-unico" class="nl-btn-ghost nl-focus px-3 py-1.5 text-xs font-semibold" onclick="reiniciarTaller()">↺ Reiniciar</button>
+                </div>
+              </div>
+
+              <!-- UNA sola barra de pasos del nivel -->
+              <div id="aula-steps-desktop" class="nl-aula-steps pt-1" aria-label="Pasos del nivel"></div>
+              <div id="aula-steps-compact" class="nl-aula-steps-compact text-xs nl-muted"></div>
+            </section>
+
+            <!-- Barra plegable de tarea en móvil (solo pestaña Taller) -->
+            <details class="nl-mobile-task-bar nl-surface rounded-xl px-3.5 py-2.5">
+              <summary class="text-xs font-bold flex items-center justify-between gap-2 cursor-pointer">
+                <span>Tu tarea</span>
+                <span class="nl-muted">Ver enunciado ▼</span>
+              </summary>
+              <div id="movil-task-text" class="text-xs nl-muted pt-2 mt-2" style="border-top: 1px solid var(--nl-linea); line-height: 1.5;"></div>
+            </details>
+
+            <!-- Cuerpo dividido: Columna docente + Taller dedicado -->
+            <div class="nl-aula-split" id="aula-split" data-guia="visible">
+
+              <!-- Columna docente (idéntica estructura en todos los módulos) -->
+              <aside class="nl-docente-col" aria-label="Explicación del reto">
+                <section class="nl-surface rounded-2xl p-4 space-y-4">
+                  <div class="space-y-1.5">
+                    <h2 class="text-sm font-extrabold flex items-center gap-2">
+                      <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-xs font-bold shrink-0" style="background: var(--nl-suave); color: var(--nl-senal);">1</span>
+                      <span>Aprende</span>
+                    </h2>
+                    <p id="doc-aprende" class="text-xs nl-muted" style="line-height: 1.6;"></p>
+                    <div id="doc-idea-clave" class="hidden rounded-xl p-3 text-xs space-y-0.5" style="background: var(--nl-elevada); border-left: 3px solid var(--nl-senal);">
+                      <strong class="block" style="color: var(--nl-texto);">Idea clave</strong>
+                      <span id="doc-idea-clave-texto" class="nl-muted" style="line-height: 1.5;"></span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2 pt-3" style="border-top: 1px solid var(--nl-linea);">
+                    <h2 class="text-sm font-extrabold flex items-center gap-2">
+                      <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-xs font-bold shrink-0" style="background: var(--nl-suave); color: var(--nl-senal);">2</span>
+                      <span>Mira el ejemplo</span>
+                    </h2>
+                    <pre id="doc-ejemplo" class="nl-mono text-xs rounded-xl p-3 overflow-x-auto" style="background: var(--nl-codigo); border: 1px solid var(--nl-linea); margin: 0;"></pre>
+                    <div class="rounded-xl px-3 py-2 text-xs" style="background: var(--nl-elevada); border-left: 3px solid var(--nl-senal);">
+                      <strong>Fíjate:</strong> <span id="doc-fijate" class="nl-muted"></span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2 pt-3" style="border-top: 1px solid var(--nl-linea);">
+                    <h2 class="text-sm font-extrabold flex items-center gap-2">
+                      <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-xs font-bold shrink-0" style="background: var(--nl-suave); color: var(--nl-senal);">3</span>
+                      <span>Tu tarea</span>
+                    </h2>
+                    <p id="doc-tarea" class="text-xs" style="line-height: 1.6;"></p>
+
+                    <!-- UNA sola pista en toda el aula -->
+                    <details class="rounded-xl px-3 py-2" id="doc-pista-unica" style="background: var(--nl-elevada); border: 1px solid var(--nl-linea);">
+                      <summary class="text-xs font-semibold cursor-pointer" style="color: var(--nl-senal);">Ver una pista</summary>
+                      <p id="doc-pista-texto" class="text-xs nl-muted mt-1.5" style="line-height: 1.5;"></p>
+                    </details>
+                  </div>
+                </section>
+
+                <button type="button" onclick="setMovilTab('taller')" class="nl-btn-primary nl-mobile-goto-btn nl-focus py-3 text-sm">Ir al taller →</button>
+              </aside>
+
+              <!-- Panel derecho: UN solo marco de taller con 1 solo botón Ejecutar y 1 solo Comprobar -->
+              <section class="nl-taller-col" aria-label="Espacio de práctica interactivo">
+                <div class="nl-surface rounded-2xl overflow-hidden flex flex-col flex-1">
+                  <div class="nl-taller-bar" style="background: var(--nl-elevada); border-bottom: 1px solid var(--nl-linea);">
+                    <div id="taller-tabs" class="flex items-center gap-1.5 flex-wrap" role="tablist"></div>
+                    <div class="flex items-center gap-2">
+                      <button type="button" id="btn-ejecutar-unico" class="nl-btn-secondary nl-focus px-3.5 py-1.5 text-xs" onclick="ejecutarTaller()">Ejecutar</button>
+                      <button type="button" id="btn-comprobar-unico" class="nl-btn-primary nl-focus px-3.5 py-1.5 text-xs" onclick="comprobarTaller()">Comprobar</button>
+                    </div>
+                  </div>
+
+                  <div id="taller-cuerpo" class="p-4 flex-1 flex flex-col gap-3"></div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <footer class="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs nl-muted" style="border-top: 1px solid var(--nl-linea);">
+            <span>Propuesta visual · Interior de módulo unificado</span>
+            <span>Mismo marco en las 7 áreas · 1 solo juego de controles por aula</span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aviso flotante -->
+  <div id="nl-toast" class="nl-toast rounded-xl px-4 py-3 text-xs font-semibold shadow-2xl flex items-center gap-2.5" role="status" aria-live="polite" style="background: #182438; color: #e6edf6; border: 1px solid #38bdf8;">
+    <span style="width:8px; height:8px; border-radius:9999px; background:#38bdf8; flex-shrink:0;"></span>
+    <span id="nl-toast-texto"></span>
+  </div>
+
+  <script>
+    const ICONOS = {
+      git: '<circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><line x1="6" y1="8.5" x2="6" y2="15.5" /><path d="M18 8.5c0 5-12 2.5-12 7" />',
+      programacion: '<polyline points="8 7 3 12 8 17" /><polyline points="16 7 21 12 16 17" /><line x1="14" y1="4" x2="10" y2="20" />',
+      seguridad: '<path d="M12 3 5 6v5.5c0 4.6 3 8.4 7 9.5 4-1.1 7-4.9 7-9.5V6l-7-3Z" /><path d="m9.5 12 1.8 1.8 3.5-3.6" />'
+    };
+
+    const MODULOS = {
+      git: {
+        num: '04',
+        nombre: 'Control de Versiones (Git)',
+        nombreCorto: 'Git',
+        taller: 'Taller Git',
+        accent: 'var(--nl-ruta-git)',
+        accentSoft: 'var(--nl-ruta-git-suave)',
+        meta: 'Área 04 · 3 partes · 9 niveles',
+        resumen: 'Guarda el historial de tu trabajo, crea ramas y colabora sin perder cambios.',
+        novedad: {
+          titulo: 'Nota verificada: cambiar de rama con git switch',
+          texto: 'Dos fuentes oficiales recomiendan usar «git switch» además de «git checkout» al moverte entre ramas. Ya está enlazada como apunte opcional.',
+          fuentes: 'Git SCM oficial · Notas de versión'
+        },
+        nivelBadge: 'Nivel 1 · Reto 1 de 4',
+        retoTitulo: 'Preparar cambios antes de guardar',
+        pasos: ['Ver estado', 'Preparar archivos', 'Crear commit', 'Revisar historial'],
+        aprende: 'Antes de tomar una «foto» (commit) de tu proyecto, Git te deja elegir qué cambios quieres incluir. Ese paso intermedio se llama área de preparación (staging).',
+        ideaClave: '',
+        ejemplo: 'git status\ngit add README.md',
+        fijate: '«git add .» prepara todos los archivos modificados de una vez, o puedes pulsar «+ Preparar» arriba.',
+        tarea: 'Pasa los archivos modificados al área de preparación ejecutando «git add .» (o pulsando «+ Preparar») y luego pulsa «Comprobar».',
+        pista: 'Escribe exactamente git add . en la entrada de comandos de la terminal y pulsa «Ejecutar».',
+        partes: [
+          {
+            num: 1,
+            nombre: 'Tus primeros guardados',
+            estado: 'actual',
+            resumen: 'Crear un repositorio, revisar cambios y hacer commits claros.',
+            niveles: [
+              { num: 1, nombre: 'Estado y área de preparación', desc: 'Entiende qué cambió antes de guardar.', retos: '4 retos', estado: 'actual' },
+              { num: 2, nombre: 'Tu primer commit con mensaje', desc: 'Guarda fotos claras y fáciles de entender.', retos: '4 retos', estado: 'todo' },
+              { num: 3, nombre: 'Historial y diferencias', desc: 'Recorre cambios anteriores sin perder nada.', retos: '4 retos', estado: 'todo' }
+            ]
+          },
+          {
+            num: 2,
+            nombre: 'Ramas y trabajo paralelo',
+            estado: 'todo',
+            resumen: 'Probar ideas nuevas sin romper tu rama principal.',
+            niveles: [
+              { num: 4, nombre: 'Crear y cambiar ramas', desc: 'Trabaja en mejoras aisladas.', retos: '4 retos', estado: 'todo' },
+              { num: 5, nombre: 'Unir cambios (merge)', desc: 'Integra tu rama cuando esté lista.', retos: '4 retos', estado: 'todo' }
+            ]
+          },
+          {
+            num: 3,
+            nombre: 'Colaboración y remoto',
+            estado: 'todo',
+            resumen: 'Subir cambios, traer actualizaciones y revisar en equipo.',
+            niveles: [
+              { num: 6, nombre: 'Clonar, traer y subir', desc: 'Sincroniza tu copia con GitHub.', retos: '4 retos', estado: 'todo' }
+            ]
+          }
+        ]
+      },
+      programacion: {
+        num: '01',
+        nombre: 'Programación',
+        nombreCorto: 'Programación',
+        taller: 'Editor de Código',
+        accent: 'var(--nl-ruta-programacion)',
+        accentSoft: 'var(--nl-suave)',
+        meta: 'Área 01 · 6 partes · 18 niveles',
+        resumen: 'Escribe tus primeros programas desde cero: variables, decisiones, ciclos y funciones.',
+        novedad: {
+          titulo: 'Nota verificada: mensajes más claros en Python 3.14',
+          texto: 'Python oficial mejora las pistas de error para principiantes. El ejemplo base funciona igual sin cambiar lo que estás aprendiendo.',
+          fuentes: 'Python.org · Notas CPython'
+        },
+        nivelBadge: 'Nivel 1 · Reto 1 de 12',
+        retoTitulo: 'Tu primer programa',
+        pasos: ['Mostrar y guardar', 'Hacer cuentas', 'Tipos de datos', 'Primera decisión'],
+        aprende: 'Un programa es una lista ordenada de instrucciones. La primera que aprenderás muestra un mensaje en pantalla usando print seguido de paréntesis y comillas.',
+        ideaClave: '',
+        ejemplo: 'nombre = "Ana"\nprint("Hola", nombre)',
+        fijate: 'Las comillas le indican al ordenador que el texto se debe mostrar tal cual, no ejecutar como orden.',
+        tarea: 'Modifica el código para que muestre un saludo que incluya la palabra Hola y pulsa «Comprobar».',
+        pista: 'Asegúrate de usar print("Hola mundo") con paréntesis y comillas cerradas.',
+        partes: [
+          {
+            num: 1,
+            nombre: 'Lógica de programación',
+            estado: 'actual',
+            resumen: 'Mostrar mensajes, guardar datos, decidir caminos y repetir tareas.',
+            niveles: [
+              { num: 1, nombre: 'Salida y variables', desc: 'Muestra mensajes y guarda valores con nombre.', retos: '12 retos', estado: 'done' },
+              { num: 2, nombre: 'Decisiones y ciclos', desc: 'Haz que el programa elija caminos y repita.', retos: '12 retos', estado: 'actual' },
+              { num: 3, nombre: 'Lógica booleana', desc: 'Combina condiciones verdadero/falso.', retos: '12 retos', estado: 'todo' }
+            ]
+          },
+          {
+            num: 2,
+            nombre: 'Funciones y texto',
+            estado: 'todo',
+            resumen: 'Reutilizar bloques de código y limpiar cadenas de texto.',
+            niveles: [
+              { num: 4, nombre: 'Funciones', desc: 'Agrupa pasos en bloques reutilizables.', retos: '12 retos', estado: 'todo' },
+              { num: 5, nombre: 'Texto a fondo', desc: 'Corta, busca y da formato a cadenas.', retos: '12 retos', estado: 'todo' }
+            ]
+          },
+          {
+            num: 3,
+            nombre: 'Estructuras y proyectos',
+            estado: 'todo',
+            resumen: 'Listas, diccionarios, objetos y un proyecto final guiado.',
+            niveles: [
+              { num: 6, nombre: 'Listas y diccionarios', desc: 'Guarda colecciones organizadas.', retos: '12 retos', estado: 'todo' }
+            ]
+          }
+        ]
+      },
+      seguridad: {
+        num: '07',
+        nombre: 'Seguridad Informática',
+        nombreCorto: 'Seguridad',
+        taller: 'Laboratorio de Seguridad',
+        accent: 'var(--nl-ruta-seguridad)',
+        accentSoft: 'var(--nl-ruta-seg-suave)',
+        meta: 'Área 07 · 4 partes · 16 niveles',
+        resumen: 'Comprende riesgos frecuentes y buenas prácticas para proteger lo que construyes.',
+        novedad: {
+          titulo: 'Nota verificada: guía rápida de verificación de alcance',
+          texto: 'Antes de analizar cualquier entorno real se documenta la autorización escrita. Esta nota se apoya en fuentes académicas abiertas.',
+          fuentes: 'OWASP · Guía educativa interna'
+        },
+        nivelBadge: 'Nivel 1 · Reto 1 de 4',
+        retoTitulo: 'Revisar el espacio de trabajo autorizado',
+        pasos: ['Listar archivos', 'Leer alcance', 'Revisar límites', 'Guardar nota'],
+        aprende: 'En una práctica segura primero observas qué archivos existen dentro del entorno aislado antes de lanzar cualquier comprobación.',
+        ideaClave: 'La seguridad responsable siempre empieza verificando qué está autorizado y qué queda fuera de alcance.',
+        ejemplo: 'ls\ncat alcance.txt',
+        fijate: 'A diferencia del diseño anterior, ahora hay un único botón «Ejecutar», un solo «Comprobar», un solo «Reiniciar» y una sola pista.',
+        tarea: 'Ejecuta «ls» en la consola aislada para descubrir los archivos del laboratorio y luego pulsa «Comprobar».',
+        pista: 'Escribe ls y pulsa el botón «Ejecutar» de la barra superior del taller.',
+        partes: [
+          {
+            num: 1,
+            nombre: 'Ética, alcance y fundamentos',
+            estado: 'actual',
+            resumen: 'Aprender los límites legales y técnicos antes de probar sistemas.',
+            niveles: [
+              { num: 1, nombre: 'Alcance autorizado', desc: 'Lee reglas y límites antes de actuar.', retos: '4 retos', estado: 'actual' },
+              { num: 2, nombre: 'Activos y superficies', desc: 'Identifica qué piezas componen una app.', retos: '4 retos', estado: 'todo' }
+            ]
+          },
+          {
+            num: 2,
+            nombre: 'Defensa práctica',
+            estado: 'todo',
+            resumen: 'Proteger cuentas, entradas de texto y configuraciones básicas.',
+            niveles: [
+              { num: 3, nombre: 'Contraseñas y sesiones', desc: 'Evita accesos indebidos desde el diseño.', retos: '4 retos', estado: 'todo' }
+            ]
+          }
+        ]
+      }
+    };
+
+    const state = {
+      modulo: 'git',
+      pantalla: 'aula',
+      tema: 'oscuro',
+      dispositivo: 'escritorio',
+      movilTab: 'reto',
+      guiaVisible: true,
+      parteActiva: 1,
+      lenguajeProg: 'py',
+      // Estado interactivo del Taller Git
+      git: null,
+      // Estado interactivo del Taller Programación
+      prog: null,
+      // Estado interactivo del Taller Seguridad
+      seg: null
+    };
+
+    function resetGit() {
+      state.git = {
+        modified: ['README.md', 'app.py'],
+        staged: [],
+        commits: [
+          { hash: 'a1f9c0', branch: 'main', msg: 'Inicio del proyecto' },
+          { hash: 'b4d8e1', branch: 'main', msg: 'Primera página' },
+          { hash: 'c902a4', branch: 'feat/inicio', msg: 'Prueba de estilo' }
+        ],
+        cmd: 'git add .',
+        estadoNivel: 'neutro',
+        estadoTexto: 'Listo',
+        salida: 'main $ git status\nCambios sin preparar:\n  modificado: README.md\n  modificado: app.py',
+        hecho: false
+      };
+    }
+
+    function resetProg() {
+      state.prog = {
+        tab: 'codigo',
+        codigo: state.lenguajeProg === 'py'
+          ? '# Escribe aquí tu saludo\nnombre = "Ana"\nprint("Hola", nombre)\n'
+          : '// Escribe aquí tu saludo\nconst nombre = "Ana";\nconsole.log("Hola " + nombre);\n',
+        salida: 'Pulsa «Ejecutar» para ver el resultado de tu programa.',
+        estadoNivel: 'neutro',
+        estadoTexto: 'Listo',
+        variables: [{ nombre: 'nombre', tipo: 'texto', valor: '"Ana"' }],
+        hecho: false
+      };
+    }
+
+    function resetSeg() {
+      state.seg = {
+        cmd: 'ls',
+        salida: 'Entorno aislado (practica.local · 192.0.2.15)\nEscribe "ls" o "cat alcance.txt" y pulsa «Ejecutar».',
+        estadoNivel: 'neutro',
+        estadoTexto: 'Listo',
+        vioArchivos: false,
+        hecho: false
+      };
+    }
+
+    resetGit();
+    resetProg();
+    resetSeg();
+
+    const canvas = document.getElementById('mockup-canvas');
+    let toastTimer = null;
+
+    function mostrarAviso(texto) {
+      const t = document.getElementById('nl-toast');
+      document.getElementById('nl-toast-texto').textContent = texto;
+      if (state.tema === 'claro') {
+        t.style.background = '#0f1a2a';
+        t.style.color = '#ffffff';
+        t.style.borderColor = '#0369a1';
+      } else {
+        t.style.background = '#182438';
+        t.style.color = '#e6edf6';
+        t.style.borderColor = '#38bdf8';
+      }
+      t.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('visible'), 3400);
+    }
+
+    function setModulo(m) {
+      state.modulo = m;
+      state.parteActiva = 1;
+      ['git', 'programacion', 'seguridad'].forEach((id) => {
+        document.getElementById(`btn-mod-${id}`).setAttribute('aria-pressed', String(id === m));
+      });
+      render();
+    }
+
+    function setPantalla(p) {
+      state.pantalla = p;
+      document.getElementById('btn-pant-aula').setAttribute('aria-pressed', String(p === 'aula'));
+      document.getElementById('btn-pant-ruta').setAttribute('aria-pressed', String(p === 'ruta'));
+      render();
+    }
+
+    function setTema(nuevoTema) {
+      state.tema = nuevoTema;
+      canvas.setAttribute('data-tema', nuevoTema);
+      document.getElementById('btn-tema-oscuro').setAttribute('aria-pressed', String(nuevoTema === 'oscuro'));
+      document.getElementById('btn-tema-claro').setAttribute('aria-pressed', String(nuevoTema === 'claro'));
+      const iconSun = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+      const iconMoon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      document.getElementById('inner-theme-icon').innerHTML = nuevoTema === 'oscuro' ? iconSun : iconMoon;
+      document.getElementById('inner-theme-label').textContent = nuevoTema === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+    }
+
+    function toggleTema() {
+      setTema(state.tema === 'oscuro' ? 'claro' : 'oscuro');
+    }
+
+    function setDispositivo(disp) {
+      state.dispositivo = disp;
+      canvas.setAttribute('data-dispositivo', disp);
+      document.getElementById('btn-vista-escritorio').setAttribute('aria-pressed', String(disp === 'escritorio'));
+      document.getElementById('btn-vista-movil').setAttribute('aria-pressed', String(disp === 'movil'));
+    }
+
+    function setMovilTab(tab) {
+      state.movilTab = tab;
+      canvas.setAttribute('data-movil-tab', tab);
+      document.getElementById('tab-movil-reto').setAttribute('aria-selected', String(tab === 'reto'));
+      document.getElementById('tab-movil-taller').setAttribute('aria-selected', String(tab === 'taller'));
+    }
+
+    function toggleGuia() {
+      state.guiaVisible = !state.guiaVisible;
+      document.getElementById('aula-split').setAttribute('data-guia', state.guiaVisible ? 'visible' : 'oculta');
+      document.getElementById('btn-toggle-guia').textContent = state.guiaVisible ? 'Ocultar guía' : 'Mostrar guía';
+    }
+
+    function setParte(num) {
+      state.parteActiva = num;
+      renderRuta();
+    }
+
+    function setLenguajeProg(lang) {
+      state.lenguajeProg = lang;
+      resetProg();
+      renderRuta();
+      if (state.pantalla === 'aula' && state.modulo === 'programacion') renderTaller();
+    }
+
+    function reiniciarTaller() {
+      if (state.modulo === 'git') resetGit();
+      if (state.modulo === 'programacion') resetProg();
+      if (state.modulo === 'seguridad') resetSeg();
+      mostrarAviso('Taller reiniciado al estado inicial.');
+      renderAula();
+    }
+
+    function prepararTodosGit() {
+      if (state.git.modified.length === 0) return;
+      state.git.staged = [...state.git.staged, ...state.git.modified];
+      state.git.modified = [];
+      state.git.salida = `main $ git add .\nArchivos preparados en Staging:\n${state.git.staged.map((f) => '  listo: ' + f).join('\n')}`;
+      state.git.estadoNivel = 'neutro';
+      state.git.estadoTexto = 'Actualizado';
+      renderTaller();
+    }
+
+    function ejecutarTaller() {
+      if (state.modulo === 'git') {
+        const inp = document.getElementById('git-cmd-input');
+        const cmd = (inp ? inp.value : state.git.cmd).trim();
+        state.git.cmd = cmd;
+        if (cmd === 'git add .' || cmd.startsWith('git add ')) {
+          prepararTodosGit();
+          return;
+        } else if (cmd.startsWith('git commit')) {
+          if (state.git.staged.length === 0) {
+            state.git.salida = `main $ ${cmd}\nNada preparado para guardar. Usa primero «git add .».`;
+          } else {
+            const msgMatch = cmd.match(/"([^"]+)"/);
+            const msg = msgMatch ? msgMatch[1] : 'Cambios guardados';
+            const hash = 'd' + (300 + state.git.commits.length * 17).toString(16) + 'a2';
+            state.git.commits.push({ hash, branch: 'main', msg });
+            state.git.staged = [];
+            state.git.salida = `main $ ${cmd}\n[main ${hash}] ${msg}\nCommit añadido al grafo.`;
+          }
+        } else if (cmd === 'git status') {
+          const mods = state.git.modified.length ? state.git.modified.map((f) => '  modificado: ' + f).join('\n') : '  (ninguno)';
+          const stgs = state.git.staged.length ? state.git.staged.map((f) => '  preparado: ' + f).join('\n') : '  (ninguno)';
+          state.git.salida = `main $ git status\nEn rama main\nModificados:\n${mods}\nPreparados (Staging):\n${stgs}`;
+        } else {
+          state.git.salida = `main $ ${cmd}\nPrueba con: git status, git add . o git commit -m "mensaje"`;
+        }
+        renderTaller();
+      } else if (state.modulo === 'programacion') {
+        const ed = document.getElementById('prog-editor');
+        if (ed) state.prog.codigo = ed.value;
+        const code = state.prog.codigo;
+        const varMatch = code.match(/nombre\s*=\s*["']([^"']+)["']/);
+        const nombre = varMatch ? varMatch[1] : 'Ana';
+        state.prog.variables = [{ nombre: 'nombre', tipo: 'texto', valor: `"${nombre}"` }];
+        if (/print\s*\(|console\.log\s*\(/.test(code)) {
+          state.prog.salida = `Hola ${nombre}`;
+          state.prog.estadoNivel = 'neutro';
+          state.prog.estadoTexto = 'Ejecutado';
+        } else {
+          state.prog.salida = 'No se detectó una instrucción de salida (print / console.log).';
+          state.prog.estadoNivel = 'error';
+          state.prog.estadoTexto = 'Revisa tu código';
+        }
+        renderTaller();
+      } else {
+        const inp = document.getElementById('seg-cmd-input');
+        const cmd = (inp ? inp.value : state.seg.cmd).trim();
+        state.seg.cmd = cmd;
+        if (cmd === 'ls') {
+          state.seg.vioArchivos = true;
+          state.seg.salida = 'lab$ ls\nalcance.txt   notas_practica.md';
+          state.seg.estadoNivel = 'neutro';
+          state.seg.estadoTexto = 'Ejecutado';
+        } else if (cmd === 'cat alcance.txt') {
+          state.seg.salida = 'lab$ cat alcance.txt\nObjetivo permitido: practica.local (192.0.2.15)\nRegla: no acceder a direcciones externas.';
+          state.seg.estadoNivel = 'neutro';
+          state.seg.estadoTexto = 'Ejecutado';
+        } else {
+          state.seg.salida = `lab$ ${cmd}\nComandos disponibles en esta vista: ls, cat alcance.txt`;
+          state.seg.estadoNivel = 'neutro';
+          state.seg.estadoTexto = 'Ayuda';
+        }
+        renderTaller();
+      }
+    }
+
+    function comprobarTaller() {
+      ejecutarTaller();
+      if (state.modulo === 'git') {
+        if (state.git.staged.length > 0) {
+          state.git.hecho = true;
+          state.git.estadoNivel = 'ok';
+          state.git.estadoTexto = '¡Reto superado!';
+          mostrarAviso('Excelente: tus archivos quedaron en el área de preparación (Staging).');
+        } else {
+          state.git.estadoNivel = 'error';
+          state.git.estadoTexto = 'Falta preparar';
+          mostrarAviso('Aún no hay archivos en Staging. Ejecuta «git add .» o pulsa «+ Preparar».');
+        }
+      } else if (state.modulo === 'programacion') {
+        if (/hola/i.test(state.prog.salida)) {
+          state.prog.hecho = true;
+          state.prog.estadoNivel = 'ok';
+          state.prog.estadoTexto = '¡Reto superado!';
+          mostrarAviso('¡Muy bien! Tu programa mostró el saludo correctamente.');
+        } else {
+          state.prog.estadoNivel = 'error';
+          state.prog.estadoTexto = 'Falta «Hola»';
+        }
+      } else {
+        if (state.seg.vioArchivos) {
+          state.seg.hecho = true;
+          state.seg.estadoNivel = 'ok';
+          state.seg.estadoTexto = '¡Reto superado!';
+          mostrarAviso('Listo: identificaste los archivos autorizados antes de continuar.');
+        } else {
+          state.seg.estadoNivel = 'error';
+          state.seg.estadoTexto = 'Ejecuta «ls»';
+        }
+      }
+      renderHeaderSteps();
+      renderTaller();
+    }
+
+    function setProgTab(t) {
+      const ed = document.getElementById('prog-editor');
+      if (ed) state.prog.codigo = ed.value;
+      state.prog.tab = t;
+      renderTaller();
+    }
+
+    function renderRuta() {
+      const m = MODULOS[state.modulo];
+      const parte = m.partes.find((p) => p.num === state.parteActiva) || m.partes[0];
+      const checkSvg = '<svg width="8" height="8" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>';
+
+      const selectorLenguaje = state.modulo === 'programacion' ? `
+        <section class="nl-surface rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-extrabold">Elige tu lenguaje para aprender desde cero</h2>
+          <div class="nl-lang-grid">
+            <button type="button" onclick="setLenguajeProg('py')" class="nl-focus text-left rounded-xl p-3.5 flex items-start gap-3" style="background:${state.lenguajeProg === 'py' ? 'var(--nl-suave)' : 'var(--nl-elevada)'}; border:1.5px solid ${state.lenguajeProg === 'py' ? 'var(--nl-senal)' : 'var(--nl-linea)'}; cursor:pointer;">
+              <span class="nl-mono text-xs font-extrabold px-2 py-1 rounded-lg shrink-0" style="background:var(--nl-superficie); border:1px solid var(--nl-linea);">PY</span>
+              <div>
+                <div class="text-sm font-extrabold">Python <span class="text-xs font-semibold" style="color:var(--nl-senal);">· Recomendado</span></div>
+                <div class="text-xs nl-muted mt-0.5">Ideal para empezar desde cero con sintaxis clara.</div>
+              </div>
+            </button>
+            <button type="button" onclick="setLenguajeProg('js')" class="nl-focus text-left rounded-xl p-3.5 flex items-start gap-3" style="background:${state.lenguajeProg === 'js' ? 'var(--nl-suave)' : 'var(--nl-elevada)'}; border:1.5px solid ${state.lenguajeProg === 'js' ? 'var(--nl-senal)' : 'var(--nl-linea)'}; cursor:pointer;">
+              <span class="nl-mono text-xs font-extrabold px-2 py-1 rounded-lg shrink-0" style="background:var(--nl-superficie); border:1px solid var(--nl-linea);">JS</span>
+              <div>
+                <div class="text-sm font-extrabold">JavaScript</div>
+                <div class="text-xs nl-muted mt-0.5">El lenguaje que da vida a las páginas web.</div>
+              </div>
+            </button>
+          </div>
+        </section>
+      ` : '';
+
+      document.getElementById('vista-ruta').innerHTML = `
+        <section class="nl-surface rounded-2xl p-5 space-y-4" style="border-left: 4px solid ${m.accent};">
+          <div class="nl-ruta-hero">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <div class="nl-area-icon" style="--mod-accent: ${m.accent};">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[state.modulo]}</svg>
+              </div>
+              <div class="space-y-1 min-w-0">
+                <div class="text-xs font-bold" style="color: ${m.accent};">${m.meta}</div>
+                <h1 class="text-2xl font-extrabold" style="letter-spacing: -0.02em;">${m.nombre}</h1>
+                <p class="text-xs nl-muted" style="max-width: 560px; line-height: 1.55;">${m.resumen}</p>
+              </div>
+            </div>
+            <button type="button" onclick="setPantalla('aula')" class="nl-btn-primary nl-focus px-5 py-2.5 text-sm shrink-0">Continuar en el aula →</button>
+          </div>
+        </section>
+
+        ${selectorLenguaje}
+
+        <section class="nl-surface rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3" style="background: ${m.accentSoft}; border-color: var(--nl-linea);">
+          <div class="space-y-0.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: var(--nl-exito-fondo); color: var(--nl-exito-texto);">Actualizado · 2/2 fuentes</span>
+              <strong class="text-xs">${m.novedad.titulo}</strong>
+            </div>
+            <p class="text-xs nl-muted">${m.novedad.texto} (${m.novedad.fuentes}).</p>
+          </div>
+        </section>
+
+        <div class="nl-ruta-grid">
+          <nav class="nl-surface rounded-2xl p-3 space-y-2" aria-label="Partes del módulo">
+            <div class="px-2 pt-1 text-xs font-bold nl-muted">PARTES DEL CURSO</div>
+            ${m.partes.map((p) => {
+              const ncls = p.estado === 'actual' ? 'nl-node nl-node-active' : 'nl-node';
+              return `
+                <button type="button" class="nl-parte-btn nl-focus" style="--mod-accent: ${m.accent};" aria-current="${p.num === parte.num ? 'true' : 'false'}" onclick="setParte(${p.num})">
+                  <div class="flex items-start gap-2.5">
+                    <span class="${ncls} mt-0.5" aria-hidden="true"></span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold">${p.num}. ${p.nombre}</div>
+                      <div class="text-xs nl-muted mt-0.5">${p.niveles.length} ${p.niveles.length === 1 ? 'nivel' : 'niveles'}</div>
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </nav>
+
+          <section class="nl-surface rounded-2xl p-4 space-y-3" aria-label="Niveles de la parte seleccionada">
+            <div class="pb-2" style="border-bottom: 1px solid var(--nl-linea);">
+              <h2 class="text-base font-extrabold">Parte ${parte.num} · ${parte.nombre}</h2>
+              <p class="text-xs nl-muted mt-0.5">${parte.resumen}</p>
+            </div>
+            <div class="space-y-2.5">
+              ${parte.niveles.map((n) => {
+                const ncls = n.estado === 'done' ? 'nl-node nl-node-done' : (n.estado === 'actual' ? 'nl-node nl-node-active' : 'nl-node');
+                return `
+                  <div class="nl-elevated rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <span class="${ncls} mt-1" aria-hidden="true">${n.estado === 'done' ? checkSvg : ''}</span>
+                      <div class="min-w-0">
+                        <div class="text-sm font-extrabold">Nivel ${n.num} · ${n.nombre}</div>
+                        <div class="text-xs nl-muted mt-0.5">${n.desc} · ${n.retos}</div>
+                      </div>
+                    </div>
+                    <button type="button" onclick="setPantalla('aula')" class="${n.estado === 'actual' ? 'nl-btn-primary' : 'nl-btn-secondary'} nl-focus px-3.5 py-1.5 text-xs shrink-0">Entrar al aula →</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderHeaderSteps() {
+      const m = MODULOS[state.modulo];
+      const hecho = (state.modulo === 'git' && state.git.hecho) ||
+        (state.modulo === 'programacion' && state.prog.hecho) ||
+        (state.modulo === 'seguridad' && state.seg.hecho);
+      const checkSvg = '<svg width="8" height="8" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>';
+
+      document.getElementById('aula-steps-desktop').innerHTML = m.pasos.map((label, i) => {
+        const cls = (i === 0 && hecho) ? 'nl-node nl-node-done' : (i === 0 ? 'nl-node nl-node-active' : 'nl-node');
+        const line = (i === 0 && hecho) ? 'var(--nl-exito)' : 'var(--nl-linea)';
+        return `
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <div class="flex items-center">
+              <span class="${cls}" aria-hidden="true">${(i === 0 && hecho) ? checkSvg : ''}</span>
+              ${i < m.pasos.length - 1 ? `<span style="height:2px; flex:1; margin:0 6px; background:${line};"></span>` : ''}
+            </div>
+            <span class="text-xs truncate" style="color:${i === 0 ? 'var(--nl-texto)' : 'var(--nl-secundario)'}; font-weight:${i === 0 ? '700' : '500'};">${i + 1}. ${label}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('aula-steps-compact').innerHTML = `Paso 1 de ${m.pasos.length} · <strong style="color:var(--nl-texto);">${m.pasos[0]}</strong>${hecho ? ' · Completado' : ''}`;
+    }
+
+    function renderGitGraphSvg() {
+      const commits = state.git.commits;
+      const mainCommits = commits.filter((c) => c.branch === 'main');
+      const featCommits = commits.filter((c) => c.branch !== 'main');
+      const stepX = 76;
+      const baseX = 28;
+      const lastMainX = baseX + (mainCommits.length - 1) * stepX;
+      const width = Math.max(250, lastMainX + 75);
+
+      const mainLine = `<line x1="${baseX}" y1="36" x2="${lastMainX}" y2="36" stroke="var(--nl-ruta-git)" stroke-width="2.5" stroke-linecap="round"/>`;
+      const branchCurve = featCommits.length > 0
+        ? `<path d="M ${baseX + stepX} 36 C ${baseX + stepX + 20} 36, ${baseX + stepX + 22} 78, ${baseX + stepX + 54} 78" fill="none" stroke="var(--nl-senal)" stroke-width="2.2" stroke-dasharray="4 3"/>`
+        : '';
+
+      const mainNodes = mainCommits.map((c, idx) => {
+        const cx = baseX + idx * stepX;
+        const isHead = idx === mainCommits.length - 1;
+        return `
+          <circle cx="${cx}" cy="36" r="${isHead ? 8 : 6}" fill="${isHead ? 'var(--nl-ruta-git)' : 'var(--nl-superficie)'}" stroke="var(--nl-ruta-git)" stroke-width="2.5"/>
+          <text x="${cx}" y="18" text-anchor="middle" font-size="12" fill="var(--nl-texto)" font-family="ui-monospace, monospace">${c.hash.slice(0, 5)}</text>
+        `;
+      }).join('');
+
+      const featNodes = featCommits.map((c) => {
+        const cx = baseX + stepX + 54;
+        return `
+          <circle cx="${cx}" cy="78" r="6" fill="var(--nl-superficie)" stroke="var(--nl-senal)" stroke-width="2.5"/>
+          <text x="${cx + 14}" y="82" font-size="12" fill="var(--nl-senal)" font-weight="600">feat/inicio</text>
+        `;
+      }).join('');
+
+      return `
+        <div class="w-full overflow-x-auto">
+          <svg width="${width}" height="104" viewBox="0 0 ${width} 104" role="img" aria-label="Grafo visual de ramas y commits de Git">
+            ${mainLine}
+            ${branchCurve}
+            ${mainNodes}
+            ${featNodes}
+            <text x="${lastMainX + 16}" y="40" font-size="12" fill="var(--nl-ruta-git)" font-weight="700">main</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    function estadoPillHtml(nivel, texto) {
+      const style = nivel === 'ok'
+        ? 'background: var(--nl-exito-fondo); color: var(--nl-exito-texto);'
+        : (nivel === 'error' ? 'background: var(--nl-error-fondo); color: var(--nl-error);' : 'background: var(--nl-elevada); color: var(--nl-secundario); border: 1px solid var(--nl-linea);');
+      return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0" style="${style}">${texto}</span>`;
+    }
+
+    function renderTaller() {
+      const tabsEl = document.getElementById('taller-tabs');
+      const cuerpoEl = document.getElementById('taller-cuerpo');
+
+      if (state.modulo === 'git') {
+        tabsEl.innerHTML = `
+          <button type="button" role="tab" class="nl-tab-btn" aria-selected="true">Repositorio en memoria</button>
+          <span class="text-xs nl-muted px-1">rama: <strong style="color: var(--nl-ruta-git);">main</strong></span>
+        `;
+        const g = state.git;
+        cuerpoEl.innerHTML = `
+          <div class="nl-git-top">
+            <div class="nl-elevated rounded-xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold">Archivos del proyecto</span>
+                ${g.modified.length > 0 ? `<button type="button" onclick="prepararTodosGit()" class="nl-btn-ghost nl-focus px-2.5 py-1 text-xs font-semibold" style="color: var(--nl-ruta-git); border-color: var(--nl-ruta-git);">+ Preparar</button>` : `<span class="text-xs font-semibold" style="color: var(--nl-exito-texto);">Todo preparado</span>`}
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="nl-muted font-semibold">Modificados (${g.modified.length})</div>
+                ${g.modified.length ? g.modified.map((f) => `<div class="nl-mono px-2.5 py-1 rounded-lg flex items-center justify-between" style="background: var(--nl-superficie); border: 1px solid var(--nl-linea);"><span>${f}</span><span style="color: var(--nl-logro);">M</span></div>`).join('') : `<div class="nl-muted italic px-1">Sin cambios pendientes</div>`}
+                <div class="nl-muted font-semibold pt-1">Preparados · Staging (${g.staged.length})</div>
+                ${g.staged.length ? g.staged.map((f) => `<div class="nl-mono px-2.5 py-1 rounded-lg flex items-center justify-between" style="background: var(--nl-exito-fondo); border: 1px solid var(--nl-exito); color: var(--nl-exito-texto);"><span>${f}</span><span>A</span></div>`).join('') : `<div class="nl-muted italic px-1">Aún vacío</div>`}
+              </div>
+            </div>
+
+            <div class="nl-elevated rounded-xl p-3 space-y-1.5 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold">Grafo de ramas en vivo</span>
+                <span class="text-xs nl-muted" style="font-variant-numeric: tabular-nums;">${g.commits.length} commits</span>
+              </div>
+              ${renderGitGraphSvg()}
+              <div class="text-xs nl-muted">Último commit: <span style="color:var(--nl-texto); font-weight:600;">${g.commits[g.commits.length - 1].msg}</span></div>
+            </div>
+          </div>
+
+          <div class="space-y-2 mt-auto">
+            <label for="git-cmd-input" class="text-xs font-bold block">Terminal Git</label>
+            <div class="flex items-center gap-2 rounded-xl px-3 py-2" style="background: var(--nl-codigo); border: 1px solid var(--nl-borde-ctrl);">
+              <span class="nl-mono text-xs font-bold shrink-0" style="color: var(--nl-ruta-git);">main $</span>
+              <input id="git-cmd-input" type="text" value="${g.cmd.replace(/"/g, '&quot;')}" spellcheck="false" autocomplete="off" class="nl-mono text-xs bg-transparent w-full outline-none" style="color: var(--nl-texto);" onkeydown="if(event.key==='Enter') ejecutarTaller()" />
+            </div>
+            <div class="rounded-xl p-3 space-y-1.5" style="background: var(--nl-codigo); border: 1px solid var(--nl-linea);">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold nl-muted">Salida</span>
+                ${estadoPillHtml(g.estadoNivel, g.estadoTexto)}
+              </div>
+              <pre class="nl-mono text-xs whitespace-pre-wrap" style="margin:0; line-height:1.5;">${g.salida}</pre>
+            </div>
+          </div>
+        `;
+      } else if (state.modulo === 'programacion') {
+        const fileName = state.lenguajeProg === 'py' ? 'main.py' : 'main.js';
+        tabsEl.innerHTML = `
+          <button type="button" role="tab" class="nl-tab-btn" aria-selected="${state.prog.tab === 'codigo'}" onclick="setProgTab('codigo')">${fileName}</button>
+          <button type="button" role="tab" class="nl-tab-btn" aria-selected="${state.prog.tab === 'variables'}" onclick="setProgTab('variables')">Variables</button>
+        `;
+        if (state.prog.tab === 'variables') {
+          cuerpoEl.innerHTML = `
+            <div class="nl-elevated rounded-xl p-4 space-y-3 flex-1">
+              <div>
+                <h3 class="text-sm font-extrabold">Variables en memoria</h3>
+                <p class="text-xs nl-muted mt-0.5">Vista opcional rescatada para entender qué guarda cada caja de tu programa.</p>
+              </div>
+              <div class="space-y-2">
+                ${state.prog.variables.map((v) => `
+                  <div class="nl-surface rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span class="nl-mono font-bold" style="color: var(--nl-senal);">${v.nombre}</span>
+                    <span class="nl-muted">${v.tipo}</span>
+                    <span class="nl-mono font-semibold">${v.valor}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          cuerpoEl.innerHTML = `
+            <div class="space-y-1.5 flex-1 flex flex-col">
+              <div class="flex items-center justify-between text-xs nl-muted">
+                <span>${state.lenguajeProg === 'py' ? 'Python 3' : 'JavaScript'}</span>
+                <span>Tu código se guarda solo</span>
+              </div>
+              <label for="prog-editor" class="sr-only">Editor de código</label>
+              <textarea id="prog-editor" rows="7" spellcheck="false" class="nl-code-area nl-mono p-3 flex-1">${state.prog.codigo}</textarea>
+            </div>
+            <div class="rounded-xl p-3 space-y-1.5" style="background: var(--nl-codigo); border: 1px solid var(--nl-linea);">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold nl-muted">Terminal</span>
+                ${estadoPillHtml(state.prog.estadoNivel, state.prog.estadoTexto)}
+              </div>
+              <pre class="nl-mono text-xs whitespace-pre-wrap" style="margin:0; line-height:1.5;">${state.prog.salida}</pre>
+            </div>
+          `;
+        }
+      } else {
+        // SEGURIDAD LIMPIA: 1 solo contenedor, 0 botones duplicados, 0 kill chain repetido
+        tabsEl.innerHTML = `
+          <button type="button" role="tab" class="nl-tab-btn" aria-selected="true">Consola aislada</button>
+          <span class="text-xs nl-muted px-1">Red sin tráfico externo</span>
+        `;
+        const s = state.seg;
+        cuerpoEl.innerHTML = `
+          <div class="nl-elevated rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span><strong>Objetivo de práctica:</strong> <span class="nl-mono">practica.local (192.0.2.15)</span></span>
+            <span style="color: var(--nl-exito-texto); font-weight: 600;">● Entorno aislado</span>
+          </div>
+
+          <div class="rounded-xl p-3.5 flex-1 flex flex-col justify-between gap-3" style="background: var(--nl-codigo); border: 1px solid var(--nl-linea); min-height: 210px;">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold nl-muted">Salida del laboratorio</span>
+                ${estadoPillHtml(s.estadoNivel, s.estadoTexto)}
+              </div>
+              <pre class="nl-mono text-xs whitespace-pre-wrap" style="margin:0; line-height:1.6;">${s.salida}</pre>
+            </div>
+
+            <div class="flex items-center gap-2 rounded-lg px-3 py-2" style="background: var(--nl-superficie); border: 1px solid var(--nl-borde-ctrl);">
+              <span class="nl-mono text-xs font-bold shrink-0" style="color: var(--nl-ruta-seguridad);">lab $</span>
+              <label for="seg-cmd-input" class="sr-only">Comando de laboratorio</label>
+              <input id="seg-cmd-input" type="text" value="${s.cmd.replace(/"/g, '&quot;')}" spellcheck="false" autocomplete="off" class="nl-mono text-xs bg-transparent w-full outline-none" style="color: var(--nl-texto);" onkeydown="if(event.key==='Enter') ejecutarTaller()" />
+            </div>
+          </div>
+
+          <div class="rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2" style="background: var(--nl-exito-fondo); border: 1px solid var(--nl-exito); color: var(--nl-exito-texto);">
+            <strong class="shrink-0">Buena práctica:</strong>
+            <span>Documenta siempre el alcance permitido antes de ejecutar cualquier herramienta de análisis.</span>
+          </div>
+        `;
+      }
+    }
+
+    function renderAula() {
+      const m = MODULOS[state.modulo];
+      const modIcon = document.getElementById('aula-mod-icon');
+      modIcon.style.setProperty('--mod-accent', m.accent);
+      modIcon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[state.modulo]}</svg>`;
+
+      document.getElementById('aula-taller-nombre').textContent = m.taller;
+      document.getElementById('aula-badge-nivel').textContent = m.nivelBadge;
+      document.getElementById('aula-reto-titulo').textContent = m.retoTitulo;
+
+      document.getElementById('doc-aprende').textContent = m.aprende;
+      const ideaWrap = document.getElementById('doc-idea-clave');
+      if (m.ideaClave) {
+        ideaWrap.classList.remove('hidden');
+        document.getElementById('doc-idea-clave-texto').textContent = m.ideaClave;
+      } else {
+        ideaWrap.classList.add('hidden');
+      }
+      document.getElementById('doc-ejemplo').textContent = m.ejemplo;
+      document.getElementById('doc-fijate').textContent = m.fijate;
+      document.getElementById('doc-tarea').textContent = m.tarea;
+      document.getElementById('doc-pista-texto').textContent = m.pista;
+      document.getElementById('movil-task-text').textContent = m.tarea;
+
+      renderHeaderSteps();
+      renderTaller();
+    }
+
+    function render() {
+      const m = MODULOS[state.modulo];
+      document.getElementById('topbar-breadcrumb-full').textContent = m.nombre;
+      document.getElementById('topbar-breadcrumb-short').textContent = m.nombreCorto;
+
+      const rutaEl = document.getElementById('vista-ruta');
+      const aulaEl = document.getElementById('vista-aula');
+      const mobileTabs = document.getElementById('mobile-aula-tabs');
+
+      if (state.pantalla === 'ruta') {
+        rutaEl.classList.remove('hidden');
+        aulaEl.classList.add('hidden');
+        mobileTabs.style.display = 'none';
+        renderRuta();
+      } else {
+        rutaEl.classList.add('hidden');
+        aulaEl.classList.remove('hidden');
+        mobileTabs.style.display = '';
+        renderAula();
+      }
+    }
+
+    setTema('oscuro');
+    render();
+  </script>
+</body>
+</html>

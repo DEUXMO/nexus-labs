@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var taller = document.getElementById('taller');
   var rutaTrabajo = document.getElementById('ruta-trabajo');

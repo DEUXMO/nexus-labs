@@ -93,3 +93,19 @@ func TestCorreoYSitio(t *testing.T) {
 		t.Error("BREVO_API_KEY sin SITIO_URL debe fallar en producción")
 	}
 }
+
+func TestAdminEmails(t *testing.T) {
+	t.Setenv("APP_ENV", "local")
+	t.Setenv("PORT", "3000")
+	t.Setenv("DATABASE_URL", "")
+	t.Setenv("BREVO_API_KEY", "")
+	t.Setenv("ADMIN_EMAILS", " Ana@Ejemplo.com, ,admin@nexus.io , ana@ejemplo.com ")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"ana@ejemplo.com", "admin@nexus.io"}
+	if len(c.AdminEmails) != len(want) || c.AdminEmails[0] != want[0] || c.AdminEmails[1] != want[1] {
+		t.Fatalf("AdminEmails = %v, esperaba %v", c.AdminEmails, want)
+	}
+}
