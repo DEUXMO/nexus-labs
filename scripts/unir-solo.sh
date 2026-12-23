@@ -130,7 +130,12 @@ fi
 decir "PR #$N unido."
 
 if [ "$BASE" != "main" ]; then
-  decir "PR #$N unido en $BASE (no en main): no se pide publicación en Render."
+  if [ "$BASE" = "develop" ]; then
+    gh api -X POST "repos/$REPO/actions/workflows/promover-develop.yml/dispatches" -f ref=main >/dev/null 2>&1 || true
+    decir "PR #$N unido en develop (no se publica en Render); se pidió abrir/actualizar el PR develop -> main."
+  else
+    decir "PR #$N unido en $BASE (no en main): no se pide publicación en Render."
+  fi
   exit 0
 fi
 

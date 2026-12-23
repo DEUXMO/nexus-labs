@@ -11,7 +11,9 @@
    - `ci.yml` conserva `branches: [main, develop]`, `cancel-in-progress` protegido en ambas ramas y activa los **9 entornos** (`programacion`, `docker`, `web`, `api`, `sql`, `nosql`, `git`, `linux`, `seguridad`) en Chrome, Firefox y WebKit.
    - `metricas.yml` activa todos los interruptores de los 7 módulos y `tests/metricas/medir.mjs` mide tanto `ruta-datos` como `ruta-seguridad`.
    - `internal/guardrails/guardrails_test.go` conserva `0005_roles.sql`, `internal/web/admin.go`, los CSS de `sql`, `nosql` y `seguridad`, y `TestFlujoDevelopSeguro`.
-   - `scripts/unir-solo.sh` conserva `internal/web/admin\.go` en `DELICADAS` y el flujo `develop` (`SOLO_AVISAR=true`, `BASE`, bloqueo de despliegue cuando `BASE != main`).
+   - `scripts/unir-solo.sh` conserva `internal/web/admin\.go` en `DELICADAS` y el flujo `develop` (`SOLO_AVISAR=true`, `BASE`, bloqueo de despliegue cuando `BASE != main`), y ahora dispara automáticamente `promover-develop.yml` al unir un PR en `develop`.
+   - Nuevo `.github/workflows/promover-develop.yml` (y `workflow_dispatch` en `ci.yml`): al pasar la CI en `develop`, abre o actualiza automáticamente el PR `develop → main`, dispara CI/Métricas si faltan y avisa al dueño en GitHub Mobile para un único clic manual de **Merge** (sin auto-merge a producción).
+   - `TestFlujoDevelopSeguro` ampliado para blindar `promover-develop.yml` (sin auto-merge) y su disparo desde `unir-solo.sh`.
 2. **Coherencia del marco `panel_propio` y `smoke.mjs` con las 7 rutas activas:**
    - `internal/web/static/entornos/sql/entorno.js` y `nosql/entorno.js`: `CAPACIDADES.ejecutar = false` para ocultar el botón exterior duplicado `Ejecutar` (manteniendo `#btn-reset-db`).
    - `tests/ui/smoke.mjs`: comprueba `#ejecutar` exterior oculto en Consola SQL y Explorador NoSQL, y actualiza la comprobación de «Próximamente» para que cuando `DATOS=1` y `SEGURIDAD=1` estén activos confirme que las 7 rutas están abiertas.

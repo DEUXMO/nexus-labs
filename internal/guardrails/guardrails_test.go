@@ -697,4 +697,21 @@ func TestFlujoDevelopSeguro(t *testing.T) {
 	if !strings.Contains(sUnir, `if [ "$BASE" != "main" ]; then`) {
 		t.Error("scripts/unir-solo.sh debe evitar pedir despliegue en Render cuando BASE != main")
 	}
+	if !strings.Contains(sUnir, "promover-develop.yml/dispatches") {
+		t.Error("scripts/unir-solo.sh debe disparar promover-develop.yml al unir en develop")
+	}
+
+	promover, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "promover-develop.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sProm := string(promover)
+	for _, req := range []string{"workflows: [CI]", "workflow_dispatch", "head_branch == 'develop'", "@$OWNER"} {
+		if !strings.Contains(sProm, req) {
+			t.Errorf("promover-develop.yml debe contener %q", req)
+		}
+	}
+	if strings.Contains(sProm, "pulls/"+"$PR/merge") || strings.Contains(sProm, "gh pr merge") || strings.Contains(sProm, "/merge") {
+		t.Error("promover-develop.yml nunca debe hacer merge automático hacia main")
+	}
 }
