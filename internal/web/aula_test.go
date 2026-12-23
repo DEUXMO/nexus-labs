@@ -548,7 +548,7 @@ func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
 			t.Errorf("el aula de Docker debe incluir %q", want)
 		}
 	}
-	for _, avoid := range []string{`class="ide-explorador"`, `class="ide-actividad"`, `class="consola"`, `id="aviso-vacio"`, "allow-same-origin"} {
+	for _, avoid := range []string{`class="ide-explorador"`, `class="ide-actividad"`, `class="consola"`, `class="ide-estado"`, `id="aviso-vacio"`, "allow-same-origin"} {
 		if strings.Contains(body, avoid) {
 			t.Errorf("con panel_propio=si el aula no debe incluir %q", avoid)
 		}
@@ -860,5 +860,43 @@ func TestEntornosGitYLinux(t *testing.T) {
 		if d.Entorno != tc.entorno {
 			t.Errorf("/datos %s/%s entorno=%q, esperaba %q", tc.slug, tc.reto, d.Entorno, tc.entorno)
 		}
+	}
+}
+
+func TestEntornoSeguridad(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	if res, _ := apagado.get("/aula/seguridad/SEG-5.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("con entorno-seguridad apagado esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	encendido := navegadorConFlags(t, "aula,entorno-seguridad")
+	encendido.entrarComoAna()
+	res, body := encendido.get("/aula/seguridad/SEG-5.1.1")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /aula/seguridad/SEG-5.1.1 = %d", res.StatusCode)
+	}
+	for _, want := range []string{`data-panel-propio="si"`, `data-entorno="seguridad"`, `/static/entornos/seguridad/entorno.html`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("/aula/seguridad/SEG-5.1.1 falta %q", want)
+		}
+	}
+
+	res, _ = encendido.get("/static/entornos/seguridad/entorno.html")
+	csp := res.Header.Get("Content-Security-Policy")
+	if res.StatusCode != http.StatusOK || !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe-eval") || strings.Contains(csp, "blob:") {
+		t.Errorf("CSP inesperada para seguridad: status=%d csp=%q", res.StatusCode, csp)
+	}
+
+	res, body = encendido.get("/aula/seguridad/SEG-5.1.1/datos")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("/datos seguridad/SEG-5.1.1 = %d", res.StatusCode)
+	}
+	var d datosReto
+	if err := json.Unmarshal([]byte(body), &d); err != nil {
+		t.Fatal(err)
+	}
+	if d.Entorno != "seguridad" || len(d.Escenario) == 0 {
+		t.Errorf("/datos seguridad inesperado: entorno=%q escenarioLen=%d", d.Entorno, len(d.Escenario))
 	}
 }

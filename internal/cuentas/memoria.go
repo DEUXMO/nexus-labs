@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"sort"
 	"sync"
 	"time"
 )
@@ -45,15 +46,18 @@ func NuevaMemoria() *Memoria {
 	}
 }
 
-func (m *Memoria) CrearUsuario(_ context.Context, correo, nombre, hash string) (Usuario, error) {
+func (m *Memoria) CrearUsuario(_ context.Context, correo, nombre, hash, rol string) (Usuario, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if _, ok := m.usuarios[correo]; ok {
 		return Usuario{}, ErrCorreoUsado
 	}
+	if rol == "" {
+		rol = RolEstudiante
+	}
 	id := make([]byte, 16)
 	_, _ = rand.Read(id)
-	u := Usuario{ID: hex.EncodeToString(id), Correo: correo, Nombre: nombre}
+	u := Usuario{ID: hex.EncodeToString(id), Correo: correo, Nombre: nombre, Rol: rol, CreadoEn: time.Now().UTC()}
 	m.usuarios[correo] = memUsuario{Usuario: u, hash: hash}
 	return u, nil
 }
@@ -63,7 +67,7 @@ func (m *Memoria) UsuarioPorCorreo(_ context.Context, correo string) (Usuario, s
 	defer m.mu.Unlock()
 	u, ok := m.usuarios[correo]
 	if !ok {
-		return Usuario{}, "", errUsuarioNoExiste
+		return Usuario{}, "", ErrUsuarioNoExiste
 	}
 	return u.Usuario, u.hash, nil
 }
@@ -94,6 +98,53 @@ func (m *Memoria) BorrarSesion(_ context.Context, h []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.sesiones, string(h))
+	return nil
+}
+
+func (m *Memoria) ListarUsuarios(_ context.Context) ([]Usuario, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]Usuario, 0, len(m.usuarios))
+	for _, u := range m.usuarios {
+		out = append(out, u.Usuario)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].CreadoEn.Equal(out[j].CreadoEn) {
+			return out[i].CreadoEn.Before(out[j].CreadoEn)
+		}
+		return out[i].Correo < out[j].Correo
+	})
+	return out, nil
+}
+
+func (m *Memoria) CambiarRol(_ context.Context, usuarioID, rol string) error {
+	if !RolValido(rol) {
+		return ErrRolInvalido
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var correoObjetivo string
+	var objetivo memUsuario
+	encontrado := false
+	admins := 0
+	for correo, u := range m.usuarios {
+		if u.Rol == RolAdministrador {
+			admins++
+		}
+		if u.ID == usuarioID {
+			correoObjetivo = correo
+			objetivo = u
+			encontrado = true
+		}
+	}
+	if !encontrado {
+		return ErrUsuarioNoExiste
+	}
+	if objetivo.Rol == RolAdministrador && rol == RolEstudiante && admins <= 1 {
+		return ErrUltimoAdmin
+	}
+	objetivo.Rol = rol
+	m.usuarios[correoObjetivo] = objetivo
 	return nil
 }
 

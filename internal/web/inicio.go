@@ -1,6 +1,10 @@
 package web
 
-import "github.com/DEUXMO/nexus-labs/internal/contenido"
+import (
+	"fmt"
+
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
+)
 
 // vistaInicio es lo que el inicio personal muestra según el avance del alumno en la primera ruta.
 type vistaInicio struct {
@@ -16,12 +20,25 @@ type vistaInicio struct {
 	Niveles       []nivelInicio // hasta 5 niveles alrededor del actual
 	NivelesHechos int
 	TotalNiveles  int
+
+	RetosHechosTotal int
+	RutasProgreso    []rutaInicio
 }
 
 type nivelInicio struct {
 	Nombre string
 	Hecho  bool
 	Actual bool
+}
+
+type rutaInicio struct {
+	Route
+	NivelesHechos int
+	TotalNiveles  int
+	RetosHechos   int
+	TotalRetos    int
+	EstadoTexto   string
+	Actual        bool
 }
 
 // Cuántos niveles caben en la fila del inicio.
@@ -97,4 +114,55 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 		})
 	}
 	return v
+}
+
+// calcularProgresoRutas arma el estado real de las 7 rutas en el inicio del estudiante.
+// Para la primera ruta conserva los textos exactos que esperan TestInicioContinuar y smoke.mjs.
+func calcularProgresoRutas(rutas []Route, cursos map[string]*contenido.Curso, hechos map[string]bool, inicioPrimera vistaInicio) []rutaInicio {
+	out := make([]rutaInicio, 0, len(rutas))
+	for i, r := range rutas {
+		item := rutaInicio{Route: r, TotalNiveles: r.Niveles}
+		c := cursos[r.Slug]
+		if c != nil {
+			item.TotalNiveles = len(c.Niveles)
+			for _, n := range c.Niveles {
+				completo := len(n.Retos) > 0
+				for _, reto := range n.Retos {
+					item.TotalRetos++
+					if hechos[reto.ID] {
+						item.RetosHechos++
+					} else {
+						completo = false
+					}
+				}
+				if completo {
+					item.NivelesHechos++
+				}
+			}
+		}
+		if i == 0 {
+			item.Actual = true
+			switch inicioPrimera.Estado {
+			case "en-curso":
+				item.EstadoTexto = fmt.Sprintf("En curso · %d de %d niveles", inicioPrimera.NivelesHechos, inicioPrimera.TotalNiveles)
+			case "terminado":
+				item.EstadoTexto = "Completada"
+			default:
+				item.EstadoTexto = "Empiezas aquí"
+			}
+		} else if r.Status == "abierta" {
+			switch {
+			case item.TotalRetos > 0 && item.RetosHechos >= item.TotalRetos:
+				item.EstadoTexto = "Completada"
+			case item.RetosHechos > 0:
+				item.EstadoTexto = fmt.Sprintf("En curso · %d de %d niveles", item.NivelesHechos, item.TotalNiveles)
+			default:
+				item.EstadoTexto = "Sin empezar"
+			}
+		} else {
+			item.EstadoTexto = "Próximamente"
+		}
+		out = append(out, item)
+	}
+	return out
 }

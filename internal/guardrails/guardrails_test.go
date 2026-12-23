@@ -106,7 +106,7 @@ func TestMigrationsAreAppendOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known := []string{"0001_base.sql", "0002_intentos_entrada.sql", "0003_recuperar_clave.sql", "0004_lenguaje_curso.sql"}
+	known := []string{"0001_base.sql", "0002_intentos_entrada.sql", "0003_recuperar_clave.sql", "0004_lenguaje_curso.sql", "0005_roles.sql"}
 	var got []string
 	for _, e := range entries {
 		got = append(got, e.Name())
@@ -498,6 +498,7 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 		"internal/web/cuentas.go",
 		"internal/web/recuperar.go",
 		"internal/web/cuenta.go",
+		"internal/web/admin.go",
 		"internal/config/config.go",
 		"cmd/server/main.go",
 		"Dockerfile",
@@ -557,6 +558,7 @@ func TestSinColoresVSCodeHeredados(t *testing.T) {
 		filepath.Join("internal", "web", "static", "entornos", "nosql", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "git", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "linux", "entorno.css"),
+		filepath.Join("internal", "web", "static", "entornos", "seguridad", "entorno.css"),
 	}
 	prohibidos := []string{"#1e1e1e", "#007acc", "#252526", "#323233"}
 	for _, rel := range archivos {

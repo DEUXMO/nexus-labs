@@ -134,3 +134,36 @@ discretos.
 | [Laboratorio de Seguridad](8-entornos-herramientas-v2-5/6-Entorno-Ciberseguridad-v2-5.png) | Laboratorio Blue / Red / Purple Team (`T18`, `#FB7185`) sereno, sin neón ni clichés: fases, mapa SVG de red aislada (`192.0.2.0/24 · RFC 5737`), remediación Blue Team y terminal simulada |
 
 **Decisión:** aprobada por el dueño el 2026-12-17. El núcleo multi-entorno y el primer entorno real adaptado (**Aula · Editor de código** en paleta v2.5 con explorador plegable) se implementaron en la rama `feat/fase-3-nucleo-y-ui-web`; el resto de entornos llegarán uno a uno en sus ramas desde P3 en adelante.
+
+## 9. v2.5 · Ciberseguridad y Red Team (P3 — Ola 5)
+
+Cuatro maquetas (escritorio `1440×900`, móvil `390×844` doble, 4 estados obligatorios y tema claro) que combinan la
+ergonomía preferida por el dueño del laboratorio Red Team de `operacion-fortaleza` —contenedor único, barra
+compacta con `Pista (0/2)`, `Ocultar Guía` y `Reiniciar`, guía plegable en 3 bloques, pestañas `Consola` /
+`Kill Chain` y barra inferior móvil— con los tokens oficiales **NEXUS LABS v2.5** (`--ruta-seguridad: #FB7185` /
+`#BE123C`), bordes accesibles `--borde-control`, nombres genéricos sin marcas comerciales (`Consola de Laboratorio`,
+prompt `lab$`) y red aislada RFC 5737 (`192.0.2.0/24`).
+
+| Pantalla o tablero | Qué propone |
+|---|---|
+| [Ruta Ciberseguridad](9-seguridad-redteam-v2-5/1-Ruta-Ciberseguridad-v2-5.png) | Vista maestra-detalle `/rutas/seguridad`: 4 Partes progresivas (Fundamentos, Blue Team, Red Team CTF `T17–T24`, Purple Team y Reporte), nodos de estado y un único botón principal `--senal` |
+| [Laboratorio Red Team · Escritorio](9-seguridad-redteam-v2-5/2-Laboratorio-RedTeam-Escritorio-v2-5.png) | Contenedor unificado (`T17`): cabecera compacta, guía plegable en 3 columnas, grilla 4+8 con Objetivo / Acceso / Kill Chain / Remediación Blue Team y consola amplia `#090F1B` |
+| [Laboratorio Red Team · Móvil 390 px](9-seguridad-redteam-v2-5/3-Laboratorio-RedTeam-Movil-v2-5.png) | Doble vista `390×844`: pestaña **Consola** al 100 % del ancho y pestaña **Kill Chain (1/4)**, ambas con barra inferior móvil fija (`Inicio · Rutas · Aula · Guía`) y `0px` desborde |
+| [4 Estados y Tema Claro](9-seguridad-redteam-v2-5/4-Estados-y-Tema-Claro-Seguridad-v2-5.png) | Estado cargando/vacío sin saltos visuales, error fuera de alcance recuperable con pista `1/2`, éxito con reporte `.md` y vista completa en **Tema Claro v2.5** (`#F5F7FA` / `#FFFFFF` / `#BE123C`) |
+
+**Estado:** propuesta pendiente de aprobación del dueño antes de programar la rama `feat/fase-3-entorno-seguridad`.
+
+## 10. v2.5 · Academia general: 2 roles, Lobbies y marco unificado
+
+Maquetas interactivas de escritorio aprobadas por el dueño para consolidar la academia general desde cero con **dos roles reales** (`Estudiante` y `Administrador`, sin rol de docente porque los retos se validan solos y las actualizaciones llegan por bandeja multi-fuente) y un marco único de aula sin controles duplicados.
+
+| Pantalla o vista | Qué propone |
+|---|---|
+| [Lobby Estudiante · Oscuro](10-academia-roles-y-lobbies-v2-5/1-Lobby-Estudiante-Oscuro-v2-5.png) | Inicio del estudiante con saludo, tarjeta «Continúa donde lo dejaste», racha/XP/retos y catálogo de las 7 rutas en orden pedagógico (Programación como puerta de entrada) |
+| [Lobby Estudiante · Claro (Día 1)](10-academia-roles-y-lobbies-v2-5/2-Lobby-Estudiante-Claro-Dia1-v2-5.png) | Estado inicial sin avance en tema claro oficial v2.5 |
+| [Lobby Administrador · Oscuro](10-academia-roles-y-lobbies-v2-5/3-Lobby-Administrador-Oscuro-v2-5.png) | Panel `/admin` con KPIs de salud, estado de módulos e interruptores (`FLAGS`), gestión de cuentas y roles, y bandeja de actualizaciones por módulo |
+| [Lobby Administrador · Claro (Al día)](10-academia-roles-y-lobbies-v2-5/4-Lobby-Administrador-Claro-v2-5.png) | Estado limpio sin revisiones pendientes en tema claro |
+| [Módulo Git · Ruta](10-academia-roles-y-lobbies-v2-5/5-Modulo-Git-Ruta-v2-5.png) | Interior del módulo con acceso limpio a partes y niveles |
+| [Módulo Git · Aula unificada](10-academia-roles-y-lobbies-v2-5/6-Modulo-Git-Aula-v2-5.png) | Marco unificado sin botones ni barras inferiores repetidas |
+
+**Decisión:** aprobadas por el dueño el 2026-12-23 e implementadas en la rama `feat/fase-4-base-roles-y-lobbies` (Entrega 0: base común de roles, lobbies y limpieza del marco `panel_propio`).

@@ -412,9 +412,21 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  await ir(page, BASE + '/rutas/seguridad');
-  ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
-  await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  if (process.env.DATOS !== '1') {
+    await ir(page, BASE + '/rutas/datos');
+    ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
+    await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  } else if (process.env.SEGURIDAD !== '1') {
+    await ir(page, BASE + '/rutas/seguridad');
+    ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
+    await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  } else {
+    await ir(page, BASE + '/rutas/datos');
+    const datosAbierta = (await page.locator('#titulo-pronto').count()) === 0;
+    await ir(page, BASE + '/rutas/seguridad');
+    const segAbierta = (await page.locator('#titulo-pronto').count()) === 0;
+    ok(`${id}: las 7 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
+  }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
 }
@@ -453,6 +465,7 @@ if (process.env.DOCKER) {
       const est = document.getElementById('estado-entorno');
       return btn && !btn.disabled && (!est || est.hidden);
     }, null, { timeout: 15000 });
+    ok(`${id}: botón Ejecutar exterior oculto en Docker`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
     const marco = page.frameLocator('#entorno');
@@ -572,6 +585,7 @@ if (process.env.WEB === '1') {
       (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
       (await page.locator('#aviso-vacio:visible').count()) === 0);
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    ok(`${id}: botón Ejecutar exterior oculto en Taller Web`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
     const marcoWeb = page.frameLocator('#entorno');
@@ -601,6 +615,7 @@ if (process.env.WEB === '1') {
       (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
       (await page.locator('#aviso-vacio:visible').count()) === 0);
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    ok(`${id}: botón Ejecutar exterior oculto en Cliente de API`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
     const marcoApi = page.frameLocator('#entorno');
@@ -660,6 +675,7 @@ if (process.env.DATOS === '1') {
     const marcoSql = page.frameLocator('#entorno');
     const editorSql = marcoSql.locator('#editor-sql');
     await editorSql.waitFor({ state: 'visible' });
+    ok(`${id}: botón Ejecutar exterior oculto en Consola SQL`, !(await page.isVisible('#ejecutar')));
     await escribir(editorSql, 'SELECT * FROM alumnos;');
     await marcoSql.locator('#btn-ejecutar').click();
     await marcoSql.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
@@ -690,6 +706,7 @@ if (process.env.DATOS === '1') {
     const marcoNoSql = page.frameLocator('#entorno');
     const editorNoSql = marcoNoSql.locator('#editor-nosql');
     await editorNoSql.waitFor({ state: 'visible' });
+    ok(`${id}: botón Ejecutar exterior oculto en Explorador NoSQL`, !(await page.isVisible('#ejecutar')));
     await escribir(editorNoSql, 'db.productos.find()');
     await marcoNoSql.locator('#btn-ejecutar').click();
     await marcoNoSql.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
@@ -742,6 +759,7 @@ if (process.env.GITLINUX === '1') {
       (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
       (await page.locator('#aviso-vacio:visible').count()) === 0);
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    ok(`${id}: botón Ejecutar exterior oculto en Taller Git`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
     const marcoGit = page.frameLocator('#entorno');
@@ -799,11 +817,12 @@ if (process.env.GITLINUX === '1') {
       (await marcoLin.locator('#res-salida img').count()) === 0 &&
       (await marcoLin.locator(':root').evaluate(() => window.__xss)) === undefined);
 
+    ok(`${id}: botón Ejecutar exterior oculto en panel propio`, !(await page.isVisible('#ejecutar')));
     await escribir(editorLin, 'orden_invalida_xyz');
-    await page.click('#ejecutar');
-    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 5000 });
-    const txtErrLin = ((await page.textContent('#resultado')) || '').trim();
-    ok(`${id}: error postMessage en Terminal Linux muestra mensaje no vacío`, txtErrLin.length > 0 && txtErrLin.includes('orden no soportada'), txtErrLin);
+    await marcoLin.locator('#btn-ejecutar').click();
+    await marcoLin.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
+    const txtErrLin = ((await marcoLin.locator('#res-salida').textContent()) || '').trim();
+    ok(`${id}: error en Terminal Linux muestra mensaje no vacío`, txtErrLin.length > 0 && txtErrLin.includes('orden no soportada'), txtErrLin);
 
     await escribir(editorLin, 'pwd');
     await marcoLin.locator('#btn-ejecutar').click();
@@ -826,6 +845,120 @@ if (process.env.GITLINUX === '1') {
 
     ok(`${id}: consola sin errores en Taller Git y Terminal Linux`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+if (process.env.SEGURIDAD === '1') {
+  for (const vista of vistas) {
+    const id = `seguridad-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna Seguridad', correo: `seg-${vista.nombre}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+
+    await ir(page, BASE + '/rutas/seguridad');
+    ok(`${id}: /rutas/seguridad muestra 4 partes y 16 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 4 &&
+      (await page.locator('.fila-nivel').count()) === 16 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const dRutaS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/seguridad sin scroll horizontal`, dRutaS <= 0, `${dRutaS}px`);
+
+    await ir(page, BASE + '/aula/seguridad/SEG-5.1.1');
+    ok(`${id}: Laboratorio de Seguridad activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoSeg = page.frameLocator('#entorno');
+    const editorSeg = marcoSeg.locator('#editor-seguridad');
+    await editorSeg.waitFor({ state: 'visible' });
+    ok(`${id}: controles Pista, Guía y Reiniciar visibles`,
+      await marcoSeg.locator('#btn-pista').isVisible() &&
+      await marcoSeg.locator('#btn-guia').isVisible() &&
+      await marcoSeg.locator('#btn-reset').isVisible());
+
+    await escribir(editorSeg, 'cat <img src=x onerror=window.__xss=1>');
+    await marcoSeg.locator('#btn-ejecutar').click();
+    await marcoSeg.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
+    ok(`${id}: Laboratorio de Seguridad escapa HTML sin XSS`,
+      (await marcoSeg.locator('#res-salida img').count()) === 0 &&
+      (await marcoSeg.locator(':root').evaluate(() => window.__xss)) === undefined);
+
+    ok(`${id}: botón Ejecutar exterior oculto en panel propio`, !(await page.isVisible('#ejecutar')));
+    await escribir(editorSeg, 'nmap 8.8.8.8');
+    await marcoSeg.locator('#btn-ejecutar').click();
+    await marcoSeg.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
+    const txtErrSeg = ((await marcoSeg.locator('#res-salida').textContent()) || '').trim();
+    ok(`${id}: bloqueo RoE fuera de alcance muestra mensaje claro`,
+      txtErrSeg.toLowerCase().includes('bloqueado') && txtErrSeg.toLowerCase().includes('rango autorizado'), txtErrSeg);
+
+    await escribir(editorSeg, 'cat scope.txt');
+    await marcoSeg.locator('#btn-ejecutar').click();
+    await marcoSeg.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
+    const altoSeg = await marcoSeg.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: salida de Laboratorio de Seguridad visible con altura cómoda`, altoSeg >= 120, `${Math.round(altoSeg)}px`);
+
+    await marcoSeg.locator('#btn-pista').click();
+    const txtPista = await marcoSeg.locator('#pista-caja').textContent();
+    ok(`${id}: botón Pista muestra ayuda progresiva 1/2`, txtPista.includes('Pista 1 de 2'));
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigSeg = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: SEG-5.1.1 aprobado suma 10 XP y enlaza a SEG-5.2.1`,
+      (await page.textContent('#xp')) === '10' && hrefSigSeg === '/aula/seguridad/SEG-5.2.1');
+    const dPadreS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoS = await marcoSeg.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Laboratorio de Seguridad sin scroll horizontal`, dPadreS <= 0 && dMarcoS <= 0, `padre=${dPadreS}px taller=${dMarcoS}px`);
+    await page.screenshot({ path: `${OUT}seguridad-${vista.nombre}.png` });
+
+    if (vista.isMobile) {
+      await marcoSeg.locator('#tab-killchain').click();
+      ok(`${id}: pestaña Kill Chain visible en móvil`, await marcoSeg.locator('#panel-killchain').isVisible());
+      await page.screenshot({ path: `${OUT}seguridad-movil-killchain.png` });
+    }
+
+    ok(`${id}: consola sin errores en Laboratorio de Seguridad`,
+      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+if (process.env.ADMIN === '1') {
+  const adminCorreo = process.env.ADMIN_TEST_EMAIL || 'admin@academia.local';
+  for (const vista of vistas) {
+    const id = `admin-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const resCrear = await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Admin Prueba', correo: adminCorreo, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+    const locCrear = resCrear.headers()['location'] || '';
+    if (!locCrear.includes('/inicio')) {
+      await ctx.request.post(BASE + '/entrar', {
+        form: { correo: adminCorreo, clave: 'una frase larga para probar' },
+        maxRedirects: 0,
+      });
+    }
+    await ir(page, BASE + '/admin');
+    ok(`${id}: /admin carga con módulos e interruptores`, (await page.textContent('h1')).includes('Panel de la academia'));
+    const dAdmin = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /admin sin scroll horizontal`, dAdmin <= 0, `${dAdmin}px`);
+    await page.screenshot({ path: `${OUT}admin-${vista.nombre}.png`, fullPage: true });
+    ok(`${id}: consola sin errores en /admin`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }
 }

@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var CAPACIDADES = { ejecutar: true, comprobar: true, consola: false };
+  var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var editorEl = document.getElementById('editor-nosql');
   var btnEjecutar = document.getElementById('btn-ejecutar');
