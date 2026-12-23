@@ -1,16 +1,16 @@
 # Estado del proyecto
 
-**Fase actual:** Fases 0, 1, 1b, 2, el blindaje **P0** (#31), alertas Mobile (#32), diseños Web v2.5 (#33 y #34), el núcleo Web v2.5 **P2** (#35), el curso y Taller Docker **P3 — Ola 1** (#36) y la guía de agentes (#37) ya están en `main`. Rama actual **P3 — Ola 2** (`feat/fase-3-entorno-web`): curso Web (`WEB-1…8`, 32 retos) con Taller Web (`preview-web`) y Cliente de API (`estricto`).
+**Fase actual:** Entrega 0 (`feat/fase-4-base-roles-y-lobbies`) sobre `main` (que ya incluye Programación, Docker, Web/API, Git, Linux y Seguridad #44): **2 roles** (`estudiante` y `administrador`), Lobby del Estudiante mejorado (`/inicio`), Panel de Administración (`/admin`) y limpieza del marco común en los entornos `panel_propio`.
 
 ## Qué hay
 
 - Servidor Go con portada (siete rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
-- Sistema visual **v2.5 · Taller Sereno** aplicado al código ([Etapa 7 base](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero) y [Etapa 8](diseno/README.md#8-v25--entornos-estilo-herramienta-real-adaptados-a-tu-paleta)): tokens de color con contraste medido, borde de control accesible (`--borde-control`), tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio y soporte para modo de colores forzados.
+- Sistema visual **v2.5 · Taller Sereno** aplicado al código ([Etapa 7 base](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero), [Etapa 8](diseno/README.md#8-v25--entornos-estilo-herramienta-real-adaptados-a-tu-paleta) y [Etapa 10](diseno/README.md#10-v25--academia-general-2-roles-lobbies-y-marco-unificado)): tokens de color con contraste medido, borde de control accesible (`--borde-control`), tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio y soporte para modo de colores forzados.
 - Requerimientos funcionales, arquitectura, aislamiento de código y hoja de ruta organizados en [docs/requerimientos/](requerimientos/README.md).
 - PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso), `0002_intentos_entrada.sql`
-  (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña) y `0004_lenguaje_curso.sql`
-  (lenguaje por curso), aplicadas solas al arrancar.
-- Cuentas: Crear cuenta, Entrar, Salir e Inicio personal (racha y XP). Contraseñas con argon2id, sesión en
+  (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña), `0004_lenguaje_curso.sql`
+  (lenguaje por curso) y `0005_roles.sql` (roles `estudiante` y `administrador`), aplicadas solas al arrancar.
+- Cuentas y roles: Crear cuenta, Entrar, Salir, Inicio personal (`/inicio` con progreso real en las 7 rutas y contador de retos) y Panel de Administración (`/admin`, solo para `administrador`, con `ADMIN_EMAILS`). Contraseñas con argon2id, sesión en
   cookie `HttpOnly` (`__Host-` y `Secure` en producción), protección contra formularios de otras webs (CSRF)
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
 - Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única (`lenguajes: []`), paneles propios (`panel_propio`) y protocolo `postMessage` v2 con los 4 estados obligatorios.
