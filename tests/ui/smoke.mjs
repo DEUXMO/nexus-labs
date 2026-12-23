@@ -412,9 +412,21 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  await ir(page, BASE + '/rutas/datos');
-  ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
-  await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  if (process.env.DATOS !== '1') {
+    await ir(page, BASE + '/rutas/datos');
+    ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
+    await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  } else if (process.env.SEGURIDAD !== '1') {
+    await ir(page, BASE + '/rutas/seguridad');
+    ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
+    await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
+  } else {
+    await ir(page, BASE + '/rutas/datos');
+    const datosAbierta = (await page.locator('#titulo-pronto').count()) === 0;
+    await ir(page, BASE + '/rutas/seguridad');
+    const segAbierta = (await page.locator('#titulo-pronto').count()) === 0;
+    ok(`${id}: las 7 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
+  }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
 }
@@ -626,6 +638,95 @@ if (process.env.WEB === '1') {
     await page.screenshot({ path: `${OUT}api-${vista.nombre}.png` });
 
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
+      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+if (process.env.DATOS === '1') {
+  for (const vista of vistas) {
+    const id = `datos-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna Datos', correo: `datos-${vista.nombre}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+
+    await ir(page, BASE + '/rutas/datos');
+    ok(`${id}: /rutas/datos muestra 2 partes y 16 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 2 &&
+      (await page.locator('.fila-nivel').count()) === 16 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/datos sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
+
+    // 1) Consola SQL (SQL-1.1.1)
+    await ir(page, BASE + '/aula/datos/SQL-1.1.1');
+    ok(`${id}: Consola SQL activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoSql = page.frameLocator('#entorno');
+    const editorSql = marcoSql.locator('#editor-sql');
+    await editorSql.waitFor({ state: 'visible' });
+    ok(`${id}: botón Ejecutar exterior oculto en Consola SQL`, !(await page.isVisible('#ejecutar')));
+    await escribir(editorSql, 'SELECT * FROM alumnos;');
+    await marcoSql.locator('#btn-ejecutar').click();
+    await marcoSql.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
+    const altoSql = await marcoSql.locator('#res-envoltura').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: tabla SQL visible con altura cómoda`, altoSql >= 120, `${Math.round(altoSql)}px`);
+    const tablaSql = await marcoSql.locator('#res-tbody').textContent();
+    ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigSql = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: SQL-1.1.1 aprobado suma 10 XP y enlaza a SQL-1.2.1`,
+      (await page.textContent('#xp')) === '10' && hrefSigSql === '/aula/datos/SQL-1.2.1');
+    const dPadreS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoS = await marcoSql.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Consola SQL sin scroll horizontal`, dPadreS <= 0 && dMarcoS <= 0, `padre=${dPadreS}px taller=${dMarcoS}px`);
+    await page.screenshot({ path: `${OUT}sql-${vista.nombre}.png` });
+
+    // 2) Explorador NoSQL (NOSQL-1.1.1)
+    await ir(page, BASE + '/aula/datos/NOSQL-1.1.1');
+    ok(`${id}: Explorador NoSQL activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoNoSql = page.frameLocator('#entorno');
+    const editorNoSql = marcoNoSql.locator('#editor-nosql');
+    await editorNoSql.waitFor({ state: 'visible' });
+    ok(`${id}: botón Ejecutar exterior oculto en Explorador NoSQL`, !(await page.isVisible('#ejecutar')));
+    await escribir(editorNoSql, 'db.productos.find()');
+    await marcoNoSql.locator('#btn-ejecutar').click();
+    await marcoNoSql.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
+    const altoNoSql = await marcoNoSql.locator('#res-json').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: visor JSON NoSQL visible con altura cómoda`, altoNoSql >= 120, `${Math.round(altoNoSql)}px`);
+    const jsonNoSql = await marcoNoSql.locator('#res-json').textContent();
+    ok(`${id}: db.productos.find() devuelve Teclado y Webcam`, jsonNoSql.includes('Teclado') && jsonNoSql.includes('Webcam'));
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '20', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigNoSql = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: NOSQL-1.1.1 aprobado suma 10 XP (total 20) y enlaza a NOSQL-1.2.1`,
+      (await page.textContent('#xp')) === '20' && hrefSigNoSql === '/aula/datos/NOSQL-1.2.1');
+    const dPadreN = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoN = await marcoNoSql.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Explorador NoSQL sin scroll horizontal`, dPadreN <= 0 && dMarcoN <= 0, `padre=${dPadreN}px taller=${dMarcoN}px`);
+    await page.screenshot({ path: `${OUT}nosql-${vista.nombre}.png` });
+
+    ok(`${id}: consola sin errores en Consola SQL y Explorador NoSQL`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }

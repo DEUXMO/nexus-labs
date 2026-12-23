@@ -53,9 +53,10 @@ Aula (código principal)                      Entorno (caja aislada)
 |---|---|---|
 | Editor (Python y JavaScript) | Programación | Fase 2 · `entorno-programacion` (216 retos) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
-| Taller Web (HTML/CSS/JS en doble caja `blob:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
+| Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
-| SQL en el navegador y NoSQL | Bases de datos | Después |
+| Consola SQL (`sql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (SQL) | P3 Ola 3 · `entorno-sql` (32 retos `SQL-1…8`, `tests/entornos/sql/probar.cjs`) |
+| Explorador NoSQL (`nosql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (NoSQL) | P3 Ola 3 · `entorno-nosql` (32 retos `NOSQL-1…8`, `tests/entornos/nosql/probar.cjs`) |
 | Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
 | Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`) |

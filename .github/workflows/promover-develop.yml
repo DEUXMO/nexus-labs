@@ -1,0 +1,146 @@
+name: Promover develop a main
+
+# Abre o actualiza automáticamente el PR «develop -> main» cuando develop pasa la CI en verde
+# (o cuando unir-solo.sh termina de unir un PR en develop).
+# Regla de seguridad: este flujo NUNCA une hacia main ni despliega en Render;
+# deja el PR listo y avisa al dueño para un único clic manual de «Merge» (unir).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promover-develop
+  cancel-in-progress: false
+
+jobs:
+  promover:
+    name: Abrir o actualizar PR develop → main
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'develop' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Abrir o actualizar PR develop → main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+
+          COMP="$(gh api "repos/$REPO/compare/main...develop")"
+          AHEAD="$(jq -r '.ahead_by // 0' <<<"$COMP")"
+          if [ "$AHEAD" = "0" ]; then
+            echo "develop y main ya están al día: no hace falta abrir PR."
+            exit 0
+          fi
+
+          DEV_SHA="$(gh api "repos/$REPO/commits/develop" --jq .sha)"
+          CORTO="${DEV_SHA:0:7}"
+          ARCHIVOS="$(jq -r '[.files[]?.filename] | join("\n")' <<<"$COMP")"
+          COMMITS="$(jq -r '.commits[-15:][] | "- `" + (.sha[0:7]) + "` " + ((.commit.message | split("\n")[0]) | .[0:120])' <<<"$COMP")"
+
+          DELICADAS="$(sed -n "s/^DELICADAS='\(.*\)'$/\1/p" scripts/unir-solo.sh)"
+          SENSIBLES=""
+          if [ -n "$DELICADAS" ] && [ -n "$ARCHIVOS" ]; then
+            SENSIBLES="$(printf '%s\n' "$ARCHIVOS" | grep -E "$DELICADAS" | head -n 5 | sed 's/^/- `/; s/$/`/' || true)"
+          fi
+
+          if [ -n "$SENSIBLES" ]; then
+            CHK_VISIBLE=" "
+            CHK_ALTO="x"
+            NOTA_RIESGO="Este lote incluye zonas delicadas (base de datos, cuentas, seguridad, automatizaciones o despliegue):
+          $SENSIBLES"
+          else
+            CHK_VISIBLE="x"
+            CHK_ALTO=" "
+            NOTA_RIESGO="No se detectaron rutas delicadas en la comparación \`main...develop\`."
+          fi
+
+          cat > cuerpo.md <<EOF
+          ## Qué cambia y por qué
+
+          Promoción automática de **\`develop\`** (\`${CORTO}\`, **${AHEAD}** commit(s) por delante) hacia **\`main\`** para publicar en Render cuando lo apruebes.
+
+          ${COMMITS}
+
+          ## Tipo de cambio (marca uno con [x])
+
+          - [ ] **Mantenimiento verificable**: arreglo reproducible, prueba, refactor sin cambio visible, mejora medida.
+          - [${CHK_VISIBLE}] **Cambio visible para el alumno**: pantalla, texto, flujo o diseño. Va detrás de un interruptor o con propuesta visual aprobada.
+          - [${CHK_ALTO}] **Alto riesgo**: base de datos, cuentas y seguridad, permisos, despliegue o infraestructura. Necesita plan de vuelta atrás.
+
+          ## Interruptor y vuelta atrás
+
+          - Interruptor: aplican los interruptores vigentes de cada módulo (\`FLAGS\`).
+          - Cómo deshacerlo: revertir el PR en \`main\` o volver al despliegue anterior en Render (*Rollback*).
+          - Nota: ${NOTA_RIESGO}
+
+          ## Probado
+
+          - Integrado y validado en \`develop\` (\`${CORTO}\`). Revisa el estado de **CI**, **Pantallas** y **Métricas** en este PR antes de pulsar **Merge** (unir).
+
+          ## Sin probar
+
+          - Despliegue real en Render (se ejecuta y verifica automáticamente tras pulsar **Merge** hacia \`main\`).
+
+          ## Skills aplicadas
+
+          - Flujo automático \`rama → develop → main\` (\`.github/workflows/promover-develop.yml\`).
+          EOF
+
+          PR="$(gh pr list --repo "$REPO" --base main --head develop --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$PR" ]; then
+            gh pr create --repo "$REPO" --base main --head develop --title "Publicar develop en main" --body-file cuerpo.md --reviewer "$OWNER" \
+              || gh pr create --repo "$REPO" --base main --head develop --title "Publicar develop en main" --body-file cuerpo.md
+            PR="$(gh pr list --repo "$REPO" --base main --head develop --state open --json number --jq '.[0].number // empty')"
+            echo "PR #$PR abierto hacia main."
+          else
+            gh pr edit "$PR" --repo "$REPO" --body-file cuerpo.md >/dev/null
+            echo "PR #$PR actualizado con develop ($CORTO)."
+          fi
+
+          if [ -z "$PR" ]; then
+            echo "::error::No se pudo determinar el número del PR develop → main."
+            exit 1
+          fi
+
+          REVISIONES="$(gh api "repos/$REPO/commits/$DEV_SHA/check-runs?per_page=100&filter=all" \
+            --jq '[.check_runs[] | {name, status, conclusion}]')"
+
+          CI_ACTIVA_O_OK="$(jq -r '[.[] | select(.name == "Go (formato, vet, pruebas con PostgreSQL)" and (.conclusion == "success" or .status != "completed"))] | length' <<<"$REVISIONES")"
+          if [ "$CI_ACTIVA_O_OK" = "0" ]; then
+            gh api -X POST "repos/$REPO/actions/workflows/ci.yml/dispatches" -f ref=develop >/dev/null
+            echo "Se lanzó CI manualmente sobre develop ($CORTO)."
+          fi
+
+          MEDIR_EXISTE="$(jq -r '[.[] | select(.name == "medir")] | length' <<<"$REVISIONES")"
+          if [ "$MEDIR_EXISTE" = "0" ]; then
+            gh api -X POST "repos/$REPO/actions/workflows/metricas.yml/dispatches" -f ref=develop -f "inputs[pr]=$PR" >/dev/null
+            echo "Se lanzó Métricas sobre develop ($CORTO) para PR #$PR."
+          fi
+
+          MARCA="<!-- promover-develop:${CORTO} -->"
+          if ! gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' | grep -qF "$MARCA"; then
+            gh api "repos/$REPO/issues/$PR/comments" -f body="@$OWNER **\`develop\`** (\`${CORTO}\`, ${AHEAD} commit(s) nuevo(s)) está listo en el PR #${PR}. Cuando todas las revisiones estén en verde, pulsa **Merge** (unir) para publicar en Render.
+
+          ${MARCA}" >/dev/null
+            echo "Aviso enviado al dueño en PR #$PR."
+          fi

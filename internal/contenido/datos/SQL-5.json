@@ -1,0 +1,88 @@
+{
+  "id": "SQL-5",
+  "nombre": "Resumir con COUNT, SUM, AVG, GROUP BY y HAVING",
+  "pasos": [
+    "Contar filas",
+    "Sumar totales",
+    "Agrupar con GROUP BY",
+    "Filtrar grupos con HAVING"
+  ],
+  "retos": [
+    {
+      "id": "SQL-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Contar registros con COUNT",
+      "entorno": "sql",
+      "explicacion": "Las funciones agregadas resumen muchas filas en un solo número. COUNT(*) cuenta cuántas filas hay.\n\nEs ideal para responder «¿cuántos alumnos tengo?» o «¿cuántos pedidos entraron?».",
+      "ejemplo": "SELECT COUNT(*) AS total_cursos FROM cursos;",
+      "despues": "Darle un alias con AS hace que la columna resumen se entienda de un vistazo.",
+      "tarea": "Cuenta el total de alumnos en la tabla alumnos con el alias total_alumnos.",
+      "pista": "Escribe SELECT COUNT(*) AS total_alumnos FROM alumnos;.",
+      "inicial": {
+        "consulta.sql": "SELECT * FROM alumnos;\n"
+      },
+      "comprobar": {
+        "validador": "SQL-5.1.1"
+      },
+      "exito": "¡Excelente! Calculaste el conteo total con COUNT(*)."
+    },
+    {
+      "id": "SQL-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Sumar importes con SUM",
+      "entorno": "sql",
+      "explicacion": "SUM(columna) suma todos los valores numéricos de las filas seleccionadas.\n\nPuedes combinarlo con WHERE para sumar solo las ventas pagadas.",
+      "ejemplo": "SELECT SUM(stock) AS unidades FROM productos;",
+      "despues": "Para promedios se usa AVG(), para el menor MIN() y para el mayor MAX().",
+      "tarea": "Calcula la suma del campo total de los pedidos pagados con el alias ingresos.",
+      "pista": "Escribe SELECT SUM(total) AS ingresos FROM pedidos WHERE estado = 'pagado';.",
+      "inicial": {
+        "consulta.sql": "SELECT SUM(total) AS ingresos FROM pedidos;\n"
+      },
+      "comprobar": {
+        "validador": "SQL-5.2.1"
+      },
+      "exito": "¡Muy bien! Solo sumaste los ingresos realmente pagados."
+    },
+    {
+      "id": "SQL-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Agrupar filas con GROUP BY",
+      "entorno": "sql",
+      "explicacion": "GROUP BY junta las filas que comparten un mismo valor (por ejemplo, el mismo país) para aplicar COUNT, SUM o AVG a cada grupo.",
+      "ejemplo": "SELECT categoria, COUNT(*) AS cantidad FROM productos GROUP BY categoria;",
+      "despues": "Toda columna que pongas en SELECT fuera de una función agregada debe ir en GROUP BY.",
+      "tarea": "Cuenta cuántos alumnos hay por pais usando GROUP BY pais y alias cantidad.",
+      "pista": "Escribe SELECT pais, COUNT(*) AS cantidad FROM alumnos GROUP BY pais;.",
+      "inicial": {
+        "consulta.sql": "SELECT pais FROM alumnos;\n"
+      },
+      "comprobar": {
+        "validador": "SQL-5.3.1"
+      },
+      "exito": "¡Correcto! Generaste un conteo agrupado por país."
+    },
+    {
+      "id": "SQL-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Filtrar grupos con HAVING",
+      "entorno": "sql",
+      "explicacion": "WHERE filtra filas antes de agrupar. HAVING filtra grupos después de calcular COUNT, SUM o AVG.\n\nEs la clave para encontrar categorías grandes o clientes frecuentes.",
+      "ejemplo": "SELECT estado, COUNT(*) AS n FROM pedidos GROUP BY estado HAVING COUNT(*) >= 2;",
+      "despues": "Usa WHERE para condiciones por fila y HAVING para condiciones sobre el resultado del grupo.",
+      "tarea": "Muestra cada pais con cantidad de alumnos y quédate solo con los que tienen COUNT(*) >= 2 usando HAVING.",
+      "pista": "Escribe SELECT pais, COUNT(*) AS cantidad FROM alumnos GROUP BY pais HAVING COUNT(*) >= 2;.",
+      "inicial": {
+        "consulta.sql": "SELECT pais, COUNT(*) AS cantidad FROM alumnos GROUP BY pais;\n"
+      },
+      "comprobar": {
+        "validador": "SQL-5.4.1"
+      },
+      "exito": "¡Nivel SQL-5 completado! Ya conviertes datos crudos en métricas útiles."
+    }
+  ]
+}

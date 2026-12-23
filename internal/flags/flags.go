@@ -50,6 +50,18 @@ var Known = map[string]Flag{
 		Criterio:    "Los 20 retos WEB-4..8 aprueban con su solución, rechazan el estado inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-sql": {
+		Descripcion: "Consola SQL simulada en memoria para retos de bases de datos relacionales (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 32 retos SQL-1..8 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
+	"entorno-nosql": {
+		Descripcion: "Explorador NoSQL documental simulado en memoria para retos MongoDB/JSON (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 32 retos NOSQL-1..8 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-git": {
 		Descripcion: "Taller Git simulado en memoria para retos de control de versiones y ramas (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",

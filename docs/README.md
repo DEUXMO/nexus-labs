@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** Entrega 0 (`feat/fase-4-base-roles-y-lobbies`) sobre `main` (que ya incluye Programación, Docker, Web/API, Git, Linux y Seguridad #44): **2 roles** (`estudiante` y `administrador`), Lobby del Estudiante mejorado (`/inicio`), Panel de Administración (`/admin`) y limpieza del marco común en los entornos `panel_propio`.
+**Fase actual:** Sincronización de `develop` con `main` (`ci/sincronizar-develop-con-main`): reúne los **7 módulos completos** (Programación, Docker #36, Web/API #38/#39, Bases de datos SQL/NoSQL #40, Git/Linux #41 y Ciberseguridad #44), el flujo `rama → develop → main` (#42) y la **Entrega 0** (#45: **2 roles**, `/inicio`, `/admin` y limpieza del marco común `panel_propio`).
 
 ## Qué hay
 
@@ -15,7 +15,8 @@
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
 - Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única (`lenguajes: []`), paneles propios (`panel_propio`) y protocolo `postMessage` v2 con los 4 estados obligatorios.
 - Aula de Programación v2.5 (interruptores `aula` y `entorno-programacion`): los 18 niveles del curso (`LOG-1`…`LOG-18`; 216 retos) organizados en **6 Partes** con descripción de 1 línea, editor estilo IDE con explorador plegable en la paleta v2.5 (sin colores heredados de VS Code), nodos circulares por paso y errores explicados en lenguaje sencillo.
-- Curso Web v2.5 (interruptores `entorno-web` y `entorno-api`): 8 niveles (`WEB-1…8`, 32 retos en 2 Partes), Taller Web en doble caja aislada (`blob:`, CSP `preview-web`) para HTML/CSS/JS y Cliente de API simulado en memoria (CSP `estricto`) para HTTP/JSON, autenticación, límites 429, idempotencia, webhooks y métricas RED.
+- Curso Web v2.5 (interruptores `entorno-web` y `entorno-api`): 8 niveles (`WEB-1…8`, 32 retos en 2 Partes), Taller Web en doble caja aislada (`srcdoc` + `data:`, CSP `preview-web`) para HTML/CSS/JS y Cliente de API simulado en memoria (CSP `estricto`) para HTTP/JSON, autenticación, límites 429, idempotencia, webhooks y métricas RED.
+- Curso Bases de datos v2.5 (interruptores `entorno-sql` y `entorno-nosql`): 16 niveles (`SQL-1…8` y `NOSQL-1…8`, 64 retos en 2 Partes), Consola SQL pura en memoria (tablas, `JOIN`, `GROUP BY`, DDL y transacciones) y Explorador NoSQL documental (JSON, operadores, pipelines y protección recursiva de prototipos), ambos bajo CSP `estricto`.
 - Curso y Taller Docker v2.5 (interruptor `entorno-docker`): los 8 niveles completos (`DOCK-1`…`DOCK-8`; 96 retos en 3 Partes `3+2+3`), simulador en RAM (`docker-sim.js` + `js-yaml`), analizador de `Dockerfile` y `compose.yml`, inspector de recursos, modal nativo «Docker real», CSP `estricto` y 96 validadores deterministas verificados sin tocar el DOM ni la red.
 - Cursos Git y Linux v2.5 (interruptores `entorno-git` y `entorno-linux`): 9 niveles de Git (`GIT-1…9`, 36 retos en 3 Partes) y 10 niveles de Linux (`LIN-1…10`, 40 retos en 3 Partes), simuladores puros en memoria con CSP `estricto` y 76 validadores deterministas.
 - Curso y Laboratorio de Ciberseguridad v2.5 (interruptor `entorno-seguridad`, **P3 — Ola 5**): 16 niveles (`SEG-1…16`, 64 retos en 4 Partes: Fundamentos, Blue Team, Red Team CTF `T17…T27` y Purple Team), diseño Etapa 9 unificado con guía plegable, pestañas móviles Consola/Kill Chain, guardia RoE RFC 5737 (`192.0.2.0/24`), CSP `estricto` y 64 validadores deterministas.
@@ -39,7 +40,7 @@
 - Propuesta pendiente de decidir (dueño, 2026-12-11): niveles **en orden** con candado (los hechos y el actual se
   abren; los siguientes se ven bloqueados hasta terminar el anterior). Hoy están **libres** a propósito, para
   poder probar cualquier nivel. Se cambiaría en `calcularRuta` (`ruta.go`) y en `handleAulaReto`.
-- Después: **P3 — Ola 3** (SQL/NoSQL, PR #40 abierto), **Guía Rápida + Radar** y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
+- Después: **Guía Rápida + Radar**, motor semanal multi-fuente y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura
 

@@ -1,0 +1,88 @@
+{
+  "id": "NOSQL-3",
+  "nombre": "Actualizar con $set, $inc, updateMany y $push",
+  "pasos": [
+    "Cambiar con $set",
+    "Sumar con $inc",
+    "Actualizar varios",
+    "Agregar a lista con $push"
+  ],
+  "retos": [
+    {
+      "id": "NOSQL-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Actualizar un campo con $set",
+      "entorno": "nosql",
+      "explicacion": "updateOne(filtro, { $set: { campo: valor } }) modifica únicamente los campos indicados y conserva intactos los demás.",
+      "ejemplo": "db.usuarios.updateOne({ nombre: \"Ana\" }, { $set: { rol: \"admin\" } })",
+      "despues": "Sin $set correrías el riesgo de perder los otros campos del documento.",
+      "tarea": "Actualiza el pedido de cliente \"Bruno\" para que estado sea \"pagado\" usando $set.",
+      "pista": "Escribe db.pedidos.updateOne({ cliente: \"Bruno\" }, { $set: { estado: \"pagado\" } }).",
+      "inicial": {
+        "consulta.js": "db.pedidos.find({ cliente: \"Bruno\" })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-3.1.1"
+      },
+      "exito": "¡Excelente! Solo actualizaste el estado sin borrar los otros campos."
+    },
+    {
+      "id": "NOSQL-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Incrementar un número con $inc",
+      "entorno": "nosql",
+      "explicacion": "$inc suma (o resta con número negativo) directamente en la base de datos sin tener que leer y reescribir el documento.",
+      "ejemplo": "db.productos.updateOne({ nombre: \"Mouse\" }, { $inc: { stock: -1 } })",
+      "despues": "$inc es ideal para contadores, puntos XP e inventario.",
+      "tarea": "Aumenta en 10 el stock del producto \"Teclado\" usando $inc.",
+      "pista": "Escribe db.productos.updateOne({ nombre: \"Teclado\" }, { $inc: { stock: 10 } }).",
+      "inicial": {
+        "consulta.js": "db.productos.updateOne({ nombre: \"Teclado\" }, { $set: { stock: 10 } })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-3.2.1"
+      },
+      "exito": "¡Muy bien! Usaste un incremento atómico con $inc."
+    },
+    {
+      "id": "NOSQL-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Actualizar múltiples documentos",
+      "entorno": "nosql",
+      "explicacion": "updateMany(filtro, cambios) aplica la actualización a todos los documentos que coincidan con el filtro.",
+      "ejemplo": "db.sesiones.updateMany({ dispositivo: \"movil\" }, { $set: { activa: false } })",
+      "despues": "Prueba el filtro con find() antes de lanzar un updateMany masivo.",
+      "tarea": "Marca todos los productos de categoria \"periferico\" con { $set: { enOferta: true } } usando updateMany.",
+      "pista": "Escribe db.productos.updateMany({ categoria: \"periferico\" }, { $set: { enOferta: true } }).",
+      "inicial": {
+        "consulta.js": "db.productos.updateOne({ categoria: \"periferico\" }, { $set: { enOferta: true } })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-3.3.1"
+      },
+      "exito": "¡Correcto! Actualizaste toda la categoría de una sola vez."
+    },
+    {
+      "id": "NOSQL-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Añadir elemento a una lista con $push",
+      "entorno": "nosql",
+      "explicacion": "$push agrega un elemento nuevo al final de un arreglo dentro del documento.",
+      "ejemplo": "db.usuarios.updateOne({ nombre: \"Ana\" }, { $push: { tags: \"mentor\" } })",
+      "despues": "Así puedes añadir etiquetas, comentarios o historial sin reemplazar todo el arreglo.",
+      "tarea": "Agrega la etiqueta \"oferta\" al arreglo tags del producto \"Mouse\" usando $push.",
+      "pista": "Escribe db.productos.updateOne({ nombre: \"Mouse\" }, { $push: { tags: \"oferta\" } }).",
+      "inicial": {
+        "consulta.js": "db.productos.updateOne({ nombre: \"Mouse\" }, { $set: { tags: \"oferta\" } })\n"
+      },
+      "comprobar": {
+        "validador": "NOSQL-3.4.1"
+      },
+      "exito": "¡Nivel NoSQL-3 completado! Ya actualizas documentos con precisión."
+    }
+  ]
+}

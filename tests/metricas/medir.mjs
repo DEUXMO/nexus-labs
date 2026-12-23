@@ -23,6 +23,7 @@ const PAGINAS = [
   { nombre: 'inicio', ruta: '/inicio', sesion: true },
   { nombre: 'ruta', ruta: '/rutas/programacion', sesion: true },
   { nombre: 'ruta-web', ruta: '/rutas/web', sesion: true },
+  { nombre: 'ruta-datos', ruta: '/rutas/datos', sesion: true },
   { nombre: 'ruta-docker', ruta: '/rutas/docker', sesion: true },
   { nombre: 'ruta-git', ruta: '/rutas/git', sesion: true },
   { nombre: 'ruta-linux', ruta: '/rutas/linux', sesion: true },
