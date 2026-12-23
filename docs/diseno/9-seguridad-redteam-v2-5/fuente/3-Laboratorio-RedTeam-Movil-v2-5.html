@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>v2.5 · Laboratorio Red Team Móvil 390 px (T17)</title>
+<style>
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --fondo: #0B1220;
+  --superficie: #121B2C;
+  --superficie-elevada: #182438;
+  --fondo-codigo: #090F1B;
+  --linea: #24324A;
+  --borde-control: #5E7393;
+  --texto: #E6EDF6;
+  --secundario: #A9B8CC;
+  --senal: #38BDF8;
+  --tinta-senal: #04121F;
+  --exito: #22C55E;
+  --exito-fondo: #0E291D;
+  --exito-texto: #86EFAC;
+  --logro: #FBBF24;
+  --aviso-fondo: #2B210E;
+  --aviso-texto: #FDE68A;
+  --aviso-borde: #D97706;
+  --ruta-seguridad: #FB7185;
+  --ruta-seguridad-suave: rgba(251, 113, 133, 0.12);
+  --ruta-seguridad-borde: rgba(251, 113, 133, 0.44);
+  --fuente: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #070C16;
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.mesa {
+  width: 920px;
+  height: 920px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 44px;
+  padding: 20px 30px;
+  overflow: hidden;
+}
+.col-tel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.etq-tel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--secundario);
+  letter-spacing: 0.01em;
+}
+.etq-tel strong { color: var(--texto); }
+
+.tel {
+  width: 390px;
+  height: 844px;
+  background: var(--fondo);
+  border: 1px solid #31425E;
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+}
+
+/* Cabecera móvil compacta */
+.m-top {
+  height: 52px;
+  padding: 0 12px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.m-volver {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: transparent;
+  color: var(--texto);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+.m-ruta-txt {
+  min-width: 0;
+  flex: 1;
+}
+.m-ruta-txt strong {
+  display: block;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-ruta-txt span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--secundario);
+}
+.m-xp {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--logro);
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+/* Contenedor unificado dentro del móvil */
+.m-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.m-marco {
+  flex: 1;
+  min-height: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-top: 2px solid var(--ruta-seguridad);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.m-cab {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.m-cab-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.m-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ruta-seguridad-suave);
+  border: 1px solid var(--ruta-seguridad-borde);
+  color: var(--ruta-seguridad);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.m-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--ruta-seguridad);
+  text-transform: uppercase;
+}
+.m-titulo {
+  margin: 1px 0 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.m-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.9fr;
+  gap: 6px;
+}
+.m-btn {
+  height: 34px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.m-btn-pista {
+  background: var(--aviso-fondo);
+  border: 1px solid var(--aviso-borde);
+  color: var(--aviso-texto);
+}
+.m-btn-guia {
+  background: var(--ruta-seguridad-suave);
+  border: 1px solid var(--ruta-seguridad-borde);
+  color: #FECDD3;
+}
+.m-btn-reset {
+  background: transparent;
+  border: 1px solid var(--borde-control);
+  color: var(--texto);
+}
+
+/* Guía plegable compacta */
+.m-guia {
+  padding: 10px 12px;
+  background: var(--superficie-elevada);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m-guia-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.m-guia h3 {
+  margin: 0 0 3px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.m-guia p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--texto);
+}
+.m-cmds {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 10.5px;
+  color: var(--exito-texto);
+  line-height: 1.5;
+}
+
+/* Pestañas Consola / Kill Chain */
+.m-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--linea);
+  background: rgba(9, 15, 27, 0.55);
+  flex-shrink: 0;
+}
+.m-tab {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--secundario);
+  border-bottom: 2px solid transparent;
+}
+.m-tab.activa {
+  color: var(--texto);
+  background: var(--ruta-seguridad-suave);
+  border-bottom-color: var(--ruta-seguridad);
+}
+
+/* Panel Consola (Teléfono A) */
+.m-paso {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-paso-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ruta-seguridad);
+}
+.m-paso-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ruta-seguridad-suave);
+  border: 1px solid var(--ruta-seguridad-borde);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.m-term {
+  flex: 1;
+  min-height: 0;
+  background: var(--fondo-codigo);
+  padding: 12px;
+  font-size: 11.2px;
+  line-height: 1.6;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.c-meta { color: var(--secundario); }
+.c-p { color: var(--ruta-seguridad); font-weight: 700; }
+.c-ok { color: var(--exito-texto); }
+.m-input-bar {
+  padding: 9px 10px;
+  background: var(--superficie);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.m-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo-codigo);
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  color: var(--secundario);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.m-run {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--senal);
+  color: var(--tinta-senal);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Panel Kill Chain (Teléfono B) */
+.m-kc-body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  overflow: hidden;
+}
+.m-etq {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--secundario);
+  margin-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+}
+.m-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.m-kc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--superficie-elevada);
+  border: 1px solid var(--linea);
+}
+.m-kc-item.hecho {
+  background: var(--exito-fondo);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+.m-kc-item.actual { border-color: var(--senal); }
+.m-kc-item strong { display: block; font-size: 12px; }
+.m-kc-item.hecho strong { color: var(--exito-texto); }
+.m-kc-item span { display: block; font-size: 10.5px; color: var(--secundario); margin-top: 1px; }
+.m-red-mini {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--linea);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.m-def {
+  margin-top: auto;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--exito-fondo);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+}
+.m-def h4 {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--exito-texto);
+}
+.m-def p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--texto);
+}
+
+.m-status {
+  padding: 7px 11px;
+  background: var(--superficie-elevada);
+  border-top: 1px solid var(--linea);
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.8px;
+  color: var(--secundario);
+  flex-shrink: 0;
+}
+
+/* Barra inferior fija móvil */
+.m-bottom {
+  height: 58px;
+  background: var(--superficie);
+  border-top: 1px solid var(--linea);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex-shrink: 0;
+}
+.m-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--secundario);
+  border-top: 2px solid transparent;
+}
+.m-nav.activa {
+  color: var(--ruta-seguridad);
+  border-top-color: var(--ruta-seguridad);
+  font-weight: 800;
+}
+</style>
+</head>
+<body>
+<div class="mesa">
+  <!-- Teléfono A: Pestaña Consola -->
+  <div class="col-tel">
+    <div class="etq-tel"><strong>390 × 844</strong> · Pestaña «Consola» activa</div>
+    <div class="tel">
+      <header class="m-top">
+        <span class="m-volver">← Rutas</span>
+        <div class="m-ruta-txt">
+          <strong>Ciberseguridad · T17</strong>
+          <span>Parte 3 · Red Team CTF</span>
+        </div>
+        <span class="m-xp">520 XP</span>
+      </header>
+
+      <div class="m-wrap">
+        <div class="m-marco">
+          <div class="m-cab">
+            <div class="m-cab-row">
+              <div class="m-ico mono">&gt;_</div>
+              <div style="min-width:0">
+                <div class="m-kicker mono">RED TEAM CTF · OSINT</div>
+                <div class="m-titulo">T17: Inventario Pasivo y Alcance</div>
+              </div>
+            </div>
+            <div class="m-btns">
+              <div class="m-btn m-btn-pista">Pista (0/2)</div>
+              <div class="m-btn m-btn-guia">Ocultar Guía</div>
+              <div class="m-btn m-btn-reset">↺ Reiniciar</div>
+            </div>
+          </div>
+
+          <div class="m-guia">
+            <div class="m-guia-grid">
+              <div>
+                <h3 style="color:var(--ruta-seguridad)">Concepto Paso 1</h3>
+                <p>Confirma las reglas (RoE) y las IP permitidas en <span class="mono">scope.txt</span> antes de empezar.</p>
+              </div>
+              <div>
+                <h3 style="color:var(--aviso-texto)">Por Qué Importa</h3>
+                <p>Nunca lances pruebas fuera del alcance autorizado ni a destinos externos.</p>
+              </div>
+            </div>
+            <div class="m-cmds mono">ls · pwd · cat scope.txt · cat notas_roe.md · hint</div>
+          </div>
+
+          <div class="m-tabs">
+            <div class="m-tab activa">Consola</div>
+            <div class="m-tab">Kill Chain (1/4)</div>
+          </div>
+
+          <div class="m-paso">
+            <div class="m-paso-lbl mono">PASO 1 DE 4 · Verificar Alcance (scope.txt)</div>
+            <div class="m-paso-box">Confirma el alcance leyendo <strong class="mono">scope.txt</strong> o listando el directorio con <strong class="mono">ls</strong>.</div>
+          </div>
+
+          <div class="m-term mono">
+            <div class="c-meta">Consola aislada en RAM · Misión T17</div>
+            <div class="c-meta">Objetivo: fortaleza.local (192.0.2.15)</div>
+            <div style="margin-top:4px"><span class="c-p">lab$</span> ls</div>
+            <div>scope.txt  notas_roe.md  defensa.txt</div>
+            <div><span class="c-p">lab$</span> cat scope.txt</div>
+            <div>Red permitida: 192.0.2.0/24<br>Objetivo: 192.0.2.15 (api-staging)<br>Solo entorno controlado RFC 5737</div>
+            <div class="c-ok" style="margin-top:4px">✓ Alcance confirmado. Sigue al Paso 2.</div>
+          </div>
+
+          <div class="m-input-bar">
+            <span class="c-p mono" style="font-size:11.5px">lab$</span>
+            <div class="m-input mono">Escribe comando o 'hint'…</div>
+            <div class="m-run">Ejecutar</div>
+          </div>
+
+          <div class="m-status mono">
+            <span>RFC 5737 · 192.0.2.0/24</span>
+            <span class="c-ok">1/4 pasos</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="m-bottom" aria-label="Navegación móvil">
+        <div class="m-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          Inicio
+        </div>
+        <div class="m-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Rutas
+        </div>
+        <div class="m-nav activa">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Aula
+        </div>
+        <div class="m-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+          Guía
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Teléfono B: Pestaña Kill Chain -->
+  <div class="col-tel">
+    <div class="etq-tel"><strong>390 × 844</strong> · Pestaña «Kill Chain (1/4)» activa</div>
+    <div class="tel">
+      <header class="m-top">
+        <span class="m-volver">← Rutas</span>
+        <div class="m-ruta-txt">
+          <strong>Ciberseguridad · T17</strong>
+          <span>Parte 3 · Red Team CTF</span>
+        </div>
+        <span class="m-xp">520 XP</span>
+      </header>
+
+      <div class="m-wrap">
+        <div class="m-marco">
+          <div class="m-cab">
+            <div class="m-cab-row">
+              <div class="m-ico mono">&gt;_</div>
+              <div style="min-width:0">
+                <div class="m-kicker mono">RED TEAM CTF · OSINT</div>
+                <div class="m-titulo">T17: Inventario Pasivo y Alcance</div>
+              </div>
+            </div>
+            <div class="m-btns">
+              <div class="m-btn m-btn-pista">Pista (0/2)</div>
+              <div class="m-btn m-btn-guia">Ver Guía</div>
+              <div class="m-btn m-btn-reset">↺ Reiniciar</div>
+            </div>
+          </div>
+
+          <div class="m-tabs">
+            <div class="m-tab">Consola</div>
+            <div class="m-tab activa">Kill Chain (1/4)</div>
+          </div>
+
+          <div class="m-kc-body">
+            <div>
+              <div class="m-etq"><span style="color:var(--ruta-seguridad)">Objetivo de Laboratorio</span></div>
+              <div class="m-box mono">
+                <span>fortaleza.local</span>
+                <span style="color:var(--secundario);font-size:11px">192.0.2.15</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="m-etq"><span>Nivel de Acceso Actual</span></div>
+              <div class="m-box" style="background:var(--superficie-elevada);font-size:11.5px">
+                <span>Sin acceso · Reconocimiento pasivo</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="m-etq"><span>Kill Chain y Evidencias</span><span style="color:var(--texto)">1 / 4</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="m-kc-item hecho">
+                  <svg width="17" height="17" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#22C55E"/><path d="M6 10.2l2.6 2.6 5.4-5.4" fill="none" stroke="#04121F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <div><strong>1. Alcance verificado</strong><span class="mono">scope.txt confirmado</span></div>
+                </div>
+                <div class="m-kc-item actual">
+                  <svg width="17" height="17" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><circle cx="10" cy="10" r="2.8" fill="#38BDF8"/></svg>
+                  <div><strong>2. Enumerar activos</strong><span>En curso · Revisar notas_roe.md</span></div>
+                </div>
+                <div class="m-kc-item">
+                  <svg width="17" height="17" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#0B1220" stroke="#5E7393" stroke-width="1.8"/></svg>
+                  <div><strong>3. Validar exposición</strong><span>Simulación aislada en RAM</span></div>
+                </div>
+                <div class="m-kc-item">
+                  <svg width="17" height="17" viewBox="0 0 20 20" style="flex-shrink:0" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#0B1220" stroke="#5E7393" stroke-width="1.8"/></svg>
+                  <div><strong>4. Evidencia y reporte</strong><span>Flag + recomendación Blue Team</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="m-red-mini mono">
+              <span style="color:var(--secundario)">Red aislada</span>
+              <span style="color:var(--exito-texto)">192.0.2.0/24 · RFC 5737</span>
+            </div>
+
+            <div class="m-def">
+              <h4>Defensa / Remediación Blue Team</h4>
+              <p>Mantén actualizado el inventario de activos, expón solo servicios necesarios y supervisa consultas de reconocimiento sobre subdominios internos.</p>
+            </div>
+          </div>
+
+          <div class="m-status mono">
+            <span>Sin tráfico externo</span>
+            <span class="c-ok">Progreso: 1/4 pasos</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="m-bottom" aria-label="Navegación móvil">
+        <div class="m-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          Inicio
+        </div>
+        <div class="m-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Rutas
+        </div>
+        <div class="m-nav activa">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Aula
+        </div>
+        <div class="m-nav">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+          Guía
+        </div>
+      </nav>
+    </div>
+  </div>
+</div>
+</body>
+</html>

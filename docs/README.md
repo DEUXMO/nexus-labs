@@ -38,7 +38,7 @@
 - Propuesta pendiente de decidir (dueño, 2026-12-11): niveles **en orden** con candado (los hechos y el actual se
   abren; los siguientes se ven bloqueados hasta terminar el anterior). Hoy están **libres** a propósito, para
   poder probar cualquier nivel. Se cambiaría en `calcularRuta` (`ruta.go`) y en `handleAulaReto`.
-- Después: **P3 — Olas 3–5** (SQL/NoSQL, Git y Linux, Ciberseguridad Blue/Red/Purple) y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
+- Después: **P3 — Ola 3** (SQL/NoSQL, PR #40 abierto), **P3 — Ola 5** (Ciberseguridad Blue/Red/Purple — propuesta visual Etapa 9 lista en `docs/diseno/9-seguridad-redteam-v2-5/` pendiente de aprobación antes de programar `feat/fase-3-entorno-seguridad`) y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura
 
