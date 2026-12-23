@@ -342,3 +342,27 @@ func TestRutasGitYLinuxInterruptor(t *testing.T) {
 		}
 	}
 }
+
+func TestRutaSeguridadInterruptor(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula")
+	res, body := apagado.get("/rutas/seguridad")
+	if res.StatusCode != http.StatusOK || !strings.Contains(body, `id="titulo-pronto"`) {
+		t.Fatalf("con entorno-seguridad apagado esperaba Próximamente, obtuve %d", res.StatusCode)
+	}
+
+	encendido := navegadorConFlags(t, "aula,entorno-seguridad")
+	encendido.entrarComoAna()
+	res, body = encendido.get("/rutas/seguridad")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /rutas/seguridad = %d", res.StatusCode)
+	}
+	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
+		t.Error("con entorno-seguridad encendido no debe mostrar Próximamente ni selector de lenguaje")
+	}
+	if got := strings.Count(body, `class="fila-nivel `); got != 16 {
+		t.Errorf("esperaba 16 niveles en /rutas/seguridad, hay %d", got)
+	}
+	if !strings.Contains(body, `href="/aula/seguridad/SEG-1.1.1"`) || !strings.Contains(body, "Red Team CTF") {
+		t.Error("faltan el enlace directo a SEG-1.1.1 o la parte Red Team CTF en /rutas/seguridad")
+	}
+}

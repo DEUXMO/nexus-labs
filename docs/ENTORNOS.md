@@ -58,7 +58,7 @@ Aula (código principal)                      Entorno (caja aislada)
 | SQL en el navegador y NoSQL | Bases de datos | Después |
 | Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
 | Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
-| Laboratorio aislado | Ciberseguridad | Al final |
+| Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`) |
 
 ## Límite conocido
 

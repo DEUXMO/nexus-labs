@@ -1,0 +1,220 @@
+{
+  "id": "SEG-8",
+  "nombre": "T20: Protecciones de binarios y desbordamiento de buffer",
+  "pasos": [
+    "Alcance y RoE",
+    "Enumeración",
+    "Validación",
+    "Evidencia"
+  ],
+  "retos": [
+    {
+      "id": "SEG-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Verificar alcance autorizado (scope.txt)",
+      "entorno": "seguridad",
+      "explicacion": "Toda evaluación Red Team ética comienza confirmando las reglas de compromiso (RoE) y las IP autorizadas en `scope.txt`.",
+      "ejemplo": "cat scope.txt",
+      "despues": "Evita probar sistemas fuera de autorización y documenta exactamente el objetivo asignado.",
+      "tarea": "Confirma el alcance autorizado de T20 leyendo `scope.txt`.",
+      "pista": "Ejecuta `cat scope.txt` en la consola.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T20",
+        "badge": "Red Team CTF 4 · Seguridad de Memoria",
+        "tituloMision": "T20: Protecciones de binarios y desbordamiento de buffer",
+        "objetivo": "lab-bin-01",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Fallo de memoria verificado",
+        "pasoNum": 1,
+        "pasoTitulo": "Verificar alcance autorizado (scope.txt)",
+        "misionPaso": "Confirma el alcance autorizado de T20 leyendo `scope.txt`.",
+        "concepto": "Toda evaluación Red Team ética comienza confirmando las reglas de compromiso (RoE) y las IP autorizadas en `scope.txt`.",
+        "porQue": "Evita probar sistemas fuera de autorización y documenta exactamente el objetivo asignado.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat scope.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Ejecuta `cat scope.txt` en la consola.",
+          "Comando de referencia en este paso: cat scope.txt"
+        ],
+        "defensa": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.",
+        "flag": "FLAG{STACK_GUARD_ANALYSIS_T20}",
+        "req": "scopeChecked",
+        "enumHint": "checksec --file=./vulnerable_srv",
+        "verifyHint": "python3 -c \"print('A'*64)\"",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : lab-bin-01 (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-8.1.1"
+      },
+      "exito": "Alcance verificado para la misión T20."
+    },
+    {
+      "id": "SEG-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Enumerar superficie (T20)",
+      "entorno": "seguridad",
+      "explicacion": "Una vez confirmado el alcance, recolectas información controlada para mapear la superficie del objetivo.",
+      "ejemplo": "checksec --file=./vulnerable_srv",
+      "despues": "Una enumeración precisa reduce el ruido y guía dónde enfocar la auditoría.",
+      "tarea": "En esta misión: verifica las protecciones activas del binario ./vulnerable_srv.",
+      "pista": "Prueba `checksec --file=./vulnerable_srv`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T20",
+        "badge": "Red Team CTF 4 · Seguridad de Memoria",
+        "tituloMision": "T20: Protecciones de binarios y desbordamiento de buffer",
+        "objetivo": "lab-bin-01",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Fallo de memoria verificado",
+        "pasoNum": 2,
+        "pasoTitulo": "Enumerar superficie (T20)",
+        "misionPaso": "En esta misión: verifica las protecciones activas del binario ./vulnerable_srv.",
+        "concepto": "Una vez confirmado el alcance, recolectas información controlada para mapear la superficie del objetivo.",
+        "porQue": "Una enumeración precisa reduce el ruido y guía dónde enfocar la auditoría.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: checksec --file=./vulnerable_srv",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Prueba `checksec --file=./vulnerable_srv`.",
+          "Comando de referencia en este paso: checksec --file=./vulnerable_srv"
+        ],
+        "defensa": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.",
+        "flag": "FLAG{STACK_GUARD_ANALYSIS_T20}",
+        "req": "enumDone",
+        "enumHint": "checksec --file=./vulnerable_srv",
+        "verifyHint": "python3 -c \"print('A'*64)\"",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : lab-bin-01 (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-8.2.1"
+      },
+      "exito": "Enumeración completada sobre lab-bin-01."
+    },
+    {
+      "id": "SEG-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Validar el hallazgo (T20)",
+      "entorno": "seguridad",
+      "explicacion": "Confirmas con impacto mínimo y sin acciones destructivas que la debilidad existe realmente.",
+      "ejemplo": "python3 -c \"print('A'*64)\"",
+      "despues": "La validación demuestra el riesgo con evidencia reproducible, nunca dañando el servicio.",
+      "tarea": "Ahora reproduce el desbordamiento controlado en el simulador.",
+      "pista": "Prueba `python3 -c \"print('A'*64)\"`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T20",
+        "badge": "Red Team CTF 4 · Seguridad de Memoria",
+        "tituloMision": "T20: Protecciones de binarios y desbordamiento de buffer",
+        "objetivo": "lab-bin-01",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Fallo de memoria verificado",
+        "pasoNum": 3,
+        "pasoTitulo": "Validar el hallazgo (T20)",
+        "misionPaso": "Ahora reproduce el desbordamiento controlado en el simulador.",
+        "concepto": "Confirmas con impacto mínimo y sin acciones destructivas que la debilidad existe realmente.",
+        "porQue": "La validación demuestra el riesgo con evidencia reproducible, nunca dañando el servicio.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: python3 -c \"print('A'*64)\"",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Prueba `python3 -c \"print('A'*64)\"`.",
+          "Comando de referencia en este paso: python3 -c \"print('A'*64)\""
+        ],
+        "defensa": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.",
+        "flag": "FLAG{STACK_GUARD_ANALYSIS_T20}",
+        "req": "verifyDone",
+        "enumHint": "checksec --file=./vulnerable_srv",
+        "verifyHint": "python3 -c \"print('A'*64)\"",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : lab-bin-01 (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-8.3.1"
+      },
+      "exito": "Vector validado de forma segura en el laboratorio."
+    },
+    {
+      "id": "SEG-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Capturar flag.txt y documentar cierre",
+      "entorno": "seguridad",
+      "explicacion": "Toda misión cierra capturando la evidencia mínima y revisando la remediación Blue Team.",
+      "ejemplo": "cat flag.txt",
+      "despues": "El valor de un Red Team está en ayudar al equipo defensor a cerrar la brecha.",
+      "tarea": "Obtén la evidencia con `cat flag.txt` para acreditar T20.",
+      "pista": "Ejecuta `cat flag.txt` después de completar los pasos previos.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T20",
+        "badge": "Red Team CTF 4 · Seguridad de Memoria",
+        "tituloMision": "T20: Protecciones de binarios y desbordamiento de buffer",
+        "objetivo": "lab-bin-01",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Fallo de memoria verificado",
+        "pasoNum": 4,
+        "pasoTitulo": "Capturar flag.txt y documentar cierre",
+        "misionPaso": "Obtén la evidencia con `cat flag.txt` para acreditar T20.",
+        "concepto": "Toda misión cierra capturando la evidencia mínima y revisando la remediación Blue Team.",
+        "porQue": "El valor de un Red Team está en ayudar al equipo defensor a cerrar la brecha.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat flag.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Ejecuta `cat flag.txt` después de completar los pasos previos.",
+          "Comando de referencia en este paso: cat flag.txt"
+        ],
+        "defensa": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.",
+        "flag": "FLAG{STACK_GUARD_ANALYSIS_T20}",
+        "req": "flagCaptured",
+        "enumHint": "checksec --file=./vulnerable_srv",
+        "verifyHint": "python3 -c \"print('A'*64)\"",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : lab-bin-01 (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Compilar con Stack Canary, ASLR, NX/DEP y usar copias con límite de tamaño.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-8.4.1"
+      },
+      "exito": "¡Misión T20 completada! Revisa la remediación Blue Team antes de avanzar."
+    }
+  ]
+}

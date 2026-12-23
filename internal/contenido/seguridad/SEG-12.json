@@ -1,0 +1,220 @@
+{
+  "id": "SEG-12",
+  "nombre": "T24: Aislamiento entre subredes (DMZ → Interna)",
+  "pasos": [
+    "Alcance y RoE",
+    "Enumeración",
+    "Validación",
+    "Evidencia"
+  ],
+  "retos": [
+    {
+      "id": "SEG-12.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Verificar alcance autorizado (scope.txt)",
+      "entorno": "seguridad",
+      "explicacion": "Toda evaluación Red Team ética comienza confirmando las reglas de compromiso (RoE) y las IP autorizadas en `scope.txt`.",
+      "ejemplo": "cat scope.txt",
+      "despues": "Evita probar sistemas fuera de autorización y documenta exactamente el objetivo asignado.",
+      "tarea": "Confirma el alcance autorizado de T24 leyendo `scope.txt`.",
+      "pista": "Ejecuta `cat scope.txt` en la consola.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T24",
+        "badge": "Red Team CTF 8 · Segmentación y Pivoting",
+        "tituloMision": "T24: Aislamiento entre subredes (DMZ → Interna)",
+        "objetivo": "pivot-dmz",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Salto entre subredes (Lab)",
+        "pasoNum": 1,
+        "pasoTitulo": "Verificar alcance autorizado (scope.txt)",
+        "misionPaso": "Confirma el alcance autorizado de T24 leyendo `scope.txt`.",
+        "concepto": "Toda evaluación Red Team ética comienza confirmando las reglas de compromiso (RoE) y las IP autorizadas en `scope.txt`.",
+        "porQue": "Evita probar sistemas fuera de autorización y documenta exactamente el objetivo asignado.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat scope.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Ejecuta `cat scope.txt` en la consola.",
+          "Comando de referencia en este paso: cat scope.txt"
+        ],
+        "defensa": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.",
+        "flag": "FLAG{NETWORK_SEGMENTATION_T24}",
+        "req": "scopeChecked",
+        "enumHint": "ip route",
+        "verifyHint": "chisel client 192.0.2.5:8000 R:1080:socks",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : pivot-dmz (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-12.1.1"
+      },
+      "exito": "Alcance verificado para la misión T24."
+    },
+    {
+      "id": "SEG-12.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Enumerar superficie (T24)",
+      "entorno": "seguridad",
+      "explicacion": "Una vez confirmado el alcance, recolectas información controlada para mapear la superficie del objetivo.",
+      "ejemplo": "ip route",
+      "despues": "Una enumeración precisa reduce el ruido y guía dónde enfocar la auditoría.",
+      "tarea": "En esta misión: revisa las rutas de red desde la zona DMZ.",
+      "pista": "Prueba `ip route`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T24",
+        "badge": "Red Team CTF 8 · Segmentación y Pivoting",
+        "tituloMision": "T24: Aislamiento entre subredes (DMZ → Interna)",
+        "objetivo": "pivot-dmz",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Salto entre subredes (Lab)",
+        "pasoNum": 2,
+        "pasoTitulo": "Enumerar superficie (T24)",
+        "misionPaso": "En esta misión: revisa las rutas de red desde la zona DMZ.",
+        "concepto": "Una vez confirmado el alcance, recolectas información controlada para mapear la superficie del objetivo.",
+        "porQue": "Una enumeración precisa reduce el ruido y guía dónde enfocar la auditoría.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: ip route",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Prueba `ip route`.",
+          "Comando de referencia en este paso: ip route"
+        ],
+        "defensa": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.",
+        "flag": "FLAG{NETWORK_SEGMENTATION_T24}",
+        "req": "enumDone",
+        "enumHint": "ip route",
+        "verifyHint": "chisel client 192.0.2.5:8000 R:1080:socks",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : pivot-dmz (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-12.2.1"
+      },
+      "exito": "Enumeración completada sobre pivot-dmz."
+    },
+    {
+      "id": "SEG-12.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Validar el hallazgo (T24)",
+      "entorno": "seguridad",
+      "explicacion": "Confirmas con impacto mínimo y sin acciones destructivas que la debilidad existe realmente.",
+      "ejemplo": "chisel client 192.0.2.5:8000 R:1080:socks",
+      "despues": "La validación demuestra el riesgo con evidencia reproducible, nunca dañando el servicio.",
+      "tarea": "Ahora valida en simulación si existe paso hacia 198.51.100.20.",
+      "pista": "Prueba `chisel client 192.0.2.5:8000 R:1080:socks`.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T24",
+        "badge": "Red Team CTF 8 · Segmentación y Pivoting",
+        "tituloMision": "T24: Aislamiento entre subredes (DMZ → Interna)",
+        "objetivo": "pivot-dmz",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Salto entre subredes (Lab)",
+        "pasoNum": 3,
+        "pasoTitulo": "Validar el hallazgo (T24)",
+        "misionPaso": "Ahora valida en simulación si existe paso hacia 198.51.100.20.",
+        "concepto": "Confirmas con impacto mínimo y sin acciones destructivas que la debilidad existe realmente.",
+        "porQue": "La validación demuestra el riesgo con evidencia reproducible, nunca dañando el servicio.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: chisel client 192.0.2.5:8000 R:1080:socks",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Prueba `chisel client 192.0.2.5:8000 R:1080:socks`.",
+          "Comando de referencia en este paso: chisel client 192.0.2.5:8000 R:1080:socks"
+        ],
+        "defensa": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.",
+        "flag": "FLAG{NETWORK_SEGMENTATION_T24}",
+        "req": "verifyDone",
+        "enumHint": "ip route",
+        "verifyHint": "chisel client 192.0.2.5:8000 R:1080:socks",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : pivot-dmz (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-12.3.1"
+      },
+      "exito": "Vector validado de forma segura en el laboratorio."
+    },
+    {
+      "id": "SEG-12.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Capturar flag.txt y documentar cierre",
+      "entorno": "seguridad",
+      "explicacion": "Toda misión cierra capturando la evidencia mínima y revisando la remediación Blue Team.",
+      "ejemplo": "cat flag.txt",
+      "despues": "El valor de un Red Team está en ayudar al equipo defensor a cerrar la brecha.",
+      "tarea": "Obtén la evidencia con `cat flag.txt` para acreditar T24.",
+      "pista": "Ejecuta `cat flag.txt` después de completar los pasos previos.",
+      "inicial": {
+        "comandos.sh": "# Escribe tu comando de laboratorio aquí\n"
+      },
+      "escenario": {
+        "mision": "T24",
+        "badge": "Red Team CTF 8 · Segmentación y Pivoting",
+        "tituloMision": "T24: Aislamiento entre subredes (DMZ → Interna)",
+        "objetivo": "pivot-dmz",
+        "ip": "192.0.2.15",
+        "accesoInicial": "Sin acceso · Reconocimiento",
+        "accesoFinal": "Salto entre subredes (Lab)",
+        "pasoNum": 4,
+        "pasoTitulo": "Capturar flag.txt y documentar cierre",
+        "misionPaso": "Obtén la evidencia con `cat flag.txt` para acreditar T24.",
+        "concepto": "Toda misión cierra capturando la evidencia mínima y revisando la remediación Blue Team.",
+        "porQue": "El valor de un Red Team está en ayudar al equipo defensor a cerrar la brecha.",
+        "comandosSugeridos": [
+          "ls · pwd · cat scope.txt · cat notas_roe.md",
+          "Sugerencia del paso: cat flag.txt",
+          "cat defensa.txt · hint · help"
+        ],
+        "pistas": [
+          "Ejecuta `cat flag.txt` después de completar los pasos previos.",
+          "Comando de referencia en este paso: cat flag.txt"
+        ],
+        "defensa": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.",
+        "flag": "FLAG{NETWORK_SEGMENTATION_T24}",
+        "req": "flagCaptured",
+        "enumHint": "ip route",
+        "verifyHint": "chisel client 192.0.2.5:8000 R:1080:socks",
+        "archivos": {
+          "scope.txt": "ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)\n- Objetivo activo : pivot-dmz (192.0.2.15)\n- Red permitida   : 192.0.2.0/24 y 198.51.100.0/24\n- Dominio         : fortaleza.local (*.fortaleza.local)\n- Prohibido       : Destinos externos y acciones destructivas\n",
+          "notas_roe.md": "# Reglas de Compromiso (RoE)\n1. Confirmar alcance antes de ejecutar cualquier herramienta.\n2. Documentar cada hallazgo con evidencia reproducible.\n3. Cerrar siempre con remediación Blue Team verificable.\n",
+          "defensa.txt": "Aplicar microsegmentación Zero Trust, filtrar tráfico saliente (egress) y aislar la DMZ de la red interna.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-12.4.1"
+      },
+      "exito": "¡Misión T24 completada! Revisa la remediación Blue Team antes de avanzar."
+    }
+  ]
+}

@@ -412,7 +412,7 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  await ir(page, BASE + '/rutas/seguridad');
+  await ir(page, BASE + '/rutas/datos');
   ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
   await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
@@ -738,6 +738,89 @@ if (process.env.GITLINUX === '1') {
     await page.screenshot({ path: `${OUT}linux-${vista.nombre}.png` });
 
     ok(`${id}: consola sin errores en Taller Git y Terminal Linux`,
+      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+if (process.env.SEGURIDAD === '1') {
+  for (const vista of vistas) {
+    const id = `seguridad-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna Seguridad', correo: `seg-${vista.nombre}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+
+    await ir(page, BASE + '/rutas/seguridad');
+    ok(`${id}: /rutas/seguridad muestra 4 partes y 16 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 4 &&
+      (await page.locator('.fila-nivel').count()) === 16 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const dRutaS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/seguridad sin scroll horizontal`, dRutaS <= 0, `${dRutaS}px`);
+
+    await ir(page, BASE + '/aula/seguridad/SEG-5.1.1');
+    ok(`${id}: Laboratorio de Seguridad activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoSeg = page.frameLocator('#entorno');
+    const editorSeg = marcoSeg.locator('#editor-seguridad');
+    await editorSeg.waitFor({ state: 'visible' });
+    ok(`${id}: controles Pista, Guía y Reiniciar visibles`,
+      await marcoSeg.locator('#btn-pista').isVisible() &&
+      await marcoSeg.locator('#btn-guia').isVisible() &&
+      await marcoSeg.locator('#btn-reset').isVisible());
+
+    await escribir(editorSeg, 'cat <img src=x onerror=window.__xss=1>');
+    await marcoSeg.locator('#btn-ejecutar').click();
+    await marcoSeg.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
+    ok(`${id}: Laboratorio de Seguridad escapa HTML sin XSS`,
+      (await marcoSeg.locator('#res-salida img').count()) === 0 &&
+      (await marcoSeg.locator(':root').evaluate(() => window.__xss)) === undefined);
+
+    await escribir(editorSeg, 'nmap 8.8.8.8');
+    await page.click('#ejecutar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 5000 });
+    const txtErrSeg = ((await page.textContent('#resultado')) || '').trim();
+    ok(`${id}: bloqueo RoE fuera de alcance en postMessage muestra mensaje claro`,
+      txtErrSeg.toLowerCase().includes('alcance'), txtErrSeg);
+
+    await escribir(editorSeg, 'cat scope.txt');
+    await marcoSeg.locator('#btn-ejecutar').click();
+    await marcoSeg.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
+    const altoSeg = await marcoSeg.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: salida de Laboratorio de Seguridad visible con altura cómoda`, altoSeg >= 120, `${Math.round(altoSeg)}px`);
+
+    await marcoSeg.locator('#btn-pista').click();
+    const txtPista = await marcoSeg.locator('#pista-caja').textContent();
+    ok(`${id}: botón Pista muestra ayuda progresiva 1/2`, txtPista.includes('Pista 1 de 2'));
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigSeg = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: SEG-5.1.1 aprobado suma 10 XP y enlaza a SEG-5.2.1`,
+      (await page.textContent('#xp')) === '10' && hrefSigSeg === '/aula/seguridad/SEG-5.2.1');
+    const dPadreS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoS = await marcoSeg.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Laboratorio de Seguridad sin scroll horizontal`, dPadreS <= 0 && dMarcoS <= 0, `padre=${dPadreS}px taller=${dMarcoS}px`);
+    await page.screenshot({ path: `${OUT}seguridad-${vista.nombre}.png` });
+
+    if (vista.isMobile) {
+      await marcoSeg.locator('#tab-killchain').click();
+      ok(`${id}: pestaña Kill Chain visible en móvil`, await marcoSeg.locator('#panel-killchain').isVisible());
+      await page.screenshot({ path: `${OUT}seguridad-movil-killchain.png` });
+    }
+
+    ok(`${id}: consola sin errores en Laboratorio de Seguridad`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }
