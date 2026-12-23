@@ -18,6 +18,7 @@
 - Curso Web v2.5 (interruptores `entorno-web` y `entorno-api`): 8 niveles (`WEB-1…8`, 32 retos en 2 Partes), Taller Web en doble caja aislada (`blob:`, CSP `preview-web`) para HTML/CSS/JS y Cliente de API simulado en memoria (CSP `estricto`) para HTTP/JSON, autenticación, límites 429, idempotencia, webhooks y métricas RED.
 - Curso y Taller Docker v2.5 (interruptor `entorno-docker`): los 8 niveles completos (`DOCK-1`…`DOCK-8`; 96 retos en 3 Partes `3+2+3`), simulador en RAM (`docker-sim.js` + `js-yaml`), analizador de `Dockerfile` y `compose.yml`, inspector de recursos, modal nativo «Docker real», CSP `estricto` y 96 validadores deterministas verificados sin tocar el DOM ni la red.
 - Cursos Git y Linux v2.5 (interruptores `entorno-git` y `entorno-linux`): 9 niveles de Git (`GIT-1…9`, 36 retos en 3 Partes) y 10 niveles de Linux (`LIN-1…10`, 40 retos en 3 Partes), simuladores puros en memoria con CSP `estricto` y 76 validadores deterministas.
+- Curso y Laboratorio de Ciberseguridad v2.5 (interruptor `entorno-seguridad`, **P3 — Ola 5**): 16 niveles (`SEG-1…16`, 64 retos en 4 Partes: Fundamentos, Blue Team, Red Team CTF `T17…T27` y Purple Team), diseño Etapa 9 unificado con guía plegable, pestañas móviles Consola/Kill Chain, guardia RoE RFC 5737 (`192.0.2.0/24`), CSP `estricto` y 64 validadores deterministas.
 - Cabeceras de seguridad con CSP estricta (sin código en línea); cada entorno tiene su perfil mínimo aislado.
 - Interruptores de funciones (`FLAGS`).
 - CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla en Chromium/Firefox/WebKit y construcción de la imagen.
@@ -38,7 +39,7 @@
 - Propuesta pendiente de decidir (dueño, 2026-12-11): niveles **en orden** con candado (los hechos y el actual se
   abren; los siguientes se ven bloqueados hasta terminar el anterior). Hoy están **libres** a propósito, para
   poder probar cualquier nivel. Se cambiaría en `calcularRuta` (`ruta.go`) y en `handleAulaReto`.
-- Después: **P3 — Ola 3** (SQL/NoSQL, PR #40 abierto), **P3 — Ola 5** (Ciberseguridad Blue/Red/Purple — propuesta visual Etapa 9 lista en `docs/diseno/9-seguridad-redteam-v2-5/` pendiente de aprobación antes de programar `feat/fase-3-entorno-seguridad`) y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
+- Después: **P3 — Ola 3** (SQL/NoSQL, PR #40 abierto), **Guía Rápida + Radar** y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura
 

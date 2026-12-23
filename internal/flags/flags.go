@@ -62,6 +62,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 40 retos LIN-1..10 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-seguridad": {
+		Descripcion: "Laboratorio de Ciberseguridad Blue/Red/Purple aislado en memoria con retos SEG-1..16 (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 64 retos SEG-1..16 aprueban con su solución, rechazan el estado inicial y trampas, bloquean destinos fuera de RFC 5737 y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"recuperar-clave": {
 		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
 		Dueno:       "DEUXMO",
