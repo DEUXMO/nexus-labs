@@ -32,7 +32,8 @@
 
 - `make fmt && make check` (tras los micro-pulidos finales): **EXIT 0** (`gofmt`, `go vet`, tests Go + guardrails y 7 suites de entornos: Programación `677/677`, Docker `96`, Web `12`, API `20`, Git `36`, Linux `40`, Seguridad `64`).
 - `go test -count=1 -race ./...`: **EXIT 0** en todos los paquetes (`config`, `contenido`, `correo`, `cuentas`, `db`, `flags`, `guardrails`, `progreso`, `web`).
-- `TEST_DATABASE_URL=... make test-db` contra PostgreSQL 16 real (`postgres:16` temporal, eliminado tras la prueba): **EXIT 0** (`internal/cuentas 5.188s`, `internal/web 13.657s`, `internal/progreso 0.256s`, `internal/db 0.234s`, `internal/guardrails 0.694s`). *Nota:* ejecutado antes de los 3 últimos micro-pulidos puramente de HTML/CSS/`smoke.mjs`.
+- `TEST_DATABASE_URL=... go test -count=1 -coverprofile=... ./internal/...` contra PostgreSQL 16 real (`postgres:16` temporal, eliminado tras la prueba): **EXIT 0**, cobertura total **`92.0 %`** (supera el `91.8 %` de `main`; `admin.go` y `calcularProgresoRutas` al `100 %`).
+- Ajuste tras la primera corrida de CI en `#45`: en `tests/ui/smoke.mjs` la aserción de bloqueo RoE ahora comprueba `bloqueado` y `rango autorizado` (texto real de `seguridad-sim.js`), y se ampliaron las pruebas de `/admin`, `calcularProgresoRutas`, roles y `ADMIN_EMAILS`. Re-verificado con `make fmt && make check && go test -count=1 -race ./...` (**EXIT 0**).
 - Verificación visual y funcional con Playwright/Chrome (`1440×900` oscuro/claro y `390×844` móvil): `0` errores de consola/página, `0px` de desborde horizontal en escritorio y móvil; capturas revisadas visualmente (`entrega0_inicio_oscuro.png`, `entrega0_inicio_claro.png`, `entrega0_admin_oscuro.png`, `entrega0_admin_claro.png`, `entrega0_admin_movil.png`, `entrega0_web_claro.png`, `entrega0_git_oscuro.png`, `entrega0_seg_claro.png`). Puerto `3105` liberado y binario temporal eliminado.
 
 ## Qué queda sin probar localmente

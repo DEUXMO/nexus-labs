@@ -333,7 +333,7 @@ func probarRoles(t *testing.T, a Almacen) {
 		t.Fatalf("rol por defecto inesperado: %+v", est)
 	}
 
-	sAdmin := NuevoServicio(a).ConAdmins([]string{"Admin-Rol@Correo.COM"})
+	sAdmin := NuevoServicio(a).ConAdmins([]string{"", "   ", "Admin-Rol@Correo.COM"})
 	adm, _, err := sAdmin.Registrar(ctx, Registro{Nombre: "Admin", Correo: "admin-rol@correo.com", Clave: "una frase larga"})
 	if err != nil {
 		t.Fatal(err)
@@ -358,12 +358,15 @@ func probarRoles(t *testing.T, a Almacen) {
 		t.Fatalf("ListarUsuarios devolvió %d usuarios (%v)", len(lista), err)
 	}
 
-	// Rol inválido y usuario inexistente.
+	// Rol inválido, usuario inexistente y UUID inválido.
 	if err := s.CambiarRol(ctx, est.ID, "superusuario"); !errors.Is(err, ErrRolInvalido) {
 		t.Errorf("rol inválido: esperaba ErrRolInvalido, llegó %v", err)
 	}
 	if err := s.CambiarRol(ctx, "00000000-0000-0000-0000-000000000000", RolAdministrador); !errors.Is(err, ErrUsuarioNoExiste) {
 		t.Errorf("usuario inexistente: esperaba ErrUsuarioNoExiste, llegó %v", err)
+	}
+	if err := s.CambiarRol(ctx, "no-es-uuid", RolAdministrador); !errors.Is(err, ErrUsuarioNoExiste) {
+		t.Errorf("uuid inválido: esperaba ErrUsuarioNoExiste, llegó %v", err)
 	}
 
 	// Con 2 administradores sí se puede degradar uno, pero al último NO.
@@ -373,7 +376,13 @@ func probarRoles(t *testing.T, a Almacen) {
 	if err := s.CambiarRol(ctx, adm.ID, RolEstudiante); !errors.Is(err, ErrUltimoAdmin) {
 		t.Fatalf("degradar al último admin debe devolver ErrUltimoAdmin, llegó %v", err)
 	}
-	// Verificar que sigue siendo admin al leer sesión.
+	// Cambios idempotentes y ciclo promover -> degradar.
+	if err := s.CambiarRol(ctx, adm.ID, RolAdministrador); err != nil {
+		t.Fatalf("cambiar admin a admin debe ser idempotente: %v", err)
+	}
+	if err := s.CambiarRol(ctx, est.ID, RolEstudiante); err != nil {
+		t.Fatalf("cambiar estudiante a estudiante debe ser idempotente: %v", err)
+	}
 	if err := s.CambiarRol(ctx, est.ID, RolAdministrador); err != nil {
 		t.Fatalf("promover estudiante falló: %v", err)
 	}

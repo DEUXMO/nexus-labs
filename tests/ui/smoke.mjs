@@ -797,7 +797,7 @@ if (process.env.SEGURIDAD === '1') {
     await marcoSeg.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
     const txtErrSeg = ((await marcoSeg.locator('#res-salida').textContent()) || '').trim();
     ok(`${id}: bloqueo RoE fuera de alcance muestra mensaje claro`,
-      txtErrSeg.toLowerCase().includes('alcance'), txtErrSeg);
+      txtErrSeg.toLowerCase().includes('bloqueado') && txtErrSeg.toLowerCase().includes('rango autorizado'), txtErrSeg);
 
     await escribir(editorSeg, 'cat scope.txt');
     await marcoSeg.locator('#btn-ejecutar').click();

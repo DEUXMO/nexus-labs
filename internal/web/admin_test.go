@@ -2,15 +2,41 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
+
+type pingerFalso struct{ err error }
+
+func (p pingerFalso) Ping(context.Context) error { return p.err }
+
+type almacenAdminRoto struct {
+	*cuentas.Memoria
+	fallaListar  bool
+	fallaCambiar bool
+}
+
+func (a almacenAdminRoto) ListarUsuarios(ctx context.Context) ([]cuentas.Usuario, error) {
+	if a.fallaListar {
+		return nil, errors.New("fallo listar")
+	}
+	return a.Memoria.ListarUsuarios(ctx)
+}
+
+func (a almacenAdminRoto) CambiarRol(ctx context.Context, id, rol string) error {
+	if a.fallaCambiar {
+		return errors.New("fallo cambiar")
+	}
+	return a.Memoria.CambiarRol(ctx, id, rol)
+}
 
 func nuevoServidorConAdmin(t *testing.T) (*Server, *cuentas.Servicio) {
 	t.Helper()
@@ -163,5 +189,149 @@ func TestAdminAccesoYRoles(t *testing.T) {
 	h.ServeHTTP(recCSRF, reqCSRF)
 	if recCSRF.Code != http.StatusForbidden {
 		t.Fatalf("CSRF desde otro origen debe dar 403, dio %d", recCSRF.Code)
+	}
+}
+
+func TestAdminEstadosDBYErrores(t *testing.T) {
+	// Estado PostgreSQL conectada y sin respuesta.
+	for _, tc := range []struct {
+		err  error
+		want string
+	}{
+		{nil, "PostgreSQL conectada"},
+		{errors.New("caida"), "PostgreSQL sin respuesta"},
+	} {
+		svc := cuentas.NuevoServicio(cuentas.NuevaMemoria()).ConAdmins([]string{"admin@nexus.local"})
+		srv, err := New(Options{
+			DB:      pingerFalso{err: tc.err},
+			Cuentas: svc,
+			Flags:   flags.Parse("aula,entorno-programacion"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cookieAdm, _ := entrarEnNavegador(t, srv, "Admin", "admin@nexus.local", "una frase larga")
+		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		req.AddCookie(cookieAdm)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), tc.want) {
+			t.Errorf("GET /admin con err=%v: esperaba %q (HTTP %d)", tc.err, tc.want, rec.Code)
+		}
+	}
+
+	// Avisos, errores de consulta y ramas de error en POST /admin/usuarios/{id}/rol.
+	srv, svc := nuevoServidorConAdmin(t)
+	h := srv.Handler()
+	cookieAdm, _ := entrarEnNavegador(t, srv, "Admin", "admin@nexus.local", "una frase larga")
+	usuarios, err := svc.ListarUsuarios(context.Background())
+	if err != nil || len(usuarios) != 1 {
+		t.Fatalf("esperaba 1 usuario, tengo %d (%v)", len(usuarios), err)
+	}
+	idAdm := usuarios[0].ID
+
+	for _, tc := range []struct {
+		query string
+		want  string
+	}{
+		{"?aviso=rol-actualizado", "Rol actualizado correctamente."},
+		{"?error=ultimo-admin", "No puedes quitar el rol al último administrador de la academia."},
+		{"?error=rol-invalido", "El rol solicitado no es válido."},
+		{"?error=usuario-no-encontrado", "No se encontró la cuenta indicada."},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/admin"+tc.query, nil)
+		req.AddCookie(cookieAdm)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), tc.want) {
+			t.Errorf("GET /admin%s: esperaba %q (HTTP %d)", tc.query, tc.want, rec.Code)
+		}
+	}
+
+	// Rol inválido y usuario inexistente.
+	for _, tc := range []struct {
+		path string
+		rol  string
+		want string
+	}{
+		{"/admin/usuarios/" + idAdm + "/rol", "superusuario", "error=rol-invalido"},
+		{"/admin/usuarios/no-existe/rol", "administrador", "error=usuario-no-encontrado"},
+	} {
+		req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader("rol="+tc.rol))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(cookieAdm)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusSeeOther || !strings.Contains(rec.Header().Get("Location"), tc.want) {
+			t.Errorf("POST %s (%s): esperaba %q, dio %d %q", tc.path, tc.rol, tc.want, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+
+	// Formulario demasiado grande → 413.
+	grande := "rol=" + strings.Repeat("a", limiteFormulario+16)
+	reqGrande := httptest.NewRequest(http.MethodPost, "/admin/usuarios/"+idAdm+"/rol", strings.NewReader(grande))
+	reqGrande.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	reqGrande.AddCookie(cookieAdm)
+	recGrande := httptest.NewRecorder()
+	h.ServeHTTP(recGrande, reqGrande)
+	if recGrande.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("cuerpo > limiteFormulario: esperaba 413, dio %d", recGrande.Code)
+	}
+
+	// Errores internos de ListarUsuarios y CambiarRol → 500.
+	mem := cuentas.NuevaMemoria()
+	svcRoto := cuentas.NuevoServicio(almacenAdminRoto{Memoria: mem, fallaListar: true, fallaCambiar: true}).ConAdmins([]string{"admin@nexus.local"})
+	srvRoto, err := New(Options{Cuentas: svcRoto, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookieRoto, _ := entrarEnNavegador(t, srvRoto, "Admin", "admin@nexus.local", "una frase larga")
+	reqListErr := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	reqListErr.AddCookie(cookieRoto)
+	recListErr := httptest.NewRecorder()
+	srvRoto.Handler().ServeHTTP(recListErr, reqListErr)
+	if recListErr.Code != http.StatusInternalServerError {
+		t.Errorf("ListarUsuarios roto: esperaba 500, dio %d", recListErr.Code)
+	}
+	reqChgErr := httptest.NewRequest(http.MethodPost, "/admin/usuarios/"+idAdm+"/rol", strings.NewReader("rol=estudiante"))
+	reqChgErr.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	reqChgErr.AddCookie(cookieRoto)
+	recChgErr := httptest.NewRecorder()
+	srvRoto.Handler().ServeHTTP(recChgErr, reqChgErr)
+	if recChgErr.Code != http.StatusInternalServerError {
+		t.Errorf("CambiarRol roto: esperaba 500, dio %d", recChgErr.Code)
+	}
+}
+
+func TestCalcularProgresoRutas(t *testing.T) {
+	curso := &contenido.Curso{
+		Niveles: []*contenido.Nivel{
+			{ID: "N1", Retos: []*contenido.Reto{{ID: "R1"}, {ID: "R2"}}},
+			{ID: "N2", Retos: []*contenido.Reto{{ID: "R3"}}},
+		},
+	}
+	rutas := []Route{
+		{Slug: "prog", Name: "Programación", Status: "abierta", Niveles: 2},
+		{Slug: "web", Name: "Web", Status: "abierta", Niveles: 2},
+		{Slug: "datos", Name: "Datos", Status: "proxima", Niveles: 2},
+	}
+	cursos := map[string]*contenido.Curso{"prog": curso, "web": curso}
+
+	// Primera ruta sin empezar, secundaria sin empezar, tercera cerrada.
+	res := calcularProgresoRutas(rutas, cursos, map[string]bool{}, vistaInicio{Estado: "", TotalNiveles: 2})
+	if res[0].EstadoTexto != "Empiezas aquí" || res[1].EstadoTexto != "Sin empezar" || res[2].EstadoTexto != "Próximamente" {
+		t.Fatalf("estados iniciales inesperados: %q, %q, %q", res[0].EstadoTexto, res[1].EstadoTexto, res[2].EstadoTexto)
+	}
+
+	// Primera en curso, secundaria en curso (1 nivel completo, 2 de 3 retos).
+	res = calcularProgresoRutas(rutas, cursos, map[string]bool{"R1": true, "R2": true}, vistaInicio{Estado: "en-curso", NivelesHechos: 1, TotalNiveles: 2})
+	if res[0].EstadoTexto != "En curso · 1 de 2 niveles" || res[1].EstadoTexto != "En curso · 1 de 2 niveles" {
+		t.Fatalf("estados en curso inesperados: %q, %q", res[0].EstadoTexto, res[1].EstadoTexto)
+	}
+
+	// Primera terminada y secundaria completada.
+	res = calcularProgresoRutas(rutas, cursos, map[string]bool{"R1": true, "R2": true, "R3": true}, vistaInicio{Estado: "terminado", NivelesHechos: 2, TotalNiveles: 2})
+	if res[0].EstadoTexto != "Completada" || res[1].EstadoTexto != "Completada" {
+		t.Fatalf("estados completados inesperados: %q, %q", res[0].EstadoTexto, res[1].EstadoTexto)
 	}
 }
