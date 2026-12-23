@@ -412,7 +412,7 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  await ir(page, BASE + '/rutas/datos');
+  await ir(page, BASE + '/rutas/seguridad');
   ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
   await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
@@ -623,6 +623,121 @@ if (process.env.WEB === '1') {
     await page.screenshot({ path: `${OUT}api-${vista.nombre}.png` });
 
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
+      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+if (process.env.GITLINUX === '1') {
+  for (const vista of vistas) {
+    const id = `gitlinux-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna GitLinux', correo: `gitlinux-${vista.nombre}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+
+    // 1) /rutas/git y Taller Git (GIT-1.1.1)
+    await ir(page, BASE + '/rutas/git');
+    ok(`${id}: /rutas/git muestra 3 partes y 9 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 3 &&
+      (await page.locator('.fila-nivel').count()) === 9 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const dRutaG = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/git sin scroll horizontal`, dRutaG <= 0, `${dRutaG}px`);
+
+    await ir(page, BASE + '/aula/git/GIT-1.1.1');
+    ok(`${id}: Taller Git activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoGit = page.frameLocator('#entorno');
+    const editorGit = marcoGit.locator('#editor-git');
+    await editorGit.waitFor({ state: 'visible' });
+    await escribir(editorGit, 'git <img src=x onerror=window.__xss=1>');
+    await marcoGit.locator('#btn-ejecutar').click();
+    await marcoGit.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
+    ok(`${id}: Taller Git escapa HTML sin XSS y avisa en comandos inválidos`,
+      (await marcoGit.locator('#res-salida img').count()) === 0 &&
+      (await marcoGit.locator(':root').evaluate(() => window.__xss)) === undefined);
+
+    await escribir(editorGit, 'git init');
+    await marcoGit.locator('#btn-ejecutar').click();
+    await marcoGit.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
+    const salidaGit = await marcoGit.locator('#res-salida').textContent();
+    ok(`${id}: git init inicializa el repositorio en memoria`, salidaGit.toLowerCase().includes('repositorio'));
+    const altoGit = await marcoGit.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: salida Git visible con altura cómoda`, altoGit >= 120, `${Math.round(altoGit)}px`);
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigGit = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: GIT-1.1.1 aprobado suma 10 XP y enlaza a GIT-1.2.1`,
+      (await page.textContent('#xp')) === '10' && hrefSigGit === '/aula/git/GIT-1.2.1');
+    const dPadreG = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoG = await marcoGit.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Taller Git sin scroll horizontal`, dPadreG <= 0 && dMarcoG <= 0, `padre=${dPadreG}px taller=${dMarcoG}px`);
+    await page.screenshot({ path: `${OUT}git-${vista.nombre}.png` });
+
+    // 2) /rutas/linux y Terminal Linux (LIN-1.1.1)
+    await ir(page, BASE + '/rutas/linux');
+    ok(`${id}: /rutas/linux muestra 3 partes y 10 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-bloque').count()) === 3 &&
+      (await page.locator('.fila-nivel').count()) === 10 &&
+      (await page.locator('#lenguaje').count()) === 0);
+    const dRutaL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: /rutas/linux sin scroll horizontal`, dRutaL <= 0, `${dRutaL}px`);
+
+    await ir(page, BASE + '/aula/linux/LIN-1.1.1');
+    ok(`${id}: Terminal Linux activa panel_propio="si" y oculta aviso-vacio`,
+      (await page.getAttribute('.aula', 'data-panel-propio')) === 'si' &&
+      (await page.locator('#aviso-vacio:visible').count()) === 0);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+
+    const marcoLin = page.frameLocator('#entorno');
+    const editorLin = marcoLin.locator('#editor-linux');
+    await editorLin.waitFor({ state: 'visible' });
+    await escribir(editorLin, 'echo <img src=x onerror=window.__xss=1>');
+    await marcoLin.locator('#btn-ejecutar').click();
+    await marcoLin.locator('#res-salida', { hasText: 'onerror=window.__xss=1' }).waitFor({ timeout: 5000 });
+    ok(`${id}: Terminal Linux escapa HTML sin XSS`,
+      (await marcoLin.locator('#res-salida img').count()) === 0 &&
+      (await marcoLin.locator(':root').evaluate(() => window.__xss)) === undefined);
+
+    await escribir(editorLin, 'orden_invalida_xyz');
+    await page.click('#ejecutar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 5000 });
+    const txtErrLin = ((await page.textContent('#resultado')) || '').trim();
+    ok(`${id}: error postMessage en Terminal Linux muestra mensaje no vacío`, txtErrLin.length > 0 && txtErrLin.includes('orden no soportada'), txtErrLin);
+
+    await escribir(editorLin, 'pwd');
+    await marcoLin.locator('#btn-ejecutar').click();
+    await marcoLin.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
+    const salidaLin = await marcoLin.locator('#res-salida').textContent();
+    ok(`${id}: pwd muestra /home/alumno`, salidaLin.includes('/home/alumno'));
+    const altoLin = await marcoLin.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
+    ok(`${id}: salida Linux visible con altura cómoda`, altoLin >= 120, `${Math.round(altoLin)}px`);
+
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    await page.waitForFunction(() => document.getElementById('xp')?.textContent === '20', null, { timeout: 5000 }).catch(() => {});
+    const hrefSigLin = await page.getAttribute('#siguiente', 'href');
+    ok(`${id}: LIN-1.1.1 aprobado suma 10 XP (total 20) y enlaza a LIN-1.2.1`,
+      (await page.textContent('#xp')) === '20' && hrefSigLin === '/aula/linux/LIN-1.2.1');
+    const dPadreL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const dMarcoL = await marcoLin.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Terminal Linux sin scroll horizontal`, dPadreL <= 0 && dMarcoL <= 0, `padre=${dPadreL}px taller=${dMarcoL}px`);
+    await page.screenshot({ path: `${OUT}linux-${vista.nombre}.png` });
+
+    ok(`${id}: consola sin errores en Taller Git y Terminal Linux`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }

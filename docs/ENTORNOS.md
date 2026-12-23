@@ -56,8 +56,8 @@ Aula (código principal)                      Entorno (caja aislada)
 | Taller Web (HTML/CSS/JS en doble caja `blob:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | SQL en el navegador y NoSQL | Bases de datos | Después |
-| Repositorio de Git | Git | Después |
-| Terminal | Linux | Después |
+| Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
+| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio aislado | Ciberseguridad | Al final |
 
 ## Límite conocido

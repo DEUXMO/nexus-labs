@@ -1,0 +1,113 @@
+{
+  "id": "GIT-3",
+  "nombre": "Deshacer sin miedo: restore, amend y show",
+  "pasos": [
+    "Descartar cambio",
+    "Quitar de staging",
+    "Corregir mensaje",
+    "Inspeccionar commit"
+  ],
+  "retos": [
+    {
+      "id": "GIT-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Descartar cambios con git restore",
+      "entorno": "git",
+      "explicacion": "Si rompiste un archivo y todavía no hiciste commit, git restore archivo lo devuelve exactamente al estado del último commit.",
+      "ejemplo": "git restore index.html",
+      "despues": "Cuidado: descartar un cambio no guardado lo borra definitivamente.",
+      "tarea": "Restaura app.js al último commit usando git restore app.js.",
+      "pista": "Escribe git restore app.js.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 1,
+        "dirty": {
+          "app.js": "// roto\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-3.1.1"
+      },
+      "exito": "¡Perfecto! app.js volvió a su estado seguro del último commit."
+    },
+    {
+      "id": "GIT-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Sacar del área temporal con restore --staged",
+      "entorno": "git",
+      "explicacion": "Si ejecutaste git add por error en un archivo que no querías incluir, git restore --staged archivo lo saca sin borrar tus cambios.",
+      "ejemplo": "git restore --staged secreto.env",
+      "despues": "Tus líneas siguen intactas en tu computadora.",
+      "tarea": "Quita borrador.txt del área de preparación usando git restore --staged.",
+      "pista": "Escribe git restore --staged borrador.txt.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 1,
+        "staged": [
+          "borrador.txt"
+        ],
+        "working": {
+          "borrador.txt": "wip"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-3.2.1"
+      },
+      "exito": "¡Excelente! borrador.txt salió de staging sin perder su contenido."
+    },
+    {
+      "id": "GIT-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Corregir el último mensaje con --amend",
+      "entorno": "git",
+      "explicacion": "Si cometiste un error ortográfico en el mensaje del último commit (y aún no lo subiste al servidor), git commit --amend -m \"...\" lo corrige.",
+      "ejemplo": "git commit --amend -m \"Corrige mensaje del header\"",
+      "despues": "Evita usar --amend sobre commits que ya compartiste con tu equipo.",
+      "tarea": "Corrige el mensaje del último commit a \"Agrega menú principal\" usando --amend.",
+      "pista": "Escribe git commit --amend -m \"Agrega menú principal\".",
+      "inicial": {
+        "comandos.sh": "git log --oneline\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2
+      },
+      "comprobar": {
+        "validador": "GIT-3.3.1"
+      },
+      "exito": "¡Muy bien! Actualizaste el último commit sin crear uno extra."
+    },
+    {
+      "id": "GIT-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Ver detalle de un commit con git show",
+      "entorno": "git",
+      "explicacion": "git show muestra el mensaje completo y los archivos cambiados por el último commit (o el que indiques).",
+      "ejemplo": "git show HEAD",
+      "despues": "HEAD siempre apunta al commit en el que estás parado.",
+      "tarea": "Inspecciona el último commit usando git show.",
+      "pista": "Escribe git show.",
+      "inicial": {
+        "comandos.sh": "git log --oneline\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2
+      },
+      "comprobar": {
+        "validador": "GIT-3.4.1"
+      },
+      "exito": "¡Nivel GIT-3 completado! Ya sabes deshacer y revisar sin miedo."
+    }
+  ]
+}

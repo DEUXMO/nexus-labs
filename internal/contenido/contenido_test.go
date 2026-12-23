@@ -155,6 +155,52 @@ func TestCargarWeb(t *testing.T) {
 	}
 }
 
+func TestCargarGitYLinux(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	casos := []struct {
+		slug    string
+		prefijo string
+		partes  int
+		niveles int
+		retos   int
+		entorno string
+	}{
+		{"git", "GIT", 3, 9, 36, "git"},
+		{"linux", "LIN", 3, 10, 40, "linux"},
+	}
+	for _, tc := range casos {
+		c := cursos[tc.slug]
+		if c == nil || len(c.Partes) != tc.partes || len(c.Niveles) != tc.niveles {
+			t.Fatalf("%s debe tener %d partes y %d niveles, tiene %v", tc.slug, tc.partes, tc.niveles, c)
+		}
+		if c.Entorno != tc.entorno || c.RequiereLenguaje() {
+			t.Errorf("%s metadatos inesperados: entorno=%q requiereLenguaje=%v", tc.slug, c.Entorno, c.RequiereLenguaje())
+		}
+		total := 0
+		for i, n := range c.Niveles {
+			wantID := tc.prefijo + "-" + strconv.Itoa(i+1)
+			if n.ID != wantID {
+				t.Errorf("%s nivel %d: id=%q, esperaba %q", tc.slug, i+1, n.ID, wantID)
+			}
+			if len(n.Retos) != 4 {
+				t.Errorf("%s debe tener 4 retos, tiene %d", n.ID, len(n.Retos))
+			}
+			for _, r := range n.Retos {
+				total++
+				if c.EntornoDe(r) != tc.entorno {
+					t.Errorf("%s: EntornoDe=%q, esperaba %q", r.ID, c.EntornoDe(r), tc.entorno)
+				}
+			}
+		}
+		if total != tc.retos {
+			t.Errorf("%s debe sumar %d retos, suma %d", tc.slug, tc.retos, total)
+		}
+	}
+}
+
 func TestCargarDocker(t *testing.T) {
 	cursos, err := Cargar()
 	if err != nil {
