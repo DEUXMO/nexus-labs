@@ -661,3 +661,36 @@ func TestEntornosEstrictosSinFuncionesPeligrosas(t *testing.T) {
 		t.Error("no se revisó ningún archivo JS en entornos estrictos")
 	}
 }
+
+// El flujo rama -> develop -> main mantiene el despliegue aislado a main y evita que develop se una solo.
+func TestFlujoDevelopSeguro(t *testing.T) {
+	root := repoRoot(t)
+	autoPR, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "auto-pr.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sAuto := string(autoPR)
+	if !strings.Contains(sAuto, "default: 'develop'") || !strings.Contains(sAuto, `if [ "$BASE" != "develop" ] && [ "$BASE" != "main" ]`) {
+		t.Error("auto-pr.yml debe usar default: 'develop' y validar que BASE sea develop o main")
+	}
+
+	deploy, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "deploy.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(deploy), "branches: [main]") || strings.Contains(string(deploy), "branches: [main, develop]") {
+		t.Error("deploy.yml solo debe escuchar branches: [main] para no desplegar develop en Render")
+	}
+
+	unir, err := os.ReadFile(filepath.Join(root, "scripts", "unir-solo.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sUnir := string(unir)
+	if !strings.Contains(sUnir, "seguridad/*|ci/*|develop) SOLO_AVISAR=true ;;") {
+		t.Error("scripts/unir-solo.sh debe incluir develop en SOLO_AVISAR=true")
+	}
+	if !strings.Contains(sUnir, `if [ "$BASE" != "main" ]; then`) {
+		t.Error("scripts/unir-solo.sh debe evitar pedir despliegue en Render cuando BASE != main")
+	}
+}

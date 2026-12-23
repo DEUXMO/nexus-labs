@@ -32,7 +32,7 @@ $marca" >/dev/null
 SOLO_AVISAR=false
 case "$BRANCH" in
   agente/*|fase*/*|feat/*|fix/*|docs/*|mejoras/*) ;;
-  seguridad/*|ci/*) SOLO_AVISAR=true ;;
+  seguridad/*|ci/*|develop) SOLO_AVISAR=true ;;
   *) decir "La rama $BRANCH no se gestiona aquí."; exit 0 ;;
 esac
 
@@ -40,6 +40,7 @@ PR="$(gh api "repos/$REPO/pulls?head=$OWNER:$BRANCH&state=open" --jq '.[0] // em
 [ -n "$PR" ] || { decir "La rama $BRANCH no tiene un PR abierto."; exit 0; }
 N="$(jq -r .number <<<"$PR")"
 HEAD="$(jq -r .head.sha <<<"$PR")"
+BASE="$(jq -r .base.ref <<<"$PR")"
 [ "$(jq -r .head.repo.full_name <<<"$PR")" = "$REPO" ] || { decir "PR #$N viene de otro repositorio: no se une solo."; exit 0; }
 [ "$(jq -r .draft <<<"$PR")" = "false" ] || { decir "PR #$N es un borrador."; exit 0; }
 if [ -n "${SHA:-}" ] && [ "$SHA" != "$HEAD" ]; then
@@ -100,7 +101,7 @@ decir "PR #$N: todas las revisiones en verde."
 
 # ¿Necesita al dueño?
 if printf '%s' "$CUERPO" | grep -qE '^- \[[xX]\] \*\*Alto riesgo\*\*'; then
-  avisar_una_vez "alto-riesgo" "@$OWNER Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para publicarlo."
+  avisar_una_vez "alto-riesgo" "@$OWNER Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
   exit 0
 fi
 # shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
@@ -109,15 +110,15 @@ if [ -n "$TOCA" ]; then
   avisar_una_vez "zona-delicada" "@$OWNER Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, propuestas visuales, publicación o automatizaciones), así que **no se une solo**:
 $TOCA
 
-Revísalo y pulsa «Merge» (unir) para publicarlo."
+Revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
   exit 0
 fi
 if [ "$SOLO_AVISAR" = "true" ]; then
-  avisar_una_vez "rama-manual" "@$OWNER Todas las revisiones están en verde. Las ramas \`seguridad/\` y \`ci/\` **no se unen solas**: revísalo y pulsa «Merge» (unir)."
+  avisar_una_vez "rama-manual" "@$OWNER Todas las revisiones están en verde. Las ramas \`seguridad/\`, \`ci/\` y \`develop\` **no se unen solas**: revísalo y pulsa «Merge» (unir) hacia \`$BASE\`."
   exit 0
 fi
 
-if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N y decidiría si publicar."; exit 0; fi
+if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N en $BASE y decidiría si publicar."; exit 0; fi
 
 # Unir. Con «sha» GitHub se niega si el PR cambió mientras tanto.
 if ! ERROR="$(gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
@@ -127,6 +128,11 @@ Revísalo y pulsa «Merge» (unir) a mano."
   exit 1
 fi
 decir "PR #$N unido."
+
+if [ "$BASE" != "main" ]; then
+  decir "PR #$N unido en $BASE (no en main): no se pide publicación en Render."
+  exit 0
+fi
 
 # Solo pedir publicación si el PR cambia archivos de la aplicación o de despliegue.
 DESPLEGABLES="$(printf '%s\n' "$ARCHIVOS" | grep -Ev '(_test\.go$|^internal/guardrails/)' | grep -E '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|render\.yaml$)' || true)"
