@@ -363,11 +363,8 @@ func TestRutasDelInicio(t *testing.T) {
 		var v vistaInicio
 		v.ponerRutas(rutas, cursos, h)
 		var b strings.Builder
-		for _, g := range [][]rutaInicio{v.EnMarcha, v.Disponibles, v.Pronto} {
-			for _, r := range g {
-				fmt.Fprintf(&b, "%d %s %d/%d %d/%d,", r.Numero, r.EstadoTexto, r.NivelesHechos, r.TotalNiveles, r.RetosHechos, r.TotalRetos)
-			}
-			b.WriteString("|")
+		for _, r := range v.Rutas {
+			fmt.Fprintf(&b, "%d %s %d/%d %d/%d,", r.Numero, r.EstadoTexto, r.NivelesHechos, r.TotalNiveles, r.RetosHechos, r.TotalRetos)
 		}
 		return b.String()
 	}
@@ -375,10 +372,10 @@ func TestRutasDelInicio(t *testing.T) {
 		hechos []string
 		want   string
 	}{
-		{nil, "1 Empiezas aquí 0/2 0/3,|2 Empiezas aquí 0/1 0/2,|3 Empiezas aquí 0/2 0/0,|"},
-		{[]string{"R1", "R2"}, "1 En curso 1/2 2/3,|2 Empiezas aquí 0/1 0/2,|3 Empiezas aquí 0/2 0/0,|"},
+		{nil, "1 Sin empezar 0/2 0/3,2 Sin empezar 0/1 0/2,3 Próximamente 0/2 0/0,"},
+		{[]string{"R1", "R2"}, "1 En curso 1/2 2/3,2 Sin empezar 0/1 0/2,3 Próximamente 0/2 0/0,"},
 		// Una ruta empezada pasa a mostrarse con su avance.
-		{[]string{"R1", "R2", "R3", "W1.1"}, "1 Completada 2/2 3/3,2 En curso 0/1 1/2,||3 Empiezas aquí 0/2 0/0,|"},
+		{[]string{"R1", "R2", "R3", "W1.1"}, "1 Completada 2/2 3/3,2 En curso 0/1 1/2,3 Próximamente 0/2 0/0,"},
 	} {
 		if got := resumen(c.hechos...); got != c.want {
 			t.Errorf("con %v:\n  %s\nesperaba\n  %s", c.hechos, got, c.want)
@@ -423,7 +420,7 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		ruta  string
 		wants []string
 	}{
-		{"/inicio", []string{`href="/admin">Panel admin</a>`, "Tus rutas", "Ruta 1 de 7 · En curso", "Abrir la ruta"}},
+		{"/inicio", []string{`href="/admin">Panel admin</a>`, "Tus rutas", `data-estado="En curso"`, "Entrar a la ruta"}},
 		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "AA", "Salud técnica y operación", "Actualizaciones detectadas por módulo"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.ruta, nil)

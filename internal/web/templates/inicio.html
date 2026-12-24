@@ -1,84 +1,130 @@
 {{define "contenido"}}
 <div class="contenedor inicio">
   <section class="inicio-cabeza" aria-labelledby="titulo-inicio">
-    <p class="inicio-saludo">Hola, {{.Usuario.Nombre}}.{{if .Bienvenida}} Tu cuenta está lista.{{end}}{{if .ClaveNueva}} Guardamos tu contraseña nueva.{{end}}{{if eq .PruebaPasada "guardada"}} Guardamos en ella lo que hiciste en la prueba.{{end}}</p>
-    {{if eq .PruebaPasada "pendiente"}}<p class="inicio-detalle" role="alert">Todavía no pudimos guardar lo que hiciste en la prueba. Sigue en este navegador: cierra sesión y vuelve a entrar en un rato.</p>{{end}}
-    {{if eq .Inicio.Estado "en-curso"}}
-    <h1 id="titulo-inicio">Sigue con el reto {{.Inicio.RetoNumero}} del nivel {{.Inicio.NivelNumero}}</h1>
-    <p class="inicio-detalle">{{.Primera.Name}} · Nivel {{.Inicio.NivelNumero}}, {{.Inicio.NivelNombre}}{{with .Inicio.Lenguaje}} · Aprendes con {{.}}{{end}}</p>
-    {{else if eq .Inicio.Estado "terminado"}}
-    <h1 id="titulo-inicio">Terminaste {{.Primera.Name}}</h1>
-    <p class="inicio-detalle">Completaste los {{.Inicio.TotalNiveles}} niveles. Puedes repasar cualquier reto cuando quieras.</p>
-    {{else}}
-    <h1 id="titulo-inicio">Empieza con tu primer programa</h1>
-    <p class="inicio-detalle">{{.Primera.Name}}, nivel 1: haz que el programa muestre un mensaje. Unos 10 minutos.</p>
-    {{end}}
-  </section>
-
-  <dl class="marcador">
-    <div class="marcador-dato"><dt>Retos hechos</dt><dd>{{.Inicio.RetosHechosTotal}}</dd></div>
-    <div class="marcador-dato"><dt>Racha</dt><dd>{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
-    <div class="marcador-dato marcador-xp"><dt>XP</dt><dd>{{.Resumen.XP}}</dd></div>
-  </dl>
-
-  <section class="niveles-panel" aria-labelledby="titulo-niveles">
-    <div class="niveles-panel-cab">
-      <h2 id="titulo-niveles">{{or .Inicio.Parte .Primera.Name}}</h2>
-      {{if eq .Inicio.Estado "terminado"}}
-      <p>{{.Inicio.TotalNiveles}} de {{.Inicio.TotalNiveles}} niveles completados</p>
+    <div>
+      <p class="inicio-saludo">Hola, {{.Usuario.Nombre}}.{{if .Bienvenida}} Tu cuenta está lista.{{end}}{{if .ClaveNueva}} Guardamos tu contraseña nueva.{{end}}{{if eq .PruebaPasada "guardada"}} Guardamos en ella lo que hiciste en la prueba.{{end}}</p>
+      {{if eq .PruebaPasada "pendiente"}}<p class="inicio-detalle" role="alert">Todavía no pudimos guardar lo que hiciste en la prueba. Sigue en este navegador: cierra sesión y vuelve a entrar en un rato.</p>{{end}}
+      {{if eq .Inicio.Estado "en-curso"}}
+      <h1 id="titulo-inicio">Sigue donde lo dejaste</h1>
+      <p class="inicio-detalle">Vas paso a paso. Tu siguiente reto toma unos 10 minutos.</p>
+      {{else if eq .Inicio.Estado "terminado"}}
+      <h1 id="titulo-inicio">Terminaste {{.Primera.Name}}</h1>
+      <p class="inicio-detalle">Completaste los {{.Inicio.TotalNiveles}} niveles. Puedes repasar cualquier reto cuando quieras.</p>
       {{else}}
-      <p>Nivel {{.Inicio.NivelNumero}} de {{.Inicio.TotalNiveles}}{{if .Inicio.RetosNivel}} · {{.Inicio.RetosHechosNivel}} de {{.Inicio.RetosNivel}} retos del nivel{{end}}</p>
+      <h1 id="titulo-inicio">Empieza con tu primer programa</h1>
+      <p class="inicio-detalle">Haz que el programa muestre un mensaje. Unos 10 minutos.</p>
       {{end}}
     </div>
-    <ol class="niveles">
+    <dl class="marcador">
+      <div class="marcador-racha"><dt>Racha</dt><dd>{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
+      <div><dt>Retos de la semana</dt><dd>{{.Inicio.Meta.Hechos}} / {{.Inicio.Meta.Meta}}</dd></div>
+      <div class="marcador-avance"><dt>Avance de la ruta</dt><dd>{{.Inicio.Avance}} %</dd></div>
+      <div class="marcador-xp"><dt>XP</dt><dd>{{.Resumen.XP}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="paso" aria-label="Tu siguiente paso" data-ruta="{{.Primera.Slug}}">
+    <div class="paso-cabeza">
+      <span class="ruta-icono">{{template "icono-ruta" .Primera.Slug}}</span>
+      <div class="paso-texto">
+        <p class="paso-ruta"><span class="paso-estado">{{if eq .Inicio.Estado "en-curso"}}En curso{{else if eq .Inicio.Estado "terminado"}}Completada{{else}}Empieza aquí{{end}}</span> {{.Primera.Name}}{{with .Inicio.Parte}} · {{.}}{{end}}</p>
+        {{if eq .Inicio.Estado "terminado"}}
+        <h2>Ruta completa</h2>
+        {{else}}
+        <h2>Nivel actual: {{.Inicio.NivelNombre}}</h2>
+        {{with .Inicio.NivelResumen}}<p class="paso-resumen">{{.}}</p>{{end}}
+        {{end}}
+      </div>
+      <p class="paso-cuenta">
+        <strong>{{.Inicio.NivelesHechosParte}} de {{len .Inicio.Niveles}} niveles{{if .Inicio.Parte}} de esta parte{{end}} completados</strong>
+        {{if and (ne .Inicio.Estado "terminado") .Inicio.RetosNivel}}<span>Reto {{.Inicio.RetoNumero}} de {{.Inicio.RetosNivel}} · unos 10 minutos</span>{{end}}
+      </p>
+    </div>
+    <ol class="niveles" aria-label="Niveles{{with .Inicio.Parte}} de la {{.}}{{end}}">
       {{range .Inicio.Niveles}}
-      <li class="nivel{{if .Hecho}} nivel-hecho{{end}}{{if .Actual}} nivel-actual{{end}}"{{if .Actual}} aria-current="step"{{end}}><span class="nodo" aria-hidden="true"></span><span class="nivel-nombre">{{.Numero}}. {{.Nombre}}{{if .Hecho}}<span class="solo-lectores"> (completado)</span>{{end}}</span></li>
+      <li class="nivel{{if .Hecho}} nivel-hecho{{end}}{{if .Actual}} nivel-actual{{end}}"{{if .Actual}} aria-current="step"{{end}}><span class="nodo" aria-hidden="true"></span><span class="nivel-nombre">{{.Nombre}}{{if .Hecho}}<span class="solo-lectores"> (completado)</span>{{end}}</span></li>
       {{end}}
     </ol>
-    {{if ne .Inicio.Estado "terminado"}}<p class="nivel-movil" aria-hidden="true">{{.Inicio.NivelNumero}}. {{.Inicio.NivelNombre}}</p>{{end}}
     <div class="nivel-accion">
       {{$texto := "Empezar nivel 1"}}{{$url := printf "/aula/%s" .Primera.Slug}}
-      {{if eq .Inicio.Estado "en-curso"}}{{$texto = printf "Continuar reto %d" .Inicio.RetoNumero}}{{$url = .Inicio.URL}}
+      {{if eq .Inicio.Estado "en-curso"}}{{$texto = "Continuar donde lo dejé"}}{{$url = .Inicio.URL}}
       {{else if eq .Inicio.Estado "terminado"}}{{$texto = "Repasar niveles"}}{{$url = .Inicio.URL}}{{end}}
       {{if .AulaAbierta}}
-      <a class="boton boton-principal" href="{{$url}}">{{$texto}}</a>
-      <a class="nivel-mapa" href="/rutas/{{.Primera.Slug}}">Ver la ruta completa</a>
+      <a class="boton boton-principal" href="{{$url}}">{{$texto}} <span aria-hidden="true">→</span></a>
+      <a class="nivel-mapa" href="/rutas/{{.Primera.Slug}}">Ver el mapa de esta ruta</a>
       {{else}}
       <span class="boton boton-principal boton-inactivo" aria-disabled="true">{{$texto}}</span>
       <p>El aula está cerrada por ahora. Tu avance queda guardado.</p>
       {{end}}
+      <ul class="paso-leyenda" aria-hidden="true"><li><span class="nodo"></span>Pendiente</li><li class="nivel-actual"><span class="nodo"></span>En curso</li><li class="nivel-hecho"><span class="nodo"></span>Completado</li></ul>
     </div>
   </section>
 
-  <section class="inicio-rutas" id="rutas" aria-labelledby="titulo-rutas">
-    <h2 id="titulo-rutas">Tus rutas</h2>
-    <ul class="rutas-marcha">
-      {{range .Inicio.EnMarcha}}
-      <li class="ruta ruta-marcha" data-ruta="{{.Slug}}">
-        <div>
-          <p class="ruta-marcha-estado">Ruta {{.Numero}} de {{$.Inicio.TotalRutas}} · {{.EstadoTexto}}</p>
+  <div class="inicio-columnas">
+    <section class="inicio-rutas" id="rutas" aria-labelledby="titulo-rutas">
+      <div class="inicio-fila"><h2 id="titulo-rutas">Tus rutas</h2><p id="rutas-cuenta" role="status">{{len .Inicio.Rutas}} rutas</p></div>
+      <p class="inicio-nota">Cada ruta se abre como un espacio independiente. Puedes empezar en orden o explorar la que necesites.</p>
+      <div class="rutas-filtros" id="rutas-filtros" hidden>
+        <div role="group" aria-label="Filtrar rutas">
+          <button type="button" class="ruta-filtro" data-filtro="" aria-pressed="true">Todas</button>
+          <button type="button" class="ruta-filtro" data-filtro="En curso" aria-pressed="false">En curso</button>
+          <button type="button" class="ruta-filtro" data-filtro="Sin empezar" aria-pressed="false">Sin empezar</button>
+        </div>
+        <label><span class="solo-lectores">Buscar una ruta</span><input type="search" id="buscar-ruta" placeholder="Buscar ruta…" autocomplete="off"></label>
+      </div>
+      <ul class="rutas-tarjetas">
+        {{range $i, $r := .Inicio.Rutas}}
+        <li class="ruta ruta-tarjeta" data-ruta="{{.Slug}}" data-estado="{{.EstadoTexto}}">
+          <div class="ruta-tarjeta-cab"><span class="ruta-icono">{{template "icono-ruta" .Slug}}</span><span class="ruta-num" aria-hidden="true">{{numeroModulo $i}}</span><span class="ruta-tarjeta-estado">{{.EstadoTexto}}</span></div>
           <h3><a class="ruta-enlace" href="/rutas/{{.Slug}}">{{.Name}}</a></h3>
-        </div>
-        <div>
-          {{if .TotalRetos}}<progress class="ruta-progreso" value="{{.RetosHechos}}" max="{{.TotalRetos}}" aria-label="Avance en {{.Name}}">{{.RetosHechos}} de {{.TotalRetos}} retos</progress>{{end}}
-          <p class="ruta-marcha-avance">{{.NivelesHechos}} de {{.TotalNiveles}} niveles{{if .TotalRetos}} · {{.RetosHechos}} de {{.TotalRetos}} retos{{end}}</p>
-        </div>
-        <span class="ruta-abrir" aria-hidden="true">Abrir la ruta ›</span>
-      </li>
-      {{end}}
-    </ul>
-    {{with .Inicio.Disponibles}}
-    <div class="rutas-despues">
-      <p id="rutas-disponibles">También disponibles</p>
-      <ul aria-labelledby="rutas-disponibles">{{range .}}<li class="ruta ruta-pastilla" data-ruta="{{.Slug}}"><a class="ruta-enlace" href="/rutas/{{.Slug}}">{{.Name}}</a></li>{{end}}</ul>
-    </div>
-    {{end}}
-    {{with .Inicio.Pronto}}
-    <div class="rutas-despues">
-      <p id="rutas-pronto">Próximamente</p>
-      <ul aria-labelledby="rutas-pronto">{{range .}}<li class="ruta ruta-pastilla" data-ruta="{{.Slug}}"><a class="ruta-enlace" href="/rutas/{{.Slug}}">{{.Name}}</a></li>{{end}}</ul>
-    </div>
-    {{end}}
-  </section>
+          <p class="ruta-tarjeta-resumen">{{.Summary}}</p>
+          {{if .RetosHechos}}
+          <div class="ruta-tarjeta-avance">
+            <p><span>Avance de la ruta</span><strong>{{.NivelesHechos}} de {{.TotalNiveles}} niveles</strong></p>
+            <progress class="ruta-progreso" value="{{.RetosHechos}}" max="{{.TotalRetos}}" aria-label="Avance en {{.Name}}">{{.RetosHechos}} de {{.TotalRetos}} retos</progress>
+          </div>
+          {{end}}
+          <p class="ruta-tarjeta-pie"><span>{{if .TotalPartes}}{{.TotalPartes}} partes · {{end}}{{.TotalNiveles}} niveles</span><span class="ruta-abrir" aria-hidden="true">Entrar a la ruta →</span></p>
+        </li>
+        {{end}}
+        <li class="ruta-mas" id="rutas-mas">
+          <div class="ruta-tarjeta-cab"><span class="ruta-icono" aria-hidden="true">+</span></div>
+          <h3>Más rutas en camino</h3>
+          <p class="ruta-tarjeta-resumen">La academia crece: las rutas nuevas aparecerán aquí.</p>
+        </li>
+      </ul>
+      <p class="rutas-vacio" id="rutas-vacio" hidden>Ninguna ruta coincide. Prueba con otra palabra o pulsa «Todas».</p>
+    </section>
+
+    <aside class="inicio-lado" aria-label="Tu semana">
+      <section class="inicio-caja" id="meta" aria-labelledby="titulo-meta">
+        <div class="inicio-fila"><h2 id="titulo-meta">Meta semanal</h2><span class="meta-porciento">{{.Inicio.Meta.Avance}} %</span></div>
+        <p class="inicio-nota">{{.Inicio.Meta.Hechos}} de {{.Inicio.Meta.Meta}} retos completados</p>
+        <progress class="ruta-progreso" value="{{.Inicio.Meta.Avance}}" max="100" aria-labelledby="titulo-meta">{{.Inicio.Meta.Avance}} %</progress>
+        <p class="solo-lectores">{{.Inicio.Meta.Resumen}}</p>
+        <ol class="meta-dias" aria-hidden="true">{{range .Inicio.Meta.Dias}}<li class="{{if .Hecho}}dia-hecho{{end}}{{if .Hoy}} dia-hoy{{end}}">{{.Letra}}</li>{{end}}</ol>
+        <form method="post" action="/inicio/ritmo">
+          <p class="inicio-nota" id="titulo-ritmo">Elige tu ritmo semanal</p>
+          <div class="ritmos" role="group" aria-labelledby="titulo-ritmo">
+            {{range .Inicio.Meta.Ritmos}}<button type="submit" name="ritmo" value="{{.Retos}}" aria-pressed="{{.Actual}}">{{.Nombre}} · {{.Retos}}<span class="solo-lectores"> retos</span></button>{{end}}
+          </div>
+        </form>
+      </section>
+
+      <section class="inicio-caja" aria-labelledby="titulo-actividad">
+        <div class="inicio-fila"><h2 id="titulo-actividad">Actividad y seguimiento</h2><p>Reciente</p></div>
+        <ul class="actividad">
+          {{range .Inicio.Actividad}}
+          <li class="actividad-hecha"><strong>Reto completado · {{.Titulo}}</strong><span>{{.Ruta}} · <time datetime="{{.Cuando.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dia}}</time></span></li>
+          {{else}}
+          <li><strong>Todavía no has completado retos</strong><span>El primero aparecerá aquí.</span></li>
+          {{end}}
+          {{if ne .Inicio.Estado "terminado"}}
+          <li class="actividad-sigue"><strong>Siguiente sugerido · {{.Inicio.NivelNombre}}</strong><span>{{.Primera.Name}} · unos 10 minutos</span></li>
+          {{end}}
+        </ul>
+      </section>
+    </aside>
+  </div>
 </div>
 {{end}}

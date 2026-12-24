@@ -65,6 +65,16 @@ func probarAlmacen(t *testing.T, a Almacen, usuario string) {
 		t.Errorf("otro alumno no debe ver este progreso: %v", otros)
 	}
 
+	// El historial va del más reciente al más antiguo y conserva la fecha de la primera vez.
+	h, err := s.Historial(ctx, usuario)
+	if err != nil || len(h) != 3 || h[0].Reto != "LOG-11.1.1" || h[1].Reto != "LOG-1.1.2" || h[2].Reto != "LOG-1.1.1" ||
+		!h[0].Cuando.Equal(ahora) || !h[2].Cuando.Equal(ahora.Add(-24*time.Hour)) {
+		t.Errorf("historial: %+v %v", h, err)
+	}
+	if otros, _ := s.Historial(ctx, "00000000-0000-0000-0000-000000000000"); len(otros) != 0 {
+		t.Errorf("otro alumno no debe ver este historial: %v", otros)
+	}
+
 	// Lenguaje escogido: vacío al principio, se guarda por curso y se puede cambiar.
 	if l, err := s.Lenguaje(ctx, usuario, "programacion"); l != "" || err != nil {
 		t.Errorf("sin escoger: %q %v", l, err)

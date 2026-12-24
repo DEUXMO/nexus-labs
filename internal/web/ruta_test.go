@@ -116,7 +116,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 		t.Error("con sesión, el logo y el botón de la portada llevan al inicio")
 	}
 	_, body = n.get("/inicio")
-	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, "ruta-pastilla") != 6 || !strings.Contains(body, "Próximamente") {
+	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, `class="ruta ruta-tarjeta"`) != 7 || !strings.Contains(body, "Próximamente") {
 		t.Error("en el inicio, las rutas enlazan y las que no tienen curso dicen «Próximamente»")
 	}
 
