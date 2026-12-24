@@ -34,13 +34,13 @@ func TestMiCuenta(t *testing.T) {
 
 	n.escoger("py")
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, "aprendes con <strong>Python</strong>") || !strings.Contains(body, "puedes cambiarlo") {
+	if !strings.Contains(body, "aprendes con <strong>Python</strong>") || !strings.Contains(body, `value="js">Cambiar a JavaScript</button>`) {
 		t.Error("Mi cuenta muestra el lenguaje escogido y que aún se puede cambiar")
 	}
 	n.post("/aula/programacion/LOG-1.1.1/completado", url.Values{"codigo": {"print(1)"}})
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, "podrás aprender también con JavaScript") {
-		t.Error("con retos hechos, Mi cuenta dice que el otro lenguaje se abre al terminar")
+	if !strings.Contains(body, "tu lenguaje queda fijo") || strings.Contains(body, "JavaScript") {
+		t.Error("con retos hechos, Mi cuenta dice que el lenguaje queda fijo y no nombra el otro")
 	}
 
 	// Otro dispositivo con la misma cuenta.

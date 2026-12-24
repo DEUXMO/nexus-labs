@@ -222,7 +222,7 @@
         actualizarVistaPrevia();
         var id = comprobacion && comprobacion.validador;
         if (!id || !root.WebComprobar) {
-          avisar('resultado', { aprobado: false, mensaje: 'El taller todavía no está listo.', salida: [], linea: null, original: '' });
+          avisar('resultado', { aprobado: false, mensaje: 'La práctica todavía no está lista.', salida: [], linea: null, original: '' });
           break;
         }
         var res = root.WebComprobar.validar(id, copiarArchivosPlano());

@@ -410,8 +410,8 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		ruta  string
 		wants []string
 	}{
-		{"/inicio", []string{`class="cabecera-salir"`, `action="/salir"`, "Cerrar sesión", "Tus áreas de estudio", "Tu avance actual", "1 de 7", "Espacio modular"}},
-		{"/admin", []string{`class="cabecera-salir"`, `action="/salir"`, "Cerrar sesión", "Panel de gobierno", "AA", "Salud técnica y operación", "Actualizaciones detectadas por módulo"}},
+		{"/inicio", []string{`action="/salir"`, "Cerrar sesión", "Tus rutas", "Tu avance actual", "1 de 7", "Ver ruta"}},
+		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "AA", "Salud técnica y operación", "Actualizaciones detectadas por módulo"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.ruta, nil)
 		req.AddCookie(cookieAdm)

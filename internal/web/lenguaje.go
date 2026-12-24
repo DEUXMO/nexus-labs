@@ -7,7 +7,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 )
 
-// opcionLenguaje es una tarjeta de «Elige tu lenguaje» (textos de la app anterior).
+// opcionLenguaje es una tarjeta de «¿Con qué lenguaje quieres aprender?».
 type opcionLenguaje struct {
 	contenido.Lenguaje
 	Codigo      string
@@ -56,19 +56,16 @@ func (s *Server) cursoConLenguaje() *contenido.Curso {
 	return nil
 }
 
-// puedeCambiarLenguaje, como en la app anterior: mientras no ha completado ningún reto del curso
-// puede cambiar; después el lenguaje queda fijo hasta terminar todos los niveles publicados.
+// puedeCambiarLenguaje: solo antes del primer reto del curso. Después el lenguaje queda fijo.
 func puedeCambiarLenguaje(c *contenido.Curso, hechos map[string]bool) bool {
-	total, n := 0, 0
 	for _, nivel := range c.Niveles {
 		for _, r := range nivel.Retos {
-			total++
 			if hechos[r.ID] {
-				n++
+				return false
 			}
 		}
 	}
-	return n == 0 || n == total
+	return true
 }
 
 // POST /rutas/{ruta}/lenguaje: el alumno escoge (o cambia) el lenguaje del curso.
@@ -91,7 +88,7 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 	}
 	l := c.BuscarLenguaje(r.PostFormValue("lenguaje"))
 	if l == nil {
-		http.Error(w, "Ese lenguaje no existe en este curso.", http.StatusBadRequest)
+		http.Error(w, "Ese lenguaje no existe en esta ruta.", http.StatusBadRequest)
 		return
 	}
 	actual, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
@@ -106,8 +103,8 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !puedeCambiarLenguaje(c, hechos) {
-			// La página de la ruta explica cuándo se abre el otro lenguaje.
-			http.Redirect(w, r, "/rutas/"+c.Slug+"#lenguaje", http.StatusSeeOther)
+			// Mi cuenta explica por qué el lenguaje ya está fijo.
+			http.Redirect(w, r, "/cuenta#lenguaje", http.StatusSeeOther)
 			return
 		}
 	}

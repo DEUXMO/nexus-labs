@@ -77,9 +77,9 @@ func TestRecorridoAula(t *testing.T) {
 		t.Fatalf("pantalla del reto: %d", res.StatusCode)
 	}
 	for _, want := range []string{
-		"Tu primer programa", "Paso 1 de 4 · Reto 1 de 3", "Nivel 1 · Salida y variables",
+		"Tu primer programa", "Nivel 1 · Salida y variables",
 		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Terminal", "Aprende",
-		`<code>print</code>`, `data-lenguaje-activo="py"`, "NEXUS Code", "Nivel 1 · Reto 1 de 12",
+		`<code>print</code>`, `data-lenguaje-activo="py"`, `<span class="ide-nombre">Editor</span>`, "Nivel 1 · Reto 1 de 12",
 		`<span class="ide-pestana">main.py</span>`, "Python 3 · UTF-8", `id="ver-explicacion"`,
 		"Mostrar mensajes y guardar datos",
 		`<details class="tarea-plegable">`, `<span class="tarea-inicio">Haz que el programa muestre`, `class="ide-boton tarea-reiniciar" data-reiniciar`,
@@ -555,7 +555,7 @@ func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
 	for _, want := range []string{
 		`data-panel-propio="si"`,
 		`data-entorno="docker"`,
-		"Taller Docker",
+		"Práctica de Docker",
 		"Simulador local en RAM",
 		`id="aviso-comprobar"`,
 		`sandbox="allow-scripts"`,

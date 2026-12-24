@@ -14,6 +14,7 @@ type pageData struct {
 	Description string
 	Rutas       []Route
 	Primera     Route
+	Portada     *vistaPortada // solo en la portada
 
 	Usuario *cuentas.Usuario // nil si no hay sesión
 	Nav     string           // enlace de la cabecera sin sesión: "entrar" o "crear-cuenta"
@@ -53,23 +54,47 @@ type formCuenta struct {
 	Correo string
 }
 
+// vistaPortada es lo que la portada enseña de la primera ruta.
+type vistaPortada struct {
+	Partes   []parteRuta
+	Abiertas int // cuántas rutas se pueden practicar hoy
+}
+
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	u, _ := s.usuario(r)
 	if u != nil {
 		w.Header().Set("Cache-Control", "private, no-store")
 	}
+	rutas := s.rutas()
+	portada := &vistaPortada{}
+	for _, r := range rutas {
+		if r.Status == "abierta" {
+			portada.Abiertas++
+		}
+	}
+	if c := s.cursos[rutas[0].Slug]; c != nil {
+		niveles, _ := calcularRuta(c, nil)
+		portada.Partes = calcularPartes(c, niveles, 0, "nuevo")
+	}
 	s.render(w, http.StatusOK, "home", pageData{
 		Usuario:     u,
 		Nav:         "entrar",
 		Title:       "Aprende a programar desde cero | NEXUS LABS",
-		Description: "Academia para aprender programación desde cero, paso a paso y practicando.",
-		Rutas:       s.rutas(),
-		Primera:     Rutas[0],
+		Description: "Academia para aprender a programar desde cero, escribiendo tus propios programas en el navegador.",
+		Rutas:       rutas,
+		Primera:     rutas[0],
+		Portada:     portada,
 	})
 }
 
 func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
+	u, _ := s.usuario(r)
+	if u != nil {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	s.render(w, http.StatusNotFound, "notfound", pageData{
+		Usuario:     u,
+		Primera:     Rutas[0],
 		Nav:         "entrar",
 		Title:       "Página no encontrada | NEXUS LABS",
 		Description: "Esta dirección no existe.",

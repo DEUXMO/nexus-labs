@@ -93,9 +93,9 @@ func TestLenguajeYCuentaConBaseCaida(t *testing.T) {
 	}
 	falla = ""
 
-	// Con un reto hecho ya no se cambia de lenguaje: vuelve a la página del curso.
+	// Con un reto hecho ya no se cambia de lenguaje: va a Mi cuenta, que lo explica.
 	res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"js"}})
-	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/rutas/programacion#lenguaje" {
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/cuenta#lenguaje" {
 		t.Errorf("cambio bloqueado: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
 }

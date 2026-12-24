@@ -145,7 +145,7 @@
       case 'comprobar':
         var id = comprobacion && comprobacion.validador;
         if (!id || !root.GitComprobar) {
-          avisar('resultado', { aprobado: false, mensaje: 'El taller Git todavía no está listo.', salida: [], linea: null, original: '' });
+          avisar('resultado', { aprobado: false, mensaje: 'La práctica de Git todavía no está lista.', salida: [], linea: null, original: '' });
           break;
         }
         var rC = ejecutarComandos();
