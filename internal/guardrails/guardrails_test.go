@@ -721,3 +721,32 @@ func TestFlujoDevelopSeguro(t *testing.T) {
 		t.Error("promover-develop.yml nunca debe hacer merge automático hacia main")
 	}
 }
+
+// La revisión «Sin credenciales» corre en todos los PR, en todos sus archivos, y «Unir solo» la exige.
+func TestSinCredencialesSiempreCorre(t *testing.T) {
+	root := repoRoot(t)
+	leer := func(partes ...string) string {
+		b, err := os.ReadFile(filepath.Join(append([]string{root}, partes...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	flujo := leer(".github", "workflows", "credenciales.yml")
+	for _, req := range []string{"  pull_request:\n", "    name: Sin credenciales\n", "fetch-depth: 0", "credenciales/revisar.sh", "credenciales/probar.sh"} {
+		if !strings.Contains(flujo, req) {
+			t.Errorf("credenciales.yml debe contener %q", req)
+		}
+	}
+	for _, no := range []string{"paths:", "paths-ignore:", "continue-on-error", "    if:"} {
+		if strings.Contains(flujo, no) {
+			t.Errorf("credenciales.yml no puede usar %q: dejaría cambios sin revisar", no)
+		}
+	}
+	if !regexp.MustCompile(`(?m)^OBLIGATORIAS=\(.*"Sin credenciales"`).MatchString(leer("scripts", "unir-solo.sh")) {
+		t.Error("scripts/unir-solo.sh debe exigir siempre «Sin credenciales»")
+	}
+	if !strings.Contains(leer(".github", "workflows", "promover-develop.yml"), "credenciales.yml/dispatches") {
+		t.Error("promover-develop.yml debe lanzar «Sin credenciales» si no corrió en develop")
+	}
+}

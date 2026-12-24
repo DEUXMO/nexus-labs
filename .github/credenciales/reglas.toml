@@ -1,0 +1,60 @@
+# Reglas de la revisión «Sin credenciales»: las de gitleaks más las de los servicios de este proyecto.
+title = "NEXUS LABS: sin credenciales"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "base-de-datos"
+description = "Cadena de conexión con contraseña"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?)://[^\s:/@"'`]*:([^\s@"'`]{5,})@[a-z0-9.-]+'''
+secretGroup = 1
+keywords = ["://"]
+[[rules.allowlists]]
+description = "Base de datos temporal de las pruebas y ejemplos sin valor real"
+regexTarget = "match"
+regexes = [
+  '''(?i)@(?:localhost|127\.0\.0\.1)$''',
+  '''://[^:]*:(?:\$|<|\{|\.\.\.|\*\*\*)''',
+]
+
+[[rules]]
+id = "render-deploy-hook"
+description = "Enlace secreto para publicar en Render"
+regex = '''api\.render\.com/deploy/srv-[a-z0-9]+\?key=([\w-]{8,})'''
+secretGroup = 1
+keywords = ["api.render.com"]
+
+[[rules]]
+id = "render-api-key"
+description = "Clave de API de Render"
+regex = '''\brnd_[A-Za-z0-9]{20,}\b'''
+keywords = ["rnd_"]
+
+[[rules]]
+id = "groq-api-key"
+description = "Clave de API de Groq"
+regex = '''\bgsk_[A-Za-z0-9]{40,}\b'''
+keywords = ["gsk_"]
+
+[[rules]]
+id = "openrouter-api-key"
+description = "Clave de API de OpenRouter"
+regex = '''\bsk-or-v1-[a-f0-9]{40,}\b'''
+keywords = ["sk-or-v1-"]
+
+[[rules]]
+id = "archivo-de-credenciales"
+description = "Archivo que suele guardar claves"
+path = '''(?i)(?:^|/)(?:\.env(?:\.[\w-]+)*|[^/]+\.(?:pem|p12|pfx|jks|keystore)|id_(?:rsa|ed25519|ecdsa))$'''
+[[rules.allowlists]]
+description = "Plantillas sin valores"
+paths = ['''(?i)\.env\.(?:example|sample|ejemplo)$''']
+
+# Excepciones: valores exactos ya revisados. Nunca carpetas enteras.
+[[allowlists]]
+description = "Datos de ejemplo del curso de Docker"
+regexes = [
+  '''^7169605F62C751356D054A26A821E680E5FA6305$''', # huella pública de quien firma Python
+  '''^clave_sesion_prod_2026$''',                   # clave inventada para un reto
+]

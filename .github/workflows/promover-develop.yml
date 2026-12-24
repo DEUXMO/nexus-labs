@@ -131,6 +131,12 @@ jobs:
             echo "Se lanzó CI manualmente sobre develop ($CORTO)."
           fi
 
+          CREDENCIALES_OK="$(jq -r '[.[] | select(.name == "Sin credenciales" and (.conclusion == "success" or .status != "completed"))] | length' <<<"$REVISIONES")"
+          if [ "$CREDENCIALES_OK" = "0" ]; then
+            gh api -X POST "repos/$REPO/actions/workflows/credenciales.yml/dispatches" -f ref=develop >/dev/null
+            echo "Se lanzó «Sin credenciales» sobre develop ($CORTO)."
+          fi
+
           MEDIR_EXISTE="$(jq -r '[.[] | select(.name == "medir")] | length' <<<"$REVISIONES")"
           if [ "$MEDIR_EXISTE" = "0" ]; then
             gh api -X POST "repos/$REPO/actions/workflows/metricas.yml/dispatches" -f ref=develop -f "inputs[pr]=$PR" >/dev/null
