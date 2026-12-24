@@ -1,7 +1,7 @@
 {{define "contenido"}}
 {{with .Aula}}
 {{$l := $.Aula.LenguajeID}}
-<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}} data-vista="reto" data-explicacion="abierta" data-explorador="abierto"
+<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}}{{if .EditorVacio}} data-editor-vacio="si"{{end}} data-vista="reto" data-explicacion="abierta" data-explorador="abierto"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
@@ -52,7 +52,13 @@
           {{if or .Ejemplo .Despues}}
           <div class="guia-parte">
             <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">2</span>Mira el ejemplo</h2>
-            {{with .Ejemplo}}<pre class="aula-ejemplo"><code>{{.}}</code></pre>{{end}}
+            {{with .Ejemplo}}<pre class="aula-ejemplo" id="ejemplo"><code>{{.}}</code></pre>{{end}}
+            {{if and .EditorVacio .Ejemplo}}
+            <div class="ejemplo-memoria" id="ejemplo-memoria" hidden>
+              <span id="ejemplo-memoria-texto">Ahora escríbelo tú, de memoria.</span>
+              <button type="button" class="ide-boton" id="ver-ejemplo" aria-controls="ejemplo" aria-expanded="false">Ver el ejemplo</button>
+            </div>
+            {{end}}
             {{with .Despues}}<div class="guia-fijate"><strong>Fíjate:</strong><div class="aula-texto">{{texto .}}</div></div>{{end}}
           </div>
           {{end}}
@@ -93,7 +99,7 @@
               <button type="button" class="act-btn activo" id="toggle-explorador" aria-controls="ide-explorador" aria-expanded="true" aria-label="Mostrar u ocultar explorador">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
               </button>
-              <button type="button" class="act-btn act-sep" data-reiniciar aria-label="Reiniciar código inicial"{{if not .Entorno}} hidden{{end}}>
+              <button type="button" class="act-btn act-sep" data-reiniciar aria-label="{{if .EditorVacio}}Vaciar editor{{else}}Reiniciar código inicial{{end}}"{{if not .Entorno}} hidden{{end}}>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               </button>
             </nav>
@@ -135,7 +141,7 @@
                     <p class="carga-desc" id="estado-entorno-desc">Mientras termina de prepararse, puedes leer la explicación y pensar tu solución.</p>
                   </div>
                 </div>
-                {{if not .PanelPropio}}
+                {{if not (or .PanelPropio .EditorVacio)}}
                 <div class="aviso-vacio" id="aviso-vacio" role="status" hidden>
                   <div class="vacio-caja">
                     <strong>El editor está vacío</strong>
@@ -165,8 +171,28 @@
               <section class="consola ide-panel" aria-labelledby="titulo-consola">
                 <h2 id="titulo-consola"><span class="ide-panel-pestana">Terminal</span><span class="solo-lectores">: lo que muestra tu programa</span></h2>
                 <pre id="consola" class="consola-salida" tabindex="0"></pre>
+                {{if .EditorVacio}}<p class="aviso-comprobar vaciado" id="aviso-vaciado" role="status" hidden>Vaciaste el editor. <button type="button" class="ide-boton" id="recuperar-codigo">Recuperar mi código</button></p>{{end}}
                 <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
               </section>
+              {{if .EditorVacio}}
+              <div class="tras-aprobar" id="tras-aprobar" hidden>
+                <section id="paso-a-paso" aria-labelledby="titulo-pasos">
+                  <h2 id="titulo-pasos">Paso a paso</h2>
+                  <p>Qué guardó Python después de cada línea.</p>
+                  <div class="pasos-tabla" id="pasos-tabla" tabindex="0" role="region" aria-labelledby="titulo-pasos"></div>
+                  <div class="pasos-nav">
+                    <button type="button" class="ide-boton" id="paso-anterior">‹ Anterior</button>
+                    <span id="paso-posicion" role="status"></span>
+                    <button type="button" class="ide-boton" id="paso-siguiente">Siguiente ›</button>
+                  </div>
+                </section>
+                <section id="revision" aria-labelledby="titulo-revision">
+                  <h2 id="titulo-revision">Revisión de tu código</h2>
+                  <p>No cambia tu nota: es para mejorar.</p>
+                  <ul class="revision-lista" id="revision-lista"></ul>
+                </section>
+              </div>
+              {{end}}
               {{end}}
             </div>
           </section>

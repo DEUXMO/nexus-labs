@@ -17,8 +17,8 @@ function cargar(nombre) {
   vm.runInThisContext('(function (module) {' + codigo + '\n})', { filename: nombre })(modulo);
   return modulo.exports;
 }
-const { evaluar } = cargar('comprobar.js');
-const { correrJS, prepararPython, correrPY } = cargar('correr.js');
+const { evaluar, explicarAviso, revisionDe } = cargar('comprobar.js');
+const { correrJS, prepararPython, prepararAyudas, correrPY } = cargar('correr.js');
 
 const filtro = process.argv[2] || '';
 
@@ -55,6 +55,43 @@ const filtro = process.argv[2] || '';
       }
     }
   }
+  // Ayudas de los retos que se escriben desde cero.
+  const ayudas = prepararAyudas(pyodide);
+  const comprobarAyuda = (nombre, bien, visto) => {
+    total++;
+    if (bien) console.log(`✓ ayuda: ${nombre}`);
+    else { fallos++; console.error(`✗ ayuda: ${nombre}: ${JSON.stringify(visto)}`); }
+  };
+  const avisoDe = (codigo) => explicarAviso(ayudas.revisar(codigo));
+  const typo = avisoDe('total = 100\nprint("Año:", totl)');
+  comprobarAyuda('señala el nombre mal escrito y propone el correcto', typo && typo.linea === 2 && typo.desde === 14 && typo.hasta === 18 && /«totl» no existe.*«total»/.test(typo.mensaje), typo);
+  const suelto = avisoDe('print(Hola)');
+  comprobarAyuda('un texto sin comillas', suelto && /ponlo entre comillas/.test(suelto.mensaje), suelto);
+  const dosPuntos = avisoDe('x = 1\nif x > 0\n    print(x)');
+  comprobarAyuda('falta el signo de dos puntos', dosPuntos && dosPuntos.linea === 2 && /dos puntos/.test(dosPuntos.mensaje), dosPuntos);
+  for (const bien of ['', 'print("Hola")', 'import math\nprint(math.pi)', 'def f(a, *b, **c):\n    return a\nf(1)', '[x for x in range(3)]',
+    'try:\n    pass\nexcept ValueError as e:\n    print(e)', 'from math import *\nprint(pi)', 'if (n := 3) > 2:\n    print(n)', 'print(__name__)']) {
+    comprobarAyuda('código correcto sin aviso: ' + JSON.stringify(bien), avisoDe(bien) === null, avisoDe(bien));
+  }
+  const traza = ayudas.pasos('precio = 25\ncantidad = 4\ntotal = precio * cantidad\nprint(total)');
+  comprobarAyuda('paso a paso', JSON.stringify(traza) === JSON.stringify([
+    { linea: 1, vars: { precio: '25' } }, { linea: 2, vars: { precio: '25', cantidad: '4' } },
+    { linea: 3, vars: { precio: '25', cantidad: '4', total: '100' } }, { linea: 4, vars: { precio: '25', cantidad: '4', total: '100' } }]), traza);
+  const larga = ayudas.pasos('n = 0\nwhile True:\n    n = n + 1');
+  comprobarAyuda('un ciclo sin fin se para a los 200 pasos', larga.length === 200, larga.length);
+  comprobarAyuda('después del paso a paso, print sigue funcionando', (await ejecutar('print("ok")', 'py', [])).salida[0] === 'ok');
+  const idea = revisionDe({ casos: [{ entradas: { a: 3 } }] }, ayudas.mirar('a = 1\nsobra = 2\nprint(a)'), ['1']);
+  comprobarAyuda('revisión: nombre corto y variable sin usar', idea.length === 3 && /«a»/.test(idea[1].texto) && /«sobra»/.test(idea[2].texto), idea);
+  // En los retos desde cero, la solución de referencia no recibe ningún aviso y sí su paso a paso.
+  for (const archivo of niveles) {
+    const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones-' + archivo), 'utf8'));
+    for (const reto of JSON.parse(fs.readFileSync(path.join(contenido, archivo), 'utf8')).retos) {
+      if (reto.inicial.py !== '') continue;
+      const sol = soluciones[reto.id].py;
+      comprobarAyuda(`${reto.id} desde cero`, avisoDe(sol) === null && ayudas.pasos(sol).length > 0 && revisionDe(reto.comprobar, ayudas.mirar(sol), ['x']).length > 0);
+    }
+  }
+
   // Los errores típicos se explican en lenguaje sencillo y señalan la línea.
   const errores = [
     ['py', 'print(Hola)', /buscó algo llamado Hola \(línea 1\)/],

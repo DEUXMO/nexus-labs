@@ -37,6 +37,16 @@ async function escribir(editor, codigo) {
   throw new Error('El editor no aceptó el texto: ' + JSON.stringify(codigo));
 }
 
+// El taller vive en otro proceso del navegador. Justo al cargar, un clic del robot puede caer en la página
+// de fuera y perderse, porque el taller aún no está dibujado: se espera a que lo esté antes de pulsar.
+async function tallerDibujado(page) {
+  const marco = page.frameLocator('#entorno');
+  await marco.locator(':root').evaluate(() => new Promise((listo) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(listo, 100)));
+  }));
+  return marco;
+}
+
 // En WebKit, la herramienta de capturas de pantalla inyecta un estilo propio (web-inspector://) que
 // nuestra política de seguridad rechaza. No viene de la app: se ignora solo en WebKit.
 const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\'');
@@ -346,6 +356,9 @@ for (const vista of vistas) {
   const editor = page.frameLocator('#entorno').locator('textarea');
   await page.frameLocator('#entorno').locator('textarea[aria-label="Tu código en Python"]').waitFor();
   await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+  // El reto se escribe desde cero: editor vacío, sin ofrecer plantilla, y el ejemplo aún a la vista.
+  ok(`${id}: el editor empieza vacío y sin aviso`, (await editor.inputValue()) === '' && (await page.locator('#aviso-vacio').count()) === 0 &&
+    (await editor.getAttribute('placeholder')).includes('Escribe aquí tu programa'));
   // «Ejecutar» con código que funciona: aparece el recordatorio de que los XP se ganan con «Comprobar».
   await escribir(editor, 'print("Hola")\n');
   await page.click('#ejecutar');
@@ -357,6 +370,34 @@ for (const vista of vistas) {
   const error = await page.textContent('#resultado');
   ok(`${id}: el error dice la línea y lo explica`, error.includes('línea 2') && error.includes('entre comillas'), error);
   await page.screenshot({ path: `${OUT}${id}-error.png` });
+  // Un reto desde cero completo: ejemplo tapado, aviso al escribir, vaciar y recuperar, paso a paso y revisión.
+  await ir(page, BASE + '/aula/programacion/LOG-1.2.1');
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+  if (vista.isMobile) await page.click('#escribir');
+  const marcoPy = await tallerDibujado(page);
+  await escribir(editor, 'precio = 25\ncantidad = 4\ntotal = precio * cantidad\nprint("Total:", totl)');
+  await editor.press('End');
+  await marcoPy.locator('#aviso-codigo', { hasText: '«totl» no existe. ¿Querías escribir «total»?' }).waitFor({ timeout: 90000 });
+  ok(`${id}: señala el nombre mal escrito`, (await marcoPy.locator('#marcas span').textContent()) === 'totl');
+  await page.screenshot({ path: `${OUT}${id}-aviso-codigo.png` });
+  if (vista.isMobile) await page.click('#pestana-reto');
+  ok(`${id}: al escribir, el ejemplo se tapa`, (await page.locator('#ejemplo.ejemplo-tapado').count()) === 1);
+  await page.screenshot({ path: `${OUT}${id}-ejemplo-tapado.png` });
+  await page.click('#ver-ejemplo');
+  ok(`${id}: un clic vuelve a mostrar el ejemplo`, (await page.locator('#ejemplo.ejemplo-tapado').count()) === 0);
+  if (vista.isMobile) await page.click('#pestana-codigo');
+  await escribir(editor, 'precio = 25\ncantidad = 4\ntotal = precio * cantidad\nprint("Total:", total)');
+  await page.waitForFunction(() => (localStorage.getItem('nexus-codigo:LOG-1.2.1:py') || '').endsWith(', total)'));
+  ok(`${id}: el ejemplo sigue visible si el alumno lo pidió`, (await page.locator('#ejemplo.ejemplo-tapado').count()) === 0);
+  if (vista.isMobile) await page.click('.tarea-plegable summary');
+  await page.click(vista.isMobile ? '.tarea-reiniciar' : '#reiniciar');
+  await page.waitForSelector('#aviso-vaciado:not([hidden])');
+  const trasVaciar = await editor.inputValue();
+  await page.click('#recuperar-codigo');
+  await page.waitForSelector('#aviso-vaciado', { state: 'hidden' });
+  await marcoPy.locator('#colores', { hasText: 'cantidad' }).waitFor();
+  ok(`${id}: vaciar el editor se puede deshacer`, trasVaciar === '' && (await editor.inputValue()).endsWith(', total)'));
+  if (vista.isMobile) await page.click('.tarea-plegable summary');
   ok(`${id}: consola sin errores en el aula (Python)`, errores.length === 0, errores.join(' | '));
   errores.length = 0;
 
@@ -432,6 +473,64 @@ for (const vista of vistas) {
   await ctx.close();
 }
 
+// Escribir un reto desde cero hasta aprobarlo, y abrir el aula con una conexión lenta.
+if (process.env.AULA === '1') {
+  for (const vista of vistas) {
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const id = `desde-cero-${vista.nombre}`;
+    await ir(page, BASE + '/crear-cuenta');
+    await page.fill('#nombre', 'Ana');
+    await page.fill('#correo', `cero-${vista.nombre}-${Date.now()}@correo.com`);
+    await page.fill('#clave', 'una frase larga');
+    await page.click('button[type=submit]');
+    await esperarURL(page, '**/inicio**');
+    await ir(page, BASE + '/rutas/programacion');
+    await page.click('.lenguaje-opcion[value=py]');
+    await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
+
+    // Si los datos del reto tardan, los botones siguen apagados: así no se borra lo que se escriba antes.
+    // Se retiene dentro de la página, sin interceptar la red: así no se toca la descarga de Python.
+    await page.addInitScript(() => {
+      const pedir = window.fetch;
+      const espera = new Promise((r) => { window.soltarDatos = r; });
+      window.fetch = (url, ...resto) => String(url).endsWith('/datos') ? espera.then(() => pedir(url, ...resto)) : pedir(url, ...resto);
+    });
+    await ir(page, BASE + '/aula/programacion/LOG-1.2.1');
+    await page.frameLocator('#entorno').locator('#codigo').waitFor({ state: 'attached' });
+    await page.evaluate(() => document.getElementById('entorno').contentWindow.postMessage({ tipo: 'ping' }, '*'));
+    await page.waitForTimeout(500);
+    ok(`${id}: sin los datos del reto, «Comprobar» sigue apagado`, await page.isDisabled('#comprobar'));
+    await page.evaluate(() => window.soltarDatos());
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+
+    if (vista.isMobile) await page.click('#escribir');
+    await escribir(page.frameLocator('#entorno').locator('#codigo'), 'precio = 25\ncantidad = 4\ntotal = precio * cantidad\nprint("Total:", total)');
+    await page.click('#comprobar');
+    await page.waitForSelector('.aula-resultado-exito', { timeout: 90000 }).catch(async (e) => {
+      const visto = await page.evaluate(() => ['resultado', 'consola', 'estado-entorno'].map((i) => `${i}: ${document.getElementById(i).textContent.trim()}`).join(' | '));
+      throw new Error(`${id}: el reto no se aprobó. ${visto} | errores: ${errores.join(' | ')}`, { cause: e });
+    });
+    ok(`${id}: muestra las variables línea por línea`, (await page.locator('#pasos-tabla tbody tr').count()) === 4 &&
+      (await page.textContent('#pasos-tabla tbody tr >> nth=2')) === '3254100');
+    await page.click('#paso-siguiente');
+    await page.click('#paso-siguiente');
+    ok(`${id}: se avanza paso a paso`, (await page.textContent('#paso-posicion')) === 'Paso 3 de 4' &&
+      (await page.textContent('#pasos-tabla .paso-actual')).startsWith('3'));
+    ok(`${id}: la revisión da un acierto y qué probar`, (await page.locator('.revision-bien').count()) === 1 &&
+      (await page.textContent('#revision-lista')).includes('Cambia precio a 3'));
+    const cabe = await page.evaluate(() => document.getElementById('siguiente').getBoundingClientRect().right <= window.innerWidth &&
+      document.documentElement.scrollWidth <= window.innerWidth);
+    ok(`${id}: «Siguiente reto» cabe y no hay scroll horizontal`, cabe);
+    await page.screenshot({ path: `${OUT}${id}-aprobado.png`, fullPage: true });
+    ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
 // Curso y Taller Docker (interruptor entorno-docker).
 if (process.env.DOCKER) {
   for (const vista of vistas) {
@@ -469,7 +568,7 @@ if (process.env.DOCKER) {
     ok(`${id}: botón Ejecutar exterior oculto en Docker`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
-    const marco = page.frameLocator('#entorno');
+    const marco = await tallerDibujado(page);
     const cmdInput = marco.locator('#cmd-input');
     await cmdInput.waitFor({ state: 'visible' });
     ok(`${id}: sin overlay de editor vacío en Taller Docker inicial`,
@@ -589,7 +688,7 @@ if (process.env.WEB === '1') {
     ok(`${id}: botón Ejecutar exterior oculto en Taller Web`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoWeb = page.frameLocator('#entorno');
+    const marcoWeb = await tallerDibujado(page);
     const editorWeb = marcoWeb.locator('#editor-codigo');
     await editorWeb.waitFor({ state: 'visible' });
     await escribir(editorWeb, '<main class="card">\n  <h1>Panel Nexus</h1>\n  <button type="button">Abrir</button>\n</main>\n');
@@ -619,7 +718,7 @@ if (process.env.WEB === '1') {
     ok(`${id}: botón Ejecutar exterior oculto en Cliente de API`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoApi = page.frameLocator('#entorno');
+    const marcoApi = await tallerDibujado(page);
     await marcoApi.locator('#btn-enviar').click();
     await marcoApi.locator('#resp-estado', { hasText: '200 OK' }).waitFor({ timeout: 5000 });
     const cuerpoApi = await marcoApi.locator('#resp-cuerpo').textContent();
@@ -673,7 +772,7 @@ if (process.env.DATOS === '1') {
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoSql = page.frameLocator('#entorno');
+    const marcoSql = await tallerDibujado(page);
     const editorSql = marcoSql.locator('#editor-sql');
     await editorSql.waitFor({ state: 'visible' });
     ok(`${id}: botón Ejecutar exterior oculto en Consola SQL`, !(await page.isVisible('#ejecutar')));
@@ -704,7 +803,7 @@ if (process.env.DATOS === '1') {
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoNoSql = page.frameLocator('#entorno');
+    const marcoNoSql = await tallerDibujado(page);
     const editorNoSql = marcoNoSql.locator('#editor-nosql');
     await editorNoSql.waitFor({ state: 'visible' });
     ok(`${id}: botón Ejecutar exterior oculto en Explorador NoSQL`, !(await page.isVisible('#ejecutar')));
@@ -763,7 +862,7 @@ if (process.env.GITLINUX === '1') {
     ok(`${id}: botón Ejecutar exterior oculto en Taller Git`, !(await page.isVisible('#ejecutar')));
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoGit = page.frameLocator('#entorno');
+    const marcoGit = await tallerDibujado(page);
     const editorGit = marcoGit.locator('#editor-git');
     await editorGit.waitFor({ state: 'visible' });
     await escribir(editorGit, 'git <img src=x onerror=window.__xss=1>');
@@ -808,7 +907,7 @@ if (process.env.GITLINUX === '1') {
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoLin = page.frameLocator('#entorno');
+    const marcoLin = await tallerDibujado(page);
     const editorLin = marcoLin.locator('#editor-linux');
     await editorLin.waitFor({ state: 'visible' });
     await escribir(editorLin, 'echo <img src=x onerror=window.__xss=1>');
@@ -878,7 +977,7 @@ if (process.env.SEGURIDAD === '1') {
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
     if (vista.isMobile) await page.click('#escribir');
 
-    const marcoSeg = page.frameLocator('#entorno');
+    const marcoSeg = await tallerDibujado(page);
     const editorSeg = marcoSeg.locator('#editor-seguridad');
     await editorSeg.waitFor({ state: 'visible' });
     ok(`${id}: controles Pista, Guía y Reiniciar visibles`,
