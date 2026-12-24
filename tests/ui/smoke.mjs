@@ -493,22 +493,27 @@ if (process.env.AULA === '1') {
     await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
 
     // Si los datos del reto tardan, los botones siguen apagados: así no se borra lo que se escriba antes.
-    let soltar;
-    const espera = new Promise((r) => { soltar = r; });
-    await page.route('**/aula/programacion/LOG-1.2.1/datos', async (ruta) => { await espera; await ruta.continue(); });
+    // Se retiene dentro de la página, sin interceptar la red: así no se toca la descarga de Python.
+    await page.addInitScript(() => {
+      const pedir = window.fetch;
+      const espera = new Promise((r) => { window.soltarDatos = r; });
+      window.fetch = (url, ...resto) => String(url).endsWith('/datos') ? espera.then(() => pedir(url, ...resto)) : pedir(url, ...resto);
+    });
     await ir(page, BASE + '/aula/programacion/LOG-1.2.1');
     await page.frameLocator('#entorno').locator('#codigo').waitFor({ state: 'attached' });
     await page.evaluate(() => document.getElementById('entorno').contentWindow.postMessage({ tipo: 'ping' }, '*'));
     await page.waitForTimeout(500);
     ok(`${id}: sin los datos del reto, «Comprobar» sigue apagado`, await page.isDisabled('#comprobar'));
-    soltar();
+    await page.evaluate(() => window.soltarDatos());
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
-    await page.unroute('**/aula/programacion/LOG-1.2.1/datos');
 
     if (vista.isMobile) await page.click('#escribir');
     await escribir(page.frameLocator('#entorno').locator('#codigo'), 'precio = 25\ncantidad = 4\ntotal = precio * cantidad\nprint("Total:", total)');
     await page.click('#comprobar');
-    await page.waitForSelector('.aula-resultado-exito', { timeout: 90000 });
+    await page.waitForSelector('.aula-resultado-exito', { timeout: 90000 }).catch(async (e) => {
+      const visto = await page.evaluate(() => ['resultado', 'consola', 'estado-entorno'].map((i) => `${i}: ${document.getElementById(i).textContent.trim()}`).join(' | '));
+      throw new Error(`${id}: el reto no se aprobó. ${visto} | errores: ${errores.join(' | ')}`, { cause: e });
+    });
     ok(`${id}: muestra las variables línea por línea`, (await page.locator('#pasos-tabla tbody tr').count()) === 4 &&
       (await page.textContent('#pasos-tabla tbody tr >> nth=2')) === '3254100');
     await page.click('#paso-siguiente');
