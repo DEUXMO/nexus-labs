@@ -86,6 +86,12 @@ var Known = map[string]Flag{
 		Criterio:    "El correo llega (aunque sea a correo no deseado) y el enlace funciona en móvil y escritorio durante dos semanas sin errores en los registros",
 		Revisar:     "2027-03-31",
 	},
+	"prueba-sin-cuenta": {
+		Descripcion: "Hacer el nivel 1 de Programación sin cuenta y pasar el avance a la cuenta al crearla",
+		Dueno:       "DEUXMO",
+		Criterio:    "Durante dos semanas, quienes prueban sin cuenta la crean sin perder retos y no hay errores «pasar la prueba a la cuenta» en los registros",
+		Revisar:     "2027-03-31",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",

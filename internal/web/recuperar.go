@@ -27,8 +27,8 @@ func (s *Server) recuperarDisponible() bool {
 	return s.flags.On("recuperar-clave") && s.correo != nil && s.sitioURL != ""
 }
 
-func (s *Server) datosRecuperar(titulo string) pageData {
-	d := s.datosCuenta(titulo)
+func (s *Server) datosRecuperar(r *http.Request, titulo string) pageData {
+	d := s.datosCuenta(r, titulo)
 	d.Recuperar.Minutos = int(cuentas.DuracionEnlace / time.Minute)
 	return d
 }
@@ -43,7 +43,7 @@ func (s *Server) handleRecuperarForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/inicio", http.StatusSeeOther)
 		return
 	}
-	s.render(w, http.StatusOK, "recuperar", s.datosRecuperar("Recupera tu contraseña"))
+	s.render(w, http.StatusOK, "recuperar", s.datosRecuperar(r, "Recupera tu contraseña"))
 }
 
 // POST /recuperar: si hay cuenta, envía el enlace. La respuesta es la misma haya cuenta o no.
@@ -57,7 +57,7 @@ func (s *Server) handleRecuperar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
 		return
 	}
-	d := s.datosRecuperar("Recupera tu contraseña")
+	d := s.datosRecuperar(r, "Recupera tu contraseña")
 	dir := cuentas.NormalizarCorreo(r.PostFormValue("correo"))
 	if m := cuentas.ValidarCorreo(dir); m != "" {
 		d.Form = formCuenta{Correo: dir}
@@ -120,7 +120,7 @@ func (s *Server) handleNuevaClaveForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cabecerasEnlace(w)
-	d := s.datosRecuperar("Crea tu contraseña nueva")
+	d := s.datosRecuperar(r, "Crea tu contraseña nueva")
 	codigo := r.URL.Query().Get("codigo")
 	valido, err := s.cuentas.EnlaceValido(r.Context(), codigo)
 	if err != nil {
@@ -148,7 +148,7 @@ func (s *Server) handleNuevaClave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
 		return
 	}
-	d := s.datosRecuperar("Crea tu contraseña nueva")
+	d := s.datosRecuperar(r, "Crea tu contraseña nueva")
 	codigo, clave := r.PostFormValue("codigo"), r.PostFormValue("clave")
 	if m := cuentas.ValidarClave(clave); m != "" {
 		d.Recuperar.Codigo = codigo
@@ -157,7 +157,7 @@ func (s *Server) handleNuevaClave(w http.ResponseWriter, r *http.Request) {
 		s.render(w, http.StatusUnprocessableEntity, "nueva-clave", d)
 		return
 	}
-	_, tok, err := s.cuentas.Restablecer(r.Context(), codigo, clave)
+	u, tok, err := s.cuentas.Restablecer(r.Context(), codigo, clave)
 	if errors.Is(err, cuentas.ErrEnlaceInvalido) {
 		d.Recuperar.EnlaceInvalido = true
 		s.render(w, http.StatusGone, "nueva-clave", d)
@@ -168,7 +168,11 @@ func (s *Server) handleNuevaClave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.ponerSesion(w, tok)
-	http.Redirect(w, r, "/inicio?clave=nueva", http.StatusSeeOther)
+	destino := "/inicio?clave=nueva"
+	if p := s.pasarPrueba(w, r, u.ID); p != "" {
+		destino += "&prueba=" + p
+	}
+	http.Redirect(w, r, destino, http.StatusSeeOther)
 }
 
 // GET /pruebas/ultimo-correo?para=...: solo fuera de producción y con el buzón de prueba. La prueba

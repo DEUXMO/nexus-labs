@@ -194,6 +194,6 @@ Doce maquetas de escritorio aprobadas por el dueño el 2026-12-24. Se programan 
 
 **Palabras:** Ruta, Parte, Nivel y Reto. No se usan área, curso, módulo ni taller en lo que ve el estudiante.
 
-**Diferencia temporal:** hasta la entrega 3, la portada invita a crear cuenta en vez de ofrecer la prueba sin cuenta, porque esa prueba aún no existe.
+**Prueba sin cuenta:** con el interruptor `prueba-sin-cuenta` apagado, la portada y Entrar invitan a crear cuenta; al encenderlo ofrecen «Prueba el primer reto», como en las maquetas.
 
 **Decisiones de la entrega 2:** recuperar la contraseña muestra un paso por pantalla (en la maqueta los tres salen juntos para verlos de una vez); el paso 2 dice «te enviamos el enlace» en vez de «ya te llegó»; y el lenguaje queda fijo «en toda la ruta».

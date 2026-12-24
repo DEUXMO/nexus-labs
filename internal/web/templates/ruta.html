@@ -19,7 +19,7 @@
 {{with .Ruta}}
 {{if .Opciones}}
 <div class="contenedor ruta-pagina elegir-pagina" id="lenguaje">
-  <a class="ruta-volver" href="/inicio"><span aria-hidden="true">‹</span> Volver a tu inicio</a>
+  <a class="ruta-volver" href="{{if $.Usuario}}/inicio{{else}}/{{end}}"><span aria-hidden="true">‹</span> Volver {{if $.Usuario}}a tu inicio{{else}}a la portada{{end}}</a>
   <section class="ruta-lenguaje" aria-labelledby="titulo-lenguaje">
     <p class="ruta-orden">{{.Ruta.Name}} · Nivel 1 · Antes del primer reto</p>
     <h1 id="titulo-lenguaje">¿Con qué lenguaje quieres aprender?</h1>
@@ -34,7 +34,7 @@
       </button>
       {{end}}
     </form>
-    <p class="lenguaje-nota">Puedes cambiar de lenguaje en Mi cuenta mientras no hayas hecho ningún reto.</p>
+    <p class="lenguaje-nota">{{if $.Usuario}}Puedes cambiar de lenguaje en Mi cuenta mientras no hayas hecho ningún reto.{{else}}Puedes cambiar de lenguaje mientras no hayas hecho ningún reto.{{end}}</p>
   </section>
 </div>
 {{else}}
@@ -47,7 +47,7 @@
     <p class="ruta-orden">Ruta {{.Numero}} de {{.Total}}{{if .Partes}} · {{len .Partes}} partes{{end}} · {{.Ruta.Niveles}} niveles</p>
     <h1 id="titulo-ruta">{{.Ruta.Name}}</h1>
     <p class="entrada">{{.Ruta.Summary}}</p>
-    {{with .Lenguaje}}<p class="ruta-lenguaje-actual">Aprendes con <strong>{{.Nombre}}</strong>.</p>{{end}}
+    {{with .Lenguaje}}<p class="ruta-lenguaje-actual">Aprendes con <strong>{{.Nombre}}</strong>.{{if and $.Prueba (not $.Prueba.Hechos)}} <a href="/rutas/{{$.Ruta.Ruta.Slug}}?probar=1">Cambiar de lenguaje</a>{{end}}</p>{{end}}
     {{if .Abierta}}
     <div class="ruta-accion">
       {{if $.Usuario}}
@@ -59,6 +59,9 @@
       <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Empezar nivel 1</a>
         {{end}}
       <p>{{.NivelesHechos}} de {{len .Niveles}} niveles · {{.RetosHechos}} de {{.RetosTotal}} retos</p>
+      {{else if $.Prueba}}
+      {{template "boton-prueba" $.Prueba}}
+      <p>El nivel {{$.Prueba.Nivel}} se hace sin cuenta. <a href="/entrar">Ya tengo cuenta</a></p>
       {{else}}
       <a class="boton boton-principal" href="/crear-cuenta">Crear cuenta para empezar</a>
       <p>Tu cuenta guarda los retos que completas. <a href="/entrar">Ya tengo cuenta</a></p>
@@ -70,7 +73,7 @@
   {{if .Abierta}}
   <section class="ruta-niveles-lista" aria-labelledby="titulo-niveles-ruta">
     <h2 id="titulo-niveles-ruta">{{if .Partes}}Partes y niveles{{else}}Niveles{{end}}</h2>
-    <p class="rutas-ayuda">{{if $.Usuario}}Puedes abrir cualquier nivel. Si nunca has programado, ve en orden: cada nivel usa lo del anterior.{{else}}Entra en tu cuenta para abrir los niveles.{{end}}</p>
+    <p class="rutas-ayuda">{{if $.Usuario}}Puedes abrir cualquier nivel. Si nunca has programado, ve en orden: cada nivel usa lo del anterior.{{else if $.Prueba}}Sin cuenta puedes hacer el nivel {{$.Prueba.Nivel}}. Los demás se abren con tu cuenta.{{else}}Entra en tu cuenta para abrir los niveles.{{end}}</p>
     {{if .Partes}}
     <div class="partes">
       {{range .Partes}}
