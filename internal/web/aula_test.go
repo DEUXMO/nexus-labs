@@ -88,6 +88,20 @@ func TestRecorridoAula(t *testing.T) {
 			t.Errorf("a la pantalla del reto le falta %q", want)
 		}
 	}
+	// Base y Caso del nivel 1 se escriben desde cero; Trampa sigue trayendo su código con el error.
+	desdeCero := []string{`data-editor-vacio="si"`, "Vaciar editor", `id="ver-ejemplo"`, `id="tras-aprobar"`, `id="recuperar-codigo"`}
+	for _, want := range desdeCero {
+		if !strings.Contains(body, want) {
+			t.Errorf("al reto desde cero le falta %q", want)
+		}
+	}
+	if strings.Contains(body, "El editor está vacío") {
+		t.Error("un reto desde cero no avisa de que el editor está vacío")
+	}
+	if _, trampa := n.get("/aula/programacion/LOG-1.1.2"); !strings.Contains(trampa, "Código inicial") ||
+		!strings.Contains(trampa, "El editor está vacío") || strings.Contains(trampa, `data-editor-vacio`) || strings.Contains(trampa, `id="tras-aprobar"`) {
+		t.Error("un reto Trampa conserva su código inicial y la forma de recuperarlo")
+	}
 	// Solo se ve el lenguaje escogido: ni textos ni botón del otro.
 	if strings.Contains(body, "console.log") || strings.Contains(body, `data-lenguaje="js"`) || strings.Contains(body, ">JavaScript<") {
 		t.Error("con Python escogido, el aula no muestra JavaScript")
@@ -107,8 +121,11 @@ func TestRecorridoAula(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &d); err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("datos del reto: %d %v", res.StatusCode, err)
 	}
-	if d.Entorno != "programacion" || d.Inicial["py"] == "" || d.Inicial["js"] == "" || len(d.Comprobar) == 0 {
+	if d.Entorno != "programacion" || d.Inicial["js"] == "" || len(d.Comprobar) == 0 {
 		t.Errorf("faltan entorno, código inicial o comprobación: %+v", d)
+	}
+	if py, existe := d.Inicial["py"]; !existe || py != "" {
+		t.Errorf("LOG-1.1.1 en Python se escribe desde cero, no con %q", py)
 	}
 	if strings.Contains(body, "Hola, soy Ana") {
 		t.Error("los datos del reto no deben incluir la solución")

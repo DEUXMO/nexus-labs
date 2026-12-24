@@ -58,6 +58,110 @@
     return '';
   }
 
+  // ---------- Retos que se escriben desde cero (editor vacío) ----------
+
+  var desdeCero = aula.getAttribute('data-editor-vacio') === 'si';
+  var ejemplo = document.getElementById('ejemplo');
+  var memoria = document.getElementById('ejemplo-memoria');
+  var botonEjemplo = document.getElementById('ver-ejemplo');
+  var eligioEjemplo = false; // si el alumno pulsó el botón, manda lo que eligió
+
+  function ponerEjemplo(visible) {
+    if (!memoria || !ejemplo) return;
+    memoria.hidden = false;
+    ejemplo.classList.toggle('ejemplo-tapado', !visible);
+    botonEjemplo.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    document.getElementById('ejemplo-memoria-texto').textContent = visible
+      ? 'Ocúltalo para escribirlo de memoria.' : 'Ahora escríbelo tú, de memoria.';
+    botonEjemplo.textContent = visible ? 'Ocultar el ejemplo' : 'Ver el ejemplo';
+  }
+  // Al empezar a escribir, el ejemplo se tapa para recordarlo en vez de copiarlo.
+  function taparEjemplo(codigo) {
+    if (!memoria || eligioEjemplo || !codigo || !codigo.trim()) return;
+    if (aula.getAttribute('data-completado') !== 'si') ponerEjemplo(false);
+  }
+  if (botonEjemplo) {
+    botonEjemplo.addEventListener('click', function () {
+      eligioEjemplo = true;
+      ponerEjemplo(ejemplo.classList.contains('ejemplo-tapado'));
+    });
+  }
+
+  var vaciado = document.getElementById('aviso-vaciado');
+  var codigoVaciado = '';
+  function ocultarVaciado() { if (vaciado) vaciado.hidden = true; }
+  if (vaciado) {
+    document.getElementById('recuperar-codigo').addEventListener('click', function () {
+      guardar(claveCodigo(lenguaje), codigoVaciado);
+      ocultarVaciado();
+      cargarEntorno(codigoVaciado);
+      enviar('enfocar');
+    });
+  }
+
+  var trasAprobar = document.getElementById('tras-aprobar');
+  var pasos = [];
+  var pasoActual = 0;
+
+  function marcarPaso(n) {
+    pasoActual = Math.max(0, Math.min(pasos.length - 1, n));
+    Array.prototype.forEach.call(document.querySelectorAll('#pasos-tabla tbody tr'), function (tr, i) {
+      tr.classList.toggle('paso-actual', i === pasoActual);
+      if (i !== pasoActual) { tr.removeAttribute('aria-current'); return; }
+      tr.setAttribute('aria-current', 'step');
+      var tabla = document.getElementById('pasos-tabla');
+      tabla.scrollTop = tr.offsetTop - tabla.clientHeight / 2;
+    });
+    document.getElementById('paso-posicion').textContent = 'Paso ' + (pasoActual + 1) + ' de ' + pasos.length;
+    document.getElementById('paso-anterior').disabled = pasoActual === 0;
+    document.getElementById('paso-siguiente').disabled = pasoActual === pasos.length - 1;
+  }
+
+  function pintarPasos(lista) {
+    pasos = Array.isArray(lista) ? lista : [];
+    var nombres = [];
+    pasos.forEach(function (p) {
+      Object.keys(p.vars).forEach(function (n) { if (nombres.indexOf(n) < 0) nombres.push(n); });
+    });
+    var seccion = document.getElementById('paso-a-paso');
+    seccion.hidden = !nombres.length; // sin variables no hay nada que seguir
+    if (seccion.hidden) return;
+    var tabla = nodo('table');
+    var cabeza = tabla.createTHead().insertRow();
+    ['Línea'].concat(nombres).forEach(function (n) {
+      var th = nodo('th', null, n);
+      th.scope = 'col';
+      cabeza.appendChild(th);
+    });
+    var cuerpo = tabla.createTBody();
+    pasos.forEach(function (p) {
+      var tr = cuerpo.insertRow();
+      tr.appendChild(nodo('td', null, String(p.linea)));
+      nombres.forEach(function (n) {
+        tr.appendChild(nodo('td', null, Object.prototype.hasOwnProperty.call(p.vars, n) ? p.vars[n] : '–'));
+      });
+    });
+    document.getElementById('pasos-tabla').replaceChildren(tabla);
+    marcarPaso(0);
+  }
+
+  function pintarRevision(lista) {
+    var ul = document.getElementById('revision-lista');
+    ul.replaceChildren();
+    (Array.isArray(lista) ? lista : []).forEach(function (r) {
+      var li = nodo('li', r.bien ? 'revision-bien' : 'revision-idea');
+      li.appendChild(nodo('strong', null, r.titulo));
+      li.appendChild(nodo('span', null, r.texto));
+      ul.appendChild(li);
+    });
+    document.getElementById('revision').hidden = !ul.children.length;
+  }
+
+  if (trasAprobar) {
+    document.getElementById('paso-anterior').addEventListener('click', function () { marcarPaso(pasoActual - 1); });
+    document.getElementById('paso-siguiente').addEventListener('click', function () { marcarPaso(pasoActual + 1); });
+  }
+
   function enviar(tipo, extra) {
     if (!marco || !marco.contentWindow) return;
     var m = extra || {};
@@ -160,12 +264,12 @@
 
   // ---------- Entorno ----------
 
-  function cargarEntorno() {
+  function cargarEntorno(recuperado) {
     if (!datos || !entornoListo) return;
     generacionCarga += 1;
     var guardado = leer(claveCodigo(lenguaje));
     var ini = codigoInicial();
-    var codigo = guardado !== null ? guardado : ini;
+    var codigo = typeof recuperado === 'string' ? recuperado : guardado !== null ? guardado : ini;
     var archivos = (!lenguaje && datos.inicial && typeof datos.inicial === 'object' && typeof datos.inicial[''] !== 'string')
       ? datos.inicial
       : undefined;
@@ -177,10 +281,12 @@
       archivos: archivos,
       escenario: datos.escenario || undefined,
       comprobar: datos.comprobar,
+      desdeCero: desdeCero || undefined,
       tema: raiz.getAttribute('data-theme'),
       generacion: generacionCarga
     });
     actualizarVacio(codigo, archivos);
+    taparEjemplo(codigo);
   }
 
   function ocupado(si) {
@@ -190,6 +296,7 @@
 
   function limpiarResultado() {
     if (avisoComprobar) avisoComprobar.hidden = true;
+    if (trasAprobar) trasAprobar.hidden = true;
     botonComprobar.hidden = !capacidadComprobar;
     if (botonSiguiente) botonSiguiente.hidden = true;
     resultado.hidden = true;
@@ -277,6 +384,13 @@
       botonSiguiente.hidden = false;
       botonComprobar.hidden = true;
     }
+    if (trasAprobar) {
+      pintarPasos(r.pasos);
+      pintarRevision(r.revision);
+      trasAprobar.hidden = document.getElementById('paso-a-paso').hidden && document.getElementById('revision').hidden;
+      ponerEjemplo(true);
+      if (memoria) memoria.hidden = true; // ya lo escribió: no queda nada que recordar
+    }
     var actual = aula.querySelector('.reto-actual');
     if (actual) actual.classList.add('reto-hecho');
     guardarCompletado(xp);
@@ -291,7 +405,9 @@
         if (!entornoListo) {
           entornoListo = true;
           cargarEntorno();
-        } else {
+        } else if (generacionCarga > 0) {
+          // Antes de cargar el reto los botones siguen apagados: si no, lo que el alumno escribiera
+          // en ese momento se perdería al llegar su código.
           ocultarCargando();
           ocupado(false);
         }
@@ -318,6 +434,8 @@
             estadoGuardado.classList.toggle('guardado-ok', okGuardado);
           }
           actualizarVacio(m.codigo, m.archivos);
+          taparEjemplo(m.codigo);
+          if (m.codigo) ocultarVaciado();
         } else if (m.archivos && typeof m.archivos === 'object') {
           actualizarVacio('', m.archivos);
         }
@@ -357,11 +475,16 @@
   Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
+      var antes = desdeCero ? leer(claveCodigo(lenguaje)) : null;
       try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
       limpiarResultado();
       if (consola) consola.textContent = '';
       if (avisoVacio) avisoVacio.hidden = true;
       cargarEntorno();
+      if (vaciado && antes && antes.trim()) {
+        codigoVaciado = antes;
+        vaciado.hidden = false;
+      }
       enviar('enfocar');
     });
   });

@@ -126,11 +126,116 @@
     ''
   ].join('\n');
 
+  // Ayudas de los retos que se escriben desde cero. Leer el código no lo ejecuta; solo
+  // __nexus_pasos lo corre otra vez, y se para al llegar al máximo de pasos.
+  var AYUDAS_PY = [
+    'import ast, builtins, difflib, types',
+    'def __nexus_nombres(arbol):',
+    '    creados, usados = set(), []',
+    '    for n in ast.walk(arbol):',
+    '        if isinstance(n, ast.Name):',
+    '            if isinstance(n.ctx, ast.Load):',
+    '                usados.append(n)',
+    '            else:',
+    '                creados.add(n.id)',
+    '        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):',
+    '            creados.add(n.name)',
+    '        elif isinstance(n, ast.arg):',
+    '            creados.add(n.arg)',
+    '        elif isinstance(n, ast.alias):',
+    '            creados.add((n.asname or n.name).split(".")[0])',
+    '        elif isinstance(n, ast.ExceptHandler) and n.name:',
+    '            creados.add(n.name)',
+    '        elif isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name:',
+    '            creados.add(n.name)',
+    '        elif isinstance(n, ast.MatchMapping) and n.rest:',
+    '            creados.add(n.rest)',
+    '    return creados, usados',
+    'def __nexus_revisar(codigo):',
+    '    try:',
+    '        arbol = compile(codigo, "<tu-codigo>", "exec", ast.PyCF_ONLY_AST)',
+    '    except SyntaxError as e:',
+    '        return json.dumps({"tipo": type(e).__name__, "mensaje": str(e.msg), "linea": e.lineno})',
+    '    except Exception:',
+    '        return "null"',
+    '    creados, usados = __nexus_nombres(arbol)',
+    '    if "*" in creados:',
+    '        return "null"',
+    '    conocidos = creados | set(dir(builtins))',
+    '    faltan = [n for n in usados if n.id not in conocidos and not n.id.startswith("__")]',
+    '    if not faltan:',
+    '        return "null"',
+    '    n = min(faltan, key=lambda x: (x.lineno, x.col_offset))',
+    '    linea = codigo.split("\\n")[n.lineno - 1].encode("utf-8")',
+    '    desde = len(linea[:n.col_offset].decode("utf-8"))',
+    '    parecidos = difflib.get_close_matches(n.id, sorted(creados), 1, 0.7) or difflib.get_close_matches(n.id, ["print", "input", "int", "str", "float", "bool", "type", "len", "round", "True", "False"], 1, 0.7)',
+    '    return json.dumps({"tipo": "Nombre", "nombre": n.id, "parecido": parecidos[0] if parecidos else "", "linea": n.lineno, "desde": desde, "hasta": desde + len(n.id)})',
+    'class __NexusFin(BaseException):',
+    '    pass',
+    'def __nexus_pasos(codigo, maximo):',
+    '    pasos, ns, viejo = [], {"__name__": "__main__"}, sys.stdout',
+    '    previa = None',
+    '    def foto():',
+    '        v = {}',
+    '        for k, x in list(ns.items()):',
+    '            if k.startswith("__") or callable(x) or isinstance(x, types.ModuleType):',
+    '                continue',
+    '            t = repr(x)',
+    '            v[k] = t if len(t) <= 60 else t[:59] + "…"',
+    '        return v',
+    '    def seguir(marco, evento, dato):',
+    '        nonlocal previa',
+    '        if marco.f_code.co_filename != "<tu-codigo>" or marco.f_code.co_name != "<module>":',
+    '            return None',
+    '        if evento in ("line", "return") and previa is not None:',
+    '            pasos.append({"linea": previa, "vars": foto()})',
+    '            previa = None',
+    '            if len(pasos) >= maximo:',
+    '                raise __NexusFin()',
+    '        if evento == "line":',
+    '            previa = marco.f_lineno',
+    '        return seguir',
+    '    programa = compile(codigo, "<tu-codigo>", "exec")',
+    '    sys.stdout = io.StringIO()',
+    '    sys.settrace(seguir)',
+    '    try:',
+    '        exec(programa, ns)',
+    '    except BaseException:',
+    '        pass',
+    '    finally:',
+    '        sys.settrace(None)',
+    '        sys.stdout = viejo',
+    '    return json.dumps(pasos)',
+    'def __nexus_mirar(codigo):',
+    '    creados, usados = __nexus_nombres(ast.parse(codigo))',
+    '    arbol = ast.parse(codigo)',
+    '    leidos = {n.id for n in usados}',
+    '    variables = []',
+    '    for n in ast.walk(arbol):',
+    '        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id not in variables:',
+    '            variables.append(n.id)',
+    '    con_true = any(isinstance(n, ast.Compare) and any(isinstance(o, (ast.Eq, ast.Is)) for o in n.ops) and any(isinstance(c, ast.Constant) and c.value is True for c in n.comparators) for n in ast.walk(arbol))',
+    '    return json.dumps({"variables": variables, "sin_usar": [v for v in variables if v not in leidos], "con_true": con_true})',
+    ''
+  ].join('\n');
+
   var TIPOS_PY = { str: 'texto', int: 'entero', float: 'decimal', bool: 'booleano', list: 'lista', dict: 'diccionario', NoneType: 'nada' };
 
   function prepararPython(pyodide) {
     pyodide.runPython(PRELUDIO_PY);
     return pyodide.globals.get('__nexus_correr');
+  }
+
+  // Las ayudas se preparan aparte, la primera vez que un reto desde cero las pide.
+  function prepararAyudas(pyodide) {
+    pyodide.runPython(AYUDAS_PY);
+    var f = function (nombre) { return pyodide.globals.get(nombre); };
+    var revisar = f('__nexus_revisar'), pasos = f('__nexus_pasos'), mirar = f('__nexus_mirar');
+    return {
+      revisar: function (codigo) { return JSON.parse(revisar(codigo)); },
+      pasos: function (codigo) { return JSON.parse(pasos(codigo, 200)); },
+      mirar: function (codigo) { return JSON.parse(mirar(codigo)); }
+    };
   }
 
   // correrPY necesita la función que devuelve prepararPython (se prepara una sola vez).
@@ -140,7 +245,7 @@
     return r;
   }
 
-  var api = { correrJS: correrJS, prepararPython: prepararPython, correrPY: correrPY, PRELUDIO_PY: PRELUDIO_PY };
+  var api = { correrJS: correrJS, prepararPython: prepararPython, prepararAyudas: prepararAyudas, correrPY: correrPY, PRELUDIO_PY: PRELUDIO_PY };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.NexusCorrer = api;
 })(typeof self !== 'undefined' ? self : this);

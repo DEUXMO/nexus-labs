@@ -167,3 +167,17 @@ Maquetas interactivas de escritorio aprobadas por el dueño para consolidar la a
 | [Módulo Git · Aula unificada](10-academia-roles-y-lobbies-v2-5/6-Modulo-Git-Aula-v2-5.png) | Marco unificado sin botones ni barras inferiores repetidas |
 
 **Decisión:** aprobadas por el dueño el 2026-12-23 e implementadas en la rama `feat/fase-4-base-roles-y-lobbies` (Entrega 0: base común de roles, lobbies y limpieza del marco `panel_propio`).
+
+## 11. Aula de Python con el editor vacío
+
+Maqueta de escritorio aprobada por el dueño el 2026-12-24: el estudiante ve solo su lenguaje, con la explicación al lado, y escribe el programa desde cero.
+
+| Pantalla | Qué propone |
+|---|---|
+| [Editor vacío](11-aula-editor-vacio/1-editor-vacio.png) | `main.py` sin nada escrito y «Vaciar editor» |
+| [Escribiendo](11-aula-editor-vacio/2-escribiendo.png) | El ejemplo se tapa; sugerencias de palabras (**no** se usan en el nivel 1) |
+| [Error subrayado](11-aula-editor-vacio/3-error-subrayado.png) | Aviso mientras se escribe |
+| [Reto aprobado](11-aula-editor-vacio/4-aprobado.png) | Variables paso a paso y revisión del código |
+| [Usar mi Python](11-aula-editor-vacio/5-mi-python.png) | Escribir en VS Code o IDLE (**segunda etapa**, sin programar) |
+
+**Decisión:** aprobada con dos ajustes: sin sugerencias de palabras en el nivel 1 y el ejemplo tapado se vuelve a ver con un clic. Se empieza por los retos Base y Caso del nivel 1 en Python; los Trampa conservan su código. Rama `feat/aula-editor-vacio-nivel-1`.

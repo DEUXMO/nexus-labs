@@ -5,6 +5,8 @@
 importScripts(self.BASE + 'comprobar.js', self.BASE + 'correr.js');
 
 var python = null; // promesa con la función de Python ya preparada
+var pyodideListo = null;
+var ayudas = null; // ayudas de los retos desde cero (correr.js), preparadas la primera vez que se usan
 
 function cargarPython() {
   if (!python) {
@@ -12,6 +14,7 @@ function cargarPython() {
       importScripts(self.BASE + 'pyodide-314.0.8/pyodide.js');
       return loadPyodide({ indexURL: self.BASE + 'pyodide-314.0.8/' });
     })().then(function (pyodide) {
+      pyodideListo = pyodide;
       return NexusCorrer.prepararPython(pyodide);
     });
     python.catch(function () { python = null; });
@@ -29,6 +32,22 @@ function ejecutor() {
 
 function ejecutorJS() {
   return Promise.resolve(function (codigo, lang, leer) { return NexusCorrer.correrJS(codigo, leer); });
+}
+
+function pedirAyudas() {
+  if (!ayudas) ayudas = NexusCorrer.prepararAyudas(pyodideListo);
+  return ayudas;
+}
+
+// Al aprobar un reto escrito desde cero se añaden las variables paso a paso y la revisión.
+// Son un extra: si algo falla aquí, el reto sigue aprobado.
+function completar(r, m) {
+  if (!r.aprobado || !m.desdeCero || m.lang !== 'py') return r;
+  try {
+    r.revision = NexusComprobar.revisionDe(m.comprobar || {}, pedirAyudas().mirar(m.codigo), r.salida || []);
+    r.pasos = pedirAyudas().pasos(m.codigo);
+  } catch (e) { /* sin extras */ }
+  return r;
 }
 
 function original(error) {
@@ -55,8 +74,12 @@ self.onmessage = function (e) {
         responder({ salida: r.salida, error: error });
       });
     }
+    if (m.tipo === 'revisar') {
+      responder(NexusComprobar.explicarAviso(pedirAyudas().revisar(m.codigo)));
+      return;
+    }
     if (m.tipo === 'comprobar') {
-      return NexusComprobar.evaluar(m.comprobar || {}, m.codigo, m.lang, ejecutar).then(responder);
+      return NexusComprobar.evaluar(m.comprobar || {}, m.codigo, m.lang, ejecutar).then(function (r) { responder(completar(r, m)); });
     }
     fallar('mensaje desconocido');
   }).catch(fallar);
