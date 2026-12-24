@@ -92,12 +92,17 @@ func run() error {
 		log.Info("sin BREVO_API_KEY: «¿Olvidaste tu contraseña?» queda oculto")
 	}
 
+	interruptores := flags.Parse(cfg.Flags)
+	if len(cfg.AdminEmails) > 0 && (enviador == nil || cfg.SitioURL == "" || !interruptores.On("recuperar-clave")) {
+		log.Warn("ADMIN_EMAILS no puede dar el rol administrador: hace falta «¿Olvidaste tu contraseña?» (interruptor recuperar-clave, BREVO_API_KEY y SITIO_URL)")
+	}
+
 	site, err := web.New(web.Options{
 		Logger:     log,
 		DB:         pinger,
 		Cuentas:    servicio,
 		Progreso:   avance,
-		Flags:      flags.Parse(cfg.Flags),
+		Flags:      interruptores,
 		Production: cfg.Production(),
 		Version:    cfg.Version,
 		Correo:     enviador,

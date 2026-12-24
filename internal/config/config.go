@@ -34,7 +34,8 @@ type Config struct {
 	BrevoClave string
 	// CorreoRemitente es el correo verificado en Brevo desde el que salen los mensajes.
 	CorreoRemitente string
-	// AdminEmails lista correos (separados por comas en ADMIN_EMAILS) con rol administrador.
+	// AdminEmails lista los correos (separados por comas en ADMIN_EMAILS) que pueden ser administradores.
+	// El rol se recibe al usar el enlace de «¿Olvidaste tu contraseña?», que demuestra que el correo es suyo.
 	AdminEmails []string
 }
 
