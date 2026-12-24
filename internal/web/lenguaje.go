@@ -77,7 +77,8 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, _ := s.usuario(r)
-	if u == nil {
+	p := s.enPrueba(r, c)
+	if u == nil && p == nil {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
@@ -89,6 +90,10 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 	l := c.BuscarLenguaje(r.PostFormValue("lenguaje"))
 	if l == nil {
 		http.Error(w, "Ese lenguaje no existe en esta ruta.", http.StatusBadRequest)
+		return
+	}
+	if u == nil {
+		s.elegirLenguajePrueba(w, r, c, p, l.ID)
 		return
 	}
 	actual, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)

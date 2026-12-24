@@ -1,0 +1,260 @@
+package web
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
+)
+
+// Prueba sin cuenta (interruptor prueba-sin-cuenta): quien visita hace el nivel 1 de la primera
+// ruta sin registrarse. Su avance vive solo en una cookie de su navegador (nada en la base de
+// datos) y pasa a su cuenta al crearla o al entrar.
+//
+// La cookie no va firmada a propósito: quien la altere solo puede marcarse retos del nivel 1, lo
+// mismo que ya puede hacer cualquier cuenta, porque los retos se comprueban en el navegador. Por eso se lee
+// con desconfianza: lenguaje de la ruta y retos del nivel 1, nada más.
+
+const duracionPrueba = 30 * 24 * 60 * 60 // segundos
+
+// prueba es el avance de quien aún no tiene cuenta.
+type prueba struct {
+	Lenguaje string // "" si aún no escogió
+	Hechos   map[string]bool
+}
+
+// vistaPrueba es lo que las pantallas muestran del modo prueba.
+type vistaPrueba struct {
+	URL      string // sigue la prueba por el primer reto sin hacer
+	Ruta     string
+	Nivel    int
+	Lenguaje string
+	Hechos   int
+	Total    int
+	Pasos    [][]bool // un grupo por paso y un punto por reto (true: hecho)
+}
+
+func (s *Server) nombreCookiePrueba() string {
+	if s.production {
+		return "__Host-prueba"
+	}
+	return "prueba"
+}
+
+// cursoPrueba es el curso que se puede probar, o nil si la prueba está apagada.
+func (s *Server) cursoPrueba() *contenido.Curso {
+	slug := Rutas[0].Slug
+	c := s.cursos[slug]
+	if !s.flags.On("prueba-sin-cuenta") || !s.rutaAbierta(slug) || c == nil || !c.RequiereLenguaje() || c.Primero() == nil {
+		return nil
+	}
+	return c
+}
+
+func nivelPrueba(c *contenido.Curso) *contenido.Nivel { return c.Primero().Nivel }
+
+// leerPrueba interpreta la cookie («py.7»: lenguaje y retos hechos, un bit por reto en hexadecimal).
+// Lo que no se entiende se ignora.
+func (s *Server) leerPrueba(r *http.Request, c *contenido.Curso) prueba {
+	p := prueba{Hechos: map[string]bool{}}
+	k, err := r.Cookie(s.nombreCookiePrueba())
+	if err != nil {
+		return p
+	}
+	lenguaje, bits, _ := strings.Cut(k.Value, ".")
+	n, err := strconv.ParseUint(bits, 16, 64)
+	if err != nil || c.BuscarLenguaje(lenguaje) == nil {
+		return p
+	}
+	p.Lenguaje = lenguaje
+	for i, reto := range nivelPrueba(c).Retos {
+		if n&(1<<i) != 0 {
+			p.Hechos[reto.ID] = true
+		}
+	}
+	return p
+}
+
+func (s *Server) ponerPrueba(w http.ResponseWriter, c *contenido.Curso, p prueba) {
+	var n uint64
+	for i, reto := range nivelPrueba(c).Retos {
+		if p.Hechos[reto.ID] {
+			n |= 1 << i
+		}
+	}
+	s.cookiePrueba(w, p.Lenguaje+"."+strconv.FormatUint(n, 16), duracionPrueba)
+}
+
+func (s *Server) cookiePrueba(w http.ResponseWriter, valor string, segundos int) {
+	http.SetCookie(w, &http.Cookie{Name: s.nombreCookiePrueba(), Value: valor, Path: "/", MaxAge: segundos, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode})
+}
+
+// enPrueba devuelve el avance de prueba de quien visita el curso c sin cuenta, o nil si no aplica.
+// Quien trae una cookie de sesión (aunque haya caducado) ya tiene cuenta: se le pide entrar.
+func (s *Server) enPrueba(r *http.Request, c *contenido.Curso) *prueba {
+	if c == nil || c != s.cursoPrueba() {
+		return nil
+	}
+	if k, err := r.Cookie(s.nombreCookie()); err == nil && k.Value != "" {
+		return nil
+	}
+	p := s.leerPrueba(r, c)
+	return &p
+}
+
+// pruebaDelReto es enPrueba para las peticiones del aula: exige lenguaje escogido y un reto del nivel 1.
+func (s *Server) pruebaDelReto(r *http.Request, c *contenido.Curso, reto *contenido.Reto) *prueba {
+	p := s.enPrueba(r, c)
+	if p == nil || p.Lenguaje == "" || reto.Nivel != nivelPrueba(c) {
+		return nil
+	}
+	return p
+}
+
+// vistaDePrueba resume la prueba para las pantallas; nil si está apagada o ya hay sesión.
+func (s *Server) vistaDePrueba(r *http.Request) *vistaPrueba {
+	c := s.cursoPrueba()
+	p := s.enPrueba(r, c)
+	if p == nil {
+		return nil
+	}
+	nivel := nivelPrueba(c)
+	v := &vistaPrueba{URL: "/aula/" + c.Slug, Ruta: c.Nombre, Nivel: nivel.Numero, Hechos: len(p.Hechos), Total: len(nivel.Retos)}
+	if l := c.BuscarLenguaje(p.Lenguaje); l != nil {
+		v.Lenguaje = l.Nombre
+	}
+	v.Pasos = make([][]bool, len(nivel.Pasos))
+	for _, reto := range nivel.Retos {
+		if reto.Paso >= 1 && reto.Paso <= len(v.Pasos) {
+			v.Pasos[reto.Paso-1] = append(v.Pasos[reto.Paso-1], p.Hechos[reto.ID])
+		}
+	}
+	return v
+}
+
+// urlElegirPrueba es la pantalla de escoger lenguaje para quien no tiene cuenta.
+func urlElegirPrueba(c *contenido.Curso) string { return "/rutas/" + c.Slug + "?probar=1" }
+
+// seguirPrueba lleva al primer reto sin hacer del nivel 1, a escoger lenguaje o, con el nivel
+// terminado, a crear la cuenta.
+func (s *Server) seguirPrueba(w http.ResponseWriter, r *http.Request, c *contenido.Curso, p *prueba) {
+	destino := "/crear-cuenta"
+	if p.Lenguaje == "" {
+		destino = urlElegirPrueba(c)
+	} else {
+		for _, reto := range nivelPrueba(c).Retos {
+			if !p.Hechos[reto.ID] {
+				destino = urlReto(c, reto)
+				break
+			}
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.Redirect(w, r, destino, http.StatusSeeOther)
+}
+
+// retoPrueba pinta un reto del nivel 1. Los demás niveles se abren con la cuenta.
+func (s *Server) retoPrueba(w http.ResponseWriter, r *http.Request, c *contenido.Curso, reto *contenido.Reto, p *prueba) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	if reto.Nivel != nivelPrueba(c) {
+		http.Redirect(w, r, "/crear-cuenta", http.StatusSeeOther)
+		return
+	}
+	if p.Lenguaje == "" {
+		http.Redirect(w, r, urlElegirPrueba(c), http.StatusSeeOther)
+		return
+	}
+	v := s.construirVistaAula(c, reto, c.BuscarLenguaje(p.Lenguaje), p.Hechos)
+	if sig := c.Siguiente(reto); sig == nil || sig.Nivel != reto.Nivel {
+		v.Siguiente, v.SiguienteTexto = "/crear-cuenta", "Guardar mi avance"
+	}
+	d := datosAula(c, reto, v)
+	d.Prueba = s.vistaDePrueba(r)
+	s.render(w, http.StatusOK, "aula", d)
+}
+
+// completarPrueba anota el reto en la cookie. Los XP se suman de verdad al pasar a la cuenta.
+func (s *Server) completarPrueba(w http.ResponseWriter, c *contenido.Curso, reto *contenido.Reto, p *prueba) {
+	nuevo := !p.Hechos[reto.ID]
+	p.Hechos[reto.ID] = true
+	s.ponerPrueba(w, c, *p)
+	res := respuestaCompletado{Nuevo: nuevo, XP: len(p.Hechos) * progreso.XPPorReto, ComandosReales: comandosRealesDe(reto.Escenario)}
+	if nuevo {
+		res.Suma = progreso.XPPorReto
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	escribirJSON(w, http.StatusOK, res)
+}
+
+// elegirLenguajePrueba guarda el lenguaje en la cookie; con algún reto hecho ya no se cambia.
+func (s *Server) elegirLenguajePrueba(w http.ResponseWriter, r *http.Request, c *contenido.Curso, p *prueba, lenguaje string) {
+	if p.Lenguaje == "" || len(p.Hechos) == 0 {
+		p.Lenguaje = lenguaje
+		s.ponerPrueba(w, c, *p)
+	}
+	http.Redirect(w, r, "/aula/"+c.Slug, http.StatusSeeOther)
+}
+
+// Resultado de pasar la prueba a la cuenta (parámetro «prueba» del inicio).
+const (
+	pruebaGuardada  = "guardada"
+	pruebaPendiente = "pendiente"
+)
+
+// pasarPrueba lleva a la cuenta lo hecho sin ella y borra la cookie. Repetirlo no suma XP dos veces.
+// Si la base de datos falla, la cookie se queda para intentarlo la próxima vez que entre: nunca
+// impide crear la cuenta ni entrar.
+func (s *Server) pasarPrueba(w http.ResponseWriter, r *http.Request, usuarioID string) string {
+	c := s.cursoPrueba()
+	if c == nil {
+		return ""
+	}
+	p := s.leerPrueba(r, c)
+	if p.Lenguaje == "" {
+		return ""
+	}
+	if err := s.guardarPrueba(r.Context(), usuarioID, c, p); err != nil {
+		s.log.Error("pasar la prueba a la cuenta", "err", err)
+		if len(p.Hechos) == 0 {
+			return ""
+		}
+		return pruebaPendiente
+	}
+	s.cookiePrueba(w, "", -1)
+	if len(p.Hechos) == 0 {
+		return ""
+	}
+	return pruebaGuardada
+}
+
+func (s *Server) guardarPrueba(ctx context.Context, usuarioID string, c *contenido.Curso, p prueba) error {
+	actual, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+	if err != nil {
+		return err
+	}
+	cambiar := actual == ""
+	if !cambiar && actual != p.Lenguaje && len(p.Hechos) > 0 {
+		// La cuenta manda: su lenguaje solo cambia si aún no hizo ningún reto con él.
+		hechos, err := s.progreso.Completados(ctx, usuarioID, "")
+		if err != nil {
+			return err
+		}
+		cambiar = puedeCambiarLenguaje(c, hechos)
+	}
+	if cambiar {
+		if err := s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug, p.Lenguaje); err != nil {
+			return err
+		}
+	}
+	for _, reto := range nivelPrueba(c).Retos {
+		if p.Hechos[reto.ID] {
+			if _, err := s.progreso.Completar(ctx, usuarioID, reto.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

@@ -110,3 +110,12 @@ La variable `PROD_URL` la usa también el informe semanal para comprobar producc
 
 Render → servicio `nexus-labs` → *Deploys* → en el despliegue anterior, **Rollback** → *Rollback to this
 deploy*. Después corrige en una rama nueva y publica con un Pull Request.
+
+## Encender la prueba sin cuenta
+
+1. En Render, abre el servicio → **Environment** → `FLAGS` y añade `,prueba-sin-cuenta` al final (deja lo que ya haya).
+2. Guarda. Render reinicia el servicio solo.
+3. Abre la portada en una ventana de incógnito: el botón debe decir «Prueba el primer reto».
+
+Para apagarla, quita `prueba-sin-cuenta` de `FLAGS`. No se borra nada: el avance de quien estaba probando sigue
+30 días en su navegador y vuelve a aparecer si la enciendes de nuevo.

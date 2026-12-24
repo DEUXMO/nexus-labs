@@ -59,7 +59,7 @@ func (s *Server) handleCrearCuentaForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/inicio", http.StatusSeeOther)
 		return
 	}
-	s.render(w, http.StatusOK, "crear-cuenta", s.datosCuenta("Crea tu cuenta"))
+	s.render(w, http.StatusOK, "crear-cuenta", s.datosCuenta(r, "Crea tu cuenta"))
 }
 
 func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +69,7 @@ func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reg := cuentas.Registro{Nombre: r.PostFormValue("nombre"), Correo: r.PostFormValue("correo"), Clave: r.PostFormValue("clave")}
-	d := s.datosCuenta("Crea tu cuenta")
+	d := s.datosCuenta(r, "Crea tu cuenta")
 	if errs := reg.Validar(); len(errs) > 0 {
 		d.Form = formCuenta{Nombre: reg.Nombre, Correo: reg.Correo}
 		d.Errores = errs
@@ -77,7 +77,7 @@ func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
 		s.render(w, http.StatusUnprocessableEntity, "crear-cuenta", d)
 		return
 	}
-	_, tok, err := s.cuentas.Registrar(r.Context(), reg)
+	u, tok, err := s.cuentas.Registrar(r.Context(), reg)
 	if errors.Is(err, cuentas.ErrCorreoUsado) {
 		d.Form = formCuenta{Nombre: reg.Nombre, Correo: reg.Correo}
 		d.Errores = cuentas.ErroresCampo{"correo": "Ya hay una cuenta con este correo. Si es tuya, entra con tu contraseña."}
@@ -90,7 +90,11 @@ func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.ponerSesion(w, tok)
-	http.Redirect(w, r, "/inicio?bienvenida=1", http.StatusSeeOther)
+	destino := "/inicio?bienvenida=1"
+	if p := s.pasarPrueba(w, r, u.ID); p != "" {
+		destino += "&prueba=" + p
+	}
+	http.Redirect(w, r, destino, http.StatusSeeOther)
 }
 
 func (s *Server) handleEntrarForm(w http.ResponseWriter, r *http.Request) {
@@ -98,7 +102,7 @@ func (s *Server) handleEntrarForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/inicio", http.StatusSeeOther)
 		return
 	}
-	s.render(w, http.StatusOK, "entrar", s.datosCuenta("Entrar"))
+	s.render(w, http.StatusOK, "entrar", s.datosCuenta(r, "Entrar"))
 }
 
 func (s *Server) handleEntrar(w http.ResponseWriter, r *http.Request) {
@@ -108,13 +112,17 @@ func (s *Server) handleEntrar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	correo := cuentas.NormalizarCorreo(r.PostFormValue("correo"))
-	_, tok, err := s.cuentas.Entrar(r.Context(), correo, r.PostFormValue("clave"))
-	d := s.datosCuenta("Entrar")
+	u, tok, err := s.cuentas.Entrar(r.Context(), correo, r.PostFormValue("clave"))
+	d := s.datosCuenta(r, "Entrar")
 	d.Form = formCuenta{Correo: correo}
 	switch {
 	case err == nil:
 		s.ponerSesion(w, tok)
-		http.Redirect(w, r, "/inicio", http.StatusSeeOther)
+		destino := "/inicio"
+		if p := s.pasarPrueba(w, r, u.ID); p != "" {
+			destino += "?prueba=" + p
+		}
+		http.Redirect(w, r, destino, http.StatusSeeOther)
 	case errors.Is(err, cuentas.ErrDemasiados):
 		d.Bloqueado = true
 		d.Aviso = "Has probado muchas veces. Por seguridad, espera 15 minutos antes de volver a intentarlo."
@@ -171,19 +179,20 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 	inicio.ponerRutas(s.rutas(), s.cursos, hechos)
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "inicio", pageData{
-		Title:       "Tu inicio | NEXUS LABS",
-		Description: "Tu progreso en NEXUS LABS.",
-		Usuario:     u,
-		Bienvenida:  r.URL.Query().Get("bienvenida") == "1",
-		ClaveNueva:  r.URL.Query().Get("clave") == "nueva",
-		Resumen:     res,
-		Inicio:      inicio,
-		Primera:     Rutas[0],
-		AulaAbierta: s.flags.On("aula"),
+		Title:        "Tu inicio | NEXUS LABS",
+		Description:  "Tu progreso en NEXUS LABS.",
+		Usuario:      u,
+		Bienvenida:   r.URL.Query().Get("bienvenida") == "1",
+		ClaveNueva:   r.URL.Query().Get("clave") == "nueva",
+		Resumen:      res,
+		PruebaPasada: r.URL.Query().Get("prueba"),
+		Inicio:       inicio,
+		Primera:      Rutas[0],
+		AulaAbierta:  s.flags.On("aula"),
 	})
 }
 
-func (s *Server) datosCuenta(titulo string) pageData {
+func (s *Server) datosCuenta(r *http.Request, titulo string) pageData {
 	return pageData{
 		Title:       titulo + " | NEXUS LABS",
 		Description: "Tu cuenta guarda los retos que completas, tu racha y tus XP.",
@@ -192,6 +201,7 @@ func (s *Server) datosCuenta(titulo string) pageData {
 		Errores:     cuentas.ErroresCampo{},
 
 		RecuperarDisponible: s.recuperarDisponible(),
+		Prueba:              s.vistaDePrueba(r),
 	}
 }
 

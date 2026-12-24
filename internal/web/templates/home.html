@@ -5,10 +5,10 @@
     <h1 id="titulo-portada">Aprende a programar desde cero, escribiendo código desde el primer minuto</h1>
     <p class="entrada">Cada reto te explica una idea, te muestra un ejemplo y te deja escribir tu propio programa. El programa se comprueba solo y sabes al momento si lo lograste.</p>
     <div class="portada-acciones">
-      {{if .Usuario}}<a class="boton boton-principal" href="/inicio">Ir a tu inicio</a>{{else}}<a class="boton boton-principal" href="/crear-cuenta">Crear cuenta y empezar</a>{{end}}
+      {{if .Usuario}}<a class="boton boton-principal" href="/inicio">Ir a tu inicio</a>{{else}}{{if .Prueba}}{{template "boton-prueba" .Prueba}}{{else}}<a class="boton boton-principal" href="/crear-cuenta">Crear cuenta y empezar</a>{{end}}{{end}}
       <a class="portada-enlace" href="#como">Cómo funciona</a>
     </div>
-    {{if not .Usuario}}<p class="portada-nota">Gratis y sin instalar nada: escribes y pruebas tus programas aquí, en el navegador.</p>{{end}}
+    {{if not .Usuario}}<p class="portada-nota">{{if .Prueba}}Sin cuenta y sin instalar nada: el nivel {{.Prueba.Nivel}} completo se hace aquí, en el navegador.{{else}}Gratis y sin instalar nada: escribes y pruebas tus programas aquí, en el navegador.{{end}}</p>{{end}}
   </div>
 
   <figure class="muestra" aria-labelledby="muestra-pie">
@@ -56,7 +56,7 @@
         <p class="ruta-orden">Ruta 1 · {{$r.StatusLabel}}</p>
         <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
         <p class="ruta-resumen">{{$r.Niveles}} niveles en {{len $.Portada.Partes}} partes, con 12 retos cada nivel: variables, decisiones, ciclos, funciones, datos, algoritmos y objetos.</p>
-        <span class="ruta-abrir" aria-hidden="true">Ver los niveles →</span>
+        {{if $.Prueba}}{{template "boton-prueba" $.Prueba}}{{else}}<span class="ruta-abrir" aria-hidden="true">Ver los niveles →</span>{{end}}
       </div>
       <ol class="ruta-partes">
         {{range $.Portada.Partes}}
@@ -78,6 +78,26 @@
 
 {{if not .Usuario}}
 <section class="portada-bloque contenedor" aria-labelledby="titulo-gratis">
+  {{if .Prueba}}
+  <ul class="tarjetas tarjetas-2">
+    <li class="tarjeta">
+      <h2>Sin cuenta</h2>
+      <ul>
+        <li>Haces los {{.Prueba.Total}} retos del nivel {{.Prueba.Nivel}} de {{.Prueba.Ruta}}.</li>
+        <li>Tu avance queda en este navegador.</li>
+      </ul>
+    </li>
+    <li class="tarjeta tarjeta-destacada">
+      <h2 id="titulo-gratis">Con tu cuenta gratis</h2>
+      <ul>
+        <li>Se abren los {{.Primera.Niveles}} niveles.</li>
+        <li>Guardas tus retos, tu racha y tus XP, y sigues desde cualquier computador.</li>
+        <li>Lo que hiciste sin cuenta pasa a tu cuenta.</li>
+      </ul>
+      <a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>
+    </li>
+  </ul>
+  {{else}}
   <div class="tarjeta tarjeta-cuenta">
     <div>
       <h2 id="titulo-gratis">Con tu cuenta gratis</h2>
@@ -88,6 +108,7 @@
     </div>
     <a class="boton boton-secundario" href="/entrar">Ya tengo cuenta</a>
   </div>
+  {{end}}
 </section>
 {{end}}
 
@@ -108,7 +129,7 @@
     <h2 id="titulo-cierre">Tu primer programa está a un clic</h2>
     <p>Elige tu lenguaje y escribe tu primera línea de código.</p>
   </div>
-  <a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>
+  {{if .Prueba}}{{template "boton-prueba" .Prueba}}{{else}}<a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>{{end}}
   </div>
 </section>
 {{end}}

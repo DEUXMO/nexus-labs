@@ -362,9 +362,11 @@
         }
       })
       .catch(function (e) {
-        var msg = e.message === 'sesion'
+        var msg = e.message === 'sesion' && aula.getAttribute('data-prueba') === 'si'
+          ? 'Tu navegador no guardó este reto. Revisa que acepte cookies y pulsa Reintentar. Tu código sigue intacto en el editor.'
+          : e.message === 'sesion'
           ? 'Tu sesión terminó y este reto no se guardó. Tu código sigue intacto en el editor; inicia sesión en otra pestaña y pulsa Reintentar.'
-          : 'No se pudo guardar en tu cuenta (sin conexión). No pierdas cuidado: tu código sigue intacto en el editor.';
+          : 'No se pudo guardar este reto (sin conexión). No pierdas cuidado: tu código sigue intacto en el editor.';
         mostrarAvisoGuardado(msg, function () { guardarCompletado(xp); });
       });
   }

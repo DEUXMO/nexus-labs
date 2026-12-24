@@ -107,15 +107,15 @@ for (const vista of vistas) {
     ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
     const fuente = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('800 16px "Plus Jakarta Sans"'); });
     ok(`${id}: fuente propia cargada`, fuente);
-    const principales = await page.locator('.boton-principal:visible').count();
-    ok(`${id}: un solo botón principal`, principales === 1, String(principales));
+    const principales = await page.locator('.portada .boton-principal:visible').count();
+    ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
     ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
     ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
-      const alto = await page.locator('.boton-principal').evaluate((el) => el.getBoundingClientRect().height);
+      const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
       ok(`${id}: botón principal táctil (>=44px)`, alto >= 44, `${alto}px`);
     }
     await page.screenshot({ path: `${OUT}${id}.png`, fullPage: true });
@@ -300,6 +300,56 @@ for (const vista of vistas) {
   await ir(page, BASE + enlace);
   ok(`${id}: el enlace usado ya no sirve`, (await page.textContent('h1')) === 'Este enlace ya no sirve');
   await page.screenshot({ path: `${OUT}${id}-usado.png` });
+  await ctx.close();
+}
+
+// Prueba sin cuenta (interruptor prueba-sin-cuenta): portada → lenguaje → reto → crear cuenta, sin perder el reto.
+for (const vista of vistas) {
+  const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+  page.on('pageerror', (e) => errores.push(e.message));
+  const id = `prueba-${vista.nombre}`;
+  const sinDesborde = async (donde) => {
+    const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+  };
+  await ir(page, BASE + '/');
+  const probar = page.locator('.portada-acciones a[href="/aula/programacion"]');
+  if ((await probar.count()) === 0 && process.env.PRUEBA !== '1') {
+    console.log(`- ${id}: la prueba sin cuenta está apagada en este servidor; se salta (PRUEBA=1 para exigirla)`);
+    await ctx.close();
+    continue;
+  }
+  await probar.click();
+  await esperarURL(page, '**/rutas/programacion?probar=1');
+  ok(`${id}: primero pide el lenguaje`, (await page.textContent('h1')) === '¿Con qué lenguaje quieres aprender?');
+  await page.click('.lenguaje-opcion[value=js]');
+  await esperarURL(page, '**/LOG-1.1.1');
+  ok(`${id}: avisa de que está probando sin cuenta`, (await page.textContent('.aviso-prueba')).includes('Estás probando sin cuenta'));
+  await sinDesborde('el aula');
+  if (vista.viewport.width < 900) await page.click('#escribir');
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+  await page.frameLocator('#entorno').locator('textarea').fill('console.log("Hola, soy Ana");');
+  await page.click('#comprobar');
+  await page.waitForSelector('.aula-resultado-exito', { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector('.aula-xp')?.textContent.includes('+10 XP'));
+  ok(`${id}: supera el reto y queda guardado en el navegador`, (await ctx.cookies()).some((c) => c.name.endsWith('prueba') && c.value === 'js.1' && c.httpOnly));
+  await page.screenshot({ path: `${OUT}${id}-reto.png` });
+  await page.click('.aviso-prueba a');
+  await esperarURL(page, '**/crear-cuenta');
+  ok(`${id}: crear cuenta muestra lo que hizo`, (await page.textContent('.avance-prueba')).includes('1 de 12 retos'));
+  await sinDesborde('crear cuenta');
+  await page.screenshot({ path: `${OUT}${id}-guardar.png`, fullPage: true });
+  await page.fill('#nombre', 'Ana');
+  await page.fill('#correo', `prueba-${vista.nombre}-${Date.now()}@correo.com`);
+  await page.fill('#clave', 'una frase larga');
+  await page.click('button[type=submit]');
+  await esperarURL(page, '**/inicio**');
+  ok(`${id}: el reto pasa a su cuenta`, (await page.textContent('h1')) === 'Sigue con el reto 2 del nivel 1' && (await page.textContent('.marcador-xp dd')) === '10');
+  ok(`${id}: la cookie de la prueba se borra`, !(await ctx.cookies()).some((c) => c.name.endsWith('prueba')));
+  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
   await ctx.close();
 }
 

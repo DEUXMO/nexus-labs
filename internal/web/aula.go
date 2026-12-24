@@ -25,6 +25,7 @@ type vistaAula struct {
 	RetosPaso         int
 	Completado        bool
 	Siguiente         string              // URL del siguiente reto, "" si es el último publicado
+	SiguienteTexto    string              // lo que dice su botón
 	Lenguaje          *contenido.Lenguaje // el que escogió el alumno (nil si el curso no requiere lenguaje)
 	Entorno           string              // URL de la página del entorno; "" si está apagado
 	EntornoID         string              // identificador del entorno activo del reto
@@ -106,6 +107,10 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	}
 	u, _ := s.usuario(r)
 	if u == nil {
+		if p := s.enPrueba(r, c); p != nil {
+			s.seguirPrueba(w, r, c, p)
+			return
+		}
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
@@ -167,7 +172,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()
 	if sig := c.Siguiente(reto); sig != nil {
-		v.Siguiente = urlReto(c, sig)
+		v.Siguiente, v.SiguienteTexto = urlReto(c, sig), "Siguiente reto"
 	}
 	switch langID {
 	case "py":
@@ -240,6 +245,10 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	}
 	u, _ := s.usuario(r)
 	if u == nil {
+		if p := s.enPrueba(r, c); p != nil {
+			s.retoPrueba(w, r, c, reto, p)
+			return
+		}
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
@@ -261,13 +270,17 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	v := s.construirVistaAula(c, reto, lenguaje, hechos)
 
 	w.Header().Set("Cache-Control", "private, no-store")
-	s.render(w, http.StatusOK, "aula", pageData{
+	d := datosAula(c, reto, v)
+	d.Usuario, d.Resumen = u, res
+	s.render(w, http.StatusOK, "aula", d)
+}
+
+func datosAula(c *contenido.Curso, reto *contenido.Reto, v *vistaAula) pageData {
+	return pageData{
 		Title:       reto.Titulo + " · Nivel " + fmt.Sprint(reto.Nivel.Numero) + " | NEXUS LABS",
 		Description: "Reto de " + c.Nombre + ": " + reto.Titulo + ".",
-		Usuario:     u,
-		Resumen:     res,
 		Aula:        v,
-	})
+	}
 }
 
 // datosReto es lo que el aula le pasa al entorno: el código inicial y cómo comprobarlo.
@@ -326,7 +339,11 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 	}
 	reto := c.Reto(r.PathValue("reto"))
 	u, _ := s.usuario(r)
-	if u == nil {
+	var p *prueba
+	if u == nil && reto != nil {
+		p = s.pruebaDelReto(r, c, reto)
+	}
+	if u == nil && p == nil {
 		http.Error(w, "Tu sesión terminó. Vuelve a entrar para cargar el reto.", http.StatusUnauthorized)
 		return
 	}
@@ -338,10 +355,15 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Este entorno está en mantenimiento.", http.StatusServiceUnavailable)
 		return
 	}
-	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.ID)
-	if err != nil {
-		s.errorInterno(w, "progreso", err)
-		return
+	var hechos map[string]bool
+	if p != nil {
+		hechos = p.Hechos
+	} else {
+		var err error
+		if hechos, err = s.progreso.Completados(r.Context(), u.ID, reto.ID); err != nil {
+			s.errorInterno(w, "progreso", err)
+			return
+		}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	escribirJSON(w, http.StatusOK, datosReto{
@@ -371,7 +393,11 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 	}
 	reto := c.Reto(r.PathValue("reto"))
 	u, _ := s.usuario(r)
-	if u == nil {
+	var p *prueba
+	if u == nil && reto != nil {
+		p = s.pruebaDelReto(r, c, reto)
+	}
+	if u == nil && p == nil {
 		http.Error(w, "Tu sesión terminó. Vuelve a entrar para guardar tu progreso.", http.StatusUnauthorized)
 		return
 	}
@@ -381,6 +407,10 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, ok := s.entornoURL(c.EntornoDe(reto)); !ok {
 		http.Error(w, "Este entorno está en mantenimiento.", http.StatusServiceUnavailable)
+		return
+	}
+	if p != nil {
+		s.completarPrueba(w, c, reto, p)
 		return
 	}
 	nuevo, err := s.progreso.Completar(r.Context(), u.ID, reto.ID)

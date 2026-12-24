@@ -152,6 +152,7 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, _ := s.usuario(r)
+	var vp *vistaPrueba
 	v.Abierta = v.Ruta.Status == "abierta"
 	if v.Abierta {
 		hechos := map[string]bool{}
@@ -163,6 +164,13 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		c := s.cursos[v.Ruta.Slug]
+		if p := s.enPrueba(r, c); u == nil && p != nil {
+			vp, hechos = s.vistaDePrueba(r), p.Hechos
+			v.Lenguaje = c.BuscarLenguaje(p.Lenguaje)
+			if r.URL.Query().Get("probar") == "1" && len(p.Hechos) == 0 {
+				v.Opciones = opcionesParaCurso(c)
+			}
+		}
 		v.RequiereLenguaje = c.RequiereLenguaje()
 		v.Niveles, v.NivelesHechos = calcularRuta(c, hechos)
 		inicio := calcularInicio(c, hechos)
@@ -194,5 +202,6 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		Usuario:     u,
 		Nav:         "entrar",
 		Ruta:        &v,
+		Prueba:      vp,
 	})
 }
