@@ -20,17 +20,31 @@
 </section>
 
 <section class="rutas contenedor" id="rutas" aria-labelledby="titulo-rutas">
-  <h2 id="titulo-rutas">Rutas en el orden recomendado</h2>
-  <p class="rutas-ayuda">Si nunca has programado, sigue este orden. Cada ruta usa lo que aprendiste en la anterior.</p>
-  <ol class="lista-rutas">
-    {{range .Rutas}}
-    <li class="ruta" data-ruta="{{.Slug}}">
-      <span class="ruta-marca" aria-hidden="true"></span>
-      <div class="ruta-texto">
-        <h3><a class="ruta-enlace" href="/rutas/{{.Slug}}">{{.Name}}</a></h3>
-        <p>{{.Summary}}</p>
+  <div class="rutas-cab">
+    <div>
+      <h2 id="titulo-rutas">Rutas en el orden recomendado</h2>
+      <p class="rutas-ayuda">Si nunca has programado, sigue este orden. Cada ruta usa lo que aprendiste en la anterior.</p>
+    </div>
+    <span class="rutas-conteo">{{len .Rutas}} áreas</span>
+  </div>
+  <ol class="lista-rutas lista-rutas-tarjetas lista-rutas-portada">
+    {{range $i, $r := .Rutas}}
+    <li class="ruta" data-ruta="{{$r.Slug}}">
+      <div class="ruta-tarjeta-cab">
+        <div class="ruta-tarjeta-id">
+          <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" $r.Slug}}</span>
+          <span class="ruta-num">{{numeroModulo $i}}</span>
+        </div>
+        <span class="ruta-estado{{if eq $r.Status "abierta"}} ruta-estado-abierta{{end}}">{{$r.StatusLabel}}</span>
       </div>
-      <span class="ruta-estado">{{.StatusLabel}}</span>
+      <div class="ruta-texto">
+        <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
+        <p>{{$r.Summary}}</p>
+      </div>
+      <div class="ruta-tarjeta-pie">
+        <span class="ruta-niveles">{{$r.Niveles}} niveles</span>
+        <span class="ruta-abrir" aria-hidden="true">Explorar →</span>
+      </div>
     </li>
     {{end}}
   </ol>
