@@ -42,6 +42,12 @@ func walk(t *testing.T, root string, fn func(path string, data []byte)) {
 		if d.IsDir() || strings.HasSuffix(p, ".woff2") {
 			return nil
 		}
+		// Un enlace a una carpeta (.claude/skills) no tiene contenido propio que leer.
+		if d.Type()&os.ModeSymlink != 0 {
+			if destino, err := os.Stat(p); err == nil && destino.IsDir() {
+				return nil
+			}
+		}
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return err

@@ -49,6 +49,8 @@ Cuando una tarea abarca varias disciplinas (análisis, diseño visual, código d
 
 Todas las skills del proyecto están guardadas dentro de [`.agents/skills/`](../.agents/skills/) para que estén disponibles al clonar el repositorio, sin depender de carpetas personales externas. Toda tarea no trivial entra por **`nexus-mode`**.
 
+**Claude Code** solo detecta skills en `.claude/skills/`, por eso esa ruta es un enlace a `.agents/skills/`. Hay una sola copia: se edita siempre en `.agents/skills/`.
+
 ### Coordinación y alcance
 
 | Skill | Archivo | Cuándo se usa |
