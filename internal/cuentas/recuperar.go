@@ -61,6 +61,9 @@ func (s *Servicio) EnlaceValido(ctx context.Context, codigo string) (bool, error
 
 // Restablecer guarda la contraseña nueva, gasta el enlace, cierra todas las sesiones anteriores
 // y abre una nueva. Devuelve el token para la cookie.
+//
+// Es también la única puerta de ADMIN_EMAILS: usar el enlace demuestra que el correo es de quien lo
+// abre, y al cambiar la contraseña y cerrar las sesiones queda fuera quien lo hubiera registrado antes.
 func (s *Servicio) Restablecer(ctx context.Context, codigo, clave string) (Usuario, string, error) {
 	h, ok := hashToken(codigo)
 	if !ok {
@@ -85,6 +88,12 @@ func (s *Servicio) Restablecer(ctx context.Context, codigo, clave string) (Usuar
 	// Quien recupera su cuenta no debe seguir bloqueado por intentos fallidos anteriores.
 	if err := s.A.BorrarFallos(ctx, u.Correo); err != nil {
 		return Usuario{}, "", err
+	}
+	if s.esCorreoAdmin(u.Correo) && !u.EsAdmin() {
+		if err := s.A.CambiarRol(ctx, u.ID, RolAdministrador); err != nil {
+			return Usuario{}, "", err
+		}
+		u.Rol = RolAdministrador
 	}
 	tok, err := s.abrirSesion(ctx, u.ID)
 	return u, tok, err

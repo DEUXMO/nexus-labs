@@ -73,6 +73,43 @@ func entrarEnNavegador(t *testing.T, srv *Server, nombre, correo, clave string) 
 	return sesion, rec.Header().Get("Location")
 }
 
+// gestorRoles es lo que comparten el servicio y el almacén en memoria.
+type gestorRoles interface {
+	ListarUsuarios(ctx context.Context) ([]cuentas.Usuario, error)
+	CambiarRol(ctx context.Context, usuarioID, rol string) error
+}
+
+// entrarComoAdmin crea la cuenta admin@nexus.local y le da el rol (registrarse no lo da).
+func entrarComoAdmin(t *testing.T, srv *Server, g gestorRoles, nombre string) (*http.Cookie, string) {
+	t.Helper()
+	cookie, destino := entrarEnNavegador(t, srv, nombre, "admin@nexus.local", "una frase larga")
+	usuarios, err := g.ListarUsuarios(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range usuarios {
+		if u.Correo == "admin@nexus.local" {
+			if err := g.CambiarRol(context.Background(), u.ID, cuentas.RolAdministrador); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return cookie, destino
+}
+
+// Regresión: registrarse con un correo de ADMIN_EMAILS abría /admin a cualquiera.
+func TestRegistrarseConCorreoAdminNoAbreElPanel(t *testing.T) {
+	srv, _ := nuevoServidorConAdmin(t)
+	cookie, _ := entrarEnNavegador(t, srv, "Intruso", "admin@nexus.local", "una frase larga")
+	req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403, dio %d", rec.Code)
+	}
+}
+
 func TestAdminAccesoYRoles(t *testing.T) {
 	srv, svc := nuevoServidorConAdmin(t)
 	h := srv.Handler()
@@ -87,7 +124,7 @@ func TestAdminAccesoYRoles(t *testing.T) {
 
 	// Crear estudiante y administrador.
 	cookieEst, _ := entrarEnNavegador(t, srv, "Estu", "estu@nexus.local", "una frase larga")
-	cookieAdm, _ := entrarEnNavegador(t, srv, "Admin", "admin@nexus.local", "una frase larga")
+	cookieAdm, _ := entrarComoAdmin(t, srv, svc, "Admin")
 
 	// Estudiante en /inicio no ve "Panel admin" y en /admin recibe 403.
 	reqInicioEst := httptest.NewRequest(http.MethodGet, "/inicio", nil)
@@ -210,7 +247,7 @@ func TestAdminEstadosDBYErrores(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cookieAdm, _ := entrarEnNavegador(t, srv, "Admin", "admin@nexus.local", "una frase larga")
+		cookieAdm, _ := entrarComoAdmin(t, srv, svc, "Admin")
 		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
 		req.AddCookie(cookieAdm)
 		rec := httptest.NewRecorder()
@@ -223,7 +260,7 @@ func TestAdminEstadosDBYErrores(t *testing.T) {
 	// Avisos, errores de consulta y ramas de error en POST /admin/usuarios/{id}/rol.
 	srv, svc := nuevoServidorConAdmin(t)
 	h := srv.Handler()
-	cookieAdm, _ := entrarEnNavegador(t, srv, "Admin", "admin@nexus.local", "una frase larga")
+	cookieAdm, _ := entrarComoAdmin(t, srv, svc, "Admin")
 	usuarios, err := svc.ListarUsuarios(context.Background())
 	if err != nil || len(usuarios) != 1 {
 		t.Fatalf("esperaba 1 usuario, tengo %d (%v)", len(usuarios), err)
@@ -285,7 +322,7 @@ func TestAdminEstadosDBYErrores(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cookieRoto, _ := entrarEnNavegador(t, srvRoto, "Admin", "admin@nexus.local", "una frase larga")
+	cookieRoto, _ := entrarComoAdmin(t, srvRoto, mem, "Admin")
 	reqListErr := httptest.NewRequest(http.MethodGet, "/admin", nil)
 	reqListErr.AddCookie(cookieRoto)
 	recListErr := httptest.NewRecorder()
@@ -356,9 +393,9 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		}
 	}
 
-	srv, _ := nuevoServidorConAdmin(t)
+	srv, svc := nuevoServidorConAdmin(t)
 	h := srv.Handler()
-	cookieAdm, _ := entrarEnNavegador(t, srv, "Admin Academia", "admin@nexus.local", "una frase larga")
+	cookieAdm, _ := entrarComoAdmin(t, srv, svc, "Admin Academia")
 
 	// Marcar un reto completado para cubrir RutasIniciadas > 0.
 	reqComp := httptest.NewRequest(http.MethodPost, "/aula/programacion/LOG-1.1.1/completado", nil)

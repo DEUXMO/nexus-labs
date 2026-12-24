@@ -82,6 +82,11 @@ func (p Postgres) ListarUsuarios(ctx context.Context) ([]Usuario, error) {
 	return out, rows.Err()
 }
 
+// candadoRoles identifica el candado de PostgreSQL que ordena los cambios de rol.
+const candadoRoles = 7_305_001
+
+// CambiarRol hace los cambios de rol de uno en uno: sin el candado, dos administradores que se quitan
+// el rol a la vez se cuentan mutuamente y la academia se queda sin ninguno.
 func (p Postgres) CambiarRol(ctx context.Context, usuarioID, rol string) error {
 	if !RolValido(rol) {
 		return ErrRolInvalido
@@ -91,6 +96,9 @@ func (p Postgres) CambiarRol(ctx context.Context, usuarioID, rol string) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(candadoRoles)); err != nil {
+		return err
+	}
 	var actual string
 	err = tx.QueryRow(ctx, `SELECT role FROM users WHERE id = $1::uuid FOR UPDATE`, usuarioID).Scan(&actual)
 	var pgErr *pgconn.PgError

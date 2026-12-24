@@ -333,24 +333,55 @@ func probarRoles(t *testing.T, a Almacen) {
 		t.Fatalf("rol por defecto inesperado: %+v", est)
 	}
 
-	sAdmin := NuevoServicio(a).ConAdmins([]string{"", "   ", "Admin-Rol@Correo.COM"})
-	adm, _, err := sAdmin.Registrar(ctx, Registro{Nombre: "Admin", Correo: "admin-rol@correo.com", Clave: "una frase larga"})
+	// Registrarse o entrar con un correo de ADMIN_EMAILS no da el rol: nadie ha demostrado que sea suyo.
+	sAdmin := NuevoServicio(a).ConAdmins([]string{"", "   ", "Admin-Rol@Correo.COM", "otro-rol@correo.com"})
+	intruso, tokIntruso, err := sAdmin.Registrar(ctx, Registro{Nombre: "Admin", Correo: "admin-rol@correo.com", Clave: "clave del intruso"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !adm.EsAdmin() || adm.EtiquetaRol() != "Administrador" {
-		t.Fatalf("ADMIN_EMAILS no asignó rol administrador al registrar: %+v", adm)
+	if intruso.EsAdmin() {
+		t.Fatalf("registrarse con un correo de ADMIN_EMAILS no debe dar el rol: %+v", intruso)
+	}
+	if u, _, err := sAdmin.Entrar(ctx, "admin-rol@correo.com", "clave del intruso"); err != nil || u.EsAdmin() {
+		t.Fatalf("entrar con un correo de ADMIN_EMAILS no debe dar el rol: %+v %v", u, err)
 	}
 
-	// Promover a un usuario existente al iniciar sesión si su correo entra en ADMIN_EMAILS.
-	otro, _, err := s.Registrar(ctx, Registro{Nombre: "Otro", Correo: "otro-rol@correo.com", Clave: "una frase larga"})
-	if err != nil {
+	// El dueño del correo usa el enlace que le llega: recibe el rol y el intruso queda fuera.
+	porEnlace := func(correo string) Usuario {
+		t.Helper()
+		_, codigo, err := sAdmin.PedirRecuperacion(ctx, correo)
+		if err != nil || codigo == "" {
+			t.Fatalf("pedir enlace para %s: %q %v", correo, codigo, err)
+		}
+		u, tok, err := sAdmin.Restablecer(ctx, codigo, "la frase del dueño")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ses, err := sAdmin.Sesion(ctx, tok); err != nil || ses.Rol != u.Rol {
+			t.Fatalf("la sesión nueva no refleja el rol: %+v %v", ses, err)
+		}
+		return u
+	}
+	adm := porEnlace("admin-rol@correo.com")
+	if !adm.EsAdmin() || adm.EtiquetaRol() != "Administrador" {
+		t.Fatalf("usar el enlace del correo debe dar el rol: %+v", adm)
+	}
+	if _, err := sAdmin.Sesion(ctx, tokIntruso); !errors.Is(err, ErrSesionInvalida) {
+		t.Errorf("la sesión del intruso debe cerrarse, llegó %v", err)
+	}
+	if _, _, err := sAdmin.Entrar(ctx, "admin-rol@correo.com", "clave del intruso"); !errors.Is(err, ErrCredenciales) {
+		t.Errorf("la contraseña del intruso no debe servir, llegó %v", err)
+	}
+	if u := porEnlace("estudiante-rol@correo.com"); u.EsAdmin() {
+		t.Errorf("recuperar la contraseña no da el rol a quien no está en ADMIN_EMAILS: %+v", u)
+	}
+
+	if _, _, err := s.Registrar(ctx, Registro{Nombre: "Otro", Correo: "otro-rol@correo.com", Clave: "una frase larga"}); err != nil {
 		t.Fatal(err)
 	}
-	sPromo := NuevoServicio(a).ConAdmins([]string{"otro-rol@correo.com"})
-	otroPromo, _, err := sPromo.Entrar(ctx, "otro-rol@correo.com", "una frase larga")
-	if err != nil || !otroPromo.EsAdmin() {
-		t.Fatalf("ADMIN_EMAILS no promovió al entrar: %+v %v", otroPromo, err)
+	otro := porEnlace("otro-rol@correo.com")
+	if !otro.EsAdmin() {
+		t.Fatalf("una cuenta que ya existía también recibe el rol con el enlace: %+v", otro)
 	}
 
 	lista, err := s.ListarUsuarios(ctx)
@@ -388,6 +419,39 @@ func probarRoles(t *testing.T, a Almacen) {
 	}
 	if err := s.CambiarRol(ctx, est.ID, RolEstudiante); err != nil {
 		t.Fatalf("degradar estudiante promovido falló: %v", err)
+	}
+
+	// Dos administradores que se quitan el rol a la vez: siempre queda uno.
+	for i := 0; i < 25; i++ {
+		if err := s.CambiarRol(ctx, est.ID, RolAdministrador); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.CambiarRol(ctx, adm.ID, RolAdministrador); err != nil {
+			t.Fatal(err)
+		}
+		errs := make(chan error, 2)
+		salida := make(chan struct{})
+		for _, id := range []string{est.ID, adm.ID} {
+			go func() {
+				<-salida
+				errs <- s.CambiarRol(ctx, id, RolEstudiante)
+			}()
+		}
+		close(salida)
+		bien, ultimo := 0, 0
+		for range 2 {
+			switch err := <-errs; {
+			case err == nil:
+				bien++
+			case errors.Is(err, ErrUltimoAdmin):
+				ultimo++
+			default:
+				t.Fatalf("error inesperado: %v", err)
+			}
+		}
+		if bien != 1 || ultimo != 1 {
+			t.Fatalf("intento %d: se degradaron %d y se protegió a %d; esperaba 1 y 1", i, bien, ultimo)
+		}
 	}
 }
 

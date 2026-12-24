@@ -77,6 +77,16 @@ Brevo (gratis: 300 correos al día). Sin estas variables, el enlace «¿Olvidast
 Sin dominio propio, algunos correos pueden llegar a «correo no deseado»; la pantalla ya avisa de revisarlo.
 Para apagarlo, quita `recuperar-clave` de `FLAGS`.
 
+### Ser administrador de la academia
+
+1. Deja funcionando «¿Olvidaste tu contraseña?» (pasos de arriba).
+2. En *Environment* añade `ADMIN_EMAILS` con tu correo (varios, separados por comas).
+3. Crea tu cuenta con ese correo si aún no la tienes, cierra la sesión y usa «¿Olvidaste tu contraseña?».
+4. Abre el enlace que te llega y crea tu contraseña: entras ya como administrador.
+
+Registrarse o entrar con un correo de la lista **no** da el rol: solo el enlace demuestra que el correo es tuyo.
+Quitar un correo de `ADMIN_EMAILS` no le quita el rol a quien ya lo tiene; eso se hace en `/admin`.
+
 ## Seguridad del despliegue
 
 - Render no publica solo (`autoDeployTrigger: off`): publica GitHub, y solo cuando CI pasó en `main`.
