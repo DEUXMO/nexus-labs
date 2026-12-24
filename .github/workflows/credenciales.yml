@@ -1,0 +1,32 @@
+name: Sin credenciales
+
+# Busca claves en todos los commits de cada PR. Sin paths-ignore a propósito: una clave puede ir en cualquier archivo.
+# Reglas y excepciones: .github/credenciales/reglas.toml.
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: credenciales-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  credenciales:
+    name: Sin credenciales
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Buscar credenciales en todos los commits
+        run: .github/credenciales/revisar.sh
+      - name: La revisión detecta claves de prueba
+        run: .github/credenciales/probar.sh
