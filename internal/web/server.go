@@ -219,6 +219,9 @@ func (s *Server) render(w http.ResponseWriter, status int, page string, data any
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if w.Header().Get("Cache-Control") == "" { // las páginas personales ya ponen no-store
 		w.Header().Set("Cache-Control", "no-cache")
+		if d, ok := data.(pageData); ok && d.Prueba != nil { // cambia con la cookie de la prueba
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
 	}
 	w.WriteHeader(status)
 	_, _ = w.Write(buf.Bytes())

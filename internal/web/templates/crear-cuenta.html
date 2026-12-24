@@ -1,10 +1,4 @@
-{{define "contenido"}}
-<div class="cuenta">
-  {{template "cuenta-lado" .}}
-  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
-    <h1 id="titulo-cuenta">Crea tu cuenta</h1>
-    <p class="cuenta-entrada">Es gratis. Solo necesitas un correo.</p>
-    {{template "aviso" .}}
+{{define "form-crear"}}
     <form method="post" action="/crear-cuenta" novalidate>
       <div class="campo">
         <label for="nombre">Cómo te llamamos</label>
@@ -21,9 +15,45 @@
       {{$ayuda := "Al menos 10 caracteres. Una frase fácil de recordar sirve."}}
       {{with (index .Errores "clave")}}{{$ayuda = .}}{{end}}
       {{template "campo-clave" (dict "Autocompletar" "new-password" "Minimo" true "Ayuda" $ayuda "Invalido" (ne (index .Errores "clave") "") "Foco" (and (ne (index .Errores "clave") "") (eq (index .Errores "nombre") "") (eq (index .Errores "correo") "")))}}
-      <button class="boton boton-principal boton-ancho" type="submit">Crear cuenta</button>
+      <button class="boton boton-principal boton-ancho" type="submit">Crear cuenta{{if and .Prueba .Prueba.Hechos}} y guardar mi avance{{end}}</button>
     </form>
+{{end}}
+
+{{define "contenido"}}
+{{if and .Prueba .Prueba.Hechos}}
+<div class="contenedor entrar">
+  <div class="entrar-cabeza">
+    <h1 id="titulo-cuenta">Crea tu cuenta y guarda tu avance</h1>
+    <p>Es gratis. Tu cuenta guarda los retos que completas, tu racha y tus XP, para que sigas desde cualquier computador.</p>
+  </div>
+  <div class="entrar-avance">
+    {{with .Prueba}}
+    <section class="avance-prueba" aria-labelledby="titulo-avance">
+      <p>Lo que hiciste en modo prueba</p>
+      <h2 id="titulo-avance">{{.Ruta}} · Nivel {{.Nivel}} · {{.Hechos}} de {{.Total}} retos</h2>
+      <div class="avance-puntos" aria-hidden="true">{{range .Pasos}}<span>{{range .}}<i{{if .}} class="hecho"{{end}}></i>{{end}}</span>{{end}}</div>
+      <p>Aprendes con {{.Lenguaje}}. Al crear la cuenta, estos retos pasan a ella.</p>
+    </section>
+    <p>El nivel 2 se abre cuando tienes cuenta.{{if lt .Hechos .Total}} <a href="{{.URL}}">Seguir con la prueba</a>{{end}}</p>
+    {{end}}
+  </div>
+  <section class="cuenta-tarjeta" aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos">Tus datos</h2>
+    {{template "aviso" .}}
+    {{template "form-crear" .}}
+    <p class="cuenta-cambio">¿Ya tienes cuenta? <a href="/entrar">Entrar</a><small>Al entrar también se guarda lo que hiciste en la prueba.</small></p>
+  </section>
+</div>
+{{else}}
+<div class="cuenta">
+  {{template "cuenta-lado" .}}
+  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
+    <h1 id="titulo-cuenta">Crea tu cuenta</h1>
+    <p class="cuenta-entrada">Es gratis. Solo necesitas un correo.</p>
+    {{template "aviso" .}}
+    {{template "form-crear" .}}
     <p class="cuenta-cambio">¿Ya tienes cuenta? <a href="/entrar">Entrar</a></p>
   </section>
 </div>
+{{end}}
 {{end}}

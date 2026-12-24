@@ -34,6 +34,10 @@ type pageData struct {
 	// Aula (pantalla del reto)
 	Aula *vistaAula
 
+	// Prueba sin cuenta: nil si está apagada o ya hay sesión
+	Prueba       *vistaPrueba
+	PruebaPasada string // el inicio dice si lo hecho sin cuenta quedó en ella
+
 	// Página de una ruta
 	Ruta *vistaRuta
 
@@ -78,6 +82,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, http.StatusOK, "home", pageData{
 		Usuario:     u,
+		Prueba:      s.vistaDePrueba(r),
 		Nav:         "entrar",
 		Title:       "Aprende a programar desde cero | NEXUS LABS",
 		Description: "Academia para aprender a programar desde cero, escribiendo tus propios programas en el navegador.",
