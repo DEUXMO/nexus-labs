@@ -62,13 +62,13 @@ func TestRecuperarClaveRecorrido(t *testing.T) {
 
 	// Con cuenta y sin cuenta, la respuesta es idéntica (salvo el correo escrito).
 	_, conCuenta := n.post("/recuperar", url.Values{"correo": {" ANA@correo.com "}})
-	_, sinCuenta := n.post("/recuperar", url.Values{"correo": {"nadie@correo.com"}})
-	if !strings.Contains(conCuenta, "Revisa tu correo") ||
-		strings.ReplaceAll(conCuenta, "ana@correo.com", "X") != strings.ReplaceAll(sinCuenta, "nadie@correo.com", "X") {
+	_, sinCuenta := n.post("/recuperar", url.Values{"correo": {"alguien@correo.com"}})
+	if !strings.Contains(conCuenta, "Revisa tu correo") || !strings.Contains(conCuenta, "a•••@correo.com") ||
+		strings.ReplaceAll(conCuenta, "ana@correo.com", "X") != strings.ReplaceAll(sinCuenta, "alguien@correo.com", "X") {
 		t.Error("la respuesta no debe delatar si el correo tiene cuenta")
 	}
 	m := esperarCorreo(t, buzon, "ana@correo.com", 1)
-	if buzon.Cuantos("nadie@correo.com") != 0 {
+	if buzon.Cuantos("alguien@correo.com") != 0 {
 		t.Error("a un correo sin cuenta no se envía nada")
 	}
 	enlace := reEnlace.FindString(m.Texto)
@@ -166,7 +166,7 @@ func TestRecuperarConSesionYApagado(t *testing.T) {
 	if res, _ := n.get("/recuperar"); res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/inicio" {
 		t.Errorf("con sesión, /recuperar lleva al inicio: %d", res.StatusCode)
 	}
-	if res, _ := n.get("/pruebas/ultimo-correo?para=nadie@correo.com"); res.StatusCode != http.StatusNotFound {
+	if res, _ := n.get("/pruebas/ultimo-correo?para=alguien@correo.com"); res.StatusCode != http.StatusNotFound {
 		t.Errorf("sin correos en el buzón: %d", res.StatusCode)
 	}
 	apagado, _ := navegadorConCorreo(t, "", false)

@@ -213,6 +213,15 @@ func (p Postgres) CambiarClaveConEnlace(ctx context.Context, h []byte, hash stri
 	return u, tx.Commit(ctx)
 }
 
+// CambiarNombre solo toca el nombre de esa cuenta.
+func (p Postgres) CambiarNombre(ctx context.Context, usuarioID, nombre string) error {
+	tag, err := p.Pool.Exec(ctx, `UPDATE users SET display_name = $2 WHERE id = $1::uuid`, usuarioID, nombre)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrUsuarioNoExiste
+	}
+	return err
+}
+
 // CambiarClave: contraseña nueva, fuera las demás sesiones y los enlaces pendientes, en una transacción.
 func (p Postgres) CambiarClave(ctx context.Context, usuarioID, hash string, conservar []byte, ahora time.Time) error {
 	tx, err := p.Pool.Begin(ctx)

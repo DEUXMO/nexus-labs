@@ -10,21 +10,34 @@
       <dt>Correo</dt><dd>{{$.Usuario.Correo}}</dd>
       <dt>Rol</dt><dd>{{$.Usuario.EtiquetaRol}}</dd>
     </dl>
+    {{if .NombreGuardado}}<p class="aviso-listo" role="status">Guardamos tu nombre.</p>{{end}}
+    <details class="cuenta-nombre"{{if index $.Errores "nombre"}} open{{end}}>
+      <summary class="boton boton-secundario">Cambiar el nombre</summary>
+      <form method="post" action="/cuenta/nombre" novalidate>
+        <div class="campo">
+          <label for="nombre">Cómo te llamamos</label>
+          <input id="nombre" name="nombre" type="text" required maxlength="60" autocomplete="nickname" value="{{.NombreEscrito}}"
+            {{- with index $.Errores "nombre"}} aria-invalid="true" aria-describedby="nombre-error" autofocus{{end}}>
+          {{with index $.Errores "nombre"}}<p class="campo-ayuda campo-ayuda-error" id="nombre-error">{{.}}</p>{{end}}
+        </div>
+        <button class="boton boton-secundario" type="submit">Guardar el nombre</button>
+      </form>
+    </details>
     {{if $.Usuario.EsAdmin}}<p><a href="/admin">Abrir el panel de administración</a></p>{{end}}
   </section>
 
   {{with .Curso}}
   <section class="cuenta-bloque" id="lenguaje" aria-labelledby="titulo-lenguaje">
-    <h2 id="titulo-lenguaje">Tu lenguaje</h2>
+    <h2 id="titulo-lenguaje">Tu lenguaje en {{.Nombre}}</h2>
     {{if $.Cuenta.Lenguaje}}
-    <p>En {{.Nombre}} aprendes con <strong>{{$.Cuenta.Lenguaje.Nombre}}</strong>.</p>
+    <p>Aprendes con <strong>{{$.Cuenta.Lenguaje.Nombre}}</strong>.</p>
       {{if $.Cuenta.PuedeCambiar}}
     <p class="cuenta-detalle">Puedes cambiarlo mientras no hayas hecho ningún reto. Después queda fijo.</p>
     <form method="post" action="/rutas/{{.Slug}}/lenguaje">
       <button class="boton boton-secundario" type="submit" name="lenguaje" value="{{$.Cuenta.Otro.ID}}">Cambiar a {{$.Cuenta.Otro.Nombre}}</button>
     </form>
       {{else}}
-    <p class="cuenta-detalle">Ya hiciste tu primer reto, así que tu lenguaje queda fijo en esta ruta.</p>
+    <p class="cuenta-detalle">Ya hiciste retos con este lenguaje, así que sigues con él en toda la ruta. Solo se puede cambiar antes del primer reto.</p>
       {{end}}
     {{else}}
     <p>Aún no has escogido con qué lenguaje aprender {{.Nombre}}.</p>
@@ -35,7 +48,7 @@
 
   <section class="cuenta-bloque" aria-labelledby="titulo-clave">
     <h2 id="titulo-clave">Cambiar tu contraseña</h2>
-    {{if .Guardada}}<p class="aviso-listo" role="status">Guardamos tu contraseña nueva. Se cerró tu cuenta en los demás dispositivos.</p>{{end}}
+    {{if .Guardada}}<p class="aviso-listo" role="status">Guardamos tu contraseña nueva. Se cerró tu sesión en los demás equipos.</p>{{end}}
     {{template "aviso" $}}
     <form method="post" action="/cuenta/clave" novalidate>
       <div class="campo">
@@ -48,17 +61,17 @@
         {{with index $.Errores "clave-actual"}}<p class="campo-ayuda campo-ayuda-error" id="clave-actual-ayuda">{{.}}</p>{{end}}
       </div>
       {{template "campo-clave" (dict "Etiqueta" "Contraseña nueva" "Autocompletar" "new-password" "Minimo" true "Ayuda" (or (index $.Errores "clave") "Al menos 10 caracteres. Una frase fácil de recordar sirve.") "Invalido" (ne (index $.Errores "clave") "") "Foco" (ne (index $.Errores "clave") ""))}}
-      <p class="cuenta-detalle">Al guardarla se cerrará tu cuenta en los demás dispositivos.</p>
+      <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
       <button class="boton boton-principal" type="submit"{{if $.Bloqueado}} disabled{{end}}>Guardar contraseña</button>
     </form>
   </section>
 
   <section class="cuenta-bloque cuenta-salir" aria-labelledby="titulo-salir">
     <div>
-      <h2 id="titulo-salir">Salir</h2>
-      <p class="cuenta-detalle">Cierra tu sesión en este dispositivo.</p>
+      <h2 id="titulo-salir">Cerrar sesión</h2>
+      <p class="cuenta-detalle">Sales de tu cuenta en este equipo.</p>
     </div>
-    <form method="post" action="/salir"><button class="boton boton-secundario" type="submit">Salir</button></form>
+    <form method="post" action="/salir"><button class="boton boton-secundario" type="submit">Cerrar sesión</button></form>
   </section>
 </div>
 {{end}}

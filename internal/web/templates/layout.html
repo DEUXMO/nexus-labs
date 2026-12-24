@@ -13,7 +13,6 @@
   {{if .Aula}}<link rel="stylesheet" href="{{asset "css/aula.css"}}">{{end}}
   <script src="{{asset "js/tema.js"}}"></script>
   <script src="{{asset "js/clave.js"}}" defer></script>
-  {{if .Inicio.RutasProgreso}}<script src="{{asset "js/inicio.js"}}" defer></script>{{end}}
   {{if .Aula}}<script src="{{asset "js/aula.js"}}" defer></script>{{end}}
 </head>
 <body{{if .Aula}} class="pagina-aula"{{end}}>
@@ -24,14 +23,14 @@
       <div class="aula-marca">{{template "marca" .}}</div>
       {{with .Aula}}
       <nav class="migas" aria-label="Estás en" data-ruta="{{.Curso.Slug}}">
-        <span class="punto-ruta" aria-hidden="true"></span><a href="/rutas/{{.Curso.Slug}}">{{.Curso.Nombre}}</a><span class="migas-sep" aria-hidden="true">/</span><span aria-current="page">Nivel {{.Nivel.Numero}} · {{.Nivel.Nombre}}</span>
+        <a href="/rutas/{{.Curso.Slug}}">{{.Curso.Nombre}}</a><span class="migas-sep" aria-hidden="true">›</span><span aria-current="page">Nivel {{.Nivel.Numero}} · {{.Nivel.Nombre}}</span>
       </nav>
       <p class="migas-movil" aria-hidden="true"><strong>Nivel {{.Nivel.Numero}} · Reto {{.NumeroReto}} de {{.TotalRetos}}</strong><span>{{.Nivel.Nombre}}</span></p>
       {{end}}
       {{else if .Usuario}}
       {{template "marca" .}}
       <nav class="cabecera-nav" aria-label="Navegación principal">
-        <a href="/inicio"{{if .Inicio.RutasProgreso}} aria-current="page"{{end}}>Inicio</a>
+        <a href="/inicio"{{if .Inicio.EnMarcha}} aria-current="page"{{end}}>Inicio</a>
         <a href="/inicio#rutas"{{if .Ruta}} aria-current="true"{{end}}>Rutas</a>
       </nav>
       {{else}}
@@ -46,17 +45,16 @@
       {{end}}
       <div class="cabecera-acciones">
         {{if .Aula}}
-        <p class="marcador-mini"><span class="marcador-mini-racha"><strong id="racha">{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</strong> de racha</span> <span class="marcador-mini-xp"><strong id="xp">{{.Resumen.XP}}</strong> XP</span></p>
-        {{end}}
+        <p class="marcador-mini"><span class="marcador-mini-racha"><strong id="racha">{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</strong> de racha <span aria-hidden="true">·</span></span> <span class="marcador-mini-xp"><strong id="xp">{{.Resumen.XP}}</strong> XP</span></p>
+        {{else}}
         <button class="boton-tema" type="button" id="boton-tema" aria-pressed="false">Tema claro</button>
+        {{end}}
         {{if .Usuario}}
         {{if .Usuario.EsAdmin}}<a class="cabecera-admin" href="/admin"{{if .Admin}} aria-current="page"{{end}}>Panel admin</a>{{end}}
         <a class="cabecera-nombre" href="/cuenta"{{if .Cuenta}} aria-current="page"{{end}}><span class="cabecera-avatar" aria-hidden="true">{{iniciales .Usuario.Nombre}}</span><span class="nombre-completo">{{.Usuario.Nombre}}</span><span class="nombre-corto">Mi cuenta</span></a>
-        {{else if eq .Nav "crear-cuenta"}}
-        <a class="cabecera-enlace" href="/crear-cuenta">Crear cuenta</a>
         {{else if eq .Nav "entrar"}}
         <a class="cabecera-enlace" href="/entrar">Entrar</a>
-        {{if .Portada}}<a class="boton boton-secundario cabecera-crear" href="/crear-cuenta">Crear cuenta</a>{{end}}
+        <a class="boton boton-secundario cabecera-crear" href="/crear-cuenta">Crear cuenta</a>
         {{end}}
       </div>
     </div>

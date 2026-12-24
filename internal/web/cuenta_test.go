@@ -34,13 +34,13 @@ func TestMiCuenta(t *testing.T) {
 
 	n.escoger("py")
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, "aprendes con <strong>Python</strong>") || !strings.Contains(body, `value="js">Cambiar a JavaScript</button>`) {
+	if !strings.Contains(body, "Aprendes con <strong>Python</strong>") || !strings.Contains(body, `value="js">Cambiar a JavaScript</button>`) {
 		t.Error("Mi cuenta muestra el lenguaje escogido y que aún se puede cambiar")
 	}
 	n.post("/aula/programacion/LOG-1.1.1/completado", url.Values{"codigo": {"print(1)"}})
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, "tu lenguaje queda fijo") || strings.Contains(body, "JavaScript") {
-		t.Error("con retos hechos, Mi cuenta dice que el lenguaje queda fijo y no nombra el otro")
+	if !strings.Contains(body, "sigues con él en toda la ruta") || strings.Contains(body, "JavaScript") {
+		t.Error("con retos hechos, Mi cuenta dice que sigue con ese lenguaje y no nombra el otro")
 	}
 
 	// Otro dispositivo con la misma cuenta.
@@ -85,6 +85,31 @@ func TestMiCuenta(t *testing.T) {
 	}
 	if ultimo != http.StatusTooManyRequests || res.Header.Get("Retry-After") == "" {
 		t.Errorf("tras %d fallos se frena: %d", cuentas.MaxFallos, ultimo)
+	}
+}
+
+// El nombre se cambia desde Mi cuenta: se limpia, se valida y lo ven todas las pantallas.
+func TestCambiarNombre(t *testing.T) {
+	n := navegadorConFlags(t, "")
+	if res, _ := n.post("/cuenta/nombre", url.Values{"nombre": {"Eva"}}); res.Header.Get("Location") != "/entrar" {
+		t.Error("sin sesión, cambiar el nombre manda a Entrar")
+	}
+	n.entrarComoAna()
+	for _, malo := range []string{"   ", strings.Repeat("a", 61)} {
+		res, body := n.post("/cuenta/nombre", url.Values{"nombre": {malo}})
+		if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, `id="nombre-error"`) || !strings.Contains(body, `class="cuenta-nombre" open`) {
+			t.Errorf("nombre %q: %d", malo, res.StatusCode)
+		}
+	}
+	res, _ := n.post("/cuenta/nombre", url.Values{"nombre": {"  Ana   <b>Prueba</b> "}})
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/cuenta?nombre=guardado" {
+		t.Fatalf("cambiar el nombre: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+	if _, body := n.get("/cuenta?nombre=guardado"); !strings.Contains(body, "Guardamos tu nombre.") || !strings.Contains(body, "<dd>Ana &lt;b&gt;Prueba&lt;/b&gt;</dd>") {
+		t.Error("Mi cuenta confirma el nombre nuevo y lo muestra como texto")
+	}
+	if _, body := n.get("/inicio"); !strings.Contains(body, "Hola, Ana &lt;b&gt;Prueba") {
+		t.Error("el inicio saluda con el nombre nuevo")
 	}
 }
 

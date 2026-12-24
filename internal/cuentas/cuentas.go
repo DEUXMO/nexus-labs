@@ -83,6 +83,9 @@ type Almacen interface {
 	ListarUsuarios(ctx context.Context) ([]Usuario, error)
 	CambiarRol(ctx context.Context, usuarioID, rol string) error
 
+	// CambiarNombre (desde «Mi cuenta»). ErrUsuarioNoExiste si no hay cuenta con ese id.
+	CambiarNombre(ctx context.Context, usuarioID, nombre string) error
+
 	// Recuperar la contraseña (recuperar.go).
 	CrearRecuperacion(ctx context.Context, tokenHash []byte, usuarioID string, creada, vence time.Time) error
 	ContarRecuperaciones(ctx context.Context, usuarioID string, desde time.Time) (int, error)
@@ -141,16 +144,27 @@ type ErroresCampo map[string]string
 // NormalizarCorreo quita espacios y pasa a minúsculas.
 func NormalizarCorreo(c string) string { return strings.ToLower(strings.TrimSpace(c)) }
 
+// NormalizarNombre quita los espacios de más.
+func NormalizarNombre(n string) string { return strings.Join(strings.Fields(n), " ") }
+
+// ValidarNombre devuelve el mensaje para el alumno si el nombre (ya normalizado) no es válido, o "".
+func ValidarNombre(nombre string) string {
+	switch n := utf8.RuneCountInString(nombre); {
+	case n == 0:
+		return "Escribe cómo quieres que te llamemos."
+	case n > nombreMaximo:
+		return "Usa un nombre más corto (máximo 60 letras)."
+	}
+	return ""
+}
+
 // Validar revisa el formulario y devuelve los mensajes que verá el alumno.
 func (r *Registro) Validar() ErroresCampo {
 	e := ErroresCampo{}
-	r.Nombre = strings.Join(strings.Fields(r.Nombre), " ")
+	r.Nombre = NormalizarNombre(r.Nombre)
 	r.Correo = NormalizarCorreo(r.Correo)
-	switch {
-	case r.Nombre == "":
-		e["nombre"] = "Escribe cómo quieres que te llamemos."
-	case utf8.RuneCountInString(r.Nombre) > nombreMaximo:
-		e["nombre"] = "Usa un nombre más corto (máximo 60 letras)."
+	if m := ValidarNombre(r.Nombre); m != "" {
+		e["nombre"] = m
 	}
 	if m := ValidarCorreo(r.Correo); m != "" {
 		e["correo"] = m
@@ -261,6 +275,14 @@ func (s *Servicio) CambiarRol(ctx context.Context, usuarioID, rol string) error 
 		return ErrRolInvalido
 	}
 	return s.A.CambiarRol(ctx, usuarioID, rol)
+}
+
+// CambiarNombre guarda el nombre (ya normalizado y validado) con el que se saluda al alumno.
+func (s *Servicio) CambiarNombre(ctx context.Context, usuarioID, nombre string) error {
+	if m := ValidarNombre(nombre); m != "" {
+		return errors.New("nombre inválido: " + m)
+	}
+	return s.A.CambiarNombre(ctx, usuarioID, nombre)
 }
 
 // CambiarClave cambia la contraseña de un alumno con sesión abierta. Pide la actual (con el mismo
