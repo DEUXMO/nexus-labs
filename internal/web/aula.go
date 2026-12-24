@@ -31,7 +31,7 @@ type vistaAula struct {
 	EntornoID         string              // identificador del entorno activo del reto
 	LenguajeID        string              // identificador del lenguaje activo, o "" si es de herramienta única
 	PanelPropio       bool                // true si el entorno trae explorador y terminal propios dentro del iframe
-	NombreTaller      string              // «NEXUS Code» o el título del taller propio
+	NombreTaller      string              // «Editor» o el título del entorno propio
 	TituloMarco       string              // atributo title accesible del iframe
 	EditorVacio       bool                // true si el reto se escribe desde cero (inicial vacío a propósito)
 	EtiquetaReiniciar string              // «Código inicial», «Vaciar editor» o «Reiniciar»
@@ -147,7 +147,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		EntornoID:         entornoID,
 		LenguajeID:        langID,
 		PanelPropio:       panelPropio,
-		NombreTaller:      "NEXUS Code",
+		NombreTaller:      "Editor",
 		TituloMarco:       "Editor de código",
 		EtiquetaReiniciar: "Código inicial",
 		Explicacion:       reto.Explicacion.Texto(langID),

@@ -1,4 +1,4 @@
-// Filtros y búsqueda instantánea de áreas de estudio en /inicio.
+// Filtros y búsqueda instantánea de rutas en /inicio.
 // Sin dependencias ni código en línea (compatible con la CSP del sitio).
 (function () {
   var botones = Array.prototype.slice.call(document.querySelectorAll('[data-filtro-area]'));

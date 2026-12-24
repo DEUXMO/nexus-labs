@@ -135,6 +135,7 @@ func New(o Options) (*Server, error) {
 		"texto":        contenido.HTML,
 		"enLinea":      contenido.HTMLEnLinea,
 		"numeroModulo": numeroModulo,
+		"numeroRuta":   func(i int) int { return i + 1 },
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}

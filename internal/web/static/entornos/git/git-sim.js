@@ -212,7 +212,7 @@
       }
 
       if (tok[0] !== 'git') {
-        return errRes('error: comando no reconocido en Taller Git: ' + tok[0] + ' (usa comandos git, touch o echo > archivo).');
+        return errRes('error: comando no reconocido en la práctica de Git: ' + tok[0] + ' (usa comandos git, touch o echo > archivo).');
       }
 
       var sub = tok[1] || '';
@@ -463,7 +463,7 @@
         return okRes('Rama «' + st.head + '» rebasada sobre «' + tok[2] + '».');
       }
 
-      return errRes('git: «' + sub + '» no es un subcomando simulado en este taller.');
+      return errRes('git: «' + sub + '» no es un subcomando simulado en esta práctica.');
     }
 
     function ejecutar(texto) {

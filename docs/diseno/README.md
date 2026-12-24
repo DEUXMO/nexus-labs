@@ -181,3 +181,17 @@ Maqueta de escritorio aprobada por el dueño el 2026-12-24: el estudiante ve sol
 | [Usar mi Python](11-aula-editor-vacio/5-mi-python.png) | Escribir en VS Code o IDLE (**segunda etapa**, sin programar) |
 
 **Decisión:** aprobada con dos ajustes: sin sugerencias de palabras en el nivel 1 y el ejemplo tapado se vuelve a ver con un clic. Se empieza por los retos Base y Caso del nivel 1 en Python; los Trampa conservan su código. Rama `feat/aula-editor-vacio-nivel-1`.
+
+## 12. Academia clara en PC
+
+Doce maquetas de escritorio aprobadas por el dueño el 2026-12-24. Se programan en tres entregas, solo para PC.
+
+| Entrega | Pantallas |
+|---|---|
+| 1. Portada, ruta y textos | [Portada](12-academia-clara-pc/1-portada.png) · [Lenguaje](12-academia-clara-pc/2-lenguaje.png) · [Ruta](12-academia-clara-pc/8-ruta.png) · [Errores](12-academia-clara-pc/11-errores.png) · [Glosario](12-academia-clara-pc/12-glosario.png) |
+| 2. Inicio, aula y cuenta | [Inicio](12-academia-clara-pc/7-inicio.png) · [Aula](12-academia-clara-pc/9-aula.png) · [Mi cuenta](12-academia-clara-pc/10-mi-cuenta.png) · [Entrar](12-academia-clara-pc/5-entrar.png) · [Recuperar](12-academia-clara-pc/6-recuperar.png) |
+| 3. Prueba sin cuenta (interruptor apagado) | [Prueba](12-academia-clara-pc/3-prueba-sin-cuenta.png) · [Guardar avance](12-academia-clara-pc/4-guardar-avance.png) |
+
+**Palabras:** Ruta, Parte, Nivel y Reto. No se usan área, curso, módulo ni taller en lo que ve el estudiante.
+
+**Diferencia temporal:** hasta la entrega 3, la portada invita a crear cuenta en vez de ofrecer la prueba sin cuenta, porque esa prueba aún no existe.
