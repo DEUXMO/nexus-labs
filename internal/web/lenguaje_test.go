@@ -9,8 +9,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
-// Reglas de la app anterior: mientras no completó ningún reto puede cambiar; después, el lenguaje
-// queda fijo hasta terminar todos los niveles.
+// Solo se puede cambiar antes del primer reto; después el lenguaje queda fijo, también al terminar.
 func TestPuedeCambiarLenguaje(t *testing.T) {
 	c := cursoProgramacion(t)
 	if !puedeCambiarLenguaje(c, map[string]bool{}) {
@@ -25,8 +24,8 @@ func TestPuedeCambiarLenguaje(t *testing.T) {
 			todos[r.ID] = true
 		}
 	}
-	if !puedeCambiarLenguaje(c, todos) {
-		t.Error("con el curso terminado se abre el otro lenguaje")
+	if puedeCambiarLenguaje(c, todos) {
+		t.Error("con la ruta terminada el lenguaje sigue fijo")
 	}
 	if !puedeCambiarLenguaje(c, map[string]bool{"DOCK-1.1.1": true}) {
 		t.Error("los retos de otros cursos no cuentan")
@@ -51,8 +50,12 @@ func TestElegirLenguaje(t *testing.T) {
 	// Sin retos hechos se puede cambiar, y el aula muestra solo el escogido.
 	n.escoger("js")
 	_, body := n.get("/rutas/programacion")
-	if !strings.Contains(body, "Aprendes con <strong>JavaScript</strong>") || !strings.Contains(body, `value="py">Cambiar a Python</button>`) {
-		t.Error("sin retos hechos se ofrece cambiar a Python")
+	if !strings.Contains(body, "Aprendes con <strong>JavaScript</strong>") || strings.Contains(body, "Python") {
+		t.Error("la ruta dice el lenguaje escogido y no nombra el otro")
+	}
+	_, body = n.get("/cuenta")
+	if !strings.Contains(body, `value="py">Cambiar a Python</button>`) {
+		t.Error("sin retos hechos, Mi cuenta ofrece cambiar a Python")
 	}
 	n.escoger("py")
 	_, body = n.get("/aula/programacion/LOG-1.1.1")
@@ -63,16 +66,17 @@ func TestElegirLenguaje(t *testing.T) {
 	// Con un reto hecho, el lenguaje queda fijo: pedir el otro no cambia nada.
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"js"}})
-	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/rutas/programacion#lenguaje" {
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/cuenta#lenguaje" {
 		t.Errorf("cambiar con avance: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
 	_, body = n.get("/aula/programacion/LOG-1.1.1")
 	if !strings.Contains(body, `data-lenguaje-activo="py"`) {
 		t.Error("el lenguaje sigue siendo Python")
 	}
-	_, body = n.get("/rutas/programacion")
-	if strings.Contains(body, "Cambiar a JavaScript") {
-		t.Error("con avance no se ofrece cambiar")
+	for _, pagina := range []string{"/cuenta", "/rutas/programacion"} {
+		if _, body = n.get(pagina); strings.Contains(body, "JavaScript") {
+			t.Errorf("%s: con avance no se ofrece cambiar ni se nombra el otro lenguaje", pagina)
+		}
 	}
 	// Volver a escoger el mismo es inofensivo.
 	n.escoger("py")

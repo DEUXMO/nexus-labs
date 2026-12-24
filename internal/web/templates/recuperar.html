@@ -1,21 +1,20 @@
 {{define "contenido"}}
-<div class="cuenta">
-  {{template "cuenta-lado" .}}
-  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
+<div class="contenedor cuenta-sola">
+  <section class="cuenta-tarjeta" aria-labelledby="titulo-cuenta">
     {{if .Recuperar.Enviado}}
-    <h1 id="titulo-cuenta">Revisa tu correo</h1>
-    <div class="aviso-listo" role="status">
-      <p>Si existe una cuenta con <strong>{{.Form.Correo}}</strong>, te enviamos un enlace para crear una contraseña nueva.</p>
-    </div>
-    <ul class="cuenta-pasos">
-      <li>El enlace sirve una sola vez y caduca en {{.Recuperar.Minutos}} minutos.</li>
-      <li>Si no lo ves en unos minutos, revisa la carpeta de <strong>correo no deseado</strong>.</li>
-      <li>¿Escribiste mal el correo? <a href="/recuperar">Pídelo otra vez</a>.</li>
-    </ul>
-    <p class="cuenta-cambio"><a href="/entrar">Volver a Entrar</a></p>
+    <p class="cuenta-paso">Paso 2 de 3 · Revisa tu correo</p>
+    <h1 id="titulo-cuenta">Si hay una cuenta con ese correo, te enviamos el enlace</h1>
+    <p class="cuenta-detalle">Sirve durante {{.Recuperar.Minutos}} minutos y una sola vez. Si no lo ves, mira en la carpeta de correo no deseado.</p>
+    <p class="aviso-listo" role="status">Correo que escribiste: {{.Recuperar.CorreoTapado}}</p>
+    <form method="post" action="/recuperar">
+      <input type="hidden" name="correo" value="{{.Form.Correo}}">
+      <button class="boton boton-secundario boton-ancho" type="submit">Enviar otro enlace</button>
+    </form>
+    <p class="cuenta-enlace"><a href="/recuperar">Escribir otro correo</a></p>
     {{else}}
+    <p class="cuenta-paso">Paso 1 de 3 · Pedir el enlace</p>
     <h1 id="titulo-cuenta">Recupera tu contraseña</h1>
-    <p class="cuenta-entrada">Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
+    <p class="cuenta-detalle">¿Con qué correo entras? Te enviamos un enlace para crear una contraseña nueva.</p>
     {{template "aviso" .}}
     <form method="post" action="/recuperar" novalidate>
       <div class="campo">
@@ -24,9 +23,9 @@
           {{- with (index .Errores "correo")}} aria-invalid="true" aria-describedby="correo-error" autofocus{{end}}>
         {{with (index .Errores "correo")}}<p class="campo-ayuda campo-ayuda-error" id="correo-error">{{.}}</p>{{end}}
       </div>
-      <button class="boton boton-principal boton-ancho" type="submit">Enviarme el enlace</button>
+      <button class="boton boton-principal boton-ancho" type="submit">Enviar el enlace</button>
     </form>
-    <p class="cuenta-cambio">¿Te acordaste? <a href="/entrar">Entrar</a></p>
+    <p class="cuenta-enlace"><a href="/entrar">Volver a Entrar</a></p>
     {{end}}
   </section>
 </div>

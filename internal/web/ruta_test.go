@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -45,14 +46,14 @@ func TestPaginaRuta(t *testing.T) {
 	n.entrarComoAna()
 	_, body = n.get("/rutas/programacion")
 	for _, want := range []string{
-		"Elige tu lenguaje para aprender programación desde cero",
-		`name="lenguaje" value="py"`, `name="lenguaje" value="js"`, "Aprender con Python", "Aprender con JavaScript",
+		"¿Con qué lenguaje quieres aprender?",
+		`name="lenguaje" value="py"`, `name="lenguaje" value="js"`, "Empezar con Python", "Empezar con JavaScript",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a la elección de lenguaje le falta %q", want)
 		}
 	}
-	if strings.Contains(body, `class="fila-nivel-enlace"`) || strings.Contains(body, "boton-principal") {
+	if strings.Contains(body, `class="fila-nivel `) || strings.Contains(body, "boton-principal") {
 		t.Error("sin lenguaje no hay enlaces a los niveles ni botón para empezar")
 	}
 
@@ -61,13 +62,15 @@ func TestPaginaRuta(t *testing.T) {
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	_, body = n.get("/rutas/programacion")
 	for _, want := range []string{
-		"Ruta 1 de 7 · 18 niveles",
-		`href="/aula/programacion">Continuar nivel 1</a>`,
+		"Ruta 1 de 7 · 6 partes · 18 niveles",
+		"Estás aquí",
+		`id="parte-1" open>`,
+		`href="/aula/programacion">Continuar reto 2 del nivel 1</a>`,
 		`href="/aula/programacion/LOG-1.1.2">Salida y variables</a>`,
 		"1 de 12 retos",
-		"0 de 18 niveles completados",
+		"0 de 18 niveles · 1 de 216 retos",
+		"Niveles 1 a 5 · 1 de 60 retos",
 		"Aprendes con <strong>Python</strong>",
-		"Cuando termines los 18 niveles podrás aprender también con JavaScript.",
 		`href="/rutas/web">Web: frontend y backend</a>`,
 	} {
 		if !strings.Contains(body, want) {
@@ -76,6 +79,9 @@ func TestPaginaRuta(t *testing.T) {
 	}
 	if strings.Count(body, "boton-principal") != 1 {
 		t.Error("un solo botón principal")
+	}
+	if strings.Count(body, "<details") != 6 || strings.Count(body, " open>") != 1 {
+		t.Error("seis partes plegables y solo la actual abierta")
 	}
 
 	// Una ruta sin curso todavía existe y dice «Próximamente».
@@ -101,7 +107,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	n := navegadorConFlags(t, "aula")
 	_, body := n.get("/")
 	if !strings.Contains(body, `<a class="marca" href="/"`) || !strings.Contains(body, `href="/rutas/programacion">Programación</a>`) ||
-		!strings.Contains(body, "Disponible") || strings.Contains(body, "fase 2") {
+		!strings.Contains(body, "Ruta 1 · Disponible") || strings.Count(body, "ruta-pastilla") != 6 || strings.Contains(body, "fase 2") {
 		t.Error("portada sin sesión: logo a la portada, rutas enlazadas y Programación disponible")
 	}
 	n.entrarComoAna()
@@ -110,14 +116,22 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 		t.Error("con sesión, el logo y el botón de la portada llevan al inicio")
 	}
 	_, body = n.get("/inicio")
-	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, "Próximamente") != 6 {
+	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, "ruta-pastilla") != 6 || !strings.Contains(body, "Próximamente") {
 		t.Error("en el inicio, las rutas enlazan y las que no tienen curso dicen «Próximamente»")
 	}
 
 	apagada := navegadorConFlags(t, "")
 	_, body = apagada.get("/")
-	if strings.Contains(body, "Disponible") || strings.Count(body, "Próximamente") != 7 {
+	if strings.Contains(body, "Disponible") || !strings.Contains(body, "Ruta 1 · Próximamente") || !strings.Contains(body, "<p>Próximamente</p>") {
 		t.Error("con el aula apagada ninguna ruta está disponible")
+	}
+
+	// Con más rutas abiertas, cada una dice su estado.
+	varias := navegadorConFlags(t, "aula,entorno-docker")
+	_, body = varias.get("/")
+	if strings.Contains(body, "<p>Próximamente</p>") || strings.Count(body, `<span class="ruta-estado">Disponible</span>`) != 1 ||
+		strings.Count(body, `<span class="ruta-estado">Próximamente</span>`) != 5 {
+		t.Error("con Docker abierto, la portada distingue las rutas disponibles de las que vienen")
 	}
 }
 
@@ -128,7 +142,7 @@ func TestEnlaceMiCuentaYAvisoComprobar(t *testing.T) {
 	n.entrarComoAna()
 	n.escoger("py")
 	_, body := n.get("/inicio")
-	if !strings.Contains(body, `<a class="cabecera-nombre" href="/cuenta"><span class="nombre-completo">Ana</span><span class="nombre-corto">Mi cuenta</span></a>`) {
+	if !strings.Contains(body, `<a class="cabecera-nombre" href="/cuenta"><span class="cabecera-avatar" aria-hidden="true">A</span><span class="nombre-completo">Ana</span><span class="nombre-corto">Mi cuenta</span></a>`) {
 		t.Error("falta el enlace «Mi cuenta» de la cabecera")
 	}
 	_, body = n.get("/aula/programacion/LOG-1.1.1")
@@ -204,12 +218,12 @@ func TestRutaPartesYResumenes(t *testing.T) {
 		t.Fatalf("GET /rutas/programacion = %d", res.StatusCode)
 	}
 	for _, want := range []string{
-		"1. Lógica de programación",
-		"2. Programación estructurada",
-		"3. Estructuras de datos",
-		"4. Algoritmos",
-		"5. Objetos",
-		"6. Calidad del código",
+		"Parte 1 · Lógica de programación",
+		"Parte 2 · Programación estructurada",
+		"Parte 3 · Estructuras de datos",
+		"Parte 4 · Algoritmos",
+		"Parte 5 · Objetos",
+		"Parte 6 · Calidad del código",
 		"Mostrar mensajes en pantalla y guardar datos en cajas con nombre.",
 	} {
 		if !strings.Contains(body, want) {
@@ -246,7 +260,7 @@ func TestRutaSinEleccionDeLenguaje(t *testing.T) {
 	if res.StatusCode != 200 {
 		t.Fatalf("/rutas/docker = %d", res.StatusCode)
 	}
-	if strings.Contains(body, `id="lenguaje"`) || strings.Contains(body, "Elige tu lenguaje") {
+	if strings.Contains(body, `id="lenguaje"`) || strings.Contains(body, "¿Con qué lenguaje") {
 		t.Error("un curso sin elección de lenguaje no debe mostrar el bloque #lenguaje")
 	}
 	if !strings.Contains(body, "Arrancar y detener contenedores.") && !strings.Contains(body, "Contenedores") {
@@ -388,5 +402,39 @@ func TestRutaSeguridadInterruptor(t *testing.T) {
 	}
 	if !strings.Contains(body, `href="/aula/seguridad/SEG-1.1.1"`) || !strings.Contains(body, "Red Team CTF") {
 		t.Error("faltan el enlace directo a SEG-1.1.1 o la parte Red Team CTF en /rutas/seguridad")
+	}
+}
+
+// Palabras acordadas: Ruta, Parte, Nivel y Reto. Las antiguas no se enseñan al estudiante.
+func TestPalabrasRetiradas(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-programacion,entorno-docker,entorno-web,entorno-git")
+	n.entrarComoAna()
+	n.escoger("py")
+	etiquetas := regexp.MustCompile(`(?s)<!--.*?-->|<[^>]*>`)
+	// «Basado en el material … del curso …» cita la fuente original y se conserva.
+	fuentes := regexp.MustCompile(`Basado en [^<]*`)
+	viejas := regexp.MustCompile(`(?i)\b(áreas?|cursos?|módulos?|modular|taller(es)?|nexus code)\b|\bPaso \d+ de \d+`)
+	for _, pagina := range []string{"/", "/inicio", "/cuenta", "/rutas/programacion", "/rutas/docker", "/admin", "/no-existe",
+		"/aula/programacion/LOG-1.1.1", "/aula/docker/DOCK-1.1.1", "/aula/web/WEB-1.1.1", "/aula/git/GIT-1.1.1"} {
+		_, body := n.get(pagina)
+		if v := viejas.FindString(strings.ReplaceAll(etiquetas.ReplaceAllString(fuentes.ReplaceAllString(body, ""), " "), "En curso", "")); v != "" {
+			t.Errorf("%s todavía dice %q", pagina, v)
+		}
+	}
+}
+
+// Las páginas de error dicen qué pasó y llevan a un sitio útil, con y sin sesión.
+func TestPaginasDeError(t *testing.T) {
+	n := navegadorConFlags(t, "aula")
+	if res, body := n.get("/no-existe"); res.StatusCode != 404 || !strings.Contains(body, `href="/">Ir a la portada</a>`) {
+		t.Errorf("404 sin sesión: %d", res.StatusCode)
+	}
+	n.entrarComoAna()
+	if res, body := n.get("/no-existe"); res.StatusCode != 404 || !strings.Contains(body, `href="/inicio">Ir a tu inicio</a>`) ||
+		!strings.Contains(body, `href="/rutas/programacion">Ver la ruta de Programación</a>`) {
+		t.Errorf("404 con sesión: %d", res.StatusCode)
+	}
+	if res, body := n.get("/admin"); res.StatusCode != 403 || !strings.Contains(body, "Esta página es solo para administradores") {
+		t.Errorf("403: %d", res.StatusCode)
 	}
 }

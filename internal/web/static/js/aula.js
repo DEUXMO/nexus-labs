@@ -471,7 +471,7 @@
     if (consola) consola.textContent = 'Comprobando…';
     enviar('comprobar');
   });
-  // «Código inicial» / «Reiniciar» está en la barra de título, barra de actividad, aviso vacío y tarea plegada.
+  // «Código inicial» / «Reiniciar» está encima del editor, en el aviso de editor vacío y en la tarea plegada.
   Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
@@ -509,33 +509,6 @@
       var abrir = aula.getAttribute('data-explicacion') === 'cerrada';
       ponerExplicacion(abrir);
       guardar('nexus-explicacion', abrir ? 'abierta' : 'cerrada');
-    });
-  }
-
-  // ---------- Explorador plegable: persistido en localStorage ----------
-
-  var botonToggleExplorador = document.getElementById('toggle-explorador');
-  var botonPlegarExplorador = document.getElementById('plegar-explorador');
-  function ponerExplorador(abierto) {
-    aula.setAttribute('data-explorador', abierto ? 'abierto' : 'cerrado');
-    if (botonToggleExplorador) {
-      botonToggleExplorador.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-      botonToggleExplorador.classList.toggle('activo', abierto);
-    }
-  }
-  ponerExplorador(leer('nexus-explorador') !== 'cerrado');
-  if (botonToggleExplorador) {
-    botonToggleExplorador.addEventListener('click', function () {
-      var abrir = aula.getAttribute('data-explorador') === 'cerrado';
-      ponerExplorador(abrir);
-      guardar('nexus-explorador', abrir ? 'abierto' : 'cerrado');
-    });
-  }
-  if (botonPlegarExplorador) {
-    botonPlegarExplorador.addEventListener('click', function () {
-      ponerExplorador(false);
-      guardar('nexus-explorador', 'cerrado');
-      if (botonToggleExplorador) botonToggleExplorador.focus();
     });
   }
 

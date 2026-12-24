@@ -109,9 +109,9 @@ for (const vista of vistas) {
     ok(`${id}: fuente propia cargada`, fuente);
     const principales = await page.locator('.boton-principal:visible').count();
     ok(`${id}: un solo botón principal`, principales === 1, String(principales));
-    const rutas = await page.locator('.lista-rutas > li').count();
+    const rutas = await page.locator('#rutas li.ruta').count();
     ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
-    const enlazadas = await page.locator('.lista-rutas .ruta-enlace').count();
+    const enlazadas = await page.locator('#rutas .ruta-enlace').count();
     ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
@@ -190,14 +190,23 @@ for (const vista of vistas) {
   ok(`${id}: «Mostrar» enseña la contraseña`, (await page.getAttribute('#clave', 'type')) === 'text');
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
-  const enlaceInicio = (await page.locator('.cabecera-nombre').innerText()).trim();
+  const enlaceInicio = (await page.locator('.cabecera-nombre > span:not(.cabecera-avatar):visible').innerText()).trim();
   ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
-  ok(`${id}: cabecera muestra botón directo para cerrar sesión`, await page.locator('.cabecera-salir').isVisible());
+  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 7);
+  ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
+
+  // En Mi cuenta se cambia el nombre, y la cabecera lo muestra.
+  await ir(page, BASE + '/cuenta');
+  await page.click('.cuenta-nombre summary');
+  await page.fill('#nombre', 'Ana Prueba');
+  await page.click('form[action="/cuenta/nombre"] button');
+  await esperarURL(page, '**/cuenta?nombre=guardado');
+  ok(`${id}: cambia su nombre`, (await page.textContent('.nombre-completo')) === 'Ana Prueba');
+  await ir(page, BASE + '/inicio');
 
   // «Mi cuenta»: se llega pulsando el nombre; cambia la contraseña y desde ahí se sale.
   await page.click('.cabecera-nombre');
@@ -265,7 +274,7 @@ for (const vista of vistas) {
   await page.fill('#correo', correo);
   await page.click('button[type=submit]');
   await page.waitForSelector('.aviso-listo');
-  ok(`${id}: dice que revise su correo y el correo no deseado`, (await page.textContent('.cuenta-formulario')).includes('correo no deseado'));
+  ok(`${id}: dice que revise su correo y el correo no deseado`, (await page.textContent('.cuenta-tarjeta')).includes('correo no deseado'));
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-enviado.png` });
@@ -316,7 +325,7 @@ for (const vista of vistas) {
   }
   // Sin lenguaje escogido, el aula manda a escogerlo en la página del curso (como en la app anterior).
   ok(`${id}: primero pide escoger el lenguaje`, page.url().includes('/rutas/programacion') &&
-    (await page.textContent('#titulo-lenguaje')).includes('Elige tu lenguaje'), page.url());
+    (await page.textContent('#titulo-lenguaje')).includes('¿Con qué lenguaje'), page.url());
   ok(`${id}: sin lenguaje, los niveles aún no se abren`, (await page.locator('.fila-nivel-enlace').count()) === 0);
   const desbordeElegir = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: la elección sin scroll horizontal`, desbordeElegir <= 0, `${desbordeElegir}px`);
@@ -335,6 +344,11 @@ for (const vista of vistas) {
     ok(`${id}: se recuerda oculta`, !(await page.isVisible('.guia')));
     await page.click('#ver-explicacion');
     ok(`${id}: «Ver la explicación» la vuelve a mostrar`, await page.isVisible('.guia'));
+  }
+  ok(`${id}: 12 puntos, uno por reto, y uno marca dónde está`, (await page.locator('.reto-nodo').count()) === 12 && (await page.locator('.reto-actual').count()) === 1);
+  if (!vista.isMobile) {
+    const pie = await page.locator('#comprobar').boundingBox();
+    ok(`${id}: «Comprobar» se ve sin bajar la pantalla`, pie && pie.y + pie.height <= vista.viewport.height, pie && `${Math.round(pie.y + pie.height)}px`);
   }
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -401,9 +415,9 @@ for (const vista of vistas) {
   ok(`${id}: consola sin errores en el aula (Python)`, errores.length === 0, errores.join(' | '));
   errores.length = 0;
 
-  // Sin retos completados todavía puede cambiar de lenguaje, desde la página del curso.
-  await ir(page, BASE + '/rutas/programacion');
-  await page.click('.lenguaje-actual button[value=js]');
+  // Sin retos completados todavía puede cambiar de lenguaje, desde Mi cuenta.
+  await ir(page, BASE + '/cuenta');
+  await page.click('#lenguaje button[value=js]');
   await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
   ok(`${id}: cambia a JavaScript mientras no ha completado retos`, (await page.textContent('.ide-pestana')) === 'main.js');
   if (vista.isMobile) await page.click('#escribir');
@@ -433,15 +447,17 @@ for (const vista of vistas) {
   // Página de la ruta: se llega pulsando cualquier parte de la fila de Programación en el inicio.
   await ir(page, BASE + '/inicio');
   // Se pulsa cerca del borde derecho (lejos del nombre): toda la fila es el enlace.
-  const fila = page.locator('.lista-rutas .ruta[data-ruta="programacion"]');
+  const fila = page.locator('#rutas .ruta[data-ruta="programacion"]');
   const caja = await fila.boundingBox();
   await fila.click({ position: { x: caja.width - 12, y: caja.height / 2 } });
   await esperarURL(page, '**/rutas/programacion');
   ok(`${id}: la fila de la ruta lleva a su página`, true);
   ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.fila-nivel').count()) === 18);
   ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.fila-nivel >> nth=0')).includes('1 de 12 retos'));
-  ok(`${id}: con un reto hecho, el lenguaje queda fijo`, (await page.locator('.lenguaje-actual button').count()) === 0 &&
-    (await page.textContent('.lenguaje-actual')).includes('Cuando termines los 18 niveles podrás aprender también con Python'));
+  ok(`${id}: con un reto hecho, el lenguaje queda fijo`, (await page.textContent('.ruta-lenguaje-actual')).includes('JavaScript') &&
+    !(await page.textContent('main')).includes('Python'));
+  ok(`${id}: seis partes y solo la actual abierta`, (await page.locator('.parte-bloque').count()) === 6 &&
+    (await page.locator('.parte-bloque[open]').count()) === 1 && (await page.locator('#parte-1[open]').count()) === 1);
   const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: ruta sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
   await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
@@ -449,6 +465,7 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio');
   ok(`${id}: con sesión, el logo lleva al inicio`, true);
   await ir(page, BASE + '/rutas/programacion');
+  await page.click('#parte-6 > summary');
   const fila18 = page.locator('.fila-nivel >> nth=17');
   const caja18 = await fila18.boundingBox();
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });

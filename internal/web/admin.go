@@ -57,8 +57,8 @@ func (s *Server) requerirAdmin(w http.ResponseWriter, r *http.Request) (*cuentas
 	if !u.EsAdmin() {
 		w.Header().Set("Cache-Control", "private, no-store")
 		s.render(w, http.StatusForbidden, "prohibido", pageData{
-			Title:       "Acceso restringido | NEXUS LABS",
-			Description: "Esta sección solo está disponible para administradores.",
+			Title:       "Sin permiso | NEXUS LABS",
+			Description: "Esta página es solo para administradores.",
 			Usuario:     u,
 		})
 		return nil, false

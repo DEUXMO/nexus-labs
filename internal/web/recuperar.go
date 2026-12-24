@@ -5,7 +5,9 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
@@ -17,6 +19,7 @@ type vistaRecuperar struct {
 	Codigo         string // /nueva-clave: el código del enlace (va en un campo oculto del formulario)
 	EnlaceInvalido bool   // /nueva-clave: el enlace no existe, ya se usó o caducó
 	Minutos        int
+	CorreoTapado   string // a•••@correo.com
 }
 
 // recuperarDisponible: interruptor encendido y un modo de enviar correos configurado.
@@ -81,7 +84,15 @@ func (s *Server) handleRecuperar(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Form = formCuenta{Correo: dir}
 	d.Recuperar.Enviado = true
+	d.Recuperar.CorreoTapado = taparCorreo(dir)
 	s.render(w, http.StatusOK, "recuperar", d)
+}
+
+// taparCorreo deja la primera letra y el dominio, por si alguien más mira la pantalla.
+func taparCorreo(correo string) string {
+	nombre, dominio, _ := strings.Cut(correo, "@")
+	letra, _ := utf8.DecodeRuneInString(nombre)
+	return string(letra) + "•••@" + dominio
 }
 
 func (s *Server) enviarCorreo(m correo.Mensaje, usuarioID string) {

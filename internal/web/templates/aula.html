@@ -1,46 +1,38 @@
 {{define "contenido"}}
 {{with .Aula}}
 {{$l := $.Aula.LenguajeID}}
-<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}}{{if .EditorVacio}} data-editor-vacio="si"{{end}} data-vista="reto" data-explicacion="abierta" data-explorador="abierto"
+<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}}{{if .EditorVacio}} data-editor-vacio="si"{{end}} data-vista="reto" data-explicacion="abierta"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
   <div class="aula-pestanas" role="tablist" aria-label="Qué quieres ver">
     <button type="button" role="tab" id="pestana-reto" aria-controls="aula-leccion" aria-selected="true">Reto</button>
-    <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">{{if .PanelPropio}}Taller{{else}}Código{{end}}</button>
+    <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">{{if .PanelPropio}}Práctica{{else}}Código{{end}}</button>
   </div>
 
-  {{/* Taller NEXUS v2.5: marco docente + entorno aislado en paleta unificada. */}}
   <div class="ide" data-ruta="{{.Curso.Slug}}">
     <div class="ide-titulo">
-      <span class="ide-logo" aria-hidden="true">&lt;/&gt;</span>
-      <span class="ide-nombre">{{.NombreTaller}}</span>
-      <span class="ide-insignia">Nivel {{.Nivel.Numero}} · Reto {{.NumeroReto}} de {{.TotalRetos}}</span>
-      {{with .Tipo}}<span class="ide-tipo-reto">{{.}}</span>{{end}}
-      <h1 id="titulo-reto">{{.Reto.Titulo}}</h1>
-      <div class="ide-acciones">
-        <button type="button" class="ide-boton" id="ver-explicacion" aria-controls="aula-leccion" aria-expanded="true" hidden>Ocultar la explicación</button>
-        <button type="button" class="ide-boton" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>
+      <div class="ide-titulo-texto">
+        <p class="ide-posicion">Reto {{.NumeroReto}} de {{.TotalRetos}}</p>
+        <h1 id="titulo-reto">{{.Reto.Titulo}}</h1>
       </div>
+      <nav class="ide-pasos" aria-label="Retos del nivel {{.Nivel.Numero}}">
+        <ol class="ide-pasos-lista">
+          {{range .Pasos}}
+          <li>
+            <ol class="retos-nodos" aria-label="{{.Nombre}}">
+              {{range .Retos}}
+              <li class="reto-nodo{{if .Hecho}} reto-hecho{{end}}{{if .Actual}} reto-actual{{end}}">
+                <a href="{{.URL}}" title="{{.Etiqueta}}" aria-label="{{.Etiqueta}}"{{if .Actual}} aria-current="step"{{end}}></a>
+              </li>
+              {{end}}
+            </ol>
+          </li>
+          {{end}}
+        </ol>
+      </nav>
+      <button type="button" class="ide-boton" id="ver-explicacion" aria-controls="aula-leccion" aria-expanded="true" hidden>Ocultar la explicación</button>
     </div>
-
-    <nav class="ide-pasos" aria-label="Pasos del nivel {{.Nivel.Numero}}">
-      <ol class="ide-pasos-lista">
-        {{range .Pasos}}
-        <li class="ide-paso{{if .Actual}} ide-paso-actual{{end}}">
-          <span class="ide-paso-nombre"><span class="ide-paso-num">{{.Numero}}</span><span class="ide-paso-texto">{{.Nombre}}</span></span>
-          <ol class="retos-nodos">
-            {{range .Retos}}
-            <li class="reto-nodo{{if .Hecho}} reto-hecho{{end}}{{if .Actual}} reto-actual{{end}}">
-              <a href="{{.URL}}" aria-label="{{.Etiqueta}}"{{if .Actual}} aria-current="step"{{end}}></a>
-            </li>
-            {{end}}
-          </ol>
-        </li>
-        {{end}}
-      </ol>
-      <p class="aula-posicion">Paso {{.Reto.Paso}} de {{len .Nivel.Pasos}} · Reto {{.RetoEnPaso}} de {{.RetosPaso}}</p>
-    </nav>
 
     <div class="taller-cuerpo">
       <div class="docente">
@@ -94,38 +86,11 @@
       <div class="practica-marco">
         <div class="ide-ventana">
           <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="{{if .PanelPropio}}{{.NombreTaller}}{{else}}Escribe y prueba tu código{{end}}">
-            {{if not .PanelPropio}}
-            <nav class="ide-actividad" aria-label="Herramientas del taller">
-              <button type="button" class="act-btn activo" id="toggle-explorador" aria-controls="ide-explorador" aria-expanded="true" aria-label="Mostrar u ocultar explorador">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
-              </button>
-              <button type="button" class="act-btn act-sep" data-reiniciar aria-label="{{if .EditorVacio}}Vaciar editor{{else}}Reiniciar código inicial{{end}}"{{if not .Entorno}} hidden{{end}}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-              </button>
-            </nav>
-
-            <aside class="ide-explorador" id="ide-explorador" aria-label="Explorador de archivos">
-              <div class="exp-cab">
-                <span class="ide-explorador-titulo">EXPLORADOR</span>
-                <button type="button" class="btn-plegar" id="plegar-explorador" aria-label="Plegar explorador">‹</button>
-              </div>
-              <div class="exp-arbol">
-                <p class="ide-carpeta">▾ nivel-{{.Nivel.Numero}}</p>
-                <p class="ide-archivo"><span class="exp-archivo-punto" aria-hidden="true"></span><span>{{.Archivo}}</span></p>
-              </div>
-            </aside>
-            {{end}}
-
             <div class="ide-principal">
               <div class="ide-pestanas">
                 <span class="ide-pestana">{{if .PanelPropio}}Entrega del reto{{else}}{{.Archivo}}{{end}}</span>
-                <p class="guardado" id="estado-guardado">{{if .PanelPropio}}{{.Version}}{{else}}Tu código se guarda solo{{end}}</p>
-                <div class="aula-acciones">
-                  <button type="button" class="boton boton-principal boton-escribir" id="escribir">{{if .PanelPropio}}Abrir el taller{{else}}Escribir el código{{end}}</button>
-                  <button type="button" class="boton boton-secundario" id="ejecutar" disabled>Ejecutar</button>
-                  <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
-                  {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>Siguiente reto</a>{{end}}
-                </div>
+                <p class="guardado" id="estado-guardado">{{if not .PanelPropio}}Tu código se guarda solo{{end}}</p>
+                <button type="button" class="ide-boton" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}>{{.EtiquetaReiniciar}}</button>
               </div>
 
               {{if .Entorno}}
@@ -169,7 +134,7 @@
               <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
               {{else}}
               <section class="consola ide-panel" aria-labelledby="titulo-consola">
-                <h2 id="titulo-consola"><span class="ide-panel-pestana">Terminal</span><span class="solo-lectores">: lo que muestra tu programa</span></h2>
+                <h2 id="titulo-consola">Lo que muestra tu programa</h2>
                 <pre id="consola" class="consola-salida" tabindex="0"></pre>
                 {{if .EditorVacio}}<p class="aviso-comprobar vaciado" id="aviso-vaciado" role="status" hidden>Vaciaste el editor. <button type="button" class="ide-boton" id="recuperar-codigo">Recuperar mi código</button></p>{{end}}
                 <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
@@ -194,15 +159,19 @@
               </div>
               {{end}}
               {{end}}
+
+              <div class="ide-pie">
+                <span class="ide-version">{{.Version}} · se ejecuta en tu navegador</span>
+                <div class="aula-acciones">
+                  <button type="button" class="boton boton-principal boton-escribir" id="escribir">{{if .PanelPropio}}Abrir la práctica{{else}}Escribir el código{{end}}</button>
+                  <button type="button" class="boton boton-secundario" id="ejecutar" disabled>Ejecutar</button>
+                  <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
+                  {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>Siguiente reto</a>{{end}}
+                </div>
+              </div>
             </div>
           </section>
 
-          {{if not .PanelPropio}}
-          <div class="ide-estado" aria-hidden="true">
-            <span>{{.NombreTaller}} · {{.Nivel.Nombre}}</span>
-            <span>{{.Version}} · UTF-8</span>
-          </div>
-          {{end}}
         </div>
       </div>
     </div>

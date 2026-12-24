@@ -77,11 +77,11 @@ func TestRecorridoAula(t *testing.T) {
 		t.Fatalf("pantalla del reto: %d", res.StatusCode)
 	}
 	for _, want := range []string{
-		"Tu primer programa", "Paso 1 de 4 · Reto 1 de 3", "Nivel 1 · Salida y variables",
-		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Terminal", "Aprende",
-		`<code>print</code>`, `data-lenguaje-activo="py"`, "NEXUS Code", "Nivel 1 · Reto 1 de 12",
-		`<span class="ide-pestana">main.py</span>`, "Python 3 · UTF-8", `id="ver-explicacion"`,
-		"Mostrar mensajes y guardar datos",
+		"Tu primer programa", "Nivel 1 · Salida y variables",
+		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Lo que muestra tu programa", "Aprende",
+		`<code>print</code>`, `data-lenguaje-activo="py"`, `<p class="ide-posicion">Reto 1 de 12</p>`, "Nivel 1 · Reto 1 de 12",
+		`<span class="ide-pestana">main.py</span>`, "Python 3 · se ejecuta en tu navegador", `id="ver-explicacion"`,
+		`<ol class="retos-nodos" aria-label="Mostrar mensajes y guardar datos">`,
 		`<details class="tarea-plegable">`, `<span class="tarea-inicio">Haz que el programa muestre`, `class="ide-boton tarea-reiniciar" data-reiniciar`,
 	} {
 		if !strings.Contains(body, want) {
@@ -473,12 +473,12 @@ func TestAulaCursoSinLenguajeYDatos(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("GET /aula/docker/DOCK-1.1.1 = %d", res.StatusCode)
 	}
-	for _, want := range []string{`data-lenguaje-activo=""`, `data-entorno="programacion"`, "Listar contenedores", "Lista los contenedores.", "Docker · UTF-8"} {
+	for _, want := range []string{`data-lenguaje-activo=""`, `data-entorno="programacion"`, "Listar contenedores", "Lista los contenedores.", "Docker · se ejecuta en tu navegador"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("pantalla de aula sin lenguaje debe incluir %q", want)
 		}
 	}
-	if strings.Contains(body, `<span class="ide-pestana"></span>`) || strings.Contains(body, `<span> · UTF-8</span>`) {
+	if strings.Contains(body, `<span class="ide-pestana"></span>`) || strings.Contains(body, `<span class="ide-version"> · `) {
 		t.Error("pantalla de aula sin lenguaje no debe renderizar pestaña o versión en blanco")
 	}
 
@@ -555,8 +555,8 @@ func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
 	for _, want := range []string{
 		`data-panel-propio="si"`,
 		`data-entorno="docker"`,
-		"Taller Docker",
-		"Simulador local en RAM",
+		"Práctica de Docker",
+		"Simulador · se ejecuta en tu navegador",
 		`id="aviso-comprobar"`,
 		`sandbox="allow-scripts"`,
 		`src="/static/entornos/docker/entorno.html?v=`,
@@ -565,7 +565,7 @@ func TestEntornoDockerAulaYPanelPropio(t *testing.T) {
 			t.Errorf("el aula de Docker debe incluir %q", want)
 		}
 	}
-	for _, avoid := range []string{`class="ide-explorador"`, `class="ide-actividad"`, `class="consola"`, `class="ide-estado"`, `id="aviso-vacio"`, "allow-same-origin"} {
+	for _, avoid := range []string{`class="consola`, `id="aviso-vacio"`, "allow-same-origin"} {
 		if strings.Contains(body, avoid) {
 			t.Errorf("con panel_propio=si el aula no debe incluir %q", avoid)
 		}

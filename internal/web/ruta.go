@@ -19,15 +19,16 @@ type vistaRuta struct {
 	NivelesHechos    int
 	Estado           string // "nuevo", "en-curso" o "terminado" (con sesión)
 	NivelActual      int    // número del primer nivel sin terminar (en-curso)
+	RetoActual       int    // posición del reto pendiente dentro de ese nivel, desde 1
+	RetosHechos      int
+	RetosTotal       int
 	RequiereLenguaje bool
 
 	Siguiente *Route // la ruta que viene después en el orden recomendado
 
 	// Lenguaje (solo con sesión, ruta abierta y curso multi-lenguaje).
-	Opciones     []opcionLenguaje    // tarjetas de «Elige tu lenguaje»
-	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
-	Otro         *contenido.Lenguaje // el otro lenguaje del curso
-	PuedeCambiar bool
+	Opciones []opcionLenguaje    // tarjetas para elegir; vacío si ya escogió
+	Lenguaje *contenido.Lenguaje // el escogido; nil si aún no escogió (se cambia en Mi cuenta)
 }
 
 // nivelRuta es una fila de la lista de niveles. Los niveles están libres: cualquiera se puede abrir.
@@ -46,12 +47,13 @@ type parteRuta struct {
 	Numero        int
 	Nombre        string
 	Resumen       string
+	Desde, Hasta  int // números del primer y del último nivel
 	Niveles       []nivelRuta
 	NivelesHechos int
 	RetosHechos   int
 	RetosTotal    int
 	Estado        string // "hecho", "en-curso", "nuevo" o "pronto"
-	Actual        bool
+	Actual        bool   // la parte del nivel donde sigue: es la única que se muestra abierta
 }
 
 // calcularRuta resume el avance por nivel. hechos puede estar vacío (sin sesión).
@@ -104,6 +106,10 @@ func calcularPartes(c *contenido.Curso, niveles []nivelRuta, nivelActual int, es
 		for _, n := range p.Niveles {
 			nr := porNumero[n.Numero]
 			pr.Niveles = append(pr.Niveles, nr)
+			if pr.Desde == 0 {
+				pr.Desde = n.Numero
+			}
+			pr.Hasta = n.Numero
 			pr.RetosTotal += nr.Retos
 			pr.RetosHechos += nr.Hechos
 			if nr.Estado == "hecho" {
@@ -160,7 +166,11 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		v.RequiereLenguaje = c.RequiereLenguaje()
 		v.Niveles, v.NivelesHechos = calcularRuta(c, hechos)
 		inicio := calcularInicio(c, hechos)
-		v.Estado, v.NivelActual = inicio.Estado, inicio.NivelNumero
+		v.Estado, v.NivelActual, v.RetoActual = inicio.Estado, inicio.NivelNumero, inicio.RetoNumero
+		for _, n := range v.Niveles {
+			v.RetosHechos += n.Hechos
+			v.RetosTotal += n.Retos
+		}
 		if len(c.Partes) > 0 {
 			v.Partes = calcularPartes(c, v.Niveles, v.NivelActual, v.Estado)
 		}
@@ -170,9 +180,8 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 				s.errorInterno(w, "leer lenguaje", err)
 				return
 			}
-			v.Opciones, v.Lenguaje = opcionesParaCurso(c), c.BuscarLenguaje(id)
-			if v.Lenguaje != nil {
-				v.Otro, v.PuedeCambiar = c.OtroLenguaje(id), puedeCambiarLenguaje(c, hechos)
+			if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje == nil {
+				v.Opciones = opcionesParaCurso(c)
 			}
 		}
 	}
