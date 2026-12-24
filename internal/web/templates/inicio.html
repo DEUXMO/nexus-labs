@@ -40,6 +40,7 @@
       {{if eq .Inicio.Estado "en-curso"}}
         {{if .AulaAbierta}}
       <a class="boton boton-principal" href="{{.Inicio.URL}}">Continuar nivel {{.Inicio.NivelNumero}}</a>
+      <a class="nivel-mapa" href="/rutas/{{.Primera.Slug}}">Ver mapa de esta ruta</a>
       <p>Cada día que completas un reto suma a tu racha.</p>
         {{else}}
       <span class="boton boton-principal boton-inactivo" aria-disabled="true">Continuar nivel {{.Inicio.NivelNumero}}</span>
@@ -48,6 +49,7 @@
       {{else if eq .Inicio.Estado "terminado"}}
         {{if .AulaAbierta}}
       <a class="boton boton-principal" href="{{.Inicio.URL}}">Repasar niveles</a>
+      <a class="nivel-mapa" href="/rutas/{{.Primera.Slug}}">Ver mapa de esta ruta</a>
       <p>Tu avance queda guardado aunque repitas retos.</p>
         {{else}}
       <span class="boton boton-principal boton-inactivo" aria-disabled="true">Repasar niveles</span>
@@ -56,6 +58,7 @@
       {{else}}
         {{if .AulaAbierta}}
       <a class="boton boton-principal" href="/aula/{{.Primera.Slug}}">Empezar nivel 1</a>
+      <a class="nivel-mapa" href="/rutas/{{.Primera.Slug}}">Ver mapa de esta ruta</a>
       <p>Tu racha empieza el día que completes tu primer reto.</p>
         {{else}}
       <span class="boton boton-principal boton-inactivo" aria-disabled="true">Empezar nivel 1</span>
@@ -67,22 +70,75 @@
 
   <a class="ver-rutas" href="#rutas">Ver las {{len .Rutas}} rutas</a>
 
-  <section class="rutas inicio-rutas" id="rutas" aria-labelledby="titulo-rutas">
-    <h2 id="titulo-rutas">Rutas en el orden recomendado</h2>
-    <ol class="lista-rutas">
-      {{range $r := .Inicio.RutasProgreso}}
-      <li class="ruta ruta-con-datos" data-ruta="{{$r.Slug}}">
-        <span class="ruta-marca" aria-hidden="true"></span>
-        <div class="ruta-texto">
-          <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
-          <p>{{$r.Summary}}</p>
-          {{if gt $r.RetosHechos 0}}<progress class="ruta-progreso" value="{{$r.RetosHechos}}" max="{{$r.TotalRetos}}" aria-label="Avance en {{$r.Name}}">{{$r.RetosHechos}} de {{$r.TotalRetos}} retos</progress>{{end}}
+  <div class="inicio-rejilla">
+    <section class="rutas inicio-rutas" id="rutas" aria-labelledby="titulo-rutas">
+      <div class="rutas-cab">
+        <div>
+          <h2 id="titulo-rutas">Tus áreas de estudio</h2>
+          <p class="rutas-ayuda">Cada área se abre como un espacio independiente. Puedes seguir el orden recomendado o explorar la que necesites.</p>
         </div>
-        <span class="ruta-estado{{if $r.Actual}} ruta-estado-actual{{end}}">{{$r.EstadoTexto}}</span>
-        <span class="ruta-niveles">{{$r.Niveles}} niveles</span>
-      </li>
-      {{end}}
-    </ol>
-  </section>
+        <span class="rutas-conteo">{{len .Rutas}} áreas</span>
+      </div>
+
+      <div class="rutas-herramientas">
+        <div class="ruta-filtros" role="group" aria-label="Filtrar áreas de estudio">
+          <button type="button" class="ruta-filtro" data-filtro-area="todas" aria-pressed="true">Todas</button>
+          <button type="button" class="ruta-filtro" data-filtro-area="en-curso" aria-pressed="false">En curso</button>
+          <button type="button" class="ruta-filtro" data-filtro-area="disponibles" aria-pressed="false">Disponibles</button>
+        </div>
+        <label class="solo-lectores" for="buscar-area">Buscar área</label>
+        <input id="buscar-area" class="ruta-buscar" type="search" placeholder="Buscar área..." autocomplete="off">
+      </div>
+
+      <ol class="lista-rutas lista-rutas-tarjetas">
+        {{range $i, $r := .Inicio.RutasProgreso}}
+        <li class="ruta ruta-tarjeta ruta-con-datos" data-ruta="{{$r.Slug}}" data-en-curso="{{if or $r.Actual (gt $r.RetosHechos 0)}}1{{else}}0{{end}}" data-abierta="{{if eq $r.Status "abierta"}}1{{else}}0{{end}}">
+          <div class="ruta-tarjeta-cab">
+            <div class="ruta-tarjeta-id">
+              <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" $r.Slug}}</span>
+              <span class="ruta-num">{{numeroModulo $i}}</span>
+            </div>
+            <span class="ruta-estado{{if $r.Actual}} ruta-estado-actual{{else if eq $r.Status "abierta"}} ruta-estado-abierta{{end}}">{{$r.EstadoTexto}}</span>
+          </div>
+          <div class="ruta-texto">
+            <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
+            <p>{{$r.Summary}}</p>
+            {{if gt $r.RetosHechos 0}}<progress class="ruta-progreso" value="{{$r.RetosHechos}}" max="{{$r.TotalRetos}}" aria-label="Avance en {{$r.Name}}">{{$r.RetosHechos}} de {{$r.TotalRetos}} retos</progress>{{end}}
+          </div>
+          <div class="ruta-tarjeta-pie">
+            <span class="ruta-niveles">{{$r.Niveles}} niveles</span>
+            <span class="ruta-abrir" aria-hidden="true">Espacio modular →</span>
+          </div>
+        </li>
+        {{end}}
+      </ol>
+      <p id="sin-resultados-area" class="rutas-vacio" hidden>No hay áreas que coincidan con ese filtro.</p>
+    </section>
+
+    <aside class="inicio-lateral" aria-label="Seguimiento y accesos">
+      <section class="lateral-card" aria-labelledby="titulo-avance">
+        <h2 id="titulo-avance">Tu avance actual</h2>
+        <dl class="lateral-datos">
+          <div><dt>Retos completados</dt><dd>{{.Inicio.RetosHechosTotal}}</dd></div>
+          <div><dt>Racha</dt><dd>{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
+          <div><dt>Puntos XP</dt><dd>{{.Resumen.XP}}</dd></div>
+          <div><dt>Rutas iniciadas</dt><dd>{{.Inicio.RutasIniciadas}} de {{len .Rutas}}</dd></div>
+          <div><dt>Rutas disponibles</dt><dd>{{.Inicio.RutasAbiertas}} de {{len .Rutas}}</dd></div>
+        </dl>
+      </section>
+
+      <section class="lateral-card" aria-labelledby="titulo-accesos">
+        <h2 id="titulo-accesos">Accesos rápidos</h2>
+        <ul class="lateral-enlaces">
+          <li><a href="/rutas/{{.Primera.Slug}}"><span>Ver mapa de {{.Primera.Name}}</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="/cuenta"><span>Mi cuenta y contraseña</span><span aria-hidden="true">→</span></a></li>
+          {{if .Usuario.EsAdmin}}<li><a href="/admin"><span>Panel de administración</span><span aria-hidden="true">→</span></a></li>{{end}}
+        </ul>
+        <form method="post" action="/salir" class="lateral-salir">
+          <button type="submit" class="boton boton-secundario boton-ancho">Cerrar sesión</button>
+        </form>
+      </section>
+    </aside>
+  </div>
 </div>
 {{end}}

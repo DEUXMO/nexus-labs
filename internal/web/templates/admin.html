@@ -3,11 +3,11 @@
 <div class="contenedor admin-pagina">
   <header class="admin-cabeza">
     <div>
-      <p class="admin-etiqueta">Administración</p>
+      <p class="admin-etiqueta">Panel de gobierno</p>
       <h1>Panel de la academia</h1>
-      <p class="admin-sub">Supervisa la salud del servicio, los módulos abiertos, los interruptores y los roles de cuenta.</p>
+      <p class="admin-sub">Supervisa la salud del servicio, los módulos disponibles, los interruptores y los roles de cuenta.</p>
     </div>
-    <a class="boton boton-secundario" href="/inicio">Ver inicio estudiante</a>
+    <a class="boton boton-secundario" href="/inicio">Ver como Estudiante</a>
   </header>
 
   {{if .Aviso}}<p class="aviso-listo" role="status">{{.Aviso}}</p>{{end}}
@@ -15,9 +15,9 @@
 
   <section class="admin-kpis" aria-label="Resumen de estado">
     <article class="admin-kpi">
-      <p class="admin-kpi-etq">Base de datos</p>
-      <p class="admin-kpi-val{{if .BaseActiva}} admin-ok{{end}}">{{.EstadoBase}}</p>
-      <p class="admin-kpi-desc">{{.DetalleBase}}</p>
+      <p class="admin-kpi-etq">Cuentas registradas</p>
+      <p class="admin-kpi-val">{{.TotalUsuarios}}</p>
+      <p class="admin-kpi-desc">{{.TotalEstud}} estudiante{{if ne .TotalEstud 1}}s{{end}} · {{.TotalAdmins}} admin{{if ne .TotalAdmins 1}}s{{end}}</p>
     </article>
     <article class="admin-kpi">
       <p class="admin-kpi-etq">Módulos disponibles</p>
@@ -30,135 +30,124 @@
       <p class="admin-kpi-desc">Configurados con la variable de entorno <code>FLAGS</code>.</p>
     </article>
     <article class="admin-kpi">
-      <p class="admin-kpi-etq">Cuentas registradas</p>
-      <p class="admin-kpi-val">{{.TotalUsuarios}}</p>
-      <p class="admin-kpi-desc">{{.TotalEstud}} estudiante{{if ne .TotalEstud 1}}s{{end}} · {{.TotalAdmins}} admin{{if ne .TotalAdmins 1}}s{{end}}</p>
+      <p class="admin-kpi-etq">Salud de la base</p>
+      <p class="admin-kpi-val{{if .BaseActiva}} admin-ok{{end}}">{{.EstadoBase}}</p>
+      <p class="admin-kpi-desc">{{.DetalleBase}}</p>
     </article>
   </section>
 
-  <section class="admin-bloque" aria-labelledby="titulo-modulos">
-    <div class="admin-bloque-cab">
-      <h2 id="titulo-modulos">Módulos de la academia</h2>
-      <p>Estado real según contenido cargado e interruptores.</p>
-    </div>
-    <div class="admin-tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-modulos">
-      <table class="admin-tabla">
-        <thead>
-          <tr>
-            <th>Módulo</th>
-            <th>Niveles</th>
-            <th>Interruptor</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range .Modulos}}
-          <tr data-ruta="{{.Slug}}">
-            <td><a href="/rutas/{{.Slug}}">{{.Name}}</a></td>
-            <td>{{.Niveles}}</td>
-            <td><code>{{if .Flag}}{{.Flag}}{{else}}aula{{end}}</code></td>
-            <td><span class="admin-pill {{if eq .Status "abierta"}}admin-pill-ok{{else}}admin-pill-pend{{end}}">{{.StatusLabel}}</span></td>
-          </tr>
+  <div class="admin-rejilla">
+    <div class="admin-col-principal">
+      <section class="admin-bloque" aria-labelledby="titulo-modulos">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-modulos">Módulos de la academia</h2>
+          <p>Estado real según contenido cargado e interruptores activos.</p>
+        </div>
+        <ul class="admin-modulos-lista">
+          {{range $i, $m := .Modulos}}
+          <li class="admin-modulo-fila" data-ruta="{{$m.Slug}}">
+            <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" $m.Slug}}</span>
+            <div class="admin-modulo-info">
+              <div class="admin-modulo-titulo">
+                <span class="ruta-num">{{numeroModulo $i}}</span>
+                <a href="/rutas/{{$m.Slug}}">{{$m.Name}}</a>
+              </div>
+              <p class="admin-modulo-meta">{{$m.Niveles}} niveles · <code>{{if $m.Flag}}{{$m.Flag}}{{else}}aula{{end}}</code></p>
+            </div>
+            <span class="admin-pill {{if eq $m.Status "abierta"}}admin-pill-ok{{else}}admin-pill-pend{{end}}">{{$m.StatusLabel}}</span>
+          </li>
           {{end}}
-        </tbody>
-      </table>
-    </div>
-  </section>
+        </ul>
+      </section>
 
-  <section class="admin-bloque" aria-labelledby="titulo-flags">
-    <div class="admin-bloque-cab">
-      <h2 id="titulo-flags">Interruptores (<code>FLAGS</code>)</h2>
-      <p>Vista de solo lectura. Se encienden o apagan en las variables de entorno del servidor sin redesplegar código.</p>
-    </div>
-    <div class="admin-tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-flags">
-      <table class="admin-tabla">
-        <thead>
-          <tr>
-            <th>Interruptor</th>
-            <th>Estado</th>
-            <th>Descripción</th>
-            <th>Revisión</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range .Flags}}
-          <tr>
-            <td><code>{{.Nombre}}</code></td>
-            <td><span class="admin-pill {{if .Encendido}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Encendido}}Encendido{{else}}Apagado{{end}}</span></td>
-            <td>{{.Descripcion}}</td>
-            <td class="admin-fecha">{{.Revisar}}</td>
-          </tr>
+      <section class="admin-bloque" aria-labelledby="titulo-bandeja">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-bandeja">Actualizaciones detectadas por módulo</h2>
+          <p>Los retos se corrigen solos en el aula. Cuando conectemos el motor semanal multi-fuente, las propuestas llegarán aquí para tu aprobación.</p>
+        </div>
+        <ul class="admin-bandeja-lista">
+          {{range $i, $b := .Bandeja}}
+          <li class="admin-bandeja-card" data-ruta="{{$b.Slug}}">
+            <div class="admin-bandeja-cab">
+              <span class="admin-bandeja-nombre"><span class="ruta-num">{{numeroModulo $i}}</span> {{$b.Nombre}}</span>
+              <span class="admin-pill {{if eq $b.Validacion "Automática en aula"}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{$b.Validacion}}</span>
+            </div>
+            <p class="admin-tenue">{{$b.Estado}}</p>
+          </li>
           {{end}}
-        </tbody>
-      </table>
+        </ul>
+      </section>
     </div>
-  </section>
 
-  <section class="admin-bloque" aria-labelledby="titulo-usuarios">
-    <div class="admin-bloque-cab">
-      <h2 id="titulo-usuarios">Cuentas y roles</h2>
-      <p>Solo existen dos roles: Estudiante y Administrador. La academia protege siempre al último administrador activo.</p>
-    </div>
-    <div class="admin-tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-usuarios">
-      <table class="admin-tabla">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Rol actual</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range .Usuarios}}
-          <tr>
-            <td>{{.Nombre}}</td>
-            <td>{{.Correo}}</td>
-            <td><span class="admin-pill {{if .EsAdmin}}admin-pill-admin{{else}}admin-pill-apagado{{end}}">{{.EtiquetaRol}}</span></td>
-            <td>
-              <form method="post" action="/admin/usuarios/{{.ID}}/rol" class="admin-rol-form">
-                {{if .EsAdmin}}
-                <input type="hidden" name="rol" value="estudiante">
-                <button type="submit" class="boton boton-secundario admin-btn-mini">Pasar a estudiante</button>
-                {{else}}
-                <input type="hidden" name="rol" value="administrador">
-                <button type="submit" class="boton boton-secundario admin-btn-mini">Hacer administrador</button>
+    <div class="admin-col-lateral">
+      <section class="admin-bloque" aria-labelledby="titulo-salud">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-salud">Salud técnica y operación</h2>
+          <p>Resumen rápido de componentes e interruptores.</p>
+        </div>
+        <ul class="admin-salud-lista">
+          <li><span>Servidor Go</span><strong class="admin-ok">Operativo</strong></li>
+          <li><span>Base de datos</span><strong class="{{if .BaseActiva}}admin-ok{{end}}">{{.EstadoBase}}</strong></li>
+          <li><span>Interruptores activos</span><strong>{{.FlagsActivos}} / {{.TotalFlags}}</strong></li>
+        </ul>
+
+        <details class="admin-flags-detalles" open>
+          <summary id="titulo-flags">Interruptores (<code>FLAGS</code>)</summary>
+          <p class="admin-flags-nota">Vista de solo lectura. Se encienden o apagan en las variables de entorno del servidor sin redesplegar código.</p>
+          <div class="admin-tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-flags">
+            <table class="admin-tabla">
+              <thead>
+                <tr>
+                  <th>Interruptor</th>
+                  <th>Estado</th>
+                  <th>Revisión</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{range .Flags}}
+                <tr>
+                  <td><code>{{.Nombre}}</code><span class="admin-flag-desc">{{.Descripcion}}</span></td>
+                  <td><span class="admin-pill {{if .Encendido}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Encendido}}Encendido{{else}}Apagado{{end}}</span></td>
+                  <td class="admin-fecha">{{.Revisar}}</td>
+                </tr>
                 {{end}}
-              </form>
-            </td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  </section>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
 
-  <section class="admin-bloque" aria-labelledby="titulo-bandeja">
-    <div class="admin-bloque-cab">
-      <h2 id="titulo-bandeja">Bandeja de actualizaciones por módulo</h2>
-      <p>Los retos se corrigen solos en el aula. Cuando conectemos el motor semanal multi-fuente, las propuestas nuevas llegarán aquí para tu aprobación.</p>
-    </div>
-    <div class="admin-tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-bandeja">
-      <table class="admin-tabla">
-        <thead>
-          <tr>
-            <th>Módulo</th>
-            <th>Validación del alumno</th>
-            <th>Revisión de fuentes</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range .Bandeja}}
-          <tr>
-            <td>{{.Nombre}}</td>
-            <td>{{.Validacion}}</td>
-            <td class="admin-tenue">{{.Estado}}</td>
-          </tr>
+      <section class="admin-bloque" aria-labelledby="titulo-usuarios">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-usuarios">Cuentas y roles</h2>
+          <p>Solo existen dos roles: Estudiante y Administrador. La academia protege siempre al último administrador activo.</p>
+        </div>
+        <ul class="admin-usuarios-lista">
+          {{range .Usuarios}}
+          <li class="admin-usuario-fila">
+            <span class="admin-avatar{{if .EsAdmin}} admin-avatar-admin{{end}}" aria-hidden="true">{{iniciales .Nombre}}</span>
+            <div class="admin-usuario-info">
+              <div class="admin-usuario-nombre">
+                <strong>{{.Nombre}}</strong>
+                <span class="admin-pill {{if .EsAdmin}}admin-pill-admin{{else}}admin-pill-apagado{{end}}">{{.EtiquetaRol}}</span>
+              </div>
+              <p class="admin-usuario-correo">{{.Correo}}</p>
+            </div>
+            <form method="post" action="/admin/usuarios/{{.ID}}/rol" class="admin-rol-form">
+              {{if .EsAdmin}}
+              <input type="hidden" name="rol" value="estudiante">
+              <button type="submit" class="boton boton-secundario admin-btn-mini">Pasar a estudiante</button>
+              {{else}}
+              <input type="hidden" name="rol" value="administrador">
+              <button type="submit" class="boton boton-secundario admin-btn-mini">Hacer administrador</button>
+              {{end}}
+            </form>
+          </li>
           {{end}}
-        </tbody>
-      </table>
+        </ul>
+      </section>
     </div>
-  </section>
+  </div>
 </div>
 {{end}}
 {{end}}

@@ -22,6 +22,8 @@ type vistaInicio struct {
 	TotalNiveles  int
 
 	RetosHechosTotal int
+	RutasIniciadas   int
+	RutasAbiertas    int
 	RutasProgreso    []rutaInicio
 }
 
