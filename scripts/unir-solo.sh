@@ -56,7 +56,7 @@ fi
 ARCHIVOS="$(gh api "repos/$REPO/pulls/$N/files?per_page=100" --paginate --jq '.[].filename')"
 
 # Revisiones obligatorias en espejo exacto con ci.yml y metricas.yml según los archivos del PR.
-OBLIGATORIAS=("Go (formato, vet, pruebas con PostgreSQL)")
+OBLIGATORIAS=("Go (formato, vet, pruebas con PostgreSQL)" "Sin credenciales")
 if printf '%s\n' "$ARCHIVOS" | grep -qE '^(cmd/|internal/|go\.(mod|sum)$|package(-lock)?\.json$|tests/(ui|entornos)/|\.github/workflows/ci\.yml$)'; then
   OBLIGATORIAS+=("Pantallas (escritorio y móvil)")
 fi

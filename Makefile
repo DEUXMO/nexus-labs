@@ -2,7 +2,7 @@
 PORT ?= 3000
 BASE_URL ?= http://localhost:$(PORT)
 
-.PHONY: run build fmt vet test test-db entornos ui metricas check
+.PHONY: run build fmt vet test test-db entornos ui metricas credenciales check
 
 run:            ## Arranca el servidor (sin DATABASE_URL solo muestra pantallas)
 	go run ./cmd/server
@@ -40,5 +40,8 @@ ui:             ## Prueba de pantalla con Playwright contra un servidor ya arran
 
 metricas:       ## Mide la experiencia real contra tests/metricas/presupuesto.json (servidor ya arrancado)
 	BASE_URL=$(BASE_URL) node tests/metricas/medir.mjs /tmp/metricas.json
+
+credenciales:   ## Busca claves en todos los commits de la rama (Linux x64; descarga gitleaks la primera vez)
+	.github/credenciales/revisar.sh
 
 check: vet test entornos ## Verificación mínima antes de subir una rama
