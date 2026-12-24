@@ -162,6 +162,14 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 	}
 	inicio.RetosHechosTotal = len(hechos)
 	inicio.RutasProgreso = calcularProgresoRutas(rutas, s.cursos, hechos, inicio)
+	for _, rp := range inicio.RutasProgreso {
+		if rp.Status == "abierta" {
+			inicio.RutasAbiertas++
+		}
+		if rp.RetosHechos > 0 {
+			inicio.RutasIniciadas++
+		}
+	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "inicio", pageData{
 		Title:       "Tu inicio | NEXUS LABS",

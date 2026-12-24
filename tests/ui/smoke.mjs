@@ -184,6 +184,7 @@ for (const vista of vistas) {
   ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
   ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
+  ok(`${id}: cabecera muestra botón directo para cerrar sesión`, await page.locator('.cabecera-salir').isVisible());
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
@@ -204,7 +205,7 @@ for (const vista of vistas) {
   await page.click('form[action="/cuenta/clave"] button[type=submit]');
   await esperarURL(page, '**/cuenta?clave=guardada');
   ok(`${id}: guarda la contraseña nueva`, (await page.textContent('.aviso-listo')).includes('Guardamos tu contraseña nueva'));
-  await page.click('form[action="/salir"] button');
+  await page.click('.cuenta-salir form[action="/salir"] button');
   await esperarURL(page, BASE + '/');
   await ir(page, BASE + '/inicio');
   ok(`${id}: después de salir, el inicio pide entrar`, page.url().endsWith('/entrar'), page.url());
@@ -240,7 +241,7 @@ for (const vista of vistas) {
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
   await ir(page, BASE + '/cuenta');
-  await page.click('form[action="/salir"] button');
+  await page.click('.cuenta-salir form[action="/salir"] button');
   await esperarURL(page, BASE + '/');
   await ir(page, BASE + '/entrar');
   if ((await page.locator('a[href="/recuperar"]').count()) === 0 && process.env.RECUPERAR !== '1') {

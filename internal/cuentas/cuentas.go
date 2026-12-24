@@ -106,7 +106,9 @@ type Servicio struct {
 // NuevoServicio crea el servicio con el reloj real.
 func NuevoServicio(a Almacen) *Servicio { return &Servicio{A: a, Ahora: time.Now} }
 
-// ConAdmins define la lista de correos que se registran o promueven como administrador.
+// ConAdmins define los correos que pueden ser administradores. Estar en la lista no basta: el rol se
+// da en Restablecer, cuando el dueño del correo abre el enlace que le llegó. Al registrarse o entrar
+// nadie ha demostrado que el correo sea suyo, así que ahí nunca se da.
 func (s *Servicio) ConAdmins(correos []string) *Servicio {
 	if len(correos) == 0 {
 		return s
@@ -197,11 +199,8 @@ func (s *Servicio) Registrar(ctx context.Context, r Registro) (Usuario, string, 
 	if err != nil {
 		return Usuario{}, "", err
 	}
-	rol := RolEstudiante
-	if s.esCorreoAdmin(r.Correo) {
-		rol = RolAdministrador
-	}
-	u, err := s.A.CrearUsuario(ctx, r.Correo, r.Nombre, hash, rol)
+	// Siempre estudiante, aunque el correo esté en ADMIN_EMAILS: aún no sabemos si es suyo.
+	u, err := s.A.CrearUsuario(ctx, r.Correo, r.Nombre, hash, RolEstudiante)
 	if err != nil {
 		return Usuario{}, "", err
 	}
@@ -246,12 +245,6 @@ func (s *Servicio) Entrar(ctx context.Context, correo, clave string) (Usuario, s
 	}
 	if err := s.A.BorrarFallos(ctx, correo); err != nil {
 		return Usuario{}, "", err
-	}
-	if s.esCorreoAdmin(u.Correo) && !u.EsAdmin() {
-		if err := s.A.CambiarRol(ctx, u.ID, RolAdministrador); err != nil {
-			return Usuario{}, "", err
-		}
-		u.Rol = RolAdministrador
 	}
 	tok, err := s.abrirSesion(ctx, u.ID)
 	return u, tok, err

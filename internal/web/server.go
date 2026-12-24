@@ -8,6 +8,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -16,6 +17,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
@@ -129,9 +131,11 @@ func New(o Options) (*Server, error) {
 			}
 			return m, nil
 		},
-		"minuscula": strings.ToLower,
-		"texto":     contenido.HTML,
-		"enLinea":   contenido.HTMLEnLinea,
+		"minuscula":    strings.ToLower,
+		"texto":        contenido.HTML,
+		"enLinea":      contenido.HTMLEnLinea,
+		"numeroModulo": numeroModulo,
+		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
 	for _, page := range []string{"home", "notfound", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "prohibido"} {
@@ -263,4 +267,26 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		}
 		s.log.Info("http", "method", r.Method, "path", r.URL.Path, "status", rec.status, "ms", time.Since(start).Milliseconds())
 	})
+}
+
+func numeroModulo(i int) string {
+	return fmt.Sprintf("%02d", i+1)
+}
+
+func iniciales(nombre string) string {
+	partes := strings.Fields(nombre)
+	if len(partes) == 0 {
+		return "U"
+	}
+	var b strings.Builder
+	for i := 0; i < len(partes) && i < 2; i++ {
+		r := []rune(partes[i])
+		if len(r) > 0 {
+			b.WriteRune(unicode.ToUpper(r[0]))
+		}
+	}
+	if b.Len() == 0 {
+		return "U"
+	}
+	return b.String()
 }
