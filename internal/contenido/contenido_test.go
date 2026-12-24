@@ -549,3 +549,45 @@ func TestCursoSinLenguajesYPorLenguajeTexto(t *testing.T) {
 		t.Error("TieneContenido devolvió resultado inesperado")
 	}
 }
+
+// Un inicial "" es un editor vacío a propósito; si falta la clave del lenguaje, es un olvido.
+func TestInicialVacioAProposito(t *testing.T) {
+	cargar := func(inicial string) (map[string]*Curso, error) {
+		return CargarFS(fstest.MapFS{
+			"p/indice.json": {Data: []byte(`{"nombre":"P","niveles":[{"id":"LOG-1","nombre":"Uno"}]}`)},
+			"p/LOG-1.json": {Data: []byte(`{"id":"LOG-1","nombre":"Uno","pasos":["a"],"retos":[{"id":"LOG-1.1.1","paso":1,"titulo":"T",` +
+				`"explicacion":"e","tarea":"t","pista":"p","inicial":` + inicial + `,"comprobar":{"ok":true}}]}`)},
+		})
+	}
+	cursos, err := cargar(`{"py":"","js":"x"}`)
+	if err != nil {
+		t.Fatalf("un inicial vacío a propósito debe cargar: %v", err)
+	}
+	if r := cursos["p"].Reto("LOG-1.1.1"); !r.Inicial.Vacio("py") || r.Inicial.Vacio("js") {
+		t.Errorf("solo Python está vacío: %+v", r.Inicial)
+	}
+	for _, malo := range []string{`{"js":"x"}`, `{"py":"  ","js":"x"}`} {
+		if _, err := cargar(malo); err == nil {
+			t.Errorf("inicial %s debería fallar: parece un olvido", malo)
+		}
+	}
+}
+
+// El plan aprobado para el nivel 1 en Python: Base y Caso desde cero, Trampa con código.
+func TestNivel1PythonDesdeCero(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range cursos["programacion"].Niveles {
+		for _, r := range n.Retos {
+			quiere := n.ID == "LOG-1" && r.Tipo != "trampa"
+			if r.Inicial.Vacio("py") != quiere {
+				t.Errorf("%s (%s): editor vacío en Python = %v, se esperaba %v", r.ID, r.Tipo, !quiere, quiere)
+			}
+			if r.Inicial.Vacio("js") {
+				t.Errorf("%s: JavaScript no cambia todavía", r.ID)
+			}
+		}
+	}
+}

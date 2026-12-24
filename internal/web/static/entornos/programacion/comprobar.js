@@ -287,6 +287,38 @@
     return Promise.resolve().then(siguiente);
   }
 
+  // Aviso mientras el alumno escribe (solo Python). «r» es lo que devuelve __nexus_revisar.
+  function explicarAviso(r) {
+    if (!r) return null;
+    if (r.tipo !== 'Nombre') return { linea: r.linea, mensaje: explicarError({ tipo: r.tipo, mensaje: r.mensaje, linea: null }, 'py') };
+    return {
+      linea: r.linea, desde: r.desde, hasta: r.hasta,
+      mensaje: '«' + r.nombre + '» no existe. ' + (r.parecido
+        ? '¿Querías escribir «' + r.parecido + '»?'
+        : 'Si es un texto, ponlo entre comillas; si es una variable, créala antes.')
+    };
+  }
+
+  // Revisión de un programa ya aprobado: reglas fijas, sin opinar de lo que no se puede comprobar.
+  // «m» es lo que devuelve __nexus_mirar. Como mucho, un acierto y dos ideas.
+  function revisionDe(spec, m, salida) {
+    var lista = [];
+    var conDatos = (spec.casos || []).filter(function (c) { return Object.keys(c.entradas || {}).length; })[0];
+    if (conDatos) lista.push({ bien: true, titulo: 'Bien hecho', texto: 'Tu programa también funciona con otros datos, no solo con los del enunciado.' });
+    else lista.push({ bien: true, titulo: 'Bien hecho', texto: 'Escribiste el programa completo desde cero.' });
+    var ideas = [];
+    var cortas = m.variables.filter(function (v) { return v.length === 1 && v !== '_'; });
+    if (cortas.length) ideas.push(['Para mejorar', 'El nombre «' + cortas[0] + '» dice poco. Uno más claro explica qué guarda la variable.']);
+    if (m.con_true) ideas.push(['Para mejorar', 'No hace falta escribir == True: la condición ya es verdadera o falsa.']);
+    if (!salida.length) ideas.push(['Para probar', 'Tu programa no muestra nada. Añade un print para ver lo que guardaste.']);
+    else if (m.sin_usar.length) ideas.push(['Para mejorar', 'Creaste «' + m.sin_usar[0] + '», pero no la usas en ninguna línea.']);
+    if (conDatos) {
+      var clave = Object.keys(conDatos.entradas)[0];
+      ideas.push(['Para probar', 'Cambia ' + clave + ' a ' + literal(conDatos.entradas[clave], 'py') + ' y pulsa «Ejecutar»: mira cómo cambia el resultado.']);
+    }
+    return lista.concat(ideas.slice(0, 2).map(function (i) { return { bien: false, titulo: i[0], texto: i[1] }; }));
+  }
+
   // Traduce los errores de Python y JavaScript a una explicación para alguien que empieza.
   function explicarError(e, lang) {
     var py = lang === 'py';
@@ -423,7 +455,7 @@
     return 'Tu programa se detuvo por un error' + donde + ': ' + (e.tipo || 'Error') + (msg ? ' («' + msg + '»)' : '') + '.';
   }
 
-  var api = { sustituir: sustituir, evaluar: evaluar, explicarError: explicarError, literal: literal };
+  var api = { sustituir: sustituir, evaluar: evaluar, explicarError: explicarError, explicarAviso: explicarAviso, revisionDe: revisionDe, literal: literal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.NexusComprobar = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,6 +1,6 @@
 // Entorno de Programación: editor + ejecución en un trabajador. Corre dentro de un
 // <iframe sandbox="allow-scripts"> y solo habla con el aula por mensajes (docs/ENTORNOS.md):
-//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, tema}, ejecutar, comprobar, tema {tema}
+//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar, comprobar, tema {tema}
 //   entorno → aula: listo, cambio {codigo}, salida {texto, error}, resultado {...}, error {mensaje}
 (function () {
   'use strict';
@@ -19,6 +19,7 @@
   var comprobacion = null;
   var lineaError = null;
   var salirConTab = false;
+  var desdeCero = false; // el reto se escribe con el editor vacío: hay subrayado, paso a paso y revisión
 
   function avisar(tipo, datos) {
     var m = datos || {};
@@ -72,6 +73,76 @@
     numeros.innerHTML = n;
   }
 
+  // ---------- Avisos mientras se escribe (retos desde cero, en Python) ----------
+
+  var marcas = document.getElementById('marcas');
+  var globo = document.getElementById('aviso-codigo');
+  var avisoCodigo = null; // { linea, desde, hasta, mensaje } de la última revisión
+  var version = 0;        // cambia con cada tecla: una respuesta de antes se descarta
+  var esperaRevision = null;
+
+  function quitarAviso() {
+    avisoCodigo = null;
+    version++;
+    clearTimeout(esperaRevision);
+    pintarAviso();
+  }
+
+  // Lo que el alumno está escribiendo ahora mismo no se corrige: se espera a que pase a otra cosa.
+  function escribiendoAhi(a) {
+    var antes = texto.value.slice(0, texto.selectionStart).split('\n');
+    if (document.activeElement !== texto) return false;
+    if (typeof a.desde !== 'number') {
+      return antes.length === a.linea || !texto.value.split('\n')[antes.length - 1].trim() && antes.length === a.linea + 1;
+    }
+    var col = antes[antes.length - 1].length;
+    return antes.length === a.linea && col >= a.desde && col <= a.hasta;
+  }
+
+  function pintarAviso() {
+    var a = avisoCodigo;
+    var ver = !!a && !escribiendoAhi(a);
+    if (!ver) {
+      marcas.textContent = '';
+      globo.hidden = true;
+      return;
+    }
+    if (!globo.hidden && globo.textContent.indexOf(a.mensaje) >= 0) return;
+    var lineas = texto.value.split('\n');
+    var linea = lineas[a.linea - 1] || '';
+    var desde = typeof a.desde === 'number' ? a.desde : linea.length - linea.trimStart().length;
+    var hasta = typeof a.hasta === 'number' ? a.hasta : linea.trimEnd().length;
+    var marca = document.createElement('span');
+    marca.textContent = linea.slice(desde, hasta) || ' ';
+    marcas.replaceChildren(lineas.slice(0, a.linea - 1).map(function (l) { return l + '\n'; }).join('') + linea.slice(0, desde), marca);
+    // El mensaje va debajo de la última línea escrita, para no tapar nunca el código.
+    var ultima = Math.max(texto.value.trimEnd().split('\n').length, texto.value.slice(0, texto.selectionStart).split('\n').length);
+    globo.textContent = (ultima > a.linea ? 'Línea ' + a.linea + ': ' : '') + a.mensaje;
+    globo.hidden = false;
+    var alto = marca.getBoundingClientRect().height;
+    var filas = parseFloat(getComputedStyle(marcas).lineHeight) || alto;
+    globo.style.top = (parseFloat(getComputedStyle(marcas).paddingTop) + ultima * filas + 6) + 'px';
+    globo.style.left = Math.max(4, Math.min(ultima > a.linea ? 4 : marca.offsetLeft, marcas.clientWidth - globo.offsetWidth - 8)) + 'px';
+  }
+  document.addEventListener('selectionchange', function () { if (avisoCodigo) pintarAviso(); });
+  texto.addEventListener('blur', function () { if (avisoCodigo) pintarAviso(); });
+
+  function revisarPronto() {
+    quitarAviso();
+    if (!desdeCero || lenguaje !== 'py' || !texto.value.trim()) return;
+    var pedida = version;
+    esperaRevision = setTimeout(function () {
+      prepararPython().then(function () {
+        if (pedida !== version) return null;
+        return pedir({ tipo: 'revisar', lang: 'py', codigo: texto.value });
+      }).then(function (a) {
+        if (pedida !== version || !a || !a.linea) return;
+        avisoCodigo = a;
+        pintarAviso();
+      }).catch(function () { /* el aviso es una ayuda: si falla, se sigue escribiendo igual */ });
+    }, 700);
+  }
+
   // ---------- Escritura ----------
 
   function insertar(trozo) {
@@ -92,6 +163,7 @@
   }
 
   texto.addEventListener('input', alCambiar);
+  texto.addEventListener('input', revisarPronto);
   texto.addEventListener('input', function () {
     if (lenguaje === 'py') prepararPython().catch(function () { /* se avisa en el estado */ });
   });
@@ -207,7 +279,7 @@
     avisar('cambio', { codigo: texto.value });
     var listo = lang === 'py' ? prepararPython() : Promise.resolve();
     return listo.then(function () {
-      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion }, TIEMPO_MAXIMO[lang]);
+      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, desdeCero: desdeCero }, TIEMPO_MAXIMO[lang]);
     }).then(function (r) {
       if (r && r.tiempoAgotado) {
         return { tiempoAgotado: true };
@@ -266,10 +338,13 @@
       case 'cargar':
         lenguaje = m.lenguaje === 'js' ? 'js' : 'py';
         comprobacion = m.comprobar || null;
+        desdeCero = m.desdeCero === true;
+        texto.placeholder = desdeCero ? 'Escribe aquí tu programa…' : '';
         texto.value = typeof m.codigo === 'string' ? m.codigo : '';
         texto.setAttribute('aria-label', 'Tu código en ' + (lenguaje === 'py' ? 'Python' : 'JavaScript'));
         texto.disabled = false;
         lineaError = null;
+        quitarAviso();
         mostrarSimbolos();
         pintar();
         // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando

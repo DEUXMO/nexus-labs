@@ -33,7 +33,8 @@ type vistaAula struct {
 	PanelPropio       bool                // true si el entorno trae explorador y terminal propios dentro del iframe
 	NombreTaller      string              // «NEXUS Code» o el título del taller propio
 	TituloMarco       string              // atributo title accesible del iframe
-	EtiquetaReiniciar string              // «Código inicial» o «Reiniciar»
+	EditorVacio       bool                // true si el reto se escribe desde cero (inicial vacío a propósito)
+	EtiquetaReiniciar string              // «Código inicial», «Vaciar editor» o «Reiniciar»
 	Explicacion       string              // explicación resuelta para el lenguaje activo
 	Ejemplo           string              // ejemplo resuelto para el lenguaje activo
 	Despues           string              // texto opcional tras el ejemplo resuelto
@@ -164,6 +165,10 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.TituloMarco = v.NombreTaller
 		v.EtiquetaReiniciar = "Reiniciar"
 		v.Version = "Simulador local en RAM"
+	}
+	if !panelPropio && reto.Inicial.Vacio(langID) {
+		v.EditorVacio = true
+		v.EtiquetaReiniciar = "Vaciar editor"
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()
 	if sig := c.Siguiente(reto); sig != nil {

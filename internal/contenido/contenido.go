@@ -66,6 +66,13 @@ func (p PorLenguaje) Texto(lang string) string {
 	return p[""]
 }
 
+// Vacio indica que el texto de ese lenguaje está escrito a propósito como "". En «inicial» significa
+// que el alumno escribe el programa desde cero. Si la clave no existe, es un olvido y no cuenta.
+func (p PorLenguaje) Vacio(lang string) bool {
+	t, existe := p[lang]
+	return lang != "" && existe && t == ""
+}
+
 // TieneContenido indica si existe al menos un texto o archivo no vacío en cualquier clave.
 func (p PorLenguaje) TieneContenido() bool {
 	for _, v := range p {
@@ -344,6 +351,9 @@ func validar(c *Curso, n *Nivel, r *Reto) error {
 	if len(c.Lenguajes) > 0 {
 		for _, l := range c.Lenguajes {
 			for nombre, campo := range map[string]PorLenguaje{"explicacion": r.Explicacion, "tarea": r.Tarea, "pista": r.Pista, "inicial": r.Inicial} {
+				if nombre == "inicial" && campo.Vacio(l.ID) {
+					continue // editor vacío a propósito
+				}
 				if strings.TrimSpace(campo.Texto(l.ID)) == "" {
 					return fmt.Errorf("%s: falta %s en %s", r.ID, nombre, l.Nombre)
 				}

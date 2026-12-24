@@ -10,7 +10,7 @@ El aula y los entornos **no se tocan por dentro**. Solo se hablan con mensajes f
 
 ```
 Aula (código principal)                      Entorno (caja aislada)
-  ── cargar {reto, entorno, lenguaje?, codigo?, archivos?, escenario?, comprobar, tema} ─▶
+  ── cargar {reto, entorno, lenguaje?, codigo?, archivos?, escenario?, comprobar, desdeCero?, tema} ─▶
   ── ejecutar ─────────────────────────────▶
   ◀──────────────── salida {texto, error} ─
   ── comprobar ────────────────────────────▶
@@ -22,6 +22,8 @@ Aula (código principal)                      Entorno (caja aislada)
 ```
 
 `capacidades` (por ejemplo `{ejecutar, comprobar, consola}`) permite que cada entorno muestre u oculte controles del aula, y `estado` (`cargando`, `listo`, `error`) alimenta los avisos de carga y recuperación sin saltos visuales ni perder el código escrito. Los cursos de herramienta única (`lenguajes: []`) no obligan a escoger lenguaje y pueden incluir `escenario` y múltiples `archivos` en `inicial`.
+
+**Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
 
 ## Requisitos de cada entorno
 
