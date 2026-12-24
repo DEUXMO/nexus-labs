@@ -526,7 +526,9 @@ if (process.env.AULA === '1') {
       document.documentElement.scrollWidth <= window.innerWidth);
     ok(`${id}: «Siguiente reto» cabe y no hay scroll horizontal`, cabe);
     await page.screenshot({ path: `${OUT}${id}-aprobado.png`, fullPage: true });
-    ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+    // Al pasar de un reto a otro, Firefox anota que canceló la descarga de Python que iba a medias: es normal.
+    const reales = errores.filter((t) => !t.includes('NS_BINDING_ABORTED'));
+    ok(`${id}: consola sin errores`, reales.length === 0, reales.join(' | '));
     await ctx.close();
   }
 }
