@@ -155,21 +155,20 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, "completados", err)
 		return
 	}
-	rutas := s.rutas()
 	var inicio vistaInicio
 	if c := s.cursos[Rutas[0].Slug]; c != nil {
 		inicio = calcularInicio(c, hechos)
+		id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
+		if err != nil {
+			s.errorInterno(w, "leer lenguaje", err)
+			return
+		}
+		if l := c.BuscarLenguaje(id); l != nil {
+			inicio.Lenguaje = l.Nombre
+		}
 	}
 	inicio.RetosHechosTotal = len(hechos)
-	inicio.RutasProgreso = calcularProgresoRutas(rutas, s.cursos, hechos, inicio)
-	for _, rp := range inicio.RutasProgreso {
-		if rp.Status == "abierta" {
-			inicio.RutasAbiertas++
-		}
-		if rp.RetosHechos > 0 {
-			inicio.RutasIniciadas++
-		}
-	}
+	inicio.ponerRutas(s.rutas(), s.cursos, hechos)
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "inicio", pageData{
 		Title:       "Tu inicio | NEXUS LABS",
@@ -179,21 +178,16 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		ClaveNueva:  r.URL.Query().Get("clave") == "nueva",
 		Resumen:     res,
 		Inicio:      inicio,
-		Rutas:       rutas,
 		Primera:     Rutas[0],
 		AulaAbierta: s.flags.On("aula"),
 	})
 }
 
 func (s *Server) datosCuenta(titulo string) pageData {
-	nav := "entrar"
-	if titulo == "Entrar" {
-		nav = "crear-cuenta"
-	}
 	return pageData{
 		Title:       titulo + " | NEXUS LABS",
 		Description: "Tu cuenta guarda los retos que completas, tu racha y tus XP.",
-		Nav:         nav,
+		Nav:         "entrar",
 		Rutas:       s.rutas(),
 		Errores:     cuentas.ErroresCampo{},
 

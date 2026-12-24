@@ -17,17 +17,24 @@ type vistaInicio struct {
 	RetosNivel  int
 	URL         string // en-curso: el reto pendiente; terminado: el primer reto, para repasar
 
-	Niveles       []nivelInicio // hasta 5 niveles alrededor del actual
+	RetosHechosNivel int
+
+	Parte         string        // «Parte 1 · Lógica de programación»; vacío si el curso no tiene partes
+	Niveles       []nivelInicio // los niveles de la parte donde sigue
 	NivelesHechos int
 	TotalNiveles  int
 
 	RetosHechosTotal int
-	RutasIniciadas   int
-	RutasAbiertas    int
-	RutasProgreso    []rutaInicio
+	Lenguaje         string // «Python» o «JavaScript»; vacío si aún no escogió
+
+	TotalRutas  int
+	EnMarcha    []rutaInicio // la primera ruta y las que ya empezó
+	Disponibles []rutaInicio // abiertas y sin empezar
+	Pronto      []rutaInicio // todavía sin curso
 }
 
 type nivelInicio struct {
+	Numero int
 	Nombre string
 	Hecho  bool
 	Actual bool
@@ -35,16 +42,13 @@ type nivelInicio struct {
 
 type rutaInicio struct {
 	Route
+	Numero        int // posición en el orden recomendado, desde 1
 	NivelesHechos int
 	TotalNiveles  int
 	RetosHechos   int
 	TotalRetos    int
 	EstadoTexto   string
-	Actual        bool
 }
-
-// Cuántos niveles caben en la fila del inicio.
-const nivelesVisibles = 5
 
 // calcularInicio resume el avance en un curso a partir de los retos completados (de cualquier curso).
 func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
@@ -91,80 +95,67 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 			actual = len(c.Niveles) - 1
 		}
 	}
+	for _, r := range c.Niveles[actual].Retos {
+		if hechos[r.ID] {
+			v.RetosHechosNivel++
+		}
+	}
 	if v.Estado == "nuevo" {
 		// Sin avance, el primer nivel con retos es el «actual», como antes.
 		v.NivelNumero, v.NivelNombre = c.Niveles[actual].Numero, c.Niveles[actual].Nombre
 	}
 
-	// Ventana de niveles: el actual cerca del centro, sin salirse de la lista.
-	ini := actual - nivelesVisibles/2
-	if ini < 0 {
-		ini = 0
-	}
-	fin := ini + nivelesVisibles
-	if fin > len(c.Niveles) {
-		fin = len(c.Niveles)
-		if ini = fin - nivelesVisibles; ini < 0 {
-			ini = 0
+	// Se muestran los niveles de la parte donde sigue (todos, si el curso no tiene partes).
+	visibles := c.Niveles
+	for _, p := range c.Partes {
+		for _, n := range p.Niveles {
+			if n.Numero == c.Niveles[actual].Numero {
+				v.Parte, visibles = fmt.Sprintf("Parte %d · %s", p.Numero, p.Nombre), p.Niveles
+			}
 		}
 	}
-	for i := ini; i < fin; i++ {
-		v.Niveles = append(v.Niveles, nivelInicio{
-			Nombre: c.Niveles[i].Nombre,
-			Hecho:  hechoNivel[i],
-			Actual: i == actual && v.Estado != "terminado",
-		})
+	for _, n := range visibles {
+		fila := nivelInicio{Numero: n.Numero, Nombre: n.Nombre, Actual: n.Numero == c.Niveles[actual].Numero && v.Estado != "terminado"}
+		for i := range c.Niveles {
+			if c.Niveles[i].Numero == n.Numero {
+				fila.Hecho = hechoNivel[i]
+			}
+		}
+		v.Niveles = append(v.Niveles, fila)
 	}
 	return v
 }
 
-// calcularProgresoRutas arma el estado real de las 7 rutas en el inicio del estudiante.
-// Para la primera ruta conserva los textos exactos que esperan TestInicioContinuar y smoke.mjs.
-func calcularProgresoRutas(rutas []Route, cursos map[string]*contenido.Curso, hechos map[string]bool, inicioPrimera vistaInicio) []rutaInicio {
-	out := make([]rutaInicio, 0, len(rutas))
+// ponerRutas reparte las rutas del inicio: la primera y las empezadas, las que se pueden abrir y las
+// que aún no tienen curso.
+func (v *vistaInicio) ponerRutas(rutas []Route, cursos map[string]*contenido.Curso, hechos map[string]bool) {
+	v.TotalRutas = len(rutas)
 	for i, r := range rutas {
-		item := rutaInicio{Route: r, TotalNiveles: r.Niveles}
-		c := cursos[r.Slug]
-		if c != nil {
-			item.TotalNiveles = len(c.Niveles)
-			for _, n := range c.Niveles {
-				completo := len(n.Retos) > 0
-				for _, reto := range n.Retos {
-					item.TotalRetos++
-					if hechos[reto.ID] {
-						item.RetosHechos++
-					} else {
-						completo = false
-					}
-				}
-				if completo {
-					item.NivelesHechos++
-				}
+		item := rutaInicio{Route: r, Numero: i + 1, TotalNiveles: r.Niveles}
+		if c := cursos[r.Slug]; c != nil {
+			var niveles []nivelRuta
+			niveles, item.NivelesHechos = calcularRuta(c, hechos)
+			item.TotalNiveles = len(niveles)
+			for _, n := range niveles {
+				item.RetosHechos += n.Hechos
+				item.TotalRetos += n.Retos
 			}
 		}
-		if i == 0 {
-			item.Actual = true
-			switch inicioPrimera.Estado {
-			case "en-curso":
-				item.EstadoTexto = fmt.Sprintf("En curso · %d de %d niveles", inicioPrimera.NivelesHechos, inicioPrimera.TotalNiveles)
-			case "terminado":
-				item.EstadoTexto = "Completada"
-			default:
-				item.EstadoTexto = "Empiezas aquí"
-			}
-		} else if r.Status == "abierta" {
-			switch {
-			case item.TotalRetos > 0 && item.RetosHechos >= item.TotalRetos:
-				item.EstadoTexto = "Completada"
-			case item.RetosHechos > 0:
-				item.EstadoTexto = fmt.Sprintf("En curso · %d de %d niveles", item.NivelesHechos, item.TotalNiveles)
-			default:
-				item.EstadoTexto = "Sin empezar"
-			}
-		} else {
-			item.EstadoTexto = "Próximamente"
+		switch {
+		case item.TotalRetos > 0 && item.RetosHechos == item.TotalRetos:
+			item.EstadoTexto = "Completada"
+		case item.RetosHechos > 0:
+			item.EstadoTexto = "En curso"
+		default:
+			item.EstadoTexto = "Empiezas aquí"
 		}
-		out = append(out, item)
+		switch {
+		case i == 0 || (r.Status == "abierta" && item.RetosHechos > 0):
+			v.EnMarcha = append(v.EnMarcha, item)
+		case r.Status == "abierta":
+			v.Disponibles = append(v.Disponibles, item)
+		default:
+			v.Pronto = append(v.Pronto, item)
+		}
 	}
-	return out
 }

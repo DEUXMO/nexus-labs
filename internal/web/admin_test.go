@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -340,36 +341,48 @@ func TestAdminEstadosDBYErrores(t *testing.T) {
 	}
 }
 
-func TestCalcularProgresoRutas(t *testing.T) {
+func TestRutasDelInicio(t *testing.T) {
 	curso := &contenido.Curso{
 		Niveles: []*contenido.Nivel{
 			{ID: "N1", Retos: []*contenido.Reto{{ID: "R1"}, {ID: "R2"}}},
 			{ID: "N2", Retos: []*contenido.Reto{{ID: "R3"}}},
 		},
 	}
+	otro := &contenido.Curso{Niveles: []*contenido.Nivel{{ID: "W1", Retos: []*contenido.Reto{{ID: "W1.1"}, {ID: "W1.2"}}}}}
 	rutas := []Route{
 		{Slug: "prog", Name: "Programación", Status: "abierta", Niveles: 2},
-		{Slug: "web", Name: "Web", Status: "abierta", Niveles: 2},
+		{Slug: "web", Name: "Web", Status: "abierta", Niveles: 1},
 		{Slug: "datos", Name: "Datos", Status: "proxima", Niveles: 2},
 	}
-	cursos := map[string]*contenido.Curso{"prog": curso, "web": curso}
-
-	// Primera ruta sin empezar, secundaria sin empezar, tercera cerrada.
-	res := calcularProgresoRutas(rutas, cursos, map[string]bool{}, vistaInicio{Estado: "", TotalNiveles: 2})
-	if res[0].EstadoTexto != "Empiezas aquí" || res[1].EstadoTexto != "Sin empezar" || res[2].EstadoTexto != "Próximamente" {
-		t.Fatalf("estados iniciales inesperados: %q, %q, %q", res[0].EstadoTexto, res[1].EstadoTexto, res[2].EstadoTexto)
+	cursos := map[string]*contenido.Curso{"prog": curso, "web": otro}
+	resumen := func(hechos ...string) string {
+		h := map[string]bool{}
+		for _, id := range hechos {
+			h[id] = true
+		}
+		var v vistaInicio
+		v.ponerRutas(rutas, cursos, h)
+		var b strings.Builder
+		for _, g := range [][]rutaInicio{v.EnMarcha, v.Disponibles, v.Pronto} {
+			for _, r := range g {
+				fmt.Fprintf(&b, "%d %s %d/%d %d/%d,", r.Numero, r.EstadoTexto, r.NivelesHechos, r.TotalNiveles, r.RetosHechos, r.TotalRetos)
+			}
+			b.WriteString("|")
+		}
+		return b.String()
 	}
-
-	// Primera en curso, secundaria en curso (1 nivel completo, 2 de 3 retos).
-	res = calcularProgresoRutas(rutas, cursos, map[string]bool{"R1": true, "R2": true}, vistaInicio{Estado: "en-curso", NivelesHechos: 1, TotalNiveles: 2})
-	if res[0].EstadoTexto != "En curso · 1 de 2 niveles" || res[1].EstadoTexto != "En curso · 1 de 2 niveles" {
-		t.Fatalf("estados en curso inesperados: %q, %q", res[0].EstadoTexto, res[1].EstadoTexto)
-	}
-
-	// Primera terminada y secundaria completada.
-	res = calcularProgresoRutas(rutas, cursos, map[string]bool{"R1": true, "R2": true, "R3": true}, vistaInicio{Estado: "terminado", NivelesHechos: 2, TotalNiveles: 2})
-	if res[0].EstadoTexto != "Completada" || res[1].EstadoTexto != "Completada" {
-		t.Fatalf("estados completados inesperados: %q, %q", res[0].EstadoTexto, res[1].EstadoTexto)
+	for _, c := range []struct {
+		hechos []string
+		want   string
+	}{
+		{nil, "1 Empiezas aquí 0/2 0/3,|2 Empiezas aquí 0/1 0/2,|3 Empiezas aquí 0/2 0/0,|"},
+		{[]string{"R1", "R2"}, "1 En curso 1/2 2/3,|2 Empiezas aquí 0/1 0/2,|3 Empiezas aquí 0/2 0/0,|"},
+		// Una ruta empezada pasa a mostrarse con su avance.
+		{[]string{"R1", "R2", "R3", "W1.1"}, "1 Completada 2/2 3/3,2 En curso 0/1 1/2,||3 Empiezas aquí 0/2 0/0,|"},
+	} {
+		if got := resumen(c.hechos...); got != c.want {
+			t.Errorf("con %v:\n  %s\nesperaba\n  %s", c.hechos, got, c.want)
+		}
 	}
 }
 
@@ -397,7 +410,7 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 	h := srv.Handler()
 	cookieAdm, _ := entrarComoAdmin(t, srv, svc, "Admin Academia")
 
-	// Marcar un reto completado para cubrir RutasIniciadas > 0.
+	// Con un reto completado, Programación sale en curso.
 	reqComp := httptest.NewRequest(http.MethodPost, "/aula/programacion/LOG-1.1.1/completado", nil)
 	reqComp.AddCookie(cookieAdm)
 	recComp := httptest.NewRecorder()
@@ -410,7 +423,7 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		ruta  string
 		wants []string
 	}{
-		{"/inicio", []string{`action="/salir"`, "Cerrar sesión", "Tus rutas", "Tu avance actual", "1 de 7", "Ver ruta"}},
+		{"/inicio", []string{`href="/admin">Panel admin</a>`, "Tus rutas", "Ruta 1 de 7 · En curso", "Abrir la ruta"}},
 		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "AA", "Salud técnica y operación", "Actualizaciones detectadas por módulo"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.ruta, nil)

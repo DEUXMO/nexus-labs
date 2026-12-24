@@ -162,6 +162,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /salir", s.handleSalir)
 	mux.HandleFunc("GET /cuenta", s.handleCuenta)
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
+	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
 	mux.HandleFunc("POST /admin/usuarios/{id}/rol", s.handleAdminCambiarRol)
 	mux.HandleFunc("GET /recuperar", s.handleRecuperarForm)

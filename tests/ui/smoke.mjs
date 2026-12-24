@@ -193,11 +193,20 @@ for (const vista of vistas) {
   const enlaceInicio = (await page.locator('.cabecera-nombre > span:not(.cabecera-avatar):visible').innerText()).trim();
   ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('.lista-rutas > li').count()) === 7);
+  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 7);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
+
+  // En Mi cuenta se cambia el nombre, y la cabecera lo muestra.
+  await ir(page, BASE + '/cuenta');
+  await page.click('.cuenta-nombre summary');
+  await page.fill('#nombre', 'Ana Prueba');
+  await page.click('form[action="/cuenta/nombre"] button');
+  await esperarURL(page, '**/cuenta?nombre=guardado');
+  ok(`${id}: cambia su nombre`, (await page.textContent('.nombre-completo')) === 'Ana Prueba');
+  await ir(page, BASE + '/inicio');
 
   // «Mi cuenta»: se llega pulsando el nombre; cambia la contraseña y desde ahí se sale.
   await page.click('.cabecera-nombre');
@@ -265,7 +274,7 @@ for (const vista of vistas) {
   await page.fill('#correo', correo);
   await page.click('button[type=submit]');
   await page.waitForSelector('.aviso-listo');
-  ok(`${id}: dice que revise su correo y el correo no deseado`, (await page.textContent('.cuenta-formulario')).includes('correo no deseado'));
+  ok(`${id}: dice que revise su correo y el correo no deseado`, (await page.textContent('.cuenta-tarjeta')).includes('correo no deseado'));
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-enviado.png` });
@@ -335,6 +344,11 @@ for (const vista of vistas) {
     ok(`${id}: se recuerda oculta`, !(await page.isVisible('.guia')));
     await page.click('#ver-explicacion');
     ok(`${id}: «Ver la explicación» la vuelve a mostrar`, await page.isVisible('.guia'));
+  }
+  ok(`${id}: 12 puntos, uno por reto, y uno marca dónde está`, (await page.locator('.reto-nodo').count()) === 12 && (await page.locator('.reto-actual').count()) === 1);
+  if (!vista.isMobile) {
+    const pie = await page.locator('#comprobar').boundingBox();
+    ok(`${id}: «Comprobar» se ve sin bajar la pantalla`, pie && pie.y + pie.height <= vista.viewport.height, pie && `${Math.round(pie.y + pie.height)}px`);
   }
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -433,7 +447,7 @@ for (const vista of vistas) {
   // Página de la ruta: se llega pulsando cualquier parte de la fila de Programación en el inicio.
   await ir(page, BASE + '/inicio');
   // Se pulsa cerca del borde derecho (lejos del nombre): toda la fila es el enlace.
-  const fila = page.locator('.lista-rutas .ruta[data-ruta="programacion"]');
+  const fila = page.locator('#rutas .ruta[data-ruta="programacion"]');
   const caja = await fila.boundingBox();
   await fila.click({ position: { x: caja.width - 12, y: caja.height / 2 } });
   await esperarURL(page, '**/rutas/programacion');

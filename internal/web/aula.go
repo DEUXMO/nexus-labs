@@ -16,8 +16,7 @@ type vistaAula struct {
 	Curso             *contenido.Curso
 	Nivel             *contenido.Nivel
 	Reto              *contenido.Reto
-	Pasos             []pasoAula // los pasos del nivel con sus retos (franja de arriba del editor)
-	Tipo              string     // «Base», «Trampa» o «Caso real», como en la app anterior
+	Pasos             []pasoAula // los pasos del nivel con sus retos (los puntos de arriba)
 	Archivo           string     // main.py o main.js (pestaña y explorador)
 	Version           string     // lo que dice la barra de estado: «Python 3» o «JavaScript»
 	NumeroReto        int        // posición en el nivel, desde 1
@@ -42,7 +41,7 @@ type vistaAula struct {
 	Pista             string              // pista resuelta para el lenguaje activo
 }
 
-// pasoAula es un paso del nivel en la franja de pasos: su nombre y una rayita por reto.
+// pasoAula es un grupo de puntos: el nombre del paso (para lectores de pantalla) y un punto por reto.
 type pasoAula struct {
 	Numero int
 	Nombre string
@@ -50,10 +49,7 @@ type pasoAula struct {
 	Retos  []nodoReto
 }
 
-// nombresTipo: cómo se llama cada tipo de reto en pantalla (los nombres de la app anterior).
-var nombresTipo = map[string]string{"base": "Base", "trampa": "Trampa", "caso": "Caso real"}
-
-// nodoReto es un reto en la franja de pasos.
+// nodoReto es el punto de un reto.
 type nodoReto struct {
 	URL      string
 	Etiqueta string
@@ -155,7 +151,6 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		Despues:           reto.Despues.Texto(langID),
 		Tarea:             reto.Tarea.Texto(langID),
 		Pista:             reto.Pista.Texto(langID),
-		Tipo:              nombresTipo[reto.Tipo],
 	}
 	if panelPropio {
 		v.NombreTaller = ficha.Titulo
@@ -164,7 +159,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		}
 		v.TituloMarco = v.NombreTaller
 		v.EtiquetaReiniciar = "Reiniciar"
-		v.Version = "Simulador local en RAM"
+		v.Version = "Simulador"
 	}
 	if !panelPropio && reto.Inicial.Vacio(langID) {
 		v.EditorVacio = true

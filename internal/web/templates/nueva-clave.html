@@ -1,22 +1,22 @@
 {{define "contenido"}}
-<div class="cuenta">
-  {{template "cuenta-lado" .}}
-  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
+<div class="contenedor cuenta-sola">
+  <section class="cuenta-tarjeta" aria-labelledby="titulo-cuenta">
     {{if .Recuperar.EnlaceInvalido}}
     <h1 id="titulo-cuenta">Este enlace ya no sirve</h1>
-    <p class="cuenta-entrada">Puede que ya lo hayas usado, que hayan pasado más de {{.Recuperar.Minutos}} minutos o que hayas pedido otro después. Pide uno nuevo: tarda un momento.</p>
+    <p class="cuenta-detalle">Puede que ya lo hayas usado, que hayan pasado más de {{.Recuperar.Minutos}} minutos o que hayas pedido otro después. Pide uno nuevo: tarda un momento.</p>
     <a class="boton boton-principal boton-ancho" href="/recuperar">Pedir un enlace nuevo</a>
-    <p class="cuenta-cambio">¿Te acordaste? <a href="/entrar">Entrar</a></p>
+    <p class="cuenta-enlace"><a href="/entrar">Volver a Entrar</a></p>
     {{else}}
+    <p class="cuenta-paso">Paso 3 de 3 · Contraseña nueva</p>
     <h1 id="titulo-cuenta">Crea tu contraseña nueva</h1>
-    <p class="cuenta-entrada">Al guardarla, entrarás con ella y se cerrará tu cuenta en los demás dispositivos.</p>
     {{template "aviso" .}}
     <form method="post" action="/nueva-clave" novalidate>
       <input type="hidden" name="codigo" value="{{.Recuperar.Codigo}}">
       {{$ayuda := "Al menos 10 caracteres. Una frase fácil de recordar sirve."}}
       {{with (index .Errores "clave")}}{{$ayuda = .}}{{end}}
       {{template "campo-clave" (dict "Autocompletar" "new-password" "Minimo" true "Ayuda" $ayuda "Invalido" (ne (index .Errores "clave") "") "Foco" true)}}
-      <button class="boton boton-principal boton-ancho" type="submit">Guardar contraseña</button>
+      <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
+      <button class="boton boton-principal boton-ancho" type="submit">Guardar y entrar</button>
     </form>
     {{end}}
   </section>

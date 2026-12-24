@@ -75,19 +75,22 @@ func TestInicioEnCurso(t *testing.T) {
 		t.Errorf("fila de niveles: %v actual=%q hechos=%d", todos, actual, hechos)
 	}
 
-	// Más adelante, la fila se mueve para que el actual quede al centro.
-	v = calcularInicio(c, hechosHasta(c, 9, 0))
-	todos, actual, _ = nombres(v)
-	if v.NivelNumero != 10 || todos[2] != c.Niveles[9].Nombre || actual != c.Niveles[9].Nombre {
-		t.Errorf("nivel 10 al centro: %v actual=%q", todos, actual)
+	if v.Parte != "Parte 1 · "+c.Partes[0].Nombre || v.RetosHechosNivel != 4 {
+		t.Errorf("parte %q, retos del nivel %d", v.Parte, v.RetosHechosNivel)
 	}
 
-	// En el último nivel, la fila no se sale de la lista.
-	ultimo := len(c.Niveles) - 1
-	v = calcularInicio(c, hechosHasta(c, ultimo, 0))
-	todos, actual, _ = nombres(v)
-	if len(todos) != 5 || todos[4] != c.Niveles[ultimo].Nombre || actual != c.Niveles[ultimo].Nombre {
-		t.Errorf("último nivel: %v actual=%q", todos, actual)
+	// Más adelante se ven los niveles de la parte donde sigue: el 10 está en la parte 3 (9 a 11).
+	v = calcularInicio(c, hechosHasta(c, 9, 0))
+	todos, actual, hechos = nombres(v)
+	if v.NivelNumero != 10 || len(todos) != 3 || todos[1] != c.Niveles[9].Nombre || actual != c.Niveles[9].Nombre || hechos != 1 {
+		t.Errorf("nivel 10: %v actual=%q hechos=%d", todos, actual, hechos)
+	}
+
+	// Un curso sin partes muestra todos sus niveles.
+	sinPartes := *c
+	sinPartes.Partes = nil
+	if v = calcularInicio(&sinPartes, nil); v.Parte != "" || len(v.Niveles) != len(c.Niveles) {
+		t.Errorf("sin partes: %q con %d niveles", v.Parte, len(v.Niveles))
 	}
 
 	// Un reto suelto más adelante no cambia dónde sigue: el primero pendiente manda.
@@ -102,7 +105,7 @@ func TestInicioTerminado(t *testing.T) {
 	c := cursoProgramacion(t)
 	v := calcularInicio(c, hechosHasta(c, len(c.Niveles), 0))
 	_, actual, hechos := nombres(v)
-	if v.Estado != "terminado" || v.NivelesHechos != len(c.Niveles) || actual != "" || hechos != 5 {
+	if v.Estado != "terminado" || v.NivelesHechos != len(c.Niveles) || actual != "" || hechos != len(c.Partes[len(c.Partes)-1].Niveles) {
 		t.Fatalf("terminado: %+v", v)
 	}
 	if v.URL != "/aula/programacion/"+c.Primero().ID {
@@ -121,15 +124,20 @@ func TestInicioContinuar(t *testing.T) {
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	_, body = n.get("/inicio")
 	for _, want := range []string{
-		"Sigue donde lo dejaste",
-		"reto 2 de 12",
-		`href="/aula/programacion/LOG-1.1.2">Continuar nivel 1</a>`,
-		"En curso · 0 de 18 niveles",
-		"Nivel 1 de 18:",
+		"Sigue con el reto 2 del nivel 1",
+		"Nivel 1 de 18 · 1 de 12 retos del nivel",
+		`href="/aula/programacion/LOG-1.1.2">Continuar reto 2</a>`,
+		"Ruta 1 de 7 · En curso",
+		"0 de 18 niveles · 1 de 216 retos",
+		"Próximamente",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("al inicio con avance le falta %q", want)
 		}
+	}
+	// Racha y XP se dicen una sola vez, y se sale desde Mi cuenta.
+	if strings.Count(body, ">XP<") != 1 || strings.Count(body, "Racha") != 1 || strings.Contains(body, `action="/salir"`) {
+		t.Error("el inicio repite la racha, los XP o «Cerrar sesión»")
 	}
 	if strings.Contains(body, "Empezar nivel 1") || strings.Count(body, "boton-principal") != 1 {
 		t.Error("con avance hay un solo botón principal, y es Continuar")

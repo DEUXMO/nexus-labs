@@ -15,6 +15,9 @@ type vistaCuenta struct {
 	Otro         *contenido.Lenguaje
 	PuedeCambiar bool
 	Guardada     bool // se acaba de cambiar la contraseña
+
+	NombreGuardado bool
+	NombreEscrito  string // lo que hay en el campo del nombre
 }
 
 // datosMiCuenta arma la página con el lenguaje del alumno en el primer curso que permite elegirlo.
@@ -24,7 +27,11 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		Description: "Tus datos, tu lenguaje y tu contraseña.",
 		Usuario:     u,
 		Errores:     cuentas.ErroresCampo{},
-		Cuenta:      &vistaCuenta{Guardada: r.URL.Query().Get("clave") == "guardada"},
+		Cuenta: &vistaCuenta{
+			Guardada:       r.URL.Query().Get("clave") == "guardada",
+			NombreGuardado: r.URL.Query().Get("nombre") == "guardado",
+			NombreEscrito:  u.Nombre,
+		},
 	}
 	c := s.cursoConLenguaje()
 	if c == nil {
@@ -59,6 +66,38 @@ func (s *Server) handleCuenta(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "cuenta", d)
+}
+
+// POST /cuenta/nombre: cambia el nombre con el que se saluda al alumno.
+func (s *Server) handleCambiarNombre(w http.ResponseWriter, r *http.Request) {
+	u, _ := s.usuario(r)
+	if u == nil {
+		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limiteFormulario)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
+		return
+	}
+	nombre := cuentas.NormalizarNombre(r.PostFormValue("nombre"))
+	if m := cuentas.ValidarNombre(nombre); m != "" {
+		d, err := s.datosMiCuenta(r, u)
+		if err != nil {
+			s.errorInterno(w, "mi cuenta", err)
+			return
+		}
+		d.Cuenta.NombreEscrito = nombre
+		d.Errores = cuentas.ErroresCampo{"nombre": m}
+		w.Header().Set("Cache-Control", "private, no-store")
+		s.render(w, http.StatusUnprocessableEntity, "cuenta", d)
+		return
+	}
+	if err := s.cuentas.CambiarNombre(r.Context(), u.ID, nombre); err != nil {
+		s.errorInterno(w, "cambiar nombre", err)
+		return
+	}
+	http.Redirect(w, r, "/cuenta?nombre=guardado", http.StatusSeeOther)
 }
 
 // POST /cuenta/clave: cambia la contraseña. Pide la actual y cierra las sesiones de los demás

@@ -135,6 +135,25 @@ func probarAlmacen(t *testing.T, a Almacen) {
 
 	probarRecuperacion(t, s, u.ID, &ahora)
 	probarCambiarClave(t, s, &ahora)
+	probarCambiarNombre(t, s, u.ID)
+}
+
+// Cambiar el nombre desde «Mi cuenta»: solo cambia el de esa cuenta.
+func probarCambiarNombre(t *testing.T, s *Servicio, id string) {
+	t.Helper()
+	ctx := context.Background()
+	if err := s.CambiarNombre(ctx, id, "Ana Prueba"); err != nil {
+		t.Fatalf("cambiar el nombre: %v", err)
+	}
+	if u, _, err := s.A.UsuarioPorCorreo(ctx, "ana@correo.com"); err != nil || u.Nombre != "Ana Prueba" {
+		t.Errorf("nombre guardado: %q %v", u.Nombre, err)
+	}
+	if err := s.CambiarNombre(ctx, id, ""); err == nil {
+		t.Error("un nombre vacío no se guarda")
+	}
+	if err := s.CambiarNombre(ctx, "00000000-0000-0000-0000-000000000000", "Eva"); !errors.Is(err, ErrUsuarioNoExiste) {
+		t.Errorf("cuenta inexistente: %v", err)
+	}
 }
 
 // Cambiar la contraseña desde «Mi cuenta»: pide la actual con freno de intentos, cierra las demás
