@@ -44,7 +44,7 @@ func (p Postgres) Historial(ctx context.Context, usuarioID string) ([]Hecho, err
 	rows, err := p.Pool.Query(ctx,
 		`SELECT lesson_id, updated_at FROM progress
 		  WHERE user_id = $1::uuid AND status = 'completado'
-		  ORDER BY updated_at DESC, lesson_id DESC`,
+		  ORDER BY updated_at DESC, lesson_id COLLATE "C" DESC`,
 		usuarioID)
 	if err != nil {
 		return nil, err
