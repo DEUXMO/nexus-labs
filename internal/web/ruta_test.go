@@ -47,14 +47,14 @@ func TestPaginaRuta(t *testing.T) {
 	_, body = n.get("/rutas/programacion")
 	for _, want := range []string{
 		"¿Con qué lenguaje quieres aprender?",
-		`name="lenguaje" value="py"`, `name="lenguaje" value="js"`, "Empezar con Python", "Empezar con JavaScript",
+		`name="lenguaje" value="py"`, `name="lenguaje" value="js"`, `value="py" aria-labelledby="lenguaje-py" aria-describedby="lenguaje-py-detalle" checked`, "con Python</span>", "con JavaScript</span>",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a la elección de lenguaje le falta %q", want)
 		}
 	}
-	if strings.Contains(body, `class="tarjeta-nivel `) || strings.Contains(body, "boton-principal") {
-		t.Error("sin lenguaje no hay enlaces a los niveles ni botón para empezar")
+	if strings.Contains(body, `class="tarjeta-nivel `) || strings.Contains(body, "/aula/programacion") {
+		t.Error("sin lenguaje no hay enlaces a los niveles ni al aula")
 	}
 
 	// Con lenguaje y algo de avance: cada nivel enlaza a su reto pendiente.

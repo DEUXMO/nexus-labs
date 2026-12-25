@@ -27,18 +27,38 @@
   <section class="ruta-lenguaje" aria-labelledby="titulo-lenguaje">
     <p class="ruta-orden">{{.Ruta.Name}} · Nivel 1 · Antes del primer reto</p>
     <h1 id="titulo-lenguaje">¿Con qué lenguaje quieres aprender?</h1>
-    <p class="entrada">Los {{len .Niveles}} niveles se enseñan igual en los dos. Desde aquí solo verás el que elijas.</p>
-    <form class="lenguaje-opciones" method="post" action="/rutas/{{.Ruta.Slug}}/lenguaje">
-      {{range .Opciones}}
-      <button type="submit" class="lenguaje-opcion" name="lenguaje" value="{{.ID}}">
-        <span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>
-        <span class="lenguaje-nombre">{{.Nombre}}</span>
-        <span class="lenguaje-descripcion">{{.Descripcion}}</span>
-        <span class="lenguaje-elegir">Empezar con {{.Nombre}}</span>
-      </button>
-      {{end}}
+    <p class="entrada">Los {{len .Niveles}} niveles enseñan exactamente la misma base en ambos lenguajes. Una vez elegido, toda la ruta se muestra solo en el que elijas.</p>
+    <form class="lenguaje-form" method="post" action="/rutas/{{.Ruta.Slug}}/lenguaje">
+      {{$actual := ""}}{{with .Lenguaje}}{{$actual = .ID}}{{end}}
+      <fieldset class="lenguaje-opciones">
+        <legend class="solo-lectores">Elige tu lenguaje</legend>
+        {{range $i, $o := .Opciones}}
+        <label class="lenguaje-opcion">
+          <input type="radio" name="lenguaje" value="{{.ID}}" aria-labelledby="lenguaje-{{.ID}}" aria-describedby="lenguaje-{{.ID}}-detalle"{{if or (eq .ID $actual) (and (eq $actual "") (eq $i 0))}} checked{{end}}>
+          <span class="lenguaje-cab"><span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{if .Recomendado}}<span class="lenguaje-pildora">Recomendado desde cero</span>{{end}}<span class="lenguaje-marca" aria-hidden="true"></span></span>
+          <span class="lenguaje-nombre" id="lenguaje-{{.ID}}">{{.Nombre}}</span>
+          {{with .Detalle}}<span class="lenguaje-detalle">{{.}}</span>{{end}}
+          {{with .Descripcion}}<span class="lenguaje-descripcion" id="lenguaje-{{$o.ID}}-detalle">{{if $o.Recomendado}}<span class="solo-lectores">Recomendado desde cero. </span>{{end}}{{.}}</span>{{end}}
+          {{if .Ejemplo}}
+          <span class="lenguaje-muestra">
+            <span class="lenguaje-archivo"><b>{{.Archivo}}</b><span>Mismo programa</span></span>
+            <span class="lenguaje-codigo-lineas">{{range .Ejemplo}}<code>{{.}}</code>{{end}}</span>
+            <span class="lenguaje-salida">Salida <span aria-hidden="true">→</span> Hola, Ana</span>
+          </span>
+          {{end}}
+          {{range .Puntos}}<span class="lenguaje-punto">{{.}}</span>{{end}}
+        </label>
+        {{end}}
+      </fieldset>
+      <div class="lenguaje-confirmar">
+        <p>{{if $.Usuario}}Puedes cambiar de lenguaje en Mi cuenta mientras no hayas hecho ningún reto.{{else}}Puedes cambiar de lenguaje mientras no hayas hecho ningún reto. No necesitas cuenta para el nivel 1.{{end}}</p>
+        <button class="boton boton-principal" type="submit">Empezar{{range .Opciones}}<span data-lenguaje="{{.ID}}">con {{.Nombre}}</span>{{end}}<span aria-hidden="true">→</span></button>
+      </div>
     </form>
-    <p class="lenguaje-nota">{{if $.Usuario}}Puedes cambiar de lenguaje en Mi cuenta mientras no hayas hecho ningún reto.{{else}}Puedes cambiar de lenguaje mientras no hayas hecho ningún reto.{{end}}</p>
+    <div class="lenguaje-pie">
+      <p>¿No sabes cuál elegir? Ambos enseñan la misma lógica: variables, decisiones, ciclos y funciones.</p>
+      {{if not $.Usuario}}<p>¿Ya tienes cuenta? <a href="/entrar">Entrar</a></p>{{end}}
+    </div>
   </section>
 </div>
 {{else}}
