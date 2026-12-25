@@ -109,7 +109,7 @@
     var cssDataUrl = 'data:text/css;charset=utf-8,' + encodeURIComponent(cssBase + String(archivos['styles.css'] || ''));
     var jsCodigo = [
       'try {',
-      String(archivos['app.js'] || ''),
+      root.WebBucles.proteger(String(archivos['app.js'] || '')),
       '} catch (err) {',
       '  var p = document.createElement("pre");',
       '  p.className = "nexus-preview-error";',
@@ -119,6 +119,7 @@
     ].join('\n');
     // Sin esto, una llave sin cerrar dejaba la vista previa en blanco y sin ninguna explicación.
     var ayudas = [
+      root.WebBucles.guardia,
       'addEventListener("error", function (e) {',
       '  if (!document.body) return;',
       '  var p = document.createElement("pre");',
@@ -207,12 +208,7 @@
     else archivoActivo = 'index.html';
 
     renderPestanas();
-    // Un borrador guardado con un bucle sin fin bloquearía la página cada vez que se abre: espera al botón.
-    if (/\b(while|for|do)\b/.test(archivos['app.js']) && archivos['app.js'] !== iniciales['app.js']) {
-      previoEstado.textContent = 'Pulsa Actualizar';
-    } else {
-      actualizarVistaPrevia();
-    }
+    actualizarVistaPrevia();
     mostrarVistaMovil('codigo', false);
     avisar('listo', { capacidades: CAPACIDADES });
   }

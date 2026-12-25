@@ -6,7 +6,8 @@ deja en el PR un comentario que menciona al dueño: «✅ Publicado».
 
 Desde 2026-12-11, `unir-solo.yml` hace el «Merge» solo cuando todas las revisiones del PR están en verde y
 el PR no es de «Alto riesgo» ni toca zonas delicadas (base de datos, cuentas, seguridad, publicación,
-automatizaciones); esos esperan al dueño, con un aviso en el PR. Para recibir los avisos en el celular,
+automatizaciones); esos esperan al dueño, con un aviso en el PR. Hacia `develop`, los archivos del aula
+(`aula.go`, `aula.html`, `aula.js`) no esperan; hacia `main` sí. Para recibir los avisos en el celular,
 instala la app de GitHub y activa sus notificaciones (o deja activados los correos de GitHub).
 Mientras falte la configuración, el despliegue se salta sin fallar.
 
@@ -86,6 +87,26 @@ Para apagarlo, quita `recuperar-clave` de `FLAGS`.
 
 Registrarse o entrar con un correo de la lista **no** da el rol: solo el enlace demuestra que el correo es tuyo.
 Quitar un correo de `ADMIN_EMAILS` no le quita el rol a quien ya lo tiene; eso se hace en `/admin`.
+
+#### Sin correos: dar el rol al arrancar
+
+Sirve para una cuenta que **ya existe**, sin configurar Brevo. En Render → *Environment* añade las dos:
+
+| Variable | Formato | Ejemplo |
+|---|---|---|
+| `ADMIN_DIRECTO_CORREO` | Un solo correo, el de la cuenta | `ana@correo.com` |
+| `ADMIN_DIRECTO_ANTES_DE` | Fecha, hora y zona (`Z` es hora universal). Debe haber pasado ya | `2026-12-25T02:15:00Z` |
+
+1. Comprueba antes que esa cuenta es tuya: entra con ella. Aquí nadie verifica el correo.
+2. Pon la fecha límite justo después de crear la cuenta y guarda. Render reinicia el servicio.
+3. Entra en `/admin`. En *Logs* debe salir «la cuenta ya es administradora».
+4. Quita las dos variables. El rol se queda guardado.
+
+- Quien se registre después de esa fecha con ese correo **no** recibe el rol, y una fecha futura se rechaza.
+- Si la cuenta no existe, no cambia nada y queda un aviso en *Logs*. Repetirlo tampoco cambia nada.
+- Mientras sigan puestas, quitarle el rol en `/admin` dura solo hasta el siguiente arranque.
+- Si falta una de las dos o el formato está mal, la versión nueva no arranca, *Logs* dice por qué y la anterior
+  sigue en línea.
 
 ## Seguridad del despliegue
 

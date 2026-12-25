@@ -39,4 +39,19 @@ for (let n = 1; n <= 3; n++) {
   }
 }
 
+// Los bucles se vigilan sin tocar cadenas, comentarios, expresiones regulares ni propiedades
+vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'bucles.js'), 'utf8'), { filename: 'bucles.js' });
+const { proteger } = global.WebBucles;
+for (const [js, espera] of [
+  ['while (a) b();', 'while (__nexusSigue() && (a)) b();'],
+  ['do x(); while (a, b)', 'do x(); while (__nexusSigue() && (a, b))'],
+  ['for (let i = 0; i < 3; i++) x();', 'for (let i = 0; __nexusSigue() && ( i < 3); i++) x();'],
+  ['for (;;) {}', 'for (; __nexusSigue() ;) {}'],
+  ['for (const x of f(a)) {}', 'for (const x of __nexusLista( f(a))) {}'],
+  ['`${(() => { while (1) {} })()} while (1)`', '`${(() => { while (__nexusSigue() && (1)) {} })()} while (1)`'],
+]) assert.strictEqual(proteger(js), espera, js);
+for (const js of ['"while (1)"; // while (1)', '/* for (;;) */ a.while(1)', 'x = /while (1)/; for (const k in o) {}', 'for (k in r = t.of) {}', 'if (a) /for (;;)/.test(b)', 'while (a']) {
+  assert.strictEqual(proteger(js), js, js);
+}
+
 console.log(`Web OK: ${totalRetos} retos con ${totalCasos} casos listos para la prueba en navegador.`);
