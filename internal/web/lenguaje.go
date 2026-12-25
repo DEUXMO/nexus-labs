@@ -321,13 +321,13 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 	}
 	compartido, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
 	if err != nil {
-		s.errorInterno(w, "leer lenguaje", err)
+		s.errorInterno(w, r, "leer lenguaje", err)
 		return
 	}
 	if c.Variante(l.ID) == nil && compartido != "" && compartido != l.ID {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {
-			s.errorInterno(w, "completados", err)
+			s.errorInterno(w, r, "completados", err)
 			return
 		}
 		if !puedeCambiarLenguaje(c, hechos) {
@@ -337,7 +337,7 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := s.guardarLenguaje(r.Context(), u.ID, c, l.ID); err != nil {
-		s.errorInterno(w, "guardar lenguaje", err)
+		s.errorInterno(w, r, "guardar lenguaje", err)
 		return
 	}
 	http.Redirect(w, r, "/aula/"+c.Slug, http.StatusSeeOther)

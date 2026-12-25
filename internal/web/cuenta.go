@@ -66,7 +66,7 @@ func (s *Server) handleCuenta(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := s.datosMiCuenta(r, u)
 	if err != nil {
-		s.errorInterno(w, "mi cuenta", err)
+		s.errorInterno(w, r, "mi cuenta", err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -89,7 +89,7 @@ func (s *Server) handleCambiarNombre(w http.ResponseWriter, r *http.Request) {
 	if m := cuentas.ValidarNombre(nombre); m != "" {
 		d, err := s.datosMiCuenta(r, u)
 		if err != nil {
-			s.errorInterno(w, "mi cuenta", err)
+			s.errorInterno(w, r, "mi cuenta", err)
 			return
 		}
 		d.Cuenta.NombreEscrito = nombre
@@ -99,7 +99,7 @@ func (s *Server) handleCambiarNombre(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.cuentas.CambiarNombre(r.Context(), u.ID, nombre); err != nil {
-		s.errorInterno(w, "cambiar nombre", err)
+		s.errorInterno(w, r, "cambiar nombre", err)
 		return
 	}
 	http.Redirect(w, r, "/cuenta?nombre=guardado", http.StatusSeeOther)
@@ -120,7 +120,7 @@ func (s *Server) handleCambiarClave(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := s.datosMiCuenta(r, u)
 	if err != nil {
-		s.errorInterno(w, "mi cuenta", err)
+		s.errorInterno(w, r, "mi cuenta", err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -145,6 +145,6 @@ func (s *Server) handleCambiarClave(w http.ResponseWriter, r *http.Request) {
 		d.Aviso = "La contraseña actual no coincide."
 		s.render(w, http.StatusUnauthorized, "cuenta", d)
 	default:
-		s.errorInterno(w, "cambiar contraseña", err)
+		s.errorInterno(w, r, "cambiar contraseña", err)
 	}
 }

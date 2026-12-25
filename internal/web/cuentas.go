@@ -86,7 +86,7 @@ func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		s.errorInterno(w, "crear cuenta", err)
+		s.errorInterno(w, r, "crear cuenta", err)
 		return
 	}
 	s.ponerSesion(w, tok)
@@ -133,7 +133,7 @@ func (s *Server) handleEntrar(w http.ResponseWriter, r *http.Request) {
 		d.Errores = cuentas.ErroresCampo{"clave": "no coincide"}
 		s.render(w, http.StatusUnauthorized, "entrar", d)
 	default:
-		s.errorInterno(w, "entrar", err)
+		s.errorInterno(w, r, "entrar", err)
 	}
 }
 
@@ -155,12 +155,12 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := s.progreso.Resumen(r.Context(), u.ID)
 	if err != nil {
-		s.errorInterno(w, "resumen", err)
+		s.errorInterno(w, r, "resumen", err)
 		return
 	}
 	historial, err := s.progreso.Historial(r.Context(), u.ID)
 	if err != nil {
-		s.errorInterno(w, "historial", err)
+		s.errorInterno(w, r, "historial", err)
 		return
 	}
 	hechos := make(map[string]bool, len(historial))
@@ -169,7 +169,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 	}
 	cursos, err := s.cursosDe(r.Context(), u.ID)
 	if err != nil {
-		s.errorInterno(w, "leer lenguaje", err)
+		s.errorInterno(w, r, "leer lenguaje", err)
 		return
 	}
 	ruta := s.rutaDondeSigue(cursos, historial, hechos)
@@ -207,9 +207,4 @@ func (s *Server) datosCuenta(r *http.Request, titulo string) pageData {
 		RecuperarDisponible: s.recuperarDisponible(),
 		Prueba:              s.vistaDePrueba(r),
 	}
-}
-
-func (s *Server) errorInterno(w http.ResponseWriter, donde string, err error) {
-	s.log.Error(donde, "err", err)
-	http.Error(w, "Algo falló en el servidor. Vuelve a intentarlo en un momento.", http.StatusInternalServerError)
 }
