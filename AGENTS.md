@@ -39,6 +39,7 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 El punto de encuentro es `develop`: lo que un agente deja unido ahí es lo que lee el siguiente.
 
 - **Quién hace qué:** Gemini (Antigravity) hace las maquetas y los documentos de `docs/diseno/`; Claude programa. El dueño puede cambiar el reparto en cualquier tarea.
+- **Revisión de maquetas:** Claude revisa cada maqueta que sube Gemini antes de programarla. Si falta algo o contradice una decisión ya tomada, la corrige en una rama propia y enseña el antes y el después; el dueño aprueba el resultado.
 - **Primero la maqueta, después el código:** no se programa una vista hasta que el dueño apruebe su maqueta y esté unida en `develop`.
 - **Al aprobarse una vista:** guarda sus `.png` (y sus `.html` en `fuente/`, si existen) en la siguiente carpeta numerada de `docs/diseno/`. Quien sube la maqueta actualiza la tabla de «Vistas vigentes» y deja su nota en `docs/sesiones/`.
 - **Antes de tocar una pantalla:** abre las imágenes de la etapa vigente o pendiente. No mezcles etapas históricas ni `docs/diseno/comparativas/` con el diseño vigente salvo que el dueño lo pida.
