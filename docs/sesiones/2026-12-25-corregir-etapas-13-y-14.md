@@ -9,6 +9,7 @@
   - **Elegir lenguaje:** ya no nombra «Mi cuenta» a quien no tiene cuenta.
   - **Panel:** vuelven el enlace «Fuentes» y la lista de interruptores.
   - Los 4 HTML corregidos usan las fuentes de la aplicación. Se rehicieron sus 22 capturas y hay 1 nueva.
+- **Barra de avance (pedido del dueño):** el aula cambia los 12 puntos sueltos por una barra con las 4 partes del nivel (`pasos` del contenido) y 12 posiciones. Al superar un reto, el marcador se desliza a la siguiente. Respeta «reducir movimiento» y no usa `style=`, así que sirve con la CSP. En el código sustituye a `.retos-nodos` en `aula.html`.
 - **Para Gemini:** falta diseñar las 4 pantallas de acceso en móvil (`390 px`), el estado de una fuente oficial que no responde, «Prueba sin cuenta» y «Crear cuenta».
 - **Para quien programe:** empezar por Entrar y Recuperar. El archivo de JavaScript se llama `main.js` en la aplicación, aunque las maquetas digan `app.js`.
 - **Probado:** cada estado en Chrome sin errores; las 8 maquetas en claro y oscuro sin contraste bajo, y sin desborde a 1440, 1366 y 1024 px; enlaces del índice.

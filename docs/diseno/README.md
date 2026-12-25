@@ -272,7 +272,7 @@ Cuatro vistas aprobadas por el dueño el **2026-12-25** para cerrar los pendient
 
 **Notas para Claude Code:** mantener los tokens exactos de `internal/web/static/css/app.css`, respetar el glosario (`Ruta`, `Parte`, `Nivel`, `Reto`; cero `área`, `curso`, `módulo`, `taller`, `NEXUS Code`, `paso`) y el contenedor `hidden` con `[hidden] { display: none; }` donde haya formularios desplegables. El aula multi-archivo se activa solo en retos que definan varios archivos; hoy no hay ninguno, y el reto de la maqueta es un ejemplo situado en el nivel 18 (Proyecto final).
 
-**Corregido en la revisión del 2026-12-25:** el aula ya no trae el reto resuelto y añade el resultado «Todavía no», «Siguiente reto» y plegar el explorador; los niveles usan sus nombres reales; el panel recupera «Fuentes» y la lista de interruptores.
+**Corregido en la revisión del 2026-12-25:** el aula ya no trae el reto resuelto y añade el resultado «Todavía no», «Siguiente reto» y plegar el explorador; los 12 puntos pasan a ser una barra con las 4 partes del nivel, y el marcador se desliza al superar cada reto; los niveles usan sus nombres reales; el panel recupera «Fuentes» y la lista de interruptores.
 
 **Falta diseñar:** qué se ve cuando una fuente oficial no responde.
 
