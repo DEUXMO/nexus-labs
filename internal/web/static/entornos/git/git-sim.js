@@ -239,9 +239,7 @@
         var dKeys = Object.keys(st.dirty);
         if (dKeys.length > 0) lines.push('Archivos modificados: ' + dKeys.join(', '));
         if (stKeys.length === 0 && dKeys.length === 0 && st.conflicts.length === 0) {
-          var sinSeg = Object.keys(st.working).filter(function (f) {
-            return st.commits.length === 0 || !Object.prototype.hasOwnProperty.call(st.commits[st.commits.length - 1].files, f);
-          });
+          var sinSeg = sinCommit();
           if (sinSeg.length > 0) lines.push('Archivos sin seguimiento: ' + sinSeg.join(', '));
           else lines.push('Nada para confirmar, el árbol de trabajo está limpio.');
         }
@@ -481,10 +479,12 @@
       var outs = [];
       var salidaTotal = 0;
       var todoOk = true;
+      var ultimoOk = true; // el estado de la terminal es el del último comando
       try {
         for (var i = 0; i < lineas.length; i++) {
           var res = ejecutarUna(lineas[i]);
           if (!res.ok) todoOk = false;
+          ultimoOk = res.ok;
           var trozo = '$ ' + lineas[i].trim() + (res.out ? '\n' + res.out : '');
           if (salidaTotal + trozo.length > MAX_OUTPUT) {
             outs.push('Salida truncada: límite máximo alcanzado (64 KB).');
@@ -499,11 +499,19 @@
       }
       var txt = outs.join('\n\n');
       st.salida = outs.slice();
-      return { ok: todoOk, salida: txt, estado: estado() };
+      return { ok: todoOk, ultimoOk: ultimoOk, salida: txt, estado: estado() };
     }
 
     function reiniciar(nuevoEsc) {
       inicializar(nuevoEsc || esc);
+    }
+
+    // Archivos de la carpeta que todavía no están en el último commit.
+    function sinCommit() {
+      var ultimo = st.commits[st.commits.length - 1];
+      return Object.keys(st.working).filter(function (f) {
+        return !ultimo || !Object.prototype.hasOwnProperty.call(ultimo.files, f);
+      });
     }
 
     function estado() {
@@ -520,6 +528,8 @@
         remoteBranches: aPlano(st.remoteBranches),
         tags: st.tags.slice(),
         conflicts: st.conflicts.slice(),
+        nuevos: sinCommit(),
+        sinSeguimiento: sinCommit().filter(function (f) { return !Object.prototype.hasOwnProperty.call(st.staged, f); }),
         remoteBehind: st.remoteBehind,
         comandos: st.comandos.slice()
       };

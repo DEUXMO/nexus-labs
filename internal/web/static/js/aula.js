@@ -58,15 +58,17 @@
     return '';
   }
 
-  // ---------- Marco del modo prueba: panel lateral, paneles de abajo, guía y ancho ----------
+  // ---------- Marco del aula: panel lateral, paneles de abajo, guía y ancho ----------
 
-  var esPrueba = aula.getAttribute('data-prueba') === 'si';
+  // Los entornos con panel propio traen su explorador y su salida: aquí no llevan ni lateral ni paneles.
+  var panelPropio = aula.getAttribute('data-panel-propio') === 'si';
   var ejecutarLateral = document.getElementById('ejecutar-lateral');
   var cursor = document.getElementById('cursor');
+  var barraEntorno = document.getElementById('barra-entorno');
   var codigoActual = '';
 
   function ponerPanel(nombre) {
-    if (!esPrueba) return;
+    if (panelPropio) return;
     aula.setAttribute('data-panel', nombre);
     Array.prototype.forEach.call(aula.querySelectorAll('.salida-pestanas button'), function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-panel') === nombre ? 'true' : 'false');
@@ -115,7 +117,7 @@
       hallados === 0 ? 'No está en tu código.' : hallados === 1 ? '1 línea' : hallados + ' líneas';
   }
 
-  function prepararPrueba() {
+  function prepararEditor() {
     ponerPanel('terminal');
     Array.prototype.forEach.call(aula.querySelectorAll('.salida-pestanas button'), function (b) {
       b.addEventListener('click', function () { ponerPanel(b.getAttribute('data-panel')); });
@@ -133,7 +135,9 @@
     if (window.innerWidth < 1280) ponerLateral(''); // en pantallas justas, primero el código
     document.getElementById('buscar-codigo').addEventListener('input', buscarEnCodigo);
     ejecutarLateral.addEventListener('click', function () { botonEjecutar.click(); });
+  }
 
+  function prepararMarco() {
     var guia = document.getElementById('guia-rapida');
     var abrirGuia = document.getElementById('abrir-guia');
     if (guia.showModal) {
@@ -305,7 +309,7 @@
 
   function actualizarVacio(codigo, archivos) {
     if (!avisoVacio) return;
-    if (aula.getAttribute('data-panel-propio') === 'si' || (datos && datos.escenario) || hayContenidoEnArchivos(archivos)) {
+    if (panelPropio || (datos && datos.escenario) || hayContenidoEnArchivos(archivos)) {
       avisoVacio.hidden = true;
       return;
     }
@@ -503,7 +507,7 @@
       botonComprobar.hidden = true;
     }
     if (trasAprobar) {
-      if (r.pasos || !esPrueba) pintarPasos(r.pasos);
+      pintarPasos(r.pasos);
       pintarRevision(r.revision);
       trasAprobar.hidden = document.getElementById('paso-a-paso').hidden && document.getElementById('revision').hidden;
       ponerEjemplo(true);
@@ -564,11 +568,14 @@
       case 'cursor':
         if (cursor) cursor.textContent = 'Ln ' + Number(m.linea) + ', Col ' + Number(m.columna);
         break;
+      case 'barra':
+        if (barraEntorno && typeof m.texto === 'string') barraEntorno.textContent = m.texto.slice(0, 120);
+        break;
       case 'salida':
         ocupado(false);
         limpiarResultado();
         ponerPanel('terminal');
-        if (esPrueba && trasAprobar) {
+        if (trasAprobar) {
           pintarPasos(m.pasos);
           pintarRevision([]);
           trasAprobar.hidden = document.getElementById('paso-a-paso').hidden;
@@ -594,7 +601,7 @@
   botonEjecutar.addEventListener('click', function () {
     ocupado(true);
     if (consola) consola.textContent = 'Ejecutando…';
-    enviar('ejecutar', { pasos: esPrueba });
+    enviar('ejecutar', { pasos: lenguaje === 'py' });
   });
   botonComprobar.addEventListener('click', function () {
     ocupado(true);
@@ -605,7 +612,7 @@
   Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
-      var antes = desdeCero ? leer(claveCodigo(lenguaje)) : null;
+      var antes = vaciado ? leer(claveCodigo(lenguaje)) : null;
       try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
       limpiarResultado();
       if (consola) consola.textContent = '';
@@ -631,13 +638,9 @@
     aula.setAttribute('data-explicacion', abierta ? 'abierta' : 'cerrada');
     botonExplicacion.setAttribute('aria-expanded', abierta ? 'true' : 'false');
     var texto = abierta ? 'Ocultar la explicación' : 'Ver la explicación';
-    if (esPrueba) {
-      botonExplicacion.setAttribute('aria-label', texto);
-      botonExplicacion.title = texto;
-      botonExplicacion.textContent = abierta ? '‹' : '›';
-    } else {
-      botonExplicacion.textContent = texto;
-    }
+    botonExplicacion.setAttribute('aria-label', texto);
+    botonExplicacion.title = texto;
+    botonExplicacion.textContent = abierta ? '‹' : '›';
   }
   if (botonExplicacion) {
     ponerExplicacion(leer('nexus-explicacion') !== 'cerrada');
@@ -679,7 +682,8 @@
   }
 
   aula.classList.add('aula-con-js');
-  if (esPrueba) prepararPrueba();
+  if (!panelPropio) prepararEditor();
+  prepararMarco();
   if (!marco) return;
   marco.addEventListener('load', function () {
     if (!entornoListo) enviar('ping');

@@ -15,8 +15,9 @@ type vistaAdmin struct {
 	TotalUsuarios int
 	TotalEstud    int
 	TotalAdmins   int
-	ModulosAbrir  int
-	TotalModulos  int
+	Nuevos        int // cuentas de estudiante creadas en los últimos 7 días
+	RutasAbiertas int
+	TotalRutas    int
 	FlagsActivos  int
 	TotalFlags    int
 
@@ -26,8 +27,7 @@ type vistaAdmin struct {
 
 	Usuarios []cuentas.Usuario
 	Flags    []adminFlag
-	Modulos  []Route
-	Bandeja  []adminBandeja
+	Rutas    []Route
 
 	Aviso string
 	Error string
@@ -39,13 +39,6 @@ type adminFlag struct {
 	Dueno       string
 	Revisar     string
 	Encendido   bool
-}
-
-type adminBandeja struct {
-	Slug       string
-	Nombre     string
-	Validacion string
-	Estado     string
 }
 
 func (s *Server) requerirAdmin(w http.ResponseWriter, r *http.Request) (*cuentas.Usuario, bool) {
@@ -76,32 +69,25 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, "listar usuarios admin", err)
 		return
 	}
-	var totalEstud, totalAdmins int
+	var totalEstud, totalAdmins, nuevos int
+	haceUnaSemana := time.Now().AddDate(0, 0, -7)
 	for _, usr := range usuarios {
 		if usr.EsAdmin() {
 			totalAdmins++
 		} else {
 			totalEstud++
+			if usr.CreadoEn.After(haceUnaSemana) {
+				nuevos++
+			}
 		}
 	}
 
 	rutas := s.rutas()
-	modulosAbrir := 0
-	bandeja := make([]adminBandeja, 0, len(rutas))
+	abiertas := 0
 	for _, rt := range rutas {
 		if rt.Status == "abierta" {
-			modulosAbrir++
+			abiertas++
 		}
-		validacion := "En preparación"
-		if rt.Status == "abierta" {
-			validacion = "Automática en aula"
-		}
-		bandeja = append(bandeja, adminBandeja{
-			Slug:       rt.Slug,
-			Nombre:     rt.Name,
-			Validacion: validacion,
-			Estado:     "Sin cambios pendientes · Motor multi-fuente en preparación",
-		})
 	}
 
 	nombresFlags := make([]string, 0, len(flags.Known))
@@ -159,15 +145,16 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "admin", pageData{
 		Title:       "Panel de administración | NEXUS LABS",
-		Description: "Estado de la academia, módulos, interruptores y roles.",
+		Description: "Estado de la academia, rutas, interruptores y cuentas.",
 		Usuario:     u,
 		Rutas:       rutas,
 		Admin: &vistaAdmin{
 			TotalUsuarios: len(usuarios),
 			TotalEstud:    totalEstud,
 			TotalAdmins:   totalAdmins,
-			ModulosAbrir:  modulosAbrir,
-			TotalModulos:  len(rutas),
+			Nuevos:        nuevos,
+			RutasAbiertas: abiertas,
+			TotalRutas:    len(rutas),
 			FlagsActivos:  flagsActivos,
 			TotalFlags:    len(listaFlags),
 			EstadoBase:    estadoBase,
@@ -175,8 +162,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			BaseActiva:    baseActiva,
 			Usuarios:      usuarios,
 			Flags:         listaFlags,
-			Modulos:       rutas,
-			Bandeja:       bandeja,
+			Rutas:         rutas,
 			Aviso:         aviso,
 			Error:         errMsg,
 		},

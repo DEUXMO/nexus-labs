@@ -198,6 +198,10 @@ Doce maquetas de escritorio aprobadas por el dueño el 2026-12-24. Se programan 
 
 **Decisiones de la entrega 2:** recuperar la contraseña muestra un paso por pantalla (en la maqueta los tres salen juntos para verlos de una vez); el paso 2 dice «te enviamos el enlace» en vez de «ya te llegó»; y el lenguaje queda fijo «en toda la ruta».
 
-**Segunda versión (2026-12-24):** el dueño aprobó de nuevo las maquetas 0 a 7. Cambiaron la [prueba](12-academia-clara-pc/3-prueba-sin-cuenta.png) (marco tipo Visual Studio Code) y el [inicio](12-academia-clara-pc/7-inicio.png) (rutas en tarjetas y semana). La ruta (8) y el panel admin siguen en revisión, y el aula con cuenta (9) conserva su diseño.
+**Segunda versión (2026-12-24):** el dueño aprobó de nuevo las maquetas 0 a 7. Cambiaron la [prueba](12-academia-clara-pc/3-prueba-sin-cuenta.png) (marco tipo Visual Studio Code) y el [inicio](12-academia-clara-pc/7-inicio.png) (rutas en tarjetas y semana). La ruta (8), el aula con cuenta (9) y el panel se aprobaron después (abajo).
+
+**Ruta, aula y panel (2026-12-25):** el dueño aprobó también la [ruta en tarjetas](12-academia-clara-pc/8-ruta.png), el [aula con cuenta](12-academia-clara-pc/9-aula.png), el [aula de Git](12-academia-clara-pc/9c-aula-git.png) con el marco común de las 7 rutas y el [panel de administración](12-academia-clara-pc/13-admin.png). Estas cuatro imágenes son capturas de lo programado. Rama `feat/ruta-aula-panel`.
+
+**Aprobado y sin programar:** el aula con varios archivos (ningún reto de Programación los usa todavía), la revisión automática de fuentes oficiales, encender y apagar rutas desde el panel y el registro de actividad. El panel los anuncia «En preparación», sin cifras inventadas.
 
 **Lo que el inicio no muestra porque aún no existe:** Mi progreso, avisos, revisión y comentarios, guía para empezar, apuntes y constancias. Los nombres de las rutas son los de la portada y los XP se conservan, como pide el glosario.

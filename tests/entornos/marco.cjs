@@ -1,0 +1,72 @@
+'use strict';
+
+// Lo que comparten los entornos en el marco del aula:
+// 1) La «Guía rápida» (internal/web/guias.go) solo enseña órdenes que los simuladores aceptan.
+// 2) En las terminales los comandos se acumulan: los iniciales y una errata no impiden aprobar el reto.
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const raiz = path.resolve(__dirname, '..', '..');
+const leer = (...p) => fs.readFileSync(path.join(raiz, ...p), 'utf8');
+const cargar = (entorno, ...archivos) => archivos.forEach((a) =>
+  vm.runInThisContext(leer('internal', 'web', 'static', 'entornos', entorno, a), { filename: a }));
+
+cargar('sql', 'sql-sim.js');
+cargar('nosql', 'nosql-sim.js');
+cargar('docker', 'vendor/js-yaml.min.js', 'docker-sim.js');
+cargar('git', 'git-sim.js', 'comprobar.js');
+cargar('linux', 'linux-sim.js', 'comprobar.js');
+cargar('seguridad', 'seguridad-sim.js', 'comprobar.js');
+DockerSim.setYaml(jsyaml);
+
+const guias = leer('internal', 'web', 'guias.go');
+function filas(nombre) {
+  const bloque = guias.split(`\t"${nombre}": {`)[1].split('\n\t}},')[0];
+  return [...bloque.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
+}
+const git = GitSim.create({ working: { 'index.html': '<h1>Hola</h1>' } });
+const linux = LinuxSim.create();
+const docker = DockerSim.create({ files: {} });
+const seguridad = SeguridadSim.create({});
+const probar = {
+  sql: (c) => { const s = SqlSim.create(); return s.ejecutar(c); },
+  nosql: (c) => { const r = NoSqlSim.create().ejecutar(c); return { ok: r.ok && !(r.documentos && r.documentos.length === 0), salida: r.error || 'sin documentos' }; },
+  git: (c) => git.ejecutar(c),
+  linux: (c) => { linux.reiniciar(); return linux.ejecutar(c); },
+  docker: (c) => { const r = docker.exec(c); return { ok: r.exitCode === 0, salida: r.stderr }; },
+  seguridad: (c) => { seguridad.reiniciar(); return seguridad.ejecutar(c); },
+};
+let ordenes = 0;
+for (const [entorno, correr] of Object.entries(probar)) {
+  const lista = filas(entorno);
+  assert(lista.length >= 4, `guía de ${entorno}: solo ${lista.length} filas`);
+  for (const orden of lista) {
+    const r = correr(orden);
+    assert(r.ok, `guía de ${entorno}: «${orden}» no funciona: ${r.salida || r.error}`);
+    ordenes++;
+  }
+}
+
+const terminales = {
+  git: ['GIT', 9, (reto, t) => { const e = reto.escenario || {}; return GitComprobar.validarConResultado(reto.id, t, GitSim.create(e).ejecutar(t)); }],
+  linux: ['LIN', 10, (reto, t) => LinuxComprobar.validar(reto.id, t)],
+  seguridad: ['SEG', 16, (reto, t) => { const e = reto.escenario || {}; const s = SeguridadSim.create(e); return SeguridadComprobar.validar(reto.id, t, s, s.ejecutar(t), e); }],
+};
+let retos = 0;
+for (const [entorno, [prefijo, niveles, validar]] of Object.entries(terminales)) {
+  const soluciones = JSON.parse(leer('tests', 'entornos', entorno, 'soluciones.json'));
+  for (let n = 1; n <= niveles; n++) {
+    for (const reto of JSON.parse(leer('internal', 'contenido', entorno, `${prefijo}-${n}.json`)).retos) {
+      const inicial = reto.inicial['comandos.sh'];
+      assert.strictEqual(validar(reto, inicial).ok, false, `${reto.id}: lo inicial aprueba solo`);
+      const r = validar(reto, `${inicial}\nerrata\n${soluciones[reto.id].solucion}`);
+      assert(r.ok, `${reto.id}: no aprueba tras los comandos iniciales y una errata (${r.msg})`);
+      retos++;
+    }
+  }
+}
+
+console.log(`MARCO OK: ${ordenes} órdenes de la guía rápida funcionan y ${retos} retos de terminal aprueban acumulando comandos.`);

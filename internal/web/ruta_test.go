@@ -38,7 +38,7 @@ func TestPaginaRuta(t *testing.T) {
 	n := navegadorConFlags(t, "aula,entorno-programacion")
 	res, body := n.get("/rutas/programacion")
 	if res.StatusCode != 200 || !strings.Contains(body, "Crear cuenta para empezar") || !strings.Contains(body, "Salida y variables") ||
-		strings.Contains(body, `class="fila-nivel-enlace"`) {
+		strings.Contains(body, `class="tarjeta-nivel-enlace"`) {
 		t.Fatalf("ruta sin sesión: %d", res.StatusCode)
 	}
 
@@ -53,7 +53,7 @@ func TestPaginaRuta(t *testing.T) {
 			t.Errorf("a la elección de lenguaje le falta %q", want)
 		}
 	}
-	if strings.Contains(body, `class="fila-nivel `) || strings.Contains(body, "boton-principal") {
+	if strings.Contains(body, `class="tarjeta-nivel `) || strings.Contains(body, "boton-principal") {
 		t.Error("sin lenguaje no hay enlaces a los niveles ni botón para empezar")
 	}
 
@@ -62,15 +62,15 @@ func TestPaginaRuta(t *testing.T) {
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	_, body = n.get("/rutas/programacion")
 	for _, want := range []string{
-		"Ruta 1 de 7 · 6 partes · 18 niveles",
+		"Ruta 01 · 6 partes · 18 niveles",
 		"Estás aquí",
-		`id="parte-1" open>`,
-		`href="/aula/programacion">Continuar reto 2 del nivel 1</a>`,
-		`href="/aula/programacion/LOG-1.1.2">Salida y variables</a>`,
-		"1 de 12 retos",
+		`id="ver-parte-1" autocomplete="off" checked>`, "+120 XP",
+		`href="/aula/programacion">Continuar en el aula `, "Sigues en el reto 2 del nivel 1",
+		`class="tarjeta-nivel-enlace" href="/aula/programacion/LOG-1.1.2">Continuar`,
+		"<dd>1 de 12</dd>",
 		"0 de 18 niveles · 1 de 216 retos",
-		"Niveles 1 a 5 · 1 de 60 retos",
-		"Aprendes con <strong>Python</strong>",
+		"Niveles 1 a 5 · 0 completados",
+		"Aprendes con Python",
 		`href="/rutas/web">Web: frontend y backend</a>`,
 	} {
 		if !strings.Contains(body, want) {
@@ -80,8 +80,8 @@ func TestPaginaRuta(t *testing.T) {
 	if strings.Count(body, "boton-principal") != 1 {
 		t.Error("un solo botón principal")
 	}
-	if strings.Count(body, "<details") != 6 || strings.Count(body, " open>") != 1 {
-		t.Error("seis partes plegables y solo la actual abierta")
+	if strings.Count(body, `type="radio" name="parte"`) != 6 || strings.Count(body, " checked>") != 1 {
+		t.Error("seis tarjetas de parte y solo la actual elegida")
 	}
 
 	// Una ruta sin curso todavía existe y dice «Próximamente».
@@ -200,13 +200,13 @@ func TestRutaPartesYResumenes(t *testing.T) {
 		t.Errorf("parte 2 debería ser Actual tras completar Parte 1: %+v", partes[1])
 	}
 
-	// 4. Todo el curso completado: todas hechas y ninguna Actual.
+	// 4. Todo el curso completado: todas hechas y se enseña la primera.
 	hechos = hechosHasta(c, len(c.Niveles), 0)
 	niveles, _ = calcularRuta(c, hechos)
 	inicio = calcularInicio(c, hechos)
 	partes = calcularPartes(c, niveles, inicio.NivelNumero, inicio.Estado)
 	for _, p := range partes {
-		if p.Estado != "hecho" || p.Actual {
+		if p.Estado != "hecho" || p.Actual != (p.Numero == 1) {
 			t.Errorf("curso terminado: parte %d estado=%q actual=%v", p.Numero, p.Estado, p.Actual)
 		}
 	}
@@ -289,7 +289,7 @@ func TestRutaDockerInterruptor(t *testing.T) {
 	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 		t.Error("con entorno-docker encendido no debe mostrar Próximamente ni selector de lenguaje")
 	}
-	if got := strings.Count(body, `class="fila-nivel `); got != 8 {
+	if got := strings.Count(body, `class="tarjeta-nivel `); got != 8 {
 		t.Errorf("esperaba 8 niveles en /rutas/docker, hay %d", got)
 	}
 	if !strings.Contains(body, "Orquestación Multi-Contenedor con Docker Compose") || !strings.Contains(body, `href="/aula/docker/DOCK-1.1.1"`) {
@@ -313,7 +313,7 @@ func TestRutaWebInterruptor(t *testing.T) {
 	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 		t.Error("con entorno-web encendido no debe mostrar Próximamente ni selector de lenguaje")
 	}
-	if got := strings.Count(body, `class="fila-nivel `); got != 8 {
+	if got := strings.Count(body, `class="tarjeta-nivel `); got != 8 {
 		t.Errorf("esperaba 8 niveles en /rutas/web, hay %d", got)
 	}
 	if !strings.Contains(body, `href="/aula/web/WEB-1.1.1"`) || !strings.Contains(body, "Frontend: HTML, CSS y JavaScript") {
@@ -337,7 +337,7 @@ func TestRutaDatosInterruptor(t *testing.T) {
 	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 		t.Error("con entorno-sql encendido no debe mostrar Próximamente ni selector de lenguaje")
 	}
-	if got := strings.Count(body, `class="fila-nivel `); got != 16 {
+	if got := strings.Count(body, `class="tarjeta-nivel `); got != 16 {
 		t.Errorf("esperaba 16 niveles en /rutas/datos, hay %d", got)
 	}
 	if !strings.Contains(body, `href="/aula/datos/SQL-1.1.1"`) || !strings.Contains(body, "SQL: tablas, consultas y relaciones") {
@@ -372,7 +372,7 @@ func TestRutasGitYLinuxInterruptor(t *testing.T) {
 		if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 			t.Errorf("con %s encendido no debe mostrar Próximamente ni selector de lenguaje", tc.flag)
 		}
-		if got := strings.Count(body, `class="fila-nivel `); got != tc.niveles {
+		if got := strings.Count(body, `class="tarjeta-nivel `); got != tc.niveles {
 			t.Errorf("esperaba %d niveles en /rutas/%s, hay %d", tc.niveles, tc.slug, got)
 		}
 		if !strings.Contains(body, `href="/aula/`+tc.slug+`/`+tc.reto+`"`) {
@@ -397,7 +397,7 @@ func TestRutaSeguridadInterruptor(t *testing.T) {
 	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 		t.Error("con entorno-seguridad encendido no debe mostrar Próximamente ni selector de lenguaje")
 	}
-	if got := strings.Count(body, `class="fila-nivel `); got != 16 {
+	if got := strings.Count(body, `class="tarjeta-nivel `); got != 16 {
 		t.Errorf("esperaba 16 niveles en /rutas/seguridad, hay %d", got)
 	}
 	if !strings.Contains(body, `href="/aula/seguridad/SEG-1.1.1"`) || !strings.Contains(body, "Red Team CTF") {

@@ -5,12 +5,10 @@
 
   var editorEl = document.getElementById('editor-nosql');
   var btnEjecutar = document.getElementById('btn-ejecutar');
-  var btnReset = document.getElementById('btn-reset-db');
   var listaColEl = document.getElementById('lista-colecciones');
   var resEstadoEl = document.getElementById('res-estado');
   var resMensajeEl = document.getElementById('res-mensaje');
   var resJsonEl = document.getElementById('res-json');
-  var estadoColEl = document.getElementById('estado-colecciones');
 
   var sim = null;
   var comprobacion = null;
@@ -64,7 +62,7 @@
       listaColEl.appendChild(li);
     });
     var numIdx = (indices || []).length;
-    estadoColEl.textContent = lista.length + (lista.length === 1 ? ' colección' : ' colecciones') + ' · ' + numIdx + (numIdx === 1 ? ' índice' : ' índices');
+    avisar('barra', { texto: lista.length + (lista.length === 1 ? ' colección' : ' colecciones') + ' · ' + numIdx + (numIdx === 1 ? ' índice' : ' índices') });
   }
 
   function ejecutarConsulta() {
@@ -89,16 +87,6 @@
   }
 
   btnEjecutar.addEventListener('click', ejecutarConsulta);
-  btnReset.addEventListener('click', function () {
-    if (!sim) return;
-    sim.reiniciar();
-    var st = sim.estado();
-    renderColecciones(st.resumen, st.indices);
-    resEstadoEl.textContent = 'Listo';
-    resEstadoEl.setAttribute('data-nivel', 'neutro');
-    resMensajeEl.textContent = 'Base documental restaurada a su estado inicial.';
-    resJsonEl.textContent = 'Base restaurada. Pulsa «Ejecutar consulta» para ver los documentos JSON.';
-  });
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);

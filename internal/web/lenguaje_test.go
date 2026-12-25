@@ -50,7 +50,7 @@ func TestElegirLenguaje(t *testing.T) {
 	// Sin retos hechos se puede cambiar, y el aula muestra solo el escogido.
 	n.escoger("js")
 	_, body := n.get("/rutas/programacion")
-	if !strings.Contains(body, "Aprendes con <strong>JavaScript</strong>") || strings.Contains(body, "Python") {
+	if !strings.Contains(body, "Aprendes con JavaScript") || strings.Contains(body, "Python") {
 		t.Error("la ruta dice el lenguaje escogido y no nombra el otro")
 	}
 	_, body = n.get("/cuenta")
