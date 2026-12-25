@@ -1,0 +1,46 @@
+# Panel de administrador: módulos y sus lenguajes
+
+**Para Gemini (maqueta) y Claude (código).** Pedido del dueño, 2026-12-25. Actualiza la vista «Resumen y rutas» de la [Etapa 15](../diseno/15-panel-administrador/). Según `AGENTS.md`, primero va la maqueta y, cuando el dueño la apruebe y esté unida en `develop`, se programa.
+
+## Qué pidió el dueño
+
+- **Programación es el módulo** y cada lenguaje es un **submódulo** dentro de él, con su propio motor.
+- Al abrir Programación en el panel no se apaga el módulo de golpe: **salen los lenguajes que tiene dentro**, y él activa o desactiva cada uno.
+- Además puede **activar o desactivar el módulo completo**, para que el estudiante no lo vea.
+- La lista sale sola: al agregar un lenguaje aparece en el panel sin rediseñar nada.
+
+## Lenguajes
+
+| Lenguaje | Id | Niveles | Estado |
+|---|---|---|---|
+| Python | `py` | 19, compartidos con JavaScript | en el curso |
+| JavaScript | `js` | 19, compartidos con Python | en el curso |
+| COBOL | `cob` | 1 propio (`COB-1`) | en el curso |
+| Ensamblador con lenguaje máquina | por definir | propios | en preparación |
+| C | por definir | propios | después |
+| Lua | por definir | propios | después |
+
+La maqueta tiene que verse bien con 3 lenguajes y también con 6.
+
+## Qué debe mostrar la maqueta
+
+1. **Módulo cerrado:** la fila de Programación como hoy, más cuántos lenguajes están activos («3 de 3 lenguajes activos»).
+2. **Módulo abierto:** un interruptor para todo el módulo y, debajo, una fila por lenguaje con su nombre, sus niveles y su interruptor.
+3. **Confirmar antes de desactivar** un lenguaje o el módulo, en la misma fila, como ya se hace al ocultar una ruta.
+4. **Módulo desactivado:** sus lenguajes se ven, pero en pausa. Al volver a activarlo, cada uno recupera su estado.
+5. **Último lenguaje activo:** no se puede desactivar solo; se explica que para eso está el interruptor del módulo.
+6. **Base de datos sin respuesta:** los interruptores quedan bloqueados, con el aviso y el botón «Reintentar conexión» que ya existen.
+7. PC (1440 px) y móvil (390 px), en claro y oscuro.
+
+Las demás rutas siguen con un solo interruptor.
+
+## Propuesta de comportamiento (la confirma el dueño con la maqueta)
+
+- Desactivar un lenguaje lo quita de «¿Con qué lenguaje quieres aprender?», de Mi cuenta y de la portada.
+- **Nadie pierde su avance.** Quien estaba aprendiendo ese lenguaje escoge otro mientras tanto y, si se vuelve a activar, sigue donde iba.
+- Un lenguaje recién agregado llega **desactivado**: el dueño lo activa cuando quiera mostrarlo.
+- Cada cambio queda en el registro de actividad: quién, qué y cuándo.
+
+## Qué falta en el código
+
+Hoy el panel solo muestra el estado de las rutas: no puede encender ni apagar nada, y los `FLAGS` se cambian en Render. Hacen falta una tabla para guardar estos ajustes y que las páginas del estudiante la respeten. Será un pull request aparte, de alto riesgo por la migración.

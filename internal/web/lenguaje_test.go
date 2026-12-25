@@ -73,9 +73,9 @@ func TestElegirLenguaje(t *testing.T) {
 	if !strings.Contains(body, `data-lenguaje-activo="py"`) {
 		t.Error("el lenguaje sigue siendo Python")
 	}
-	for _, pagina := range []string{"/cuenta", "/rutas/programacion"} {
-		if _, body = n.get(pagina); strings.Contains(body, "JavaScript") {
-			t.Errorf("%s: con avance no se ofrece cambiar ni se nombra el otro lenguaje", pagina)
+	for pagina, otro := range map[string]string{"/cuenta": `value="js"`, "/rutas/programacion": "JavaScript"} {
+		if _, body = n.get(pagina); strings.Contains(body, otro) {
+			t.Errorf("%s: con avance en Python no se ofrece JavaScript", pagina)
 		}
 	}
 	// Volver a escoger el mismo es inofensivo.

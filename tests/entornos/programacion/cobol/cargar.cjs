@@ -9,11 +9,11 @@ const raiz = path.resolve(__dirname, '..', '..', '..', '..');
 const leer = (...p) => fs.readFileSync(path.join(raiz, ...p), 'utf8');
 const pieza = (nombre) => {
   const m = { exports: {} };
-  vm.runInThisContext(`(function (module) {${leer('internal', 'web', 'static', 'entornos', 'programacion', nombre)}\n})`, { filename: nombre })(m);
+  vm.runInThisContext(`(function (module) {${leer('internal', 'web', 'static', 'entornos', 'programacion', 'lenguajes', 'cobol', nombre)}\n})`, { filename: nombre })(m);
   return m.exports;
 };
-const { correr } = pieza('cobol.js');
-const { evaluar } = pieza('cobol-comprobar.js');
+const { correr } = pieza('motor.js');
+const { evaluar } = pieza('comprobar.js');
 
 const niveles = JSON.parse(leer('internal', 'contenido', 'programacion', 'indice.json'))
   .variantes.find((v) => v.lenguaje === 'cob').niveles

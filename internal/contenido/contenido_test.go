@@ -400,11 +400,10 @@ func TestContenidoMalFormadoFalla(t *testing.T) {
 		return `{"nombre":"P","niveles":[{"id":"LOG-1","nombre":"Uno"}],"variantes":[` + v + `]}`
 	}
 	uno := nivel("LOG-1", "Uno", reto("LOG-1.1.1", 1, ""))
-	casos["variante sin lenguaje"] = map[string]string{"p/indice.json": conVariante(`{"entorno":"e","niveles":[]}`), "p/LOG-1.json": uno}
-	casos["variante repite lenguaje"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"py","entorno":"e","niveles":[]}`), "p/LOG-1.json": uno}
-	casos["variante sin entorno"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","niveles":[]}`), "p/LOG-1.json": uno}
-	casos["variante sin retos"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","entorno":"e","niveles":[{"id":"COB-1","nombre":"Uno"}]}`), "p/LOG-1.json": uno}
-	casos["variante repite reto"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","entorno":"e","niveles":[{"id":"LOG-1","nombre":"Uno"}]}`), "p/LOG-1.json": strings.Replace(uno, `{"py":"x","js":"x"}`, `"x"`, 1)}
+	casos["variante sin lenguaje"] = map[string]string{"p/indice.json": conVariante(`{"niveles":[]}`), "p/LOG-1.json": uno}
+	casos["variante repite lenguaje"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"py","niveles":[]}`), "p/LOG-1.json": uno}
+	casos["variante sin retos"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","niveles":[{"id":"COB-1","nombre":"Uno"}]}`), "p/LOG-1.json": uno}
+	casos["variante repite reto"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","niveles":[{"id":"LOG-1","nombre":"Uno"}]}`), "p/LOG-1.json": strings.Replace(uno, `{"py":"x","js":"x"}`, `"x"`, 1)}
 	for nombre, archivos := range casos {
 		fsys := fstest.MapFS{}
 		for k, v := range archivos {
@@ -453,7 +452,7 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	if v == nil || c.Para("cob") != v || c.Para("py") != c || c.Para("") != c || c.Variante("js") != nil {
 		t.Fatal("solo COBOL tiene niveles propios")
 	}
-	if v.Slug != c.Slug || v.Entorno != c.Entorno || v.Interruptor != "lenguaje-cobol" || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
+	if v.Slug != c.Slug || v.Entorno != c.Entorno || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
 		t.Errorf("COBOL: slug %q, entorno %q, lenguajes %v", v.Slug, v.Entorno, v.Lenguajes)
 	}
 	if len(v.Niveles) != 1 || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
@@ -470,10 +469,6 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	}
 	if c.Reto("COB-1.1.1") != nil || v.Reto("LOG-1.1.1") != nil || c.BuscarReto("COB-1.1.1") == nil || c.BuscarReto("LOG-1.1.1") == nil || c.BuscarReto("COB-9.9.9") != nil {
 		t.Error("cada lenguaje tiene sus retos, y BuscarReto los encuentra todos")
-	}
-	c.QuitarVariantes(func(v *Curso) bool { return v.Interruptor == "lenguaje-cobol" })
-	if c.BuscarLenguaje("cob") != nil || c.BuscarReto("COB-1.1.1") != nil || len(c.Niveles) != 19 {
-		t.Error("sin COBOL quedan Python y JavaScript con sus 19 niveles")
 	}
 	if n := (*Curso)(nil); n.RequiereLenguaje() || n.BuscarLenguaje("py") != nil || n.Variantes() != nil {
 		t.Error("un curso nulo no ofrece lenguajes")

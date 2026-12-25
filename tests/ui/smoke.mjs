@@ -1288,6 +1288,23 @@ if (process.env.COBOL === '1') {
   }
 }
 
+// Cada lenguaje es un submódulo: con los archivos de COBOL caídos, JavaScript sigue funcionando igual.
+if (process.env.COBOL === '1' && process.env.PRUEBA === '1') {
+  const ctx = await browser.newContext(opciones(vistas[0]));
+  await ctx.route('**/lenguajes/cobol/**', (r) => r.abort());
+  const page = await ctx.newPage();
+  await ir(page, BASE + '/rutas/programacion?probar=1');
+  await page.check('.lenguaje-opcion input[value=js]');
+  await page.click('.lenguaje-confirmar .boton');
+  await esperarURL(page, '**/LOG-1.1.1');
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+  await escribir(page.frameLocator('#entorno').locator('textarea'), 'console.log("Hola, soy Ana");\n');
+  await page.click('#comprobar');
+  await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 }).catch(() => {});
+  ok('submódulos: si COBOL falla, JavaScript sigue funcionando', (await page.locator('.aula-resultado-exito').count()) === 1);
+  await ctx.close();
+}
+
 if (process.env.ADMIN === '1') {
   const adminCorreo = process.env.ADMIN_TEST_EMAIL || 'admin@academia.local';
   for (const vista of vistas) {

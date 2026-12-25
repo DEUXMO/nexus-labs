@@ -5,10 +5,10 @@
 (function () {
   'use strict';
 
-  var NOMBRES = { py: 'Python', js: 'JavaScript', cob: 'COBOL' };
-  var TIEMPO_MAXIMO = { js: 5000, py: 10000, cob: 5000 };
-  var SANGRIA = { py: '    ', js: '  ', cob: '    ' };
-  // Tras una línea que termina así, la siguiente lleva una sangría más. COBOL no tiene esa marca.
+  var NOMBRES = { py: 'Python', js: 'JavaScript' };
+  var TIEMPO_MAXIMO = { js: 5000, py: 10000 };
+  var SANGRIA = { py: '    ', js: '  ' };
+  // Tras una línea que termina así, la siguiente lleva una sangría más.
   var ABRE = { py: /:\s*(#.*)?$/, js: /[{(\[]\s*$/ };
   var BASE = new URL('.', location.href).href;
 
@@ -36,10 +36,20 @@
 
   var REGLAS = {
     py: /(#.*$)|([rbfRBF]{0,2}"(?:[^"\\\n]|\\.)*"?|[rbfRBF]{0,2}'(?:[^'\\\n]|\\.)*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|def|return|in|and|or|not|is|True|False|None|print|import|from|as|class|break|continue|pass|int|str|float|bool|len|range|input|type|list|dict|try|except|finally|raise|with|lambda)\b/gm,
-    js: /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|Number|String|Boolean|Math|switch|case|default|try|catch|finally|throw)\b/gm,
-    // En COBOL el guion forma parte de las palabras: la última opción se salta enteras las que no son del lenguaje.
-    cob: /(\*>.*$)|("(?:[^"\n]|"")*"?|'(?:[^'\n]|'')*'?)|(\d+(?:\.\d+)?(?![\w-]))|((?:IDENTIFICATION|DIVISION|PROGRAM-ID|DATA|WORKING-STORAGE|SECTION|PROCEDURE|PIC|PICTURE|VALUE|IS|DISPLAY|MOVE|TO|ADD|SUBTRACT|FROM|MULTIPLY|BY|DIVIDE|INTO|GIVING|COMPUTE|ROUNDED|IF|THEN|ELSE|END-IF|AND|OR|NOT|EQUAL|GREATER|LESS|THAN|ON|SIZE|ERROR|WITH|NO|ADVANCING|ZEROS?|SPACES?|CONTINUE|STOP|RUN|GOBACK|END-ADD|END-SUBTRACT|END-MULTIPLY|END-DIVIDE|END-COMPUTE|END-DISPLAY)(?![\w-]))|[\w-]+/gim
+    js: /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|Number|String|Boolean|Math|switch|case|default|try|catch|finally|throw)\b/gm
   };
+
+  // Los demás lenguajes son submódulos (lenguajes/<nombre>/): cada uno trae aquí su nombre, sus colores y su
+  // sangría, y al trabajador su motor. El editor solo pone la pantalla; si uno falla, los otros siguen igual.
+  var SUBMODULOS = window.NexusLenguajes || {};
+  Object.keys(SUBMODULOS).forEach(function (id) {
+    var l = SUBMODULOS[id];
+    NOMBRES[id] = l.nombre;
+    TIEMPO_MAXIMO[id] = l.tiempoMaximo;
+    SANGRIA[id] = l.sangria;
+    ABRE[id] = l.abre || null;
+    REGLAS[id] = l.colores;
+  });
 
   function escapar(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -54,7 +64,7 @@
     while ((m = re.exec(codigo))) {
       if (m[0] === '') { re.lastIndex++; continue; }
       html += escapar(codigo.slice(ultimo, m.index));
-      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : m[4] ? 't-clave' : '';
+      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : m[4] ? 't-clave' : ''; // sin grupo: una palabra corriente
       html += clase ? '<span class="' + clase + '">' + escapar(m[0]) + '</span>' : escapar(m[0]);
       ultimo = re.lastIndex;
     }
@@ -206,7 +216,7 @@
   function mostrarSimbolos() {
     Array.prototype.forEach.call(simbolos, function (b) {
       var solo = b.getAttribute('data-lenguaje');
-      b.hidden = !!solo && solo !== lenguaje;
+      b.hidden = !!solo && solo.split(' ').indexOf(lenguaje) < 0;
     });
   }
 
@@ -287,7 +297,7 @@
     avisar('cambio', { codigo: texto.value });
     var listo = lang === 'py' ? prepararPython() : Promise.resolve();
     return listo.then(function () {
-      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
+      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, carpeta: (SUBMODULOS[lang] || {}).carpeta, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
     }).then(function (r) {
       if (r && r.tiempoAgotado) {
         return { tiempoAgotado: true };

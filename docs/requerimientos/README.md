@@ -11,6 +11,7 @@ Todo el contenido está redactado en **español sencillo**, pensado para que el 
 | [funcionales.md](funcionales.md) | Requerimientos funcionales por pantalla, inventario real de los 7 cursos, lo que se conserva de `operacion-fortaleza` y los 7 criterios binarios de aceptación | Antes de diseñar o programar cualquier pantalla o curso |
 | [arquitectura-y-seguridad.md](arquitectura-y-seguridad.md) | Ingeniería inversa comparativa, por qué Go + cajas aisladas en vez de SPA pesada, cómo corre el código/Docker/Red Team sin brechas, perfiles de seguridad y contrato `postMessage` v2 | Antes de tocar rutas, entornos aislados o reglas de seguridad |
 | [hoja-de-ruta.md](hoja-de-ruta.md) | Priorización `P0` → `P5` en ramas seguras, estrategia **Web escritorio primero → Móvil después**, reparto del equipo sin choques y pausas de aprobación | Para saber qué toca hacer ahora y qué espera confirmación |
+| [panel-modulos-y-lenguajes.md](panel-modulos-y-lenguajes.md) | Panel de administrador: activar o desactivar cada lenguaje de Programación y el módulo completo | Antes de actualizar la maqueta de la Etapa 15 o de programar esos interruptores |
 
 ## Estado de avance
 

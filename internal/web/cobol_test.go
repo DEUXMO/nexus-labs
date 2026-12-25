@@ -11,7 +11,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
-const flagsCobol = "aula,entorno-programacion,lenguaje-cobol,prueba-sin-cuenta"
+const flagsCobol = "aula,entorno-programacion,prueba-sin-cuenta"
 
 func (n *navegador) completar(reto string) {
 	n.t.Helper()
@@ -36,28 +36,6 @@ func (n *navegador) debe(pagina string, tiene, noTiene []string) {
 		if strings.Contains(body, s) {
 			n.t.Errorf("%s no debería decir %q", pagina, s)
 		}
-	}
-}
-
-// Con el interruptor apagado, COBOL no existe para nadie.
-func TestCobolApagado(t *testing.T) {
-	n := navegadorConFlags(t, "aula,entorno-programacion,prueba-sin-cuenta")
-	n.debe("/", nil, []string{"COBOL"})
-	n.debe("/rutas/programacion?probar=1", []string{"¿Con qué lenguaje", "en ambos lenguajes"}, []string{"COBOL", `value="cob"`})
-	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje"}, []string{"COBOL", `value="cob"`})
-	if res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"cob"}}); res.StatusCode != http.StatusBadRequest {
-		t.Errorf("escoger COBOL apagado: %d", res.StatusCode)
-	}
-	n.escoger("py")
-	n.debe("/cuenta", []string{"Cambiar a JavaScript"}, []string{"COBOL"})
-	for _, p := range []string{"/aula/programacion/COB-1.1.1", "/aula/programacion/COB-1.1.1/datos"} {
-		if res, _ := n.get(p); res.StatusCode != http.StatusNotFound {
-			t.Errorf("%s con COBOL apagado: %d", p, res.StatusCode)
-		}
-	}
-	if res, _ := n.post("/aula/programacion/COB-1.1.1/completado", nil); res.StatusCode != http.StatusNotFound {
-		t.Errorf("completar un reto de COBOL apagado: %d", res.StatusCode)
 	}
 }
 
@@ -120,8 +98,8 @@ func TestCobolNoTocaElAvanceDePython(t *testing.T) {
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
 
-// Al apagar COBOL, cada alumno vuelve a los niveles que ya tenía.
-func TestApagarCobolDevuelveAlLenguajeDeAntes(t *testing.T) {
+// Si se vuelve a una versión sin COBOL, cada alumno sigue donde estaba antes de probarlo.
+func TestVolverAtrasDevuelveAlLenguajeDeAntes(t *testing.T) {
 	s, err := New(Options{Flags: flags.Parse(flagsCobol)})
 	if err != nil {
 		t.Fatal(err)
@@ -134,17 +112,13 @@ func TestApagarCobolDevuelveAlLenguajeDeAntes(t *testing.T) {
 		}
 	}
 	if l, _ := s.lenguajeActivo(ctx, uno, c); l != "cob" {
-		t.Errorf("con COBOL encendido: %q", l)
+		t.Errorf("aprendiendo COBOL: %q", l)
 	}
-	apagado, err := New(Options{Flags: flags.Parse("aula,entorno-programacion"), Progreso: s.progreso})
-	if err != nil {
-		t.Fatal(err)
-	}
-	c = apagado.cursos["programacion"]
-	if l, _ := apagado.lenguajeActivo(ctx, uno, c); l != "js" {
+	sinCobol := &contenido.Curso{Slug: c.Slug, Lenguajes: c.Lenguajes}
+	if l, _ := s.lenguajeActivo(ctx, uno, sinCobol); l != "js" {
 		t.Errorf("quien venía de JavaScript vuelve a JavaScript, no a %q", l)
 	}
-	if l, _ := apagado.lenguajeActivo(ctx, dos, c); l != "" {
+	if l, _ := s.lenguajeActivo(ctx, dos, sinCobol); l != "" {
 		t.Errorf("quien solo escogió COBOL vuelve a escoger, no %q", l)
 	}
 }
@@ -173,11 +147,6 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range cursoProgramacion(t).Variantes() {
-		if _, ok := flags.Known[v.Interruptor]; !ok {
-			t.Errorf("%s: el interruptor %q no está en internal/flags", v.Lenguajes[0].Nombre, v.Interruptor)
-		}
-	}
 	for _, l := range cursoProgramacion(t).Opciones() {
 		f := fichaLenguaje(l.ID)
 		if f == nil {
@@ -201,8 +170,7 @@ func TestPropiosDe(t *testing.T) {
 	if p := propiosDe(c); p == nil || p.Nombres != "COBOL" || p.Tienen != "tiene" {
 		t.Errorf("propios: %+v", p)
 	}
-	c.QuitarVariantes(func(*contenido.Curso) bool { return true })
-	if p := propiosDe(c); p != nil {
+	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
 		t.Errorf("sin variantes: %+v", p)
 	}
 }

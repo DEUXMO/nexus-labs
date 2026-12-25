@@ -80,12 +80,6 @@ var Known = map[string]Flag{
 		Criterio:    "Los 64 retos SEG-1..16 aprueban con su solución, rechazan el estado inicial y trampas, bloquean destinos fuera de RFC 5737 y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
-	"lenguaje-cobol": {
-		Descripcion: "COBOL entre los lenguajes de Programación, con sus propios niveles, en el mismo editor que Python y JavaScript",
-		Dueno:       "DEUXMO",
-		Criterio:    "Los retos COB publicados aprueban con su solución, rechazan el estado inicial y los errores típicos, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
-		Revisar:     "2027-06-30",
-	},
 	"recuperar-clave": {
 		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
 		Dueno:       "DEUXMO",

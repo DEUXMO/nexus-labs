@@ -50,13 +50,13 @@ function completar(r, m) {
   return r;
 }
 
-// Los demás lenguajes traen su motor en archivos aparte, que solo se cargan si el alumno los usa.
-// Cada uno deja en NexusMotores[lang] sus funciones ejecutar(codigo) y comprobar(reglas, codigo).
-var ARCHIVOS = { cob: ['cobol.js', 'cobol-comprobar.js'] };
-
-function motor(lang) {
+// Los demás lenguajes son submódulos con motor propio, en lenguajes/<carpeta>/. Solo se cargan si el alumno
+// los usa, y no comparten nada con el de Python y JavaScript. Cada uno deja en NexusMotores[lang] sus
+// funciones ejecutar(codigo, reglas) y comprobar(reglas, codigo).
+function motor(lang, carpeta) {
   if (!self.NexusMotores || !NexusMotores[lang]) {
-    importScripts.apply(null, ARCHIVOS[lang].map(function (a) { return self.BASE + a; }));
+    var base = self.BASE + 'lenguajes/' + carpeta + '/';
+    importScripts(base + 'motor.js', base + 'comprobar.js');
   }
   return NexusMotores[lang];
 }
@@ -73,9 +73,10 @@ self.onmessage = function (e) {
     cargarPython().then(function () { responder(true); }, fallar);
     return;
   }
-  if (Object.prototype.hasOwnProperty.call(ARCHIVOS, m.lang)) {
+  if (m.lang !== 'py' && m.lang !== 'js') {
     try {
-      responder(m.tipo === 'comprobar' ? motor(m.lang).comprobar(m.comprobar || {}, m.codigo) : motor(m.lang).ejecutar(m.codigo));
+      var suyo = motor(m.lang, m.carpeta);
+      responder(m.tipo === 'comprobar' ? suyo.comprobar(m.comprobar || {}, m.codigo) : suyo.ejecutar(m.codigo, m.comprobar || {}));
     } catch (err) { fallar(err); }
     return;
   }

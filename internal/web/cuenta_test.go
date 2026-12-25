@@ -39,8 +39,8 @@ func TestMiCuenta(t *testing.T) {
 	}
 	n.post("/aula/programacion/LOG-1.1.1/completado", url.Values{"codigo": {"print(1)"}})
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, "sigues con él en toda la ruta") || strings.Contains(body, "JavaScript") {
-		t.Error("con retos hechos, Mi cuenta dice que sigue con ese lenguaje y no nombra el otro")
+	if !strings.Contains(body, "ya elegiste al hacer tu primer reto") || strings.Contains(body, `value="js"`) || !strings.Contains(body, `value="cob"`) {
+		t.Error("con retos hechos, Mi cuenta ya no ofrece JavaScript, pero sí los lenguajes con niveles propios")
 	}
 
 	// Otro dispositivo con la misma cuenta.
