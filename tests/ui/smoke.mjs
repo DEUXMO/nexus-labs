@@ -823,7 +823,9 @@ if (process.env.WEB === '1') {
     const lotesWeb = [1, 2, 3].flatMap((n) => leer(`../../internal/contenido/web/WEB-${n}.json`).retos).flatMap((r) => {
       const c = casosWeb[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
-      return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
+      const casos = [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
+      // Los de CSS se repiten: en Firefox los estilos a veces llegan un instante después de cargar la página.
+      return r.id.startsWith('WEB-1.') ? Array(5).fill(casos).flat() : casos;
     });
     const malosWeb = await marcoWeb.locator('html').evaluate(async (_, lotes) => {
       const res = [];

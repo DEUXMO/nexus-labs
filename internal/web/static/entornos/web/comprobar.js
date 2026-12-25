@@ -180,7 +180,13 @@
       return;
     }
     if (N.error) { responder(false, 'Tu código se detuvo con un error: ' + N.error); return; }
-    new Promise(function (ok) { ok(RETOS[id]()); }).then(function (msg) { responder(true, msg); }, function (e) {
+    // Firefox puede avisar «load» antes de aplicar los estilos: se espera a la marca que va en la misma hoja.
+    function conEstilos(intentos) {
+      if (getComputedStyle(document.documentElement).getPropertyValue('--nexus-lista').trim() === '1') return Promise.resolve();
+      if (!intentos) falta('No pude leer tus estilos a tiempo. Pulsa «Comprobar» otra vez.');
+      return new Promise(function (ok) { setTimeout(ok, 20); }).then(function () { return conEstilos(intentos - 1); });
+    }
+    new Promise(function (ok) { ok(conEstilos(150)); }).then(function () { return RETOS[id](); }).then(function (msg) { responder(true, msg); }, function (e) {
       responder(false, e.falta ? e.message : 'No pude revisar tu página: ' + e.message);
     });
   }
@@ -203,7 +209,7 @@
     var guion = function (texto) { return '<script src="' + dato('text/javascript', texto) + '"></' + 'script>'; };
     return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">' +
       '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src data:; style-src data:; img-src data:">' +
-      '<link rel="stylesheet" href="' + dato('text/css', css) + '">' +
+      '<link rel="stylesheet" href="' + dato('text/css', ':root{--nexus-lista:1}\n' + css) + '">' +
       '<link rel="stylesheet" href="' + dato('text/css', '*{transition:none!important;animation:none!important}') + '">' +
       guion(root.WebBucles.guardia) + guion('(' + preparar + ')()') + '</head><body>' + String(archivos['index.html'] || '') +
       guion(alumno) +
