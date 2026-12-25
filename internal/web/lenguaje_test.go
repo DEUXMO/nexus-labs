@@ -90,10 +90,10 @@ func TestElegirLenguajeEnCursoSinLenguajes(t *testing.T) {
 	docker := cursoDockerSintetico(t)
 	s.cursos["docker"] = docker
 
-	if ops := opcionesParaCurso(docker); ops != nil {
+	if ops := servidorVacio(t).opcionesParaCurso(docker); ops != nil {
 		t.Errorf("curso sin lenguajes no tiene opciones: %+v", ops)
 	}
-	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 7 {
+	if ops := servidorVacio(t).opcionesParaCurso(cursoProgramacion(t)); len(ops) != 7 {
 		t.Errorf("programación debe tener 7 opciones: %+v", ops)
 	}
 

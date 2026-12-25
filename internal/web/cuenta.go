@@ -14,6 +14,7 @@ type vistaCuenta struct {
 	Lenguaje     *contenido.Lenguaje  // el escogido; nil si aún no escogió
 	Otros        []contenido.Lenguaje // a los que puede cambiar ahora
 	Propios      *lenguajesPropios
+	Ambos        bool // se ofrecen a la vez Python y JavaScript
 	PuedeCambiar bool // aún no hizo retos de los niveles que comparten Python y JavaScript
 	Guardada     bool // se acaba de cambiar la contraseña
 
@@ -38,12 +39,12 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 	if c == nil {
 		return d, nil
 	}
-	d.Cuenta.Curso, d.Cuenta.Propios = c, propiosDe(c)
+	d.Cuenta.Curso, d.Cuenta.Propios, d.Cuenta.Ambos = c, s.propiosDe(c), s.ofreceAmbos(c)
 	id, err := s.lenguajeActivo(r.Context(), u.ID, c)
 	if err != nil {
 		return d, err
 	}
-	if d.Cuenta.Lenguaje = c.BuscarLenguaje(id); d.Cuenta.Lenguaje != nil {
+	if d.Cuenta.Lenguaje = s.lenguajeOfrecido(c, id); d.Cuenta.Lenguaje != nil {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {
 			return d, err
@@ -52,7 +53,7 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		if err != nil {
 			return d, err
 		}
-		d.Cuenta.Otros, d.Cuenta.PuedeCambiar = lenguajesParaCambiar(c, id, compartido, hechos), puedeCambiarLenguaje(c, hechos)
+		d.Cuenta.Otros, d.Cuenta.PuedeCambiar = s.lenguajesParaCambiar(c, id, compartido, hechos), puedeCambiarLenguaje(c, hechos)
 	}
 	return d, nil
 }

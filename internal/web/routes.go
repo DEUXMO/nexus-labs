@@ -13,8 +13,14 @@ type Route struct {
 	StatusLabel string
 }
 
-// rutaAbierta dice si una ruta se puede practicar: el aula encendida, el curso con retos y su interruptor si tiene.
+// rutaAbierta dice si una ruta se puede practicar: publicada en la configuración y sin apagar en el panel.
 func (s *Server) rutaAbierta(slug string) bool {
+	return s.rutaPublicable(slug) && s.ajustes.RutaActiva(slug)
+}
+
+// rutaPublicable dice si la configuración del servidor (FLAGS) la permite: el aula encendida, el curso con
+// retos y su interruptor si tiene. Si no, el panel no puede encenderla.
+func (s *Server) rutaPublicable(slug string) bool {
 	c := s.cursos[slug]
 	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
 		return false

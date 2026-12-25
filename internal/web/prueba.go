@@ -115,6 +115,13 @@ func (s *Server) enPrueba(r *http.Request, c *contenido.Curso) *prueba {
 		return nil
 	}
 	p := s.leerPrueba(r, c)
+	if p.Lenguaje != "" && s.lenguajeOfrecido(c, p.Lenguaje) == nil {
+		// Su lenguaje está apagado: escoge otro. Lo hecho en los retos que comparten Python y JavaScript sigue contando.
+		if c.Variante(p.Lenguaje) != nil {
+			p.Hechos = map[string]bool{}
+		}
+		p.Lenguaje = ""
+	}
 	return &p
 }
 
@@ -245,6 +252,9 @@ func (s *Server) completarPrueba(w http.ResponseWriter, c *contenido.Curso, reto
 // elegirLenguajePrueba guarda el lenguaje en la cookie; con algún reto hecho ya no se cambia.
 func (s *Server) elegirLenguajePrueba(w http.ResponseWriter, r *http.Request, c *contenido.Curso, p *prueba, lenguaje string) {
 	if p.Lenguaje == "" || len(p.Hechos) == 0 {
+		if c.Variante(lenguaje) != nil {
+			p.Hechos = map[string]bool{} // sus retos son otros
+		}
 		p.Lenguaje = lenguaje
 		s.ponerPrueba(w, c, *p)
 	}

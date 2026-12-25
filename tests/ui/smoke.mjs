@@ -1363,22 +1363,36 @@ if (process.env.ADMIN === '1') {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const resCrear = await ctx.request.post(BASE + '/crear-cuenta', {
-      form: { nombre: 'Admin Prueba', correo: adminCorreo, clave: 'una frase larga para probar' },
-      maxRedirects: 0,
-    });
-    const locCrear = resCrear.headers()['location'] || '';
-    if (!locCrear.includes('/inicio')) {
-      await ctx.request.post(BASE + '/entrar', {
-        form: { correo: adminCorreo, clave: 'una frase larga para probar' },
-        maxRedirects: 0,
-      });
+    // El rol solo llega con el enlace del correo (ADMIN_EMAILS): se recorre con el buzón de prueba.
+    const clave = 'una frase larga para probar';
+    await ctx.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Admin Prueba', correo: adminCorreo, clave }, maxRedirects: 0 });
+    await ctx.clearCookies();
+    await ctx.request.post(BASE + '/recuperar', { form: { correo: adminCorreo } });
+    let codigo;
+    for (let i = 0; i < 20 && !codigo; i++) {
+      await page.waitForTimeout(100);
+      codigo = (await (await ctx.request.get(`${BASE}/pruebas/ultimo-correo?para=${encodeURIComponent(adminCorreo)}`)).text()).match(/codigo=([\w-]+)/)?.[1];
     }
+    await ctx.request.post(BASE + '/nueva-clave', { form: { codigo: codigo || '', clave, 'clave-repetida': clave }, maxRedirects: 0 });
     await ir(page, BASE + '/admin');
     ok(`${id}: /admin carga con el estado de la academia`, (await page.textContent('h1')).includes('Estado general de la academia'));
     const dAdmin = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /admin sin scroll horizontal`, dAdmin <= 0, `${dAdmin}px`);
     await page.screenshot({ path: `${OUT}admin-${vista.nombre}.png`, fullPage: true });
+    // Apagar un lenguaje pide confirmar, desaparece de la portada y se vuelve a encender.
+    await page.click('#ruta-programacion .admin-btn-mini');
+    await page.click('#lenguaje-cob .interruptor');
+    ok(`${id}: apagar un lenguaje pide confirmar`, await page.isVisible('#lenguaje-cob .admin-confirmar'));
+    const dConfirmar = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: la confirmación sin scroll horizontal`, dConfirmar <= 0, `${dConfirmar}px`);
+    await page.screenshot({ path: `${OUT}admin-${vista.nombre}-lenguajes.png`, fullPage: true });
+    await page.click('#lenguaje-cob .admin-confirmar button');
+    ok(`${id}: queda desactivado y anotado`, (await page.textContent('#lenguaje-cob')).includes('Desactivado') && (await page.textContent('.admin-registro li')).includes('desactivó COBOL'));
+    const sinCobol = !(await (await ctx.request.get(BASE + '/')).text()).includes('<h3>COBOL</h3>');
+    await page.click('#lenguaje-cob .interruptor');
+    ok(`${id}: la portada lo quita y lo devuelve`, sinCobol && (await (await ctx.request.get(BASE + '/')).text()).includes('<h3>COBOL</h3>'));
+    await ir(page, BASE + '/admin/cuentas');
+    ok(`${id}: cuentas y registro`, (await page.textContent('#cuentas')).includes(adminCorreo) && (await page.locator('#registro .admin-registro li').count()) >= 2);
     ok(`${id}: consola sin errores en /admin`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }

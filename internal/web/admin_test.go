@@ -183,7 +183,7 @@ func TestAdminAccesoYRoles(t *testing.T) {
 	if recAdm.Code != http.StatusOK {
 		t.Fatalf("admin en /admin debe recibir 200, dio %d", recAdm.Code)
 	}
-	for _, want := range []string{"Estado general de la academia", "Rutas publicadas", "+1 en los últimos 7 días", "entorno-git", "Encendido", "estu@nexus.local", "admin@nexus.local", "Memoria local"} {
+	for _, want := range []string{"Estado general de la academia", "Rutas publicadas", "+1 en los últimos 7 días", "entorno-git", "Encendido", "Memoria local", "Ver lenguajes"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("en /admin falta %q", want)
 		}
@@ -277,12 +277,12 @@ func TestAdminEstadosDBYErrores(t *testing.T) {
 		{"?error=rol-invalido", "El rol solicitado no es válido."},
 		{"?error=usuario-no-encontrado", "No se encontró la cuenta indicada."},
 	} {
-		req := httptest.NewRequest(http.MethodGet, "/admin"+tc.query, nil)
+		req := httptest.NewRequest(http.MethodGet, "/admin/cuentas"+tc.query, nil)
 		req.AddCookie(cookieAdm)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), tc.want) {
-			t.Errorf("GET /admin%s: esperaba %q (HTTP %d)", tc.query, tc.want, rec.Code)
+			t.Errorf("GET /admin/cuentas%s: esperaba %q (HTTP %d)", tc.query, tc.want, rec.Code)
 		}
 	}
 
@@ -421,7 +421,7 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		wants []string
 	}{
 		{"/inicio", []string{`href="/admin">Panel admin</a>`, "Tus rutas", `data-estado="En curso"`, "Entrar a la ruta"}},
-		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "AA", "Salud técnica y operación", "Actualizaciones detectadas por ruta"}},
+		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "AA", "Salud técnica y operación", "Fuentes oficiales"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.ruta, nil)
 		req.AddCookie(cookieAdm)

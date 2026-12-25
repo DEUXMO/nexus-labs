@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/DEUXMO/nexus-labs/internal/ajustes"
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
@@ -49,6 +50,7 @@ type Server struct {
 	static     fs.FS
 	gzip       cacheGzip
 	progreso   *progreso.Servicio
+	ajustes    *ajustes.Servicio // rutas y lenguajes que el administrador enciende o apaga
 	cursos     map[string]*contenido.Curso
 	entornos   map[string]fichaEntorno
 	version    string
@@ -64,6 +66,7 @@ type Options struct {
 	DB         Pinger
 	Cuentas    *cuentas.Servicio  // nil: cuentas en memoria (pruebas y local sin base)
 	Progreso   *progreso.Servicio // nil: progreso en memoria
+	Ajustes    *ajustes.Servicio  // nil: ajustes en memoria, todo encendido
 	Flags      flags.Set
 	Production bool
 	Version    string // commit publicado; /healthz lo muestra en la cabecera X-Version
@@ -96,7 +99,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
@@ -105,6 +108,9 @@ func New(o Options) (*Server, error) {
 	}
 	if s.progreso == nil {
 		s.progreso = progreso.NuevoServicio(progreso.NuevaMemoria())
+	}
+	if s.ajustes == nil {
+		s.ajustes = ajustes.EnMemoria()
 	}
 	if s.log == nil {
 		s.log = slog.Default()
@@ -139,8 +145,8 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "prohibido"} {
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/"+page+".html")
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "prohibido"} {
+		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
 		}
@@ -166,6 +172,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
+	mux.HandleFunc("GET /admin/cuentas", s.handleAdminCuentas)
+	mux.HandleFunc("POST /admin/rutas/{ruta}", s.handleAdminCambiarRuta)
+	mux.HandleFunc("POST /admin/rutas/{ruta}/lenguajes/{lenguaje}", s.handleAdminCambiarLenguaje)
 	mux.HandleFunc("POST /admin/usuarios/{id}/rol", s.handleAdminCambiarRol)
 	mux.HandleFunc("GET /recuperar", s.handleRecuperarForm)
 	mux.HandleFunc("POST /recuperar", s.handleRecuperar)

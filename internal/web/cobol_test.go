@@ -167,10 +167,10 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 
 func TestPropiosDe(t *testing.T) {
 	c := cursoProgramacion(t)
-	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C, Lua y Prolog" || p.Tienen != "tienen" {
+	if p := servidorVacio(t).propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C, Lua y Prolog" || p.Tienen != "tienen" {
 		t.Errorf("propios: %+v", p)
 	}
-	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
+	if p := servidorVacio(t).propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
 		t.Errorf("sin variantes: %+v", p)
 	}
 }

@@ -1,0 +1,33 @@
+{{define "admin-cabeza"}}
+  <header class="admin-cabeza">
+    <div>
+      <p class="admin-etiqueta">Panel de gobierno{{if eq .Admin.Pestana "cuentas"}} · Cuentas y registro{{end}}</p>
+      <h1>{{if eq .Admin.Pestana "cuentas"}}Cuentas, roles y actividad{{else}}Estado general de la academia{{end}}</h1>
+    </div>
+    <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
+  </header>
+  <nav class="admin-nav" aria-label="Secciones del panel">
+    <a href="/admin"{{if eq .Admin.Pestana "resumen"}} aria-current="page"{{end}}>Resumen y rutas</a>
+    <a href="/admin/cuentas"{{if eq .Admin.Pestana "cuentas"}} aria-current="page"{{end}}>Cuentas y roles</a>
+    <a href="/admin/cuentas#registro">Actividad</a>
+  </nav>
+  {{if .Admin.Aviso}}<p class="aviso-listo" role="status">{{.Admin.Aviso}}</p>{{end}}
+  {{if .Admin.Error}}<div class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><p>{{.Admin.Error}}</p></div>{{end}}
+{{end}}
+
+{{define "admin-registro"}}
+<ul class="admin-registro">
+  {{range .}}
+  <li><p>{{.Actor}} {{.Accion}} <strong>{{.Objeto}}</strong>.</p><p class="admin-registro-pie"><time datetime="{{.Cuando.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Cuando.UTC.Format "02/01/2006 15:04"}} UTC</time> · {{if eq .Tipo "rutas"}}Rutas{{else if eq .Tipo "lenguajes"}}Lenguajes{{else}}Cuentas{{end}}</p></li>
+  {{else}}
+  <li class="admin-registro-vacio"><p>Todavía no hay cambios anotados. Aquí verás quién hizo qué y cuándo.</p></li>
+  {{end}}
+</ul>
+{{end}}
+
+{{/* El interruptor funciona sin JavaScript: apagar abre la confirmación (un enlace) y encender se envía directo. */}}
+{{define "interruptor"}}
+{{if .Bloqueado}}<span class="interruptor{{if .Activo}} interruptor-si{{end}} interruptor-fijo"><span class="solo-lectores">{{if .Activo}}Activo{{else}}Desactivado{{end}}; no se puede cambiar ahora</span></span>
+{{else if .Activo}}<a class="interruptor interruptor-si" href="{{.Confirmar}}"><span class="solo-lectores">Desactivar {{.Nombre}}…</span></a>
+{{else}}<form method="post" action="{{.Accion}}"><input type="hidden" name="activo" value="si"><button class="interruptor" type="submit"><span class="solo-lectores">Activar {{.Nombre}}</span></button></form>{{end}}
+{{end}}

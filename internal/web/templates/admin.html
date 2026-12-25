@@ -1,41 +1,30 @@
 {{define "contenido"}}
 {{with .Admin}}
 <div class="contenedor admin-pagina">
-  <header class="admin-cabeza" id="resumen">
-    <div>
-      <p class="admin-etiqueta">Panel de gobierno</p>
-      <h1>Estado general de la academia</h1>
-    </div>
-    <nav class="admin-nav" aria-label="Secciones del panel">
-      <a href="#rutas-academia">Rutas</a>
-      <a href="#fuentes">Fuentes</a>
-      <a href="#cuentas">Cuentas</a>
-      <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
-    </nav>
-  </header>
-
-  {{if .Aviso}}<p class="aviso-listo" role="status">{{.Aviso}}</p>{{end}}
-  {{if .Error}}<p class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><span>{{.Error}}</span></p>{{end}}
+  {{template "admin-cabeza" $}}
+  {{if .BaseCaida}}<div class="aviso-error admin-alerta" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><p><strong>PostgreSQL sin respuesta.</strong> La conexión falló al comprobar la salud de la base. Los cambios quedan en pausa hasta recuperarla.</p><a class="boton boton-secundario admin-btn-mini" href="/admin">Reintentar conexión</a></div>{{end}}
 
   <section class="admin-kpis" aria-label="Resumen de estado">
     <article class="admin-kpi">
       <p class="admin-kpi-etq">Estudiantes</p>
-      <p class="admin-kpi-val">{{.TotalEstud}}</p>
-      <p class="admin-kpi-desc">+{{.Nuevos}} en los últimos 7 días</p>
+      <p class="admin-kpi-val">{{if .BaseCaida}}—{{else}}{{.TotalEstud}}{{end}}</p>
+      <p class="admin-kpi-desc">{{if .BaseCaida}}Sin datos por ahora{{else}}+{{.Nuevos}} en los últimos 7 días{{end}}</p>
     </article>
     <article class="admin-kpi">
       <p class="admin-kpi-etq">Rutas publicadas</p>
-      <p class="admin-kpi-val">{{.RutasAbiertas}} de {{.TotalRutas}}</p>
-      <p class="admin-kpi-desc">{{if eq .RutasAbiertas .TotalRutas}}Todas abiertas{{else}}Las demás dicen «Próximamente»{{end}}</p>
+      <p class="admin-kpi-val">{{.RutasAbiertas}} de {{len .Rutas}}</p>
+      <p class="admin-kpi-desc">{{if eq .RutasAbiertas (len .Rutas)}}Todas abiertas{{else}}Las demás dicen «Próximamente»{{end}}</p>
     </article>
+    {{with .Modulo}}
     <article class="admin-kpi">
-      <p class="admin-kpi-etq">Propuestas de fuentes</p>
-      <p class="admin-kpi-val admin-pendiente">En preparación</p>
-      <p class="admin-kpi-desc">La revisión automática aún no existe</p>
+      <p class="admin-kpi-etq">Lenguajes en {{.Name}}</p>
+      <p class="admin-kpi-val">{{.Activos}} de {{len .Lenguajes}}</p>
+      <p class="admin-kpi-desc">{{if .EnLinea}}Activos{{else}}En pausa con la ruta{{end}}</p>
     </article>
+    {{end}}
     <article class="admin-kpi">
       <p class="admin-kpi-etq">Salud del sistema</p>
-      <p class="admin-kpi-val{{if .BaseActiva}} admin-ok{{end}}">{{if .BaseActiva}}<span aria-hidden="true">● </span>Operativo{{else}}{{.EstadoBase}}{{end}}</p>
+      <p class="admin-kpi-val{{if .BaseActiva}} admin-ok{{else if .BaseCaida}} admin-mal{{end}}">{{if .BaseActiva}}<span aria-hidden="true">● </span>Operativo{{else if .BaseCaida}}<span aria-hidden="true">● </span>Sin respuesta{{else}}{{.EstadoBase}}{{end}}</p>
       <p class="admin-kpi-desc">{{.DetalleBase}}</p>
     </article>
   </section>
@@ -45,20 +34,67 @@
       <section class="admin-bloque" id="rutas-academia" aria-labelledby="titulo-rutas">
         <div class="admin-bloque-cab">
           <h2 id="titulo-rutas">Rutas de la academia</h2>
-          <p>Por ahora se publican desde la configuración del servidor. Encenderlas y apagarlas aquí está en preparación.</p>
+          <p>Ocultar una ruta o un lenguaje no borra el avance de nadie: vuelve a verse al activarlo.</p>
         </div>
+        {{if .BaseCaida}}<p class="aviso-error" role="status">Interruptores bloqueados mientras no haya conexión con PostgreSQL.</p>{{end}}
         <ul class="admin-rutas-lista">
-          {{range $i, $m := .Rutas}}
-          <li class="admin-ruta-fila" data-ruta="{{$m.Slug}}">
-            <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" $m.Slug}}</span>
+          {{range $r := .Rutas}}
+          <li class="admin-ruta-fila{{if .Desplegada}} admin-ruta-abierta{{end}}{{if not .EnLinea}} admin-apagada{{end}}" id="ruta-{{.Slug}}" data-ruta="{{.Slug}}">
+            <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" .Slug}}</span>
             <div class="admin-ruta-info">
-              <div class="admin-ruta-titulo">
-                <span class="ruta-num">{{numeroModulo $i}}</span>
-                <a href="/rutas/{{$m.Slug}}">{{$m.Name}}</a>
-              </div>
-              <p class="admin-ruta-meta">{{$m.Niveles}} niveles · <code>{{if $m.Flag}}{{$m.Flag}}{{else}}aula{{end}}</code></p>
+              <div class="admin-ruta-titulo"><span class="ruta-num">{{.Numero}}</span> <a href="/rutas/{{.Slug}}">{{.Name}}</a>{{if .Lenguajes}} <span class="admin-pill admin-pill-admin">Módulo</span>{{end}}</div>
+              <p class="admin-ruta-meta">{{if .Lenguajes}}{{if .EnLinea}}{{.Activos}} de {{len .Lenguajes}} lenguajes activos{{else}}{{len .Lenguajes}} lenguajes en pausa{{end}}{{else}}{{.Niveles}} niveles{{end}} · <code>{{if .Flag}}{{.Flag}}{{else}}aula{{end}}</code></p>
             </div>
-            <span class="admin-pill {{if eq $m.Status "abierta"}}admin-pill-ok{{else}}admin-pill-pend{{end}}">{{if eq $m.Status "abierta"}}<span aria-hidden="true">● </span>Publicada{{else}}<span aria-hidden="true">○ </span>En borrador{{end}}</span>
+            <span class="admin-pill {{if .EnLinea}}admin-pill-ok{{else if .Publicable}}admin-pill-apagado{{else}}admin-pill-pend{{end}}">{{if .EnLinea}}<span aria-hidden="true">● </span>Publicada{{else if .Publicable}}<span aria-hidden="true">○ </span>{{if .Lenguajes}}Desactivado{{else}}Oculta{{end}}{{else}}<span aria-hidden="true">○ </span>En borrador{{end}}</span>
+            {{if .Lenguajes}}
+            <a class="boton boton-secundario admin-btn-mini" href="/admin{{if not .Desplegada}}?abrir={{.Slug}}{{end}}#ruta-{{.Slug}}">{{if .Desplegada}}Ocultar lenguajes <span aria-hidden="true">▴</span>{{else}}Ver lenguajes <span aria-hidden="true">▾</span>{{end}}</a>
+            {{else}}
+            {{template "interruptor" (dict "Activo" .EnLinea "Bloqueado" .Bloqueada "Nombre" .Name "Accion" (printf "/admin/rutas/%s" .Slug) "Confirmar" (printf "/admin?confirmar=%s#ruta-%s" .Slug .Slug))}}
+            {{end}}
+            {{if not .Publicable}}<p class="admin-fila-nota">Está apagada en la configuración del servidor (<code>FLAGS</code>). Primero hay que encenderla ahí.</p>{{end}}
+            {{if and .Confirmar (not .Lenguajes)}}
+            <div class="admin-confirmar">
+              <p>Ocultar <strong>{{.Name}}</strong> no borra el avance: se muestra como «Próximamente» hasta que la actives.</p>
+              <div><a class="boton boton-secundario admin-btn-mini" href="/admin#ruta-{{.Slug}}">Cancelar</a>
+              <form method="post" action="/admin/rutas/{{.Slug}}"><input type="hidden" name="activo" value="no"><button class="boton boton-principal admin-btn-mini" type="submit">Confirmar ocultar</button></form></div>
+            </div>
+            {{end}}
+            {{if .Desplegada}}
+            <div class="admin-modulo">
+              <div class="admin-lenguaje{{if not .EnLinea}} admin-apagada{{end}}">
+                <div class="admin-ruta-info"><strong>Módulo completo · {{.Name}}</strong><p class="admin-ruta-meta">{{if .EnLinea}}Visible para los estudiantes con los lenguajes activos de abajo.{{else}}Los estudiantes la ven como «Próximamente». Al reactivarla, cada lenguaje recupera su estado.{{end}}</p></div>
+                <span class="admin-pill {{if .EnLinea}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .EnLinea}}<span aria-hidden="true">● </span>Activo{{else}}<span aria-hidden="true">○ </span>Desactivado{{end}}</span>
+                {{template "interruptor" (dict "Activo" .EnLinea "Bloqueado" .Bloqueada "Nombre" (printf "el módulo %s" .Name) "Accion" (printf "/admin/rutas/%s" .Slug) "Confirmar" (printf "/admin?confirmar=%s#ruta-%s" .Slug .Slug))}}
+                {{if .Confirmar}}
+                <div class="admin-confirmar">
+                  <p>Desactivar <strong>{{.Name}}</strong> la oculta entera: los estudiantes verán «Próximamente». <strong>Nadie pierde su avance</strong> y cada lenguaje conserva su estado.</p>
+                  <div><a class="boton boton-secundario admin-btn-mini" href="/admin?abrir={{.Slug}}#ruta-{{.Slug}}">Cancelar</a>
+                  <form method="post" action="/admin/rutas/{{.Slug}}"><input type="hidden" name="activo" value="no"><button class="boton boton-principal admin-btn-mini" type="submit">Confirmar desactivar</button></form></div>
+                </div>
+                {{end}}
+              </div>
+              {{if and (not .EnLinea) .Publicable}}<p class="aviso-espera">Módulo en pausa: ningún estudiante ve {{.Name}} ahora. Los lenguajes conservan su estado y vuelven igual cuando lo enciendas.</p>{{end}}
+              <p class="admin-lenguajes-cab"><span>Lenguajes dentro de {{.Name}}</span><span>{{if .EnLinea}}{{.Activos}} de {{len .Lenguajes}} activos{{else}}En pausa · {{.Activos}} guardados activos{{end}}</span></p>
+              <ul class="admin-lenguajes">
+                {{range .Lenguajes}}
+                <li class="admin-lenguaje{{if or (not .Activo) (not $r.EnLinea)}} admin-apagada{{end}}" id="lenguaje-{{.ID}}">
+                  <span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>
+                  <div class="admin-ruta-info"><p class="admin-ruta-titulo"><strong>{{.Nombre}}</strong> <code>{{.ID}}</code>{{if .Nuevo}} <span class="admin-pill admin-pill-pend">Recién agregado</span>{{end}}</p><p class="admin-ruta-meta">{{.Detalle}}{{if .Nuevo}} · llega desactivado{{end}}</p></div>
+                  <span class="admin-pill {{if not .Activo}}admin-pill-apagado{{else if not $r.EnLinea}}admin-pill-apagado{{else if .Ultimo}}admin-pill-pend{{else}}admin-pill-ok{{end}}">{{if not .Activo}}<span aria-hidden="true">○ </span>Desactivado{{else if not $r.EnLinea}}<span aria-hidden="true">○ </span>En pausa (activo){{else if .Ultimo}}Último activo{{else}}<span aria-hidden="true">● </span>Activo{{end}}</span>
+                  {{template "interruptor" (dict "Activo" .Activo "Bloqueado" (or $r.Bloqueada (not $r.EnLinea) .Ultimo) "Nombre" .Nombre "Accion" (printf "/admin/rutas/%s/lenguajes/%s" $r.Slug .ID) "Confirmar" (printf "/admin?confirmar=%s/%s#lenguaje-%s" $r.Slug .ID .ID))}}
+                  {{if and .Ultimo $r.EnLinea}}<p class="aviso-espera admin-fila-nota">Es el último lenguaje activo. Para ocultar {{$r.Name}} usa el interruptor de <strong>Módulo completo</strong>.</p>{{end}}
+                  {{if .Confirmar}}
+                  <div class="admin-confirmar">
+                    <p>Desactivar <strong>{{.Nombre}}</strong> lo quita de la portada, de «¿Con qué lenguaje quieres aprender?» y de Mi cuenta. <strong>Nadie pierde su avance:</strong> quien lo usaba escoge otro mientras tanto y retoma donde iba si vuelves a activarlo.</p>
+                    <div><a class="boton boton-secundario admin-btn-mini" href="/admin?abrir={{$r.Slug}}#lenguaje-{{.ID}}">Cancelar</a>
+                    <form method="post" action="/admin/rutas/{{$r.Slug}}/lenguajes/{{.ID}}"><input type="hidden" name="activo" value="no"><button class="boton boton-principal admin-btn-mini" type="submit">Confirmar desactivar</button></form></div>
+                  </div>
+                  {{end}}
+                </li>
+                {{end}}
+              </ul>
+            </div>
+            {{end}}
           </li>
           {{end}}
         </ul>
@@ -66,37 +102,28 @@
 
       <section class="admin-bloque admin-futuro" id="fuentes" aria-labelledby="titulo-fuentes">
         <div class="admin-bloque-cab">
-          <h2 id="titulo-fuentes">Actualizaciones detectadas por ruta <span class="admin-pill admin-pill-pend">En preparación</span></h2>
-          <p>Aquí llegarán los cambios de las fuentes oficiales de cada ruta para que decidas: integrarlos, dejarlos como nota o descartarlos. Todavía no se revisa ninguna fuente.</p>
+          <h2 id="titulo-fuentes">Fuentes oficiales <span class="admin-pill admin-pill-pend">En preparación</span></h2>
+          <p>Aquí llegarán los cambios de la documentación oficial de cada ruta para que decidas qué hacer con ellos. Todavía no se revisa ninguna fuente.</p>
         </div>
       </section>
     </div>
 
     <div class="admin-col-lateral">
       <section class="admin-bloque" aria-labelledby="titulo-salud">
-        <div class="admin-bloque-cab">
-          <h2 id="titulo-salud">Salud técnica y operación</h2>
-        </div>
+        <div class="admin-bloque-cab"><h2 id="titulo-salud">Salud técnica y operación</h2></div>
         <ul class="admin-salud-lista">
           <li><span>Servidor</span><strong class="admin-ok">Operativo</strong></li>
-          <li><span>Base de datos</span><strong class="{{if .BaseActiva}}admin-ok{{end}}">{{.EstadoBase}}</strong></li>
-          <li><span>Interruptores encendidos</span><strong>{{.FlagsActivos}} de {{.TotalFlags}}</strong></li>
-          <li><span>Revisión semanal de fuentes</span><strong class="admin-pendiente">En preparación</strong></li>
-          <li><span>Registro de actividad</span><strong class="admin-pendiente">En preparación</strong></li>
+          <li><span>Base de datos</span><strong class="{{if .BaseActiva}}admin-ok{{else if .BaseCaida}}admin-mal{{end}}">{{.EstadoBase}}</strong></li>
+          <li><span>Rutas visibles</span><strong>{{.RutasAbiertas}} de {{len .Rutas}}</strong></li>
+          <li><span>Interruptores encendidos</span><strong>{{.FlagsActivos}} de {{len .Flags}}</strong></li>
         </ul>
 
         <details class="admin-flags-detalles">
-          <summary id="titulo-flags">Interruptores (<code>FLAGS</code>)</summary>
-          <p class="admin-flags-nota">Vista de solo lectura. Se encienden o apagan en las variables de entorno del servidor sin cambiar el código.</p>
+          <summary id="titulo-flags">Interruptores (<code>FLAGS</code>) · solo lectura</summary>
+          <p class="admin-flags-nota">Se encienden o apagan en las variables de entorno del servidor, sin cambiar el código.</p>
           <div class="admin-tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-flags">
             <table class="admin-tabla">
-              <thead>
-                <tr>
-                  <th>Interruptor</th>
-                  <th>Estado</th>
-                  <th>Revisión</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Interruptor</th><th>Estado</th><th>Revisión</th></tr></thead>
               <tbody>
                 {{range .Flags}}
                 <tr>
@@ -111,34 +138,14 @@
         </details>
       </section>
 
-      <section class="admin-bloque" id="cuentas" aria-labelledby="titulo-usuarios">
-        <div class="admin-bloque-cab">
-          <h2 id="titulo-usuarios">Cuentas y roles</h2>
-          <p>{{.TotalEstud}} estudiante{{if ne .TotalEstud 1}}s{{end}} · {{.TotalAdmins}} administrador{{if ne .TotalAdmins 1}}es{{end}}. Siempre queda al menos un administrador.</p>
-        </div>
-        <ul class="admin-usuarios-lista">
-          {{range .Usuarios}}
-          <li class="admin-usuario-fila">
-            <span class="admin-avatar{{if .EsAdmin}} admin-avatar-admin{{end}}" aria-hidden="true">{{iniciales .Nombre}}</span>
-            <div class="admin-usuario-info">
-              <div class="admin-usuario-nombre">
-                <strong>{{.Nombre}}</strong>
-                <span class="admin-pill {{if .EsAdmin}}admin-pill-admin{{else}}admin-pill-apagado{{end}}">{{.EtiquetaRol}}</span>
-              </div>
-              <p class="admin-usuario-correo">{{.Correo}}</p>
-            </div>
-            <form method="post" action="/admin/usuarios/{{.ID}}/rol" class="admin-rol-form">
-              {{if .EsAdmin}}
-              <input type="hidden" name="rol" value="estudiante">
-              <button type="submit" class="boton boton-secundario admin-btn-mini">Pasar a estudiante</button>
-              {{else}}
-              <input type="hidden" name="rol" value="administrador">
-              <button type="submit" class="boton boton-secundario admin-btn-mini">Hacer administrador</button>
-              {{end}}
-            </form>
-          </li>
-          {{end}}
-        </ul>
+      <section class="admin-bloque" aria-labelledby="titulo-registro">
+        <div class="admin-bloque-cab"><h2 id="titulo-registro">Actividad reciente</h2><p>Quién, qué y cuándo.</p></div>
+        {{if .BaseCaida}}<p class="admin-tenue">Se verá cuando vuelva la conexión.</p>{{else}}{{template "admin-registro" .Actividad}}{{end}}
+      </section>
+
+      <section class="admin-bloque" aria-labelledby="titulo-accesos">
+        <div class="admin-bloque-cab"><h2 id="titulo-accesos">Accesos de gestión</h2></div>
+        <a class="admin-acceso" href="/admin/cuentas"><span><strong>Cuentas y roles</strong><span>{{if .BaseCaida}}Buscador y cambio de rol{{else}}{{.TotalEstud}} estudiante{{if ne .TotalEstud 1}}s{{end}} · {{.TotalAdmins}} administrador{{if ne .TotalAdmins 1}}es{{end}}{{end}}</span></span><span aria-hidden="true">→</span></a>
       </section>
     </div>
   </div>

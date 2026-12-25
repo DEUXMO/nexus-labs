@@ -30,6 +30,8 @@ type vistaRuta struct {
 
 	// Lenguaje (solo con sesión, ruta abierta y curso multi-lenguaje).
 	Opciones []opcionLenguaje    // tarjetas para elegir; vacío si ya escogió
+	Ambos    bool                // se ofrecen a la vez Python y JavaScript, que comparten niveles
+	EnPausa  string              // el lenguaje que tenía, si el administrador lo apagó
 	Lenguaje *contenido.Lenguaje // el escogido; nil si aún no escogió (se cambia en Mi cuenta)
 	Propios  *lenguajesPropios   // lenguajes que no comparten los niveles del curso
 	HayOtros bool                // con sesión: puede cambiar de lenguaje en Mi cuenta
@@ -173,12 +175,12 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		c := s.cursos[v.Ruta.Slug]
-		v.RequiereLenguaje, v.Propios = c.RequiereLenguaje(), propiosDe(c)
+		v.RequiereLenguaje, v.Propios, v.Ambos = c.RequiereLenguaje(), s.propiosDe(c), s.ofreceAmbos(c)
 		if p := s.enPrueba(r, c); u == nil && p != nil {
 			vp, hechos = s.vistaDePrueba(r), p.Hechos
-			v.Lenguaje = c.BuscarLenguaje(p.Lenguaje)
+			v.Lenguaje = s.lenguajeOfrecido(c, p.Lenguaje)
 			if r.URL.Query().Get("probar") == "1" && len(p.Hechos) == 0 {
-				v.Opciones = opcionesParaCurso(c)
+				v.Opciones = s.opcionesParaCurso(c)
 			}
 		}
 		if u != nil && v.RequiereLenguaje {
@@ -187,8 +189,11 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 				s.errorInterno(w, r, "leer lenguaje", err)
 				return
 			}
-			if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje == nil {
-				v.Opciones = opcionesParaCurso(c)
+			if v.Lenguaje = s.lenguajeOfrecido(c, id); v.Lenguaje == nil {
+				v.Opciones = s.opcionesParaCurso(c)
+				if l := c.BuscarLenguaje(id); l != nil {
+					v.EnPausa = l.Nombre
+				}
 			}
 			v.HayOtros = v.Lenguaje != nil && v.Propios != nil
 		}

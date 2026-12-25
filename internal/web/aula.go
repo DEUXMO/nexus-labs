@@ -90,7 +90,7 @@ func (s *Server) lenguajeDelCurso(w http.ResponseWriter, r *http.Request, c *con
 		s.errorInterno(w, r, "leer lenguaje", err)
 		return nil, false
 	}
-	l := c.BuscarLenguaje(id)
+	l := s.lenguajeOfrecido(c, id)
 	if l == nil {
 		w.Header().Set("Cache-Control", "private, no-store")
 		http.Redirect(w, r, "/rutas/"+c.Slug+"#lenguaje", http.StatusSeeOther)

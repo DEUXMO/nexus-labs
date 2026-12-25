@@ -1,5 +1,4 @@
-// Inicio: filtros y búsqueda de rutas, y la hora local de la última actividad.
-// Sin JavaScript se ven todas las rutas y el día de cada reto.
+// Inicio: filtros y búsqueda de rutas. Sin JavaScript se ven todas.
 (function () {
   'use strict';
 
@@ -37,14 +36,4 @@
   buscador.addEventListener('input', aplicar);
   filtros.hidden = false;
   aplicar(); // al volver atrás, el navegador puede traer escrita la búsqueda
-
-  Array.prototype.forEach.call(document.querySelectorAll('.actividad time'), function (t) {
-    var d = new Date(t.getAttribute('datetime'));
-    if (isNaN(d)) return;
-    var ayer = new Date();
-    ayer.setDate(ayer.getDate() - 1);
-    var dia = d.toDateString() === new Date().toDateString() ? 'Hoy'
-      : d.toDateString() === ayer.toDateString() ? 'Ayer' : d.toLocaleDateString('es');
-    t.textContent = dia + ', ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-  });
 })();

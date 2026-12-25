@@ -4,6 +4,7 @@ import (
 	"context"
 	"html/template"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
@@ -165,12 +166,31 @@ var opcionesLenguaje = []opcionLenguaje{
 	},
 }
 
+// lenguajeOfrecido busca un lenguaje del curso que el administrador tenga encendido; nil si no. Uno apagado es
+// como si el alumno aún no hubiera escogido: se le pide otro, y su avance espera a que se vuelva a encender.
+func (s *Server) lenguajeOfrecido(c *contenido.Curso, id string) *contenido.Lenguaje {
+	l := c.BuscarLenguaje(id)
+	if l == nil || !s.ajustes.LenguajeActivo(c.Slug, id) {
+		return nil
+	}
+	return l
+}
+
+func (s *Server) lenguajesOfrecidos(c *contenido.Curso) []contenido.Lenguaje {
+	return slices.DeleteFunc(c.Opciones(), func(l contenido.Lenguaje) bool { return !s.ajustes.LenguajeActivo(c.Slug, l.ID) })
+}
+
+// ofreceAmbos dice si están encendidos todos los lenguajes que comparten los niveles del curso.
+func (s *Server) ofreceAmbos(c *contenido.Curso) bool {
+	return !slices.ContainsFunc(c.Lenguajes, func(l contenido.Lenguaje) bool { return s.lenguajeOfrecido(c, l.ID) == nil })
+}
+
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
-func opcionesParaCurso(c *contenido.Curso) []opcionLenguaje {
+func (s *Server) opcionesParaCurso(c *contenido.Curso) []opcionLenguaje {
 	if !c.RequiereLenguaje() {
 		return nil
 	}
-	opciones := c.Opciones()
+	opciones := s.lenguajesOfrecidos(c)
 	out := make([]opcionLenguaje, 0, len(opciones))
 	for _, l := range opciones {
 		o := opcionLenguaje{Lenguaje: l, Codigo: strings.ToUpper(l.ID)}
@@ -191,10 +211,12 @@ type lenguajesPropios struct {
 	Tienen  string // «tiene» o «tienen»
 }
 
-func propiosDe(c *contenido.Curso) *lenguajesPropios {
+func (s *Server) propiosDe(c *contenido.Curso) *lenguajesPropios {
 	var n []string
 	for _, v := range c.Variantes() {
-		n = append(n, v.Lenguajes[0].Nombre)
+		if l := v.Lenguajes[0]; s.lenguajeOfrecido(c, l.ID) != nil {
+			n = append(n, l.Nombre)
+		}
 	}
 	switch len(n) {
 	case 0:
@@ -226,20 +248,34 @@ const claveVariante = ":ahora"
 
 // lenguajeActivo es el lenguaje con el que el alumno sigue el curso ("" si aún no escogió).
 func (s *Server) lenguajeActivo(ctx context.Context, usuarioID string, c *contenido.Curso) (string, error) {
-	if len(c.Variantes()) > 0 {
-		ahora, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug+claveVariante)
-		if err != nil || c.Variante(ahora) != nil {
-			return ahora, err
-		}
+	base, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+	if err != nil || len(c.Variantes()) == 0 {
+		return base, err
 	}
-	return s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+	ahora, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug+claveVariante)
+	if err != nil {
+		return "", err
+	}
+	// Con el lenguaje de siempre apagado, vale el que escogió mientras tanto. Al volver a encenderlo, sigue
+	// con el suyo sin hacer nada.
+	if c.Variante(ahora) != nil || (s.lenguajeOfrecido(c, base) == nil && s.lenguajeOfrecido(c, ahora) != nil) {
+		return ahora, nil
+	}
+	return base, nil
 }
 
 // guardarLenguaje anota el lenguaje escogido. Quien llama comprueba antes si se puede cambiar.
 func (s *Server) guardarLenguaje(ctx context.Context, usuarioID string, c *contenido.Curso, id string) error {
 	if c.Variante(id) == nil {
-		if err := s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug, id); err != nil {
+		base, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+		if err != nil {
 			return err
+		}
+		// Si el suyo está apagado, este es provisional: no se borra cuál era.
+		if provisional := base != "" && base != id && s.lenguajeOfrecido(c, base) == nil && len(c.Variantes()) > 0; !provisional {
+			if err := s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug, id); err != nil {
+				return err
+			}
 		}
 	}
 	if len(c.Variantes()) == 0 {
@@ -257,7 +293,9 @@ func (s *Server) cursosDe(ctx context.Context, usuarioID string) (map[string]*co
 			if err != nil {
 				return nil, err
 			}
-			c = c.Para(id)
+			if s.lenguajeOfrecido(c, id) != nil {
+				c = c.Para(id)
+			}
 		}
 		out[slug] = c
 	}
@@ -267,10 +305,10 @@ func (s *Server) cursosDe(ctx context.Context, usuarioID string) (map[string]*co
 // lenguajesParaCambiar son los que el alumno puede escoger en vez del activo. Los que tienen niveles propios,
 // siempre: su avance va aparte. Entre los que comparten niveles, solo antes del primer reto; después sigue
 // con el que empezó (compartido, "" si nunca escogió uno).
-func lenguajesParaCambiar(c *contenido.Curso, activo, compartido string, hechos map[string]bool) []contenido.Lenguaje {
+func (s *Server) lenguajesParaCambiar(c *contenido.Curso, activo, compartido string, hechos map[string]bool) []contenido.Lenguaje {
 	var out []contenido.Lenguaje
-	for _, l := range c.Opciones() {
-		libre := c.Variante(l.ID) != nil || compartido == "" || l.ID == compartido || puedeCambiarLenguaje(c, hechos)
+	for _, l := range s.lenguajesOfrecidos(c) {
+		libre := c.Variante(l.ID) != nil || s.lenguajeOfrecido(c, compartido) == nil || l.ID == compartido || puedeCambiarLenguaje(c, hechos)
 		if l.ID != activo && libre {
 			out = append(out, l)
 		}
@@ -310,7 +348,7 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
 		return
 	}
-	l := c.BuscarLenguaje(r.PostFormValue("lenguaje"))
+	l := s.lenguajeOfrecido(c, r.PostFormValue("lenguaje"))
 	if l == nil {
 		http.Error(w, "Ese lenguaje no existe en esta ruta.", http.StatusBadRequest)
 		return
@@ -324,7 +362,7 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, r, "leer lenguaje", err)
 		return
 	}
-	if c.Variante(l.ID) == nil && compartido != "" && compartido != l.ID {
+	if c.Variante(l.ID) == nil && compartido != l.ID && s.lenguajeOfrecido(c, compartido) != nil {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {
 			s.errorInterno(w, r, "completados", err)
