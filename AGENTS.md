@@ -23,7 +23,8 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
   lo une en `develop` (o en `main` si corresponde) y, en cuanto `develop` pasa la CI, `promover-develop.yml` abre o actualiza
   automáticamente el PR `develop` → `main` y avisa al dueño en GitHub Mobile. **No se unen solos** los PR marcados como
   «Alto riesgo» ni los que tocan zonas delicadas (base de datos, cuentas, seguridad, publicación, automatizaciones), ni la
-  promoción `develop` → `main`: esos esperan el único clic manual de «Merge» del dueño. Por eso el PR debe quedar **bien
+  promoción `develop` → `main`. Excepción (2026-12-24): hacia `develop`, los archivos del aula (`aula.go`, `aula.html`,
+  `aula.js`) sí se unen solos. Los demás esperan el único clic manual de «Merge» del dueño. Por eso el PR debe quedar **bien
   clasificado y verificado antes de subir la rama**.
 - **IDs de retos:** nunca cambies `LOG-n` ni `DOCK-n`; el progreso de la app anterior se migra con ellos.
 - **Migraciones:** nunca edites ni borres una migración publicada; crea `000N_descripcion.sql` nuevo.

@@ -6,6 +6,7 @@
 #   - un PR marcado como «Alto riesgo»;
 #   - un PR que toca la base de datos, las cuentas, la seguridad, la publicación o las automatizaciones,
 #     aunque no esté marcado (por si la clasificación se equivoca).
+# Excepción (decisión del dueño, 2026-12-24): hacia develop, los archivos del aula no esperan. Hacia main sí.
 #
 # Variables: GH_TOKEN, REPO (dueño/repo), BRANCH (rama del PR), SHA (commit revisado).
 # Con SOLO_REVISAR=1 dice lo que haría, sin unir, comentar ni publicar (para probarlo a mano).
@@ -16,6 +17,10 @@ SOLO_REVISAR="${SOLO_REVISAR:-}"
 
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
 DELICADAS='^(\.github/|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/web/admin\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
+
+# Solo hacia develop: zonas delicadas que no esperan al dueño si todo está en verde. Rutas exactas.
+# entornos.go y entornos_registro.go no están aquí: fijan las reglas de seguridad (CSP) de los entornos.
+LIBRES_EN_DEVELOP='^(internal/web/aula\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js)$'
 
 decir() { echo "$*"; }
 
@@ -104,8 +109,12 @@ if printf '%s' "$CUERPO" | grep -qE '^- \[[xX]\] \*\*Alto riesgo\*\*'; then
   avisar_una_vez "alto-riesgo" "@$OWNER Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
   exit 0
 fi
+VIGILADOS="$ARCHIVOS"
+if [ "$BASE" = "develop" ]; then
+  VIGILADOS="$(printf '%s\n' "$ARCHIVOS" | grep -vE "$LIBRES_EN_DEVELOP" || true)"
+fi
 # shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
-TOCA="$(printf '%s\n' "$ARCHIVOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
+TOCA="$(printf '%s\n' "$VIGILADOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
 if [ -n "$TOCA" ]; then
   avisar_una_vez "zona-delicada" "@$OWNER Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, propuestas visuales, publicación o automatizaciones), así que **no se une solo**:
 $TOCA
