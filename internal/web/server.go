@@ -145,8 +145,8 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "prohibido"} {
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/"+page+".html")
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "prohibido"} {
+		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
 		}
@@ -172,6 +172,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
+	mux.HandleFunc("GET /admin/cuentas", s.handleAdminCuentas)
 	mux.HandleFunc("POST /admin/usuarios/{id}/rol", s.handleAdminCambiarRol)
 	mux.HandleFunc("POST /admin/visibilidad", s.handleAdminVisibilidad)
 	mux.HandleFunc("GET /recuperar", s.handleRecuperarForm)

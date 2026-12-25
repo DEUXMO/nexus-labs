@@ -56,13 +56,27 @@ func probarAlmacen(t *testing.T, a Almacen, usuario string) {
 			t.Errorf("estado: %v", e)
 		}
 	}
-	h, err := s.Actividad(ctx, 2)
+	h, err := s.Actividad(ctx, "", 2)
 	if err != nil || len(h) != 2 || h[0].Clave != "ruta:web" || !h[0].Activo || h[1].Clave != "lenguaje:programacion/lua" ||
 		h[0].Quien != "Ana" || h[0].QuienID != usuario || !h[0].Cuando.After(h[1].Cuando) {
 		t.Errorf("actividad: %+v %v", h, err)
 	}
-	if h, _ := s.Actividad(ctx, 10); len(h) != 3 {
+	if h, _ := s.Actividad(ctx, "", 10); len(h) != 3 {
 		t.Errorf("deben ser 3 líneas: %+v", h)
+	}
+	// Un cambio de rol se anota sin tocar los ajustes, y el registro se filtra por tipo.
+	ahora = ahora.Add(time.Second)
+	if err := s.Anotar(ctx, Cambio{QuienID: usuario, Quien: "Ana", Clave: "cuenta:administrador", Activo: true, Sobre: "Leo"}); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := s.Actividad(ctx, "cuenta:", 10); err != nil || len(h) != 1 || h[0].Sobre != "Leo" || !h[0].Activo {
+		t.Errorf("registro de cuentas: %+v %v", h, err)
+	}
+	if h, _ := s.Actividad(ctx, "ruta:", 10); len(h) != 2 {
+		t.Errorf("registro de rutas: %+v", h)
+	}
+	if e, _ := a.Leer(ctx); len(e) != 2 {
+		t.Errorf("anotar cambió los ajustes: %v", e)
 	}
 }
 
@@ -128,11 +142,11 @@ func TestPostgres(t *testing.T) {
 	}
 
 	// Una clave con otra forma no entra, y no deja una línea suelta en el registro.
-	antes, _ := s.Actividad(ctx, 100)
+	antes, _ := s.Actividad(ctx, "", 100)
 	if err := s.Cambiar(ctx, Cambio{QuienID: id, Quien: "Ana", Clave: "ruta:'; --"}, siempre); err == nil {
 		t.Error("una clave inválida no debe guardarse")
 	}
-	if despues, _ := s.Actividad(ctx, 100); len(despues) != len(antes) {
+	if despues, _ := s.Actividad(ctx, "", 100); len(despues) != len(antes) {
 		t.Errorf("línea suelta en el registro: %d, eran %d", len(despues), len(antes))
 	}
 
@@ -140,7 +154,7 @@ func TestPostgres(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM users WHERE id = $1::uuid`, id); err != nil {
 		t.Fatal(err)
 	}
-	if h, err := s.Actividad(ctx, 1); err != nil || len(h) != 1 || h[0].Quien != "Ana" || h[0].QuienID != "" {
+	if h, err := s.Actividad(ctx, "", 1); err != nil || len(h) != 1 || h[0].Quien != "Ana" || h[0].QuienID != "" {
 		t.Errorf("tras borrar la cuenta: %+v %v", h, err)
 	}
 }

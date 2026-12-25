@@ -3,6 +3,7 @@ package ajustes
 import (
 	"context"
 	"maps"
+	"strings"
 	"sync"
 )
 
@@ -33,12 +34,21 @@ func (m *Memoria) Cambiar(_ context.Context, c Cambio, permitir func(Estado) err
 	return nil
 }
 
-func (m *Memoria) Actividad(_ context.Context, cuantos int) ([]Cambio, error) {
+func (m *Memoria) Anotar(_ context.Context, c Cambio) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.cambios = append(m.cambios, c)
+	return nil
+}
+
+func (m *Memoria) Actividad(_ context.Context, prefijo string, cuantos int) ([]Cambio, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var out []Cambio
 	for i := len(m.cambios) - 1; i >= 0 && len(out) < cuantos; i-- {
-		out = append(out, m.cambios[i])
+		if strings.HasPrefix(m.cambios[i].Clave, prefijo) {
+			out = append(out, m.cambios[i])
+		}
 	}
 	return out, nil
 }

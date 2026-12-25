@@ -1,0 +1,79 @@
+{{define "contenido"}}
+{{with .Admin}}
+{{$v := .}}
+<div class="contenedor admin-pagina">
+  <header class="admin-cabeza">
+    <div>
+      <p class="admin-etiqueta">Panel de gobierno</p>
+      <h1>Cuentas, roles y actividad</h1>
+    </div>
+    <nav class="admin-nav" aria-label="Secciones del panel">
+      <a href="/admin">Resumen y rutas</a>
+      <a href="/admin/cuentas" aria-current="page">Cuentas</a>
+      <a href="#actividad">Actividad</a>
+      <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
+    </nav>
+  </header>
+
+  {{if .Aviso}}<p class="aviso-listo" role="status">{{.Aviso}}</p>{{end}}
+  {{if .Error}}<p class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><span>{{.Error}}</span></p>{{end}}
+
+  <div class="admin-rejilla">
+    <section class="admin-bloque" id="cuentas" aria-labelledby="titulo-usuarios">
+      <div class="admin-bloque-cab">
+        <h2 id="titulo-usuarios">Cuentas y roles</h2>
+        <p>{{.TotalEstud}} estudiante{{if ne .TotalEstud 1}}s{{end}} · {{.TotalAdmins}} administrador{{if ne .TotalAdmins 1}}es{{end}}. Siempre queda al menos un administrador.</p>
+      </div>
+      <form class="admin-buscar" method="get" action="/admin/cuentas" role="search">
+        {{with .Rol}}<input type="hidden" name="rol" value="{{.}}">{{end}}
+        <label for="buscar-cuenta" class="solo-lectores">Buscar por nombre o correo</label>
+        <input id="buscar-cuenta" name="buscar" type="search" value="{{.Buscar}}" placeholder="Buscar por nombre o correo…" autocomplete="off">
+        <button class="boton boton-secundario admin-btn-mini" type="submit">Buscar</button>
+      </form>
+      <nav class="admin-filtros" aria-label="Filtrar por rol">
+        <a class="ruta-filtro" href="/admin/cuentas?buscar={{.Buscar}}"{{if eq .Rol ""}} aria-current="true"{{end}}>Todas ({{.TotalUsuarios}})</a>
+        <a class="ruta-filtro" href="/admin/cuentas?rol=estudiante&amp;buscar={{.Buscar}}"{{if eq .Rol "estudiante"}} aria-current="true"{{end}}>Estudiantes ({{.TotalEstud}})</a>
+        <a class="ruta-filtro" href="/admin/cuentas?rol=administrador&amp;buscar={{.Buscar}}"{{if eq .Rol "administrador"}} aria-current="true"{{end}}>Administradores ({{.TotalAdmins}})</a>
+      </nav>
+      <ul class="admin-usuarios-lista">
+        {{range .Usuarios}}
+        <li class="admin-usuario-fila" id="cuenta-{{.ID}}">
+          <span class="admin-avatar{{if .EsAdmin}} admin-avatar-admin{{end}}" aria-hidden="true">{{iniciales .Nombre}}</span>
+          <div class="admin-usuario-info">
+            <div class="admin-usuario-nombre"><strong>{{.Nombre}}</strong><span class="admin-pill {{if .EsAdmin}}admin-pill-admin{{else}}admin-pill-apagado{{end}}">{{.EtiquetaRol}}</span></div>
+            <p class="admin-usuario-correo" title="{{.Correo}}">{{.Correo}}</p>
+            <p class="admin-tenue">Desde el {{.CreadoEn.UTC.Format "02/01/2006"}}</p>
+          </div>
+          {{if and .EsAdmin (eq $v.TotalAdmins 1)}}<span class="admin-pill admin-pill-apagado">Último administrador</span>
+          {{else}}<a class="boton boton-secundario admin-btn-mini" href="/admin/cuentas?rol={{$v.Rol}}&amp;buscar={{$v.Buscar}}&amp;confirmar={{.ID}}#cuenta-{{.ID}}">{{if .EsAdmin}}Pasar a estudiante{{else}}Hacer administrador{{end}}<span class="solo-lectores"> a {{.Nombre}}</span></a>{{end}}
+          {{if and (eq .ID $v.Confirmar) (not (and .EsAdmin (eq $v.TotalAdmins 1)))}}
+          <div class="admin-confirmar" role="group" aria-label="Confirmar">
+            <p>{{if .EsAdmin}}¿Pasar a <strong>{{.Nombre}}</strong> a Estudiante? Dejará de ver este panel.{{else}}¿Hacer Administrador a <strong>{{.Nombre}}</strong>? Podrá cambiar rutas, lenguajes y cuentas.{{end}}</p>
+            <form class="admin-confirmar-botones" method="post" action="/admin/usuarios/{{.ID}}/rol">
+              <a class="boton boton-secundario admin-btn-mini" href="/admin/cuentas?rol={{$v.Rol}}&amp;buscar={{$v.Buscar}}#cuenta-{{.ID}}">Cancelar</a>
+              <button class="boton boton-principal admin-btn-mini" type="submit" name="rol" value="{{if .EsAdmin}}estudiante{{else}}administrador{{end}}">Confirmar cambio</button>
+            </form>
+          </div>
+          {{end}}
+        </li>
+        {{else}}
+        <li class="admin-usuario-fila"><p>Ninguna cuenta coincide{{with .Buscar}} con «{{.}}»{{end}}. <a href="/admin/cuentas">Ver todas</a></p></li>
+        {{end}}
+      </ul>
+      {{if gt .Encontrados (len .Usuarios)}}<p class="admin-tenue">Se ven {{len .Usuarios}} de {{.Encontrados}}. Usa el buscador para encontrar las demás.</p>{{end}}
+    </section>
+
+    <section class="admin-bloque" id="actividad" aria-labelledby="titulo-actividad">
+      <div class="admin-bloque-cab"><h2 id="titulo-actividad">Registro de actividad</h2><p>Lo último que cambió, con fecha y responsable.</p></div>
+      <nav class="admin-filtros" aria-label="Filtrar el registro">
+        <a class="ruta-filtro" href="/admin/cuentas#actividad"{{if eq .Registro ""}} aria-current="true"{{end}}>Todo</a>
+        <a class="ruta-filtro" href="/admin/cuentas?registro=rutas#actividad"{{if eq .Registro "rutas"}} aria-current="true"{{end}}>Rutas</a>
+        <a class="ruta-filtro" href="/admin/cuentas?registro=lenguajes#actividad"{{if eq .Registro "lenguajes"}} aria-current="true"{{end}}>Lenguajes</a>
+        <a class="ruta-filtro" href="/admin/cuentas?registro=cuentas#actividad"{{if eq .Registro "cuentas"}} aria-current="true"{{end}}>Cuentas</a>
+      </nav>
+      {{template "admin-actividad" .Actividad}}
+    </section>
+  </div>
+</div>
+{{end}}
+{{end}}

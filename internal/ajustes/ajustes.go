@@ -24,6 +24,7 @@ type Cambio struct {
 	Quien   string // el nombre que tenía al hacerlo
 	Clave   string
 	Activo  bool
+	Sobre   string // la cuenta a la que se le cambió el rol; vacío en rutas y lenguajes
 }
 
 // Almacen es donde viven los ajustes: PostgreSQL en producción y memoria en pruebas.
@@ -32,8 +33,10 @@ type Almacen interface {
 	// Cambiar guarda el cambio y su línea en el registro, o ninguna de las dos cosas. permitir recibe lo
 	// guardado en ese momento, sin que otro cambio pueda colarse en medio; si devuelve un error, no se guarda.
 	Cambiar(ctx context.Context, c Cambio, permitir func(Estado) error) error
-	// Actividad son los últimos cambios, del más reciente al más antiguo.
-	Actividad(ctx context.Context, cuantos int) ([]Cambio, error)
+	// Anotar añade una línea al registro sin tocar ningún ajuste.
+	Anotar(ctx context.Context, c Cambio) error
+	// Actividad son los últimos cambios, del más reciente al más antiguo, de las claves que empiezan por prefijo.
+	Actividad(ctx context.Context, prefijo string, cuantos int) ([]Cambio, error)
 }
 
 // Las páginas consultan los ajustes en cada visita, así que se leen de memoria. vigencia es lo que tarda
@@ -134,7 +137,14 @@ func (s *Servicio) Cambiar(ctx context.Context, c Cambio, permitir func(Estado) 
 	return nil
 }
 
-// Actividad son los últimos cambios, del más reciente al más antiguo.
-func (s *Servicio) Actividad(ctx context.Context, cuantos int) ([]Cambio, error) {
-	return s.A.Actividad(ctx, cuantos)
+// Anotar escribe en el registro algo que se guardó en otro módulo, como un cambio de rol.
+func (s *Servicio) Anotar(ctx context.Context, c Cambio) error {
+	c.Cuando = s.Ahora()
+	return s.A.Anotar(ctx, c)
+}
+
+// Actividad son los últimos cambios de las claves que empiezan por prefijo ("" son todos), del más reciente al
+// más antiguo.
+func (s *Servicio) Actividad(ctx context.Context, prefijo string, cuantos int) ([]Cambio, error) {
+	return s.A.Actividad(ctx, prefijo, cuantos)
 }
