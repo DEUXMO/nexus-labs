@@ -50,6 +50,22 @@ func (m *Memoria) Completados(_ context.Context, usuarioID, prefijo string) ([]s
 	return ids, nil
 }
 
+func (m *Memoria) Historial(_ context.Context, usuarioID string) ([]Hecho, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var h []Hecho
+	for id, r := range m.retos[usuarioID] {
+		h = append(h, Hecho{Reto: id, Cuando: r.cuando})
+	}
+	sort.Slice(h, func(i, j int) bool {
+		if h[i].Cuando.Equal(h[j].Cuando) {
+			return h[i].Reto > h[j].Reto
+		}
+		return h[i].Cuando.After(h[j].Cuando)
+	})
+	return h, nil
+}
+
 func (m *Memoria) DiasYXP(_ context.Context, usuarioID string, desde time.Time) (int, []time.Time, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

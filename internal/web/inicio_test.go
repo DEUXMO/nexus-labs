@@ -1,10 +1,14 @@
 package web
 
 import (
+	"net/http"
+	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
 func cursoProgramacion(t *testing.T) *contenido.Curso {
@@ -118,17 +122,20 @@ func TestInicioContinuar(t *testing.T) {
 	n := navegadorConFlags(t, "aula,entorno-programacion")
 	n.entrarComoAna()
 	_, body := n.get("/inicio")
-	if !strings.Contains(body, "Empezar nivel 1") || !strings.Contains(body, "Empiezas aquí") {
+	if !strings.Contains(body, "Empezar nivel 1") || !strings.Contains(body, "Empieza aquí") {
 		t.Fatal("sin avance, el inicio invita a empezar")
 	}
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	_, body = n.get("/inicio")
 	for _, want := range []string{
-		"Sigue con el reto 2 del nivel 1",
-		"Nivel 1 de 18 · 1 de 12 retos del nivel",
-		`href="/aula/programacion/LOG-1.1.2">Continuar reto 2</a>`,
-		"Ruta 1 de 7 · En curso",
-		"0 de 18 niveles · 1 de 216 retos",
+		"Sigue donde lo dejaste",
+		"Nivel actual: Salida y variables",
+		"Reto 2 de 12",
+		`href="/aula/programacion/LOG-1.1.2">Continuar donde lo dejé`,
+		`data-ruta="programacion" data-estado="En curso"`,
+		"0 de 18 niveles",
+		"1 de 5 retos completados",
+		"Reto completado · ",
 		"Próximamente",
 	} {
 		if !strings.Contains(body, want) {
@@ -136,7 +143,7 @@ func TestInicioContinuar(t *testing.T) {
 		}
 	}
 	// Racha y XP se dicen una sola vez, y se sale desde Mi cuenta.
-	if strings.Count(body, ">XP<") != 1 || strings.Count(body, "Racha") != 1 || strings.Contains(body, `action="/salir"`) {
+	if strings.Count(body, ">XP<") != 1 || strings.Count(body, "<dt>Racha") != 1 || strings.Contains(body, `action="/salir"`) {
 		t.Error("el inicio repite la racha, los XP o «Cerrar sesión»")
 	}
 	if strings.Contains(body, "Empezar nivel 1") || strings.Count(body, "boton-principal") != 1 {
@@ -148,5 +155,60 @@ func TestInicioContinuar(t *testing.T) {
 	apagada.entrarComoAna()
 	if _, body := apagada.get("/inicio"); strings.Contains(body, `href="/aula/`) {
 		t.Error("con el aula apagada, el inicio no enlaza al aula")
+	}
+}
+
+// La semana va de lunes a domingo, en UTC como la racha.
+func TestMetaSemanal(t *testing.T) {
+	jueves := time.Date(2026, 12, 24, 15, 0, 0, 0, time.UTC)
+	en := func(dias, horas int) progreso.Hecho {
+		return progreso.Hecho{Cuando: time.Date(2026, 12, 21+dias, horas, 0, 0, 0, time.UTC)}
+	}
+	m := calcularMeta([]progreso.Hecho{en(3, 9), en(1, 23), en(0, 0), en(-1, 23)}, 5, jueves)
+	if m.Hechos != 3 || m.Avance != 60 || !m.Dias[0].Hecho || !m.Dias[1].Hecho || m.Dias[2].Hecho || !m.Dias[3].Hecho || !m.Dias[3].Hoy {
+		t.Errorf("semana: %+v", m)
+	}
+	if m.Resumen != "Días con retos: lunes, martes, jueves; hoy es jueves" {
+		t.Errorf("resumen: %q", m.Resumen)
+	}
+	if m = calcularMeta([]progreso.Hecho{en(6, 1), en(6, 2), en(6, 3), en(6, 4)}, 3, jueves.AddDate(0, 0, 3)); m.Avance != 100 || !m.Dias[6].Hoy {
+		t.Errorf("la meta pasada se queda en 100 %%: %+v", m)
+	}
+	if m = calcularMeta(nil, 5, jueves); m.Hechos != 0 || !strings.Contains(m.Resumen, "ninguno todavía") {
+		t.Errorf("semana vacía: %+v", m)
+	}
+}
+
+func TestRitmoSemanal(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-programacion")
+	if res, _ := n.post("/inicio/ritmo", url.Values{"ritmo": {"8"}}); res.Header.Get("Location") != "/entrar" {
+		t.Error("sin sesión se pide entrar")
+	}
+	n.entrarComoAna()
+	res, _ := n.post("/inicio/ritmo", url.Values{"ritmo": {"8"}})
+	if ks := res.Cookies(); res.StatusCode != http.StatusSeeOther || len(ks) != 1 || ks[0].Name != "ritmo" || ks[0].Value != "8" || !ks[0].HttpOnly {
+		t.Errorf("elegir ritmo: %d %v", res.StatusCode, ks)
+	}
+	if res, _ = n.post("/inicio/ritmo", url.Values{"ritmo": {"999"}}); len(res.Cookies()) != 0 {
+		t.Error("un ritmo que no existe no se guarda")
+	}
+	for valor, quiere := range map[string]int{"3": 3, "8": 8, "0": 5, "x": 5} {
+		r, _ := http.NewRequest(http.MethodGet, "/inicio", nil)
+		r.AddCookie(&http.Cookie{Name: "ritmo", Value: valor})
+		if got := ritmoElegido(r); got != quiere {
+			t.Errorf("ritmo %q: %d, esperaba %d", valor, got, quiere)
+		}
+	}
+}
+
+// «Sigue donde lo dejaste» habla de la ruta del último reto, no siempre de la primera.
+func TestInicioSigueEnLaUltimaRuta(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-programacion,entorno-docker")
+	n.entrarComoAna()
+	if res, _ := n.post("/aula/docker/DOCK-1.1.1/completado", nil); res.StatusCode != http.StatusOK {
+		t.Fatalf("completar Docker: %d", res.StatusCode)
+	}
+	if _, body := n.get("/inicio"); !strings.Contains(body, `href="/aula/docker/DOCK-1.1.2">Continuar donde lo dejé`) {
+		t.Error("el inicio debe continuar en Docker")
 	}
 }

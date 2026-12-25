@@ -110,7 +110,7 @@ func TestRecorridoCuenta(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("inicio: %d", res.StatusCode)
 	}
-	for _, want := range []string{"Hola, Ana. Tu cuenta está lista.", "Empieza con tu primer programa", "0 días", "Salida y variables", "Empiezas aquí", "18 niveles", `href="/cuenta"`} {
+	for _, want := range []string{"Hola, Ana. Tu cuenta está lista.", "Empieza con tu primer programa", "0 días", "Salida y variables", "Empieza aquí", "18 niveles", `href="/cuenta"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("al inicio le falta %q", want)
 		}

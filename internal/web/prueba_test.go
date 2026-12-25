@@ -81,7 +81,7 @@ func TestPruebaSinCuentaRecorrido(t *testing.T) {
 	res, _ = n.get("/aula/programacion")
 	n.debeIr(res, "/aula/programacion/LOG-1.1.1")
 	res, body = n.get("/aula/programacion/LOG-1.1.1")
-	for _, want := range []string{"Modo prueba", "Estás probando sin cuenta.", "Guardar mi avance", `data-prueba="si"`, "main.py"} {
+	for _, want := range []string{"Modo prueba", "Estás probando sin cuenta.", "Guardar mi avance", `data-prueba="si"`, "main.py", "Guía rápida de Python", `data-panel="variables"`, `id="divisor"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("al aula en modo prueba le falta %q", want)
 		}
@@ -136,7 +136,7 @@ func TestPruebaSinCuentaRecorrido(t *testing.T) {
 		t.Error("la cookie de la prueba sigue ahí")
 	}
 	_, body = n.get("/inicio?bienvenida=1&prueba=guardada")
-	for _, want := range []string{"Guardamos en ella lo que hiciste en la prueba.", "Sigue con el reto 2 del nivel 1", "Aprendes con Python", "<dd>10</dd>", "<dd>1 día</dd>"} {
+	for _, want := range []string{"Guardamos en ella lo que hiciste en la prueba.", "Sigue donde lo dejaste", "Reto 2 de 12", "<dd>10</dd>", "<dd>1 día</dd>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("al inicio le falta %q", want)
 		}
@@ -165,7 +165,7 @@ func TestPruebaCookieManipulada(t *testing.T) {
 		n.prueba = valor
 		n.post("/crear-cuenta", url.Values{"nombre": {"Ana"}, "correo": {"ana@correo.com"}, "clave": {"una frase larga"}})
 		_, body := n.get("/inicio")
-		if want := "<dt>Retos hechos</dt><dd>" + map[int]string{0: "0", 12: "12"}[hechos] + "</dd>"; !strings.Contains(body, want) {
+		if want := "<dt>XP</dt><dd>" + map[int]string{0: "0", 12: "120"}[hechos] + "</dd>"; !strings.Contains(body, want) {
 			t.Errorf("cookie %q: esperaba %d retos", valor, hechos)
 		}
 	}
@@ -183,8 +183,11 @@ func TestPruebaAlEntrarRespetaLaCuenta(t *testing.T) {
 	res, _ := n.post("/entrar", url.Values{"correo": {"ana@correo.com"}, "clave": {"una frase larga"}})
 	n.debeIr(res, "/inicio?prueba=guardada")
 	_, body := n.get("/inicio")
-	if !strings.Contains(body, "Aprendes con JavaScript") || !strings.Contains(body, "<dd>20</dd>") {
-		t.Error("esperaba JavaScript y 20 XP (el reto repetido no suma)")
+	if !strings.Contains(body, "<dt>XP</dt><dd>20</dd>") {
+		t.Error("esperaba 20 XP (el reto repetido no suma)")
+	}
+	if _, body = n.get("/aula/programacion/LOG-1.1.3"); !strings.Contains(body, "main.js") {
+		t.Error("la cuenta conserva JavaScript")
 	}
 }
 

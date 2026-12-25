@@ -1,7 +1,7 @@
 // Entorno de Programación: editor + ejecución en un trabajador. Corre dentro de un
 // <iframe sandbox="allow-scripts"> y solo habla con el aula por mensajes (docs/ENTORNOS.md):
-//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar, comprobar, tema {tema}
-//   entorno → aula: listo, cambio {codigo}, salida {texto, error}, resultado {...}, error {mensaje}
+//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar {pasos}, comprobar, tema {tema}, enfocar {linea}
+//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, salida {texto, error, pasos}, resultado {...}, error {mensaje}
 (function () {
   'use strict';
 
@@ -124,7 +124,11 @@
     globo.style.top = (parseFloat(getComputedStyle(marcas).paddingTop) + ultima * filas + 6) + 'px';
     globo.style.left = Math.max(4, Math.min(ultima > a.linea ? 4 : marca.offsetLeft, marcas.clientWidth - globo.offsetWidth - 8)) + 'px';
   }
-  document.addEventListener('selectionchange', function () { if (avisoCodigo) pintarAviso(); });
+  document.addEventListener('selectionchange', function () {
+    if (avisoCodigo) pintarAviso();
+    var antes = texto.value.slice(0, texto.selectionStart).split('\n');
+    avisar('cursor', { linea: antes.length, columna: antes[antes.length - 1].length + 1 });
+  });
   texto.addEventListener('blur', function () { if (avisoCodigo) pintarAviso(); });
 
   function revisarPronto() {
@@ -272,14 +276,14 @@
     return pythonListo;
   }
 
-  function correr(tipo) {
+  function correr(tipo, conPasos) {
     var lang = lenguaje;
     // Antes de ejecutar se guarda lo último escrito, por si el alumno pasa enseguida al siguiente reto.
     clearTimeout(esperaCambio);
     avisar('cambio', { codigo: texto.value });
     var listo = lang === 'py' ? prepararPython() : Promise.resolve();
     return listo.then(function () {
-      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, desdeCero: desdeCero }, TIEMPO_MAXIMO[lang]);
+      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
     }).then(function (r) {
       if (r && r.tiempoAgotado) {
         return { tiempoAgotado: true };
@@ -299,15 +303,15 @@
     return 'Detenido: tardó más de ' + (TIEMPO_MAXIMO[lenguaje] / 1000) + ' segundos.';
   }
 
-  function ejecutar() {
-    correr('ejecutar').then(function (r) {
+  function ejecutar(conPasos) {
+    correr('ejecutar', conPasos).then(function (r) {
       if (r.tiempoAgotado) {
         marcarLinea(null);
         avisar('salida', { texto: '', error: { mensaje: MENSAJE_TIEMPO, linea: null, original: detenido() } });
         return;
       }
       marcarLinea(r.error ? r.error.linea : null);
-      avisar('salida', { texto: r.salida.join('\n'), error: r.error });
+      avisar('salida', { texto: r.salida.join('\n'), error: r.error, pasos: r.pasos });
     }, function (err) {
       avisar('error', { mensaje: 'No se pudo ejecutar tu código: ' + err.message });
     });
@@ -326,6 +330,16 @@
     }, function (err) {
       avisar('error', { mensaje: 'No se pudo comprobar tu código: ' + err.message });
     });
+  }
+
+  function enfocar(linea) {
+    texto.focus();
+    if (typeof linea !== 'number') return;
+    var lineas = texto.value.split('\n');
+    var desde = lineas.slice(0, linea - 1).join('\n').length + (linea > 1 ? 1 : 0);
+    texto.setSelectionRange(desde, desde + (lineas[linea - 1] || '').length);
+    var alto = parseFloat(getComputedStyle(texto).lineHeight);
+    document.getElementById('editor').scrollTop = Math.max(0, (linea - 3) * alto);
   }
 
   // ---------- Mensajes del aula ----------
@@ -352,9 +366,9 @@
         estado.textContent = '';
         avisar('listo', { lenguaje: lenguaje, capacidades: CAPACIDADES });
         break;
-      case 'ejecutar': ejecutar(); break;
+      case 'ejecutar': ejecutar(m.pasos); break;
       case 'comprobar': comprobar(); break;
-      case 'enfocar': texto.focus(); break;
+      case 'enfocar': enfocar(m.linea); break;
     }
   });
 

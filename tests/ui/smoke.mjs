@@ -198,6 +198,18 @@ for (const vista of vistas) {
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
   await page.screenshot({ path: `${OUT}${id}-inicio.png`, fullPage: true });
+  // Rutas en tarjetas: se filtran, se buscan sin tildes y avisan si no hay ninguna.
+  await page.fill('#buscar-ruta', 'programacion');
+  ok(`${id}: busca una ruta sin escribir la tilde`, (await page.locator('.ruta-tarjeta:visible').count()) === 1 && (await page.textContent('#rutas-cuenta')) === '1 ruta');
+  await page.fill('#buscar-ruta', 'cocina');
+  ok(`${id}: avisa si ninguna ruta coincide`, await page.isVisible('#rutas-vacio'));
+  await page.fill('#buscar-ruta', '');
+  await page.click('[data-filtro="En curso"]');
+  ok(`${id}: sin retos hechos no hay rutas en curso`, (await page.locator('.ruta-tarjeta:visible').count()) === 0);
+  await page.click('[data-filtro=""]');
+  await page.click('.ritmos button[value="8"]');
+  await esperarURL(page, '**/inicio#meta');
+  ok(`${id}: cambia su meta semanal`, (await page.textContent('.ritmos [aria-pressed="true"]')).startsWith('Intenso') && (await page.textContent('#meta')).includes('0 de 8 retos'));
 
   // En Mi cuenta se cambia el nombre, y la cabecera lo muestra.
   await ir(page, BASE + '/cuenta');
@@ -337,6 +349,28 @@ for (const vista of vistas) {
   await page.waitForFunction(() => document.querySelector('.aula-xp')?.textContent.includes('+10 XP'));
   ok(`${id}: supera el reto y queda guardado en el navegador`, (await ctx.cookies()).some((c) => c.name.endsWith('prueba') && c.value === 'js.1' && c.httpOnly));
   await page.screenshot({ path: `${OUT}${id}-reto.png` });
+  if (vista.viewport.width > 1100) {
+    // El marco de PC: paneles, buscar en el código, guía rápida, ancho y plegado con el teclado.
+    ok(`${id}: tras comprobar se abre «Resultado»`, (await page.textContent('.salida-pestanas [aria-pressed="true"]')) === 'Resultado' && !(await page.isVisible('#consola')));
+    await page.click('[data-panel="terminal"]');
+    ok(`${id}: «Terminal» muestra la salida`, (await page.textContent('#consola')).includes('Hola, soy Ana') && !(await page.isVisible('#resultado')));
+    ok(`${id}: «Ejecutar» se ve sin bajar la pantalla`, await page.locator('#ejecutar').evaluate((b) => b.getBoundingClientRect().bottom < window.innerHeight));
+    await page.click('[data-lateral="buscar"]');
+    await page.fill('#buscar-codigo', 'hola');
+    ok(`${id}: busca en el código`, (await page.textContent('#buscar-lista')).startsWith('1: console.log'));
+    await page.click('#buscar-lista button');
+    await page.waitForFunction(() => document.getElementById('cursor').textContent === 'Ln 1, Col 1');
+    await page.click('#abrir-guia');
+    ok(`${id}: la guía rápida es de su lenguaje`, (await page.textContent('#guia-rapida')).includes('Guía rápida de JavaScript') && await page.isVisible('#guia-rapida'));
+    await page.click('#guia-rapida button');
+    await page.focus('#divisor');
+    await page.keyboard.press('ArrowRight');
+    ok(`${id}: el ancho de la explicación cambia con las flechas`, (await page.getAttribute('#divisor', 'aria-valuenow')) === '360');
+    await page.click('#ver-explicacion');
+    ok(`${id}: la explicación se pliega y la tarea sigue a la vista`, !(await page.isVisible('.guia')) && await page.isVisible('.ide-tarea'));
+    await page.click('#ver-explicacion');
+    await sinDesborde('el aula en PC');
+  }
   await page.click('.aviso-prueba a');
   await esperarURL(page, '**/crear-cuenta');
   ok(`${id}: crear cuenta muestra lo que hizo`, (await page.textContent('.avance-prueba')).includes('1 de 12 retos'));
@@ -347,7 +381,7 @@ for (const vista of vistas) {
   await page.fill('#clave', 'una frase larga');
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
-  ok(`${id}: el reto pasa a su cuenta`, (await page.textContent('h1')) === 'Sigue con el reto 2 del nivel 1' && (await page.textContent('.marcador-xp dd')) === '10');
+  ok(`${id}: el reto pasa a su cuenta`, (await page.textContent('h1')) === 'Sigue donde lo dejaste' && (await page.textContent('.paso-cuenta')).includes('Reto 2 de 12') && (await page.textContent('.marcador-xp dd')) === '10');
   ok(`${id}: la cookie de la prueba se borra`, !(await ctx.cookies()).some((c) => c.name.endsWith('prueba')));
   ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
   await ctx.close();

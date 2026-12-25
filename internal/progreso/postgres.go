@@ -40,6 +40,18 @@ func (p Postgres) Completados(ctx context.Context, usuarioID, prefijo string) ([
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
+func (p Postgres) Historial(ctx context.Context, usuarioID string) ([]Hecho, error) {
+	rows, err := p.Pool.Query(ctx,
+		`SELECT lesson_id, updated_at FROM progress
+		  WHERE user_id = $1::uuid AND status = 'completado'
+		  ORDER BY updated_at DESC, lesson_id COLLATE "C" DESC`,
+		usuarioID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Hecho])
+}
+
 func (p Postgres) DiasYXP(ctx context.Context, usuarioID string, desde time.Time) (int, []time.Time, error) {
 	var xp int
 	if err := p.Pool.QueryRow(ctx,

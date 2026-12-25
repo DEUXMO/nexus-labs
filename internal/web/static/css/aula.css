@@ -457,11 +457,99 @@
     height: calc(100vh - 11.5rem);
     min-height: 30rem;
   }
-  .aula[data-prueba="si"] .ide-ventana { height: calc(100vh - 14.5rem); min-height: 27rem; }
   .aula:not([data-panel-propio="si"]) .practica-marco { align-items: start; }
   .aula:not([data-panel-propio="si"]) .ide-principal { overflow-y: auto; }
   .aula:not([data-panel-propio="si"]) .marco-editor { height: auto; min-height: 11rem; }
-  .ide-principal > :not(.marco-editor) { flex-shrink: 0; }
+  .ide-principal > :not(.marco-editor), .ide-salida > * { flex-shrink: 0; }
+}
+
+/* ---------- Modo prueba en PC: marco parecido a Visual Studio Code ----------
+   Las piezas nuevas (barra lateral, explorador, paneles, estado) solo existen en PC; en pantallas
+   más pequeñas se ve el aula de siempre. */
+.ide-salida { display: contents; }
+.docente-cab, .divisor, .ide-actividad, .ide-lateral, .ide-camino, .salida-pestanas, .salida-vacia, .consola-orden, .ide-estado { display: none; }
+.ide-rotulo { flex: 1; margin: 0; color: var(--secundario); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.ide-mini { min-height: 1.875rem; min-width: 1.875rem; padding: 0.125rem 0.625rem; border: 1px solid var(--borde-control); border-radius: 8px; background: transparent; color: var(--texto); font: inherit; font-size: var(--t-13); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.aula-acciones .boton { gap: 0.375rem; }
+.ide-mini:hover { border-color: var(--senal); }
+.ide-mini[hidden] { display: none; }
+#abrir-guia { color: var(--senal); }
+.guia-rapida { width: min(34rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid var(--borde-control); border-radius: var(--radio-panel); background: var(--superficie); color: var(--texto); }
+.guia-rapida::backdrop { background: color-mix(in oklab, var(--fondo-codigo) 75%, transparent); }
+.guia-rapida-cab { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+.guia-rapida-cab h2 { font-size: 1.25rem; }
+.guia-rapida dl { margin: 0; }
+.guia-rapida dl > div { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1rem; padding-block: 0.5rem; border-top: 1px solid var(--linea); font-size: 0.875rem; }
+.guia-rapida dt { color: var(--secundario); }
+.guia-rapida dd { margin: 0; }
+.guia-rapida code { font-family: var(--mono); color: var(--c-clave); }
+
+@media (min-width: 1101px) {
+  .aula[data-prueba="si"] .taller-cuerpo { grid-template-columns: min(var(--ancho-explicacion, 340px), 36vw) 0.875rem minmax(0, 1fr); gap: 0.375rem; }
+  .aula[data-prueba="si"][data-explicacion="cerrada"] .taller-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
+  .aula[data-prueba="si"][data-explicacion="cerrada"] .divisor { display: none; }
+  .docente-cab { display: flex; align-items: center; gap: 0.5rem; margin: -0.375rem -0.375rem 0 0; }
+  .aula[data-explicacion="cerrada"] .docente { gap: 0.625rem; }
+  .divisor { display: grid; place-items: center; border-radius: 6px; cursor: col-resize; touch-action: none; }
+  .divisor::before { content: ""; width: 4px; height: 3.5rem; border-radius: 2px; background: var(--borde-control); }
+  .divisor:hover::before { background: var(--senal); }
+
+  .aula[data-prueba="si"]:not([data-panel-propio="si"]) .ide-ventana { height: calc(100vh - 14.5rem); min-height: 30rem; }
+  .ide-actividad { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; flex: none; width: 3.25rem; padding-block: 0.625rem; border-right: 1px solid var(--linea); background: var(--superficie); }
+  .ide-actividad button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-left: 2px solid transparent; border-radius: 0 8px 8px 0; background: transparent; color: var(--secundario); cursor: pointer; }
+  .ide-actividad button:hover, .ide-actividad [aria-pressed="true"] { color: var(--texto); background: var(--superficie-elevada); }
+  .ide-actividad [aria-pressed="true"] { border-left-color: var(--senal); }
+  .ide-actividad button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ide-actividad svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ide-lateral { display: flex; flex-direction: column; flex: none; width: 13.75rem; min-height: 0; border-right: 1px solid var(--linea); background: color-mix(in oklab, var(--superficie) 55%, var(--fondo)); }
+  .ide-lateral[hidden], .ide-lateral [hidden] { display: none; }
+  .ide-lateral-cab { display: flex; align-items: center; min-height: 3.25rem; padding: 0.5rem 0.625rem 0.5rem 0.875rem; border-bottom: 1px solid var(--linea); }
+  .ide-lateral ul { list-style: none; margin: 0; padding: 0.5rem 0; font-family: var(--mono); font-size: 0.8125rem; }
+  .lateral-explorador { display: flex; flex-direction: column; flex: 1; }
+  .lateral-explorador li { padding: 0.25rem 0.875rem; color: var(--secundario); }
+  .lateral-explorador .archivo-actual { padding-left: 1.75rem; border-left: 2px solid var(--senal); background: var(--superficie-elevada); color: var(--texto); }
+  .archivo-actual span { color: var(--logro); }
+  .lateral-explorador p { margin: auto 0 0; padding: 0.75rem 0.875rem; border-top: 1px solid var(--linea); color: var(--secundario); font-size: 0.75rem; }
+  .lateral-buscar { padding: 0.75rem; min-height: 0; overflow: auto; }
+  .lateral-buscar input { width: 100%; min-height: 2.25rem; padding: 0.25rem 0.625rem; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--fondo-codigo); color: var(--texto); font: inherit; font-size: 0.8125rem; }
+  .lateral-buscar p { margin: 0.5rem 0 0; color: var(--secundario); font-size: 0.8125rem; }
+  .lateral-buscar li button { width: 100%; padding: 0.375rem; border: 0; border-radius: 6px; background: transparent; color: var(--texto); font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .lateral-buscar li button:hover { background: var(--superficie-elevada); }
+
+  /* Los botones van arriba a la derecha aunque en la página estén después del código. */
+  .aula[data-prueba="si"] .ide-principal { display: grid; grid-template: auto auto minmax(8rem, 1fr) minmax(0, 13rem) / minmax(0, 1fr) auto; overflow: hidden; }
+  .aula[data-prueba="si"] .ide-principal > * { grid-column: 1 / -1; min-height: 0; }
+  .aula[data-prueba="si"] .ide-principal > .ide-pestanas { grid-area: 1 / 1; padding: 0; gap: 0; align-items: stretch; }
+  .aula[data-prueba="si"] .ide-principal > .ide-pie { grid-area: 1 / 2; position: static; min-height: 3.25rem; padding: 0.375rem 0.625rem; border: 0; border-bottom: 1px solid var(--linea); }
+  .aula[data-prueba="si"] .ide-camino { display: flex; align-items: center; justify-content: space-between; grid-row: 2; padding: 0.1875rem 0.625rem 0.1875rem 1rem; border-bottom: 1px solid var(--linea); font-family: var(--mono); font-size: 0.75rem; color: var(--secundario); }
+  .aula[data-prueba="si"] .marco-editor { grid-row: 3; }
+  .aula[data-prueba="si"] .ide-pestana { display: flex; align-items: center; padding: 0 1rem; border: 0; border-top: 2px solid var(--senal); border-radius: 0; font-size: 0.8125rem; }
+  .aula[data-prueba="si"] .ide-version { display: none; }
+  .aula[data-prueba="si"] .aula-acciones { gap: 0.5rem; }
+  .aula[data-prueba="si"] .aula-acciones .boton { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.875rem; }
+
+  .aula[data-prueba="si"] .ide-salida { display: flex; flex-direction: column; grid-row: 4; overflow: auto; border-top: 1px solid var(--linea); background: var(--fondo); }
+  .salida-pestanas { display: flex; gap: 0.25rem; position: sticky; top: 0; z-index: 1; padding-inline: 0.75rem; border-bottom: 1px solid var(--linea); background: var(--fondo); }
+  .salida-pestanas button { min-height: 2.25rem; padding: 0 0.625rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secundario); font: inherit; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+  .salida-pestanas button:hover, .salida-pestanas [aria-pressed="true"] { color: var(--texto); }
+  .salida-pestanas [aria-pressed="true"] { border-bottom-color: var(--senal); }
+  .aula[data-prueba="si"] .consola, .aula[data-prueba="si"] .aula-resultado, .aula[data-prueba="si"] .tras-aprobar { border-top: 0; }
+  .aula[data-prueba="si"] .tras-aprobar { display: block; }
+  .aula[data-prueba="si"] .tras-aprobar[hidden],
+  .aula[data-panel="resultado"] .consola, .aula[data-panel="variables"] .consola,
+  .aula[data-panel="terminal"] .aula-resultado, .aula[data-panel="variables"] .aula-resultado,
+  .aula[data-prueba="si"][data-panel="terminal"] .tras-aprobar,
+  .aula[data-panel="resultado"] #paso-a-paso, .aula[data-panel="variables"] #revision { display: none; }
+  .aula[data-panel="resultado"] .salida-vacia[data-de="resultado"]:has(+ * + .aula-resultado[hidden]),
+  .aula[data-panel="variables"]:has(#tras-aprobar[hidden]) .salida-vacia[data-de="variables"],
+  .aula[data-panel="variables"]:has(#paso-a-paso[hidden]) .salida-vacia[data-de="variables"] { display: block; padding: 0.75rem 1rem; color: var(--secundario); font-size: 0.8125rem; }
+  .aula[data-prueba="si"] #titulo-consola { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aula[data-prueba="si"] .consola-salida { min-height: 0; max-height: none; }
+  .consola-orden { display: block; margin: 0 0 0.25rem; font-family: var(--mono); font-size: 0.8125rem; color: var(--secundario); }
+  .consola-orden span:first-child { color: var(--exito-texto); }
+  .consola-orden span:last-child { color: var(--c-clave); }
+  .ide-estado { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.25rem 0.875rem; border-top: 1px solid var(--linea); background: var(--superficie-elevada); font-family: var(--mono); font-size: 0.75rem; }
+  .ide-estado .guardado { flex: 1; margin: 0; font-size: inherit; color: var(--texto); }
 }
 
 /* Pantallas medianas (761px..1100px): apila columna docente y ventana práctica */
