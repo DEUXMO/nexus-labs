@@ -27,5 +27,4 @@ Los ocho lenguajes que eligió el dueño ya tienen su nivel 1 escrito. Ahora se 
 
 ## Pendiente
 
-- `docs/README.md`, `docs/ENTORNOS.md` y `docs/FEATURE_MAP.md` todavía cuentan un nivel de COBOL. Esas líneas las cambia también el pull request 128 (TypeScript); se actualizan después de unirlo, para no crear un conflicto.
 - COBOL 3 a 8: repetir, párrafos, elegir entre varios casos, agrupar datos, tablas y archivos.
