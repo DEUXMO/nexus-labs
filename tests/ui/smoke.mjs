@@ -1261,21 +1261,27 @@ if (process.env.ADMIN === '1') {
       await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
     };
 
-    await ctx.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Admin', correo, clave: 'una frase larga para probar' }, maxRedirects: 0 });
-    const nueva = await browser.newContext();
-    await nueva.request.post(BASE + '/recuperar', { form: { correo } });
-    let enlace = '';
-    for (let i = 0; i < 50 && !enlace; i++) {
-      const r = await nueva.request.get(`${BASE}/pruebas/ultimo-correo?para=${encodeURIComponent(correo)}`);
-      enlace = ((r.ok() ? await r.text() : '').match(/\/nueva-clave\?codigo=([A-Za-z0-9_-]+)/) || [])[1] || '';
-      if (!enlace) await page.waitForTimeout(100);
+    // Firefox y WebKit usan el mismo servidor, y una cuenta solo puede pedir tres enlaces por hora: se pide uno la
+    // primera vez, y después el administrador ya entra con su contraseña.
+    const datos = { correo, clave: 'una frase larga para probar' };
+    await ctx.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Admin', ...datos }, maxRedirects: 0 });
+    await ctx.request.post(BASE + '/entrar', { form: datos, maxRedirects: 0 });
+    if ((await ctx.request.get(BASE + '/admin')).status() === 403) {
+      const nueva = await browser.newContext();
+      await nueva.request.post(BASE + '/recuperar', { form: { correo } });
+      let enlace = '';
+      for (let i = 0; i < 50 && !enlace; i++) {
+        const r = await nueva.request.get(`${BASE}/pruebas/ultimo-correo?para=${encodeURIComponent(correo)}`);
+        enlace = ((r.ok() ? await r.text() : '').match(/\/nueva-clave\?codigo=([A-Za-z0-9_-]+)/) || [])[1] || '';
+        if (!enlace) await page.waitForTimeout(100);
+      }
+      await nueva.close();
+      await ir(page, `${BASE}/nueva-clave?codigo=${enlace}`);
+      await page.fill('#clave', datos.clave);
+      await page.fill('#clave-repetida', datos.clave);
+      await page.click('button[type=submit]');
+      await esperarURL(page, '**/inicio**');
     }
-    await nueva.close();
-    await ir(page, `${BASE}/nueva-clave?codigo=${enlace}`);
-    await page.fill('#clave', 'una frase larga para probar');
-    await page.fill('#clave-repetida', 'una frase larga para probar');
-    await page.click('button[type=submit]');
-    await esperarURL(page, '**/inicio**');
 
     await ir(page, BASE + '/admin');
     ok(`${id}: /admin carga con el estado de la academia`, (await page.textContent('h1')).includes('Estado general de la academia'));
