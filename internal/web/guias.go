@@ -91,7 +91,7 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Pedir una lista", `GET /api/v1/productos`},
 		{"Pedir un solo elemento", `GET /api/v1/productos/1`},
 		{"Crear un elemento", `POST /api/v1/productos`},
-		{"Cambiar un elemento", `PUT /api/v1/productos/1`},
+		{"Ver si el servidor responde", `GET /api/v1/health`},
 		{"Borrar un elemento", `DELETE /api/v1/productos/1`},
 		{"Decir quién eres", `Authorization: Bearer <token>`},
 		{"Todo salió bien", `200 · 201 · 204`},

@@ -38,10 +38,10 @@
       "tipo": "trampa",
       "titulo": "Validar webhooks con firma HMAC-SHA256",
       "entorno": "api",
-      "explicacion": "Cuando un proveedor externo avisa que se completó un pago (mediante un webhook), envía una firma calculada con un secreto compartido.\n\nComprobar esa firma impide que alguien envíe un aviso falso diciendo que ya pagó.",
+      "explicacion": "Cuando un proveedor externo avisa que se completó un pago (mediante un webhook), añade una firma en una cabecera. La calcula con el contenido del aviso y un secreto que solo conocen él y tu servidor.\n\nTu servidor repite el cálculo y compara. Si las dos firmas no coinciden, rechaza el aviso. Así nadie puede inventarse un pago.\n\nEsta práctica está simplificada: hmacValid representa el resultado de esa comparación. En un servidor real nunca viene dentro del aviso, porque cualquiera podría escribir true.",
       "ejemplo": "Método: POST\nRuta: /api/v1/webhooks/stripe\nCuerpo: {\"evento\": \"pago.ok\", \"hmacValid\": true}",
-      "despues": "Si la firma no coincide (hmacValid: false), el servidor debe rechazar el aviso con 401.",
-      "tarea": "Envía POST /api/v1/webhooks/stripe con hmacValid en true dentro del Cuerpo JSON para obtener 200 OK.",
+      "despues": "Si la firma no coincide (aquí, hmacValid: false), el servidor debe rechazar el aviso. En esta práctica responde 401; otros servidores responden 400.",
+      "tarea": "Simula un aviso con la firma correcta: envía POST /api/v1/webhooks/stripe con hmacValid en true dentro del Cuerpo JSON para obtener 200 OK.",
       "pista": "Cambia hmacValid de false a true en «Cuerpo JSON» y pulsa «Enviar».",
       "escenario": {
         "method": "POST",
@@ -54,7 +54,7 @@
       "comprobar": {
         "validador": "WEB-8.2.1"
       },
-      "exito": "¡Firma verificada! El webhook pasó la comprobación HMAC-SHA256."
+      "exito": "¡Aviso aceptado! La firma coincidía, así que el servidor confió en él."
     },
     {
       "id": "WEB-8.3.1",
