@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parte 3 de 5 · Primera prueba en el aula sin cuenta (/prueba)</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --c-linea: #7e90aa;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --c-linea: #4a5a70;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, textarea, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 1px;
+    }
+
+    /* Barrita discreta de control de maqueta */
+    .maqueta-bar {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 20px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; }
+    .modo-btn {
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera compacta del aula sin cuenta */
+    .cab {
+      flex-shrink: 0;
+      height: 54px;
+      padding: 0 20px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .cab-izq { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--texto);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .miga-sep { width: 1px; height: 18px; background: var(--linea); flex-shrink: 0; }
+    .miga {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--secundario);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .miga-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--senal); flex-shrink: 0; }
+    .miga strong { color: var(--texto); font-weight: 700; }
+    .cab-der { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .pill-prueba {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .btn-tema {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-tema:hover { border-color: var(--senal); }
+    .btn-sec {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 15px;
+      border-radius: 9px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Franja de aviso prueba sin cuenta */
+    .franja-prueba {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 20px;
+      background: var(--aviso-fondo);
+      border-bottom: 1px solid var(--aviso-borde);
+      color: var(--aviso-texto);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .franja-prueba a {
+      color: var(--aviso-texto);
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+
+    /* Subcabecera de reto + 4 grupos de 3 nodos */
+    .subcab {
+      flex-shrink: 0;
+      padding: 11px 20px 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .subcab-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--senal);
+      letter-spacing: 0.03em;
+      margin-bottom: 2px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .grupos-puntos {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+    .grupo-3 { display: inline-flex; align-items: center; gap: 5px; }
+    .pt {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid var(--borde-control);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pt.is-lleno { border-color: var(--senal); background: var(--senal); }
+    .pt.is-actual {
+      width: 15px;
+      height: 15px;
+      border-color: var(--senal);
+      background: var(--fondo);
+    }
+    .pt.is-actual::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--senal);
+    }
+
+    /* Rejilla principal exacta dentro de 1440×900 */
+    .aula-grid {
+      flex: 1;
+      min-height: 0;
+      padding: 0 20px 16px;
+      display: grid;
+      grid-template-columns: 392px minmax(0, 1fr);
+      gap: 14px;
+    }
+    .aula-grid.guia-oculta {
+      grid-template-columns: 52px minmax(0, 1fr);
+    }
+    .aula-grid.guia-oculta .exp-cuerpo,
+    .aula-grid.guia-oculta .exp-lbl,
+    .aula-grid.guia-oculta #btn-guia-rapida {
+      display: none;
+    }
+
+    /* Panel izquierdo: explicación */
+    .panel-exp {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      overflow: hidden;
+    }
+    .exp-cab {
+      flex-shrink: 0;
+      height: 44px;
+      padding: 0 12px 0 14px;
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .exp-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--secundario);
+    }
+    .exp-acc { display: flex; align-items: center; gap: 6px; }
+    .btn-mini {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-mini:hover { border-color: var(--senal); }
+
+    .exp-cuerpo {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 11px 14px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+    .bloque-exp { display: grid; gap: 5px; }
+    .bloque-tit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--texto);
+    }
+    .num-b {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      border: 1.5px solid var(--senal);
+      color: var(--senal);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .num-b-lleno {
+      background: var(--senal);
+      color: var(--tinta-senal);
+    }
+    .exp-txt {
+      margin: 0;
+      font-size: 12.6px;
+      line-height: 1.44;
+      color: var(--secundario);
+    }
+    .exp-txt strong { color: var(--texto); }
+    .exp-txt code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      color: var(--c-clave);
+      font-size: 11.8px;
+    }
+
+    .ejemplo-code {
+      margin: 0;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      font-size: 12.2px;
+      line-height: 1.5;
+      color: var(--texto);
+      white-space: pre;
+    }
+    .ejemplo-tapado {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px dashed var(--borde-control);
+      background: var(--fondo-codigo);
+      display: grid;
+      gap: 7px;
+    }
+    .ejemplo-tapado p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--secundario);
+      line-height: 1.4;
+    }
+
+    .caja-tarea {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--senal) 38%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 6%, var(--superficie-elevada));
+      display: grid;
+      gap: 6px;
+    }
+    .lista-tarea {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 3px;
+      font-size: 12.3px;
+      line-height: 1.4;
+      color: var(--texto);
+    }
+    .lista-tarea code {
+      padding: 0 4px;
+      border-radius: 4px;
+      background: var(--fondo-codigo);
+      border: 1px solid var(--linea);
+      color: var(--c-clave);
+      font-size: 11.6px;
+    }
+    .lista-tarea .str { color: var(--c-cadena); }
+
+    details.pista {
+      border-top: 1px solid var(--linea);
+      padding-top: 6px;
+      font-size: 12.2px;
+    }
+    details.pista summary {
+      cursor: pointer;
+      color: var(--senal);
+      font-weight: 700;
+      list-style: none;
+    }
+    details.pista summary::-webkit-details-marker { display: none; }
+    details.pista summary::before { content: "▸ "; }
+    details.pista[open] summary::before { content: "▾ "; }
+    .pista-txt {
+      margin: 5px 0 0;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--fondo-codigo);
+      border: 1px solid var(--linea);
+      color: var(--secundario);
+      line-height: 1.42;
+      font-size: 11.8px;
+    }
+    .pista-txt code {
+      color: var(--c-cadena);
+      font-size: 10.9px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      white-space: nowrap;
+    }
+
+    /* Panel derecho: marco IDE unificado */
+    .marco-ide {
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 42px 206px minmax(0, 1fr);
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      overflow: hidden;
+    }
+    .riela {
+      background: var(--superficie-elevada);
+      border-right: 1px solid var(--linea);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0;
+      gap: 8px;
+    }
+    .riela-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--secundario);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .riela-btn.is-act {
+      border-color: var(--linea);
+      background: var(--superficie);
+      color: var(--texto);
+    }
+
+    .explorador {
+      min-height: 0;
+      background: var(--superficie);
+      border-right: 1px solid var(--linea);
+      display: flex;
+      flex-direction: column;
+    }
+    .exp-ide-cab {
+      height: 44px;
+      padding: 0 10px 0 12px;
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--secundario);
+    }
+    .exp-arbol { padding: 10px 8px; display: grid; gap: 4px; align-content: start; flex: 1; }
+    .carpeta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--texto);
+    }
+    .arch-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px 6px 14px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--senal) 11%, var(--superficie));
+      border: 1px solid color-mix(in srgb, var(--senal) 32%, var(--linea));
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .arch-izq { display: flex; align-items: center; gap: 6px; }
+    .ico-py {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--logro) 20%, transparent);
+      color: var(--logro);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .tag-prin {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--linea);
+      color: var(--secundario);
+      background: var(--superficie);
+    }
+    .exp-pie {
+      padding: 10px 12px;
+      border-top: 1px solid var(--linea);
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: var(--secundario);
+    }
+
+    /* Zona editor + panel inferior */
+    .zona-editor {
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--fondo-codigo);
+    }
+    .tabs-bar {
+      flex-shrink: 0;
+      height: 44px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 10px;
+      gap: 10px;
+    }
+    .tab-activa {
+      height: 100%;
+      padding: 0 16px;
+      background: var(--fondo-codigo);
+      border-right: 1px solid var(--linea);
+      border-top: 2px solid var(--senal);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--texto);
+    }
+    .tabs-acc { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .sub-barra {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .btn-vaciar {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      color: var(--secundario);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .btn-vaciar:hover { border-color: var(--senal); color: var(--texto); }
+
+    /* Editor superpuesto con alineación exacta */
+    .editor-wrap {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      background: var(--fondo-codigo);
+      overflow: auto;
+      position: relative;
+    }
+    .numeros-linea {
+      padding: 14px 10px 14px 0;
+      text-align: right;
+      color: var(--c-linea);
+      font-size: 13.5px;
+      line-height: 22px;
+      white-space: pre;
+      user-select: none;
+      border-right: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+    }
+    .editor-capa {
+      position: relative;
+      min-height: 100%;
+    }
+    .linea-err-banda {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(14px + 3 * 22px);
+      height: 22px;
+      background: var(--error-fondo);
+      border-left: 3px solid var(--error-borde);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .codigo-vista, .editor-input {
+      margin: 0;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 22px;
+      white-space: pre;
+      tab-size: 4;
+      border: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .codigo-vista {
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+      color: var(--texto);
+    }
+    .editor-input {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: transparent;
+      color: transparent;
+      caret-color: var(--texto);
+      resize: none;
+      overflow: hidden;
+    }
+    .editor-input::placeholder { color: var(--c-comentario); opacity: 0.78; }
+    .tok-k { color: var(--c-clave); font-weight: 600; }
+    .tok-s { color: var(--c-cadena); }
+    .tok-n { color: var(--c-numero); }
+    .tok-c { color: var(--c-comentario); font-style: italic; }
+
+    /* Panel inferior integrado */
+    .panel-inf {
+      flex-shrink: 0;
+      height: 196px;
+      border-top: 1px solid var(--linea);
+      background: var(--superficie);
+      display: flex;
+      flex-direction: column;
+    }
+    .inf-tabs {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .inf-tab {
+      height: 100%;
+      padding: 0 12px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--secundario);
+    }
+    .inf-tab.activo {
+      color: var(--texto);
+      border-bottom-color: var(--senal);
+    }
+    .inf-cuerpo {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 16px;
+      font-size: 12.8px;
+      line-height: 1.5;
+    }
+    .prompt { color: var(--exito-texto); font-weight: 700; }
+    .prompt-ruta { color: var(--senal); font-weight: 700; }
+    .term-nota { color: var(--secundario); margin-top: 5px; }
+    .term-out { color: var(--texto); margin-top: 5px; white-space: pre-wrap; }
+
+    .banner-err {
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      display: grid;
+      gap: 5px;
+    }
+    .banner-err strong { font-size: 13px; }
+    .cmp-grid {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+    .cmp-box {
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      color: var(--texto);
+    }
+    .cmp-lbl {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--secundario);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .banner-ok {
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--exito);
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      display: grid;
+      gap: 4px;
+    }
+    .banner-ok strong { font-size: 13.5px; }
+    .ok-det { color: var(--texto); font-size: 12.4px; margin-top: 6px; display: grid; gap: 2px; }
+    .banner-completo {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--exito);
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .banner-completo p { margin: 3px 0 0; font-size: 12.4px; color: var(--texto); }
+
+    .vars-tabla {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .vars-tabla th {
+      text-align: left;
+      padding: 0 10px 6px 0;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--secundario);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--linea);
+    }
+    .vars-tabla td {
+      padding: 5px 10px 5px 0;
+      border-bottom: 1px solid color-mix(in srgb, var(--linea) 65%, transparent);
+    }
+    .vars-tabla tr:last-child td { border-bottom: 0; }
+
+    /* Barra de estado del editor */
+    .estado-barra {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 14px;
+      background: var(--superficie-elevada);
+      border-top: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--secundario);
+    }
+    .estado-der { display: flex; align-items: center; gap: 14px; }
+
+    dialog#dlg-guia {
+      max-width: 480px;
+      width: 92%;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      color: var(--texto);
+      padding: 18px 20px;
+    }
+    dialog#dlg-guia::backdrop { background: rgba(4, 10, 20, 0.65); }
+    .dlg-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .dlg-cab h3 { margin: 0; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Parte 3 de 5 · Primera prueba sin cuenta (/prueba)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-vacio" aria-pressed="true">1 · Editor vacío</button>
+      <button type="button" class="modo-btn" id="est-escribiendo" aria-pressed="false">2 · Escribiendo</button>
+      <button type="button" class="modo-btn" id="est-error" aria-pressed="false">3 · Error + pista</button>
+      <button type="button" class="modo-btn" id="est-aprobado" aria-pressed="false">4 · Aprobado</button>
+      <button type="button" class="modo-btn" id="est-completo" aria-pressed="false">5 · Nivel 1 completo</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-izq">
+      <a class="marca" href="#portada">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <span class="miga-sep" aria-hidden="true"></span>
+      <div class="miga">
+        <span class="miga-dot" aria-hidden="true"></span>
+        <span>Programación › <strong>Nivel 1 · Salida y variables</strong></span>
+      </div>
+    </div>
+    <div class="cab-der">
+      <span class="pill-prueba">Modo prueba</span>
+      <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+      <a class="btn-sec" href="#crear-cuenta">Crear cuenta</a>
+    </div>
+  </header>
+
+  <div class="franja-prueba" id="franja-prueba" role="status">
+    <span id="franja-texto">Estás probando sin cuenta. Tus retos se guardan en este navegador: crea tu cuenta para no perderlos.</span>
+    <a href="#crear-cuenta" id="franja-enlace">Guardar mi avance</a>
+  </div>
+
+  <div class="subcab">
+    <div>
+      <div class="subcab-kicker" id="reto-kicker">Reto 3 de 12</div>
+      <h1>Un mensaje de bienvenida</h1>
+    </div>
+    <div class="grupos-puntos" id="grupos-puntos" role="img" aria-label="2 de 12 retos completados"></div>
+  </div>
+
+  <main class="aula-grid" id="aula-grid">
+    <!-- Panel izquierdo: explicación -->
+    <section class="panel-exp" aria-label="Explicación del reto">
+      <div class="exp-cab">
+        <span class="exp-lbl">EXPLICACIÓN</span>
+        <div class="exp-acc">
+          <button type="button" class="btn-mini" id="btn-guia-rapida">Guía rápida</button>
+          <button type="button" class="btn-mini" id="btn-plegar-guia" aria-label="Ocultar o mostrar explicación">‹</button>
+        </div>
+      </div>
+
+      <div class="exp-cuerpo">
+        <div class="bloque-exp">
+          <div class="bloque-tit"><span class="num-b">1</span><span>Aprende</span></div>
+          <p class="exp-txt">Muchas apps saludan con tu nombre: «Hola Ana, llevas 3 días aprendiendo». Ese mensaje se arma <strong>juntando texto fijo y variables</strong>.</p>
+          <p class="exp-txt">En Python se hace poniendo <code>f</code> antes de las comillas. Lo que escribas entre llaves <code>{ }</code> se cambia por el valor de la variable.</p>
+        </div>
+
+        <div class="bloque-exp">
+          <div class="bloque-tit"><span class="num-b">2</span><span>Mira el ejemplo</span></div>
+          <pre class="ejemplo-code mono" id="ejemplo-code"><span class="tok-k">ciudad</span> = <span class="tok-s">"Lima"</span>
+<span class="tok-k">print</span>(<span class="tok-s">f"Vives en {ciudad}"</span>)</pre>
+          <div class="ejemplo-tapado" id="ejemplo-tapado" hidden>
+            <p>Ejemplo oculto mientras escribes para que practiques solo.</p>
+            <button type="button" class="btn-mini" id="btn-mostrar-ejemplo" style="justify-self:start;">Mostrar ejemplo</button>
+          </div>
+        </div>
+
+        <div class="caja-tarea">
+          <div class="bloque-tit"><span class="num-b num-b-lleno">3</span><span>Tu tarea</span></div>
+          <p class="exp-txt">Escribe el programa completo:</p>
+          <ol class="lista-tarea">
+            <li>Crea la variable <code>nombre</code> con el texto <code class="str">"Ana"</code>.</li>
+            <li>Crea <code>ruta</code> con el texto <code class="str">"Programación"</code>.</li>
+            <li>Crea <code>dias</code> con el número <code>3</code>.</li>
+            <li>Crea <code>mensaje</code> con el texto <strong>Hola Ana, llevas 3 días en Programación</strong> usando las tres variables entre llaves.</li>
+            <li>Muestra <code>mensaje</code>.</li>
+          </ol>
+          <details class="pista" id="det-pista">
+            <summary>Ver una pista</summary>
+            <p class="pista-txt">Pon <strong>f</strong> antes de las comillas:<br><code class="mono">f"Hola {nombre}, llevas {dias} días en {ruta}"</code></p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel derecho: marco IDE unificado -->
+    <section class="marco-ide" aria-label="Editor de Python en el navegador">
+      <div class="riela" aria-hidden="true">
+        <button type="button" class="riela-btn is-act" tabindex="-1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        </button>
+        <button type="button" class="riela-btn" tabindex="-1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        </button>
+        <button type="button" class="riela-btn" tabindex="-1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+      </div>
+
+      <aside class="explorador" aria-label="Explorador de archivos">
+        <div class="exp-ide-cab">
+          <span>EXPLORADOR</span>
+          <span aria-hidden="true">‹</span>
+        </div>
+        <div class="exp-arbol">
+          <div class="carpeta">▾ nivel-1</div>
+          <div class="arch-item">
+            <span class="arch-izq"><span class="ico-py mono">py</span><span class="mono">main.py</span></span>
+            <span class="tag-prin">Principal</span>
+          </div>
+        </div>
+        <div class="exp-pie">En este nivel trabajas en un solo archivo. En niveles más avanzados aquí creas archivos y carpetas.</div>
+      </aside>
+
+      <div class="zona-editor">
+        <div class="tabs-bar">
+          <div class="tab-activa">
+            <span class="ico-py mono">py</span>
+            <span class="mono">main.py</span>
+          </div>
+          <div class="tabs-acc">
+            <button type="button" class="btn-sec" id="btn-ejecutar">▶ Ejecutar</button>
+            <button type="button" class="btn-pri" id="btn-accion-pri">Comprobar</button>
+          </div>
+        </div>
+
+        <div class="sub-barra">
+          <span class="mono">nivel-1 › main.py</span>
+          <button type="button" class="btn-vaciar" id="btn-vaciar">Vaciar editor</button>
+        </div>
+
+        <div class="editor-wrap">
+          <div class="numeros-linea mono" id="numeros-linea" aria-hidden="true">1</div>
+          <div class="editor-capa">
+            <div class="linea-err-banda" id="linea-err-banda" hidden></div>
+            <pre class="codigo-vista mono" id="codigo-vista" aria-hidden="true"></pre>
+            <textarea class="editor-input mono" id="editor-input" spellcheck="false" aria-label="Código Python en main.py" placeholder="Escribe aquí tu programa"></textarea>
+          </div>
+        </div>
+
+        <div class="panel-inf">
+          <div class="inf-tabs" role="tablist" aria-label="Resultados de ejecución">
+            <button type="button" class="inf-tab activo" role="tab" id="tab-terminal" data-panel="terminal" aria-selected="true">TERMINAL</button>
+            <button type="button" class="inf-tab" role="tab" id="tab-resultado" data-panel="resultado" aria-selected="false">RESULTADO</button>
+            <button type="button" class="inf-tab" role="tab" id="tab-variables" data-panel="variables" aria-selected="false">VARIABLES</button>
+          </div>
+          <div class="inf-cuerpo" id="inf-cuerpo"></div>
+        </div>
+
+        <div class="estado-barra">
+          <span id="estado-guardado">Tu código se guarda solo en este navegador</span>
+          <div class="estado-der mono">
+            <span id="estado-cursor">Ln 1, Col 1</span>
+            <span>Espacios: 4</span>
+            <span>UTF-8</span>
+            <span>Python 3</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-guia">
+    <div class="dlg-cab">
+      <h3>Guía rápida · Texto con variables</h3>
+      <button type="button" class="btn-mini" id="btn-cerrar-guia">Cerrar</button>
+    </div>
+    <p class="exp-txt" style="margin-bottom:10px;">Cuando pones <code>f</code> antes de las comillas, Python reemplaza lo que esté entre llaves por el valor de la variable:</p>
+    <pre class="ejemplo-code mono"><span class="tok-k">nombre</span> = <span class="tok-s">"Ana"</span>
+<span class="tok-k">edad</span> = <span class="tok-n">20</span>
+<span class="tok-k">print</span>(<span class="tok-s">f"{nombre} tiene {edad} años"</span>)</pre>
+  </dialog>
+
+  <script>
+    (function () {
+      const CODIGO_ESCRIBIENDO = 'nombre = "Ana"\nruta = "Programación"\ndias = 3\nmensaje = f"Hola {nombre}';
+      const CODIGO_ERROR = 'nombre = "Ana"\nruta = "Programación"\ndias = 3\nmensaje = "Hola {nombre}, llevas {dias} días en {ruta}"\nprint(mensaje)';
+      const CODIGO_OK = 'nombre = "Ana"\nruta = "Programación"\ndias = 3\nmensaje = f"Hola {nombre}, llevas {dias} días en {ruta}"\nprint(mensaje)';
+
+      const ESTADOS = {
+        vacio: {
+          kicker: "Reto 3 de 12",
+          llenos: 2, actual: 2,
+          codigo: "",
+          taparEjemplo: false,
+          abrirPista: false,
+          lineaError: false,
+          btnPri: "Comprobar",
+          panel: "terminal",
+          franja: "Estás probando sin cuenta. Tus retos se guardan en este navegador: crea tu cuenta para no perderlos.",
+          franjaEnlace: "Guardar mi avance",
+          guardado: "Tu código se guarda solo en este navegador"
+        },
+        escribiendo: {
+          kicker: "Reto 3 de 12",
+          llenos: 2, actual: 2,
+          codigo: CODIGO_ESCRIBIENDO,
+          taparEjemplo: true,
+          abrirPista: false,
+          lineaError: false,
+          btnPri: "Comprobar",
+          panel: "terminal",
+          franja: "Estás probando sin cuenta. Tus retos se guardan en este navegador: crea tu cuenta para no perderlos.",
+          franjaEnlace: "Guardar mi avance",
+          guardado: "Guardado en este navegador"
+        },
+        error: {
+          kicker: "Reto 3 de 12",
+          llenos: 2, actual: 2,
+          codigo: CODIGO_ERROR,
+          taparEjemplo: true,
+          abrirPista: true,
+          lineaError: true,
+          btnPri: "Comprobar",
+          panel: "resultado",
+          franja: "Estás probando sin cuenta. Tus retos se guardan en este navegador: crea tu cuenta para no perderlos.",
+          franjaEnlace: "Guardar mi avance",
+          guardado: "Guardado en este navegador"
+        },
+        aprobado: {
+          kicker: "Reto 3 de 12",
+          llenos: 3, actual: -1,
+          codigo: CODIGO_OK,
+          taparEjemplo: false,
+          abrirPista: false,
+          lineaError: false,
+          btnPri: "Siguiente reto →",
+          panel: "resultado",
+          franja: "Estás probando sin cuenta. Tus retos se guardan en este navegador: crea tu cuenta para no perderlos.",
+          franjaEnlace: "Guardar mi avance",
+          guardado: "Reto 3 guardado en este navegador"
+        },
+        completo: {
+          kicker: "Nivel 1 · 12 de 12 retos",
+          llenos: 12, actual: -1,
+          codigo: CODIGO_OK,
+          taparEjemplo: false,
+          abrirPista: false,
+          lineaError: false,
+          btnPri: "Guardar mis 12 retos →",
+          panel: "resultado",
+          franja: "¡Completaste los 12 retos del Nivel 1! Crea tu cuenta gratis para guardar tu avance y abrir el Nivel 2.",
+          franjaEnlace: "Crear cuenta gratis",
+          guardado: "12 retos guardados en este navegador"
+        }
+      };
+
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      const btnEstados = {
+        vacio: document.getElementById("est-vacio"),
+        escribiendo: document.getElementById("est-escribiendo"),
+        error: document.getElementById("est-error"),
+        aprobado: document.getElementById("est-aprobado"),
+        completo: document.getElementById("est-completo"),
+      };
+      const retoKicker = document.getElementById("reto-kicker");
+      const gruposPuntos = document.getElementById("grupos-puntos");
+      const franjaTexto = document.getElementById("franja-texto");
+      const franjaEnlace = document.getElementById("franja-enlace");
+      const ejemploCode = document.getElementById("ejemplo-code");
+      const ejemploTapado = document.getElementById("ejemplo-tapado");
+      const detPista = document.getElementById("det-pista");
+      const editorInput = document.getElementById("editor-input");
+      const codigoVista = document.getElementById("codigo-vista");
+      const numerosLinea = document.getElementById("numeros-linea");
+      const lineaErrBanda = document.getElementById("linea-err-banda");
+      const btnAccionPri = document.getElementById("btn-accion-pri");
+      const estadoGuardado = document.getElementById("estado-guardado");
+      const estadoCursor = document.getElementById("estado-cursor");
+      const infCuerpo = document.getElementById("inf-cuerpo");
+
+      let estadoActual = "vacio";
+      let panelActivo = "terminal";
+
+      function escapar(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function resaltarPython(codigo) {
+        if (!codigo) return "";
+        return codigo.split("\n").map((ln) => {
+          let out = escapar(ln);
+          out = out.replace(/(f?&quot;[^&]*&quot;|f?"[^"]*")/g, '<span class="tok-s">$1</span>');
+          out = out.replace(/\b(print)\b/g, '<span class="tok-k">$1</span>');
+          out = out.replace(/(?<![\w"])(\d+)(?![\w"])/g, '<span class="tok-n">$1</span>');
+          return out;
+        }).join("\n");
+      }
+
+      function renderPuntos(llenos, actual) {
+        let out = "";
+        for (let g = 0; g < 4; g++) {
+          out += '<span class="grupo-3">';
+          for (let i = 0; i < 3; i++) {
+            const idx = g * 3 + i;
+            let cls = "pt";
+            if (idx < llenos) cls += " is-lleno";
+            else if (idx === actual) cls += " is-actual";
+            out += '<span class="' + cls + '"></span>';
+          }
+          out += "</span>";
+        }
+        gruposPuntos.innerHTML = out;
+        gruposPuntos.setAttribute("aria-label", llenos + " de 12 retos completados");
+      }
+
+      function renderEditor(codigo, conLineaError) {
+        editorInput.value = codigo;
+        codigoVista.innerHTML = resaltarPython(codigo);
+        const totalLineas = Math.max(1, (codigo || "").split("\n").length);
+        numerosLinea.textContent = Array.from({ length: totalLineas }, (_, i) => i + 1).join("\n");
+        lineaErrBanda.hidden = !conLineaError;
+        const pos = codigo.split("\n");
+        estadoCursor.textContent = "Ln " + pos.length + ", Col " + (pos[pos.length - 1].length + 1);
+      }
+
+      function renderPanel() {
+        document.querySelectorAll(".inf-tab").forEach((b) => {
+          const on = b.dataset.panel === panelActivo;
+          b.classList.toggle("activo", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+
+        if (panelActivo === "terminal") {
+          let salida = '<div class="term-nota">Pulsa «Ejecutar» para ver aquí lo que muestra tu programa.</div>';
+          if (estadoActual === "error") {
+            salida = '<div class="term-out">Hola {nombre}, llevas {dias} días en {ruta}</div>';
+          } else if (estadoActual === "aprobado" || estadoActual === "completo") {
+            salida = '<div class="term-out">Hola Ana, llevas 3 días en Programación</div>';
+          }
+          infCuerpo.innerHTML = '<div class="mono"><span class="prompt">nexus@aula</span>:<span class="prompt-ruta">~/nivel-1</span>$ python main.py</div><div class="mono">' + salida + '</div>';
+        } else if (panelActivo === "resultado") {
+          if (estadoActual === "error") {
+            infCuerpo.innerHTML =
+              '<div class="banner-err">'
+              + '<strong>Casi listo · Falta la letra f antes de las comillas</strong>'
+              + '<span>Tu texto mostró los nombres entre llaves tal cual. Pon <code>f</code> pegada antes de <code>"</code> en la línea 4.</span>'
+              + '</div>'
+              + '<div class="cmp-grid mono">'
+              + '<div class="cmp-box"><span class="cmp-lbl">Tu programa mostró</span>Hola {nombre}, llevas {dias} días en {ruta}</div>'
+              + '<div class="cmp-box"><span class="cmp-lbl">Se esperaba</span>Hola Ana, llevas 3 días en Programación</div>'
+              + '</div>';
+          } else if (estadoActual === "aprobado") {
+            infCuerpo.innerHTML =
+              '<div class="banner-ok"><strong>✓ ¡Lo lograste! Reto 3 de 12 superado · +10 XP</strong></div>'
+              + '<div class="ok-det">'
+              + '<span>• Creaste <code>nombre</code>, <code>ruta</code> y <code>dias</code> con los valores pedidos.</span>'
+              + '<span>• Mostraste <strong>Hola Ana, llevas 3 días en Programación</strong>. Guardado en este navegador.</span>'
+              + '</div>';
+          } else if (estadoActual === "completo") {
+            infCuerpo.innerHTML =
+              '<div class="banner-completo">'
+              + '<div><strong>✓ ¡Terminaste el Nivel 1! (12 de 12 retos · 120 XP)</strong>'
+              + '<p>Tu avance está en este navegador. Crea tu cuenta gratis para guardarlo y abrir el Nivel&nbsp;2.</p></div>'
+              + '<button type="button" class="btn-sec" id="btn-repasar">Repasar este reto</button>'
+              + '</div>';
+            document.getElementById("btn-repasar").addEventListener("click", () => aplicarEstado("aprobado"));
+          } else {
+            infCuerpo.innerHTML = '<div style="color:var(--secundario);">Cuando pulses «Comprobar» verás aquí qué revisó la academia en tu programa.</div>';
+          }
+        } else {
+          if (estadoActual === "vacio") {
+            infCuerpo.innerHTML = '<div style="color:var(--secundario);">Aún no hay variables. Escribe tu programa y pulsa «Ejecutar» para ver cómo cambian.</div>';
+          } else if (estadoActual === "escribiendo") {
+            infCuerpo.innerHTML =
+              '<table class="vars-tabla mono"><thead><tr><th>Variable</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>'
+              + '<tr><td>nombre</td><td>texto</td><td>"Ana"</td></tr>'
+              + '<tr><td>ruta</td><td>texto</td><td>"Programación"</td></tr>'
+              + '<tr><td>dias</td><td>número</td><td>3</td></tr>'
+              + '</tbody></table>';
+          } else {
+            const msgVal = estadoActual === "error"
+              ? '"Hola {nombre}, llevas {dias} días en {ruta}"'
+              : '"Hola Ana, llevas 3 días en Programación"';
+            infCuerpo.innerHTML =
+              '<table class="vars-tabla mono"><thead><tr><th>Variable</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>'
+              + '<tr><td>nombre</td><td>texto</td><td>"Ana"</td></tr>'
+              + '<tr><td>ruta</td><td>texto</td><td>"Programación"</td></tr>'
+              + '<tr><td>dias</td><td>número</td><td>3</td></tr>'
+              + '<tr><td>mensaje</td><td>texto</td><td>' + msgVal + '</td></tr>'
+              + '</tbody></table>';
+          }
+        }
+      }
+
+      function aplicarEstado(nombre) {
+        estadoActual = nombre;
+        const cfg = ESTADOS[nombre];
+        Object.keys(btnEstados).forEach((k) => {
+          btnEstados[k].setAttribute("aria-pressed", String(k === nombre));
+        });
+        retoKicker.textContent = cfg.kicker;
+        franjaTexto.textContent = cfg.franja;
+        franjaEnlace.textContent = cfg.franjaEnlace;
+        estadoGuardado.textContent = cfg.guardado;
+        btnAccionPri.textContent = cfg.btnPri;
+        ejemploCode.hidden = cfg.taparEjemplo;
+        ejemploTapado.hidden = !cfg.taparEjemplo;
+        detPista.open = cfg.abrirPista;
+        panelActivo = cfg.panel;
+        renderPuntos(cfg.llenos, cfg.actual);
+        renderEditor(cfg.codigo, cfg.lineaError);
+        renderPanel();
+      }
+
+      Object.keys(btnEstados).forEach((k) => {
+        btnEstados[k].addEventListener("click", () => aplicarEstado(k));
+      });
+
+      document.getElementById("btn-mostrar-ejemplo").addEventListener("click", () => {
+        ejemploCode.hidden = false;
+        ejemploTapado.hidden = true;
+      });
+
+      document.getElementById("btn-vaciar").addEventListener("click", () => {
+        renderEditor("", false);
+        estadoGuardado.textContent = "Editor vacío";
+      });
+
+      editorInput.addEventListener("input", () => {
+        codigoVista.innerHTML = resaltarPython(editorInput.value);
+        const lns = editorInput.value.split("\n");
+        numerosLinea.textContent = Array.from({ length: Math.max(1, lns.length) }, (_, i) => i + 1).join("\n");
+        lineaErrBanda.hidden = true;
+        estadoCursor.textContent = "Ln " + lns.length + ", Col " + (lns[lns.length - 1].length + 1);
+      });
+
+      document.querySelectorAll(".inf-tab").forEach((b) => {
+        b.addEventListener("click", () => {
+          panelActivo = b.dataset.panel;
+          renderPanel();
+        });
+      });
+
+      document.getElementById("btn-ejecutar").addEventListener("click", () => {
+        panelActivo = "terminal";
+        renderPanel();
+      });
+
+      btnAccionPri.addEventListener("click", () => {
+        if (estadoActual === "vacio" || estadoActual === "escribiendo") aplicarEstado("error");
+        else if (estadoActual === "error") aplicarEstado("aprobado");
+        else if (estadoActual === "aprobado") aplicarEstado("completo");
+      });
+
+      document.getElementById("btn-plegar-guia").addEventListener("click", (e) => {
+        const g = document.getElementById("aula-grid");
+        g.classList.toggle("guia-oculta");
+        e.currentTarget.textContent = g.classList.contains("guia-oculta") ? "›" : "‹";
+      });
+
+      const dlg = document.getElementById("dlg-guia");
+      document.getElementById("btn-guia-rapida").addEventListener("click", () => dlg.showModal());
+      document.getElementById("btn-cerrar-guia").addEventListener("click", () => dlg.close());
+
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      aplicarEstado("vacio");
+    })();
+  </script>
+</body>
+</html>
