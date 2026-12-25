@@ -7,296 +7,265 @@
     SqlSimRef = require('./sql-sim.js');
   }
 
+  // Lo que queda al quitar comentarios y textos: así «LIMIT» dentro de una comilla no cuenta.
   function norm(s) {
-    return String(s || '').replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').trim();
+    return String(s || '').replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').toUpperCase();
   }
 
-  function ejecutarLimpio(sql) {
+  // Filas extra para la segunda pasada: así no aprueba una consulta que solo acierta por casualidad
+  // (por ejemplo «precio > 100» cuando se pidió «desde 100»).
+  var OTROS_DATOS =
+    "INSERT INTO alumnos VALUES (8, 'Gael', 'gael@nexus.dev', 'Colombia', 22, 1), (9, 'Hugo', 'hugo@nexus.dev', 'Perú', 35, 0);" +
+    "INSERT INTO productos VALUES (8, 'Base', 'audio', 100, 10), (9, 'Cable', 'video', 12, 60);" +
+    "INSERT INTO pedidos VALUES (8, 'Gael', 415, 'pagado', '2026-12-20'), (9, 'Hugo', 60, 'cancelado', '2026-12-21');" +
+    "INSERT INTO inscripciones VALUES (8, 8, 1, 80), (9, 2, 3, 15);";
+
+  function ejecutarLimpio(sql, masDatos) {
     var sim = SqlSimRef.create();
+    if (masDatos) sim.ejecutar(OTROS_DATOS);
     var res = sim.ejecutar(sql);
     return { res: res, st: sim.estado() };
-  }
-
-  function cols(res) {
-    return (res && res.columnas ? res.columnas : []).map(function (c) { return String(c).toLowerCase(); });
   }
 
   function ok(msg) { return { ok: true, msg: msg }; }
   function no(msg) { return { ok: false, msg: msg }; }
 
-  var VALIDADORES = {
-    'SQL-1.1.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (/SELECT\s+\*\s+FROM\s+ALUMNOS\b/.test(n) && r.filas.length === 6)
-        ? ok('¡Perfecto! Devolviste las 6 filas completas de alumnos.')
-        : no('Asegúrate de consultar toda la tabla alumnos con SELECT * FROM alumnos;.');
+  // Cada reto se compara con el resultado de una consulta de referencia: se aprueba cualquier forma
+  // correcta de escribirlo y ninguna que devuelva otra cosa.
+  //   usa: palabras que el reto pide practicar · orden: el orden de las filas cuenta
+  //   columnasLibres: el enunciado no fija las columnas, vale pedir solo algunas
+  var RETOS = {
+    'SQL-1.1.1': {
+      ref: 'SELECT * FROM alumnos;',
+      bien: '¡Perfecto! Devolviste las 6 filas completas de alumnos.',
+      mal: 'Asegúrate de consultar toda la tabla alumnos con SELECT * FROM alumnos;'
     },
-    'SQL-1.2.1': function (sql) {
-      var r = ejecutarLimpio(sql).res;
-      var c = cols(r);
-      if (!r.ok) return no(r.error);
-      return (c.length === 2 && c[0] === 'nombre' && c[1] === 'pais' && r.filas.length === 6)
-        ? ok('¡Muy bien! Solo devolviste nombre y pais.')
-        : no('Pide exactamente las columnas nombre y pais desde alumnos.');
+    'SQL-1.2.1': {
+      ref: 'SELECT nombre, pais FROM alumnos;',
+      bien: '¡Muy bien! Solo devolviste nombre y pais.',
+      mal: 'Pide exactamente las columnas nombre y pais desde alumnos.'
     },
-    'SQL-1.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('DISTINCT') >= 0 && cols(r).indexOf('pais') >= 0 && r.filas.length === 4)
-        ? ok('¡Correcto! DISTINCT dejó los 4 países sin repetir.')
-        : no('Usa SELECT DISTINCT pais FROM alumnos; para quitar duplicados.');
+    'SQL-1.3.1': {
+      ref: 'SELECT DISTINCT pais FROM alumnos;', usa: ['DISTINCT'],
+      bien: '¡Correcto! DISTINCT dejó los 4 países sin repetir.',
+      mal: 'Usa SELECT DISTINCT pais FROM alumnos; para quitar duplicados.'
     },
-    'SQL-1.4.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      var c = cols(r);
-      if (!r.ok) return no(r.error);
-      return (n.indexOf(' AS ') >= 0 && c.length === 2 && c[0] === 'estudiante' && c[1] === 'email')
-        ? ok('¡Bien hecho! Aplicaste los alias estudiante y email.')
-        : no('Usa AS para renombrar nombre como estudiante y correo como email.');
+    'SQL-1.4.1': {
+      ref: 'SELECT nombre AS estudiante, correo AS email FROM alumnos;',
+      bien: '¡Bien hecho! Aplicaste los alias estudiante y email.',
+      mal: 'Usa AS para renombrar nombre como estudiante y correo como email.'
     },
-    'SQL-2.1.1': function (sql) {
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (r.filas.length === 2 && r.filas.every(function (f) { return f.pais === 'Colombia'; }))
-        ? ok('¡Muy bien! Filtraste los 2 alumnos de Colombia.')
-        : no('Filtra con WHERE pais = \'Colombia\' en la tabla alumnos.');
+    'SQL-2.1.1': {
+      ref: 'SELECT * FROM alumnos WHERE pais = \'Colombia\';', columnasLibres: true,
+      bien: '¡Muy bien! Filtraste los 2 alumnos de Colombia.',
+      mal: 'Filtra con WHERE pais = \'Colombia\' en la tabla alumnos.'
     },
-    'SQL-2.2.1': function (sql) {
-      var n = norm(sql);
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (/>=/.test(n) && r.filas.length === 2 && r.filas.every(function (f) { return f.precio >= 100; }))
-        ? ok('¡Excelente! Filtraste los productos con precio >= 100.')
-        : no('Usa WHERE precio >= 100 (con mayor o igual) en productos.');
+    'SQL-2.2.1': {
+      ref: 'SELECT nombre, precio FROM productos WHERE precio >= 100;',
+      bien: '¡Excelente! Filtraste los productos con precio >= 100.',
+      mal: 'Usa WHERE precio >= 100 (con mayor o igual) en productos.'
     },
-    'SQL-2.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf(' AND ') >= 0 && r.filas.length === 3 && r.filas.every(function (f) { return f.activo === 1 && f.edad >= 22; }))
-        ? ok('¡Correcto! Combinaste activo = 1 AND edad >= 22.')
-        : no('Usa AND para exigir ambas condiciones: activo = 1 AND edad >= 22.');
+    'SQL-2.3.1': {
+      ref: 'SELECT * FROM alumnos WHERE activo = 1 AND edad >= 22;', columnasLibres: true,
+      bien: '¡Correcto! Combinaste activo = 1 AND edad >= 22.',
+      mal: 'Usa AND para exigir ambas condiciones: activo = 1 AND edad >= 22.'
     },
-    'SQL-2.4.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (/\bIN\s*\(/.test(n) && r.filas.length === 4)
-        ? ok('¡Genial! Filtraste los 4 pedidos con IN.')
-        : no('Usa WHERE estado IN (\'pagado\', \'enviado\') en pedidos.');
+    'SQL-2.4.1': {
+      ref: 'SELECT * FROM pedidos WHERE estado IN (\'pagado\', \'enviado\');', usa: ['IN'], columnasLibres: true,
+      bien: '¡Genial! Filtraste los 4 pedidos con IN.',
+      mal: 'Usa WHERE estado IN (\'pagado\', \'enviado\') en pedidos.'
     },
-    'SQL-3.1.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('ORDER BY') >= 0 && n.indexOf('DESC') >= 0 && r.filas.length === 5 && r.filas[0].precio === 280)
-        ? ok('¡Muy bien! Ordenaste los productos de mayor a menor precio.')
-        : no('Añade ORDER BY precio DESC en productos.');
+    'SQL-3.1.1': {
+      ref: 'SELECT nombre, precio FROM productos ORDER BY precio DESC;', usa: ['ORDER BY', 'DESC'], orden: true,
+      bien: '¡Muy bien! Ordenaste los productos de mayor a menor precio.',
+      mal: 'Añade ORDER BY precio DESC en productos.'
     },
-    'SQL-3.2.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('ORDER BY') >= 0 && n.indexOf('DESC') >= 0 && n.indexOf('LIMIT 3') >= 0 && r.filas.length === 3 && r.filas[0].precio === 280)
-        ? ok('¡Top 3 listo! Combinaste ORDER BY precio DESC con LIMIT 3.')
-        : no('Combina ORDER BY precio DESC y LIMIT 3 sobre productos.');
+    'SQL-3.2.1': {
+      ref: 'SELECT nombre, precio FROM productos ORDER BY precio DESC LIMIT 3;', usa: ['ORDER BY', 'LIMIT'], orden: true,
+      bien: '¡Top 3 listo! Combinaste ORDER BY precio DESC con LIMIT 3.',
+      mal: 'Combina ORDER BY precio DESC y LIMIT 3 sobre productos.'
     },
-    'SQL-3.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('LIMIT 2') >= 0 && n.indexOf('OFFSET 2') >= 0 && r.filas.length === 2 && r.filas[0].id === 3)
-        ? ok('¡Correcto! Saltaste los 2 primeros y trajiste los ids 3 y 4.')
-        : no('Usa ORDER BY id ASC LIMIT 2 OFFSET 2 en productos.');
+    'SQL-3.3.1': {
+      ref: 'SELECT * FROM productos ORDER BY id ASC LIMIT 2 OFFSET 2;', usa: ['LIMIT', 'OFFSET'], orden: true, columnasLibres: true,
+      bien: '¡Correcto! Saltaste los 2 primeros y trajiste los ids 3 y 4.',
+      mal: 'Usa ORDER BY id ASC LIMIT 2 OFFSET 2 en productos.'
     },
-    'SQL-3.4.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('WHERE') >= 0 && n.indexOf('ORDER BY') >= 0 && n.indexOf('LIMIT 2') >= 0 && r.filas.length === 2 && r.filas[0].total === 130)
-        ? ok('¡Excelente! Filtraste pagados, ordenaste DESC y tomaste los 2 mayores.')
-        : no('Combina WHERE estado = \'pagado\', ORDER BY total DESC y LIMIT 2 en pedidos.');
+    'SQL-3.4.1': {
+      ref: 'SELECT * FROM pedidos WHERE estado = \'pagado\' ORDER BY total DESC LIMIT 2;', usa: ['WHERE', 'ORDER BY', 'LIMIT'], orden: true, columnasLibres: true,
+      bien: '¡Excelente! Filtraste pagados, ordenaste DESC y tomaste los 2 mayores.',
+      mal: 'Combina WHERE estado = \'pagado\', ORDER BY total DESC y LIMIT 2 en pedidos.'
     },
-    'SQL-4.1.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var existe = out.st.tablas.productos.filas.some(function (f) { return f.nombre === 'Laptop' && f.precio === 950; });
-      return existe ? ok('¡Perfecto! Insertaste el producto Laptop con precio 950.') : no('Inserta la fila de Laptop (precio 950, stock 8) en productos.');
+    'SQL-4.1.1': {
+      ref: 'INSERT INTO productos (id, nombre, categoria, precio, stock) VALUES (6, \'Laptop\', \'equipos\', 950, 8);',
+      bien: '¡Perfecto! Insertaste el producto Laptop con precio 950.',
+      mal: 'Inserta la fila de Laptop (precio 950, stock 8) en productos.'
     },
-    'SQL-4.2.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var p2 = out.st.tablas.pedidos.filas.filter(function (f) { return f.id === 2; })[0];
-      var p4 = out.st.tablas.pedidos.filas.filter(function (f) { return f.id === 4; })[0];
-      return (n.indexOf('WHERE') >= 0 && p2 && p2.estado === 'pagado' && p4 && p4.estado === 'enviado')
-        ? ok('¡Muy bien! Solo actualizaste el pedido id 2.')
-        : no('Usa UPDATE pedidos SET estado = \'pagado\' WHERE id = 2; para no modificar otros pedidos.');
+    'SQL-4.2.1': {
+      ref: 'UPDATE pedidos SET estado = \'pagado\' WHERE id = 2;', usa: ['WHERE'],
+      bien: '¡Muy bien! Solo actualizaste el pedido id 2.',
+      mal: 'Usa UPDATE pedidos SET estado = \'pagado\' WHERE id = 2; para no modificar otros pedidos.'
     },
-    'SQL-4.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var filas = out.st.tablas.pedidos.filas;
-      return (n.indexOf('WHERE') >= 0 && filas.length === 4 && !filas.some(function (f) { return f.id === 3; }))
-        ? ok('¡Correcto! Eliminaste únicamente el pedido id 3.')
-        : no('Usa DELETE FROM pedidos WHERE id = 3; sin borrar toda la tabla.');
+    'SQL-4.3.1': {
+      ref: 'DELETE FROM pedidos WHERE id = 3;', usa: ['WHERE'],
+      bien: '¡Correcto! Eliminaste únicamente el pedido id 3.',
+      mal: 'Usa DELETE FROM pedidos WHERE id = 3; sin borrar toda la tabla.'
     },
-    'SQL-4.4.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var mouse = out.st.tablas.productos.filas.filter(function (f) { return f.nombre === 'Mouse'; })[0];
-      return (mouse && mouse.stock === 50)
-        ? ok('¡Bien hecho! El stock de Mouse ahora es 50.')
-        : no('Actualiza con UPDATE productos SET stock = 50 WHERE nombre = \'Mouse\';.');
+    'SQL-4.4.1': {
+      ref: 'UPDATE productos SET stock = 50 WHERE nombre = \'Mouse\';',
+      bien: '¡Bien hecho! El stock de Mouse ahora es 50.',
+      mal: 'Actualiza con UPDATE productos SET stock = 50 WHERE nombre = \'Mouse\';'
     },
-    'SQL-5.1.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('COUNT') >= 0 && r.filas.length === 1 && r.filas[0].total_alumnos === 6)
-        ? ok('¡Correcto! Hay 6 alumnos registrados.')
-        : no('Usa SELECT COUNT(*) AS total_alumnos FROM alumnos;.');
+    'SQL-5.1.1': {
+      ref: 'SELECT COUNT(*) AS total_alumnos FROM alumnos;', usa: ['COUNT'],
+      bien: '¡Correcto! Hay 6 alumnos registrados.',
+      mal: 'Usa SELECT COUNT(*) AS total_alumnos FROM alumnos;'
     },
-    'SQL-5.2.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('SUM(') >= 0 && n.indexOf('WHERE') >= 0 && r.filas.length === 1 && r.filas[0].ingresos === 295)
-        ? ok('¡Muy bien! Los ingresos de pedidos pagados suman 295.')
-        : no('Usa SUM(total) AS ingresos FROM pedidos WHERE estado = \'pagado\';.');
+    'SQL-5.2.1': {
+      ref: 'SELECT SUM(total) AS ingresos FROM pedidos WHERE estado = \'pagado\';', usa: ['SUM', 'WHERE'],
+      bien: '¡Muy bien! Los ingresos de pedidos pagados suman 295.',
+      mal: 'Usa SUM(total) AS ingresos FROM pedidos WHERE estado = \'pagado\';'
     },
-    'SQL-5.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('GROUP BY') >= 0 && r.filas.length === 4)
-        ? ok('¡Perfecto! Agrupaste correctamente los alumnos por país.')
-        : no('Usa GROUP BY pais junto con COUNT(*) AS cantidad en alumnos.');
+    'SQL-5.3.1': {
+      ref: 'SELECT pais, COUNT(*) AS cantidad FROM alumnos GROUP BY pais;', usa: ['GROUP BY', 'COUNT'],
+      bien: '¡Perfecto! Agrupaste correctamente los alumnos por país.',
+      mal: 'Usa GROUP BY pais junto con COUNT(*) AS cantidad en alumnos.'
     },
-    'SQL-5.4.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('GROUP BY') >= 0 && n.indexOf('HAVING') >= 0 && r.filas.length === 2)
-        ? ok('¡Excelente! HAVING conservó solo Colombia y México (>= 2 alumnos).')
-        : no('Usa GROUP BY pais HAVING COUNT(*) >= 2 sobre alumnos.');
+    'SQL-5.4.1': {
+      ref: 'SELECT pais, COUNT(*) AS cantidad FROM alumnos GROUP BY pais HAVING COUNT(*) >= 2;', usa: ['GROUP BY', 'HAVING'],
+      bien: '¡Excelente! HAVING conservó solo Colombia y México (>= 2 alumnos).',
+      mal: 'Usa GROUP BY pais HAVING COUNT(*) >= 2 sobre alumnos.'
     },
-    'SQL-6.1.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('INNER JOIN') >= 0 && n.indexOf('ALUMNO_ID') >= 0 && r.filas.length === 6)
-        ? ok('¡Correcto! Uniste alumnos e inscripciones usando alumno_id.')
-        : no('Haz INNER JOIN inscripciones ON alumnos.id = inscripciones.alumno_id.');
+    'SQL-6.1.1': {
+      ref: 'SELECT alumnos.nombre, inscripciones.progreso FROM alumnos INNER JOIN inscripciones ON alumnos.id = inscripciones.alumno_id;', usa: ['JOIN'],
+      bien: '¡Correcto! Uniste alumnos e inscripciones usando alumno_id.',
+      mal: 'Haz INNER JOIN inscripciones ON alumnos.id = inscripciones.alumno_id.'
     },
-    'SQL-6.2.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('INNER JOIN') >= 0 && n.indexOf('CURSO_ID') >= 0 && cols(r).indexOf('titulo') >= 0 && r.filas.length === 6)
-        ? ok('¡Muy bien! Usaste alias cortos para unir inscripciones y cursos.')
-        : no('Une inscripciones i con cursos c usando ON i.curso_id = c.id.');
+    'SQL-6.2.1': {
+      ref: 'SELECT c.titulo, i.progreso FROM inscripciones i INNER JOIN cursos c ON i.curso_id = c.id;', usa: ['JOIN'],
+      bien: '¡Muy bien! Usaste alias cortos para unir inscripciones y cursos.',
+      mal: 'Une inscripciones i con cursos c usando ON i.curso_id = c.id.'
     },
-    'SQL-6.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('LEFT JOIN') >= 0 && r.filas.length === 7)
-        ? ok('¡Excelente! LEFT JOIN conservó también a Felipe sin inscripciones.')
-        : no('Cambia INNER JOIN por LEFT JOIN para conservar todos los alumnos.');
+    'SQL-6.3.1': {
+      ref: 'SELECT a.nombre, i.progreso FROM alumnos a LEFT JOIN inscripciones i ON a.id = i.alumno_id;', usa: ['LEFT JOIN'],
+      bien: '¡Excelente! LEFT JOIN conservó también a Felipe sin inscripciones.',
+      mal: 'Cambia INNER JOIN por LEFT JOIN para conservar todos los alumnos.'
     },
-    'SQL-6.4.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var r = ejecutarLimpio(sql).res;
-      if (!r.ok) return no(r.error);
-      return (n.indexOf('INNER JOIN') >= 0 && n.indexOf('WHERE') >= 0 && r.filas.length === 3)
-        ? ok('¡Bien hecho! Encontraste las 3 inscripciones con progreso >= 80.')
-        : no('Añade WHERE i.progreso >= 80 al INNER JOIN entre alumnos e inscripciones.');
+    'SQL-6.4.1': {
+      ref: 'SELECT a.nombre, i.progreso FROM alumnos a INNER JOIN inscripciones i ON a.id = i.alumno_id WHERE i.progreso >= 80;', usa: ['JOIN', 'WHERE'],
+      bien: '¡Bien hecho! Encontraste las 3 inscripciones con progreso >= 80.',
+      mal: 'Añade WHERE i.progreso >= 80 al INNER JOIN entre alumnos e inscripciones.'
     },
-    'SQL-7.1.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var t = out.st.tablas.tareas;
-      return (t && t.columnas.indexOf('id') >= 0 && t.columnas.indexOf('titulo') >= 0 && t.columnas.indexOf('completada') >= 0)
-        ? ok('¡Muy bien! Creaste la tabla tareas con sus 3 columnas.')
-        : no('Crea la tabla tareas con id INT, titulo TEXT y completada INT.');
+    'SQL-7.1.1': {
+      ref: 'CREATE TABLE tareas (id INT, titulo TEXT, completada INT);',
+      bien: '¡Muy bien! Creaste la tabla tareas con sus 3 columnas.',
+      mal: 'Crea la tabla tareas con id INT, titulo TEXT y completada INT.'
     },
-    'SQL-7.2.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var t = out.st.tablas.proyectos;
-      return (t && t.definiciones.id && t.definiciones.id.indexOf('PRIMARY KEY') >= 0)
-        ? ok('¡Excelente! La tabla proyectos tiene clave primaria en id.')
-        : no('Define id INT PRIMARY KEY al crear la tabla proyectos.');
+    'SQL-7.2.1': {
+      ref: 'CREATE TABLE proyectos (id INT PRIMARY KEY, nombre TEXT);',
+      bien: '¡Excelente! La tabla proyectos tiene clave primaria en id.',
+      mal: 'Define id INT PRIMARY KEY al crear la tabla proyectos.'
     },
-    'SQL-7.3.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var t = out.st.tablas.comentarios;
-      return (t && t.definiciones.texto && t.definiciones.texto.indexOf('NOT NULL') >= 0)
-        ? ok('¡Correcto! texto exige valor obligatorio (NOT NULL).')
-        : no('Crea comentarios con texto TEXT NOT NULL.');
+    'SQL-7.3.1': {
+      ref: 'CREATE TABLE comentarios (id INT PRIMARY KEY, texto TEXT NOT NULL);',
+      bien: '¡Correcto! texto exige valor obligatorio (NOT NULL).',
+      mal: 'Crea comentarios con texto TEXT NOT NULL.'
     },
-    'SQL-7.4.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      return (out.st.tablas.alumnos.columnas.indexOf('ciudad') >= 0)
-        ? ok('¡Perfecto! Agregaste la columna ciudad a la tabla alumnos.')
-        : no('Usa ALTER TABLE alumnos ADD COLUMN ciudad TEXT;.');
+    'SQL-7.4.1': {
+      ref: 'ALTER TABLE alumnos ADD COLUMN ciudad TEXT;',
+      bien: '¡Perfecto! Agregaste la columna ciudad a la tabla alumnos.',
+      mal: 'Usa ALTER TABLE alumnos ADD COLUMN ciudad TEXT;'
     },
-    'SQL-8.1.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var okIdx = out.st.indices.some(function (i) { return i.nombre === 'idx_alumnos_correo' && i.tabla === 'alumnos'; });
-      return okIdx ? ok('¡Muy bien! Creaste el índice idx_alumnos_correo.') : no('Usa CREATE INDEX idx_alumnos_correo ON alumnos (correo);.');
+    'SQL-8.1.1': {
+      ref: 'CREATE INDEX idx_alumnos_correo ON alumnos (correo);',
+      bien: '¡Muy bien! Creaste el índice idx_alumnos_correo.',
+      mal: 'Usa CREATE INDEX idx_alumnos_correo ON alumnos (correo);'
     },
-    'SQL-8.2.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var p1 = out.st.tablas.productos.filas.filter(function (f) { return f.id === 1; })[0];
-      return (n.indexOf('BEGIN') >= 0 && n.indexOf('COMMIT') >= 0 && p1 && p1.stock === 30)
-        ? ok('¡Excelente! Aplicaste el cambio en una transacción confirmada.')
-        : no('Envuelve el UPDATE en BEGIN; ... COMMIT; para confirmar el stock en 30.');
+    'SQL-8.2.1': {
+      ref: 'BEGIN; UPDATE productos SET stock = 30 WHERE id = 1; COMMIT;', usa: ['BEGIN', 'COMMIT'],
+      bien: '¡Excelente! Aplicaste el cambio en una transacción confirmada.',
+      mal: 'Envuelve el UPDATE en BEGIN; ... COMMIT; para confirmar el stock en 30.'
     },
-    'SQL-8.3.1': function (sql) {
-      var n = norm(sql).toUpperCase();
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var p1 = out.st.tablas.pedidos.filas.some(function (f) { return f.id === 1; });
-      return (n.indexOf('BEGIN') >= 0 && n.indexOf('ROLLBACK') >= 0 && p1)
-        ? ok('¡Correcto! ROLLBACK protegió el pedido id 1.')
-        : no('Ejecuta BEGIN; DELETE FROM pedidos WHERE id = 1; ROLLBACK;.');
+    'SQL-8.3.1': {
+      ref: 'BEGIN; DELETE FROM pedidos WHERE id = 1; ROLLBACK;', usa: ['BEGIN', 'DELETE', 'ROLLBACK'],
+      bien: '¡Correcto! ROLLBACK protegió el pedido id 1.',
+      mal: 'Ejecuta BEGIN; DELETE FROM pedidos WHERE id = 1; ROLLBACK;'
     },
-    'SQL-8.4.1': function (sql) {
-      var out = ejecutarLimpio(sql);
-      if (!out.res.ok) return no(out.res.error);
-      var okIdx = out.st.indices.some(function (i) {
-        return i.nombre === 'idx_productos_cat_precio' && i.tabla === 'productos' && i.columnas.length === 2;
-      });
-      return okIdx
-        ? ok('¡Nivel SQL-8 completado! Creaste el índice compuesto correctamente.')
-        : no('Usa CREATE INDEX idx_productos_cat_precio ON productos (categoria, precio);.');
+    'SQL-8.4.1': {
+      ref: 'CREATE INDEX idx_productos_cat_precio ON productos (categoria, precio);',
+      bien: '¡Nivel SQL-8 completado! Creaste el índice compuesto correctamente.',
+      mal: 'Usa CREATE INDEX idx_productos_cat_precio ON productos (categoria, precio);'
     }
   };
 
+  // «i.progreso» e «inscripciones.progreso» son la misma columna.
+  function corto(c) { return String(c).toLowerCase().split('.').pop(); }
+
+  function firmaFilas(filas, columnas, orden) {
+    var f = filas.map(function (x) { return JSON.stringify(columnas.map(function (c) { return x[c] === undefined ? null : x[c]; })); });
+    return JSON.stringify(orden ? f : f.sort());
+  }
+
+  function compararSelect(reto, res, ref) {
+    if (res.tipo !== 'select') return no('Este reto se resuelve con un SELECT. ' + reto.mal);
+    var mias = res.columnas.map(corto);
+    var suyas = ref.columnas.map(corto);
+    var usadas = ref.columnas;
+    if (mias.join() !== suyas.join()) {
+      var sirve = reto.columnasLibres && mias.every(function (c) { return suyas.indexOf(c) >= 0; });
+      if (!sirve) {
+        return no('El resultado debe tener ' + (suyas.length === 1 ? 'la columna ' : 'las columnas, en este orden: ') + suyas.join(', ') +
+          '. El tuyo tiene: ' + mias.join(', ') + '.');
+      }
+      usadas = mias.map(function (c) { return ref.columnas[suyas.indexOf(c)]; });
+    }
+    if (res.filas.length !== ref.filas.length) {
+      return no(reto.mal + ' Tu consulta devolvió ' + res.filas.length + (res.filas.length === 1 ? ' fila' : ' filas') + ' y se esperaban ' + ref.filas.length + '.');
+    }
+    return firmaFilas(res.filas, res.columnas, reto.orden) === firmaFilas(ref.filas, usadas, reto.orden) ? ok(reto.bien) : no(reto.mal);
+  }
+
+  // Cómo quedó la base: tablas, columnas con sus reglas, filas e índices.
+  function firmaBase(st) {
+    return JSON.stringify([
+      Object.keys(st.tablas).sort().map(function (n) {
+        var t = st.tablas[n];
+        var cols = t.columnas.slice().sort();
+        return [n, cols, cols.map(function (c) {
+          var d = t.definiciones[c] || '';
+          return [/PRIMARY KEY/.test(d), /NOT NULL|PRIMARY KEY/.test(d), /^(INT|BIGINT|SMALLINT|SERIAL)/.test(d)];
+        }), firmaFilas(t.filas, cols, false)];
+      }),
+      st.indices.map(function (i) { return [i.nombre, i.tabla, i.columnas]; })
+    ]);
+  }
+
   function validar(id, sql) {
-    if (!Object.prototype.hasOwnProperty.call(VALIDADORES, id)) {
+    if (!Object.prototype.hasOwnProperty.call(RETOS, id)) {
       return no('No se encontró el validador para este reto.');
     }
     var entrada = String(sql || '');
     if (entrada.length > MAX_INPUT) {
       return no('La consulta es demasiado larga (máximo 64 KB).');
     }
-    return VALIDADORES[id](entrada);
+    var reto = RETOS[id];
+    var mio = ejecutarLimpio(entrada);
+    if (!mio.res.ok) return no(mio.res.error);
+    var texto = norm(entrada);
+    var falta = (reto.usa || []).filter(function (p) { return !new RegExp('\\b' + p.replace(' ', '\\s+(OUTER\\s+)?') + '\\b').test(texto); });
+    var ref = ejecutarLimpio(reto.ref);
+    if (ref.res.tipo === 'select') {
+      var r = compararSelect(reto, mio.res, ref.res);
+      if (r.ok && !compararSelect(reto, ejecutarLimpio(entrada, true).res, ejecutarLimpio(reto.ref, true).res).ok) {
+        r = no('Con estos datos sale bien, pero con otras filas daría un resultado equivocado. ' + reto.mal);
+      }
+      return r.ok && falta.length ? no('El resultado es correcto, pero este reto practica ' + falta.join(' y ') + '. ' + reto.mal) : r;
+    }
+    if (mio.st.enTransaccion) return no('La transacción quedó abierta: ciérrala con COMMIT o ROLLBACK.');
+    if (firmaBase(mio.st) !== firmaBase(ref.st) || falta.length) return no(reto.mal);
+    return ok(reto.bien);
   }
 
-  var api = { validar: validar, total: Object.keys(VALIDADORES).length };
+  var api = { validar: validar, total: Object.keys(RETOS).length };
   root.SqlComprobar = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

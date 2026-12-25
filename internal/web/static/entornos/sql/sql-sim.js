@@ -2,6 +2,7 @@
   'use strict';
 
   var MAX_INPUT = 65536;
+  var MAX_FILAS = 20000;
   var CLAVES_BLOQUEADAS = { '__proto__': true, 'constructor': true, 'prototype': true };
 
   function esClaveSegura(k) {
@@ -84,231 +85,380 @@
     return tablas;
   }
 
-  function limpiarComentarios(sql) {
-    var out = '';
-    var enComilla = false;
-    for (var i = 0; i < sql.length; i++) {
-      var ch = sql[i];
-      var sig = sql[i + 1];
-      if (ch === "'" && sql[i - 1] !== '\\') {
-        enComilla = !enComilla;
-        out += ch;
-      } else if (!enComilla && ch === '-' && sig === '-') {
-        while (i < sql.length && sql[i] !== '\n') i++;
-        out += '\n';
-      } else {
-        out += ch;
+  // ---------- Lectura: texto → fichas → árbol ----------
+  // Todo lo que no se entiende es un error con explicación: nunca se ignora en silencio.
+
+  function fallo(msg) { var e = new Error(msg); e.sql = true; return e; }
+
+  var RESERVADAS = {};
+  ('SELECT DISTINCT FROM WHERE GROUP BY HAVING ORDER LIMIT OFFSET ASC DESC AS AND OR NOT IN IS NULL LIKE ILIKE BETWEEN ' +
+    'JOIN INNER LEFT RIGHT FULL CROSS OUTER ON USING UNION INSERT INTO VALUES UPDATE SET DELETE CREATE ALTER DROP TABLE ' +
+    'CASE WHEN THEN ELSE END EXISTS TRUE FALSE PRIMARY UNIQUE FOREIGN CHECK CONSTRAINT REFERENCES DEFAULT')
+    .split(' ').forEach(function (w) { RESERVADAS[w] = true; });
+
+  function leerFichas(sql) {
+    var fichas = [];
+    var re = /\s+|--[^\n]*|\/\*[\s\S]*?\*\/|'((?:[^']|'')*)'|"([^"]+)"|(\d+(?:\.\d+)?|\.\d+)|([\p{L}_][\p{L}\p{N}_$]*)|(<>|!=|>=|<=|\|\||[=<>+\-*\/%(),.;])/uy;
+    var pos = 0;
+    while (pos < sql.length) {
+      re.lastIndex = pos;
+      var m = re.exec(sql);
+      if (!m) {
+        if (sql[pos] === "'") throw fallo("Falta cerrar una comilla simple (').");
+        if (/[“”‘’]/.test(sql[pos])) throw fallo("Esa comilla es tipográfica. Usa la comilla simple recta (').");
+        throw fallo('No reconozco el símbolo «' + sql[pos] + '».');
       }
+      if (m[1] !== undefined) fichas.push({ t: 'texto', v: m[1].replace(/''/g, "'"), ini: pos });
+      else if (m[2] !== undefined) fichas.push({ t: 'nombre', v: m[2].toLowerCase(), citado: m[2], ini: pos });
+      else if (m[3] !== undefined) fichas.push({ t: 'num', v: Number(m[3]), ini: pos });
+      else if (m[4] !== undefined) fichas.push({ t: 'nombre', v: m[4].toLowerCase(), u: m[4].toUpperCase(), ini: pos });
+      else if (m[5] !== undefined) fichas.push({ t: 'op', v: m[5], ini: pos });
+      pos = re.lastIndex;
     }
-    return out;
+    return fichas;
   }
 
-  function dividirSentencias(sql) {
-    var limpio = limpiarComentarios(String(sql || ''));
-    var partes = [];
-    var actual = '';
-    var enComilla = false;
-    for (var i = 0; i < limpio.length; i++) {
-      var ch = limpio[i];
-      if (ch === "'" && limpio[i - 1] !== '\\') {
-        enComilla = !enComilla;
-        actual += ch;
-      } else if (!enComilla && ch === ';') {
-        if (actual.trim()) partes.push(actual.trim());
-        actual = '';
-      } else {
-        actual += ch;
+  var AGREGADOS = { COUNT: 1, SUM: 1, AVG: 1, MIN: 1, MAX: 1 };
+  var FUNCIONES = {
+    UPPER: function (a) { return a === null ? null : String(a).toUpperCase(); },
+    LOWER: function (a) { return a === null ? null : String(a).toLowerCase(); },
+    LENGTH: function (a) { return a === null ? null : String(a).length; },
+    ABS: function (a) { return a === null ? null : Math.abs(numero(a)); },
+    ROUND: function (a, n) { if (a === null) return null; var f = Math.pow(10, n || 0); return Math.round(numero(a) * f) / f; },
+    COALESCE: function () { for (var i = 0; i < arguments.length; i++) if (arguments[i] !== null) return arguments[i]; return null; }
+  };
+
+  function Lector(fichas) {
+    var i = 0;
+    var hondo = 0;
+    function ver(n) { return fichas[i + (n || 0)]; }
+    function nombreDe(f) { return !f ? 'el final' : '«' + (f.t === 'texto' ? "'" + f.v + "'" : f.citado || f.v) + '»'; }
+    function es(p, n) { var f = ver(n); return !!f && (f.u === p || (f.t === 'op' && f.v === p)); }
+    function toma(p) { if (es(p)) { i++; return true; } return false; }
+    function pide(p, donde) {
+      if (toma(p)) return;
+      throw fallo('Esperaba «' + p + '»' + (donde ? ' ' + donde : '') + ', pero encontré ' + nombreDe(ver()) + '.');
+    }
+    function nombre(que) {
+      var f = ver();
+      if (!f || f.t !== 'nombre' || (f.u && RESERVADAS[f.u])) throw fallo('Esperaba ' + que + ', pero encontré ' + nombreDe(f) + '.');
+      if (!esClaveSegura(f.v)) throw fallo('Nombre no permitido: «' + f.v + '».');
+      i++;
+      return f.v;
+    }
+    function lista(leer) { var r = [leer()]; while (toma(',')) r.push(leer()); return r; }
+
+    // ----- expresiones, de menor a mayor prioridad: OR, AND, NOT, comparación, + -, * /
+    function expr() {
+      if (++hondo > 100) throw fallo('La consulta tiene demasiados niveles de paréntesis.');
+      var a = y();
+      while (toma('OR')) a = { k: 'or', a: a, b: y() };
+      hondo--;
+      return a;
+    }
+    function y() { var a = no(); while (toma('AND')) a = { k: 'and', a: a, b: no() }; return a; }
+    function no() {
+      if (!toma('NOT')) return comparacion();
+      if (++hondo > 100) throw fallo('La consulta tiene demasiados NOT seguidos.');
+      var a = { k: 'not', a: no() };
+      hondo--;
+      return a;
+    }
+    function comparacion() {
+      var a = suma();
+      for (;;) {
+        var f = ver();
+        if (f && f.t === 'op' && /^(=|<>|!=|<|>|<=|>=)$/.test(f.v)) {
+          i++;
+          a = { k: 'cmp', op: f.v === '!=' ? '<>' : f.v, a: a, b: suma() };
+        } else if (toma('IS')) {
+          var negado = toma('NOT');
+          pide('NULL', 'después de IS');
+          a = { k: 'nulo', a: a, no: negado };
+        } else if (es('NOT') || es('IN') || es('BETWEEN') || es('LIKE') || es('ILIKE')) {
+          var neg = toma('NOT');
+          var r;
+          if (toma('IN')) {
+            pide('(', 'después de IN');
+            r = es('SELECT') ? { k: 'en', a: a, sub: select() } : { k: 'en', a: a, l: lista(expr) };
+            pide(')', 'para cerrar la lista de IN');
+          } else if (toma('BETWEEN')) {
+            var desde = suma();
+            pide('AND', 'entre los dos valores de BETWEEN');
+            r = { k: 'entre', a: a, b: desde, c: suma() };
+          } else if (es('LIKE') || es('ILIKE')) {
+            var sinCaso = es('ILIKE');
+            i++;
+            r = { k: 'like', a: a, b: suma(), sinCaso: sinCaso };
+          } else throw fallo('Después de NOT esperaba IN, BETWEEN o LIKE.');
+          a = neg ? { k: 'not', a: r } : r;
+        } else return a;
       }
     }
-    if (actual.trim()) partes.push(actual.trim());
-    return partes;
-  }
-
-  function dividirPorComas(texto) {
-    var res = [];
-    var actual = '';
-    var nivel = 0;
-    var enComilla = false;
-    for (var i = 0; i < texto.length; i++) {
-      var ch = texto[i];
-      if (ch === "'" && texto[i - 1] !== '\\') {
-        enComilla = !enComilla;
-        actual += ch;
-      } else if (!enComilla && ch === '(') {
-        nivel++;
-        actual += ch;
-      } else if (!enComilla && ch === ')') {
-        nivel--;
-        actual += ch;
-      } else if (!enComilla && nivel === 0 && ch === ',') {
-        res.push(actual.trim());
-        actual = '';
-      } else {
-        actual += ch;
-      }
+    function suma() {
+      var a = producto();
+      while (es('+') || es('-') || es('||')) { var op = ver().v; i++; a = { k: 'arit', op: op, a: a, b: producto() }; }
+      return a;
     }
-    if (actual.trim()) res.push(actual.trim());
-    return res;
-  }
-
-  function dividirLogico(expr, palabra) {
-    var res = [];
-    var actual = '';
-    var enComilla = false;
-    var nivel = 0;
-    var upper = expr.toUpperCase();
-    var target = palabra.toUpperCase();
-    for (var i = 0; i < expr.length; i++) {
-      var ch = expr[i];
-      if (ch === "'" && expr[i - 1] !== '\\') {
-        enComilla = !enComilla;
-        actual += ch;
-      } else if (!enComilla && ch === '(') {
-        nivel++;
-        actual += ch;
-      } else if (!enComilla && ch === ')') {
-        nivel--;
-        actual += ch;
-      } else if (!enComilla && nivel === 0 && upper.slice(i, i + target.length) === target) {
-        var antes = i === 0 || /\s/.test(expr[i - 1]);
-        var despues = i + target.length >= expr.length || /\s/.test(expr[i + target.length]);
-        if (antes && despues) {
-          res.push(actual.trim());
-          actual = '';
-          i += target.length - 1;
-          continue;
+    function producto() {
+      var a = signo();
+      while (es('*') || es('/') || es('%')) { var op = ver().v; i++; a = { k: 'arit', op: op, a: a, b: signo() }; }
+      return a;
+    }
+    function signo() {
+      if (toma('-')) {
+        if (ver() && ver().t === 'num') return { k: 'val', v: -fichas[i++].v };
+        return { k: 'arit', op: '-', a: { k: 'val', v: 0 }, b: atomo() };
+      }
+      toma('+');
+      return atomo();
+    }
+    function atomo() {
+      var f = ver();
+      if (!f) throw fallo('La consulta quedó incompleta: falta un valor al final.');
+      if (f.t === 'num' || f.t === 'texto') { i++; return { k: 'val', v: f.v }; }
+      if (toma('(')) {
+        var r = es('SELECT') ? { k: 'sub', s: select() } : expr();
+        pide(')', 'para cerrar el paréntesis');
+        return r;
+      }
+      if (toma('NULL')) return { k: 'val', v: null };
+      if (toma('TRUE')) return { k: 'val', v: 1 };
+      if (toma('FALSE')) return { k: 'val', v: 0 };
+      if (toma('EXISTS')) {
+        pide('(', 'después de EXISTS');
+        var s = select();
+        pide(')', 'para cerrar EXISTS');
+        return { k: 'existe', s: s };
+      }
+      if (toma('CASE')) {
+        var c = { k: 'caso', r: [], otro: { k: 'val', v: null } };
+        while (toma('WHEN')) { var cuando = expr(); pide('THEN', 'en CASE'); c.r.push([cuando, expr()]); }
+        if (!c.r.length) throw fallo('CASE necesita al menos un WHEN … THEN ….');
+        if (toma('ELSE')) c.otro = expr();
+        pide('END', 'para cerrar CASE');
+        return c;
+      }
+      if (f.t === 'nombre' && f.u && es('(', 1)) {
+        i += 2;
+        if (AGREGADOS[f.u] === 1) {
+          var g = { k: 'agg', f: f.u, unico: toma('DISTINCT') };
+          if (f.u === 'COUNT' && !g.unico && toma('*')) g.todo = true;
+          else g.a = expr();
+          pide(')', 'para cerrar ' + f.u);
+          return g;
         }
-        actual += ch;
-      } else {
-        actual += ch;
+        if (!Object.prototype.hasOwnProperty.call(FUNCIONES, f.u)) throw fallo('La función «' + f.u + '» no está en este simulador.');
+        var args = lista(expr);
+        pide(')', 'para cerrar ' + f.u);
+        return { k: 'fun', f: f.u, l: args };
       }
+      var uno = nombre('una columna o un valor');
+      if (!toma('.')) return { k: 'col', c: uno, citado: f.citado };
+      return { k: 'col', t: uno, c: nombre('el nombre de la columna después del punto') };
     }
-    if (actual.trim()) res.push(actual.trim());
-    return res;
-  }
 
-  function parsearValor(token) {
-    var t = String(token || '').trim();
-    if (/^NULL$/i.test(t)) return null;
-    if (/^TRUE$/i.test(t)) return 1;
-    if (/^FALSE$/i.test(t)) return 0;
-    if (t.length >= 2 && t[0] === "'" && t[t.length - 1] === "'") {
-      return t.slice(1, -1).replace(/''/g, "'");
+    // ----- sentencias
+    function alias() {
+      if (toma('AS')) return nombre('un alias después de AS');
+      var f = ver();
+      return f && f.t === 'nombre' && !(f.u && RESERVADAS[f.u]) ? nombre('un alias') : null;
     }
-    if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
-    return t;
-  }
-
-  function leerCampo(fila, ref) {
-    var clave = String(ref || '').trim();
-    if (Object.prototype.hasOwnProperty.call(fila, clave)) return fila[clave];
-    var lower = clave.toLowerCase();
-    if (Object.prototype.hasOwnProperty.call(fila, lower)) return fila[lower];
-    var punto = lower.indexOf('.');
-    if (punto >= 0) {
-      var corta = lower.slice(punto + 1);
-      if (Object.prototype.hasOwnProperty.call(fila, corta)) return fila[corta];
+    function fuente() { var t = nombre('el nombre de una tabla'); return { t: t, alias: alias() || t }; }
+    function entero(que) {
+      var f = ver();
+      if (!f || f.t !== 'num' || f.v % 1) throw fallo(que + ' necesita un número entero.');
+      i++;
+      return f.v;
     }
-    var keys = Object.keys(fila);
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      if (k.toLowerCase() === lower || k.toLowerCase().endsWith('.' + lower)) {
-        return fila[k];
-      }
-    }
-    return undefined;
-  }
-
-  function likeMatch(valor, patron) {
-    var s = String(valor === null || valor === undefined ? '' : valor).toLowerCase();
-    var p = String(patron || '').toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
-    return new RegExp('^' + p + '$').test(s);
-  }
-
-  function evaluarSimple(fila, cond) {
-    var c = cond.trim();
-    if (c[0] === '(' && c[c.length - 1] === ')') {
-      return evaluarWhere(fila, c.slice(1, -1));
-    }
-    var mNull = c.match(/^([a-zA-Z0-9_.]+)\s+IS\s+(NOT\s+)?NULL$/i);
-    if (mNull) {
-      var valN = leerCampo(fila, mNull[1]);
-      return mNull[2] ? (valN !== null && valN !== undefined) : (valN === null || valN === undefined);
-    }
-    var mIn = c.match(/^([a-zA-Z0-9_.]+)\s+IN\s*\(([\s\S]+)\)$/i);
-    if (mIn) {
-      var valIn = leerCampo(fila, mIn[1]);
-      var lista = dividirPorComas(mIn[2]).map(parsearValor);
-      return lista.indexOf(valIn) >= 0;
-    }
-    var mLike = c.match(/^([a-zA-Z0-9_.]+)\s+LIKE\s+'([^']*)'$/i);
-    if (mLike) {
-      return likeMatch(leerCampo(fila, mLike[1]), mLike[2]);
-    }
-    var mCmp = c.match(/^([a-zA-Z0-9_.()*\s]+?)\s*(!=|<>|>=|<=|=|>|<)\s*([\s\S]+)$/);
-    if (!mCmp) return false;
-    var izq = leerCampo(fila, mCmp[1]);
-    var op = mCmp[2];
-    var der = parsearValor(mCmp[3]);
-    if (op === '=') return izq === der;
-    if (op === '!=' || op === '<>') return izq !== der;
-    if (op === '>') return izq > der;
-    if (op === '>=') return izq >= der;
-    if (op === '<') return izq < der;
-    if (op === '<=') return izq <= der;
-    return false;
-  }
-
-  function evaluarWhere(fila, expr) {
-    if (!expr || !expr.trim()) return true;
-    var oPartes = dividirLogico(expr, 'OR');
-    for (var i = 0; i < oPartes.length; i++) {
-      var yPartes = dividirLogico(oPartes[i], 'AND');
-      var ok = true;
-      for (var j = 0; j < yPartes.length; j++) {
-        if (!evaluarSimple(fila, yPartes[j])) {
-          ok = false;
-          break;
+    function select() {
+      pide('SELECT');
+      var s = { k: 'select', unico: toma('DISTINCT'), desde: [], orden: [] };
+      s.cols = lista(function () {
+        if (toma('*')) return { todo: true };
+        if (ver() && ver().t === 'nombre' && es('.', 1) && es('*', 2)) { var t = nombre('una tabla'); i += 2; return { todo: true, t: t }; }
+        var ini = ver() && ver().ini;
+        if (es('FROM')) throw fallo('Sobra una coma o falta una columna antes de FROM.');
+        return { e: expr(), alias: alias(), ini: ini };
+      });
+      if (toma('FROM')) {
+        s.desde.push(fuente());
+        for (;;) {
+          if (toma(',')) { var c = fuente(); c.tipo = 'CROSS'; s.desde.push(c); continue; }
+          var tipo = null;
+          if (toma('INNER')) tipo = 'INNER';
+          else if (toma('LEFT')) { toma('OUTER'); tipo = 'LEFT'; }
+          else if (toma('CROSS')) tipo = 'CROSS';
+          else if (es('RIGHT') || es('FULL')) throw fallo(ver().u + ' JOIN no está en este simulador. Usa LEFT JOIN cambiando el orden de las tablas.');
+          else if (es('JOIN')) tipo = 'INNER';
+          if (!tipo) break;
+          pide('JOIN', 'después de ' + tipo);
+          var j = fuente();
+          j.tipo = tipo;
+          if (tipo !== 'CROSS') { pide('ON', 'con la condición que une las tablas'); j.on = expr(); }
+          s.desde.push(j);
         }
       }
-      if (ok) return true;
+      if (toma('WHERE')) s.where = expr();
+      if (toma('GROUP')) { pide('BY', 'después de GROUP'); s.grupo = lista(expr); }
+      if (toma('HAVING')) s.having = expr();
+      if (toma('ORDER')) {
+        pide('BY', 'después de ORDER');
+        s.orden = lista(function () { var e = expr(); var d = toma('DESC'); if (!d) toma('ASC'); return { e: e, desc: d }; });
+      }
+      if (toma('LIMIT')) s.limite = entero('LIMIT');
+      if (toma('OFFSET')) s.salto = entero('OFFSET');
+      if (s.limite === undefined && toma('LIMIT')) s.limite = entero('LIMIT');
+      if (es('UNION')) throw fallo('UNION no está en este simulador.');
+      return s;
     }
-    return false;
+    function columnas() { pide('(', 'antes de las columnas'); var r = lista(function () { return nombre('una columna'); }); pide(')', 'después de las columnas'); return r; }
+    // El tipo y las reglas de una columna, tal como se escribieron: «INT PRIMARY KEY».
+    function definicion() {
+      var partes = [];
+      var nivel = 0;
+      while (ver() && (nivel > 0 || !(es(',') || es(')')))) {
+        if (es('(')) nivel++;
+        if (es(')')) nivel--;
+        var f = fichas[i++];
+        partes.push(f.t === 'texto' ? "'" + f.v + "'" : String(f.v).toUpperCase());
+      }
+      return partes.join(' ').replace(/ ?([(),]) ?/g, '$1').replace(/\)(?=\w)/g, ') ');
+    }
+    function sentencia() {
+      var f = ver();
+      if (es('SELECT')) return select();
+      if (toma('INSERT')) {
+        pide('INTO', 'después de INSERT');
+        var ins = { k: 'insert', t: nombre('el nombre de una tabla'), filas: [] };
+        if (es('(')) ins.cols = columnas();
+        pide('VALUES', 'antes de los valores');
+        ins.filas = lista(function () { pide('(', 'antes de los valores'); var v = lista(expr); pide(')', 'después de los valores'); return v; });
+        return ins;
+      }
+      if (toma('UPDATE')) {
+        var u = { k: 'update', t: nombre('el nombre de una tabla') };
+        pide('SET', 'después del nombre de la tabla');
+        u.set = lista(function () { var c = nombre('una columna'); pide('=', 'después de «' + c + '»'); return [c, expr()]; });
+        if (toma('WHERE')) u.where = expr();
+        return u;
+      }
+      if (toma('DELETE')) {
+        pide('FROM', 'después de DELETE');
+        var d = { k: 'delete', t: nombre('el nombre de una tabla') };
+        if (toma('WHERE')) d.where = expr();
+        return d;
+      }
+      if (toma('CREATE')) {
+        var unico = toma('UNIQUE');
+        if (f && ver() && ver().u === 'INDEX') {
+          i++;
+          var ix = { k: 'index', unico: unico, n: nombre('un nombre para el índice') };
+          pide('ON', 'antes de la tabla');
+          ix.t = nombre('el nombre de una tabla');
+          ix.cols = columnas();
+          return ix;
+        }
+        pide('TABLE', 'después de CREATE');
+        var ct = { k: 'crear', defs: [], claves: [] };
+        if (ver() && ver().u === 'IF') { i++; pide('NOT'); pide('EXISTS'); ct.siFalta = true; }
+        ct.t = nombre('un nombre para la tabla');
+        pide('(', 'antes de las columnas');
+        do {
+          if (es('PRIMARY')) { i++; if (!ver() || ver().u !== 'KEY') throw fallo('Esperaba KEY después de PRIMARY.'); i++; ct.claves = columnas(); }
+          else if (es('FOREIGN') || es('CONSTRAINT') || es('CHECK') || es('UNIQUE')) throw fallo('Las reglas ' + ver().u + ' de tabla no están en este simulador. Escríbelas junto a cada columna.');
+          else {
+            var cn = nombre('el nombre de una columna');
+            var def = definicion();
+            if (!def) throw fallo('Falta el tipo de la columna «' + cn + '», por ejemplo INT o TEXT.');
+            ct.defs.push([cn, def]);
+          }
+        } while (toma(','));
+        pide(')', 'para cerrar la lista de columnas');
+        return ct;
+      }
+      if (toma('DROP')) {
+        pide('TABLE', 'después de DROP');
+        var dr = { k: 'quitar' };
+        if (ver() && ver().u === 'IF') { i++; pide('EXISTS'); dr.siHay = true; }
+        dr.t = nombre('el nombre de una tabla');
+        return dr;
+      }
+      if (toma('ALTER')) {
+        pide('TABLE', 'después de ALTER');
+        var al = { k: 'alter', t: nombre('el nombre de una tabla') };
+        if (!ver() || ver().u !== 'ADD') throw fallo('En este simulador ALTER TABLE solo admite ADD COLUMN.');
+        i++;
+        if (ver() && ver().u === 'COLUMN') i++;
+        al.c = nombre('el nombre de la columna nueva');
+        al.def = definicion();
+        if (!al.def) throw fallo('Falta el tipo de la columna «' + al.c + '», por ejemplo TEXT.');
+        return al;
+      }
+      if (f && /^(BEGIN|START|COMMIT|ROLLBACK)$/.test(f.u || '')) {
+        i++;
+        if (ver() && ver().u === 'TRANSACTION') i++;
+        return { k: f.u === 'START' ? 'BEGIN' : f.u };
+      }
+      throw fallo('Sentencia no reconocida: ' + nombreDe(f) + '. Prueba con SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, ALTER TABLE, CREATE INDEX, BEGIN, COMMIT o ROLLBACK.');
+    }
+    this.leer = function () {
+      var s = sentencia();
+      if (ver()) throw fallo('No esperaba ' + nombreDe(ver()) + ' ahí. Revisa el orden de la sentencia o si falta un «;» antes.');
+      return s;
+    };
   }
 
-  function calcularAgregado(expr, filas) {
-    var m = expr.trim().match(/^(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*(\*|[a-zA-Z0-9_.]+)\s*\)$/i);
-    if (!m) return { esAgregado: false, valor: null };
-    var fn = m[1].toUpperCase();
-    var arg = m[2];
-    if (fn === 'COUNT') {
-      if (arg === '*') return { esAgregado: true, valor: filas.length };
-      var c = 0;
-      for (var i = 0; i < filas.length; i++) {
-        var v = leerCampo(filas[i], arg);
-        if (v !== null && v !== undefined) c++;
-      }
-      return { esAgregado: true, valor: c };
-    }
-    var nums = [];
-    for (var j = 0; j < filas.length; j++) {
-      var nv = leerCampo(filas[j], arg);
-      if (typeof nv === 'number' && Number.isFinite(nv)) nums.push(nv);
-    }
-    if (nums.length === 0) return { esAgregado: true, valor: 0 };
-    if (fn === 'SUM') {
-      var s = 0;
-      for (var k = 0; k < nums.length; k++) s += nums[k];
-      return { esAgregado: true, valor: s };
-    }
-    if (fn === 'AVG') {
-      var sum = 0;
-      for (var a = 0; a < nums.length; a++) sum += nums[a];
-      return { esAgregado: true, valor: Math.round((sum / nums.length) * 100) / 100 };
-    }
-    if (fn === 'MIN') return { esAgregado: true, valor: Math.min.apply(null, nums) };
-    return { esAgregado: true, valor: Math.max.apply(null, nums) };
+  // ---------- Valores: NULL no es igual a nada, ni siquiera a otro NULL ----------
+
+  function numero(v) {
+    if (typeof v === 'number') return v;
+    if (/^\s*-?\d+(\.\d+)?\s*$/.test(v)) return Number(v);
+    throw fallo("«" + v + "» es un texto y aquí hace falta un número.");
   }
+
+  function comparar(a, b) {
+    if (typeof a !== typeof b) {
+      a = numero(a);
+      b = numero(b);
+    }
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
+  function cierto(v) {
+    if (typeof v === 'string') {
+      throw fallo("«'" + v + "'» no es una condición. Repite la columna a cada lado: pais = 'Colombia' OR pais = 'México'.");
+    }
+    return v === null ? null : v !== 0;
+  }
+
+  function booleano(v) { return v === null ? null : v ? 1 : 0; }
+
+  function casa(valor, patron, sinCaso) {
+    var re = String(patron).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%+/g, '[\\s\\S]*').replace(/_/g, '[\\s\\S]');
+    return new RegExp('^' + re + '$', sinCaso ? 'iu' : 'u').test(String(valor));
+  }
+
+  // Orden de ORDER BY: los NULL van al final (al principio con DESC), como en PostgreSQL.
+  function ordenar(a, b) {
+    if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+    return comparar(a, b);
+  }
+
+  function agregar(f, valores) {
+    if (f === 'COUNT') return valores.length;
+    if (!valores.length) return null;
+    if (f === 'MIN' || f === 'MAX') {
+      return valores.reduce(function (m, v) { var c = comparar(v, m); return (f === 'MIN' ? c < 0 : c > 0) ? v : m; });
+    }
+    var s = valores.reduce(function (t, v) {
+      if (typeof v !== 'number') throw fallo(f + ' solo funciona con números.');
+      return t + v;
+    }, 0);
+    return f === 'SUM' ? s : s / valores.length;
+  }
+
+  function redondear(v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }
 
   function crearMotor() {
     var tablas = crearSemilla();
@@ -316,397 +466,450 @@
     var snapshot = null;
     var historial = [];
 
+    function tabla(n) {
+      if (!Object.prototype.hasOwnProperty.call(tablas, n)) throw fallo('La tabla «' + n + '» no existe en esta base de datos.');
+      return tablas[n];
+    }
+
     function esquemaResumen() {
-      var out = [];
-      var nombres = Object.keys(tablas);
-      for (var i = 0; i < nombres.length; i++) {
-        var n = nombres[i];
-        out.push({
-          nombre: n,
-          columnas: tablas[n].columnas.slice(),
-          filas: tablas[n].filas.length
-        });
-      }
-      return out;
+      return Object.keys(tablas).map(function (n) {
+        return { nombre: n, columnas: tablas[n].columnas.slice(), filas: tablas[n].filas.length };
+      });
     }
 
-    function prefijarFila(fila, nombreTabla, alias) {
-      var obj = crearObjVacio();
-      var keys = Object.keys(fila);
-      for (var i = 0; i < keys.length; i++) {
-        var k = keys[i];
-        if (!esClaveSegura(k)) continue;
-        obj[k] = fila[k];
-        obj[nombreTabla + '.' + k] = fila[k];
-        if (alias && alias !== nombreTabla) obj[alias + '.' + k] = fila[k];
+    // ---------- Expresión → función(ctx). ctx = { r: [una fila por tabla], padre, filas (grupo) } ----------
+    // Los nombres se comprueban aquí, así un error de escritura se ve aunque no haya filas.
+
+    function buscar(n, env) {
+      for (var sube = 0, e = env; e; e = e.padre, sube++) {
+        var halladas = [];
+        e.fuentes.forEach(function (f, i) {
+          if ((!n.t || n.t === f.alias) && f.columnas.indexOf(n.c) >= 0) halladas.push(i);
+        });
+        if (halladas.length > 1) throw fallo('La columna «' + n.c + '» está en varias tablas. Escribe de cuál: ' + e.fuentes[halladas[0]].alias + '.' + n.c + '.');
+        if (halladas.length) return { sube: sube, i: halladas[0], c: n.c };
+        if (n.t && e.fuentes.some(function (f) { return f.alias === n.t; })) throw fallo('La tabla «' + n.t + '» no tiene la columna «' + n.c + '».');
       }
-      return obj;
+      if (n.t) throw fallo('No hay ninguna tabla «' + n.t + '» en esta consulta. Revisa el FROM y los alias.');
+      throw fallo('La columna «' + (n.citado || n.c) + '» no existe.' + (n.citado
+        ? ' Si querías escribir un texto, usa comillas simples: \'' + n.citado + '\'.'
+        : ' Si es un texto, va entre comillas simples: \'' + n.c + '\'.'));
     }
 
-    function ejecutarSelect(stmt) {
-      var s = stmt.replace(/\s+/g, ' ').trim();
-      var m = s.match(/^SELECT\s+(DISTINCT\s+)?([\s\S]+?)\s+FROM\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+(?:AS\s+)?([a-zA-Z_][a-zA-Z0-9_]*))?([\s\S]*)$/i);
-      if (!m) {
-        return { ok: false, error: 'Revisa la sintaxis de tu SELECT. Ejemplo: SELECT * FROM alumnos;' };
-      }
-      var esDistinct = !!m[1];
-      var listaColsRaw = m[2].trim();
-      var tablaNombre = m[3].toLowerCase();
-      var aliasIzq = m[4] && !/^(INNER|LEFT|WHERE|GROUP|HAVING|ORDER|LIMIT|OFFSET)$/i.test(m[4]) ? m[4].toLowerCase() : tablaNombre;
-      var resto = (m[4] && aliasIzq === tablaNombre && /^(INNER|LEFT|WHERE|GROUP|HAVING|ORDER|LIMIT|OFFSET)$/i.test(m[4]) ? m[4] + ' ' : '') + (m[5] || '');
-      resto = resto.trim();
+    // Firma de una expresión: dos formas de nombrar la misma columna dan lo mismo.
+    function firma(n, env) {
+      return JSON.stringify(n, function (k, v) {
+        if (v && v.k === 'col') { var b = buscar(v, env); return [b.sube, b.i, b.c]; }
+        return v;
+      });
+    }
 
-      if (!Object.prototype.hasOwnProperty.call(tablas, tablaNombre)) {
-        return { ok: false, error: 'La tabla «' + tablaNombre + '» no existe en esta base de datos.' };
+    function compilar(n, env) {
+      if (env.claves && n.k !== 'val') {
+        var fn = null;
+        try { fn = firma(n, env); } catch (e) { if (!e.sql) throw e; }
+        var pos = fn === null ? -1 : env.claves.indexOf(fn);
+        if (pos >= 0) return function (x) { return x.claves[pos]; };
       }
-
-      var baseTabla = tablas[tablaNombre];
-      var filasTrabajo = [];
-      for (var i = 0; i < baseTabla.filas.length; i++) {
-        filasTrabajo.push(prefijarFila(baseTabla.filas[i], tablaNombre, aliasIzq));
-      }
-      var columnasBase = baseTabla.columnas.slice();
-
-      var mJoin = resto.match(/^(INNER|LEFT)\s+JOIN\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+(?:AS\s+)?([a-zA-Z_][a-zA-Z0-9_]*))?\s+ON\s+([a-zA-Z0-9_.]+)\s*=\s*([a-zA-Z0-9_.]+)([\s\S]*)$/i);
-      if (mJoin) {
-        var tipoJoin = mJoin[1].toUpperCase();
-        var tablaDerNombre = mJoin[2].toLowerCase();
-        var aliasDer = mJoin[3] && !/^(WHERE|GROUP|HAVING|ORDER|LIMIT|OFFSET)$/i.test(mJoin[3]) ? mJoin[3].toLowerCase() : tablaDerNombre;
-        var colOnA = mJoin[4];
-        var colOnB = mJoin[5];
-        resto = ((mJoin[3] && aliasDer === tablaDerNombre && /^(WHERE|GROUP|HAVING|ORDER|LIMIT|OFFSET)$/i.test(mJoin[3]) ? mJoin[3] + ' ' : '') + (mJoin[6] || '')).trim();
-        if (!Object.prototype.hasOwnProperty.call(tablas, tablaDerNombre)) {
-          return { ok: false, error: 'La tabla «' + tablaDerNombre + '» del JOIN no existe.' };
-        }
-        var tablaDer = tablas[tablaDerNombre];
-        var unidas = [];
-        for (var r1 = 0; r1 < filasTrabajo.length; r1++) {
-          var emp = false;
-          for (var r2 = 0; r2 < tablaDer.filas.length; r2++) {
-            var derPref = prefijarFila(tablaDer.filas[r2], tablaDerNombre, aliasDer);
-            var combined = Object.assign(crearObjVacio(), filasTrabajo[r1]);
-            var dKeys = Object.keys(derPref);
-            for (var dk = 0; dk < dKeys.length; dk++) {
-              if (dKeys[dk].indexOf('.') >= 0 || !Object.prototype.hasOwnProperty.call(combined, dKeys[dk])) {
-                combined[dKeys[dk]] = derPref[dKeys[dk]];
-              }
+      function c(m) { return compilar(m, env); }
+      var a, b, d, l;
+      switch (n.k) {
+        case 'val': return function () { return n.v; };
+        case 'col':
+          var lugar = buscar(n, env);
+          if (env.claves && lugar.sube === 0 && !env.dependen[lugar.i]) {
+            throw fallo('La columna «' + n.c + '» debe ir en GROUP BY o dentro de COUNT, SUM, AVG, MIN o MAX.');
+          }
+          return function (x) {
+            for (var s = lugar.sube; s > 0; s--) x = x.padre;
+            var fila = x.r[lugar.i];
+            var v = fila ? fila[lugar.c] : null;
+            return v === undefined ? null : v;
+          };
+        case 'or': a = c(n.a); b = c(n.b); return function (x) {
+          var p = cierto(a(x)), q = cierto(b(x));
+          return p || q ? 1 : p === null || q === null ? null : 0;
+        };
+        case 'and': a = c(n.a); b = c(n.b); return function (x) {
+          var p = cierto(a(x)), q = cierto(b(x));
+          return p === false || q === false ? 0 : p === null || q === null ? null : 1;
+        };
+        case 'not': a = c(n.a); return function (x) { var p = cierto(a(x)); return p === null ? null : p ? 0 : 1; };
+        case 'nulo': a = c(n.a); return function (x) { return booleano((a(x) === null) !== n.no); };
+        case 'cmp': a = c(n.a); b = c(n.b); return function (x) {
+          var p = a(x), q = b(x);
+          if (p === null || q === null) return null;
+          var r = comparar(p, q);
+          return booleano(n.op === '=' ? r === 0 : n.op === '<>' ? r !== 0 : n.op === '<' ? r < 0 : n.op === '>' ? r > 0 : n.op === '<=' ? r <= 0 : r >= 0);
+        };
+        case 'entre':
+          return compilar({ k: 'and', a: { k: 'cmp', op: '>=', a: n.a, b: n.b }, b: { k: 'cmp', op: '<=', a: n.a, b: n.c } }, env);
+        case 'en':
+          a = c(n.a);
+          if (n.sub) {
+            b = preparar(n.sub, env);
+            if (b.columnas.length !== 1) throw fallo('La consulta dentro de IN debe devolver una sola columna.');
+          } else l = n.l.map(c);
+          return function (x) {
+            var p = a(x);
+            var hayNulo = false;
+            var vs = l ? l.map(function (f) { return f(x); }) : b.filas(x).map(function (f) { return f[0]; });
+            if (!vs.length) return 0;
+            if (p === null) return null;
+            for (var i = 0; i < vs.length; i++) {
+              if (vs[i] === null) hayNulo = true;
+              else if (comparar(p, vs[i]) === 0) return 1;
             }
-            var va = leerCampo(combined, colOnA);
-            var vb = leerCampo(combined, colOnB);
-            if (va !== undefined && va === vb) {
-              unidas.push(combined);
-              emp = true;
-            }
-          }
-          if (!emp && tipoJoin === 'LEFT') {
-            var vacia = Object.assign(crearObjVacio(), filasTrabajo[r1]);
-            for (var dc = 0; dc < tablaDer.columnas.length; dc++) {
-              var colD = tablaDer.columnas[dc];
-              vacia[tablaDerNombre + '.' + colD] = null;
-              vacia[aliasDer + '.' + colD] = null;
-              if (!Object.prototype.hasOwnProperty.call(vacia, colD)) vacia[colD] = null;
-            }
-            unidas.push(vacia);
-          }
-        }
-        filasTrabajo = unidas;
+            return hayNulo ? null : 0;
+          };
+        case 'like': a = c(n.a); b = c(n.b); return function (x) {
+          var p = a(x), q = b(x);
+          return p === null || q === null ? null : booleano(casa(p, q, n.sinCaso));
+        };
+        case 'arit': a = c(n.a); b = c(n.b); return function (x) {
+          var p = a(x), q = b(x);
+          if (p === null || q === null) return null;
+          if (n.op === '||') return String(p) + String(q);
+          p = numero(p); q = numero(q);
+          if (n.op === '+') return p + q;
+          if (n.op === '-') return p - q;
+          if (n.op === '*') return p * q;
+          if (q === 0) throw fallo('No se puede dividir entre cero.');
+          if (n.op === '%') return p % q;
+          // Entre dos enteros, SQL da un entero: 7 / 2 = 3.
+          return p % 1 === 0 && q % 1 === 0 ? Math.trunc(p / q) : p / q;
+        };
+        case 'caso':
+          l = n.r.map(function (r) { return [c(r[0]), c(r[1])]; });
+          d = c(n.otro);
+          return function (x) {
+            for (var i = 0; i < l.length; i++) if (cierto(l[i][0](x))) return l[i][1](x);
+            return d(x);
+          };
+        case 'fun': l = n.l.map(c); return function (x) { return FUNCIONES[n.f].apply(null, l.map(function (f) { return f(x); })); };
+        case 'agg':
+          if (!env.claves) throw fallo(env.enWhere
+            ? 'En WHERE no se puede usar ' + n.f + ': para filtrar grupos usa HAVING.'
+            : n.f + ' no se puede usar en este lugar.');
+          a = n.todo ? null : compilar(n.a, { fuentes: env.fuentes, padre: env.padre });
+          return function (x) {
+            if (n.todo) return x.filas.length;
+            var vs = x.filas.map(a).filter(function (v) { return v !== null; });
+            return agregar(n.f, n.unico ? vs.filter(function (v, i) { return vs.indexOf(v) === i; }) : vs);
+          };
+        case 'sub':
+          b = preparar(n.s, env);
+          if (b.columnas.length !== 1) throw fallo('Esa consulta entre paréntesis debe devolver una sola columna.');
+          return function (x) {
+            var r = b.filas(x);
+            if (r.length > 1) throw fallo('Esa consulta entre paréntesis devolvió varias filas. Usa IN o añade LIMIT 1.');
+            return r.length ? r[0][0] : null;
+          };
+        case 'existe': b = preparar(n.s, env); return function (x) { return booleano(b.filas(x).length > 0); };
       }
+      throw fallo('No entiendo esa expresión.');
+    }
 
-      function extraerClausula(texto, regex) {
-        var mt = texto.match(regex);
-        return mt ? mt[1].trim() : null;
-      }
+    function tieneAgregado(n) {
+      if (!n || typeof n !== 'object' || n.k === 'select') return false;
+      if (n.k === 'agg') return true;
+      return Object.keys(n).some(function (k) { return tieneAgregado(n[k]); });
+    }
 
-      var whereExpr = extraerClausula(resto, /\bWHERE\s+([\s\S]+?)(?=\bGROUP\s+BY\b|\bHAVING\b|\bORDER\s+BY\b|\bLIMIT\b|\bOFFSET\b|$)/i);
-      var groupExpr = extraerClausula(resto, /\bGROUP\s+BY\s+([\s\S]+?)(?=\bHAVING\b|\bORDER\s+BY\b|\bLIMIT\b|\bOFFSET\b|$)/i);
-      var havingExpr = extraerClausula(resto, /\bHAVING\s+([\s\S]+?)(?=\bORDER\s+BY\b|\bLIMIT\b|\bOFFSET\b|$)/i);
-      var orderExpr = extraerClausula(resto, /\bORDER\s+BY\s+([\s\S]+?)(?=\bLIMIT\b|\bOFFSET\b|$)/i);
-      var limitExpr = extraerClausula(resto, /\bLIMIT\s+(\d+)/i);
-      var offsetExpr = extraerClausula(resto, /\bOFFSET\s+(\d+)/i);
+    // SELECT → { columnas, filas(ctxPadre) → [[valores]] }
+    function preparar(s, padre) {
+      var fuentes = [];
+      s.desde.forEach(function (d) {
+        if (fuentes.some(function (f) { return f.alias === d.alias; })) throw fallo('«' + d.alias + '» aparece dos veces en el FROM. Ponle un alias distinto a cada tabla.');
+        fuentes.push({ alias: d.alias, columnas: tabla(d.t).columnas, clave: d.t });
+      });
+      var uniones = s.desde.map(function (d, i) {
+        return d.on ? compilar(d.on, { fuentes: fuentes.slice(0, i + 1), padre: padre }) : null;
+      });
+      var where = s.where ? compilar(s.where, { fuentes: fuentes, padre: padre, enWhere: true }) : null;
 
-      if (whereExpr) {
-        filasTrabajo = filasTrabajo.filter(function (f) { return evaluarWhere(f, whereExpr); });
-      }
-
-      var proyecciones = [];
-      if (listaColsRaw === '*') {
-        for (var ci = 0; ci < columnasBase.length; ci++) {
-          proyecciones.push({ expr: columnasBase[ci], alias: columnasBase[ci] });
+      var cols = [];
+      s.cols.forEach(function (c) {
+        if (!c.todo) {
+          var n = c.alias || (c.e.k === 'col' ? c.e.c : c.e.k === 'agg' || c.e.k === 'fun' ? c.e.f.toLowerCase() : 'columna');
+          cols.push({ n: n, e: c.e, t: !c.alias && c.e.k === 'col' ? c.e.t || (fuentes[buscar(c.e, { fuentes: fuentes, padre: padre }).i] || {}).alias : null });
+          return;
         }
-      } else {
-        var rawItems = dividirPorComas(listaColsRaw);
-        for (var ri = 0; ri < rawItems.length; ri++) {
-          var item = rawItems[ri];
-          var mAs = item.match(/^([\s\S]+?)\s+AS\s+([a-zA-Z_][a-zA-Z0-9_]*)$/i);
-          if (mAs) {
-            proyecciones.push({ expr: mAs[1].trim(), alias: mAs[2].trim() });
-          } else {
-            var nombreSimple = item.indexOf('.') >= 0 ? item.split('.').pop() : item;
-            proyecciones.push({ expr: item.trim(), alias: nombreSimple.trim() });
-          }
-        }
-      }
-
-      var hayAgregados = proyecciones.some(function (p) { return /^(COUNT|SUM|AVG|MIN|MAX)\s*\(/i.test(p.expr); });
-      var filasRes = [];
-      var columnasRes = proyecciones.map(function (p) { return p.alias; });
-
-      if (groupExpr || hayAgregados) {
-        var grupos = crearObjVacio();
-        var ordenGrupos = [];
-        if (groupExpr) {
-          for (var gi = 0; gi < filasTrabajo.length; gi++) {
-            var gKey = String(leerCampo(filasTrabajo[gi], groupExpr));
-            if (!Object.prototype.hasOwnProperty.call(grupos, gKey)) {
-              grupos[gKey] = [];
-              ordenGrupos.push(gKey);
-            }
-            grupos[gKey].push(filasTrabajo[gi]);
-          }
-        } else {
-          grupos['__todo__'] = filasTrabajo;
-          ordenGrupos.push('__todo__');
-        }
-
-        for (var og = 0; og < ordenGrupos.length; og++) {
-          var subset = grupos[ordenGrupos[og]];
-          var filaAgg = crearObjVacio();
-          if (havingExpr) {
-            var mHav = havingExpr.match(/^(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*(\*|[a-zA-Z0-9_.]+)\s*\)\s*(!=|<>|>=|<=|=|>|<)\s*(-?\d+(?:\.\d+)?)$/i);
-            if (mHav) {
-              var hv = calcularAgregado(mHav[1] + '(' + mHav[2] + ')', subset).valor;
-              var hop = mHav[3];
-              var hnum = Number(mHav[4]);
-              var pasa = (hop === '=' && hv === hnum) || ((hop === '!=' || hop === '<>') && hv !== hnum) ||
-                (hop === '>' && hv > hnum) || (hop === '>=' && hv >= hnum) ||
-                (hop === '<' && hv < hnum) || (hop === '<=' && hv <= hnum);
-              if (!pasa) continue;
-            }
-          }
-          for (var pi = 0; pi < proyecciones.length; pi++) {
-            var pr = proyecciones[pi];
-            var agg = calcularAgregado(pr.expr, subset);
-            if (agg.esAgregado) {
-              filaAgg[pr.alias] = agg.valor;
-            } else {
-              filaAgg[pr.alias] = subset.length > 0 ? leerCampo(subset[0], pr.expr) : null;
-            }
-          }
-          filasRes.push(filaAgg);
-        }
-      } else {
-        for (var fr = 0; fr < filasTrabajo.length; fr++) {
-          var obj = crearObjVacio();
-          for (var pj = 0; pj < proyecciones.length; pj++) {
-            var val = leerCampo(filasTrabajo[fr], proyecciones[pj].expr);
-            obj[proyecciones[pj].alias] = val === undefined ? null : val;
-          }
-          filasRes.push(obj);
-        }
-      }
-
-      if (esDistinct) {
-        var vistos = crearObjVacio();
-        filasRes = filasRes.filter(function (f) {
-          var firma = JSON.stringify(columnasRes.map(function (c) { return f[c]; }));
-          if (vistos[firma]) return false;
-          vistos[firma] = true;
-          return true;
+        if (!fuentes.length) throw fallo('SELECT * necesita un FROM con el nombre de la tabla.');
+        var elegidas = fuentes.filter(function (f) { return !c.t || f.alias === c.t; });
+        if (!elegidas.length) throw fallo('No hay ninguna tabla «' + c.t + '» en esta consulta.');
+        elegidas.forEach(function (f) {
+          f.columnas.forEach(function (n) { cols.push({ n: n, t: f.alias, e: { k: 'col', t: f.alias, c: n } }); });
         });
-      }
-
-      if (orderExpr) {
-        var mOrd = orderExpr.match(/^([a-zA-Z0-9_.]+)(?:\s+(ASC|DESC))?$/i);
-        if (mOrd) {
-          var colOrd = mOrd[1];
-          var dir = (mOrd[2] || 'ASC').toUpperCase() === 'DESC' ? -1 : 1;
-          filasRes.sort(function (a, b) {
-            var va = leerCampo(a, colOrd);
-            var vb = leerCampo(b, colOrd);
-            if (va === vb) return 0;
-            if (va === null || va === undefined) return 1;
-            if (vb === null || vb === undefined) return -1;
-            return va > vb ? dir : -dir;
-          });
-        }
-      }
-
-      if (offsetExpr) {
-        filasRes = filasRes.slice(Number(offsetExpr));
-      }
-      if (limitExpr) {
-        filasRes = filasRes.slice(0, Number(limitExpr));
-      }
-
-      var filasPlanas = filasRes.map(function (f) {
-        var plain = {};
-        for (var ck = 0; ck < columnasRes.length; ck++) {
-          var cn = columnasRes[ck];
-          if (esClaveSegura(cn)) plain[cn] = f[cn] === undefined ? null : f[cn];
-        }
-        return plain;
+      });
+      // Dos columnas con el mismo nombre se distinguen por su tabla: alumnos.id e inscripciones.id.
+      var nombres = cols.map(function (c) {
+        var repetida = cols.filter(function (o) { return o.n === c.n; }).length > 1;
+        return repetida && c.t ? c.t + '.' + c.n : c.n;
+      });
+      nombres = nombres.map(function (n, i) {
+        var antes = nombres.slice(0, i).filter(function (o) { return o === n; }).length;
+        return antes ? n + '_' + (antes + 1) : n;
       });
 
+      // En GROUP BY y ORDER BY valen también el alias y la posición de una columna.
+      function porAlias(e, columnaPrimero) {
+        if (e.k === 'val' && typeof e.v === 'number') {
+          if (!cols[e.v - 1]) throw fallo('No hay columna número ' + e.v + ' en el SELECT.');
+          return cols[e.v - 1].e;
+        }
+        if (e.k === 'col' && !e.t) {
+          if (columnaPrimero && fuentes.some(function (f) { return f.columnas.indexOf(e.c) >= 0; })) return e;
+          for (var i = 0; i < s.cols.length; i++) if (s.cols[i].alias === e.c) return s.cols[i].e;
+        }
+        return e;
+      }
+      var orden = s.orden.map(function (o) { return { e: porAlias(o.e, false), desc: o.desc }; });
+      var env = { fuentes: fuentes, padre: padre };
+      var agrupa = !!s.grupo || !!s.having || cols.some(function (c) { return tieneAgregado(c.e); }) || orden.some(function (o) { return tieneAgregado(o.e); });
+      var grupo = (s.grupo || []).map(function (e) { return porAlias(e, true); });
+      var fGrupo = grupo.map(function (e) { return compilar(e, { fuentes: fuentes, padre: padre }); });
+      if (agrupa) {
+        env.claves = grupo.map(function (e) { return firma(e, env); });
+        // Agrupar por la clave primaria de una tabla deja usar sus demás columnas.
+        env.dependen = fuentes.map(function (f, i) {
+          return f.columnas.some(function (c) {
+            return /PRIMARY KEY/.test(tablas[f.clave].definiciones[c] || '') && env.claves.indexOf(JSON.stringify([0, i, c])) >= 0;
+          });
+        });
+      }
+      var having = s.having ? compilar(s.having, env) : null;
+      var fCols = cols.map(function (c) { return compilar(c.e, env); });
+      if (s.unico) {
+        var firmas = cols.map(function (c) { return firma(c.e, env); });
+        orden.forEach(function (o) {
+          if (firmas.indexOf(firma(o.e, env)) < 0) throw fallo('Con SELECT DISTINCT solo puedes ordenar por columnas que estén en el SELECT.');
+        });
+      }
+      var fOrden = orden.map(function (o) { return { f: compilar(o.e, env), desc: o.desc }; });
+
       return {
-        ok: true,
-        tipo: 'select',
-        columnas: columnasRes,
-        filas: filasPlanas,
-        afectadas: filasPlanas.length,
-        mensaje: filasPlanas.length + (filasPlanas.length === 1 ? ' fila devuelta.' : ' filas devueltas.')
+        columnas: nombres,
+        filas: function (ctxPadre) {
+          var ctxs = [{ r: [], padre: ctxPadre }];
+          s.desde.forEach(function (d, i) {
+            var nuevas = [];
+            var filas = tabla(d.t).filas;
+            ctxs.forEach(function (x) {
+              var hubo = false;
+              filas.forEach(function (f) {
+                var y = { r: x.r.concat([f]), padre: ctxPadre };
+                if (uniones[i] && !cierto(uniones[i](y))) return;
+                hubo = true;
+                nuevas.push(y);
+              });
+              if (!hubo && d.tipo === 'LEFT') nuevas.push({ r: x.r.concat([null]), padre: ctxPadre });
+              if (nuevas.length > MAX_FILAS) throw fallo('La consulta genera demasiadas filas. Revisa la condición que une las tablas.');
+            });
+            ctxs = nuevas;
+          });
+          if (where) ctxs = ctxs.filter(function (x) { return cierto(where(x)); });
+          if (agrupa) {
+            var grupos = new Map();
+            if (!grupo.length) grupos.set('', { r: [], padre: ctxPadre, filas: ctxs, claves: [] });
+            else ctxs.forEach(function (x) {
+              var claves = fGrupo.map(function (f) { return f(x); });
+              var k = JSON.stringify(claves);
+              if (!grupos.has(k)) grupos.set(k, { r: x.r, padre: ctxPadre, filas: [], claves: claves });
+              grupos.get(k).filas.push(x);
+            });
+            ctxs = Array.from(grupos.values());
+            if (having) ctxs = ctxs.filter(function (x) { return cierto(having(x)); });
+          }
+          var filas = ctxs.map(function (x) {
+            return { v: fCols.map(function (f) { return f(x); }), o: fOrden.map(function (o) { return o.f(x); }) };
+          });
+          if (s.unico) {
+            var vistos = new Set();
+            filas = filas.filter(function (f) { var k = JSON.stringify(f.v); return vistos.has(k) ? false : vistos.add(k); });
+          }
+          if (fOrden.length) filas.sort(function (a, b) {
+            for (var i = 0; i < fOrden.length; i++) {
+              var r = ordenar(a.o[i], b.o[i]);
+              if (r) return fOrden[i].desc ? -r : r;
+            }
+            return 0;
+          });
+          var desde = s.salto || 0;
+          return filas.slice(desde, s.limite === undefined ? undefined : desde + s.limite).map(function (f) { return f.v; });
+        }
       };
     }
 
-    function ejecutarUna(rawStmt) {
-      var stmt = rawStmt.trim();
-      var upper = stmt.toUpperCase();
+    // ---------- Reglas de las columnas ----------
 
-      if (/^BEGIN(\s+TRANSACTION)?$/i.test(stmt)) {
-        snapshot = clonar({ tablas: tablas, indices: indices });
-        return { ok: true, tipo: 'tx', columnas: [], filas: [], afectadas: 0, mensaje: 'Transacción iniciada (BEGIN).' };
+    function revisarFila(n, fila, otras) {
+      var t = tablas[n];
+      t.columnas.forEach(function (c) {
+        var def = t.definiciones[c] || '';
+        var v = fila[c];
+        if (v === null) {
+          if (/PRIMARY KEY|NOT NULL/.test(def)) throw fallo('La columna «' + c + '» de «' + n + '» es obligatoria: no puede quedar en NULL.');
+          return;
+        }
+        if (/^(INT|INTEGER|BIGINT|SMALLINT|SERIAL)\b/.test(def)) {
+          if (typeof v === 'string' && !/^\s*-?\d+\s*$/.test(v)) throw fallo('La columna «' + c + '» guarda números y «' + v + '» es un texto.');
+          fila[c] = Math.round(Number(v));
+        } else if (/^(DECIMAL|NUMERIC|REAL|FLOAT|DOUBLE)\b/.test(def)) fila[c] = numero(v);
+        else if (/^(TEXT|VARCHAR|CHAR)\b/.test(def)) fila[c] = String(v);
+        if (/PRIMARY KEY|UNIQUE/.test(def) && !t.claveDoble && otras.some(function (o) { return o[c] === fila[c]; })) {
+          throw fallo('Ya hay una fila con ' + c + ' = ' + fila[c] + ' en «' + n + '», y ese valor no se puede repetir.');
+        }
+      });
+      if (t.claveDoble && otras.some(function (o) { return t.claveDoble.every(function (c) { return o[c] === fila[c]; }); })) {
+        throw fallo('Ya hay una fila en «' + n + '» con esa misma clave (' + t.claveDoble.join(', ') + ').');
       }
-      if (/^COMMIT$/i.test(stmt)) {
-        snapshot = null;
-        return { ok: true, tipo: 'tx', columnas: [], filas: [], afectadas: 0, mensaje: 'Cambios confirmados (COMMIT).' };
-      }
-      if (/^ROLLBACK$/i.test(stmt)) {
-        if (snapshot) {
-          tablas = snapshot.tablas;
+    }
+
+    // «DEFAULT 0» o «DEFAULT 'nuevo'»: lo que se guarda si no se da un valor.
+    function porDefecto(def) {
+      var m = /\bDEFAULT (?:'([^']*)'|(- ?)?(\d+(?:\.\d+)?))/.exec(def || '');
+      return !m ? null : m[1] !== undefined ? m[1] : Number(m[3]) * (m[2] ? -1 : 1);
+    }
+
+    function columnaDe(n, c) {
+      if (tabla(n).columnas.indexOf(c) < 0) throw fallo('La tabla «' + n + '» no tiene la columna «' + c + '».');
+    }
+
+    function hecho(tipo, afectadas, mensaje) {
+      return { ok: true, tipo: tipo, columnas: [], filas: [], afectadas: afectadas, mensaje: mensaje };
+    }
+
+    function ejecutarUna(s) {
+      var t, env, where, filas, n;
+      switch (s.k) {
+        case 'BEGIN':
+          if (snapshot) return hecho('tx', 0, 'Ya había una transacción abierta. Ciérrala con COMMIT o ROLLBACK.');
+          snapshot = clonar({ tablas: tablas, indices: indices });
+          return hecho('tx', 0, 'Transacción iniciada (BEGIN).');
+        case 'COMMIT':
+          n = !!snapshot;
+          snapshot = null;
+          return hecho('tx', 0, n ? 'Cambios confirmados (COMMIT).' : 'No había una transacción abierta: los cambios ya estaban guardados.');
+        case 'ROLLBACK':
+          if (!snapshot) return hecho('tx', 0, 'No había una transacción activa para revertir.');
+          tablas = Object.assign(crearObjVacio(), snapshot.tablas);
           indices = snapshot.indices;
           snapshot = null;
-          return { ok: true, tipo: 'tx', columnas: [], filas: [], afectadas: 0, mensaje: 'Transacción revertida (ROLLBACK). Los datos volvieron al estado anterior.' };
-        }
-        return { ok: true, tipo: 'tx', columnas: [], filas: [], afectadas: 0, mensaje: 'No había una transacción activa para revertir.' };
-      }
-
-      if (upper.indexOf('SELECT') === 0) {
-        return ejecutarSelect(stmt);
-      }
-
-      var mIns = stmt.match(/^INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]+)\)\s*VALUES\s*\(([\s\S]+)\)$/i);
-      if (mIns) {
-        var tName = mIns[1].toLowerCase();
-        if (!Object.prototype.hasOwnProperty.call(tablas, tName)) {
-          return { ok: false, error: 'La tabla «' + tName + '» no existe.' };
-        }
-        var cols = dividirPorComas(mIns[2]).map(function (c) { return c.trim().toLowerCase(); });
-        var vals = dividirPorComas(mIns[3]).map(parsearValor);
-        if (cols.length !== vals.length) {
-          return { ok: false, error: 'La cantidad de columnas no coincide con la cantidad de valores.' };
-        }
-        var nueva = {};
-        for (var i = 0; i < cols.length; i++) {
-          if (esClaveSegura(cols[i])) nueva[cols[i]] = vals[i];
-        }
-        tablas[tName].filas.push(nueva);
-        return { ok: true, tipo: 'insert', columnas: [], filas: [], afectadas: 1, mensaje: '1 fila insertada en «' + tName + '».' };
-      }
-
-      var mUpd = stmt.match(/^UPDATE\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+SET\s+([\s\S]+?)(?:\s+WHERE\s+([\s\S]+))?$/i);
-      if (mUpd) {
-        var uName = mUpd[1].toLowerCase();
-        if (!Object.prototype.hasOwnProperty.call(tablas, uName)) {
-          return { ok: false, error: 'La tabla «' + uName + '» no existe.' };
-        }
-        var asigns = dividirPorComas(mUpd[2]);
-        var uWhere = mUpd[3] || '';
-        var uCount = 0;
-        for (var ui = 0; ui < tablas[uName].filas.length; ui++) {
-          var row = tablas[uName].filas[ui];
-          if (evaluarWhere(row, uWhere)) {
-            for (var ai = 0; ai < asigns.length; ai++) {
-              var ma = asigns[ai].match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([\s\S]+)$/);
-              if (ma && esClaveSegura(ma[1].toLowerCase())) {
-                row[ma[1].toLowerCase()] = parsearValor(ma[2]);
-              }
-            }
-            uCount++;
+          return hecho('tx', 0, 'Transacción revertida (ROLLBACK). Los datos volvieron al estado anterior.');
+        case 'select':
+          var q = preparar(s, null);
+          filas = q.filas(null).map(function (f) {
+            var o = {};
+            q.columnas.forEach(function (c, i) { o[c] = redondear(f[i]); });
+            return o;
+          });
+          return {
+            ok: true, tipo: 'select', columnas: q.columnas, filas: filas, afectadas: filas.length,
+            mensaje: filas.length + (filas.length === 1 ? ' fila devuelta.' : ' filas devueltas.')
+          };
+        case 'insert':
+          t = tabla(s.t);
+          var cols = s.cols || t.columnas;
+          cols.forEach(function (c, i) {
+            columnaDe(s.t, c);
+            if (cols.indexOf(c) !== i) throw fallo('La columna «' + c + '» está repetida.');
+          });
+          filas = t.filas.slice();
+          s.filas.forEach(function (vals) {
+            if (vals.length !== cols.length) throw fallo('La cantidad de columnas (' + cols.length + ') no coincide con la cantidad de valores (' + vals.length + ').');
+            var nueva = {};
+            t.columnas.forEach(function (c) { nueva[c] = porDefecto(t.definiciones[c]); });
+            vals.forEach(function (v, i) { nueva[cols[i]] = compilar(v, { fuentes: [] })({ r: [] }); });
+            revisarFila(s.t, nueva, filas);
+            filas.push(nueva);
+          });
+          t.filas = filas;
+          n = s.filas.length;
+          return hecho('insert', n, n + (n === 1 ? ' fila insertada' : ' filas insertadas') + ' en «' + s.t + '».');
+        case 'update':
+        case 'delete':
+          t = tabla(s.t);
+          env = { fuentes: [{ alias: s.t, columnas: t.columnas }], enWhere: true };
+          where = s.where ? compilar(s.where, env) : function () { return 1; };
+          var tocadas = t.filas.map(function (f) { return !!cierto(where({ r: [f] })); });
+          n = tocadas.filter(Boolean).length;
+          if (s.k === 'delete') {
+            t.filas = t.filas.filter(function (f, i) { return !tocadas[i]; });
+            return hecho('delete', n, n + (n === 1 ? ' fila eliminada' : ' filas eliminadas') + ' de «' + s.t + '».');
           }
-        }
-        return { ok: true, tipo: 'update', columnas: [], filas: [], afectadas: uCount, mensaje: uCount + (uCount === 1 ? ' fila actualizada' : ' filas actualizadas') + ' en «' + uName + '».' };
-      }
-
-      var mDel = stmt.match(/^DELETE\s+FROM\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+WHERE\s+([\s\S]+))?$/i);
-      if (mDel) {
-        var dName = mDel[1].toLowerCase();
-        if (!Object.prototype.hasOwnProperty.call(tablas, dName)) {
-          return { ok: false, error: 'La tabla «' + dName + '» no existe.' };
-        }
-        var dWhere = mDel[2] || '';
-        var antes = tablas[dName].filas.length;
-        if (!dWhere.trim()) {
-          tablas[dName].filas = [];
-        } else {
-          tablas[dName].filas = tablas[dName].filas.filter(function (f) { return !evaluarWhere(f, dWhere); });
-        }
-        var borradas = antes - tablas[dName].filas.length;
-        return { ok: true, tipo: 'delete', columnas: [], filas: [], afectadas: borradas, mensaje: borradas + (borradas === 1 ? ' fila eliminada' : ' filas eliminadas') + ' de «' + dName + '».' };
-      }
-
-      var mCreate = stmt.match(/^CREATE\s+TABLE\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([\s\S]+)\)$/i);
-      if (mCreate) {
-        var cName = mCreate[1].toLowerCase();
-        if (!esClaveSegura(cName)) return { ok: false, error: 'Nombre de tabla no permitido.' };
-        var defs = dividirPorComas(mCreate[2]);
-        var cCols = [];
-        var cDefs = {};
-        for (var di = 0; di < defs.length; di++) {
-          var part = defs[di].trim().match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s+([\s\S]+)$/);
-          if (part && esClaveSegura(part[1].toLowerCase())) {
-            cCols.push(part[1].toLowerCase());
-            cDefs[part[1].toLowerCase()] = part[2].trim().toUpperCase();
+          var set = s.set.map(function (p) { columnaDe(s.t, p[0]); return [p[0], compilar(p[1], env)]; });
+          filas = t.filas.map(function (f, i) {
+            if (!tocadas[i]) return f;
+            var nueva = Object.assign({}, f);
+            set.forEach(function (p) { nueva[p[0]] = p[1]({ r: [f] }); });
+            return nueva;
+          });
+          filas.forEach(function (f, i) { if (tocadas[i]) revisarFila(s.t, f, filas.filter(function (o) { return o !== f; })); });
+          t.filas = filas;
+          return hecho('update', n, n + (n === 1 ? ' fila actualizada' : ' filas actualizadas') + ' en «' + s.t + '».');
+        case 'crear':
+          if (Object.prototype.hasOwnProperty.call(tablas, s.t)) {
+            if (s.siFalta) return hecho('ddl', 0, 'La tabla «' + s.t + '» ya existía: no se cambió.');
+            throw fallo('La tabla «' + s.t + '» ya existe.');
           }
-        }
-        tablas[cName] = { columnas: cCols, definiciones: cDefs, filas: [] };
-        return { ok: true, tipo: 'ddl', columnas: [], filas: [], afectadas: 0, mensaje: 'Tabla «' + cName + '» creada con ' + cCols.length + ' columnas.' };
+          var nuevaTabla = { columnas: [], definiciones: {}, filas: [] };
+          s.defs.forEach(function (d) {
+            if (nuevaTabla.columnas.indexOf(d[0]) >= 0) throw fallo('La columna «' + d[0] + '» está repetida.');
+            nuevaTabla.columnas.push(d[0]);
+            nuevaTabla.definiciones[d[0]] = d[1];
+          });
+          if (!s.defs.length) throw fallo('Una tabla necesita al menos una columna.');
+          s.claves.forEach(function (c) {
+            if (nuevaTabla.columnas.indexOf(c) < 0) throw fallo('PRIMARY KEY nombra la columna «' + c + '», que no está en la tabla.');
+            nuevaTabla.definiciones[c] += ' PRIMARY KEY';
+          });
+          if (s.claves.length > 1) nuevaTabla.claveDoble = s.claves;
+          tablas[s.t] = nuevaTabla;
+          return hecho('ddl', 0, 'Tabla «' + s.t + '» creada con ' + s.defs.length + (s.defs.length === 1 ? ' columna.' : ' columnas.'));
+        case 'quitar':
+          if (s.siHay && !Object.prototype.hasOwnProperty.call(tablas, s.t)) return hecho('ddl', 0, 'La tabla «' + s.t + '» no existía.');
+          tabla(s.t);
+          delete tablas[s.t];
+          indices = indices.filter(function (i) { return i.tabla !== s.t; });
+          return hecho('ddl', 0, 'Tabla «' + s.t + '» eliminada con todos sus datos.');
+        case 'alter':
+          t = tabla(s.t);
+          if (t.columnas.indexOf(s.c) >= 0) throw fallo('La tabla «' + s.t + '» ya tiene la columna «' + s.c + '».');
+          if (/NOT NULL/.test(s.def) && !/DEFAULT/.test(s.def) && t.filas.length) throw fallo('«' + s.t + '» ya tiene filas: una columna NOT NULL nueva quedaría vacía en ellas.');
+          t.columnas.push(s.c);
+          t.definiciones[s.c] = s.def;
+          t.filas.forEach(function (f) { f[s.c] = porDefecto(s.def); });
+          return hecho('ddl', 0, 'Columna «' + s.c + '» agregada a «' + s.t + '».');
+        case 'index':
+          s.cols.forEach(function (c) { columnaDe(s.t, c); });
+          if (indices.some(function (i) { return i.nombre === s.n; })) throw fallo('Ya existe un índice llamado «' + s.n + '».');
+          indices.push({ nombre: s.n, tabla: s.t, columnas: s.cols });
+          return hecho('ddl', 0, 'Índice «' + s.n + '» creado sobre ' + s.t + ' (' + s.cols.join(', ') + ').');
       }
-
-      var mAlt = stmt.match(/^ALTER\s+TABLE\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+ADD\s+(?:COLUMN\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s+([a-zA-Z0-9_() ]+)$/i);
-      if (mAlt) {
-        var aName = mAlt[1].toLowerCase();
-        var colNueva = mAlt[2].toLowerCase();
-        if (!Object.prototype.hasOwnProperty.call(tablas, aName)) {
-          return { ok: false, error: 'La tabla «' + aName + '» no existe.' };
-        }
-        if (esClaveSegura(colNueva) && tablas[aName].columnas.indexOf(colNueva) < 0) {
-          tablas[aName].columnas.push(colNueva);
-          tablas[aName].definiciones[colNueva] = mAlt[3].trim().toUpperCase();
-          for (var af = 0; af < tablas[aName].filas.length; af++) {
-            tablas[aName].filas[af][colNueva] = null;
-          }
-        }
-        return { ok: true, tipo: 'ddl', columnas: [], filas: [], afectadas: 0, mensaje: 'Columna «' + colNueva + '» agregada a «' + aName + '».' };
-      }
-
-      var mIdx = stmt.match(/^CREATE\s+INDEX\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+ON\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]+)\)$/i);
-      if (mIdx) {
-        var idxNombre = mIdx[1].toLowerCase();
-        var idxTabla = mIdx[2].toLowerCase();
-        var idxCols = dividirPorComas(mIdx[3]).map(function (c) { return c.trim().toLowerCase(); });
-        if (!Object.prototype.hasOwnProperty.call(tablas, idxTabla)) {
-          return { ok: false, error: 'La tabla «' + idxTabla + '» no existe.' };
-        }
-        indices.push({ nombre: idxNombre, tabla: idxTabla, columnas: idxCols });
-        return { ok: true, tipo: 'ddl', columnas: [], filas: [], afectadas: 0, mensaje: 'Índice «' + idxNombre + '» creado sobre ' + idxTabla + ' (' + idxCols.join(', ') + ').' };
-      }
-
-      return { ok: false, error: 'Sentencia no reconocida. Prueba con SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, ALTER TABLE, CREATE INDEX, BEGIN, COMMIT o ROLLBACK.' };
+      throw fallo('Sentencia no reconocida.');
     }
 
     function ejecutar(sql) {
       var entrada = String(sql || '');
-      if (entrada.length > MAX_INPUT) {
-        return { ok: false, error: 'La consulta es demasiado larga (máximo 64 KB).', columnas: [], filas: [], tablas: esquemaResumen(), indices: indices.slice(), enTransaccion: !!snapshot };
-      }
-      var stmts = dividirSentencias(entrada);
-      if (stmts.length === 0) {
-        return { ok: false, error: 'Escribe una sentencia SQL antes de ejecutar.', columnas: [], filas: [], tablas: esquemaResumen(), indices: indices.slice(), enTransaccion: !!snapshot };
-      }
       var ultimo = null;
-      for (var i = 0; i < stmts.length; i++) {
-        ultimo = ejecutarUna(stmts[i]);
-        historial.push({ sql: stmts[i], ok: ultimo.ok });
-        if (!ultimo.ok) break;
+      try {
+        if (entrada.length > MAX_INPUT) throw fallo('La consulta es demasiado larga (máximo 64 KB).');
+        var grupos = [[]];
+        leerFichas(entrada).forEach(function (f) {
+          if (f.t === 'op' && f.v === ';') grupos.push([]);
+          else grupos[grupos.length - 1].push(f);
+        });
+        grupos = grupos.filter(function (g) { return g.length; });
+        if (!grupos.length) throw fallo('Escribe una sentencia SQL antes de ejecutar.');
+        grupos.forEach(function (g) {
+          ultimo = ejecutarUna(new Lector(g).leer());
+          historial.push({ ok: true, tipo: ultimo.tipo });
+        });
+      } catch (e) {
+        if (!e.sql) throw e;
+        ultimo = { ok: false, error: e.message, columnas: [], filas: [] };
+        historial.push({ ok: false });
       }
       ultimo.tablas = esquemaResumen();
       ultimo.indices = indices.slice();

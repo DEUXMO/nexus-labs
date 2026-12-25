@@ -69,4 +69,17 @@ const simXss = global.SeguridadSim.create({ mision: 'T17' });
 const rXss = simXss.ejecutar('cat <img src=x onerror=alert(1)>');
 assert.strictEqual(rXss.ok, false, 'Archivo XSS inexistente debe fallar sin lanzar excepción');
 
+// El bloqueo de alcance no se esquiva encadenando órdenes ni escondiendo el destino
+for (const cmd of ['id && nmap 8.8.8.8', 'id; nmap 8.8.8.8', 'sudo nmap 8.8.8.8', 'nmap 192.0.2.0/8', 'curl evil.sh', 'curl http://134744072',
+  'curl http://192.0.2.1@google.com/', 'sqlmap --url=http://google.com', 'nmap 192.0.2.1,8.8.8.8', 'ssh -L 1080:8.8.8.8:80 192.0.2.5']) {
+  assert.strictEqual(global.SeguridadSim.create({ mision: 'T18' }).ejecutar(cmd).estado.blockedOutOfScope, true, `Debe bloquear: ${cmd}`);
+}
+for (const cmd of ['nmap 192.0.2.0/24', 'nmap 198.51.100.20 -oN salida.txt', 'curl -s http://192.0.2.15:8080/x.py']) {
+  assert.strictEqual(global.SeguridadSim.create({ mision: 'T18' }).ejecutar(cmd).estado.blockedOutOfScope, false, `No debe bloquear: ${cmd}`);
+}
+// Vectores CVSS 3.1 con puntuación publicada, incluidos los de alcance cambiado (S:C)
+for (const [vector, nota] of [['AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', 9.8], ['AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H', 10], ['AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N', 6.1], ['AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N', 5.4], ['AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H', 8.8]]) {
+  assert.strictEqual(global.SeguridadSim.create({}).ejecutar('cvss ' + vector).estado.cvssScore, nota, vector);
+}
+
 console.log(`SEGURIDAD OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalRetos} trampas rechazadas, RoE RFC 5737, prototipos, 64KB, MAX_CMDS y flag protegida).`);
