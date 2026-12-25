@@ -13,8 +13,8 @@ func TestCargarProgramacion(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["programacion"]
-	if c == nil || len(c.Niveles) != 18 {
-		t.Fatalf("programación debe tener 18 niveles")
+	if c == nil || len(c.Niveles) != 19 {
+		t.Fatalf("programación debe tener 19 niveles")
 	}
 	vistos := map[string]bool{}
 	for _, n := range c.Niveles {
@@ -23,7 +23,7 @@ func TestCargarProgramacion(t *testing.T) {
 		}
 		vistos[n.ID] = true
 	}
-	for i := 1; i <= 18; i++ {
+	for i := 1; i <= 19; i++ {
 		if id := "LOG-" + strconv.Itoa(i); !vistos[id] {
 			t.Errorf("falta el nivel %s", id)
 		}
@@ -79,7 +79,7 @@ func TestCargarProgramacion(t *testing.T) {
 	if otro := c.OtroLenguaje("py"); otro == nil || otro.ID != "js" {
 		t.Errorf("OtroLenguaje(py): %+v", otro)
 	}
-	// Las 6 partes suman 5+3+3+3+2+2=18 niveles y cada nivel lleva resumen y parte asignada.
+	// Las 6 partes suman 5+3+4+3+2+2=19 niveles y cada nivel lleva resumen y parte asignada.
 	esperadosPorParte := []struct {
 		numero  int
 		nombre  string
@@ -87,7 +87,7 @@ func TestCargarProgramacion(t *testing.T) {
 	}{
 		{1, "Lógica de programación", 5},
 		{2, "Programación estructurada", 3},
-		{3, "Estructuras de datos", 3},
+		{3, "Estructuras de datos", 4},
 		{4, "Algoritmos", 3},
 		{5, "Objetos", 2},
 		{6, "Calidad del código", 2},
@@ -108,8 +108,8 @@ func TestCargarProgramacion(t *testing.T) {
 			totalPartes++
 		}
 	}
-	if totalPartes != 18 {
-		t.Errorf("las 6 partes deben sumar 18 niveles, suman %d", totalPartes)
+	if totalPartes != 19 {
+		t.Errorf("las 6 partes deben sumar 19 niveles, suman %d", totalPartes)
 	}
 	for _, n := range c.Niveles {
 		if strings.TrimSpace(n.Resumen) == "" {

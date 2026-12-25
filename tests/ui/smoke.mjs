@@ -558,7 +558,7 @@ for (const vista of vistas) {
   await fila.click({ position: { x: caja.width - 12, y: caja.height / 2 } });
   await esperarURL(page, '**/rutas/programacion');
   ok(`${id}: la fila de la ruta lleva a su página`, true);
-  ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.tarjeta-nivel').count()) === 18);
+  ok(`${id}: la ruta muestra sus 19 niveles`, (await page.locator('.tarjeta-nivel').count()) === 19);
   ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.tarjeta-nivel >> nth=0')).includes('1 de 12'));
   ok(`${id}: con un reto hecho, el lenguaje queda fijo`, (await page.textContent('.ruta-lenguaje-actual')).includes('JavaScript') &&
     !(await page.textContent('main')).includes('Python'));

@@ -62,13 +62,13 @@ func TestPaginaRuta(t *testing.T) {
 	n.post("/aula/programacion/LOG-1.1.1/completado", nil)
 	_, body = n.get("/rutas/programacion")
 	for _, want := range []string{
-		"Ruta 01 · 6 partes · 18 niveles",
+		"Ruta 01 · 6 partes · 19 niveles",
 		"Estás aquí",
 		`id="ver-parte-1" autocomplete="off" checked>`, "+120 XP",
 		`href="/aula/programacion">Continuar en el aula `, "Sigues en el reto 2 del nivel 1",
 		`class="tarjeta-nivel-enlace" href="/aula/programacion/LOG-1.1.2">Continuar`,
 		"<dd>1 de 12</dd>",
-		"0 de 18 niveles · 1 de 216 retos",
+		"0 de 19 niveles · 1 de 228 retos",
 		"Niveles 1 a 5 · 0 completados",
 		"Aprendes con Python",
 		`href="/rutas/web">Web: frontend y backend</a>`,
@@ -154,7 +154,7 @@ func TestEnlaceMiCuentaYAvisoComprobar(t *testing.T) {
 func TestRutaPartesYResumenes(t *testing.T) {
 	c := cursoProgramacion(t)
 
-	// 1. Sin avance: todos los niveles traen resumen, Parte 1 es Actual y sus totales cuadran (5+3+3+3+2+2=18).
+	// 1. Sin avance: todos los niveles traen resumen, Parte 1 es Actual y sus totales cuadran (5+3+4+3+2+2=19).
 	niveles, _ := calcularRuta(c, map[string]bool{})
 	for _, nr := range niveles {
 		if strings.TrimSpace(nr.Resumen) == "" {
@@ -163,7 +163,7 @@ func TestRutaPartesYResumenes(t *testing.T) {
 	}
 	inicio := calcularInicio(c, map[string]bool{})
 	partes := calcularPartes(c, niveles, inicio.NivelNumero, inicio.Estado)
-	esperados := []int{5, 3, 3, 3, 2, 2}
+	esperados := []int{5, 3, 4, 3, 2, 2}
 	if len(partes) != 6 {
 		t.Fatalf("esperaba 6 partes, obtuve %d", len(partes))
 	}
