@@ -811,9 +811,9 @@ if (process.env.WEB === '1') {
     });
 
     await ir(page, BASE + '/rutas/web');
-    ok(`${id}: /rutas/web muestra 2 partes y 8 niveles sin elegir lenguaje`,
+    ok(`${id}: /rutas/web muestra 2 partes y 9 niveles sin elegir lenguaje`,
       (await page.locator('.parte-tarjeta').count()) === 2 &&
-      (await page.locator('.tarjeta-nivel').count()) === 8 &&
+      (await page.locator('.tarjeta-nivel').count()) === 9 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/web sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -853,7 +853,7 @@ if (process.env.WEB === '1') {
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
     const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
     const casosWeb = leer('../entornos/web/soluciones.json');
-    const lotesWeb = [1, 2, 3].flatMap((n) => leer(`../../internal/contenido/web/WEB-${n}.json`).retos).flatMap((r) => {
+    const lotesWeb = [1, 2, 3, 9].flatMap((n) => leer(`../../internal/contenido/web/WEB-${n}.json`).retos).flatMap((r) => {
       const c = casosWeb[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
       const casos = [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
@@ -877,6 +877,23 @@ if (process.env.WEB === '1') {
     const dMarcoW = await marcoWeb.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
     ok(`${id}: Taller Web sin scroll horizontal`, dPadreW <= 0 && dMarcoW <= 0, `padre=${dPadreW}px taller=${dMarcoW}px`);
     await page.screenshot({ path: `${OUT}${id}.png` });
+
+    // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
+    await ir(page, BASE + '/aula/web/WEB-9.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoSrv = await tallerDibujado(page);
+    const editorSrv = marcoSrv.locator('#editor-codigo');
+    await editorSrv.waitFor({ state: 'visible' });
+    ok(`${id}: WEB-9.1.1 abre en app.js`, (await editorSrv.inputValue()).includes('function responder(peticion)'));
+    await escribir(editorSrv, casosWeb['WEB-9.1.1'].files['app.js']);
+    if (vista.isMobile) await marcoSrv.locator('#tab-vista').click();
+    await marcoSrv.locator('#btn-actualizar').click();
+    const salidaSrv = marcoSrv.frameLocator('#visor-previo').locator('#out', { hasText: 'Teclado' });
+    await salidaSrv.waitFor({ timeout: 8000 }).catch(() => {});
+    ok(`${id}: WEB-9.1.1 muestra la respuesta del servidor en la vista previa`, (await salidaSrv.count()) === 1);
+    const dSrv = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: WEB-9.1.1 sin scroll horizontal`, dSrv <= 0, `${dSrv}px`);
 
     // 2) Cliente de API (WEB-4.1.1, estricto)
     await ir(page, BASE + '/aula/web/WEB-4.1.1');
