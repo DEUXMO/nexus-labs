@@ -89,6 +89,18 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Calcular", `?- X is 3 * 4.`},
 		{"Escribir una nota", `% esto no se lee`},
 	}},
+	"for": {"Forth", []filaGuia{
+		{"Sumar y mostrar", `5 3 + .`},
+		{"Mostrar un texto", `." Hola"`},
+		{"Pasar a la línea siguiente", `cr`},
+		{"Copiar el de encima", `7 dup * .`},
+		{"Cambiar de sitio los dos de encima", `3 10 swap - .`},
+		{"Tirar el de encima", `5 9 drop .`},
+		{"Crear una palabra", `: doble 2 * ;`},
+		{"Decidir", `: signo 0 < if ." negativo" else ." positivo" then ;`},
+		{"Copiar los dos de encima", `7 3 2dup > . . .`},
+		{"Escribir una nota", `\ esto no se lee`},
+	}},
 	"web": {"HTML, CSS y JavaScript", []filaGuia{
 		{"Un título", `<h1>Mi página</h1>`},
 		{"Un párrafo", `<p>Hola</p>`},

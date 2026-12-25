@@ -692,7 +692,7 @@ if (process.env.AULA === '1') {
     });
     ok(`${id}: muestra las variables línea por línea`, (await page.locator('#pasos-tabla tbody tr').count()) === 4 &&
       (await page.textContent('#pasos-tabla tbody tr >> nth=2')) === '3254100');
-    if (!vista.isMobile) await page.click('.salida-pestanas [data-panel="variables"]');
+    await page.click('.salida-pestanas [data-panel="variables"]');
     await page.click('#paso-siguiente');
     await page.click('#paso-siguiente');
     ok(`${id}: se avanza paso a paso`, (await page.textContent('#paso-posicion')) === 'Paso 3 de 4' &&
@@ -1416,6 +1416,7 @@ const submodulos = [
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
   { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
+  { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
 ];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
@@ -1473,6 +1474,10 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
       await ir(page, `${BASE}/aula/programacion/${reto.id}`);
       await resolver(soluciones[reto.id].solucion);
       await page.waitForSelector('.aula-resultado-exito', { timeout: 10000 }).catch(() => fallan.push(reto.id));
+      if (lenguaje.lateral && lenguaje.lateral[0] === reto.id) {
+        const columna = (await page.frameLocator('#entorno').locator('#lateral').textContent()).trim();
+        ok(`${id}: al lado de cada línea sale lo que deja`, columna === lenguaje.lateral[1], JSON.stringify(columna));
+      }
     }
     ok(`${id}: los ${retos.length} retos aprueban con su solución`, fallan.length === 0, fallan.join());
     await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});
