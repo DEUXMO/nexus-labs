@@ -69,7 +69,7 @@ func TestPruebaSinCuentaRecorrido(t *testing.T) {
 	n.debeIr(res, "/rutas/programacion?probar=1")
 	res, _ = n.get("/aula/programacion/LOG-1.1.2")
 	n.debeIr(res, "/rutas/programacion?probar=1")
-	if _, body = n.get("/rutas/programacion?probar=1"); !strings.Contains(body, "¿Con qué lenguaje quieres aprender?") {
+	if _, body = n.get("/rutas/programacion?probar=1"); !strings.Contains(body, "¿Con qué lenguaje quieres aprender?") || !strings.Contains(body, "No necesitas cuenta para el nivel 1.") {
 		t.Error("no pide el lenguaje")
 	}
 	if res, _ = n.post("/aula/programacion/LOG-1.1.1/completado", nil); res.StatusCode != http.StatusUnauthorized {

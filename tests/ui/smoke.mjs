@@ -354,7 +354,9 @@ for (const vista of vistas) {
   await probar.click();
   await esperarURL(page, '**/rutas/programacion?probar=1');
   ok(`${id}: primero pide el lenguaje`, (await page.textContent('h1')) === '¿Con qué lenguaje quieres aprender?');
-  await page.click('.lenguaje-opcion[value=js]');
+  await page.check('.lenguaje-opcion input[value=js]');
+  ok(`${id}: el botón dice el lenguaje elegido`, (await page.innerText('.lenguaje-confirmar .boton')).replace(/\s+/g, ' ').includes('Empezar con JavaScript'));
+  await page.click('.lenguaje-confirmar .boton');
   await esperarURL(page, '**/LOG-1.1.1');
   ok(`${id}: avisa de que está probando sin cuenta`, (await page.textContent('.aviso-prueba')).includes('Estás probando sin cuenta'));
   await sinDesborde('el aula');
@@ -431,7 +433,8 @@ for (const vista of vistas) {
   const desbordeElegir = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: la elección sin scroll horizontal`, desbordeElegir <= 0, `${desbordeElegir}px`);
   await page.screenshot({ path: `${OUT}${id}-elegir.png`, fullPage: true });
-  await page.click('.lenguaje-opcion[value=py]');
+  await page.check('.lenguaje-opcion input[value=py]');
+  await page.click('.lenguaje-confirmar .boton');
   await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
   ok(`${id}: al escoger Python empieza en el primer reto`, true);
   ok(`${id}: el aula muestra solo Python`, (await page.textContent('.ide-pestana')) === 'main.py' &&
@@ -609,7 +612,8 @@ if (process.env.AULA === '1') {
     await page.click('button[type=submit]');
     await esperarURL(page, '**/inicio**');
     await ir(page, BASE + '/rutas/programacion');
-    await page.click('.lenguaje-opcion[value=py]');
+    await page.check('.lenguaje-opcion input[value=py]');
+    await page.click('.lenguaje-confirmar .boton');
     await esperarURL(page, '**/aula/programacion/LOG-1.1.1');
 
     // Si los datos del reto tardan, los botones siguen apagados: así no se borra lo que se escriba antes.

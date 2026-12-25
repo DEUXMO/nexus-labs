@@ -1,6 +1,7 @@
 package web
 
 import (
+	"html/template"
 	"net/http"
 	"strings"
 
@@ -11,12 +12,40 @@ import (
 type opcionLenguaje struct {
 	contenido.Lenguaje
 	Codigo      string
+	Detalle     string
 	Descripcion string
+	Archivo     string
+	Ejemplo     []template.HTML // el mismo programa en cada lenguaje, línea a línea; es texto fijo de aquí abajo
+	Puntos      []string
+	Recomendado bool
 }
 
 var opcionesLenguaje = []opcionLenguaje{
-	{contenido.Lenguaje{ID: "py", Nombre: "Python"}, "PY", "Ideal para empezar desde cero, automatizar tareas, trabajar con datos y crear el lado del servidor de una web."},
-	{contenido.Lenguaje{ID: "js", Nombre: "JavaScript"}, "JS", "El lenguaje de la web: da vida a las páginas en el navegador y también funciona en el servidor."},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "py", Nombre: "Python"},
+		Codigo:      "PY",
+		Detalle:     "Python 3 · lectura directa",
+		Descripcion: "Ideal si empiezas desde cero: sintaxis limpia y muy usada en automatización, datos y servidores.",
+		Archivo:     "main.py",
+		Ejemplo: []template.HTML{
+			`nombre = <span class="muestra-cadena">"Ana"</span>`,
+			`<span class="muestra-funcion">print</span>(<span class="muestra-cadena">"Hola,"</span>, nombre)`,
+		},
+		Puntos:      []string{"Menos símbolos al escribir: sin punto y coma ni llaves.", "Muy usado en datos, automatización, servidores e IA."},
+		Recomendado: true,
+	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "js", Nombre: "JavaScript"},
+		Codigo:      "JS",
+		Detalle:     "JavaScript · lenguaje de la web",
+		Descripcion: "El lenguaje que corre en todos los navegadores: da vida a páginas interactivas y también sirve en servidores.",
+		Archivo:     "main.js",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">let</span> nombre = <span class="muestra-cadena">"Ana"</span>;`,
+			`<span class="muestra-funcion">console.log</span>(<span class="muestra-cadena">"Hola, "</span> + nombre);`,
+		},
+		Puntos: []string{"Sintaxis con llaves y punto y coma, estándar en la web.", "Muy usado en páginas web, aplicaciones y servidores."},
+	},
 }
 
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
