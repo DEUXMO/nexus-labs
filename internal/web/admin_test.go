@@ -421,7 +421,7 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		wants []string
 	}{
 		{"/inicio", []string{`href="/admin">Panel admin</a>`, "Tus rutas", `data-estado="En curso"`, "Entrar a la ruta"}},
-		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "Salud técnica y operación", "Actualizaciones detectadas por ruta"}},
+		{"/admin", []string{`class="cabecera-nombre" href="/cuenta"`, "Panel de gobierno", "Salud técnica y operación", "Ver fuentes oficiales"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, tc.ruta, nil)
 		req.AddCookie(cookieAdm)

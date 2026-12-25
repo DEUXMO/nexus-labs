@@ -1394,6 +1394,11 @@ if (process.env.ADMIN === '1') {
     await pasos('claro');
     ok(`${id}: la actividad dice la hora`, /(Hoy|Ayer), \d{1,2}:\d{2}/.test(await page.textContent('.admin-actividad time')));
 
+    // Fuentes oficiales: solo se mira la página. No se pulsa «Revisar ahora»: la prueba no depende de otros sitios.
+    await ir(page, BASE + '/admin/fuentes');
+    await pasos('fuentes');
+    ok(`${id}: fuentes oficiales, una por proyecto y al menos una por ruta`, (await page.locator('.admin-fuente h3').count()) >= 7 && (await page.textContent('.admin-kpis')).includes('En 7 rutas'));
+
     // Cuentas: buscar, pedir confirmación, cambiar el rol y verlo en el registro.
     const otro = await browser.newContext();
     const suCorreo = `rol-${Date.now()}-${vista.nombre}@ejemplo.com`;

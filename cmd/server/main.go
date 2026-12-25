@@ -23,6 +23,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/db"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
+	"github.com/DEUXMO/nexus-labs/internal/fuentes"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 	"github.com/DEUXMO/nexus-labs/internal/web"
 )
@@ -53,6 +54,7 @@ func run() error {
 	var servicio *cuentas.Servicio
 	var avance *progreso.Servicio
 	var visibles *ajustes.Servicio
+	var oficiales *fuentes.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -70,6 +72,7 @@ func run() error {
 		servicio = cuentas.NuevoServicio(cuentas.Postgres{Pool: pool}).ConAdmins(cfg.AdminEmails)
 		avance = progreso.NuevoServicio(progreso.Postgres{Pool: pool})
 		visibles = ajustes.NuevoServicio(ajustes.Postgres{Pool: pool})
+		oficiales = fuentes.NuevoServicio(fuentes.Postgres{Pool: pool})
 		if err := visibles.Cargar(ctx); err != nil {
 			log.Error("no se pudo leer qué rutas y lenguajes están activos; se reintenta en unos segundos", "err", err)
 		}
@@ -113,6 +116,7 @@ func run() error {
 		Cuentas:    servicio,
 		Progreso:   avance,
 		Ajustes:    visibles,
+		Fuentes:    oficiales,
 		Flags:      interruptores,
 		Production: cfg.Production(),
 		Version:    cfg.Version,
@@ -131,6 +135,11 @@ func run() error {
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      120 * time.Second, // Python del aula pesa ~6 MB: en un móvil lento tarda
 		IdleTimeout:       60 * time.Second,
+	}
+
+	// Sin base no se guardaría nada, y en local o en las pruebas basta con el botón del panel.
+	if oficiales != nil && cfg.Production() {
+		go oficiales.Vigilar(ctx, log)
 	}
 
 	errCh := make(chan error, 1)
