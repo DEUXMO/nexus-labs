@@ -467,7 +467,7 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	if v.Slug != c.Slug || v.Entorno != c.Entorno || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
 		t.Errorf("COBOL: slug %q, entorno %q, lenguajes %v", v.Slug, v.Entorno, v.Lenguajes)
 	}
-	if len(v.Niveles) != 2 || v.Niveles[1].ID != "COB-2" || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
+	if len(v.Niveles) != 4 || v.Niveles[3].ID != "COB-4" || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
 		t.Errorf("COB-1 debe tener 12 retos en 4 pasos")
 	}
 	for _, nivel := range v.Niveles {

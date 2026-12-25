@@ -1383,7 +1383,7 @@ if (process.env.ADMIN === '1') {
 // Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
 // hace su nivel y vuelve a donde estaba.
 const submodulos = [
-  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2'], archivo: 'main.cob', error: 3 },
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4'], archivo: 'main.cob', error: 3 },
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },

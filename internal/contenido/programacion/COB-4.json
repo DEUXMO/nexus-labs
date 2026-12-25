@@ -1,0 +1,454 @@
+{
+  "id": "COB-4",
+  "nombre": "Dividir en párrafos",
+  "pasos": [
+    "Un trabajo, un párrafo",
+    "El orden de las llamadas",
+    "Repetir un párrafo",
+    "Decidir y hacer"
+  ],
+  "retos": [
+    {
+      "id": "COB-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primer párrafo",
+      "explicacion": "Cuando un programa crece, se divide en trozos con nombre. En COBOL se llaman **párrafos**. Se escribe el nombre pegado al margen, con un punto, y debajo sus instrucciones:\n\n`SALUDAR.`\n\nPara hacer lo que dice un párrafo se usa el mismo `PERFORM`, con su nombre: `PERFORM SALUDAR.` El programa va al párrafo, lo hace entero y **vuelve** a la línea siguiente.\n\nLos párrafos van debajo de `STOP RUN.`, y se pueden usar cuantas veces quieras.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PUERTA.\n\nPROCEDURE DIVISION.\n    PERFORM AVISAR.\n    DISPLAY \"Hola\".\n    PERFORM AVISAR.\n    STOP RUN.\n\nAVISAR.\n    DISPLAY \"*** Atencion ***\".\n",
+      "despues": "Muestra el aviso, `Hola` y el aviso otra vez. Está escrito una vez y se usa dos.",
+      "tarea": "El párrafo `SEPARADOR` ya está escrito. Úsalo dos veces en la parte principal: antes y después de mostrar `Tienda Luna`.",
+      "pista": "Antes y después del `DISPLAY` va la misma línea: `PERFORM SEPARADOR.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LETRERO.\n\nPROCEDURE DIVISION.\n    *> Usa aquí SEPARADOR\n    DISPLAY \"Tienda Luna\".\n    *> Y aquí otra vez\n    STOP RUN.\n\nSEPARADOR.\n    DISPLAY \"-----------\".\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "-----------",
+              "Tienda Luna",
+              "-----------"
+            ]
+          }
+        ]
+      },
+      "exito": "Un nombre para un trabajo. Si cambia el separador, lo cambias en un solo sitio."
+    },
+    {
+      "id": "COB-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El párrafo que se hace dos veces",
+      "explicacion": "COBOL lee el programa de arriba abajo, y **los párrafos no lo detienen**. Si al terminar la parte principal no hay `STOP RUN`, sigue bajando, entra en el primer párrafo y lo hace otra vez, aunque nadie lo llame.\n\nPor eso `STOP RUN.` cierra la parte principal, **antes** del primer párrafo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. FARO.\n\nPROCEDURE DIVISION.\n    PERFORM ENCENDER.\n    DISPLAY \"Buen viaje\".\n    STOP RUN.\n\nENCENDER.\n    DISPLAY \"Luz\".\n",
+      "despues": "Muestra `Luz` y `Buen viaje`. Sin el `STOP RUN.` de en medio saldría `Luz` otra vez al final.",
+      "tarea": "Este programa debería cobrar una sola vez, y cobra dos. Arréglalo para que muestre `Cobrado: 20` y, debajo, `Gracias`, y nada más.",
+      "pista": "Mira dónde está `STOP RUN.` ¿Qué hace el programa después de mostrar `Gracias`?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PEAJE.\n\nPROCEDURE DIVISION.\n    PERFORM COBRAR.\n    DISPLAY \"Gracias\".\n\nCOBRAR.\n    DISPLAY \"Cobrado: 20\".\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Cobrado: 20",
+              "Gracias"
+            ],
+            "mensaje": "Tiene que salir «Cobrado: 20» una vez y después «Gracias». El STOP RUN. cierra la parte principal, antes del párrafo COBRAR."
+          }
+        ]
+      },
+      "exito": "Cobrar dos veces es de los fallos que salen en las noticias. El STOP RUN en su sitio lo evita."
+    },
+    {
+      "id": "COB-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El recibo por partes",
+      "explicacion": "En un programa bien dividido, la parte principal se lee como un índice: dice **qué** se hace y en qué orden. Los párrafos dicen **cómo**.\n\nPon nombres que expliquen el trabajo: `ENCABEZADO`, `CALCULAR-TOTAL`, `IMPRIMIR`. Los nombres de párrafo siguen las mismas reglas que los de datos: letras, números y guiones.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CARTA.\n\nPROCEDURE DIVISION.\n    PERFORM SALUDO.\n    PERFORM CUERPO.\n    PERFORM DESPEDIDA.\n    STOP RUN.\n\nSALUDO.\n    DISPLAY \"Estimado cliente:\".\n\nCUERPO.\n    DISPLAY \"Su pedido llego.\".\n\nDESPEDIDA.\n    DISPLAY \"Atentamente, Ana\".\n",
+      "despues": "Las tres primeras líneas cuentan toda la carta sin leer los detalles.",
+      "tarea": "Escribe el programa desde cero, con tres párrafos: `ENCABEZADO`, `DETALLE` y `PIE`. La parte principal solo los llama, en ese orden.\n\n`ENCABEZADO` muestra `FERRETERIA SOL` y una línea de 14 guiones, `--------------`. `DETALLE` muestra `Martillo 15.00` y `Clavos 2.50`. `PIE` muestra otra línea de 14 guiones y `Vuelva pronto`.",
+      "pista": "Arriba van tres `PERFORM` y `STOP RUN.` Debajo, cada párrafo con su nombre, un punto y sus dos `DISPLAY`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "FERRETERIA SOL",
+              "--------------",
+              "Martillo 15.00",
+              "Clavos 2.50",
+              "--------------",
+              "Vuelva pronto"
+            ]
+          }
+        ]
+      },
+      "exito": "Seis líneas en pantalla y tres nombres que las explican. Así se escriben los programas largos."
+    },
+    {
+      "id": "COB-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Los párrafos comparten los datos",
+      "explicacion": "Los datos de `WORKING-STORAGE` son de **todo** el programa. Lo que un párrafo guarda, los demás lo ven.\n\nPor eso un párrafo puede calcular y otro mostrar: el primero deja el resultado en un dato, y el segundo lo lee de ahí.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. EDADES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NACIO PIC 9(4) VALUE 1990.\n01 EDAD PIC 9(3).\n\nPROCEDURE DIVISION.\n    PERFORM CALCULAR.\n    PERFORM MOSTRAR.\n    STOP RUN.\n\nCALCULAR.\n    COMPUTE EDAD = 2026 - NACIO.\n\nMOSTRAR.\n    DISPLAY \"Edad: \" EDAD.\n",
+      "despues": "Muestra `Edad: 036`. `CALCULAR` la deja en `EDAD`, y `MOSTRAR` la encuentra ahí.",
+      "tarea": "Completa el párrafo `CALCULAR` para que guarde en `AREA-TOTAL` el alto por el ancho. El programa debe mostrar `Area: 00096`.",
+      "pista": "Es una sola línea, con `COMPUTE`, debajo de `CALCULAR.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PARED.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ALTO PIC 9(3) VALUE 12.\n01 ANCHO PIC 9(3) VALUE 8.\n01 AREA-TOTAL PIC 9(5).\n\nPROCEDURE DIVISION.\n    PERFORM CALCULAR.\n    PERFORM MOSTRAR.\n    STOP RUN.\n\nCALCULAR.\n    *> Escribe aquí la cuenta\n\nMOSTRAR.\n    DISPLAY \"Area: \" AREA-TOTAL.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "AREA-TOTAL": 96
+            },
+            "salida": [
+              "Area: 00096"
+            ]
+          },
+          {
+            "entradas": {
+              "ALTO": 100,
+              "ANCHO": 25
+            },
+            "salida": [
+              "Area: 02500"
+            ]
+          }
+        ]
+      },
+      "exito": "Un párrafo hace la cuenta y otro la enseña. Si cambia una de las dos cosas, la otra no se toca."
+    },
+    {
+      "id": "COB-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El orden de las llamadas",
+      "explicacion": "El orden en que **escribes** los párrafos da igual. El que cuenta es el orden de los `PERFORM`.\n\nSi muestras antes de calcular, sale el valor viejo. Si aplicas una rebaja antes de calcularla, restas cero. El programa no falla: simplemente **da mal el resultado**.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PANADERIA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HARINA PIC 9(3) VALUE 40.\n01 PANES PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM HORNEAR.\n    PERFORM CONTAR.\n    STOP RUN.\n\nCONTAR.\n    DISPLAY \"Panes: \" PANES.\n\nHORNEAR.\n    COMPUTE PANES = HARINA * 2.\n",
+      "despues": "Muestra `Panes: 080`. `CONTAR` está escrito primero, pero se hace después.",
+      "tarea": "Un artículo de 80 tiene un 25 % de rebaja. El programa muestra `80.00`, y debería mostrar `60.00`. Arréglalo cambiando solo el orden de los `PERFORM`.",
+      "pista": "Primero se calcula la rebaja, luego se aplica y al final se muestra.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REBAJAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRECIO PIC 9(4)V99 VALUE 80.\n01 REBAJA PIC 9(4)V99 VALUE 0.\n01 VER-PRECIO PIC ZZZ9.99.\n\nPROCEDURE DIVISION.\n    PERFORM APLICAR-REBAJA.\n    PERFORM CALCULAR-REBAJA.\n    PERFORM MOSTRAR.\n    STOP RUN.\n\nCALCULAR-REBAJA.\n    COMPUTE REBAJA ROUNDED = PRECIO * 25 / 100.\n\nAPLICAR-REBAJA.\n    SUBTRACT REBAJA FROM PRECIO.\n\nMOSTRAR.\n    MOVE PRECIO TO VER-PRECIO.\n    DISPLAY \"Precio final:\" VER-PRECIO.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PRECIO": 60,
+              "REBAJA": 20
+            },
+            "muestra": [
+              "  60.00"
+            ]
+          },
+          {
+            "entradas": {
+              "PRECIO": 19.99
+            },
+            "muestra": [
+              "  14.99"
+            ]
+          }
+        ]
+      },
+      "exito": "Mismo programa, otro orden, otro resultado. La parte principal es la que manda."
+    },
+    {
+      "id": "COB-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El descuento por compra grande",
+      "explicacion": "Una regla de negocio, como «si compra más de 200, tiene descuento», queda mejor en su propio párrafo. El día que la regla cambie, sabes dónde está.\n\nDentro de un párrafo cabe todo lo que ya sabes. El `IF` va entero, y el punto detrás de `END-IF`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ENVIOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PESO PIC 9(3) VALUE 12.\n01 COSTO PIC 9(3) VALUE 5.\n\nPROCEDURE DIVISION.\n    PERFORM CALCULAR-COSTO.\n    DISPLAY \"Envio: \" COSTO.\n    STOP RUN.\n\nCALCULAR-COSTO.\n    IF PESO > 10\n        ADD 8 TO COSTO\n    END-IF.\n",
+      "despues": "Muestra `Envio: 013`: el paquete pasa de 10 kilos y paga 8 más.",
+      "tarea": "Escribe el programa desde cero. Crea `COMPRA` con `250`, `DESCUENTO` con `0` y `TOTAL` sin valor, los tres con 5 cifras y 2 decimales, y `VER-TOTAL` con la imagen `$$$,$$9.99`.\n\nHaz tres párrafos. `CALCULAR-DESCUENTO`: si la compra es mayor que 200, el descuento es el 10 %, redondeado. `CALCULAR-TOTAL`: compra menos descuento. `MOSTRAR`: muestra `A pagar:` con el total, `$225.00`.",
+      "pista": "La parte principal son tres `PERFORM` y `STOP RUN.` Si la compra no pasa de 200, el descuento se queda en su `VALUE 0`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "DESCUENTO": 25,
+              "TOTAL": 225
+            },
+            "salida": [
+              "A pagar:   $225.00"
+            ]
+          },
+          {
+            "entradas": {
+              "COMPRA": 200
+            },
+            "datos": {
+              "DESCUENTO": 0
+            },
+            "salida": [
+              "A pagar:   $200.00"
+            ],
+            "mensaje": "Con una compra de 200 justos no hay descuento: la regla dice «mayor que 200»."
+          },
+          {
+            "entradas": {
+              "COMPRA": 1234.55
+            },
+            "datos": {
+              "DESCUENTO": 123.46
+            },
+            "salida": [
+              "A pagar: $1,111.09"
+            ]
+          }
+        ]
+      },
+      "exito": "Cada regla en su párrafo. Quien abra este programa dentro de veinte años te lo va a agradecer."
+    },
+    {
+      "id": "COB-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Repetir un párrafo",
+      "explicacion": "Las dos formas de `PERFORM` se juntan. Detrás del nombre del párrafo puedes decir cuántas veces se hace:\n\n`PERFORM LINEA 3 TIMES.`\n\nTambién sirven `UNTIL` y `VARYING`. Aquí **no** hay `END-PERFORM`, porque lo que se repite ya tiene nombre y está escrito en otro sitio.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ESCALERA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PELDANO PIC 9 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM SUBIR 3 TIMES.\n    DISPLAY \"Arriba\".\n    STOP RUN.\n\nSUBIR.\n    ADD 1 TO PELDANO.\n    DISPLAY \"Peldano \" PELDANO.\n",
+      "despues": "Muestra `Peldano 1`, `Peldano 2`, `Peldano 3` y `Arriba`.",
+      "tarea": "El párrafo `SELLAR` pone un sello en una tarjeta. Llámalo 5 veces con una sola línea. El programa debe terminar mostrando `Sellos: 5`.",
+      "pista": "Es una línea: `PERFORM`, el nombre, el número y `TIMES.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TARJETA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SELLOS PIC 9 VALUE 0.\n\nPROCEDURE DIVISION.\n    *> Llama aquí a SELLAR\n\n    DISPLAY \"Sellos: \" SELLOS.\n    STOP RUN.\n\nSELLAR.\n    ADD 1 TO SELLOS.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SELLOS": 5
+            },
+            "salida": [
+              "Sellos: 5"
+            ]
+          },
+          {
+            "entradas": {
+              "SELLOS": 2
+            },
+            "salida": [
+              "Sellos: 7"
+            ]
+          }
+        ]
+      },
+      "exito": "Una línea para repetir un trabajo entero."
+    },
+    {
+      "id": "COB-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El contador que avanza dos veces",
+      "explicacion": "Con `VARYING`, el contador lo mueve el ciclo. Si el párrafo **también** le suma, avanza dos veces por vuelta y se salta números.\n\nComo la llamada está arriba y el párrafo abajo, cuesta verlo. La regla: lo que cuenta el `PERFORM`, nadie más lo cambia.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. AUTOBUSES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PARADA PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM ANUNCIAR VARYING PARADA FROM 1 BY 1 UNTIL PARADA > 3.\n    STOP RUN.\n\nANUNCIAR.\n    DISPLAY \"Parada \" PARADA.\n",
+      "despues": "Muestra las paradas 1, 2 y 3. El párrafo solo lee `PARADA`.",
+      "tarea": "Este programa debería atender las mesas 1 a 6, y se salta la mitad. Arréglalo para que muestre de `Mesa 01` a `Mesa 06`.",
+      "pista": "¿Quién suma 1 a `MESA`? Tiene que hacerlo uno solo, y ese es el `VARYING`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. MESAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 MESA PIC 99.\n\nPROCEDURE DIVISION.\n    PERFORM ATENDER VARYING MESA FROM 1 BY 1 UNTIL MESA > 6.\n    STOP RUN.\n\nATENDER.\n    DISPLAY \"Mesa \" MESA.\n    ADD 1 TO MESA.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Mesa 01",
+              "Mesa 02",
+              "Mesa 03",
+              "Mesa 04",
+              "Mesa 05",
+              "Mesa 06"
+            ]
+          }
+        ]
+      },
+      "exito": "Nadie se queda sin atender. Un contador, un solo dueño."
+    },
+    {
+      "id": "COB-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La lechería de la semana",
+      "explicacion": "Casi todos los programas de una empresa tienen esta forma: un párrafo que procesa **un** registro (un cliente, un día, una venta), repetido para todos, y otro que muestra el **resumen** al final.\n\nEl párrafo que se repite usa el contador para saber cuál le toca.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CORREDOR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 VUELTA PIC 9.\n01 METROS PIC 9(4) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM CORRER VARYING VUELTA FROM 1 BY 1 UNTIL VUELTA > 3.\n    DISPLAY \"Total: \" METROS.\n    STOP RUN.\n\nCORRER.\n    ADD 400 TO METROS.\n    DISPLAY \"Vuelta \" VUELTA \": \" METROS.\n",
+      "despues": "Muestra tres vueltas, con `0400`, `0800` y `1200`, y el total.",
+      "tarea": "Escribe el programa desde cero. Crea `DIA`, de 1 cifra; `LITROS`, de 3; y `TOTAL`, de 4, con `0`.\n\n`PROCESAR-DIA` calcula los litros del día, que son 20 más 5 por el número del día; los suma al total y muestra `Dia 1: 025 litros`. Repítelo para los días 1 a 7. Después, `MOSTRAR-TOTAL` muestra `Total: 0280 litros`.",
+      "pista": "La llamada es `PERFORM PROCESAR-DIA VARYING DIA FROM 1 BY 1 UNTIL DIA > 7.` La cuenta: `20 + DIA * 5`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 280
+            },
+            "salida": [
+              "Dia 1: 025 litros",
+              "Dia 2: 030 litros",
+              "Dia 3: 035 litros",
+              "Dia 4: 040 litros",
+              "Dia 5: 045 litros",
+              "Dia 6: 050 litros",
+              "Dia 7: 055 litros",
+              "Total: 0280 litros"
+            ]
+          },
+          {
+            "entradas": {
+              "TOTAL": 0
+            },
+            "salida": [
+              "Dia 1: 025 litros",
+              "Dia 2: 030 litros",
+              "Dia 3: 035 litros",
+              "Dia 4: 040 litros",
+              "Dia 5: 045 litros",
+              "Dia 6: 050 litros",
+              "Dia 7: 055 litros",
+              "Total: 0280 litros"
+            ]
+          }
+        ]
+      },
+      "exito": "Procesar uno, repetir para todos y resumir. Con esa receta están hechos miles de programas COBOL."
+    },
+    {
+      "id": "COB-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Escoger qué párrafo se hace",
+      "explicacion": "Dentro de un `IF` puede ir un `PERFORM`. Así la parte principal **decide** y los párrafos **hacen**:\n\n`IF EDAD < 12 PERFORM COBRAR-NINO ELSE PERFORM COBRAR-ADULTO END-IF.`\n\nDentro del `IF`, como siempre, sin puntos.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ENTRADAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EDAD PIC 99 VALUE 9.\n\nPROCEDURE DIVISION.\n    IF EDAD < 12\n        PERFORM COBRAR-NINO\n    ELSE\n        PERFORM COBRAR-ADULTO\n    END-IF.\n    STOP RUN.\n\nCOBRAR-NINO.\n    DISPLAY \"Entrada: 5\".\n\nCOBRAR-ADULTO.\n    DISPLAY \"Entrada: 12\".\n",
+      "despues": "Con 9 años muestra `Entrada: 5`.",
+      "tarea": "Los párrafos `DEPOSITAR` y `RETIRAR` ya están. Si `TIPO` es `\"D\"`, haz el depósito; si no, el retiro. Con los datos de ahora muestra `Deposito hecho` y `Saldo: 00420`.",
+      "pista": "Un `IF` con su `ELSE`, un `PERFORM` en cada lado, y `END-IF.` al final.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VENTANILLA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 TIPO PIC X VALUE \"D\".\n01 SALDO PIC 9(5) VALUE 300.\n01 MONTO PIC 9(5) VALUE 120.\n\nPROCEDURE DIVISION.\n    *> Decide aquí qué párrafo se hace\n\n    DISPLAY \"Saldo: \" SALDO.\n    STOP RUN.\n\nDEPOSITAR.\n    ADD MONTO TO SALDO.\n    DISPLAY \"Deposito hecho\".\n\nRETIRAR.\n    SUBTRACT MONTO FROM SALDO.\n    DISPLAY \"Retiro hecho\".\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": 420
+            },
+            "salida": [
+              "Deposito hecho",
+              "Saldo: 00420"
+            ]
+          },
+          {
+            "entradas": {
+              "TIPO": "R"
+            },
+            "datos": {
+              "SALDO": 180
+            },
+            "salida": [
+              "Retiro hecho",
+              "Saldo: 00180"
+            ]
+          }
+        ]
+      },
+      "exito": "La parte principal decide en cinco líneas. Los detalles están abajo, cada uno con su nombre."
+    },
+    {
+      "id": "COB-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Avisa, y cobra igual",
+      "explicacion": "Un `IF` sin `ELSE` solo decide sobre lo que tiene **dentro**. Lo que va después se hace siempre.\n\nEs fácil leerlo mal cuando son párrafos: «si no alcanza, avisa; cobra». Al programa le falta la parte de «**si no**».",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. RESERVA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LIBRES PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    IF LIBRES = 0\n        PERFORM LLENO\n    ELSE\n        PERFORM RESERVAR\n    END-IF.\n    STOP RUN.\n\nLLENO.\n    DISPLAY \"No hay mesas\".\n\nRESERVAR.\n    SUBTRACT 1 FROM LIBRES.\n    DISPLAY \"Mesa reservada\".\n",
+      "despues": "Con 0 mesas libres muestra solo `No hay mesas`.",
+      "tarea": "Con un saldo de 80 no se puede cobrar una cuota de 100. El programa avisa, pero también cobra, y deja mal la cuenta. Arréglalo: que haga **una cosa o la otra**. Debe mostrar `Saldo insuficiente` y `Saldo: 00080`.",
+      "pista": "Convierte el segundo `PERFORM` en el `ELSE` del `IF`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. COBROS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SALDO PIC 9(5) VALUE 80.\n01 CUOTA PIC 9(5) VALUE 100.\n\nPROCEDURE DIVISION.\n    IF SALDO < CUOTA\n        PERFORM AVISAR\n    END-IF.\n    PERFORM COBRAR.\n    DISPLAY \"Saldo: \" SALDO.\n    STOP RUN.\n\nAVISAR.\n    DISPLAY \"Saldo insuficiente\".\n\nCOBRAR.\n    SUBTRACT CUOTA FROM SALDO.\n    DISPLAY \"Cuota cobrada\".\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": 80
+            },
+            "salida": [
+              "Saldo insuficiente",
+              "Saldo: 00080"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 500
+            },
+            "salida": [
+              "Cuota cobrada",
+              "Saldo: 00400"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 100
+            },
+            "salida": [
+              "Cuota cobrada",
+              "Saldo: 00000"
+            ],
+            "mensaje": "Con 100 justos sí alcanza para una cuota de 100. Solo se avisa cuando el saldo es menor."
+          }
+        ]
+      },
+      "exito": "Avisar o cobrar, nunca las dos. Una palabra, ELSE, arregló la cuenta."
+    },
+    {
+      "id": "COB-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La semana del cajero",
+      "explicacion": "Un párrafo también puede llamar a otro. Así se construye un programa por capas: la parte principal llama a `PROCESAR`, y `PROCESAR` decide si llama a `RETIRAR` o a `RECHAZAR`.\n\nPiensa primero en los nombres y escribe la parte principal. Después, rellena cada párrafo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. COCINA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PLATO PIC 9.\n01 HUEVOS PIC 9 VALUE 3.\n\nPROCEDURE DIVISION.\n    PERFORM PREPARAR VARYING PLATO FROM 1 BY 1 UNTIL PLATO > 2.\n    PERFORM CERRAR.\n    STOP RUN.\n\nPREPARAR.\n    IF HUEVOS >= 2\n        PERFORM COCINAR\n    ELSE\n        DISPLAY \"Sin huevos\"\n    END-IF.\n\nCOCINAR.\n    SUBTRACT 2 FROM HUEVOS.\n    DISPLAY \"Plato \" PLATO \" listo\".\n\nCERRAR.\n    DISPLAY \"Quedan: \" HUEVOS.\n",
+      "despues": "Muestra `Plato 1 listo`, `Sin huevos` y `Quedan: 1`.",
+      "tarea": "Escribe el programa desde cero. Crea `SALDO` con `1000` y `RETIRO` con `300`, los dos con 5 cifras y 2 decimales; `DIA`, de 1 cifra; `HECHOS`, de 1 cifra, con `0`; y `VER-SALDO` con la imagen `$$$,$$9.99`.\n\nDurante 5 días, `PROCESAR` mira si el retiro alcanza con el saldo. Si alcanza, `RETIRAR` lo resta, suma 1 a `HECHOS` y muestra `Dia 1: retiro hecho`. Si no, `RECHAZAR` muestra `Dia 4: no alcanza`.\n\nAl final, `RESUMEN` muestra `Retiros: 3` y `Saldo:` con el saldo: `$100.00`.",
+      "pista": "La parte principal son dos llamadas: `PERFORM PROCESAR VARYING DIA FROM 1 BY 1 UNTIL DIA > 5.` y `PERFORM RESUMEN.` Alcanza cuando `RETIRO <= SALDO`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": 100,
+              "HECHOS": 3
+            },
+            "salida": [
+              "Dia 1: retiro hecho",
+              "Dia 2: retiro hecho",
+              "Dia 3: retiro hecho",
+              "Dia 4: no alcanza",
+              "Dia 5: no alcanza",
+              "Retiros: 3",
+              "Saldo:   $100.00"
+            ]
+          },
+          {
+            "entradas": {
+              "RETIRO": 250
+            },
+            "salida": [
+              "Dia 1: retiro hecho",
+              "Dia 2: retiro hecho",
+              "Dia 3: retiro hecho",
+              "Dia 4: retiro hecho",
+              "Dia 5: no alcanza",
+              "Retiros: 4",
+              "Saldo:     $0.00"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 50.25
+            },
+            "salida": [
+              "Dia 1: no alcanza",
+              "Dia 2: no alcanza",
+              "Dia 3: no alcanza",
+              "Dia 4: no alcanza",
+              "Dia 5: no alcanza",
+              "Retiros: 0",
+              "Saldo:    $50.25"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 4. Tienes un programa de verdad: decide, repite, resume, y se entiende solo con leer los nombres."
+    }
+  ]
+}

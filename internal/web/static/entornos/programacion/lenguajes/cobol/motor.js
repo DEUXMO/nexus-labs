@@ -8,6 +8,9 @@
   var MAX_CODIGO = 65536;
   var MAX_DIGITOS = 18;
   var MAX_TEXTO = 200;
+  // Un ciclo que no termina se corta aquí, antes de que el trabajador pare el programa por tiempo.
+  var MAX_PASOS = 200000;
+  var MAX_LINEAS = 1000;
 
   // Palabras que COBOL se guarda para él (lista de GnuCOBOL 3.1.2): no sirven como nombre de un dato.
   var RESERVADAS = {};
@@ -57,8 +60,8 @@
     'RETURN-CODE SORT-RETURN TALLY WHEN-COMPILED XML-CODE JSON-CODE '
   ).trim().split(/\s+/).forEach(function (p) { RESERVADAS[p] = true; });
 
-  var VERBOS = ['DISPLAY', 'MOVE', 'ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE', 'COMPUTE', 'IF', 'CONTINUE', 'STOP', 'GOBACK'];
-  var DESPUES = ['ACCEPT', 'CALL', 'CLOSE', 'DELETE', 'EVALUATE', 'EXIT', 'GO', 'INITIALIZE', 'INSPECT', 'MERGE', 'OPEN', 'PERFORM', 'READ',
+  var VERBOS = ['DISPLAY', 'MOVE', 'ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE', 'COMPUTE', 'IF', 'PERFORM', 'CONTINUE', 'STOP', 'GOBACK'];
+  var DESPUES = ['ACCEPT', 'CALL', 'CLOSE', 'DELETE', 'EVALUATE', 'EXIT', 'GO', 'INITIALIZE', 'INSPECT', 'MERGE', 'OPEN', 'READ',
     'RELEASE', 'RETURN', 'REWRITE', 'SEARCH', 'SET', 'SORT', 'START', 'STRING', 'UNSTRING', 'WRITE'];
 
   function Fallo(linea, mensaje) { this.linea = linea; this.mensaje = mensaje; }
@@ -334,6 +337,8 @@
     var pos = 0;
     var datos = {};
     var orden = [];
+    var parrafos = {};   // NOMBRE: { nombre, l, lista }
+    var llamadas = [];   // los PERFORM NOMBRE, para comprobar al final que el párrafo existe
 
     function ver(k) { return fichas[Math.min(pos + (k || 0), fichas.length - 1)]; }
     function tomar() { var f = ver(); if (pos < fichas.length - 1) pos++; return f; }
@@ -469,6 +474,7 @@
       if (si('.')) return lista;
       var f = ver();
       if (f.t === 'fin') fallar(anterior().l, 'Falta un punto (.) al final de la última instrucción.');
+      if (es('END-PERFORM')) fallar(f.l, 'Este `END-PERFORM` no cierra ningún ciclo. Suele pasar cuando hay un punto dentro del ciclo: el punto lo termina antes de tiempo. Déjalo solo detrás de `END-PERFORM`.');
       if (f.t === 'palabra' && /^END-/.test(f.v)) {
         fallar(f.l, 'Este `' + f.v + '` no cierra nada. Suele pasar cuando hay un punto antes: el punto ya terminó la instrucción.');
       }
@@ -500,11 +506,19 @@
         fallar(f.l, '`' + f.original + '` es un dato, no una instrucción. ¿Qué quieres hacer con él: `DISPLAY`, `MOVE`, `ADD`…?');
       }
       if (f.v === 'ROUNDED') fallar(f.l, '`ROUNDED` va detrás del dato que recibe el resultado: `COMPUTE TOTAL ROUNDED = …`.');
+      if (f.v === 'FOR' || f.v === 'WHILE' || f.v === 'LOOP') fallar(f.l, '`' + f.v + '` es de otros lenguajes. En COBOL los ciclos se escriben con `PERFORM`: `PERFORM 3 TIMES` o `PERFORM UNTIL …`.');
       if (f.v === 'PRINT') fallar(f.l, '`PRINT` es de otros lenguajes. En COBOL se escribe `DISPLAY`.');
+      if (esParrafo(f.v)) fallar(f.l, '`' + f.original + '` es un párrafo. Para hacer lo que dice se escribe `PERFORM ' + f.v + '`.');
       var idea = parecida(f.v, VERBOS);
       fallar(f.l, 'No conozco la instrucción `' + (f.original || f.v) + '`.' + (idea ? ' ¿Querías escribir `' + idea + '`?' : ' Si es un texto, va entre comillas.'));
     }
 
+    // ¿Hay más abajo una línea «NOMBRE.»? Sirve para reconocer un párrafo antes de llegar a él.
+    function esParrafo(v) {
+      return fichas.some(function (g, i) {
+        return i > pos && g.t === 'palabra' && g.v === v && fichas[i - 1].v === '.' && fichas[i - 1].t === 'signo' && fichas[i + 1].v === '.' && fichas[i + 1].t === 'signo';
+      });
+    }
     function dato(f) {
       if (f.t === 'palabra' && tiene(datos, f.v)) {
         if (es('(')) fallar(f.l, 'Los paréntesis detrás de un dato se aprenden más adelante. Escribe solo `' + f.original + '`.');
@@ -699,8 +713,81 @@
       return x.t === 'texto' ? 'texto' : 'numero';
     }
 
+    // --- PERFORM ---
+    // Lo que manda en la repetición: n TIMES | UNTIL condición | VARYING dato FROM a BY b UNTIL condición.
+    function repeticion(f) {
+      var o = {};
+      if (es('WITH') || es('TEST')) {
+        si('WITH');
+        if (!si('TEST') || !(es('BEFORE') || es('AFTER'))) fallar(f.l, 'Se escribe completo: `PERFORM WITH TEST AFTER UNTIL …`.');
+        o.despues = tomar().v === 'AFTER';
+        if (!es('UNTIL') && !es('VARYING')) fallar(f.l, 'Después de `WITH TEST` va `UNTIL` con la condición para parar.');
+      }
+      if (es('VARYING')) {
+        var lv = tomar().l;
+        var c = ver();
+        var d = valor();
+        if (!d || d.t !== 'dato') fallar(lv, 'Detrás de `VARYING` va el dato que cuenta. Por ejemplo: `VARYING I FROM 1 BY 1 UNTIL I > 5`.');
+        if (datos[d.v].pic.tipo !== 'numero') fallar(c.l, '`' + d.v + '` no puede contar: hace falta un dato numérico, con `PIC 9`.');
+        o.cuenta = d;
+        if (!si('FROM')) falta(f, 'PERFORM', 'FROM', 'VARYING I FROM 1 BY 1 UNTIL I > 5');
+        o.desde = valorNumero('FROM');
+        o.paso = si('BY') ? valorNumero('BY') : { t: 'numero', v: '1' };
+        if (o.paso.t === 'numero' && !/[1-9]/.test(o.paso.v)) fallar(o.paso.l, 'Con `BY 0` el contador no avanza y el ciclo no termina nunca.');
+        if (es('AFTER')) fallar(ver().l, '`AFTER` mete un ciclo dentro de otro. Aquí escribe un `PERFORM` dentro del otro.');
+        if (!es('UNTIL')) falta(f, 'PERFORM', 'UNTIL', 'VARYING I FROM 1 BY 1 UNTIL I > 5');
+      }
+      if (es('UNTIL')) {
+        var lu = tomar().l;
+        if (es('.') || ver().t === 'fin') fallar(lu, 'Detrás de `UNTIL` va la condición para parar. Por ejemplo: `UNTIL TOTAL > 100`.');
+        o.hasta = condicion();
+        return o;
+      }
+      if (es('WHILE')) fallar(ver().l, 'COBOL no tiene `WHILE`. Se escribe al revés, diciendo cuándo parar: `PERFORM UNTIL …`.');
+      if (hayValor() && es('TIMES', ver().t === 'signo' ? 2 : 1)) {
+        o.veces = valorNumero('TIMES');
+        if (o.veces.t === 'numero' && /[.-]/.test(o.veces.v)) fallar(f.l, 'Las veces que se repite tienen que ser un número entero y positivo.');
+        if (o.veces.t === 'dato' && datos[o.veces.v].pic.decimales) fallar(f.l, '`' + o.veces.v + '` tiene decimales, y no se puede repetir algo un número de veces con decimales.');
+        tomar();
+        return o;
+      }
+      return null;
+    }
+    function repetir(f) {
+      var o = { t: 'repetir', l: f.l };
+      var g = ver();
+      var r = repeticion(f);
+      // PERFORM NOMBRE [cuántas veces]: hace un párrafo.
+      if (!r && g.t === 'palabra' && !g.pic && !tiene(RESERVADAS, g.v) && !/^END-/.test(g.v)) {
+        tomar();
+        o.parrafo = g.v;
+        llamadas.push(g);
+        if (es('THRU') || es('THROUGH')) fallar(ver().l, '`' + ver().v + '` une varios párrafos y confunde a quien lee. Haz un `PERFORM` por cada párrafo.');
+        r = repeticion(f);
+        if (hayValor() && !r) fallar(ver().l, 'No esperaba ' + nombrar(ver()) + ' detrás del párrafo `' + g.original + '`. Para repetirlo se escribe `PERFORM ' + g.v + ' 3 TIMES`.');
+        o.como = r || {};
+        o.unaVez = !r;
+        return o;
+      }
+      if (!r) {
+        if (es('.') || g.t === 'fin') fallar(f.l, 'Falta decir qué hace `PERFORM`: repetir algo (`PERFORM 3 TIMES … END-PERFORM`) o hacer un párrafo (`PERFORM SALUDAR`).');
+        if (hayValor()) fallar(f.l, 'Detrás del número va la palabra `TIMES`: `PERFORM 3 TIMES`.');
+        r = {};
+        o.unaVez = true;
+      }
+      o.como = r;
+      o.lista = instrucciones();
+      if (!si('END-PERFORM')) {
+        if (es('.')) fallar(ver().l, 'Al ciclo que empieza en la línea ' + f.l + ' le falta su `END-PERFORM`. Si lo tiene más abajo, quita los puntos de dentro: este punto lo corta antes de tiempo.');
+        fallar(anterior().l, 'Al ciclo que empieza en la línea ' + f.l + ' le falta su `END-PERFORM`.');
+      }
+      if (!o.lista.length) fallar(f.l, 'El ciclo está vacío. Escribe qué se repite entre `PERFORM` y `END-PERFORM`.');
+      return o;
+    }
+
     // --- Instrucciones ---
     var INSTRUCCION = {
+      PERFORM: repetir,
       DISPLAY: function (f) {
         var partes = [];
         while (hayValor()) partes.push(valor());
@@ -846,7 +933,8 @@
     if (!si('DIVISION')) fallar(pl, 'Después de `PROCEDURE` va la palabra `DIVISION` y un punto.');
     punto('PROCEDURE DIVISION');
 
-    var programa = [];
+    var programa = [{ nombre: '', l: pl, lista: [] }];
+    var dudosos = [];
     while (ver().t !== 'fin') {
       var e = ver();
       if (es('END') && es('PROGRAM', 1)) {
@@ -857,23 +945,43 @@
         break;
       }
       // El nombre de un párrafo: una palabra propia y un punto.
-      if (e.t === 'palabra' && es('.', 1) && !tiene(RESERVADAS, e.v) && !tiene(datos, e.v)) {
-        var posible = parecida(e.v, VERBOS);
-        if (posible) fallar(e.l, 'No conozco la instrucción `' + e.original + '`. ¿Querías escribir `' + posible + '`?');
-        tomar(); tomar();
-        continue;
+      if (e.t === 'palabra' && es('.', 1) && !tiene(RESERVADAS, e.v)) {
+        if (tiene(datos, e.v)) {
+          if (llamadas.some(function (c) { return c.v === e.v; })) fallar(e.l, 'Ya hay un dato llamado `' + e.original + '`. Ponle otro nombre al párrafo.');
+        } else {
+          if (tiene(parrafos, e.v)) fallar(e.l, 'Ya hay un párrafo llamado `' + e.original + '`, en la línea ' + parrafos[e.v].l + '. Cada párrafo necesita un nombre distinto. Si querías hacerlo, se escribe `PERFORM ' + e.v + '.`');
+          var posible = parecida(e.v, VERBOS);
+          if (posible) dudosos.push({ f: e, verbo: posible });
+          tomar(); tomar();
+          var nuevo = { nombre: e.v, l: e.l, lista: [] };
+          parrafos[e.v] = nuevo;
+          programa.push(nuevo);
+          continue;
+        }
       }
-      programa = programa.concat(frase());
+      if (e.t === 'palabra' && es('SECTION', 1)) fallar(e.l, 'Las secciones de instrucciones no hacen falta aquí. Escribe solo el nombre del párrafo y un punto: `' + e.v + '.`');
+      var actual = programa[programa.length - 1];
+      actual.lista = actual.lista.concat(frase());
     }
+    llamadas.forEach(function (c) {
+      if (tiene(parrafos, c.v)) return;
+      if (tiene(datos, c.v)) fallar(c.l, '`' + c.original + '` es un dato, no un párrafo. Para repetir ese número de veces se escribe `PERFORM ' + c.v + ' TIMES`.');
+      var idea = parecida(c.v, Object.keys(parrafos));
+      fallar(c.l, 'No existe ningún párrafo llamado `' + c.original + '`.' + (idea ? ' ¿Querías escribir `' + idea + '`?' : ' Créalo más abajo: su nombre en una línea, con un punto, y debajo sus instrucciones.'));
+    });
+    // «DISPLEY.» parece un párrafo; si nadie lo llama, es una instrucción mal escrita.
+    dudosos.forEach(function (d) {
+      if (!llamadas.some(function (c) { return c.v === d.f.v; })) fallar(d.f.l, 'No conozco la instrucción `' + d.f.original + '`. ¿Querías escribir `' + d.verbo + '`?');
+    });
 
-    return { datos: datos, orden: orden, programa: programa };
+    return { datos: datos, orden: orden, programa: programa, parrafos: parrafos, llamados: llamadas.map(function (c) { return c.v; }) };
   }
 
   // ---------- Ejecutar ----------
 
   // valores: { NOMBRE: valor } cambia el VALUE de esos datos, para comprobar el programa con otros números.
   function correr(codigo, valores) {
-    var r = { salida: [], datos: {}, error: null, preparado: false };
+    var r = { salida: [], datos: {}, error: null, preparado: false, cayo: '' };
     var p;
     try {
       p = preparar(String(codigo).replace(/\r\n?/g, '\n'));
@@ -1002,13 +1110,71 @@
     }
 
     var pantalla = [];
+    var lineas = 0;
+    var pasos = 0;
+    var ciclos = [];   // los ciclos que están en marcha: { o, vueltas, vuelve }
+    var activos = {};  // los párrafos que están en marcha
+    function sinFinal() {
+      var c = ciclos.reduce(function (a, b) { return b.vueltas > a.vueltas ? b : a; }, ciclos[0]);
+      if (c.vuelve) {
+        var pic = p.datos[c.o.como.cuenta.v].pic;
+        throw new Fallo(c.o.l, 'Este ciclo no termina: `' + c.o.como.cuenta.v + '` ' + (c.vuelve === 'signo' ? 'no guarda el signo, así que nunca baja de cero. Para contar por debajo de cero necesita una `S` en su `PIC`.'
+          : 'solo tiene ' + (pic.enteros === 1 ? '1 cifra' : pic.enteros + ' cifras') + ', y al pasarse vuelve a cero: nunca llega al número que lo para. Dale una cifra más en su `PIC`.'));
+      }
+      throw new Fallo(c.o.l, 'Este ciclo no termina: la condición de `UNTIL` no llega a cumplirse. Mira qué valores toma el dato que comparas en cada vuelta.');
+    }
+    function paso() { if (++pasos > MAX_PASOS && ciclos.length) sinFinal(); }
+    function cuerpo(o) {
+      if (!o.parrafo) return hacer(o.lista);
+      if (activos[o.parrafo]) throw new Fallo(o.l, 'El párrafo `' + o.parrafo + '` se llama a sí mismo antes de terminar. Para repetirlo usa `PERFORM ' + o.parrafo + ' UNTIL …` desde fuera.');
+      activos[o.parrafo] = true;
+      var fin = hacer(p.parrafos[o.parrafo].lista);
+      activos[o.parrafo] = false;
+      return fin;
+    }
+    function repetirCiclo(o) {
+      var c = o.como;
+      if (o.unaVez) return cuerpo(o);
+      var marcha = { o: o, vueltas: 0, vuelve: '' };
+      ciclos.push(marcha);
+      var fin = false;
+      if (c.veces) {
+        var n = numero(c.veces).v;
+        for (var i = CERO; i < n && !fin; i += BigInt(1)) { marcha.vueltas++; paso(); fin = cuerpo(o); }
+      } else {
+        if (c.cuenta) guardar(c.cuenta.v, c.desde);
+        var primera = c.despues;
+        while (!fin && (primera || !cumple(c.hasta))) {
+          primera = false;
+          marcha.vueltas++;
+          paso();
+          fin = cuerpo(o);
+          if (fin) break;
+          if (c.despues && cumple(c.hasta)) break;
+          if (c.cuenta) {
+            var pic = p.datos[c.cuenta.v].pic;
+            var x = recortar(sumar(numero(c.cuenta), numero(c.paso)), pic.decimales, false);
+            if (x < CERO && !pic.signo) marcha.vuelve = 'signo'; else if ((x < CERO ? -x : x) >= maximo(pic)) marcha.vuelve = 'cifras';
+            poner(c.cuenta.v, x);
+          }
+          if (c.despues) primera = true;
+        }
+      }
+      ciclos.pop();
+      return fin;
+    }
     // Devuelve true cuando el programa tiene que parar.
     function hacer(lista) {
       return lista.some(function (o) {
+        paso();
         switch (o.t) {
           case 'mostrar':
             o.partes.forEach(function (x) { pantalla.push.apply(pantalla, mostrar(x)); });
-            if (!o.seguido) pantalla.push(10);
+            if (!o.seguido) { pantalla.push(10); lineas++; }
+            if (lineas > MAX_LINEAS || pantalla.length > 200 * MAX_LINEAS) {
+              if (ciclos.length) sinFinal();
+              throw new Fallo(o.l, 'El programa muestra demasiadas líneas para esta pantalla.');
+            }
             return false;
           case 'mover': {
             var de = o.de;
@@ -1039,13 +1205,18 @@
           case 'si':
             if (cumple(o.c)) return hacer(o.entonces);
             return o.sino ? hacer(o.sino) : false;
+          case 'repetir': return repetirCiclo(o);
           case 'parar': return true;
           default: return false;
         }
       });
     }
     try {
-      hacer(p.programa);
+      p.programa.some(function (q) {
+        // Sin STOP RUN, el programa sigue bajando y vuelve a hacer un párrafo que ya se llamó.
+        if (!r.cayo && q.lista.length && p.llamados.indexOf(q.nombre) >= 0) r.cayo = q.nombre;
+        return hacer(q.lista);
+      });
     } catch (e) {
       if (!(e instanceof Fallo)) throw e;
       r.error = { linea: e.linea, mensaje: e.mensaje };
@@ -1053,6 +1224,7 @@
 
     var todo = deBytes(pantalla);
     r.salida = todo.split('\n');
+    if (r.error && r.salida.length > 30) r.salida = r.salida.slice(0, 30).concat('…');
     if (r.salida[r.salida.length - 1] === '') r.salida.pop();
     p.orden.forEach(function (n) {
       var d = p.datos[n];

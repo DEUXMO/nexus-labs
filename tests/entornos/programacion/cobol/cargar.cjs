@@ -37,7 +37,9 @@ for (const nivel of niveles) {
 // y el punto se escribe con V solo en los datos de las cuentas. cobc lo acepta y el resultado confunde.
 // La última pone «-$» delante, y GnuCOBOL 3.1.2 lo escribe mal.
 const masEstricto = new Set(['COB-1.2.1 error 2', 'COB-2.1.1 error 3', 'COB-2.3.1 error 2', 'COB-2.3.1 error 5',
-  'COB-2.3.1 error 7', 'COB-2.4.3 error 3', 'COB-2.4.3 error 5']);
+  'COB-2.3.1 error 7', 'COB-2.4.3 error 3', 'COB-2.4.3 error 5',
+  // Un párrafo que se llama a sí mismo: el estándar no lo permite y en GnuCOBOL el programa se cae.
+  'COB-4.2.1 error 4']);
 
 module.exports = {
   masEstricto,

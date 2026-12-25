@@ -20,7 +20,9 @@ const binario = path.join(dir, 'p');
 function real(codigo) {
   fs.writeFileSync(fuente, codigo);
   if (cp.spawnSync('cobc', ['-x', '-free', '-O0', '-o', binario, fuente]).status !== 0) return null;
-  return cp.spawnSync(binario, { encoding: 'utf8', timeout: 5000 }).stdout;
+  // Un ciclo sin final no tiene resultado: se corta y cuenta como programa que no termina.
+  const r = cp.spawnSync(binario, { encoding: 'utf8', timeout: 1500 });
+  return r.error || r.signal ? null : r.stdout;
 }
 
 const referencia = { compilador: version.stdout.split('\n')[0], programas: {} };
