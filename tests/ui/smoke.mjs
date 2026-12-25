@@ -1350,6 +1350,31 @@ if (process.env.ADMIN === '1') {
     await ir(page, BASE + '/admin?abrir=programacion&confirmar=lenguaje:programacion/cob');
     await pasos('claro');
     ok(`${id}: la actividad dice la hora`, /(Hoy|Ayer), \d{1,2}:\d{2}/.test(await page.textContent('.admin-actividad time')));
+
+    // Cuentas: buscar, pedir confirmación, cambiar el rol y verlo en el registro.
+    const otro = await browser.newContext();
+    const suCorreo = `rol-${Date.now()}-${vista.nombre}@ejemplo.com`;
+    await otro.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Leo Paz', correo: suCorreo, clave: datos.clave }, maxRedirects: 0 });
+    await otro.close();
+    await ir(page, BASE + '/admin/cuentas');
+    await pasos('cuentas');
+    await page.fill('#buscar-cuenta', suCorreo);
+    await page.press('#buscar-cuenta', 'Enter');
+    await page.waitForFunction(() => document.querySelectorAll('.admin-usuario-fila').length === 1);
+    ok(`${id}: el buscador encuentra la cuenta`, (await page.textContent('.admin-usuario-fila')).includes(suCorreo));
+    await page.click('.admin-usuario-fila a.boton');
+    await page.waitForSelector('.admin-confirmar');
+    await pasos('confirmar rol');
+    await page.click('.admin-confirmar button');
+    await page.waitForSelector('.aviso-listo');
+    ok(`${id}: el cambio de rol queda anotado`, (await page.textContent('.admin-actividad li')).includes('hizo administrador a Leo Paz'));
+    // Se le quita el rol: el servidor de prueba queda como estaba.
+    await ir(page, `${BASE}/admin/cuentas?buscar=${encodeURIComponent(suCorreo)}`);
+    await page.click('.admin-usuario-fila a.boton');
+    await page.waitForSelector('.admin-confirmar');
+    await page.click('.admin-confirmar button');
+    await page.waitForSelector('.aviso-listo');
+    ok(`${id}: quitar el rol también`, (await page.textContent('.admin-actividad li')).includes('quitó el rol de administrador a Leo Paz'));
     ok(`${id}: consola sin errores en /admin`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }

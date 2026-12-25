@@ -30,7 +30,7 @@
     <nav class="admin-nav" aria-label="Secciones del panel">
       <a href="#rutas-academia">Rutas</a>
       <a href="#fuentes">Fuentes</a>
-      <a href="#cuentas">Cuentas</a>
+      <a href="/admin/cuentas">Cuentas</a>
       <a href="#actividad">Actividad</a>
       <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
     </nav>
@@ -216,15 +216,10 @@
       <section class="admin-bloque" id="actividad" aria-labelledby="titulo-actividad">
         <div class="admin-bloque-cab">
           <h2 id="titulo-actividad">Registro de actividad</h2>
-          <p>Quién, qué y cuándo en módulos, lenguajes y rutas.</p>
+          <p>Quién, qué y cuándo.</p>
         </div>
-        <ul class="admin-rutas-lista admin-actividad">
-          {{range .Actividad}}
-          <li>{{.Quien}} {{.Hizo}} <strong>{{.Nombre}}</strong>{{with .ID}} (<code>{{.}}</code>){{end}}{{with .Donde}} en {{.}}{{end}}.<span class="admin-tenue"><time datetime="{{.Cuando.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dia}}</time> · {{.Tipo}}</span></li>
-          {{else}}
-          <li>Todavía no hay cambios.<span class="admin-tenue">Aquí saldrá cada ruta o lenguaje que actives o desactives.</span></li>
-          {{end}}
-        </ul>
+        {{template "admin-actividad" .Actividad}}
+        <a href="/admin/cuentas#actividad">Ver todo el registro</a>
       </section>
 
       <section class="admin-bloque" id="cuentas" aria-labelledby="titulo-usuarios">
@@ -232,29 +227,7 @@
           <h2 id="titulo-usuarios">Cuentas y roles</h2>
           <p>{{.TotalEstud}} estudiante{{if ne .TotalEstud 1}}s{{end}} · {{.TotalAdmins}} administrador{{if ne .TotalAdmins 1}}es{{end}}. Siempre queda al menos un administrador.</p>
         </div>
-        <ul class="admin-usuarios-lista">
-          {{range .Usuarios}}
-          <li class="admin-usuario-fila">
-            <span class="admin-avatar{{if .EsAdmin}} admin-avatar-admin{{end}}" aria-hidden="true">{{iniciales .Nombre}}</span>
-            <div class="admin-usuario-info">
-              <div class="admin-usuario-nombre">
-                <strong>{{.Nombre}}</strong>
-                <span class="admin-pill {{if .EsAdmin}}admin-pill-admin{{else}}admin-pill-apagado{{end}}">{{.EtiquetaRol}}</span>
-              </div>
-              <p class="admin-usuario-correo">{{.Correo}}</p>
-            </div>
-            <form method="post" action="/admin/usuarios/{{.ID}}/rol" class="admin-rol-form">
-              {{if .EsAdmin}}
-              <input type="hidden" name="rol" value="estudiante">
-              <button type="submit" class="boton boton-secundario admin-btn-mini">Pasar a estudiante</button>
-              {{else}}
-              <input type="hidden" name="rol" value="administrador">
-              <button type="submit" class="boton boton-secundario admin-btn-mini">Hacer administrador</button>
-              {{end}}
-            </form>
-          </li>
-          {{end}}
-        </ul>
+        <a class="boton boton-secundario" href="/admin/cuentas">Ver cuentas y roles</a>
       </section>
     </div>
   </div>

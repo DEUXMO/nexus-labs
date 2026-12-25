@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -34,6 +35,13 @@ type vistaAdmin struct {
 	Flags     []adminFlag
 	Rutas     []adminRuta
 	Actividad []adminActividad
+
+	// Página de cuentas (/admin/cuentas).
+	Buscar      string
+	Rol         string
+	Confirmar   string // cuenta que espera confirmación
+	Registro    string // filtro del registro
+	Encontrados int    // cuentas que coinciden, aunque no quepan todas
 
 	SinBase bool // la base no responde: los interruptores de rutas y lenguajes quedan bloqueados
 
@@ -81,7 +89,17 @@ type adminActividad struct {
 	Cuando                                    time.Time
 }
 
-const lineasActividad = 8
+const (
+	lineasActividad = 8   // en el resumen
+	lineasRegistro  = 50  // en Cuentas y actividad
+	maxCuentas      = 100 // en pantalla a la vez; el buscador llega a todas
+)
+
+// claveRolAdmin anota en el registro un cambio de rol: activo si se dio, no activo si se quitó.
+const claveRolAdmin = "cuenta:" + cuentas.RolAdministrador
+
+// prefijosRegistro son los filtros del registro.
+var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:"}
 
 // rutasAdmin arma las filas del panel. confirmar es la clave que espera confirmación; abrir, el módulo desplegado.
 func (s *Server) rutasAdmin(confirmar, abrir string) []adminRuta {
@@ -145,7 +163,12 @@ func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
 		if c.Activo {
 			a.Hizo = "activó"
 		}
-		if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
+		if c.Clave == claveRolAdmin {
+			a.Nombre, a.Tipo = c.Sobre, "Cuentas"
+			if a.Hizo = "quitó el rol de administrador a"; c.Activo {
+				a.Hizo = "hizo administrador a"
+			}
+		} else if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
 			for i, r := range Rutas {
 				if r.Slug != slug {
 					continue
@@ -237,18 +260,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, r, "listar usuarios admin", err)
 		return
 	}
-	var totalEstud, totalAdmins, nuevos int
-	haceUnaSemana := time.Now().AddDate(0, 0, -7)
-	for _, usr := range usuarios {
-		if usr.EsAdmin() {
-			totalAdmins++
-		} else {
-			totalEstud++
-			if usr.CreadoEn.After(haceUnaSemana) {
-				nuevos++
-			}
-		}
-	}
+	totalEstud, totalAdmins, nuevos := contarCuentas(usuarios)
 
 	rutas := s.rutas()
 	abiertas := 0
@@ -296,6 +308,60 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	aviso, errMsg := mensajesAdmin(r)
+
+	// Sin el registro, el resto del panel sirve igual.
+	cambios, err := s.ajustes.Actividad(r.Context(), "", lineasActividad)
+	if err != nil {
+		s.log.Error("registro de actividad", "err", err)
+	}
+
+	w.Header().Set("Cache-Control", "private, no-store")
+	s.render(w, http.StatusOK, "admin", pageData{
+		Title:       "Panel de administración | NEXUS LABS",
+		Description: "Estado de la academia, rutas, interruptores y cuentas.",
+		Usuario:     u,
+		Rutas:       rutas,
+		Admin: &vistaAdmin{
+			TotalUsuarios: len(usuarios),
+			TotalEstud:    totalEstud,
+			TotalAdmins:   totalAdmins,
+			Nuevos:        nuevos,
+			RutasAbiertas: abiertas,
+			TotalRutas:    len(rutas),
+			FlagsActivos:  flagsActivos,
+			TotalFlags:    len(listaFlags),
+			EstadoBase:    estadoBase,
+			DetalleBase:   detalleBase,
+			BaseActiva:    baseActiva,
+			Flags:         listaFlags,
+			Rutas:         s.rutasAdmin(r.URL.Query().Get("confirmar"), r.URL.Query().Get("abrir")),
+			Actividad:     s.actividadAdmin(cambios),
+			SinBase:       s.db != nil && !baseActiva,
+			Aviso:         aviso,
+			Error:         errMsg,
+		},
+	})
+}
+
+// contarCuentas cuenta estudiantes, administradores y estudiantes de los últimos 7 días.
+func contarCuentas(usuarios []cuentas.Usuario) (estudiantes, admins, nuevos int) {
+	haceUnaSemana := time.Now().AddDate(0, 0, -7)
+	for _, u := range usuarios {
+		if u.EsAdmin() {
+			admins++
+			continue
+		}
+		estudiantes++
+		if u.CreadoEn.After(haceUnaSemana) {
+			nuevos++
+		}
+	}
+	return estudiantes, admins, nuevos
+}
+
+// mensajesAdmin son el aviso y el error que se enseñan tras un cambio.
+func mensajesAdmin(r *http.Request) (string, string) {
 	aviso := ""
 	switch r.URL.Query().Get("aviso") {
 	case "rol-actualizado":
@@ -320,44 +386,52 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	case "sin-guardar":
 		errMsg = "No se pudo guardar el cambio y todo sigue como estaba. Vuelve a intentarlo en un momento."
 	}
+	return aviso, errMsg
+}
 
-	// Sin el registro, el resto del panel sirve igual.
-	cambios, err := s.ajustes.Actividad(r.Context(), lineasActividad)
-	if err != nil {
-		s.log.Error("registro de actividad", "err", err)
+// GET /admin/cuentas: cuentas con buscador y filtro por rol, y el registro completo.
+func (s *Server) handleAdminCuentas(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.requerirAdmin(w, r)
+	if !ok {
+		return
 	}
-
+	usuarios, err := s.cuentas.ListarUsuarios(r.Context())
+	if err != nil {
+		s.errorInterno(w, r, "listar cuentas admin", err)
+		return
+	}
+	q := r.URL.Query()
+	v := &vistaAdmin{TotalUsuarios: len(usuarios), Buscar: strings.TrimSpace(q.Get("buscar")), Confirmar: q.Get("confirmar")}
+	v.TotalEstud, v.TotalAdmins, v.Nuevos = contarCuentas(usuarios)
+	v.Aviso, v.Error = mensajesAdmin(r)
+	if rol := q.Get("rol"); rol == cuentas.RolEstudiante || rol == cuentas.RolAdministrador {
+		v.Rol = rol
+	}
+	if prefijosRegistro[q.Get("registro")] != "" {
+		v.Registro = q.Get("registro")
+	}
+	cambios, err := s.ajustes.Actividad(r.Context(), prefijosRegistro[v.Registro], lineasRegistro)
+	if err != nil {
+		s.errorInterno(w, r, "registro de actividad", err)
+		return
+	}
+	v.Actividad = s.actividadAdmin(cambios)
+	buscado := strings.ToLower(v.Buscar)
+	for _, x := range usuarios {
+		if (v.Rol == "" || x.Rol == v.Rol) && (strings.Contains(strings.ToLower(x.Nombre), buscado) || strings.Contains(x.Correo, buscado)) {
+			v.Encontrados++
+			if len(v.Usuarios) < maxCuentas {
+				v.Usuarios = append(v.Usuarios, x)
+			}
+		}
+	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	s.render(w, http.StatusOK, "admin", pageData{
-		Title:       "Panel de administración | NEXUS LABS",
-		Description: "Estado de la academia, rutas, interruptores y cuentas.",
-		Usuario:     u,
-		Rutas:       rutas,
-		Admin: &vistaAdmin{
-			TotalUsuarios: len(usuarios),
-			TotalEstud:    totalEstud,
-			TotalAdmins:   totalAdmins,
-			Nuevos:        nuevos,
-			RutasAbiertas: abiertas,
-			TotalRutas:    len(rutas),
-			FlagsActivos:  flagsActivos,
-			TotalFlags:    len(listaFlags),
-			EstadoBase:    estadoBase,
-			DetalleBase:   detalleBase,
-			BaseActiva:    baseActiva,
-			Usuarios:      usuarios,
-			Flags:         listaFlags,
-			Rutas:         s.rutasAdmin(r.URL.Query().Get("confirmar"), r.URL.Query().Get("abrir")),
-			Actividad:     s.actividadAdmin(cambios),
-			SinBase:       s.db != nil && !baseActiva,
-			Aviso:         aviso,
-			Error:         errMsg,
-		},
-	})
+	s.render(w, http.StatusOK, "admin-cuentas", pageData{Title: "Cuentas y actividad | NEXUS LABS", Description: "Cuentas, roles y registro de actividad.", Usuario: u, Admin: v})
 }
 
 func (s *Server) handleAdminCambiarRol(w http.ResponseWriter, r *http.Request) {
-	if _, ok := s.requerirAdmin(w, r); !ok {
+	u, ok := s.requerirAdmin(w, r)
+	if !ok {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, limiteFormulario)
@@ -367,16 +441,27 @@ func (s *Server) handleAdminCambiarRol(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("id")
 	rol := r.PostFormValue("rol")
-	err := s.cuentas.CambiarRol(r.Context(), id, rol)
+	usuarios, err := s.cuentas.ListarUsuarios(r.Context())
+	if err != nil {
+		s.errorInterno(w, r, "cambiar rol admin", err)
+		return
+	}
+	err = s.cuentas.CambiarRol(r.Context(), id, rol)
 	switch {
 	case err == nil:
-		http.Redirect(w, r, "/admin?aviso=rol-actualizado", http.StatusSeeOther)
+		if i := slices.IndexFunc(usuarios, func(x cuentas.Usuario) bool { return x.ID == id }); i >= 0 && usuarios[i].Rol != rol {
+			c := ajustes.Cambio{QuienID: u.ID, Quien: u.Nombre, Clave: claveRolAdmin, Activo: rol == cuentas.RolAdministrador, Sobre: usuarios[i].Nombre}
+			if err := s.ajustes.Anotar(r.Context(), c); err != nil {
+				s.log.Error("anotar cambio de rol", "err", err) // el rol ya cambió: no se le dice que falló
+			}
+		}
+		http.Redirect(w, r, "/admin/cuentas?aviso=rol-actualizado", http.StatusSeeOther)
 	case errors.Is(err, cuentas.ErrUltimoAdmin):
-		http.Redirect(w, r, "/admin?error=ultimo-admin", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/cuentas?error=ultimo-admin", http.StatusSeeOther)
 	case errors.Is(err, cuentas.ErrRolInvalido):
-		http.Redirect(w, r, "/admin?error=rol-invalido", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/cuentas?error=rol-invalido", http.StatusSeeOther)
 	case errors.Is(err, cuentas.ErrUsuarioNoExiste):
-		http.Redirect(w, r, "/admin?error=usuario-no-encontrado", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/cuentas?error=usuario-no-encontrado", http.StatusSeeOther)
 	default:
 		s.errorInterno(w, r, "cambiar rol admin", err)
 	}
