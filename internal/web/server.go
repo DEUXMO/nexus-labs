@@ -112,12 +112,9 @@ func New(o Options) (*Server, error) {
 	if s.flags == nil {
 		s.flags = flags.Set{}
 	}
-	// Un lenguaje con niveles propios solo se ofrece con el interruptor de su entorno encendido.
+	// Un lenguaje con niveles propios solo se ofrece con su interruptor encendido.
 	for _, c := range s.cursos {
-		c.QuitarVariantes(func(v *contenido.Curso) bool {
-			_, encendido := s.entornoURL(v.Entorno)
-			return !encendido
-		})
+		c.QuitarVariantes(func(v *contenido.Curso) bool { return !s.flags.On(v.Interruptor) })
 	}
 	funcs := template.FuncMap{
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el

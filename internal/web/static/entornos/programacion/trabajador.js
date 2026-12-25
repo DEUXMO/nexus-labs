@@ -1,6 +1,6 @@
 // Trabajador (Web Worker) del entorno de Programación: aquí corre el código del alumno, lejos de la
 // página. Si se cuelga, el entorno lo termina y crea otro (ver entorno.js).
-/* global NexusComprobar, NexusCorrer, loadPyodide */
+/* global NexusComprobar, NexusCorrer, NexusMotores, loadPyodide */
 'use strict';
 importScripts(self.BASE + 'comprobar.js', self.BASE + 'correr.js');
 
@@ -50,6 +50,17 @@ function completar(r, m) {
   return r;
 }
 
+// Los demás lenguajes traen su motor en archivos aparte, que solo se cargan si el alumno los usa.
+// Cada uno deja en NexusMotores[lang] sus funciones ejecutar(codigo) y comprobar(reglas, codigo).
+var ARCHIVOS = { cob: ['cobol.js', 'cobol-comprobar.js'] };
+
+function motor(lang) {
+  if (!self.NexusMotores || !NexusMotores[lang]) {
+    importScripts.apply(null, ARCHIVOS[lang].map(function (a) { return self.BASE + a; }));
+  }
+  return NexusMotores[lang];
+}
+
 function original(error) {
   return error ? error.tipo + ': ' + error.mensaje : '';
 }
@@ -60,6 +71,12 @@ self.onmessage = function (e) {
   var fallar = function (err) { self.postMessage({ id: m.id, fallo: String(err && err.message || err) }); };
   if (m.tipo === 'preparar') {
     cargarPython().then(function () { responder(true); }, fallar);
+    return;
+  }
+  if (Object.prototype.hasOwnProperty.call(ARCHIVOS, m.lang)) {
+    try {
+      responder(m.tipo === 'comprobar' ? motor(m.lang).comprobar(m.comprobar || {}, m.codigo) : motor(m.lang).ejecutar(m.codigo));
+    } catch (err) { fallar(err); }
     return;
   }
   var listo = m.lang === 'py' ? ejecutor() : ejecutorJS();

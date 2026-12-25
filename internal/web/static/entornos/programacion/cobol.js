@@ -1,7 +1,7 @@
 // COBOL en memoria: lee el programa del alumno, avisa de los errores en español y lo ejecuta.
 // Es un intérprete propio, sin red ni eval. Solo entiende la parte de COBOL que se enseña; lo demás lo
 // dice con claridad en vez de dar un resultado equivocado. Lo que sí entiende se compara con GnuCOBOL
-// (formato libre: cobc -x -free) en tests/entornos/cobol/comparar.cjs.
+// (formato libre: cobc -x -free) en tests/entornos/programacion/cobol/comparar.cjs.
 (function (raiz) {
   'use strict';
 

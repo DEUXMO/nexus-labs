@@ -141,7 +141,8 @@ type Curso struct {
 	retos     map[string]*Reto
 
 	// variantes son los lenguajes con niveles propios: misma ruta y misma dirección, otros niveles y otros retos.
-	variantes []*Curso
+	variantes   []*Curso
+	Interruptor string // en una variante: el interruptor que la enciende
 }
 
 // Para devuelve el curso tal como lo ve quien aprende con ese lenguaje: el mismo curso o, si el lenguaje
@@ -251,12 +252,12 @@ type indice struct {
 	Partes    []parteIndice `json:"partes,omitempty"`
 	Niveles   []nivelIndice `json:"niveles"`
 
-	// Variantes: lenguajes que traen sus propios niveles en vez de traducir los del curso.
+	// Variantes: lenguajes que traen sus propios niveles en vez de traducir los del curso. Usan su mismo entorno.
 	Variantes []struct {
-		Lenguaje string        `json:"lenguaje"`
-		Entorno  string        `json:"entorno"`
-		Partes   []parteIndice `json:"partes,omitempty"`
-		Niveles  []nivelIndice `json:"niveles"`
+		Lenguaje    string        `json:"lenguaje"`
+		Interruptor string        `json:"interruptor"`
+		Partes      []parteIndice `json:"partes,omitempty"`
+		Niveles     []nivelIndice `json:"niveles"`
 	} `json:"variantes,omitempty"`
 }
 
@@ -322,10 +323,10 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 		return nil, err
 	}
 	for _, vi := range idx.Variantes {
-		if strings.TrimSpace(vi.Lenguaje) == "" || strings.TrimSpace(vi.Entorno) == "" || c.BuscarLenguaje(vi.Lenguaje) != nil {
-			return nil, fmt.Errorf("%s/indice.json: variante sin entorno, o lenguaje inválido o repetido %q", slug, vi.Lenguaje)
+		if strings.TrimSpace(vi.Lenguaje) == "" || strings.TrimSpace(vi.Interruptor) == "" || c.BuscarLenguaje(vi.Lenguaje) != nil {
+			return nil, fmt.Errorf("%s/indice.json: variante sin interruptor, o lenguaje inválido o repetido %q", slug, vi.Lenguaje)
 		}
-		v, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Entorno: vi.Entorno, Lenguajes: []Lenguaje{lenguajePorID(vi.Lenguaje)}}, vi.Niveles, vi.Partes)
+		v, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Entorno: entorno, Interruptor: vi.Interruptor, Lenguajes: []Lenguaje{lenguajePorID(vi.Lenguaje)}}, vi.Niveles, vi.Partes)
 		if err != nil {
 			return nil, err
 		}

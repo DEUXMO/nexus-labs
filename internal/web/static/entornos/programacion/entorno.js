@@ -5,8 +5,11 @@
 (function () {
   'use strict';
 
-  var TIEMPO_MAXIMO = { js: 5000, py: 10000 };
-  var SANGRIA = { py: '    ', js: '  ' };
+  var NOMBRES = { py: 'Python', js: 'JavaScript', cob: 'COBOL' };
+  var TIEMPO_MAXIMO = { js: 5000, py: 10000, cob: 5000 };
+  var SANGRIA = { py: '    ', js: '  ', cob: '    ' };
+  // Tras una línea que termina así, la siguiente lleva una sangría más. COBOL no tiene esa marca.
+  var ABRE = { py: /:\s*(#.*)?$/, js: /[{(\[]\s*$/ };
   var BASE = new URL('.', location.href).href;
 
   var texto = document.getElementById('codigo');
@@ -33,7 +36,9 @@
 
   var REGLAS = {
     py: /(#.*$)|([rbfRBF]{0,2}"(?:[^"\\\n]|\\.)*"?|[rbfRBF]{0,2}'(?:[^'\\\n]|\\.)*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|def|return|in|and|or|not|is|True|False|None|print|import|from|as|class|break|continue|pass|int|str|float|bool|len|range|input|type|list|dict|try|except|finally|raise|with|lambda)\b/gm,
-    js: /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|Number|String|Boolean|Math|switch|case|default|try|catch|finally|throw)\b/gm
+    js: /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|Number|String|Boolean|Math|switch|case|default|try|catch|finally|throw)\b/gm,
+    // En COBOL el guion forma parte de las palabras: la última opción se salta enteras las que no son del lenguaje.
+    cob: /(\*>.*$)|("(?:[^"\n]|"")*"?|'(?:[^'\n]|'')*'?)|(\d+(?:\.\d+)?(?![\w-]))|((?:IDENTIFICATION|DIVISION|PROGRAM-ID|DATA|WORKING-STORAGE|SECTION|PROCEDURE|PIC|PICTURE|VALUE|IS|DISPLAY|MOVE|TO|ADD|SUBTRACT|FROM|MULTIPLY|BY|DIVIDE|INTO|GIVING|COMPUTE|ROUNDED|IF|THEN|ELSE|END-IF|AND|OR|NOT|EQUAL|GREATER|LESS|THAN|ON|SIZE|ERROR|WITH|NO|ADVANCING|ZEROS?|SPACES?|CONTINUE|STOP|RUN|GOBACK|END-ADD|END-SUBTRACT|END-MULTIPLY|END-DIVIDE|END-COMPUTE|END-DISPLAY)(?![\w-]))|[\w-]+/gim
   };
 
   function escapar(s) {
@@ -49,8 +54,8 @@
     while ((m = re.exec(codigo))) {
       if (m[0] === '') { re.lastIndex++; continue; }
       html += escapar(codigo.slice(ultimo, m.index));
-      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : 't-clave';
-      html += '<span class="' + clase + '">' + escapar(m[0]) + '</span>';
+      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : m[4] ? 't-clave' : '';
+      html += clase ? '<span class="' + clase + '">' + escapar(m[0]) + '</span>' : escapar(m[0]);
       ultimo = re.lastIndex;
     }
     html += escapar(codigo.slice(ultimo));
@@ -184,8 +189,7 @@
       var antes = texto.value.slice(0, texto.selectionStart);
       var linea = antes.slice(antes.lastIndexOf('\n') + 1);
       var sangria = linea.match(/^[ \t]*/)[0];
-      var abre = lenguaje === 'py' ? /:\s*(#.*)?$/ : /[{(\[]\s*$/;
-      if (abre.test(linea)) sangria += SANGRIA[lenguaje];
+      if (ABRE[lenguaje] && ABRE[lenguaje].test(linea)) sangria += SANGRIA[lenguaje];
       e.preventDefault();
       insertar('\n' + sangria);
     }
@@ -350,12 +354,12 @@
     if (m.tema === 'claro' || m.tema === 'oscuro') document.documentElement.setAttribute('data-theme', m.tema);
     switch (m.tipo) {
       case 'cargar':
-        lenguaje = m.lenguaje === 'js' ? 'js' : 'py';
+        lenguaje = Object.prototype.hasOwnProperty.call(NOMBRES, m.lenguaje) ? m.lenguaje : 'py';
         comprobacion = m.comprobar || null;
         desdeCero = m.desdeCero === true;
         texto.placeholder = desdeCero ? 'Escribe aquí tu programa…' : '';
         texto.value = typeof m.codigo === 'string' ? m.codigo : '';
-        texto.setAttribute('aria-label', 'Tu código en ' + (lenguaje === 'py' ? 'Python' : 'JavaScript'));
+        texto.setAttribute('aria-label', 'Tu código en ' + NOMBRES[lenguaje]);
         texto.disabled = false;
         lineaError = null;
         quitarAviso();

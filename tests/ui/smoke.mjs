@@ -1213,7 +1213,7 @@ if (process.env.SEGURIDAD === '1') {
 // COBOL dentro de Programación: quien ya aprende JavaScript lo prueba, hace su nivel y vuelve a donde estaba.
 if (process.env.COBOL === '1') {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
-  const soluciones = leer('../entornos/cobol/soluciones.json');
+  const soluciones = leer('../entornos/programacion/cobol/soluciones.json');
   const { retos } = leer('../../internal/contenido/programacion/COB-1.json');
   for (const vista of vistas) {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });

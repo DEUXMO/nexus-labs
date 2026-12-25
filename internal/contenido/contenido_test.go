@@ -453,7 +453,7 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	if v == nil || c.Para("cob") != v || c.Para("py") != c || c.Para("") != c || c.Variante("js") != nil {
 		t.Fatal("solo COBOL tiene niveles propios")
 	}
-	if v.Slug != c.Slug || v.Entorno != "cobol" || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
+	if v.Slug != c.Slug || v.Entorno != c.Entorno || v.Interruptor != "lenguaje-cobol" || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
 		t.Errorf("COBOL: slug %q, entorno %q, lenguajes %v", v.Slug, v.Entorno, v.Lenguajes)
 	}
 	if len(v.Niveles) != 1 || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
@@ -461,7 +461,7 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	}
 	for i, r := range v.Niveles[0].Retos {
 		want := "COB-1." + strconv.Itoa(i/3+1) + "." + strconv.Itoa(i%3+1)
-		if r.ID != want || r.Tipo != []string{"base", "trampa", "caso"}[i%3] || v.EntornoDe(r) != "cobol" {
+		if r.ID != want || r.Tipo != []string{"base", "trampa", "caso"}[i%3] || v.EntornoDe(r) != "programacion" {
 			t.Errorf("reto %d: %s (%s, %s), esperaba %s", i+1, r.ID, r.Tipo, v.EntornoDe(r), want)
 		}
 	}
@@ -471,7 +471,7 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	if c.Reto("COB-1.1.1") != nil || v.Reto("LOG-1.1.1") != nil || c.BuscarReto("COB-1.1.1") == nil || c.BuscarReto("LOG-1.1.1") == nil || c.BuscarReto("COB-9.9.9") != nil {
 		t.Error("cada lenguaje tiene sus retos, y BuscarReto los encuentra todos")
 	}
-	c.QuitarVariantes(func(v *Curso) bool { return v.Entorno == "cobol" })
+	c.QuitarVariantes(func(v *Curso) bool { return v.Interruptor == "lenguaje-cobol" })
 	if c.BuscarLenguaje("cob") != nil || c.BuscarReto("COB-1.1.1") != nil || len(c.Niveles) != 19 {
 		t.Error("sin COBOL quedan Python y JavaScript con sus 19 niveles")
 	}

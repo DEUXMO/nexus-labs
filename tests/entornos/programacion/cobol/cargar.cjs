@@ -5,20 +5,20 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const raiz = path.resolve(__dirname, '..', '..', '..');
+const raiz = path.resolve(__dirname, '..', '..', '..', '..');
 const leer = (...p) => fs.readFileSync(path.join(raiz, ...p), 'utf8');
 const pieza = (nombre) => {
   const m = { exports: {} };
-  vm.runInThisContext(`(function (module) {${leer('internal', 'web', 'static', 'entornos', 'cobol', nombre)}\n})`, { filename: nombre })(m);
+  vm.runInThisContext(`(function (module) {${leer('internal', 'web', 'static', 'entornos', 'programacion', nombre)}\n})`, { filename: nombre })(m);
   return m.exports;
 };
-const { correr } = pieza('cobol-sim.js');
-const { evaluar } = pieza('comprobar.js');
+const { correr } = pieza('cobol.js');
+const { evaluar } = pieza('cobol-comprobar.js');
 
 const niveles = JSON.parse(leer('internal', 'contenido', 'programacion', 'indice.json'))
   .variantes.find((v) => v.lenguaje === 'cob').niveles
   .map(({ id }) => JSON.parse(leer('internal', 'contenido', 'programacion', `${id}.json`)));
-const soluciones = JSON.parse(leer('tests', 'entornos', 'cobol', 'soluciones.json'));
+const soluciones = JSON.parse(leer('tests', 'entornos', 'programacion', 'cobol', 'soluciones.json'));
 
 const texto = (t) => (typeof t === 'string' ? t : (t && (t.cob || t[''])) || '');
 

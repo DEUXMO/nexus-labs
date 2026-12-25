@@ -82,7 +82,26 @@
     return res;
   }
 
-  var api = { evaluar: evaluar };
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  else raiz.NexusComprobarCobol = api;
+  // ---------- Lo que usa el trabajador (trabajador.js) ----------
+
+  var SIN_EMPEZAR = 'El programa no llegó a ejecutarse.';
+  function limpio(s) { return s.replace(/`/g, ''); }
+
+  function ejecutar(codigo) {
+    var r = raiz.NexusCobol.correr(codigo);
+    return {
+      salida: r.preparado ? r.salida : [SIN_EMPEZAR],
+      error: r.error ? { linea: r.error.linea, mensaje: limpio(r.error.mensaje), original: '' } : null
+    };
+  }
+
+  function comprobar(spec, codigo) {
+    var r = evaluar(spec, codigo, raiz.NexusCobol.correr);
+    r.mensaje = limpio(r.mensaje);
+    if (!r.preparado) r.salida = [SIN_EMPEZAR];
+    return r;
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { evaluar: evaluar };
+  else (raiz.NexusMotores = raiz.NexusMotores || {}).cob = { ejecutar: ejecutar, comprobar: comprobar };
 })(typeof self !== 'undefined' ? self : this);

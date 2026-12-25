@@ -9,7 +9,6 @@ for (const nivel of niveles) {
   assert.strictEqual(nivel.retos.length, 12, `${nivel.id}: un nivel tiene 12 retos`);
   for (const reto of nivel.retos) {
     const s = soluciones[reto.id];
-    assert.strictEqual(reto.entorno, 'cobol', `${reto.id}: entorno`);
     assert(s && s.mal.length > 0, `${reto.id}: faltan su solución o sus errores típicos`);
     const bien = evaluar(reto.comprobar, s.solucion, correr);
     assert(bien.aprobado, `${reto.id}: la solución no aprueba (${bien.mensaje})`);
@@ -26,7 +25,7 @@ for (const nivel of niveles) {
 }
 
 // El simulador muestra lo mismo que GnuCOBOL (referencia.json lo escribe comparar.cjs con el compilador de verdad).
-const referencia = JSON.parse(leer('tests', 'entornos', 'cobol', 'referencia.json')).programas;
+const referencia = JSON.parse(leer('tests', 'entornos', 'programacion', 'cobol', 'referencia.json')).programas;
 assert.deepStrictEqual(programas.map((p) => p[0]).sort(), Object.keys(referencia).sort(), 'referencia.json está desactualizada: pasa comparar.cjs');
 for (const [nombre, codigo] of programas) {
   assert.strictEqual(simular(codigo), masEstricto.has(nombre) ? null : referencia[nombre], `${nombre}: no coincide con GnuCOBOL`);

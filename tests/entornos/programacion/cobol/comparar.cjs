@@ -2,7 +2,7 @@
 
 // Compara el simulador con GnuCOBOL de verdad (cobc) en todos los programas del curso y guarda lo que
 // muestra el compilador en referencia.json, que es lo que usa probar.cjs (la CI no tiene cobc).
-// Se pasa a mano al cambiar el simulador o los niveles: node tests/entornos/cobol/comparar.cjs
+// Se pasa a mano al cambiar el simulador o los niveles: node tests/entornos/programacion/cobol/comparar.cjs
 const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');

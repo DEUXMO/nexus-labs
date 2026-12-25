@@ -11,7 +11,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
-const flagsCobol = "aula,entorno-programacion,entorno-cobol,prueba-sin-cuenta"
+const flagsCobol = "aula,entorno-programacion,lenguaje-cobol,prueba-sin-cuenta"
 
 func (n *navegador) completar(reto string) {
 	n.t.Helper()
@@ -72,8 +72,8 @@ func TestAprenderConCobol(t *testing.T) {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
 	}
 	n.debe("/rutas/programacion", []string{"1 nivel ·", "Aprendes con COBOL", "Tu primer programa en COBOL", "0 de 12 retos", `href="/cuenta#lenguaje"`}, []string{"Proyecto final", "Parte 1"})
-	n.debe("/aula/programacion/COB-1.1.1", []string{`data-lenguaje-activo="cob"`, `data-entorno="cobol"`, `data-editor-vacio="si"`, "main.cob", "/static/entornos/cobol/entorno.html", "cobc -x -free -j"}, []string{"python", "console.log"})
-	if res, body := n.get("/aula/programacion/COB-1.1.2/datos"); res.StatusCode != http.StatusOK || !strings.Contains(body, `"entorno":"cobol"`) || !strings.Contains(body, "PROCEDURE DIVISION") {
+	n.debe("/aula/programacion/COB-1.1.1", []string{`data-lenguaje-activo="cob"`, `data-entorno="programacion"`, `data-editor-vacio="si"`, "main.cob", "/static/entornos/programacion/entorno.html", "cobc -x -free -j"}, []string{"python", "console.log"})
+	if res, body := n.get("/aula/programacion/COB-1.1.2/datos"); res.StatusCode != http.StatusOK || !strings.Contains(body, `"entorno":"programacion"`) || !strings.Contains(body, "PROCEDURE DIVISION") {
 		t.Errorf("datos de COB-1.1.2: %d", res.StatusCode)
 	}
 	// Un reto de Python no se abre mientras aprende COBOL.
@@ -172,6 +172,11 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 	css, err := staticFiles.ReadFile("static/css/app.css")
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, v := range cursoProgramacion(t).Variantes() {
+		if _, ok := flags.Known[v.Interruptor]; !ok {
+			t.Errorf("%s: el interruptor %q no está en internal/flags", v.Lenguajes[0].Nombre, v.Interruptor)
+		}
 	}
 	for _, l := range cursoProgramacion(t).Opciones() {
 		f := fichaLenguaje(l.ID)
