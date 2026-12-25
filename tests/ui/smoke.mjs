@@ -124,6 +124,21 @@ for (const vista of vistas) {
     await page.click('#muestra-probar');
     ok(`${id}: la mini-aula cambia de lenguaje y se prueba`, antes.includes('Pulsa') && (await page.textContent('#muestra-salida')) === 'Hola, mundo' &&
       await page.isVisible('[data-codigo=js]') && !(await page.isVisible('[data-codigo=py]')) && await page.isVisible('#muestra-logro'));
+    if (!vista.isMobile) {
+      // Etapa 19: la lista de lenguajes y la ficha del marcado caben sin bajar.
+      const nueva = await browser.newContext(opciones(vista));
+      const m = await nueva.newPage();
+      await m.setViewportSize({ width: 1440, height: 900 });
+      await ir(m, BASE + '/empezar');
+      if (await m.locator('.lenguaje-opcion').count()) {
+        await m.locator('.lenguaje-opcion input').last().check({ force: true });
+        const nombre = await m.locator('.lenguaje-opcion .lenguaje-nombre').last().textContent();
+        const fichas = await m.locator('.lenguaje-ficha strong').evaluateAll((l) => l.filter((x) => x.offsetParent).map((x) => x.textContent).join());
+        const abajo = await m.locator('.lenguaje-confirmar button').evaluate((b) => b.getBoundingClientRect().bottom);
+        ok(`${id}: elegir lenguaje enseña la ficha del marcado y el botón sin bajar`, fichas === nombre && abajo <= 900, `${fichas} ${abajo}px`);
+      }
+      await nueva.close();
+    }
     if (vista.isMobile) {
       // Etapa 18: elegir lenguaje es un acordeón y el aula tiene los paneles de abajo.
       const nueva = await browser.newContext(opciones(vista));
