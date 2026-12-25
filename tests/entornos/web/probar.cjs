@@ -11,13 +11,13 @@ const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web
 
 vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'comprobar.js'), 'utf8'), { filename: 'comprobar.js' });
 assert(global.WebComprobar, 'WebComprobar no quedó expuesto');
-assert.strictEqual(global.WebComprobar.contar(), 12, 'Se esperaban 12 validadores WEB-1..3');
+assert.strictEqual(global.WebComprobar.contar(), 16, 'Se esperaban 16 validadores WEB-1..3 y WEB-9');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalCasos = 0;
 
-for (let n = 1; n <= 3; n++) {
+for (const n of [1, 2, 3, 9]) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `WEB-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `WEB-${n}`);
   for (const reto of nivel.retos) {

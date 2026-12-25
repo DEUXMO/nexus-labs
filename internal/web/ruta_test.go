@@ -313,8 +313,8 @@ func TestRutaWebInterruptor(t *testing.T) {
 	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 		t.Error("con entorno-web encendido no debe mostrar Próximamente ni selector de lenguaje")
 	}
-	if got := strings.Count(body, `class="tarjeta-nivel `); got != 8 {
-		t.Errorf("esperaba 8 niveles en /rutas/web, hay %d", got)
+	if got := strings.Count(body, `class="tarjeta-nivel `); got != 9 {
+		t.Errorf("esperaba 9 niveles en /rutas/web, hay %d", got)
 	}
 	if !strings.Contains(body, `href="/aula/web/WEB-1.1.1"`) || !strings.Contains(body, "Frontend: HTML, CSS y JavaScript") {
 		t.Error("faltan la parte Frontend o el enlace directo al reto WEB-1.1.1")
