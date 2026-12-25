@@ -64,6 +64,8 @@ var (
 	ErrRolInvalido     = errors.New("rol inválido")
 	ErrUltimoAdmin     = errors.New("no se puede quitar el rol al último administrador")
 	ErrUsuarioNoExiste = errors.New("usuario inexistente")
+	ErrCuentaPosterior = errors.New("la cuenta se creó después de la fecha límite")
+	ErrLimiteFuturo    = errors.New("la fecha límite todavía no ha pasado")
 	errUsuarioNoExiste = ErrUsuarioNoExiste
 )
 
@@ -275,6 +277,27 @@ func (s *Servicio) CambiarRol(ctx context.Context, usuarioID, rol string) error 
 		return ErrRolInvalido
 	}
 	return s.A.CambiarRol(ctx, usuarioID, rol)
+}
+
+// DarAdminDirecto da el rol administrador a una cuenta creada antes de antesDe, sin comprobar el correo.
+// Solo se llama al arrancar, con datos que pone quien controla el servidor. Devuelve si hubo cambio:
+// repetirlo no hace nada. El límite debe haber pasado ya; con uno futuro, alguien podría registrarse a
+// tiempo con ese correo y recibir el rol en el siguiente arranque.
+func (s *Servicio) DarAdminDirecto(ctx context.Context, correo string, antesDe time.Time) (bool, error) {
+	if antesDe.After(s.Ahora()) {
+		return false, ErrLimiteFuturo
+	}
+	u, _, err := s.A.UsuarioPorCorreo(ctx, NormalizarCorreo(correo))
+	if err != nil {
+		return false, err
+	}
+	if !u.CreadoEn.Before(antesDe) {
+		return false, ErrCuentaPosterior
+	}
+	if u.EsAdmin() {
+		return false, nil
+	}
+	return true, s.A.CambiarRol(ctx, u.ID, RolAdministrador)
 }
 
 // CambiarNombre guarda el nombre (ya normalizado y validado) con el que se saluda al alumno.

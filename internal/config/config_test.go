@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestLoadDefaults(t *testing.T) {
 	t.Setenv("PORT", "")
@@ -107,5 +110,41 @@ func TestAdminEmails(t *testing.T) {
 	want := []string{"admin@ejemplo.com", "otro@ejemplo.com"}
 	if len(c.AdminEmails) != len(want) || c.AdminEmails[0] != want[0] || c.AdminEmails[1] != want[1] {
 		t.Fatalf("AdminEmails = %v, esperaba %v", c.AdminEmails, want)
+	}
+}
+
+func TestAdminDirecto(t *testing.T) {
+	for _, k := range []string{"SITIO_URL", "BREVO_API_KEY", "CORREO_REMITENTE", "APP_ENV", "DATABASE_URL", "PORT"} {
+		t.Setenv(k, "")
+	}
+	for _, c := range []struct {
+		nombre, correo, antes string
+		vale                  bool
+	}{
+		{"sin definir", "", "", true},
+		{"completa", " Duena@Correo.com ", " 2026-12-25T02:15:00Z ", true},
+		{"con zona", "duena@correo.com", "2026-12-24T21:15:00-05:00", true},
+		{"sin fecha", "duena@correo.com", "", false},
+		{"sin correo", "", "2026-12-25T02:15:00Z", false},
+		{"fecha sin hora", "duena@correo.com", "2026-12-25", false},
+		{"fecha sin zona", "duena@correo.com", "2026-12-25T02:15:00", false},
+		{"dos correos", "a@correo.com,b@correo.com", "2026-12-25T02:15:00Z", false},
+		{"no es un correo", "DEUX", "2026-12-25T02:15:00Z", false},
+	} {
+		t.Setenv("ADMIN_DIRECTO_CORREO", c.correo)
+		t.Setenv("ADMIN_DIRECTO_ANTES_DE", c.antes)
+		cfg, err := Load()
+		if (err == nil) != c.vale {
+			t.Errorf("%s: error inesperado: %v", c.nombre, err)
+			continue
+		}
+		if err != nil && c.correo != "" && strings.Contains(err.Error(), c.correo) {
+			t.Errorf("%s: el error no debe mostrar el correo: %v", c.nombre, err)
+		}
+		if c.vale && c.correo != "" {
+			if cfg.AdminDirectoCorreo != "duena@correo.com" || cfg.AdminDirectoAntesDe.UTC().Format("2006-01-02T15:04") != "2026-12-25T02:15" {
+				t.Errorf("%s: %q %v", c.nombre, cfg.AdminDirectoCorreo, cfg.AdminDirectoAntesDe)
+			}
+		}
 	}
 }
