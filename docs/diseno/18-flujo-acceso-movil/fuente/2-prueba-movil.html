@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 18 · 2/4 · Prueba sin cuenta móvil (/prueba, 390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --ico-py: #fdba74;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --ico-py: #9a3412;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, textarea, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 3px solid var(--senal); outline-offset: 1px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+    .maqueta-bar {
+      padding: 6px 12px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: grid;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 23px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab {
+      padding: 8px 12px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .cab-tit { min-width: 0; }
+    .cab-tit strong { display: block; font-size: 12.5px; line-height: 1.15; white-space: nowrap; }
+    .cab-tit span { font-size: 10.5px; color: var(--secundario); white-space: nowrap; }
+    .cab-der { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .btn-mini {
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bloque summary { list-style: none; }
+    .bloque summary::-webkit-details-marker { display: none; }
+
+    .franja-prueba {
+      padding: 6px 12px;
+      background: var(--aviso-fondo);
+      border-bottom: 1px solid var(--aviso-borde);
+      color: var(--aviso-texto);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    /* Barra de avance deslizante móvil */
+    .av-box { padding: 10px 14px 8px; display: grid; gap: 4px; border-bottom: 1px solid var(--linea); background: var(--fondo); }
+    .av-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    h1 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+    .av-code { font-size: 10.5px; font-weight: 800; color: var(--senal); white-space: nowrap; }
+
+    .avance { padding: 2px 9px 0; }
+    .av-linea { position: relative; height: 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .av-linea::before, .av-lleno { content: ""; position: absolute; left: 0; top: 9px; height: 2px; border-radius: 2px; }
+    .av-linea::before { right: 0; background: var(--linea); }
+    .av-lleno { width: calc(var(--p) / 12 * 100%); background: var(--senal); transition: width 0.7s ease; }
+    .av-reto { position: relative; justify-self: start; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; border: 1.5px solid var(--borde-control); background: var(--fondo); transition: background 0.3s ease 0.3s, border-color 0.3s ease 0.3s; }
+    .av-parte { width: 14px; height: 14px; margin-left: -7px; border-width: 2px; }
+    .av-reto.hecho { border-color: var(--senal); background: var(--senal); }
+    .av-marca { position: absolute; left: calc(var(--p) / 12 * 100%); top: 1px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 2.5px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 38%, var(--fondo) 44%); transition: left 0.7s ease; pointer-events: none; }
+    .av-rotulo { margin: 0; font-size: 11px; color: var(--secundario); font-weight: 600; }
+    .av-rotulo strong { color: var(--texto); }
+    .avance[data-avance="0"] { --p: 0; }
+    .avance[data-avance="3"] { --p: 3; }
+    .avance[data-avance="12"] { --p: 12; }
+    @media (prefers-reduced-motion: reduce) { .av-lleno, .av-marca, .av-reto { transition: none; } }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--linea);
+      background: var(--superficie);
+    }
+    .tab-btn {
+      height: 40px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--secundario);
+    }
+    .tab-btn[aria-selected="true"] { color: var(--senal); border-bottom-color: var(--senal); }
+
+    .panel-body { padding: 14px; display: grid; gap: 12px; }
+    .bloque {
+      padding: 13px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 6px;
+    }
+    .bloque-tit { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 800; }
+    .bt-izq { display: flex; align-items: center; gap: 7px; }
+    .num-b {
+      width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid var(--senal);
+      color: var(--senal); font-size: 11px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .bloque p { margin: 0; font-size: 13px; color: var(--texto); }
+    .bloque code, .tarea-plegable code {
+      padding: 1px 4px; border-radius: 4px; background: var(--superficie-elevada);
+      border: 1px solid var(--linea); font-size: 11.5px; color: var(--c-clave); white-space: nowrap;
+    }
+    .ej-pre {
+      margin: 2px 0 0; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--linea);
+      background: var(--fondo-codigo); font-size: 12px; line-height: 1.45; overflow-x: auto;
+    }
+    .kw { color: var(--c-clave); font-weight: 600; }
+    .st { color: var(--c-cadena); }
+    .nm { color: var(--c-numero); }
+    .cm { color: var(--c-comentario); }
+
+    .tarea-plegable {
+      border: 1px solid color-mix(in srgb, var(--senal) 40%, var(--linea));
+      border-radius: 11px;
+      background: var(--superficie);
+      padding: 9px 12px;
+    }
+    .tarea-plegable summary { cursor: pointer; font-size: 12.5px; font-weight: 800; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+    .tarea-plegable summary::-webkit-details-marker { display: none; }
+    .tarea-plegable p { margin: 7px 0 0; font-size: 12.5px; color: var(--secundario); }
+    .pista-txt {
+      margin-top: 7px; padding: 8px 10px; border-radius: 8px;
+      background: var(--aviso-fondo); border: 1px solid var(--aviso-borde);
+      color: var(--aviso-texto); font-size: 12px;
+    }
+
+    .editor-box { border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo-codigo); overflow: hidden; }
+    .ed-cab {
+      padding: 7px 11px; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700;
+    }
+    .ico-py {
+      font-size: 10px; font-weight: 800; color: var(--ico-py);
+      background: color-mix(in srgb, var(--ico-py) 12%, var(--superficie));
+      border: 1px solid color-mix(in srgb, var(--ico-py) 35%, var(--linea));
+      border-radius: 4px; padding: 0 4px;
+    }
+    .ed-code { margin: 0; padding: 12px; min-height: 116px; font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre; }
+    .ed-placeholder { color: var(--secundario); font-style: italic; font-family: "Plus Jakarta Sans", sans-serif; font-size: 12.5px; }
+
+    .simbolos { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+    .simbolos span {
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--borde-control);
+      background: var(--superficie); font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+
+    .sal-box { border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; }
+    .sal-tabs { display: flex; border-bottom: 1px solid var(--linea); padding: 0 6px; }
+    .sal-tab {
+      height: 34px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--secundario);
+    }
+    .sal-tab[aria-pressed="true"] { color: var(--senal); border-bottom-color: var(--senal); }
+    .sal-body { padding: 10px 12px; display: grid; gap: 8px; font-size: 12px; }
+    .banner-err {
+      padding: 9px 11px; border-radius: 9px; border: 1px solid var(--error-borde);
+      background: var(--error-fondo); color: var(--error); font-size: 12px;
+    }
+    .banner-ok {
+      padding: 9px 11px; border-radius: 9px; border: 1px solid var(--exito);
+      background: var(--exito-fondo); color: var(--exito-texto); font-size: 12.5px; font-weight: 800;
+    }
+    .card-completo {
+      padding: 13px; border-radius: 12px; border: 1px solid var(--exito);
+      background: var(--exito-fondo); color: var(--texto); display: grid; gap: 5px;
+    }
+    .card-completo strong { color: var(--exito-texto); font-size: 14.5px; }
+    .card-completo p { margin: 0; font-size: 12.5px; color: var(--texto); }
+
+    .acciones { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
+    .btn-sec {
+      height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada); color: var(--texto); font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+    }
+    .btn-pri {
+      height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--senal);
+      background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+    }
+
+    dialog#dlg-guia {
+      border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie);
+      color: var(--texto); padding: 18px; width: calc(100% - 28px); max-width: 350px;
+    }
+    dialog#dlg-guia::backdrop { background: rgba(4, 10, 20, 0.72); }
+    dialog h2 { margin: 0 0 8px; font-size: 17px; }
+    dialog p { margin: 0 0 10px; font-size: 13px; color: var(--secundario); }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 18 · 2/4</strong> · Prueba sin cuenta (/prueba, 390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-reto" aria-pressed="true">1 · Reto</button>
+        <button type="button" class="modo-btn" id="est-vacio" aria-pressed="false">2 · Editor vacío</button>
+        <button type="button" class="modo-btn" id="est-error" aria-pressed="false">3 · Error + pista</button>
+        <button type="button" class="modo-btn" id="est-completo" aria-pressed="false">4 · Nivel 1 completo</button>
+      </div>
+    </div>
+
+    <header class="cab">
+      <div class="cab-tit">
+        <strong id="cab-nivel">Nivel 1 · Reto 1 de 12</strong>
+        <span>Modo prueba · Python</span>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-mini" id="btn-tema">Claro</button>
+        <a class="btn-mini" href="#crear-cuenta">Crear cuenta</a>
+      </div>
+    </header>
+
+    <div class="franja-prueba">Estás probando sin cuenta. Tus retos se guardan en este navegador.</div>
+
+    <div class="av-box">
+      <div class="av-top">
+        <h1 id="titulo-reto">Tu primer programa</h1>
+        <span class="av-code mono" id="cod-reto">LOG-1.1.1</span>
+      </div>
+      <div class="avance" id="barra-avance" data-avance="0" aria-label="Avance en el nivel 1">
+        <div class="av-linea" aria-hidden="true">
+          <span class="av-lleno"></span>
+          <span class="av-reto av-parte hecho"></span>
+          <span class="av-reto"></span><span class="av-reto"></span>
+          <span class="av-reto av-parte"></span>
+          <span class="av-reto"></span><span class="av-reto"></span>
+          <span class="av-reto av-parte"></span>
+          <span class="av-reto"></span><span class="av-reto"></span>
+          <span class="av-reto av-parte"></span>
+          <span class="av-reto"></span><span class="av-reto"></span>
+          <span class="av-marca"></span>
+        </div>
+      </div>
+      <p class="av-rotulo" id="av-rotulo"><strong>Parte 1 de 4</strong> · Mostrar mensajes y guardar datos</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" class="tab-btn" id="tab-reto" role="tab" aria-selected="true">Reto</button>
+      <button type="button" class="tab-btn" id="tab-codigo" role="tab" aria-selected="false">Código</button>
+    </div>
+
+    <!-- PESTAÑA RETO -->
+    <div class="panel-body" id="panel-reto">
+      <section class="bloque">
+        <div class="bloque-tit">
+          <span class="bt-izq"><span class="num-b" aria-hidden="true">1</span>Aprende</span>
+          <button type="button" class="btn-mini" id="btn-guia">Guía rápida</button>
+        </div>
+        <p>Un programa es una lista de instrucciones que el ordenador sigue de arriba abajo. En Python, <code>print()</code> muestra un mensaje en pantalla.</p>
+      </section>
+
+      <section class="bloque">
+        <div class="bloque-tit"><span class="bt-izq"><span class="num-b" aria-hidden="true">2</span>Mira el ejemplo</span></div>
+        <pre class="ej-pre mono"><code><span class="kw">print</span>(<span class="st">"Hola"</span>)</code></pre>
+      </section>
+
+      <section class="bloque">
+        <div class="bloque-tit"><span class="bt-izq"><span class="num-b" aria-hidden="true">3</span>Tu tarea</span></div>
+        <p>Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</p>
+        <details>
+          <summary style="cursor:pointer;color:var(--senal);font-size:12.5px;font-weight:700">▸ Ver una pista</summary>
+          <div class="pista-txt">Copia el ejemplo y cambia el texto entre comillas por tu saludo.</div>
+        </details>
+      </section>
+
+      <button type="button" class="btn-pri" id="btn-ir-codigo">Escribir el código →</button>
+    </div>
+
+    <!-- PESTAÑA CÓDIGO -->
+    <div class="panel-body" id="panel-codigo" hidden>
+      <details class="tarea-plegable" id="det-tarea">
+        <summary><span id="tp-resumen"><strong>Tu tarea:</strong> saludo con Hola</span><span>▼</span></summary>
+        <p id="tp-txt">Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</p>
+        <div class="pista-txt" id="tp-pista" hidden>Pista: las comillas y los paréntesis tienen que quedarse. Ejemplo: <code>print("Hola, Ana")</code>.</div>
+      </details>
+
+      <div class="editor-box">
+        <div class="ed-cab">
+          <span><span class="ico-py">py</span> main.py</span>
+          <button type="button" class="btn-mini" style="height:24px" id="btn-vaciar">↺ Vaciar</button>
+        </div>
+        <pre class="ed-code mono" id="ed-code"></pre>
+      </div>
+
+      <div class="simbolos mono" aria-label="Símbolos rápidos">
+        <span>:</span><span>( )</span><span>" "</span><span>[ ]</span><span>=</span><span>+</span><span>Tab</span>
+      </div>
+
+      <div class="sal-box">
+        <div class="sal-tabs" role="group" aria-label="Salida">
+          <button type="button" class="sal-tab" data-sal="terminal" aria-pressed="true">Terminal</button>
+          <button type="button" class="sal-tab" data-sal="resultado" aria-pressed="false">Resultado</button>
+          <button type="button" class="sal-tab" data-sal="variables" aria-pressed="false">Variables</button>
+        </div>
+        <div class="sal-body" id="sal-terminal">
+          <div class="mono" id="consola-txt" style="color:var(--secundario)">Pulsa «Ejecutar» para ver aquí la salida.</div>
+          <div class="banner-err" id="banner-err" hidden><strong>Todavía no:</strong> tu programa no mostró la palabra <code>Hola</code>. Revisa el texto entre comillas.</div>
+          <div class="banner-ok" id="banner-ok" hidden>✓ ¡Reto superado! +10 XP</div>
+        </div>
+        <div class="sal-body" id="sal-resultado" hidden>
+          <span style="color:var(--secundario)">Pulsa «Comprobar» para saber si tu programa cumple la tarea.</span>
+        </div>
+        <div class="sal-body" id="sal-variables" hidden>
+          <span style="color:var(--secundario)" id="vars-txt">Pulsa «Ejecutar» para ver aquí el valor de cada variable.</span>
+        </div>
+      </div>
+
+      <div class="card-completo" id="card-completo" hidden>
+        <strong>¡Completaste el Nivel 1!</strong>
+        <p>Superaste los 12 retos en Python (+120 XP). Crea tu cuenta para guardar tu avance y seguir al Nivel 2.</p>
+      </div>
+
+      <div class="acciones">
+        <button type="button" class="btn-sec" id="btn-ejecutar">▶ Ejecutar</button>
+        <button type="button" class="btn-pri" id="btn-comprobar">Comprobar</button>
+      </div>
+      <a class="btn-pri" id="btn-guardar-12" href="#crear-cuenta" hidden>Guardar mis 12 retos →</a>
+    </div>
+  </div>
+
+  <dialog id="dlg-guia">
+    <h2>Guía rápida · Nivel 1</h2>
+    <p><code>print("texto")</code> muestra un mensaje. Recuerda cerrar siempre comillas y paréntesis.</p>
+    <button type="button" class="btn-pri" style="width:100%" id="cerrar-guia">Entendido</button>
+  </dialog>
+
+  <script>
+    const CODE_ERR = `<span class="kw">print</span>(<span class="st">"Buenos días"</span>)`;
+    const CODE_12 = `nota = <span class="nm">85</span>\n<span class="kw">if</span> nota &lt; <span class="nm">0</span> <span class="kw">or</span> nota &gt; <span class="nm">100</span>:\n    <span class="kw">print</span>(<span class="st">"Nota no válida"</span>)\n<span class="kw">elif</span> nota &gt;= <span class="nm">90</span>:\n    <span class="kw">print</span>(<span class="st">"Excelente"</span>)\n<span class="kw">elif</span> nota &gt;= <span class="nm">70</span>:\n    <span class="kw">print</span>(<span class="st">"Aprobado"</span>)\n<span class="kw">else</span>:\n    <span class="kw">print</span>(<span class="st">"Por mejorar"</span>)`;
+
+    function setTab(cual) {
+      const esReto = cual === 'reto';
+      document.getElementById('tab-reto').setAttribute('aria-selected', esReto);
+      document.getElementById('tab-codigo').setAttribute('aria-selected', !esReto);
+      document.getElementById('panel-reto').hidden = !esReto;
+      document.getElementById('panel-codigo').hidden = esReto;
+    }
+
+    function setSal(cual) {
+      ['terminal', 'resultado', 'variables'].forEach(p => {
+        document.getElementById('sal-' + p).hidden = (p !== cual);
+      });
+      document.querySelectorAll('.sal-tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.sal === cual));
+    }
+
+    function aplicarEstado(est) {
+      ['est-reto', 'est-vacio', 'est-error', 'est-completo'].forEach(id => {
+        document.getElementById(id).setAttribute('aria-pressed', 'false');
+      });
+      const av = document.getElementById('barra-avance');
+      const dots = document.querySelectorAll('.av-reto');
+      dots.forEach((d, i) => d.classList.toggle('hecho', i === 0));
+
+      document.getElementById('cab-nivel').textContent = 'Nivel 1 · Reto 1 de 12';
+      document.getElementById('titulo-reto').textContent = 'Tu primer programa';
+      document.getElementById('cod-reto').textContent = 'LOG-1.1.1';
+      document.getElementById('av-rotulo').innerHTML = '<strong>Parte 1 de 4</strong> · Mostrar mensajes y guardar datos';
+      document.getElementById('det-tarea').open = false;
+      document.getElementById('tp-pista').hidden = true;
+      document.getElementById('tp-resumen').innerHTML = '<strong>Tu tarea:</strong> saludo con Hola';
+      document.getElementById('tp-txt').innerHTML = 'Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.';
+      document.getElementById('banner-err').hidden = true;
+      document.getElementById('banner-ok').hidden = true;
+      document.getElementById('card-completo').hidden = true;
+      document.getElementById('btn-comprobar').className = 'btn-pri';
+      document.getElementById('btn-guardar-12').hidden = true;
+      document.getElementById('vars-txt').textContent = 'Pulsa «Ejecutar» para ver aquí el valor de cada variable.';
+      setSal('terminal');
+
+      if (est === 'reto') {
+        document.getElementById('est-reto').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '0');
+        setTab('reto');
+      } else if (est === 'vacio') {
+        document.getElementById('est-vacio').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '0');
+        document.getElementById('ed-code').innerHTML = '<span class="ed-placeholder">Escribe aquí tu primer programa en Python…</span>';
+        document.getElementById('consola-txt').textContent = 'Pulsa «Ejecutar» para ver aquí la salida.';
+        setTab('codigo');
+      } else if (est === 'error') {
+        document.getElementById('est-error').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '0');
+        document.getElementById('ed-code').innerHTML = CODE_ERR;
+        document.getElementById('consola-txt').textContent = 'Buenos días';
+        document.getElementById('det-tarea').open = true;
+        document.getElementById('tp-pista').hidden = false;
+        document.getElementById('banner-err').hidden = false;
+        setTab('codigo');
+      } else {
+        document.getElementById('est-completo').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '12');
+        dots.forEach(d => d.classList.add('hecho'));
+        document.getElementById('cab-nivel').textContent = 'Nivel 1 · Reto 12 de 12';
+        document.getElementById('titulo-reto').textContent = 'Calificaciones del colegio';
+        document.getElementById('cod-reto').textContent = 'LOG-1.4.3';
+        document.getElementById('av-rotulo').innerHTML = '<strong>Parte 4 de 4</strong> · Tu primera decisión';
+        document.getElementById('tp-resumen').innerHTML = '<strong>Tu tarea:</strong> calificar nota 0 a 100';
+        document.getElementById('tp-txt').innerHTML = 'Con <code>nota = 85</code>, muestra la calificación correcta usando <code>if / elif / else</code>.';
+        document.getElementById('ed-code').innerHTML = CODE_12;
+        document.getElementById('consola-txt').textContent = 'Aprobado';
+        document.getElementById('banner-ok').hidden = false;
+        document.getElementById('card-completo').hidden = false;
+        document.getElementById('btn-comprobar').className = 'btn-sec';
+        document.getElementById('btn-guardar-12').hidden = false;
+        document.getElementById('vars-txt').textContent = 'nota = 85';
+        setTab('codigo');
+      }
+    }
+
+    document.getElementById('est-reto').addEventListener('click', () => aplicarEstado('reto'));
+    document.getElementById('est-vacio').addEventListener('click', () => aplicarEstado('vacio'));
+    document.getElementById('est-error').addEventListener('click', () => aplicarEstado('error'));
+    document.getElementById('est-completo').addEventListener('click', () => aplicarEstado('completo'));
+
+    document.getElementById('tab-reto').addEventListener('click', () => setTab('reto'));
+    document.getElementById('tab-codigo').addEventListener('click', () => setTab('codigo'));
+    document.getElementById('btn-ir-codigo').addEventListener('click', () => setTab('codigo'));
+    document.querySelectorAll('.sal-tab').forEach(b => b.addEventListener('click', () => setSal(b.dataset.sal)));
+
+    const dlg = document.getElementById('dlg-guia');
+    document.getElementById('btn-guia').addEventListener('click', () => dlg.showModal());
+    document.getElementById('cerrar-guia').addEventListener('click', () => dlg.close());
+
+    document.getElementById('btn-tema').addEventListener('click', (e) => {
+      const html = document.documentElement;
+      const claro = html.getAttribute('data-theme') !== 'claro';
+      html.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      e.currentTarget.textContent = claro ? 'Oscuro' : 'Claro';
+    });
+
+    aplicarEstado('reto');
+  </script>
+</body>
+</html>
