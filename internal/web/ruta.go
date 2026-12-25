@@ -168,7 +168,7 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		if u != nil {
 			var err error
 			if hechos, err = s.progreso.Completados(r.Context(), u.ID, ""); err != nil {
-				s.errorInterno(w, "completados", err)
+				s.errorInterno(w, r, "completados", err)
 				return
 			}
 		}
@@ -184,7 +184,7 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		if u != nil && v.RequiereLenguaje {
 			id, err := s.lenguajeActivo(r.Context(), u.ID, c)
 			if err != nil {
-				s.errorInterno(w, "leer lenguaje", err)
+				s.errorInterno(w, r, "leer lenguaje", err)
 				return
 			}
 			if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje == nil {

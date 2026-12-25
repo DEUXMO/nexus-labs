@@ -66,7 +66,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	usuarios, err := s.cuentas.ListarUsuarios(r.Context())
 	if err != nil {
-		s.errorInterno(w, "listar usuarios admin", err)
+		s.errorInterno(w, r, "listar usuarios admin", err)
 		return
 	}
 	var totalEstud, totalAdmins, nuevos int
@@ -191,6 +191,6 @@ func (s *Server) handleAdminCambiarRol(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, cuentas.ErrUsuarioNoExiste):
 		http.Redirect(w, r, "/admin?error=usuario-no-encontrado", http.StatusSeeOther)
 	default:
-		s.errorInterno(w, "cambiar rol admin", err)
+		s.errorInterno(w, r, "cambiar rol admin", err)
 	}
 }

@@ -168,6 +168,24 @@ const filtro = process.argv[2] || '';
     else console.log(`✓ llamada [${lang}] ${JSON.stringify(codigo).slice(0, 50)} → ${texto || 'aprobado'}`);
   }
 
+  // «Tu programa mostró / Se esperaba»: solo si lo que falla es la salida y el reto ya dice lo esperado.
+  const comparaciones = [
+    [{ salida: ['1', '2'] }, 'print(1)\nprint(3)\n', { tuyo: '1\n3', esperado: '1\n2' }],
+    [{ muestra: ['Hola'] }, 'print("Adiós")\n', { tuyo: 'Adiós', esperado: 'Hola' }],
+    [{ muestra: ['Hola'] }, 'x = 1\n', { tuyo: '', esperado: 'Hola' }],
+    [{ muestra: ['Hola'], mensaje: 'Debería decir: Hola.' }, 'print("Adiós")\n', { tuyo: 'Adiós', esperado: 'Hola' }],
+    [{ muestra: ['42'], mensaje: 'Revisa la cuenta.' }, 'print(41)\n', null], // el mensaje no lo dice: no se regala
+    [{ salida: ['42'], ocultar_esperado: true }, 'print(41)\n', null],
+    [{ variables: { x: 2 }, muestra: ['Hola'] }, 'x = 1\nprint("Hola")\n', null], // falla la variable, no la salida
+    [{ salida: ['1'] }, 'print(y)\n', null], // se detuvo con un error
+  ];
+  for (const [caso, codigo, espera] of comparaciones) {
+    total++;
+    const r = await evaluar({ casos: [caso] }, codigo, 'py', ejecutar);
+    if (r.aprobado || JSON.stringify(r.comparar) !== JSON.stringify(espera)) { fallos++; console.error(`✗ comparación ${JSON.stringify(caso)} → ${JSON.stringify(r.comparar)}`); }
+    else console.log(`✓ comparación ${JSON.stringify(caso)}`);
+  }
+
   console.log(`\n${total - fallos}/${total} comprobaciones de retos bien.`);
   process.exit(fallos ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
