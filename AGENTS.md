@@ -34,6 +34,16 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 - **Clasifica cada PR** en la plantilla: mantenimiento, cambio visible o alto riesgo (la CI lo comprueba).
 - **Cierre verificado:** ejecuta `make check` y la prueba de pantalla, revisa las capturas y reporta qué probaste y qué no.
 
+### Maquetas y reparto entre agentes
+
+El punto de encuentro es `develop`: lo que un agente deja unido ahí es lo que lee el siguiente.
+
+- **Quién hace qué:** Gemini (Antigravity) hace las maquetas y los documentos de `docs/diseno/`; Claude programa. El dueño puede cambiar el reparto en cualquier tarea.
+- **Primero la maqueta, después el código:** no se programa una vista hasta que el dueño apruebe su maqueta y esté unida en `develop`.
+- **Al aprobarse una vista:** guarda sus `.png` (y sus `.html` en `fuente/`, si existen) en la siguiente carpeta numerada de `docs/diseno/`. Quien sube la maqueta actualiza la tabla de «Vistas vigentes» y deja su nota en `docs/sesiones/`.
+- **Antes de tocar una pantalla:** abre las imágenes de la etapa vigente o pendiente. No mezcles etapas históricas ni `docs/diseno/comparativas/` con el diseño vigente salvo que el dueño lo pida.
+- **Para no chocar:** una tarea, una rama corta. Trae lo último de `develop` a tu rama antes de abrir el PR.
+
 ## 3. Enrutador de tareas y skills (`.agents/skills/`)
 
 Toda tarea no trivial empieza por `nexus-mode`, que enruta a las 17 skills del repositorio y dice dónde vive cada paso. Para trabajar con el equipo completo de 8 subagentes o conocer la configuración completa, consulta [docs/AGENTES_Y_SKILLS.md](docs/AGENTES_Y_SKILLS.md) y `dev-team-orchestrator`.
