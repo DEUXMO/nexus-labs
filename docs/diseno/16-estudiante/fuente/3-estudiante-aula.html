@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 16 · 3/5 · Aula con cuenta (/aula/programacion)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --c-linea: #7e90aa;
+      --ico-py: #fdba74;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --c-linea: #4a5a70;
+      --ico-py: #9a3412;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, textarea, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--senal); outline-offset: 1px; }
+
+    /* Barrita de maqueta */
+    .maqueta-bar {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 20px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 23px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera real del aula con cuenta (layout.html) */
+    .cab {
+      flex-shrink: 0;
+      height: 54px;
+      padding: 0 20px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .cab-izq { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--texto);
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .miga-sep { width: 1px; height: 18px; background: var(--linea); flex-shrink: 0; }
+    .miga {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--secundario);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .miga-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--senal); flex-shrink: 0; }
+    .miga a { color: var(--secundario); font-weight: 600; }
+    .miga strong { color: var(--texto); font-weight: 700; }
+    .cab-der { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .marcador-mini {
+      margin: 0;
+      font-size: 13px;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .marcador-mini strong { color: var(--texto); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .marcador-mini .xp-val { color: var(--logro); }
+    .cab-usuario {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--texto);
+      white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* Subcabecera + barra deslizante exacta de Etapa 14 PR #98 */
+    .subcab {
+      flex-shrink: 0;
+      padding: 9px 20px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .subcab > div:first-child { flex-shrink: 0; }
+    .subcab-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--senal);
+      letter-spacing: 0.03em;
+      margin-bottom: 1px;
+    }
+    h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+
+    .avance { flex: 1; max-width: 890px; min-width: 0; padding: 0 11px; }
+    .av-linea { position: relative; height: 22px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .av-linea::before, .av-lleno { content: ""; position: absolute; left: 0; top: 10px; height: 2px; border-radius: 2px; }
+    .av-linea::before { right: 0; background: var(--linea); }
+    .av-lleno { width: calc(var(--p) / 12 * 100%); background: var(--senal); transition: width 0.7s ease; }
+    .av-reto { position: relative; justify-self: start; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 2px solid var(--borde-control); background: var(--fondo); transition: background 0.3s ease 0.3s, border-color 0.3s ease 0.3s; }
+    .av-parte { width: 18px; height: 18px; margin-left: -9px; }
+    .av-reto.hecho { border-color: var(--senal); background: var(--senal); }
+    .av-marca { position: absolute; left: calc(var(--p) / 12 * 100%); top: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 3px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 38%, var(--fondo) 44%); transition: left 0.7s ease; pointer-events: none; }
+    .av-nombres { list-style: none; margin: 3px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 11px; line-height: 1.25; color: var(--secundario); }
+    .av-nombres li { margin-left: -9px; padding-right: 16px; }
+    .av-nombres .actual { color: var(--texto); font-weight: 700; }
+    .avance[data-avance="0"] { --p: 0; }
+    .avance[data-avance="1"] { --p: 1; }
+    .avance[data-avance="2"] { --p: 2; }
+    .avance[data-avance="3"] { --p: 3; }
+    @media (prefers-reduced-motion: reduce) { .av-lleno, .av-marca, .av-reto { transition: none; } }
+
+    /* Cuerpo 2 paneles */
+    .aula-grid {
+      flex: 1;
+      min-height: 0;
+      padding: 0 20px 14px;
+      display: grid;
+      grid-template-columns: 376px minmax(0, 1fr);
+      gap: 14px;
+    }
+    .panel-exp {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      overflow: hidden;
+    }
+    .exp-cab {
+      flex-shrink: 0;
+      height: 42px;
+      padding: 0 12px 0 14px;
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .exp-lbl { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--secundario); text-transform: uppercase; }
+    .btn-mini {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-mini:hover { border-color: var(--senal); }
+    .exp-cuerpo {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 13px 15px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .bloque-exp { display: grid; gap: 6px; }
+    .bloque-tit { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; }
+    .num-b {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--senal);
+      color: var(--senal);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .bloque-exp p { margin: 0; font-size: 13px; color: var(--texto); line-height: 1.5; }
+    .bloque-exp p code, .tarea-box code, .pista-txt code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      font-size: 12px;
+      color: var(--c-clave);
+      white-space: nowrap;
+    }
+    .ejemplo-code {
+      margin: 2px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+    }
+    .kw { color: var(--c-clave); font-weight: 600; }
+    .st { color: var(--c-cadena); }
+    .nm { color: var(--c-numero); }
+    .cm { color: var(--c-comentario); }
+
+    .tarea-box {
+      padding: 12px;
+      border-radius: 11px;
+      border: 1px solid color-mix(in srgb, var(--senal) 35%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 6%, var(--superficie-elevada));
+      display: grid;
+      gap: 7px;
+    }
+    .tarea-box p { margin: 0; font-size: 13px; }
+    .pista-box summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--senal);
+      list-style: none;
+    }
+    .pista-box summary::-webkit-details-marker { display: none; }
+    .pista-box summary::before { content: "▸ "; }
+    .pista-box[open] summary::before { content: "▾ "; }
+    .pista-txt {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--aviso-fondo);
+      border: 1px solid var(--aviso-borde);
+      color: var(--aviso-texto);
+      font-size: 12px;
+    }
+
+    /* Ventana IDE */
+    .ide-ventana {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      overflow: hidden;
+    }
+    .ide-cuerpo { flex: 1; min-height: 0; display: flex; }
+    .ide-riela {
+      width: 44px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 6px;
+    }
+    .riela-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--secundario);
+      display: grid;
+      place-items: center;
+    }
+    .riela-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .riela-btn[aria-pressed="true"] {
+      color: var(--senal);
+      border-color: color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+    }
+    .ide-lateral {
+      width: 186px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--linea);
+      background: var(--superficie);
+      display: flex;
+      flex-direction: column;
+    }
+    .ide-lat-cab {
+      height: 36px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--secundario);
+    }
+    .lat-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .lat-carpeta { font-size: 12px; color: var(--secundario); font-weight: 700; padding: 2px 4px; }
+    .lat-archivo {
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie-elevada));
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ico-py {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ico-py);
+      background: color-mix(in srgb, var(--ico-py) 14%, var(--superficie));
+      border: 1px solid color-mix(in srgb, var(--ico-py) 35%, var(--linea));
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+    .lat-nota { margin: auto 4px 4px; font-size: 11px; color: var(--secundario); line-height: 1.4; }
+    .ide-buscar-in {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--borde-control);
+      background: var(--fondo-codigo);
+      font-size: 12px;
+    }
+
+    /* Zona editor + terminal */
+    .ide-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .ide-tabs-bar {
+      height: 36px;
+      border-bottom: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 10px;
+    }
+    .ide-tab {
+      height: 100%;
+      padding: 0 14px;
+      border-right: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: inset 0 2px 0 var(--senal);
+    }
+    .ide-camino {
+      height: 28px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      font-size: 11.5px;
+      color: var(--secundario);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .editor-area {
+      flex: 1;
+      min-height: 130px;
+      background: var(--fondo-codigo);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      font-size: 13px;
+      line-height: 1.65;
+      overflow: auto;
+    }
+    .lineas-num { color: var(--c-linea); text-align: right; user-select: none; }
+    .codigo-sim { margin: 0; white-space: pre; }
+    .mantenimiento-box {
+      flex: 1;
+      background: var(--fondo-codigo);
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+    }
+    .mant-card {
+      max-width: 440px;
+      padding: 20px 22px;
+      border-radius: 12px;
+      border: 1px dashed var(--borde-control);
+      background: var(--superficie);
+      display: grid;
+      gap: 6px;
+    }
+    .mant-card strong { font-size: 15px; }
+    .mant-card p { margin: 0; font-size: 13px; color: var(--secundario); }
+
+    /* Panel inferior: Terminal / Resultado / Variables */
+    .ide-salida {
+      height: 368px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--linea);
+      background: var(--superficie);
+      display: flex;
+      flex-direction: column;
+    }
+    .sal-tabs {
+      height: 36px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sal-tab {
+      height: 36px;
+      padding: 0 10px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--secundario);
+    }
+    .sal-tab[aria-pressed="true"] { color: var(--senal); border-bottom-color: var(--senal); }
+    .sal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 9px 14px; display: grid; gap: 6px; align-content: start; }
+    .prompt-line { margin: 0; font-size: 12px; color: var(--secundario); }
+    .prompt-line .u { color: var(--exito-texto); font-weight: 700; }
+    .sal-pre { margin: 0; font-size: 12.5px; color: var(--texto); line-height: 1.32; white-space: pre-wrap; }
+    .banner-err {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .banner-ok {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--exito);
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .banner-guardado {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tras-aprobar {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+    }
+    .sub-caja {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      display: grid;
+      gap: 5px;
+    }
+    .sub-caja h3 { margin: 0; font-size: 12px; font-weight: 800; }
+    .sub-caja p { margin: 0; font-size: 11.5px; color: var(--secundario); }
+    .var-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .var-tbl th, .var-tbl td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--linea); }
+    .var-tbl th { color: var(--secundario); font-weight: 700; }
+    .paso-nav { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--secundario); }
+
+    /* Pie del IDE */
+    .ide-pie {
+      flex-shrink: 0;
+      height: 50px;
+      padding: 0 14px;
+      border-top: 1px solid var(--linea);
+      background: var(--superficie);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ide-version { font-size: 12px; color: var(--secundario); }
+    .aula-acciones { display: flex; align-items: center; gap: 8px; }
+    .btn-sec {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-pri {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ide-estado {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 14px;
+      border-top: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--secundario);
+    }
+    .ide-estado .est-izq { margin-right: auto; }
+
+    dialog#dlg-guia {
+      border: 1px solid var(--linea);
+      border-radius: 14px;
+      background: var(--superficie);
+      color: var(--texto);
+      padding: 20px;
+      max-width: 440px;
+      width: calc(100% - 32px);
+    }
+    dialog#dlg-guia::backdrop { background: rgba(4, 10, 20, 0.72); }
+    dialog h2 { margin: 0 0 8px; font-size: 18px; }
+    dialog p { margin: 0 0 10px; font-size: 13px; color: var(--secundario); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 16 · 3/5 · Aula con cuenta (/aula/programacion)</strong> — Maqueta visual</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-escribiendo" aria-pressed="true">1 · Escribiendo</button>
+      <button type="button" class="modo-btn" id="est-error" aria-pressed="false">2 · Error + guardado</button>
+      <button type="button" class="modo-btn" id="est-aprobado" aria-pressed="false">3 · Aprobado (+10 XP)</button>
+      <button type="button" class="modo-btn" id="est-mantenimiento" aria-pressed="false">4 · Mantenimiento</button>
+      <button type="button" class="modo-btn" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-izq">
+      <a class="marca" href="#inicio">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <span class="miga-sep" aria-hidden="true"></span>
+      <nav class="miga" aria-label="Estás en">
+        <span class="miga-dot" aria-hidden="true"></span>
+        <a href="#ruta">Programación</a>
+        <span aria-hidden="true">›</span>
+        <strong aria-current="page">Nivel 5 · Ciclos</strong>
+      </nav>
+    </div>
+    <div class="cab-der">
+      <p class="marcador-mini"><strong id="racha-val">4 días</strong> de racha · <strong class="xp-val" id="xp-val">360</strong> XP</p>
+      <a class="cab-usuario" href="#cuenta">
+        <span class="avatar-cab" aria-hidden="true">AR</span>
+        <span>Ana Ruiz</span>
+      </a>
+    </div>
+  </header>
+
+  <section class="subcab" aria-label="Progreso del nivel 5">
+    <div>
+      <div class="subcab-kicker" id="kicker-reto">Reto 1 de 12 · LOG-2.1.1</div>
+      <h1>Repetir sin copiar y pegar</h1>
+    </div>
+    <div class="avance" id="barra-avance" data-avance="0" aria-label="Avance en el nivel 5: 1 de 12">
+      <div class="av-linea" aria-hidden="true">
+        <span class="av-lleno"></span>
+        <span class="av-reto av-parte"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto av-parte"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto av-parte"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto av-parte"></span>
+        <span class="av-reto"></span>
+        <span class="av-reto"></span>
+        <span class="av-marca"></span>
+      </div>
+      <ol class="av-nombres">
+        <li class="actual">Repetir con for</li>
+        <li>Sumar y contar dentro de un ciclo</li>
+        <li>Repetir mientras: while</li>
+        <li>Salir antes de tiempo: break</li>
+      </ol>
+    </div>
+  </section>
+
+  <main class="aula-grid">
+    <aside class="panel-exp" aria-label="Explicación del reto">
+      <div class="exp-cab">
+        <span class="exp-lbl">Explicación</span>
+        <button type="button" class="btn-mini" id="btn-guia">Guía rápida</button>
+      </div>
+      <div class="exp-cuerpo">
+        <section class="bloque-exp">
+          <div class="bloque-tit"><span class="num-b" aria-hidden="true">1</span><span>Aprende</span></div>
+          <p>Imagina que quieres mostrar los números del 1 al 100. Escribir 100 veces <code>print</code> sería eterno. Un <strong>ciclo</strong> (también se dice <strong>bucle</strong>) repite unas instrucciones las veces que haga falta.</p>
+          <p>El ciclo <code>for</code> recorre una serie de números. <code>range(1, 6)</code> da 1, 2, 3, 4 y 5: empieza en el primero y <strong>se detiene antes del segundo</strong>. Lo que se repite va debajo, con 4 espacios de sangría.</p>
+        </section>
+
+        <section class="bloque-exp">
+          <div class="bloque-tit"><span class="num-b" aria-hidden="true">2</span><span>Mira el ejemplo</span></div>
+          <pre class="ejemplo-code"><code><span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(<span class="nm">1</span>, <span class="nm">4</span>):
+    <span class="kw">print</span>(<span class="st">"Vuelta"</span>, i)
+<span class="cm"># Vuelta 1</span>
+<span class="cm"># Vuelta 2</span>
+<span class="cm"># Vuelta 3</span></code></pre>
+        </section>
+
+        <section class="tarea-box" aria-labelledby="t-tarea">
+          <div class="bloque-tit" id="t-tarea"><span class="num-b" aria-hidden="true">3</span><span>Tu tarea</span></div>
+          <p>Muestra los números del 1 al <code>n</code>, uno en cada línea.</p>
+          <details class="pista-box" id="det-pista">
+            <summary>Ver una pista</summary>
+            <div class="pista-txt">Usa <code>for i in range(1, n + 1):</code> y, dentro, <code>print(i)</code>. El <code>+ 1</code> hace que <code>n</code> también se muestre.</div>
+          </details>
+        </section>
+      </div>
+    </aside>
+
+    <section class="ide-ventana" aria-label="Escribe y prueba tu código">
+      <div class="ide-cuerpo">
+        <div class="ide-riela" role="group" aria-label="Herramientas del editor">
+          <button type="button" class="riela-btn" id="riela-exp" aria-pressed="true" aria-label="Explorador" title="Explorador">
+            <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+          </button>
+          <button type="button" class="riela-btn" id="riela-bus" aria-pressed="false" aria-label="Buscar en el código" title="Buscar en el código">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+          </button>
+          <button type="button" class="riela-btn" id="riela-run" aria-pressed="false" aria-label="Ejecutar" title="Ejecutar">
+            <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+          </button>
+        </div>
+
+        <aside class="ide-lateral" id="ide-lateral">
+          <div class="ide-lat-cab">
+            <span id="lat-tit">Explorador</span>
+            <button type="button" class="btn-mini" id="btn-plegar-lat" style="height:22px;padding:0 6px" aria-label="Plegar explorador">‹</button>
+          </div>
+          <div class="lat-body" id="lat-exp">
+            <div class="lat-carpeta">▾ nivel-5</div>
+            <div class="lat-archivo"><span class="ico-py">py</span> main.py</div>
+            <p class="lat-nota">En este nivel trabajas en un solo archivo.</p>
+          </div>
+          <div class="lat-body" id="lat-bus" hidden>
+            <input type="search" class="ide-buscar-in" placeholder="Buscar en main.py" aria-label="Buscar en main.py">
+            <p class="lat-nota">Escribe una palabra para saltar a su línea.</p>
+          </div>
+        </aside>
+
+        <div class="ide-main">
+          <div class="ide-tabs-bar">
+            <div class="ide-tab"><span class="ico-py">py</span> main.py</div>
+            <button type="button" class="btn-mini" style="height:24px" id="btn-reiniciar">↺ Código inicial</button>
+          </div>
+          <div class="ide-camino">
+            <span>nivel-5 › main.py</span>
+            <span>Python 3</span>
+          </div>
+
+          <div class="editor-area" id="editor-area">
+            <div class="lineas-num mono" id="lineas-num">1<br>2<br>3<br>4</div>
+            <pre class="codigo-sim mono" id="codigo-sim"></pre>
+          </div>
+
+          <div class="mantenimiento-box" id="mant-box" hidden>
+            <div class="mant-card">
+              <strong>Entorno en mantenimiento</strong>
+              <p>Este entorno está en mantenimiento. Puedes leer el reto y volver en un rato para practicar.</p>
+            </div>
+          </div>
+
+          <div class="ide-salida">
+            <div class="sal-tabs" role="group" aria-label="Panel inferior">
+              <button type="button" class="sal-tab" data-sal="terminal" aria-pressed="true">Terminal</button>
+              <button type="button" class="sal-tab" data-sal="resultado" aria-pressed="false">Resultado</button>
+              <button type="button" class="sal-tab" data-sal="variables" aria-pressed="false">Variables</button>
+            </div>
+            <div class="sal-body" id="sal-terminal">
+              <p class="prompt-line mono"><span class="u">nexus@aula</span>:~/nivel-5$ python main.py</p>
+              <pre class="sal-pre mono" id="consola-txt">Pulsa «Ejecutar» para ver aquí lo que muestra tu programa.</pre>
+              <div class="banner-guardado" id="banner-guardado" role="alert" hidden>
+                <span>No pudimos guardar tu avance. Revisa tu conexión e intenta de nuevo.</span>
+                <button type="button" class="btn-mini" id="btn-reintentar-guardado">Reintentar</button>
+              </div>
+              <div class="banner-err" id="banner-err" role="status" hidden>
+                <span><strong>Todavía no:</strong> tu ciclo llegó hasta <code>4</code> porque <code>range(1, n)</code> se detiene antes de <code>n</code>. Prueba con <code>n + 1</code>.</span>
+              </div>
+              <div class="banner-ok" id="banner-ok" role="status" hidden>✓ ¡Reto superado! +10 XP</div>
+              <div class="tras-aprobar" id="tras-aprobar" hidden>
+                <div class="sub-caja">
+                  <h3>Paso a paso</h3>
+                  <p>Qué guardó Python después de cada línea.</p>
+                  <table class="var-tbl mono">
+                    <thead><tr><th>Variable</th><th>Valor</th><th>Vuelta</th></tr></thead>
+                    <tbody><tr><td>n</td><td>5</td><td>inicio</td></tr><tr><td>i</td><td>5</td><td>5 de 5</td></tr></tbody>
+                  </table>
+                  <div class="paso-nav"><span>‹ Anterior</span><span>Paso 6 de 6</span><span>Siguiente ›</span></div>
+                </div>
+                <div class="sub-caja">
+                  <h3>Revisión de tu código</h3>
+                  <p>No cambia tu nota: es para mejorar.</p>
+                  <p style="color:var(--texto)">• Nombre claro para el contador (<code>i</code>) y sangría exacta de 4 espacios.</p>
+                  <p style="color:var(--exito-texto)">• Resultado idéntico en los 3 casos de prueba.</p>
+                </div>
+              </div>
+            </div>
+            <div class="sal-body" id="sal-resultado" hidden>
+              <p style="margin:0;color:var(--secundario);font-size:12.5px">Pulsa «Comprobar» para saber si tu programa cumple la tarea.</p>
+            </div>
+            <div class="sal-body" id="sal-variables" hidden>
+              <p style="margin:0;color:var(--secundario);font-size:12.5px" id="vars-txt">Pulsa «Ejecutar» para ver qué guarda cada variable.</p>
+            </div>
+          </div>
+
+          <div class="ide-pie">
+            <span class="ide-version">Python 3.12 · se ejecuta en tu navegador</span>
+            <div class="aula-acciones">
+              <button type="button" class="btn-sec" id="btn-ejecutar">▶ Ejecutar</button>
+              <button type="button" class="btn-pri" id="btn-comprobar">Comprobar</button>
+              <a class="btn-pri" id="btn-siguiente" href="#reto-2" hidden>Siguiente reto →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ide-estado">
+        <span class="est-izq" id="est-guardado">Tu código se guarda solo</span>
+        <span class="mono">Ln 4, Col 1</span>
+        <span>Espacios: 4</span>
+        <span>UTF-8</span>
+        <span>Python 3</span>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-guia">
+    <h2>Guía rápida · Ciclos</h2>
+    <p><code>range(inicio, fin)</code> produce números desde <code>inicio</code> hasta <code>fin - 1</code>.</p>
+    <p>Usa <code>for i in range(1, n + 1):</code> cuando quieras incluir también <code>n</code>.</p>
+    <button type="button" class="btn-pri" id="cerrar-guia">Entendido</button>
+  </dialog>
+
+  <script>
+    const CODE_INICIAL = `n = <span class="nm">5</span>\n\n<span class="cm"># Muestra los números del 1 al n</span>\n`;
+    const CODE_ERROR = `n = <span class="nm">5</span>\n\n<span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(<span class="nm">1</span>, n):\n    <span class="kw">print</span>(i)`;
+    const CODE_OK = `n = <span class="nm">5</span>\n\n<span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(<span class="nm">1</span>, n + <span class="nm">1</span>):\n    <span class="kw">print</span>(i)`;
+
+    function mostrarPanelSal(nombre) {
+      ['terminal', 'resultado', 'variables'].forEach(p => {
+        document.getElementById('sal-' + p).hidden = (p !== nombre);
+      });
+      document.querySelectorAll('.sal-tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.sal === nombre));
+    }
+
+    function aplicarEstado(est) {
+      ['est-escribiendo', 'est-error', 'est-aprobado', 'est-mantenimiento'].forEach(id => {
+        document.getElementById(id).setAttribute('aria-pressed', 'false');
+      });
+      const av = document.getElementById('barra-avance');
+      const cod = document.getElementById('codigo-sim');
+      const ed = document.getElementById('editor-area');
+      const mant = document.getElementById('mant-box');
+      const con = document.getElementById('consola-txt');
+      const bGuard = document.getElementById('banner-guardado');
+      const bErr = document.getElementById('banner-err');
+      const bOk = document.getElementById('banner-ok');
+      const tras = document.getElementById('tras-aprobar');
+      const btnComp = document.getElementById('btn-comprobar');
+      const btnSig = document.getElementById('btn-siguiente');
+      const pista = document.getElementById('det-pista');
+      const xp = document.getElementById('xp-val');
+      const varsTxt = document.getElementById('vars-txt');
+
+      ed.hidden = false; mant.hidden = true;
+      bGuard.hidden = true; bErr.hidden = true; bOk.hidden = true; tras.hidden = true;
+      btnComp.className = 'btn-pri'; btnComp.hidden = false; btnComp.disabled = false;
+      btnSig.hidden = true;
+      pista.open = false;
+      xp.textContent = '360';
+      document.getElementById('btn-ejecutar').disabled = false;
+      document.getElementById('est-guardado').textContent = 'Tu código se guarda solo';
+      mostrarPanelSal('terminal');
+
+      if (est === 'escribiendo') {
+        document.getElementById('est-escribiendo').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '0');
+        cod.innerHTML = CODE_INICIAL;
+        con.textContent = 'Pulsa «Ejecutar» para ver aquí lo que muestra tu programa.';
+        varsTxt.textContent = 'Pulsa «Ejecutar» para ver qué guarda cada variable.';
+      } else if (est === 'error') {
+        document.getElementById('est-error').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '0');
+        cod.innerHTML = CODE_ERROR;
+        con.textContent = '1\n2\n3\n4';
+        bGuard.hidden = false;
+        bErr.hidden = false;
+        pista.open = true;
+        document.getElementById('est-guardado').textContent = 'Pendiente de guardar';
+      } else if (est === 'aprobado') {
+        document.getElementById('est-aprobado').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '1');
+        cod.innerHTML = CODE_OK;
+        con.textContent = '1\n2\n3\n4\n5';
+        bOk.hidden = false;
+        tras.hidden = false;
+        btnComp.className = 'btn-sec';
+        btnSig.hidden = false;
+        xp.textContent = '370';
+        varsTxt.textContent = 'Última ejecución: n = 5 · i = 5 (5 vueltas).';
+        document.getElementById('est-guardado').textContent = 'Guardado en tu cuenta';
+      } else {
+        document.getElementById('est-mantenimiento').setAttribute('aria-pressed', 'true');
+        av.setAttribute('data-avance', '0');
+        ed.hidden = true; mant.hidden = false;
+        con.textContent = 'Entorno temporalmente en mantenimiento.';
+        btnComp.disabled = true;
+        document.getElementById('btn-ejecutar').disabled = true;
+      }
+    }
+
+    document.getElementById('est-escribiendo').addEventListener('click', () => aplicarEstado('escribiendo'));
+    document.getElementById('est-error').addEventListener('click', () => aplicarEstado('error'));
+    document.getElementById('est-aprobado').addEventListener('click', () => aplicarEstado('aprobado'));
+    document.getElementById('est-mantenimiento').addEventListener('click', () => aplicarEstado('mantenimiento'));
+
+    document.querySelectorAll('.sal-tab').forEach(b => b.addEventListener('click', () => mostrarPanelSal(b.dataset.sal)));
+    document.getElementById('btn-reintentar-guardado').addEventListener('click', () => {
+      document.getElementById('banner-guardado').hidden = true;
+      document.getElementById('est-guardado').textContent = 'Guardado en tu cuenta';
+    });
+
+    // Riela y explorador plegable
+    const lat = document.getElementById('ide-lateral');
+    const bExp = document.getElementById('riela-exp');
+    const bBus = document.getElementById('riela-bus');
+    bExp.addEventListener('click', () => {
+      lat.hidden = false;
+      document.getElementById('lat-exp').hidden = false;
+      document.getElementById('lat-bus').hidden = true;
+      document.getElementById('lat-tit').textContent = 'Explorador';
+      bExp.setAttribute('aria-pressed', 'true');
+      bBus.setAttribute('aria-pressed', 'false');
+    });
+    bBus.addEventListener('click', () => {
+      lat.hidden = false;
+      document.getElementById('lat-exp').hidden = true;
+      document.getElementById('lat-bus').hidden = false;
+      document.getElementById('lat-tit').textContent = 'Buscar';
+      bExp.setAttribute('aria-pressed', 'false');
+      bBus.setAttribute('aria-pressed', 'true');
+    });
+    document.getElementById('btn-plegar-lat').addEventListener('click', () => {
+      lat.hidden = true;
+      bExp.setAttribute('aria-pressed', 'false');
+      bBus.setAttribute('aria-pressed', 'false');
+    });
+    document.getElementById('riela-run').addEventListener('click', () => aplicarEstado('aprobado'));
+
+    // Guía rápida
+    const dlg = document.getElementById('dlg-guia');
+    document.getElementById('btn-guia').addEventListener('click', () => dlg.showModal());
+    document.getElementById('cerrar-guia').addEventListener('click', () => dlg.close());
+
+    document.getElementById('btn-tema').addEventListener('click', (e) => {
+      const html = document.documentElement;
+      const claro = html.getAttribute('data-theme') !== 'claro';
+      html.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      e.currentTarget.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+      e.currentTarget.setAttribute('aria-pressed', claro);
+    });
+
+    aplicarEstado('escribiendo');
+  </script>
+</body>
+</html>
