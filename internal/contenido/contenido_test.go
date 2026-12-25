@@ -208,9 +208,11 @@ func TestCargarGitYLinux(t *testing.T) {
 		niveles int
 		retos   int
 		entorno string
+		// El proyecto final cierra el curso con 12 retos (4 pasos de 3); los demás niveles tienen 4.
+		proyecto string
 	}{
-		{"git", "GIT", 3, 9, 36, "git"},
-		{"linux", "LIN", 3, 10, 40, "linux"},
+		{"git", "GIT", 4, 10, 48, "git", "GIT-10"},
+		{"linux", "LIN", 4, 11, 52, "linux", "LIN-11"},
 	}
 	for _, tc := range casos {
 		c := cursos[tc.slug]
@@ -226,8 +228,12 @@ func TestCargarGitYLinux(t *testing.T) {
 			if n.ID != wantID {
 				t.Errorf("%s nivel %d: id=%q, esperaba %q", tc.slug, i+1, n.ID, wantID)
 			}
-			if len(n.Retos) != 4 {
-				t.Errorf("%s debe tener 4 retos, tiene %d", n.ID, len(n.Retos))
+			quiere := 4
+			if n.ID == tc.proyecto {
+				quiere = 12
+			}
+			if len(n.Retos) != quiere {
+				t.Errorf("%s debe tener %d retos, tiene %d", n.ID, quiere, len(n.Retos))
 			}
 			for _, r := range n.Retos {
 				total++
