@@ -1,0 +1,939 @@
+{
+ "id": "LOG-19",
+ "nombre": "Listas y diccionarios a fondo",
+ "pasos": [
+  "Recorrer con posición y con clave",
+  "Transformar y filtrar en una línea",
+  "Conjuntos: datos sin repetir",
+  "Separar y juntar datos"
+ ],
+ "retos": [
+  {
+   "id": "LOG-19.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Una lista numerada",
+   "explicacion": {
+    "py": "A veces, al recorrer una lista, necesitas dos cosas en cada vuelta: el dato y **su posición**. Por ejemplo, para mostrar un menú numerado.\n\n`enumerate(lista)` te da las dos juntas. Se guardan en dos variables separadas por una coma: `for i, dato in enumerate(lista):`.\n\nLa posición empieza en 0. Si quieres que empiece en otro número, dilo después de una coma: `enumerate(lista, 1)`.",
+    "js": "A veces, al recorrer una lista, necesitas dos cosas en cada vuelta: el dato y **su posición**. Por ejemplo, para mostrar un menú numerado.\n\n`lista.entries()` te da las dos juntas. Se guardan en dos variables entre corchetes: `for (const [i, dato] of lista.entries())`.\n\nLa posición empieza en 0. Si quieres contar desde 1, usa `i + 1`."
+   },
+   "ejemplo": {
+    "py": "dias = [\"lunes\", \"martes\"]\nfor i, dia in enumerate(dias):\n    print(i, dia)\n# 0 lunes\n# 1 martes",
+    "js": "const dias = [\"lunes\", \"martes\"];\nfor (const [i, dia] of dias.entries()) {\n  console.log(i, dia);\n}\n// 0 lunes\n// 1 martes"
+   },
+   "tarea": "Escribe `numerar(tareas)`: recibe una lista de textos y devuelve otra lista con cada texto numerado desde 1. Con `[\"Pan\", \"Leche\"]` devuelve `[\"1. Pan\", \"2. Leche\"]`.",
+   "pista": {
+    "py": "Crea `lineas = []`, recorre con `for i, tarea in enumerate(tareas, 1):` y añade `f\"{i}. {tarea}\"`. Devuelve `lineas` después del ciclo.",
+    "js": "Crea `const lineas = [];`, recorre con `for (const [i, tarea] of tareas.entries())` y añade `` `${i + 1}. ${tarea}` ``. Devuelve `lineas` después del ciclo."
+   },
+   "inicial": {
+    "py": "def numerar(tareas):\n    # [\"1. ...\", \"2. ...\"]\n    pass\n\nprint(numerar([\"Pan\", \"Leche\"]))\n",
+    "js": "function numerar(tareas) {\n  // [\"1. ...\", \"2. ...\"]\n}\n\nconsole.log(numerar([\"Pan\", \"Leche\"]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "numerar",
+        "args": [
+         [
+          "Pan",
+          "Leche"
+         ]
+        ],
+        "devuelve": [
+         "1. Pan",
+         "2. Leche"
+        ]
+       },
+       {
+        "funcion": "numerar",
+        "args": [
+         [
+          "A",
+          "B",
+          "C"
+         ]
+        ],
+        "devuelve": [
+         "1. A",
+         "2. B",
+         "3. C"
+        ]
+       }
+      ],
+      "ayuda": "La numeración empieza en 1 y lleva un punto y un espacio antes del texto."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "numerar",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Posición y dato en la misma vuelta, sin llevar tú la cuenta."
+  },
+  {
+   "id": "LOG-19.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "Recorrer un diccionario da las claves",
+   "explicacion": {
+    "py": "Un diccionario también se puede recorrer con `for`, pero ojo: `for x in stock` da solo las **claves**, no los valores.\n\nPara tener las dos cosas en cada vuelta se usa `items()`: `for clave, valor in stock.items():`.",
+    "js": "Un objeto no se puede recorrer directamente con `for...of`: el programa se detiene.\n\nPara recorrerlo se usa `Object.entries(objeto)`, que da la **clave** y el **valor** en cada vuelta: `for (const [clave, valor] of Object.entries(stock))`."
+   },
+   "ejemplo": {
+    "py": "edades = {\"Ana\": 30, \"Luis\": 25}\nfor nombre, edad in edades.items():\n    print(nombre, \"tiene\", edad)\n# Ana tiene 30\n# Luis tiene 25",
+    "js": "const edades = { Ana: 30, Luis: 25 };\nfor (const [nombre, edad] of\n  Object.entries(edades)) {\n  console.log(nombre, \"tiene\", edad);\n}\n// Ana tiene 30\n// Luis tiene 25"
+   },
+   "tarea": {
+    "py": "`total_unidades(stock)` recibe un diccionario con cuántas unidades hay de cada producto y debería devolver la suma de todas. Pero se detiene con un error, porque suma los nombres. Arréglala.",
+    "js": "`totalUnidades(stock)` recibe un objeto con cuántas unidades hay de cada producto y debería devolver la suma de todas. Pero se detiene con un error, porque así no se recorre un objeto. Arréglala."
+   },
+   "pista": {
+    "py": "Cambia el ciclo por `for producto, cantidad in stock.items():` y suma `cantidad`.",
+    "js": "Cambia el ciclo por `for (const [producto, cantidad] of Object.entries(stock))` y suma `cantidad`."
+   },
+   "inicial": {
+    "py": "def total_unidades(stock):\n    total = 0\n    for x in stock:\n        total = total + x\n    return total\n\nprint(total_unidades({\"pan\": 10, \"leche\": 4}))\n",
+    "js": "function totalUnidades(stock) {\n  let total = 0;\n  for (const x of stock) {\n    total = total + x;\n  }\n  return total;\n}\n\nconsole.log(totalUnidades({ pan: 10, leche: 4 }));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "total_unidades": "totalUnidades"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "total_unidades",
+        "args": [
+         {
+          "pan": 10,
+          "leche": 4
+         }
+        ],
+        "devuelve": 14
+       },
+       {
+        "funcion": "total_unidades",
+        "args": [
+         {
+          "sal": 3
+         }
+        ],
+        "devuelve": 3
+       }
+      ],
+      "ayuda": "Hay que sumar las cantidades, no los nombres ni cuántos productos hay."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "total_unidades",
+        "args": [
+         {}
+        ],
+        "devuelve": 0
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Clave y valor en cada vuelta: ya puedes recorrer cualquier diccionario.",
+   "despues": {
+    "py": "Si solo necesitas los valores, `stock.values()` te da únicamente las cantidades.",
+    "js": "Si solo necesitas los valores, `Object.values(stock)` te da únicamente las cantidades."
+   }
+  },
+  {
+   "id": "LOG-19.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "El producto más vendido",
+   "explicacion": {
+    "py": "Ya sabes buscar el mayor de una lista: recuerdas el mejor visto hasta ahora. Con un diccionario es igual, pero se recuerdan **dos cosas**: la clave y su valor.\n\nUna tienda guarda cuántas unidades vendió de cada producto y quiere saber cuál fue el más vendido.",
+    "js": "Ya sabes buscar el mayor de una lista: recuerdas el mejor visto hasta ahora. Con un objeto es igual, pero se recuerdan **dos cosas**: la clave y su valor.\n\nUna tienda guarda cuántas unidades vendió de cada producto y quiere saber cuál fue el más vendido."
+   },
+   "ejemplo": {
+    "py": "# ventas        mejor   mayor\n# (al empezar)  None    -1\n# pan: 8        pan     8\n# café: 12      café    12\n# sal: 3        café    12",
+    "js": "// ventas        mejor   mayor\n// (al empezar)  null    -1\n// pan: 8        pan     8\n// café: 12      café    12\n// sal: 3        café    12"
+   },
+   "tarea": {
+    "py": "Escribe `mas_vendido(ventas)`: recibe un diccionario con las unidades vendidas de cada producto y devuelve el **nombre** del más vendido. Si hay empate, el primero. Si el diccionario está vacío, devuelve `None`.",
+    "js": "Escribe `masVendido(ventas)`: recibe un objeto con las unidades vendidas de cada producto y devuelve el **nombre** del más vendido. Si hay empate, el primero. Si el objeto está vacío, devuelve `null`."
+   },
+   "pista": {
+    "py": "Empieza con `mejor = None` y `mayor = -1`. Recorre con `items()` y, si `cantidad > mayor`, cambia los dos. Al final devuelve `mejor`.",
+    "js": "Empieza con `let mejor = null;` y `let mayor = -1;`. Recorre con `Object.entries` y, si `cantidad > mayor`, cambia los dos. Al final devuelve `mejor`."
+   },
+   "inicial": {
+    "py": "def mas_vendido(ventas):\n    # Recuerda el nombre y la cantidad\n    pass\n\nprint(mas_vendido({\"pan\": 8, \"café\": 12}))\n",
+    "js": "function masVendido(ventas) {\n  // Recuerda el nombre y la cantidad\n}\n\nconsole.log(masVendido({ pan: 8, \"café\": 12 }));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "mas_vendido": "masVendido"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "mas_vendido",
+        "args": [
+         {
+          "pan": 8,
+          "café": 12,
+          "sal": 3
+         }
+        ],
+        "devuelve": "café"
+       },
+       {
+        "funcion": "mas_vendido",
+        "args": [
+         {
+          "té": 5,
+          "jugo": 5
+         }
+        ],
+        "devuelve": "té"
+       }
+      ],
+      "ayuda": "En un empate gana el que aparece primero: cambia el mejor solo si la cantidad es estrictamente mayor."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "mas_vendido",
+        "args": [
+         {
+          "agua": 0
+         }
+        ],
+        "devuelve": "agua"
+       },
+       {
+        "funcion": "mas_vendido",
+        "args": [
+         {}
+        ],
+        "devuelve": null
+       }
+      ],
+      "ayuda": "Un producto con 0 ventas también cuenta: empieza con un mayor más bajo que 0."
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: recorres listas y diccionarios con todo lo que necesitas en cada vuelta."
+  },
+  {
+   "id": "LOG-19.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Una lista nueva en una línea",
+   "explicacion": {
+    "py": "Muchas veces quieres una lista nueva con **cada dato cambiado**. Con un ciclo son tres líneas: crear la lista vacía, recorrer y añadir.\n\nPython tiene una forma corta, la **lista por comprensión**: `[lo_que_quiero for dato in lista]`. Se lee «lo que quiero, por cada dato de la lista».\n\nLa lista original no cambia.",
+    "js": "Muchas veces quieres una lista nueva con **cada dato cambiado**. Con un ciclo son tres líneas: crear la lista vacía, recorrer y añadir.\n\nJavaScript tiene una forma corta: `lista.map(dato => loQueQuiero)`. Recibe una función flecha, la usa con cada dato y junta los resultados en una lista nueva.\n\nLa lista original no cambia."
+   },
+   "ejemplo": {
+    "py": "nombres = [\"ana\", \"luis\"]\nprint([n.upper() for n in nombres])\n# ['ANA', 'LUIS']",
+    "js": "const nombres = [\"ana\", \"luis\"];\nconsole.log(\n  nombres.map(n => n.toUpperCase())\n);\n// [ 'ANA', 'LUIS' ]"
+   },
+   "tarea": {
+    "py": "Escribe `con_envio(precios)`: devuelve una lista nueva con cada precio más 5000 de envío. Intenta hacerlo en una línea.",
+    "js": "Escribe `conEnvio(precios)`: devuelve una lista nueva con cada precio más 5000 de envío. Intenta hacerlo en una línea."
+   },
+   "pista": {
+    "py": "`return [precio + 5000 for precio in precios]`.",
+    "js": "`return precios.map(precio => precio + 5000);`. Si pones llaves después de la flecha, necesitas escribir `return` dentro."
+   },
+   "inicial": {
+    "py": "def con_envio(precios):\n    # Cada precio más 5000\n    pass\n\nprint(con_envio([10000, 2500]))\n",
+    "js": "function conEnvio(precios) {\n  // Cada precio más 5000\n}\n\nconsole.log(conEnvio([10000, 2500]));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "con_envio": "conEnvio"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "con_envio",
+        "args": [
+         [
+          10000,
+          2500
+         ]
+        ],
+        "devuelve": [
+         15000,
+         7500
+        ]
+       }
+      ],
+      "ayuda": "Cada precio de la lista sube 5000, y la lista queda del mismo largo."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "con_envio",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "con_envio",
+        "args": [
+         [
+          0
+         ]
+        ],
+        "devuelve": [
+         5000
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Tres líneas convertidas en una. A esto se le llama **transformar** una lista."
+  },
+  {
+   "id": "LOG-19.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Transformar no es filtrar",
+   "explicacion": {
+    "py": "**Transformar** cambia cada dato: salen tantos como entraron. **Filtrar** elige algunos: pueden salir menos.\n\nEn una comprensión, lo que va **antes** del `for` transforma. Para filtrar se añade un `if` **al final**: `[dato for dato in lista if condición]`.\n\nSi escribes la condición al principio, obtienes `True` o `False` por cada dato, y no los datos.",
+    "js": "**Transformar** cambia cada dato: salen tantos como entraron. **Filtrar** elige algunos: pueden salir menos.\n\n`map` transforma. Para filtrar se usa `filter`: `lista.filter(dato => condición)` se queda con los datos que la cumplen.\n\nSi pones la condición en `map`, obtienes `true` o `false` por cada dato, y no los datos."
+   },
+   "ejemplo": {
+    "py": "n = [5, 12, 8]\nprint([x > 7 for x in n])\n# [False, True, True]\nprint([x for x in n if x > 7])\n# [12, 8]",
+    "js": "const n = [5, 12, 8];\nconsole.log(n.map(x => x > 7));\n// [ false, true, true ]\nconsole.log(n.filter(x => x > 7));\n// [ 12, 8 ]"
+   },
+   "tarea": "`aprobadas(notas)` debería devolver las notas de 3 o más, pero devuelve verdadero o falso por cada una. Arréglala.",
+   "pista": {
+    "py": "Pon la nota antes del `for` y la condición al final: `[nota for nota in notas if nota >= 3]`.",
+    "js": "Cambia `map` por `filter` y deja la misma condición."
+   },
+   "inicial": {
+    "py": "def aprobadas(notas):\n    return [nota >= 3 for nota in notas]\n\nprint(aprobadas([4, 2.5, 3]))\n",
+    "js": "function aprobadas(notas) {\n  return notas.map(nota => nota >= 3);\n}\n\nconsole.log(aprobadas([4, 2.5, 3]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "aprobadas",
+        "args": [
+         [
+          4,
+          2.5,
+          3
+         ]
+        ],
+        "devuelve": [
+         4,
+         3
+        ]
+       }
+      ],
+      "ayuda": "Tienen que salir las notas, no verdadero o falso. El 3 también aprueba."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "aprobadas",
+        "args": [
+         [
+          1,
+          2
+         ]
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "aprobadas",
+        "args": [
+         [
+          5
+         ]
+        ],
+        "devuelve": [
+         5
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Ya distingues las dos: transformar cambia los datos y filtrar los elige."
+  },
+  {
+   "id": "LOG-19.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "Las ofertas que caben en el bolsillo",
+   "explicacion": {
+    "py": "Se pueden hacer las dos cosas a la vez: el `if` del final **elige** y lo que va antes del `for` **transforma** los elegidos.\n\nUna tienda en línea muestra solo los productos que caben en el presupuesto, ya escritos como los verá la persona. Si la línea queda muy larga, puedes partirla dentro de los corchetes.",
+    "js": "Se pueden hacer las dos cosas seguidas: primero `filter` **elige** y después `map` **transforma** los elegidos. Se escriben una detrás de otra, con un punto.\n\nUna tienda en línea muestra solo los productos que caben en el presupuesto, ya escritos como los verá la persona. Puedes poner cada paso en su propia línea."
+   },
+   "ejemplo": {
+    "py": "n = [5, 12, 8]\nprint([\n    x * 10\n    for x in n\n    if x > 7\n])   # [120, 80]",
+    "js": "const n = [5, 12, 8];\nconst r = n\n  .filter(x => x > 7)\n  .map(x => x * 10);\nconsole.log(r); // [ 120, 80 ]"
+   },
+   "tarea": {
+    "py": "Escribe `ofertas(productos, tope)`: recibe una lista de diccionarios con `\"nombre\"` y `\"precio\"`. Devuelve una lista de textos con los que cuestan `tope` o menos, con la forma `\"Pan: $2500\"`.",
+    "js": "Escribe `ofertas(productos, tope)`: recibe una lista de objetos con `nombre` y `precio`. Devuelve una lista de textos con los que cuestan `tope` o menos, con la forma `\"Pan: $2500\"`."
+   },
+   "pista": {
+    "py": "Dentro de los corchetes van tres partes: `p[\"nombre\"] + \": $\" + str(p[\"precio\"])`, luego `for p in productos` y al final `if p[\"precio\"] <= tope`.",
+    "js": "Primero `.filter(p => p.precio <= tope)` y después `.map(p => p.nombre + \": $\" + p.precio)`."
+   },
+   "inicial": {
+    "py": "def ofertas(productos, tope):\n    # Elige y transforma\n    pass\n\ntienda = [\n    {\"nombre\": \"Pan\", \"precio\": 2500},\n    {\"nombre\": \"Queso\", \"precio\": 9000},\n]\nprint(ofertas(tienda, 3000))\n",
+    "js": "function ofertas(productos, tope) {\n  // Elige y transforma\n}\n\nconst tienda = [\n  { nombre: \"Pan\", precio: 2500 },\n  { nombre: \"Queso\", precio: 9000 },\n];\nconsole.log(ofertas(tienda, 3000));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "ofertas",
+        "args": [
+         [
+          {
+           "nombre": "Pan",
+           "precio": 2500
+          },
+          {
+           "nombre": "Queso",
+           "precio": 9000
+          },
+          {
+           "nombre": "Sal",
+           "precio": 1200
+          }
+         ],
+         2500
+        ],
+        "devuelve": [
+         "Pan: $2500",
+         "Sal: $1200"
+        ]
+       }
+      ],
+      "ayuda": "Un producto que cuesta justo el tope también entra. Cada resultado es un texto: nombre, dos puntos, un espacio, $ y precio."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "ofertas",
+        "args": [
+         [
+          {
+           "nombre": "Queso",
+           "precio": 9000
+          }
+         ],
+         100
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "ofertas",
+        "args": [
+         [],
+         100
+        ],
+        "devuelve": []
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: eliges y transformas en una sola instrucción. Así se preparan casi todas las listas que ves en una app."
+  },
+  {
+   "id": "LOG-19.3.1",
+   "paso": 3,
+   "tipo": "base",
+   "titulo": "¿Cuántas personas distintas?",
+   "explicacion": {
+    "py": "Un **conjunto** es una colección donde cada dato está **una sola vez**. Si añades uno que ya estaba, no pasa nada.\n\n`set(lista)` crea un conjunto con los datos de una lista, y los repetidos desaparecen. `len(conjunto)` dice cuántos quedaron.\n\nUn conjunto no guarda posiciones: no existe `conjunto[0]`.",
+    "js": "Un **conjunto** es una colección donde cada dato está **una sola vez**. Si añades uno que ya estaba, no pasa nada.\n\n`new Set(lista)` crea un conjunto con los datos de una lista, y los repetidos desaparecen. `conjunto.size` dice cuántos quedaron: aquí no se usa `length`.\n\nUn conjunto no guarda posiciones: `conjunto[0]` no da el primer dato."
+   },
+   "ejemplo": {
+    "py": "letras = set([\"a\", \"b\", \"a\"])\nprint(len(letras))     # 2\nprint(\"a\" in letras)   # True",
+    "js": "const letras = new Set([\"a\", \"b\", \"a\"]);\nconsole.log(letras.size);     // 2\nconsole.log(letras.has(\"a\")); // true"
+   },
+   "tarea": {
+    "py": "Una página apunta el nombre de quien entra, cada vez que entra. Escribe `visitantes_distintos(visitas)`: recibe esa lista y devuelve cuántas personas **distintas** entraron.",
+    "js": "Una página apunta el nombre de quien entra, cada vez que entra. Escribe `visitantesDistintos(visitas)`: recibe esa lista y devuelve cuántas personas **distintas** entraron."
+   },
+   "pista": {
+    "py": "Convierte la lista en conjunto y cuenta: `return len(set(visitas))`.",
+    "js": "Convierte la lista en conjunto y cuenta: `return new Set(visitas).size;`."
+   },
+   "inicial": {
+    "py": "def visitantes_distintos(visitas):\n    # Cada persona cuenta una vez\n    pass\n\nprint(visitantes_distintos([\"Ana\", \"Luis\", \"Ana\"]))\n",
+    "js": "function visitantesDistintos(visitas) {\n  // Cada persona cuenta una vez\n}\n\nconsole.log(visitantesDistintos([\"Ana\", \"Luis\", \"Ana\"]));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "visitantes_distintos": "visitantesDistintos"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "visitantes_distintos",
+        "args": [
+         [
+          "Ana",
+          "Luis",
+          "Ana"
+         ]
+        ],
+        "devuelve": 2
+       },
+       {
+        "funcion": "visitantes_distintos",
+        "args": [
+         [
+          "Eva",
+          "Eva",
+          "Eva"
+         ]
+        ],
+        "devuelve": 1
+       }
+      ],
+      "ayuda": "Quien entra varias veces cuenta una sola vez.",
+      "si_nada": {
+       "py": "no devolvió nada. ¿Te falta el return?",
+       "js": "no devolvió ningún número. Quizá falta el return, o usaste length: en un conjunto se usa size."
+      }
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "visitantes_distintos",
+        "args": [
+         []
+        ],
+        "devuelve": 0
+       }
+      ],
+      "si_nada": {
+       "py": "no devolvió nada. ¿Te falta el return?",
+       "js": "no devolvió ningún número. Quizá falta el return, o usaste length: en un conjunto se usa size."
+      }
+     }
+    ]
+   },
+   "exito": "El conjunto quitó los repetidos por ti. Las páginas cuentan así sus visitantes únicos."
+  },
+  {
+   "id": "LOG-19.3.2",
+   "paso": 3,
+   "tipo": "trampa",
+   "titulo": "Un conjunto no es una lista",
+   "explicacion": {
+    "py": "Un conjunto **no recuerda el orden** en que llegaron los datos. Si conviertes una lista en conjunto y otra vez en lista, los repetidos se van, pero los datos pueden salir en otro orden.\n\nPara quitar repetidos **sin perder el orden**, recorre la lista y usa el conjunto como memoria de lo ya visto. `vistos.add(dato)` añade un dato al conjunto, y `set()` crea uno vacío.",
+    "js": "Un conjunto **no es una lista**: no tiene `length`, ni `map`, ni posiciones. Si quien llama a tu función espera una lista, tienes que convertirlo.\n\nLos tres puntos sacan todos los datos, igual que al copiar una lista: `[...conjunto]`. En JavaScript, un conjunto sí recuerda el orden en que llegaron."
+   },
+   "ejemplo": {
+    "py": "vistos = set()\nvistos.add(\"Ana\")\nprint(\"Ana\" in vistos)   # True\nprint(\"Eva\" in vistos)   # False",
+    "js": "const s = new Set([\"b\", \"a\"]);\nconsole.log(s.length);      // undefined\nconsole.log([...s].length); // 2"
+   },
+   "tarea": {
+    "py": "`sin_repetidos(numeros)` debería devolver la lista sin repetidos y **en el orden en que llegaron**. Con `[30, 10, 20, 10]` debería dar `[30, 10, 20]`, pero los cambia de lugar. Arréglala.",
+    "js": "`sinRepetidos(numeros)` debería devolver una **lista** sin repetidos, en el orden en que llegaron. Con `[30, 10, 20, 10]` debería dar `[30, 10, 20]`, pero devuelve un conjunto. Arréglala."
+   },
+   "pista": {
+    "py": "Crea `vistos = set()` y `resultado = []`. Por cada número que no esté en `vistos`, añádelo a los dos: `vistos.add(n)` y `resultado.append(n)`.",
+    "js": "Saca los datos del conjunto dentro de una lista nueva: `return [...new Set(numeros)];`."
+   },
+   "inicial": {
+    "py": "def sin_repetidos(numeros):\n    return list(set(numeros))\n\nprint(sin_repetidos([30, 10, 20, 10]))\n",
+    "js": "function sinRepetidos(numeros) {\n  return new Set(numeros);\n}\n\nconsole.log(sinRepetidos([30, 10, 20, 10]));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "sin_repetidos": "sinRepetidos"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "sin_repetidos",
+        "args": [
+         [
+          30,
+          10,
+          20,
+          10
+         ]
+        ],
+        "devuelve": [
+         30,
+         10,
+         20
+        ]
+       },
+       {
+        "funcion": "sin_repetidos",
+        "args": [
+         [
+          7,
+          7,
+          7
+         ]
+        ],
+        "devuelve": [
+         7
+        ]
+       }
+      ],
+      "ayuda": {
+       "py": "Los números tienen que quedar en el orden en que llegaron, sin ordenarlos.",
+       "js": "Si ves {}, tu función devolvió un conjunto: conviértelo en lista con [...conjunto]. Los números quedan en el orden en que llegaron."
+      }
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "sin_repetidos",
+        "args": [
+         []
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "sin_repetidos",
+        "args": [
+         [
+          50,
+          3,
+          50,
+          8,
+          3
+         ]
+        ],
+        "devuelve": [
+         50,
+         3,
+         8
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Sin repetidos, en lista y en su orden."
+  },
+  {
+   "id": "LOG-19.3.3",
+   "paso": 3,
+   "tipo": "caso",
+   "titulo": "Quién falta por confirmar",
+   "explicacion": {
+    "py": "Un conjunto responde muy rápido a la pregunta «¿está?». Con una lista, el programa mira los datos uno por uno; con un conjunto va casi directo, aunque tenga miles.\n\nPor eso, para comparar dos listas, se convierte en conjunto la que vas a **consultar** y se recorre la otra. `not in` pregunta si algo no está.",
+    "js": "Un conjunto responde muy rápido a la pregunta «¿está?». Con una lista, el programa mira los datos uno por uno; con un conjunto va casi directo, aunque tenga miles.\n\nPor eso, para comparar dos listas, se convierte en conjunto la que vas a **consultar** y se recorre la otra. `!conjunto.has(dato)` pregunta si algo no está."
+   },
+   "ejemplo": {
+    "py": "vendidos = set([\"pan\", \"sal\"])\nfor p in [\"pan\", \"café\"]:\n    if p in vendidos:\n        print(p, \"se vendió\")\n# pan se vendió",
+    "js": "const vendidos = new Set([\"pan\", \"sal\"]);\nfor (const p of [\"pan\", \"café\"]) {\n  if (vendidos.has(p)) {\n    console.log(p, \"se vendió\");\n  }\n}\n// pan se vendió"
+   },
+   "tarea": "Escribe `faltan(invitados, confirmados)`: recibe dos listas de nombres y devuelve los invitados que **todavía no** confirmaron, en el orden de la lista de invitados.",
+   "pista": {
+    "py": "Guarda `listos = set(confirmados)` y filtra: `[p for p in invitados if p not in listos]`.",
+    "js": "Guarda `const listos = new Set(confirmados);` y filtra: `invitados.filter(p => !listos.has(p))`."
+   },
+   "inicial": {
+    "py": "def faltan(invitados, confirmados):\n    # Los que no están en confirmados\n    pass\n\nprint(faltan([\"Ana\", \"Luis\", \"Eva\"], [\"Luis\"]))\n",
+    "js": "function faltan(invitados, confirmados) {\n  // Los que no están en confirmados\n}\n\nconsole.log(faltan([\"Ana\", \"Luis\", \"Eva\"], [\"Luis\"]));\n"
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "faltan",
+        "args": [
+         [
+          "Ana",
+          "Luis",
+          "Eva"
+         ],
+         [
+          "Luis"
+         ]
+        ],
+        "devuelve": [
+         "Ana",
+         "Eva"
+        ]
+       }
+      ],
+      "ayuda": "Salen los invitados que no confirmaron."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "faltan",
+        "args": [
+         [
+          "Ana"
+         ],
+         [
+          "Ana"
+         ]
+        ],
+        "devuelve": []
+       },
+       {
+        "funcion": "faltan",
+        "args": [
+         [
+          "Sara",
+          "Beto"
+         ],
+         []
+        ],
+        "devuelve": [
+         "Sara",
+         "Beto"
+        ]
+       },
+       {
+        "funcion": "faltan",
+        "args": [
+         [
+          "Ana"
+         ],
+         [
+          "Ana",
+          "Zoe"
+         ]
+        ],
+        "devuelve": []
+       }
+      ],
+      "ayuda": "Quien confirmó sin estar invitado no aparece en la respuesta."
+     }
+    ]
+   },
+   "exito": "Terminaste el paso: comparaste dos listas con un conjunto y un filtro."
+  },
+  {
+   "id": "LOG-19.4.1",
+   "paso": 4,
+   "tipo": "base",
+   "titulo": "Cambiar el formato de una fecha",
+   "explicacion": {
+    "py": "`texto.split(\"-\")` **parte** un texto cada vez que encuentra ese signo y devuelve una lista con los trozos. `\"-\".join(lista)` hace lo contrario: **junta** los textos de una lista con ese signo en medio.\n\nSi sabes cuántos trozos salen, puedes repartirlos en variables de una vez: `nombre, apellido = \"Ana Ruiz\".split(\" \")`. Tiene que haber tantas variables como trozos.",
+    "js": "`texto.split(\"-\")` **parte** un texto cada vez que encuentra ese signo y devuelve una lista con los trozos. `lista.join(\"-\")` hace lo contrario: **junta** los textos de una lista con ese signo en medio.\n\nSi sabes cuántos trozos salen, puedes repartirlos en variables de una vez, entre corchetes: `const [nombre, apellido] = \"Ana Ruiz\".split(\" \");`."
+   },
+   "ejemplo": {
+    "py": "hora, minuto = \"14:30\".split(\":\")\nprint(hora)     # 14\nprint(minuto)   # 30\nprint(\" y \".join([\"sal\", \"pan\"]))\n# sal y pan",
+    "js": "const [hora, minuto] = \"14:30\".split(\":\");\nconsole.log(hora);   // 14\nconsole.log(minuto); // 30\nconsole.log([\"sal\", \"pan\"].join(\" y \"));\n// sal y pan"
+   },
+   "tarea": {
+    "py": "Muchos programas guardan las fechas como año-mes-día. Escribe `fecha_corta(fecha)`: recibe un texto como `\"2026-12-25\"` y devuelve `\"25/12/2026\"`.",
+    "js": "Muchos programas guardan las fechas como año-mes-día. Escribe `fechaCorta(fecha)`: recibe un texto como `\"2026-12-25\"` y devuelve `\"25/12/2026\"`."
+   },
+   "pista": {
+    "py": "Reparte con `anio, mes, dia = fecha.split(\"-\")` y junta en el otro orden: `\"/\".join([dia, mes, anio])`.",
+    "js": "Reparte con `const [anio, mes, dia] = fecha.split(\"-\");` y junta en el otro orden: `[dia, mes, anio].join(\"/\")`."
+   },
+   "inicial": {
+    "py": "def fecha_corta(fecha):\n    # Parte, cambia el orden y junta\n    pass\n\nprint(fecha_corta(\"2026-12-25\"))\n",
+    "js": "function fechaCorta(fecha) {\n  // Parte, cambia el orden y junta\n}\n\nconsole.log(fechaCorta(\"2026-12-25\"));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "fecha_corta": "fechaCorta"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "fecha_corta",
+        "args": [
+         "2026-12-25"
+        ],
+        "devuelve": "25/12/2026"
+       },
+       {
+        "funcion": "fecha_corta",
+        "args": [
+         "2027-01-03"
+        ],
+        "devuelve": "03/01/2027"
+       }
+      ],
+      "ayuda": "Primero va el día, después el mes y al final el año, separados por /."
+     }
+    ]
+   },
+   "exito": "Partir, repartir y juntar: con eso cambias la forma de casi cualquier texto."
+  },
+  {
+   "id": "LOG-19.4.2",
+   "paso": 4,
+   "tipo": "trampa",
+   "titulo": "Los espacios se quedan pegados",
+   "explicacion": {
+    "py": "`split(\",\")` corta **justo** en la coma y no toca nada más. Si la persona escribió un espacio después de cada coma, ese espacio se queda pegado a la palabra: `\" leche\"` no es igual que `\"leche\"`.\n\nQuitar todos los espacios del texto tampoco sirve, porque estropea datos como «pan integral». Hay que limpiar **cada trozo** por los extremos, con `strip()`.",
+    "js": "`split(\",\")` corta **justo** en la coma y no toca nada más. Si la persona escribió un espacio después de cada coma, ese espacio se queda pegado a la palabra: `\" leche\"` no es igual que `\"leche\"`.\n\nQuitar todos los espacios del texto tampoco sirve, porque estropea datos como «pan integral». Hay que limpiar **cada trozo** por los extremos, con `trim()`."
+   },
+   "ejemplo": {
+    "py": "partes = \"rojo; azul\".split(\";\")\nprint(partes)      # ['rojo', ' azul']\nprint(partes[1].strip())   # azul",
+    "js": "const partes = \"rojo; azul\".split(\";\");\nconsole.log(partes);\n// [ 'rojo', ' azul' ]\nconsole.log(partes[1].trim()); // azul"
+   },
+   "tarea": {
+    "py": "`lista_compras(texto)` convierte `\"pan, leche ,huevos\"` en una lista, pero deja espacios pegados. Haz que cada producto salga limpio: `[\"pan\", \"leche\", \"huevos\"]`. Los espacios de en medio, como en «pan integral», se quedan.",
+    "js": "`listaCompras(texto)` convierte `\"pan, leche ,huevos\"` en una lista, pero deja espacios pegados. Haz que cada producto salga limpio: `[\"pan\", \"leche\", \"huevos\"]`. Los espacios de en medio, como en «pan integral», se quedan."
+   },
+   "pista": {
+    "py": "Limpia cada trozo con una comprensión: `[parte.strip() for parte in texto.split(\",\")]`.",
+    "js": "Limpia cada trozo con `map`: `texto.split(\",\").map(parte => parte.trim())`."
+   },
+   "inicial": {
+    "py": "def lista_compras(texto):\n    return texto.split(\",\")\n\nprint(lista_compras(\"pan, leche ,huevos\"))\n",
+    "js": "function listaCompras(texto) {\n  return texto.split(\",\");\n}\n\nconsole.log(listaCompras(\"pan, leche ,huevos\"));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "lista_compras": "listaCompras"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "lista_compras",
+        "args": [
+         "pan, leche ,huevos"
+        ],
+        "devuelve": [
+         "pan",
+         "leche",
+         "huevos"
+        ]
+       },
+       {
+        "funcion": "lista_compras",
+        "args": [
+         "  arroz "
+        ],
+        "devuelve": [
+         "arroz"
+        ]
+       }
+      ],
+      "ayuda": "Ningún producto debe empezar ni terminar con un espacio."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "lista_compras",
+        "args": [
+         "pan integral, café"
+        ],
+        "devuelve": [
+         "pan integral",
+         "café"
+        ]
+       }
+      ],
+      "ayuda": "«pan integral» es un solo producto: su espacio de en medio se queda."
+     }
+    ]
+   },
+   "exito": "Cada trozo quedó limpio, escriba como escriba la persona."
+  },
+  {
+   "id": "LOG-19.4.3",
+   "paso": 4,
+   "tipo": "caso",
+   "titulo": "Sumar las ventas de un texto",
+   "explicacion": {
+    "py": "Muchos programas entregan sus datos en un texto con **un registro por línea** y los campos separados por comas. Se llama formato **CSV**, y las hojas de cálculo lo usan para guardar y compartir tablas.\n\nEl salto de línea se escribe `\"\\n\"`. Así, `texto.split(\"\\n\")` da las líneas, y cada línea se parte otra vez por la coma. Si el texto termina con un salto, sale una última línea **vacía** que hay que saltarse.\n\nRecuerda: lo que sale de `split` es texto. Para sumar, conviértelo con `int(...)`.",
+    "js": "Muchos programas entregan sus datos en un texto con **un registro por línea** y los campos separados por comas. Se llama formato **CSV**, y las hojas de cálculo lo usan para guardar y compartir tablas.\n\nEl salto de línea se escribe `\"\\n\"`. Así, `texto.split(\"\\n\")` da las líneas, y cada línea se parte otra vez por la coma. Si el texto termina con un salto, sale una última línea **vacía** que hay que saltarse.\n\nRecuerda: lo que sale de `split` es texto. Para sumar, conviértelo con `Number(...)`."
+   },
+   "ejemplo": {
+    "py": "texto = \"mesa,2\\nsilla,8\\n\"\nprint(texto.split(\"\\n\"))\n# ['mesa,2', 'silla,8', '']\nprint(\"silla,8\".split(\",\"))\n# ['silla', '8']",
+    "js": "const texto = \"mesa,2\\nsilla,8\\n\";\nconsole.log(texto.split(\"\\n\"));\n// [ 'mesa,2', 'silla,8', '' ]\nconsole.log(\"silla,8\".split(\",\"));\n// [ 'silla', '8' ]"
+   },
+   "tarea": {
+    "py": "Escribe `leer_ventas(texto)`: cada línea tiene un nombre y una cantidad, como `Ana,3`. Devuelve un diccionario con el **total** de cada persona. Una persona puede aparecer varias veces. Las líneas vacías se saltan.",
+    "js": "Escribe `leerVentas(texto)`: cada línea tiene un nombre y una cantidad, como `Ana,3`. Devuelve un objeto con el **total** de cada persona. Una persona puede aparecer varias veces. Las líneas vacías se saltan."
+   },
+   "pista": {
+    "py": "Por cada línea que no sea `\"\"`: `nombre, cantidad = linea.split(\",\")`. Después, `totales[nombre] = totales.get(nombre, 0) + int(cantidad)`.",
+    "js": "Por cada línea que no sea `\"\"`: `const [nombre, cantidad] = linea.split(\",\");`. Si `!Object.hasOwn(totales, nombre)`, empieza en 0. Después, súmale `Number(cantidad)`."
+   },
+   "inicial": {
+    "py": "def leer_ventas(texto):\n    # {\"nombre\": total}\n    pass\n\nprint(leer_ventas(\"Ana,3\\nLuis,5\\nAna,2\"))\n",
+    "js": "function leerVentas(texto) {\n  // { nombre: total }\n}\n\nconsole.log(leerVentas(\"Ana,3\\nLuis,5\\nAna,2\"));\n"
+   },
+   "comprobar": {
+    "nombres": {
+     "leer_ventas": "leerVentas"
+    },
+    "casos": [
+     {
+      "llamadas": [
+       {
+        "funcion": "leer_ventas",
+        "args": [
+         "Ana,3\nLuis,5\nAna,2"
+        ],
+        "devuelve": {
+         "Ana": 5,
+         "Luis": 5
+        }
+       }
+      ],
+      "ayuda": "Si una persona aparece dos veces, sus cantidades se suman como números."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "leer_ventas",
+        "args": [
+         "Eva,10\n"
+        ],
+        "devuelve": {
+         "Eva": 10
+        }
+       },
+       {
+        "funcion": "leer_ventas",
+        "args": [
+         ""
+        ],
+        "devuelve": {}
+       }
+      ],
+      "ayuda": "Una línea vacía no es una venta: sáltala."
+     }
+    ]
+   },
+   "exito": "Terminaste el nivel: convertiste un texto en datos ordenados. Con esto ya puedes leer lo que entrega una hoja de cálculo."
+  }
+ ]
+}

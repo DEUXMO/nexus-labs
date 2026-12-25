@@ -83,10 +83,10 @@ func TestInicioEnCurso(t *testing.T) {
 		t.Errorf("parte %q, retos del nivel %d", v.Parte, v.RetosHechosNivel)
 	}
 
-	// Más adelante se ven los niveles de la parte donde sigue: el 10 está en la parte 3 (9 a 11).
+	// Más adelante se ven los niveles de la parte donde sigue: el 10 está en la parte 3 (9 a 12).
 	v = calcularInicio(c, hechosHasta(c, 9, 0))
 	todos, actual, hechos = nombres(v)
-	if v.NivelNumero != 10 || len(todos) != 3 || todos[1] != c.Niveles[9].Nombre || actual != c.Niveles[9].Nombre || hechos != 1 {
+	if v.NivelNumero != 10 || len(todos) != 4 || todos[1] != c.Niveles[9].Nombre || actual != c.Niveles[9].Nombre || hechos != 1 {
 		t.Errorf("nivel 10: %v actual=%q hechos=%d", todos, actual, hechos)
 	}
 
@@ -133,7 +133,7 @@ func TestInicioContinuar(t *testing.T) {
 		"Reto 2 de 12",
 		`href="/aula/programacion/LOG-1.1.2">Continuar donde lo dejé`,
 		`data-ruta="programacion" data-estado="En curso"`,
-		"0 de 18 niveles",
+		"0 de 19 niveles",
 		"1 de 5 retos completados",
 		"Reto completado · ",
 		"Próximamente",
