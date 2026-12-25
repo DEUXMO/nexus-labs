@@ -7,6 +7,36 @@ El lienzo completo está en Claude: «NEXUS LABS · Mockups de rediseño» (`can
 **Regla:** cada fase con cambios visuales añade aquí su carpeta numerada antes de programar,
 y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el historial.
 
+## Vistas vigentes y relevo entre agentes
+
+| Estado | Dónde mirar | Notas |
+|---|---|---|
+| **Vigente en código** | Etapa 12: [12-academia-clara-pc/](12-academia-clara-pc/) | 14 vistas aprobadas (portada, lenguaje, prueba sin cuenta, guardar avance, entrar, recuperar, inicio, ruta en tarjetas, aula con cuenta, aula de Git en marco común, mi cuenta, errores, glosario y panel `13-admin.png`). |
+| **Aprobado y pendiente de programar** | Sección 12 abajo y `13-admin.png` | Aula con varios archivos (cuando existan retos multi-archivo), revisión automática de fuentes oficiales, encender y apagar rutas desde el panel y registro de actividad (hoy anunciados como «En preparación»). |
+| **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
+
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+
+## Índice completo de mockups (etapas 1 a 12)
+
+Inventario verificado en `docs/diseno/`: **77 imágenes PNG** y **45 fuentes HTML** (las etapas 1 a 9, 11 y 12 ya estaban completas; la etapa 10 se completó con sus 3 vistas restantes de escritorio y 7 capturas de verificación).
+
+| Etapa | Carpeta | PNG | HTML | Enfoque |
+|---|---|---:|---:|---|
+| 1 | [1-primera-propuesta](1-primera-propuesta/) | 4 | 4 | Primera propuesta sobre la app v189 |
+| 2 | [2-propuestas-visuales](2-propuestas-visuales/) | 4 | 4 | Primer sistema, tema claro, niveles y radar |
+| 3 | [3-identidad](3-identidad/) | 4 | 4 | Propuestas de isotipo y logotipo (ganó A) |
+| 4 | [4-v2-direccion-de-arte](4-v2-direccion-de-arte/) | 6 | 6 | Dirección de arte v2 aplicada en el código |
+| 5 | [5-fase-1-cuentas](5-fase-1-cuentas/) | 4 | 4 | Cuentas, acceso e inicio personal |
+| 6 | [6-fase-2-aula](6-fase-2-aula/) | 4 | 4 | Aula de Programación y estados en móvil/escritorio |
+| 7 | [7-reestructura-visual](7-reestructura-visual/) | 6 | 6 | Molde Universal «Taller NEXUS» v2.5 |
+| 8 | [8-entornos-herramientas-v2-5](8-entornos-herramientas-v2-5/) | 6 | 6 | Entornos estilo herramienta real en paleta v2.5 |
+| 9 | [9-seguridad-redteam-v2-5](9-seguridad-redteam-v2-5/) | 4 | 4 | Ciberseguridad y Red Team v2.5 |
+| 10 | [10-academia-roles-y-lobbies-v2-5](10-academia-roles-y-lobbies-v2-5/) | 16 | 3 | 2 roles, lobbies, vistas de módulo y capturas PR #48 |
+| 11 | [11-aula-editor-vacio](11-aula-editor-vacio/) | 5 | 0 | Aula de Python con editor vacío |
+| 12 | [12-academia-clara-pc](12-academia-clara-pc/) | 14 | 0 | Academia clara en PC (3 entregas, ruta, aula y panel) |
+| **Total** | | **77** | **45** | |
+
 ## 1. Primera propuesta (sobre la app v189)
 
 Rediseño del lobby y del aula de la app anterior, en escritorio y móvil.
@@ -165,6 +195,25 @@ Maquetas interactivas de escritorio aprobadas por el dueño para consolidar la a
 | [Lobby Administrador · Claro (Al día)](10-academia-roles-y-lobbies-v2-5/4-Lobby-Administrador-Claro-v2-5.png) | Estado limpio sin revisiones pendientes en tema claro |
 | [Módulo Git · Ruta](10-academia-roles-y-lobbies-v2-5/5-Modulo-Git-Ruta-v2-5.png) | Interior del módulo con acceso limpio a partes y niveles |
 | [Módulo Git · Aula unificada](10-academia-roles-y-lobbies-v2-5/6-Modulo-Git-Aula-v2-5.png) | Marco unificado sin botones ni barras inferiores repetidas |
+| [Módulo Git · Tema claro](10-academia-roles-y-lobbies-v2-5/7-Modulo-Git-Claro-v2-5.png) | Vista del módulo Git en tema claro oficial v2.5 |
+| [Módulo Programación · Aula](10-academia-roles-y-lobbies-v2-5/8-Modulo-Programacion-Aula-v2-5.png) | Interior del módulo de Programación bajo el mismo marco unificado |
+| [Módulo Ciberseguridad · Aula](10-academia-roles-y-lobbies-v2-5/9-Modulo-Ciberseguridad-Aula-v2-5.png) | Interior del módulo de Ciberseguridad bajo el mismo marco unificado |
+
+**Fuentes HTML interactivas:** [1-Lobby-Estudiante-v2-5.html](10-academia-roles-y-lobbies-v2-5/fuente/1-Lobby-Estudiante-v2-5.html) · [2-Lobby-Administrador-v2-5.html](10-academia-roles-y-lobbies-v2-5/fuente/2-Lobby-Administrador-v2-5.html) · [3-Modulo-Interior-v2-5.html](10-academia-roles-y-lobbies-v2-5/fuente/3-Modulo-Interior-v2-5.html).
+
+### Capturas de verificación de la implementación (Etapa 10)
+
+Capturas reales obtenidas con Playwright tras implementar el rediseño y el botón directo **Cerrar sesión** en cabecera (PR #48):
+
+| Captura | Resolución y tema |
+|---|---|
+| [Portada · Oscuro](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/1-Portada-Oscuro.png) | `1440×1604` · Escritorio oscuro (3 columnas) |
+| [Inicio Estudiante · Oscuro](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/2-Inicio-Estudiante-Oscuro.png) | `1440×1793` · Escritorio oscuro |
+| [Inicio Estudiante · Claro](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/3-Inicio-Estudiante-Claro.png) | `1440×1793` · Escritorio claro |
+| [Inicio Estudiante · Móvil](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/4-Inicio-Estudiante-Movil.png) | `390×3323` · Móvil oscuro (`0px` desborde) |
+| [Panel Admin · Oscuro](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/5-Panel-Admin-Oscuro.png) | `1440×2532` · Escritorio oscuro |
+| [Panel Admin · Claro](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/6-Panel-Admin-Claro.png) | `1440×2532` · Escritorio claro |
+| [Panel Admin · Móvil](10-academia-roles-y-lobbies-v2-5/capturas-implementacion/7-Panel-Admin-Movil.png) | `390×5323` · Móvil oscuro (`0px` desborde) |
 
 **Decisión:** aprobadas por el dueño el 2026-12-23 e implementadas en la rama `feat/fase-4-base-roles-y-lobbies` (Entrega 0: base común de roles, lobbies y limpieza del marco `panel_propio`).
 
@@ -205,3 +254,15 @@ Doce maquetas de escritorio aprobadas por el dueño el 2026-12-24. Se programan 
 **Aprobado y sin programar:** el aula con varios archivos (ningún reto de Programación los usa todavía), la revisión automática de fuentes oficiales, encender y apagar rutas desde el panel y el registro de actividad. El panel los anuncia «En preparación», sin cifras inventadas.
 
 **Lo que el inicio no muestra porque aún no existe:** Mi progreso, avisos, revisión y comentarios, guía para empezar, apuntes y constancias. Los nombres de las rutas son los de la portada y los XP se conservan, como pide el glosario.
+
+## Comparativas de referencia (2026-12-23)
+
+Estudios visuales y funcionales tomados como **contexto histórico** antes de los PRs #46–#73 (cuando aún faltaban Bases de Datos SQL/NoSQL, el marco unificado de aula y la Etapa 12). Sus 36 capturas viven en `comparativas/capturas/` (las 6 de entornos v2.5 apuntan directamente a `8-entornos-herramientas-v2-5/` para no duplicarlas):
+
+| Documento | Qué compara |
+|---|---|
+| [comparativa_visual.md](comparativas/comparativa_visual.md) | Experiencia visual de escritorio y móvil en `nexus-labs`, `cyberlab-academy` y `operacion-fortaleza` |
+| [comparativa_base_datos.md](comparativas/comparativa_base_datos.md) | Las 2 caras y 5 herramientas de Bases de Datos de `operacion-fortaleza` frente a la maqueta SQL v2.5 |
+| [comparativa_todos_los_modulos.md](comparativas/comparativa_todos_los_modulos.md) | Comparativa en vivo de los 7 módulos entre `operacion-fortaleza` y `nexus-labs` |
+| [entornos_herramientas_reales.md](comparativas/entornos_herramientas_reales.md) | Estado de las 6 maquetas de entornos estilo herramienta real frente al código de ese momento |
+
