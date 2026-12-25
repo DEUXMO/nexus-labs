@@ -19,7 +19,7 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 
 ## Índice completo de mockups (etapas 1 a 14)
 
-Inventario verificado en `docs/diseno/`: **124 imágenes PNG** y **54 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 y 14 añaden `47 PNG` y `9 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **125 imágenes PNG** y **54 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 y 14 añaden `48 PNG` y `9 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -35,9 +35,9 @@ Inventario verificado en `docs/diseno/`: **124 imágenes PNG** y **54 fuentes HT
 | 10 | [10-academia-roles-y-lobbies-v2-5](10-academia-roles-y-lobbies-v2-5/) | 16 | 3 | 2 roles, lobbies, vistas de módulo y capturas PR #48 |
 | 11 | [11-aula-editor-vacio](11-aula-editor-vacio/) | 5 | 0 | Aula de Python con editor vacío |
 | 12 | [12-academia-clara-pc](12-academia-clara-pc/) | 14 | 0 | Academia clara en PC (3 entregas, ruta, aula y panel) |
-| 13 | [13-pendientes-etapa-12](13-pendientes-etapa-12/) | 12 | 4 | Pendientes de Etapa 12: aula multi-archivo, panel y móvil `390 px` (con estados) |
+| 13 | [13-pendientes-etapa-12](13-pendientes-etapa-12/) | 13 | 4 | Pendientes de Etapa 12: aula multi-archivo, panel y móvil `390 px` (con estados) |
 | 14 | [14-flujo-acceso-desde-portada](14-flujo-acceso-desde-portada/) | 35 | 5 | Flujo de acceso renovado: portada, lenguaje, prueba sin cuenta, entrar y recuperar |
-| **Total** | | **124** | **54** | |
+| **Total** | | **125** | **54** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -263,14 +263,18 @@ Cuatro vistas aprobadas por el dueño el **2026-12-25** para cerrar los pendient
 
 | Vista | Capturas (claro / oscuro / estados) | Qué propone |
 |---|---|---|
-| Aula multi-archivo | [Claro](13-pendientes-etapa-12/1-aula-multiarchivo-claro.png) · [Oscuro](13-pendientes-etapa-12/2-aula-multiarchivo-oscuro.png) · [Nuevo archivo y aprobado](13-pendientes-etapa-12/9-aula-multiarchivo-nuevo-y-comprobado.png) · [Solo lectura y variables](13-pendientes-etapa-12/10-aula-multiarchivo-solo-lectura.png) | Explorador lateral (`244 px`), pestañas de archivos, formulario para crear archivo nuevo, reto aprobado (`+10 XP`), modo `Solo lectura` con tabla de variables y ejecución coherente con el marco común |
+| Aula multi-archivo | [Claro](13-pendientes-etapa-12/1-aula-multiarchivo-claro.png) · [Oscuro](13-pendientes-etapa-12/2-aula-multiarchivo-oscuro.png) · [Nuevo archivo y aprobado](13-pendientes-etapa-12/9-aula-multiarchivo-nuevo-y-comprobado.png) · [Solo lectura y variables](13-pendientes-etapa-12/10-aula-multiarchivo-solo-lectura.png) · [Todavía no y explorador plegado](13-pendientes-etapa-12/13-aula-multiarchivo-todavia-no.png) | Explorador lateral (`244 px`), pestañas de archivos, formulario para crear archivo nuevo, reto aprobado (`+10 XP`), modo `Solo lectura` con tabla de variables y ejecución coherente con el marco común |
 | Panel `/admin`: rutas y actividad | [Claro](13-pendientes-etapa-12/3-admin-rutas-actividad-claro.png) · [Oscuro](13-pendientes-etapa-12/4-admin-rutas-actividad-oscuro.png) · [Confirmar ocultar](13-pendientes-etapa-12/11-admin-rutas-confirmar-ocultar.png) | Interruptores para encender/apagar cada una de las 7 rutas, confirmación inline antes de ocultar y registro cronológico de actividad administrativa |
 | Panel `/admin`: fuentes oficiales | [Claro](13-pendientes-etapa-12/5-admin-fuentes-claro.png) · [Oscuro](13-pendientes-etapa-12/6-admin-fuentes-oscuro.png) · [Revisado e integradas](13-pendientes-etapa-12/12-admin-fuentes-revisado-integradas.png) | Bandeja de revisión automática de fuentes oficiales por ruta, aviso de sincronización completada, pestaña `Integradas` y acciones de aprobar o descartar cambios |
 | Vista móvil Etapa 12 (`390 px`) | [Claro](13-pendientes-etapa-12/7-movil-etapa12-claro.png) · [Oscuro](13-pendientes-etapa-12/8-movil-etapa12-oscuro.png) | Adaptación móvil sin desborde horizontal del flujo vigente de Etapa 12 (etiqueta `Estás aquí` sin usar términos retirados) |
 
 **Fuentes HTML interactivas:** [1-aula-multiarchivo.html](13-pendientes-etapa-12/fuente/1-aula-multiarchivo.html) · [2-admin-rutas-actividad.html](13-pendientes-etapa-12/fuente/2-admin-rutas-actividad.html) · [3-admin-fuentes.html](13-pendientes-etapa-12/fuente/3-admin-fuentes.html) · [4-movil-etapa12.html](13-pendientes-etapa-12/fuente/4-movil-etapa12.html).
 
-**Notas para Claude Code:** mantener los tokens exactos de `internal/web/static/css/app.css`, respetar el glosario (`Ruta`, `Parte`, `Nivel`, `Reto`; cero `área`, `curso`, `módulo`, `taller`, `NEXUS Code`, `paso`) y el contenedor `hidden` con `[hidden] { display: none; }` donde haya formularios desplegables. El aula multi-archivo se activa solo en retos que definan varios archivos.
+**Notas para Claude Code:** mantener los tokens exactos de `internal/web/static/css/app.css`, respetar el glosario (`Ruta`, `Parte`, `Nivel`, `Reto`; cero `área`, `curso`, `módulo`, `taller`, `NEXUS Code`, `paso`) y el contenedor `hidden` con `[hidden] { display: none; }` donde haya formularios desplegables. El aula multi-archivo se activa solo en retos que definan varios archivos; hoy no hay ninguno, y el reto de la maqueta es un ejemplo situado en el nivel 18 (Proyecto final).
+
+**Corregido en la revisión del 2026-12-25:** el aula ya no trae el reto resuelto y añade el resultado «Todavía no», «Siguiente reto» y plegar el explorador; los 12 puntos pasan a ser una barra con las 4 partes del nivel, y el marcador se desliza al superar cada reto; los niveles usan sus nombres reales; el panel recupera «Fuentes» y la lista de interruptores.
+
+**Falta diseñar:** qué se ve cuando una fuente oficial no responde.
 
 ## 14. Flujo de acceso desde la portada (partes aprobadas)
 
@@ -285,6 +289,10 @@ Evolución visual aprobada por el dueño el **2026-12-25** para 5 pantallas del 
 | Recuperar contraseña (`/recuperar`) | [1 · Pedir (oscuro)](14-flujo-acceso-desde-portada/11-recuperar-oscuro-pedir.png) · [1 · Pedir (claro)](14-flujo-acceso-desde-portada/21-recuperar-claro-pedir.png) · [2 · Enviado (oscuro)](14-flujo-acceso-desde-portada/12-recuperar-oscuro-enviado.png) · [2 · Enviado (claro)](14-flujo-acceso-desde-portada/22-recuperar-claro-enviado.png) · [3 · Nueva (oscuro)](14-flujo-acceso-desde-portada/23-recuperar-oscuro-nueva.png) · [3 · Nueva (claro)](14-flujo-acceso-desde-portada/13-recuperar-claro-nueva.png) · [Vencido (oscuro)](14-flujo-acceso-desde-portada/24-recuperar-oscuro-expirado.png) · [Vencido (claro)](14-flujo-acceso-desde-portada/25-recuperar-claro-expirado.png) | Una sola tarjeta enfocada por pantalla con progreso de 3 tramos sin términos retirados, correo enmascarado (`a•••@ejemplo.com`), validación en vivo de contraseña y vista `Enlace vencido` en oscuro y claro |
 
 **Fuentes HTML interactivas:** [1-portada.html](14-flujo-acceso-desde-portada/fuente/1-portada.html) · [2-lenguaje.html](14-flujo-acceso-desde-portada/fuente/2-lenguaje.html) · [3-entrar.html](14-flujo-acceso-desde-portada/fuente/3-entrar.html) · [4-recuperar.html](14-flujo-acceso-desde-portada/fuente/4-recuperar.html) · [5-prueba.html](14-flujo-acceso-desde-portada/fuente/5-prueba.html).
+
+**Corregido en la revisión del 2026-12-25:** Recuperar no afirma que la cuenta exista y Elegir lenguaje no manda a «Mi cuenta» a quien no tiene cuenta.
+
+**Falta diseñar:** estas pantallas en móvil (`390 px`); a ese ancho las maquetas se salen de la pantalla.
 
 **Notas clave para Claude Code:**
 - **No renderizar `.maqueta-bar`:** la barrita superior de los HTML de `fuente/` existe solo para alternar estados dentro de la maqueta (`Prueba sin cuenta | Registro directo`, `Normal | Error de acceso | Bloqueo 15 min`, vistas de recuperación, estados de `/prueba`) y **no** forma parte de la interfaz de producción.
