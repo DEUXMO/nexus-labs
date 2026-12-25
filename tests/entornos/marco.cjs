@@ -51,8 +51,8 @@ for (const [entorno, correr] of Object.entries(probar)) {
 }
 
 const terminales = {
-  git: ['GIT', 9, (reto, t) => { const e = reto.escenario || {}; return GitComprobar.validarConResultado(reto.id, t, GitSim.create(e).ejecutar(t)); }],
-  linux: ['LIN', 10, (reto, t) => LinuxComprobar.validar(reto.id, t)],
+  git: ['GIT', 10, (reto, t) => { const e = reto.escenario || {}; return GitComprobar.validarConResultado(reto.id, t, GitSim.create(e).ejecutar(t)); }],
+  linux: ['LIN', 11, (reto, t) => { if (!reto.escenario) return LinuxComprobar.validar(reto.id, t); const s = LinuxSim.create(reto.escenario); return LinuxComprobar.validar(reto.id, t, s, s.ejecutar(t)); }],
   seguridad: ['SEG', 16, (reto, t) => { const e = reto.escenario || {}; const s = SeguridadSim.create(e); return SeguridadComprobar.validar(reto.id, t, s, s.ejecutar(t), e); }],
 };
 let retos = 0;

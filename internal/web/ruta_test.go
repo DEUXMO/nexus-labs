@@ -353,8 +353,8 @@ func TestRutasGitYLinuxInterruptor(t *testing.T) {
 		reto    string
 		texto   string
 	}{
-		{"git", "entorno-git", 9, "GIT-1.1.1", "git init"},
-		{"linux", "entorno-linux", 10, "LIN-1.1.1", "pwd"},
+		{"git", "entorno-git", 10, "GIT-1.1.1", "git init"},
+		{"linux", "entorno-linux", 11, "LIN-1.1.1", "pwd"},
 	}
 	for _, tc := range casos {
 		apagado := navegadorConFlags(t, "aula")

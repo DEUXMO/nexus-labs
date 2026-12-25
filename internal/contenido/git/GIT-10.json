@@ -1,0 +1,622 @@
+{
+  "id": "GIT-10",
+  "nombre": "Proyecto final: sacar la versión 3.0 con tu equipo",
+  "pasos": [
+    "Ponerte al día",
+    "Terminar la función",
+    "El conflicto",
+    "La entrega"
+  ],
+  "retos": [
+    {
+      "id": "GIT-10.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Guarda lo tuyo y trae lo del equipo",
+      "entorno": "git",
+      "explicacion": "Este es el proyecto final de Git. Trabajas en la tienda en línea de un equipo: tu compañera ya subió cambios al servidor y tú tienes trabajo a medias.\n\nSi haces git pull con cambios sin guardar en el mismo archivo, Git se niega para no perderlos. La salida es apartarlos un momento con git stash, traer lo nuevo y recuperarlos con git stash pop.",
+      "ejemplo": "git stash\ngit pull\ngit stash pop",
+      "despues": "git stash pop mezcla tu cambio con lo que llegó. Si tocaron líneas distintas, no hay conflicto.",
+      "tarea": "Tu compañera subió el envío a 7 en precios.js y tú agregaste una línea de descuento sin guardar. Trae su cambio sin perder el tuyo.",
+      "pista": "Ejecuta git stash, después git pull y al final git stash pop. Revisa con cat precios.js.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          }
+        ],
+        "remoteBehind": true,
+        "remoteCommit": {
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+          }
+        },
+        "dirty": {
+          "precios.js": "const envio = 5;\nconst iva = 0.19;\nconst descuento = 0.1;\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.1.1"
+      },
+      "exito": "¡Al día! Trajiste el cambio del equipo sin perder tu descuento."
+    },
+    {
+      "id": "GIT-10.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Tu rama no sabe de dónde traer",
+      "entorno": "git",
+      "explicacion": "Estás en tu rama feat/carrito. Si escribes git pull, Git responde que la rama no está vinculada con el servidor: en el servidor no existe feat/carrito, solo main.\n\nLo que necesitas está en main. Puedes ir a main, actualizarla y traerla a tu rama con git merge main, o pedirla directo con git pull origin main.",
+      "ejemplo": "git switch main\ngit pull\ngit switch feat/carrito\ngit merge main",
+      "despues": "Traer main a tu rama seguido evita sorpresas grandes al final.",
+      "tarea": "Lleva a feat/carrito el envío a 7 que tu compañera subió a main. Termina en feat/carrito.",
+      "pista": "Ejecuta git switch main, git pull, git switch feat/carrito y git merge main.",
+      "inicial": {
+        "comandos.sh": "git pull\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          }
+        ],
+        "head": "feat/carrito",
+        "remoteBehind": true,
+        "remoteCommit": {
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+          }
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.1.2"
+      },
+      "exito": "¡Tu rama ya tiene lo último del equipo!"
+    },
+    {
+      "id": "GIT-10.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Lunes por la mañana",
+      "entorno": "git",
+      "explicacion": "Así empieza un día normal en un equipo: tienes una función a medias en tu rama y el equipo avanzó durante el fin de semana.\n\nAquí juntas lo de los niveles 6 a 8: guardar a medias, traer cambios y confirmar con un mensaje claro.",
+      "ejemplo": "git stash\ngit pull origin main\ngit stash pop\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"",
+      "despues": "Un mensaje claro dice qué hace el commit. Dentro de seis meses lo vas a agradecer.",
+      "tarea": "Trae a feat/carrito el envío a 7 del equipo, conserva tu función agregar de carrito.js y guárdala en un commit con un mensaje claro.",
+      "pista": "Una forma: git stash, git pull origin main, git stash pop, git add carrito.js y git commit -m \"Agrega productos al carrito\".",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          }
+        ],
+        "head": "feat/carrito",
+        "remoteBehind": true,
+        "remoteCommit": {
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+          }
+        },
+        "dirty": {
+          "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.1.3"
+      },
+      "exito": "¡Listo para empezar el día: tu función guardada y la rama al día!"
+    },
+    {
+      "id": "GIT-10.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Commits pequeños y con nombre",
+      "entorno": "git",
+      "explicacion": "En un equipo, otra persona va a leer tus commits. Uno por idea, con un mensaje que diga qué hace, se revisa en minutos. Uno gigante que dice \"cambios\" no se entiende.\n\nCon echo \"texto\" >> archivo agregas una línea al final de un archivo.",
+      "ejemplo": "echo \"function vaciar() { carrito.length = 0; }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"Permite vaciar el carrito\"",
+      "despues": "Si un commit rompe algo, uno pequeño se deshace sin llevarse lo demás.",
+      "tarea": "En feat/carrito agrega a carrito.js la función agregar y guárdala en un commit. Después agrega la función total y guárdala en otro commit. Cada uno con su mensaje.",
+      "pista": "Usa echo \"function agregar(p) { carrito.push(p); }\" >> carrito.js, git add y git commit. Repite con total.",
+      "inicial": {
+        "comandos.sh": "cat carrito.js\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          }
+        ],
+        "head": "feat/carrito"
+      },
+      "comprobar": {
+        "validador": "GIT-10.2.1"
+      },
+      "exito": "¡Dos commits pequeños y claros: así se revisa fácil!"
+    },
+    {
+      "id": "GIT-10.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El archivo nuevo se quedó afuera",
+      "entorno": "git",
+      "explicacion": "git commit -a guarda los archivos que Git ya conoce, pero no los nuevos. Un archivo recién creado sigue sin seguimiento hasta que haces git add.\n\nPor eso, antes de dar algo por terminado, mira git status.",
+      "ejemplo": "git status\ngit add .\ngit commit -m \"Agrega el cupón de descuento\"",
+      "despues": "\"Archivos sin seguimiento\" en git status es la señal de que algo no entró.",
+      "tarea": "Tienes un cambio en carrito.js y un archivo nuevo, descuento.js. Guarda los dos en feat/carrito y deja todo limpio.",
+      "pista": "Ejecuta git add carrito.js descuento.js y git commit -m \"Agrega el cupón de descuento\".",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          }
+        ],
+        "head": "feat/carrito",
+        "working": {
+          "descuento.js": "const cupon = \"NEXUS10\";\n"
+        },
+        "dirty": {
+          "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.2.2"
+      },
+      "exito": "¡No se quedó nada afuera! Revisar git status antes de subir evita sorpresas."
+    },
+    {
+      "id": "GIT-10.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Lista para revisión",
+      "entorno": "git",
+      "explicacion": "Para que tu compañera revise tu trabajo, tu rama tiene que estar en el servidor con todos sus commits.\n\nLa primera vez se sube con git push -u origin nombre-de-la-rama. El -u deja la rama vinculada, y desde ahí basta con git push.",
+      "ejemplo": "git add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit push -u origin feat/carrito",
+      "despues": "Con la rama en el servidor ya se puede abrir un Pull Request, como en el nivel 9.",
+      "tarea": "Guarda tu función agregar de carrito.js en un commit con un mensaje claro y sube feat/carrito al servidor.",
+      "pista": "Ejecuta git add carrito.js, git commit -m \"Agrega productos al carrito\" y git push -u origin feat/carrito.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          }
+        ],
+        "head": "feat/carrito",
+        "dirty": {
+          "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.2.3"
+      },
+      "exito": "¡Rama publicada! Tu compañera ya puede revisarla."
+    },
+    {
+      "id": "GIT-10.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Dos cambios en la misma línea",
+      "entorno": "git",
+      "explicacion": "Tú pusiste el envío gratis en tu rama y en main el equipo lo subió a 7. Al unir, Git no sabe cuál vale y te muestra las dos versiones entre <<<<<<<, ======= y >>>>>>>.\n\nEl equipo ya decidió: el envío cuesta 7. Deja el archivo como debe quedar, sin las marcas.",
+      "ejemplo": "git merge main\ncat precios.js\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Une main en el carrito\"",
+      "despues": "Resolver un conflicto es una decisión, no un trámite: a veces hay que preguntar al equipo cuál vale.",
+      "tarea": "Desde feat/carrito, trae main con git merge main y deja precios.js con dos líneas: const envio = 7; y const iva = 0.19;. Cierra la fusión.",
+      "pista": "Después de git merge main, escribe precios.js con echo \"const envio = 7;\" > precios.js y echo \"const iva = 0.19;\" >> precios.js, y luego git add y git commit.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Envío gratis en el carrito",
+            "files": {
+              "precios.js": "const envio = 0;\nconst iva = 0.19;\n",
+              "carrito.js": "const carrito = [];\n"
+            }
+          },
+          {
+            "branch": "main",
+            "msg": "Sube el envío a 7",
+            "files": {
+              "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+            }
+          }
+        ],
+        "head": "feat/carrito"
+      },
+      "comprobar": {
+        "validador": "GIT-10.3.1"
+      },
+      "exito": "¡Conflicto resuelto con cabeza: te quedaste con lo que decidió el equipo!"
+    },
+    {
+      "id": "GIT-10.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Dos archivos en conflicto",
+      "entorno": "git",
+      "explicacion": "git add marca un archivo como resuelto aunque siga lleno de marcas. Git confía en ti y no lo revisa.\n\nSi la fusión choca en varios archivos, git status los lista. Mira cada uno con cat antes de hacer git add.",
+      "ejemplo": "git status\ncat README.md\ncat precios.js",
+      "despues": "Un git add . sin mirar es la forma más común de subir marcas de conflicto a main.",
+      "tarea": "Trae main a feat/carrito. Esta vez chocan precios.js y README.md. Deja precios.js con el envío a 7 y el IVA, y README.md con el título # Proyecto NEXUS y la línea Envío desde 7.",
+      "pista": "Para README.md: echo \"# Proyecto NEXUS\" > README.md y echo \"Envío desde 7\" >> README.md. Para precios.js, igual que en el reto anterior.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Envío gratis en el carrito",
+            "files": {
+              "precios.js": "const envio = 0;\nconst iva = 0.19;\n",
+              "carrito.js": "const carrito = [];\n",
+              "README.md": "# Proyecto NEXUS\nEnvío gratis siempre\n"
+            }
+          },
+          {
+            "branch": "main",
+            "msg": "Sube el envío a 7",
+            "files": {
+              "precios.js": "const envio = 7;\nconst iva = 0.19;\n",
+              "README.md": "# Proyecto NEXUS\nEnvío desde 7\n"
+            }
+          }
+        ],
+        "head": "feat/carrito"
+      },
+      "comprobar": {
+        "validador": "GIT-10.3.2"
+      },
+      "exito": "¡Los dos archivos quedaron limpios! git add no revisa por ti: hay que mirar cada uno."
+    },
+    {
+      "id": "GIT-10.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El servidor tiene algo que tú no",
+      "entorno": "git",
+      "explicacion": "Hiciste un commit en main y al subirlo el servidor lo rechaza: tu compañera subió antes un cambio en la misma línea.\n\nLa tentación es git push -f, que obliga al servidor a quedarse con tu versión. Eso borra el trabajo de tu compañera. Lo correcto es traer su cambio, resolver y subir.",
+      "ejemplo": "git push\ngit pull\ncat precios.js",
+      "despues": "En un equipo real, main casi nunca se fuerza. Muchos servidores lo tienen prohibido.",
+      "tarea": "Sube tu commit de main sin borrar el de tu compañera. Al resolver, deja el envío a 7 que acordaron y el IVA.",
+      "pista": "Ejecuta git pull, resuelve precios.js como en los retos anteriores, cierra con git add y git commit, y sube con git push.",
+      "inicial": {
+        "comandos.sh": "git push\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "main",
+            "msg": "Envío gratis",
+            "files": {
+              "precios.js": "const envio = 0;\nconst iva = 0.19;\n"
+            }
+          }
+        ],
+        "remoteBehind": true,
+        "remoteCommit": {
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+          },
+          "tras": 1
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.3.3"
+      },
+      "exito": "¡Subiste tu cambio sin pisar el de nadie!"
+    },
+    {
+      "id": "GIT-10.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Unir la función en main",
+      "entorno": "git",
+      "explicacion": "Tu función está revisada y aprobada. Ahora entra en main con git merge, y la rama que ya no usas se borra con git branch -d.\n\n-d solo borra una rama ya unida. -D la borra aunque no esté unida, y con ella se va el trabajo.",
+      "ejemplo": "git switch main\ngit merge feat/buscador\ngit branch -d feat/buscador",
+      "despues": "Borrar las ramas terminadas mantiene la lista corta y clara para todo el equipo.",
+      "tarea": "Estás en main. Une feat/carrito y borra la rama sin perder su trabajo.",
+      "pista": "Ejecuta git merge feat/carrito y después git branch -d feat/carrito.",
+      "inicial": {
+        "comandos.sh": "git branch\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "msg": "Agrega productos al carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+            }
+          }
+        ]
+      },
+      "comprobar": {
+        "validador": "GIT-10.4.1"
+      },
+      "exito": "¡Función en main y rama limpia!"
+    },
+    {
+      "id": "GIT-10.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La etiqueta en el commit equivocado",
+      "entorno": "git",
+      "explicacion": "git tag v3.0.0 marca el commit en el que estás parado. Si estás en otra rama, la etiqueta queda en un commit que no es la versión que sale.\n\nPuedes ir primero a main o decir el commit: git tag v3.0.0 main.",
+      "ejemplo": "git switch main\ngit tag v3.0.0",
+      "despues": "Si te equivocas, git tag -d v3.0.0 borra la etiqueta local y la creas de nuevo.",
+      "tarea": "La versión 3.0.0 es el último commit de main. Estás en feat/carrito. Crea la etiqueta v3.0.0 en el lugar correcto.",
+      "pista": "Ejecuta git switch main y git tag v3.0.0.",
+      "inicial": {
+        "comandos.sh": "git log --oneline --all\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "msg": "Agrega productos al carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+            }
+          },
+          {
+            "branch": "main",
+            "msg": "Une el carrito en main",
+            "files": {
+              "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+            }
+          }
+        ],
+        "head": "feat/carrito"
+      },
+      "comprobar": {
+        "validador": "GIT-10.4.2"
+      },
+      "exito": "¡La etiqueta marca justo la versión que sale!"
+    },
+    {
+      "id": "GIT-10.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Sale la versión 3.0.0",
+      "entorno": "git",
+      "explicacion": "Último reto del proyecto: la entrega completa. Tienes trabajo a medias en tu rama, tu compañera subió el envío a 7 y tu rama lo tiene en 0.\n\nAquí usas todo lo de Git: stash, ramas, pull, fusión con conflicto, commits claros, etiqueta y push.",
+      "ejemplo": "git stash\ngit switch main\ngit pull\ngit switch feat/carrito\ngit merge main\n# resolver, git add y git commit\ngit stash pop\n# guardar tu función\ngit switch main\ngit merge feat/carrito\ngit tag v3.0.0\ngit push\ngit push origin v3.0.0",
+      "despues": "Así sale una versión en un equipo de verdad. Lo hiciste sin borrar el trabajo de nadie.",
+      "tarea": "Deja en main tu función agregar y el envío a 7 del equipo, sin conflictos ni trabajo suelto. Marca ese commit como v3.0.0 y sube main y la etiqueta al servidor.",
+      "pista": "Sigue el orden del ejemplo. Para resolver precios.js, usa los mismos echo de los retos del paso 3. Para subir la etiqueta: git push origin v3.0.0.",
+      "inicial": {
+        "comandos.sh": "git status\n"
+      },
+      "escenario": {
+        "initialized": true,
+        "seedCommits": 2,
+        "remotes": {
+          "origin": "https://github.com/nexus/tienda.git"
+        },
+        "commits": [
+          {
+            "branch": "main",
+            "msg": "Agrega precios",
+            "files": {
+              "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+            }
+          },
+          {
+            "branch": "feat/carrito",
+            "desde": "main",
+            "msg": "Empieza el carrito",
+            "files": {
+              "carrito.js": "const carrito = [];\n",
+              "precios.js": "const envio = 0;\nconst iva = 0.19;\n"
+            }
+          }
+        ],
+        "head": "feat/carrito",
+        "remoteBehind": true,
+        "remoteCommit": {
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+          }
+        },
+        "dirty": {
+          "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+        }
+      },
+      "comprobar": {
+        "validador": "GIT-10.4.3"
+      },
+      "exito": "¡Salió la versión 3.0.0! Proyecto final de Git completado: trabajaste como en un equipo de verdad."
+    }
+  ]
+}

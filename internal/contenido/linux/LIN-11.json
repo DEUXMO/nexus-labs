@@ -1,0 +1,434 @@
+{
+  "id": "LIN-11",
+  "nombre": "Proyecto final: la aplicación se cayó de madrugada",
+  "pasos": [
+    "Antes de tocar nada",
+    "Encontrar la causa",
+    "Arreglar y limpiar",
+    "Comprobar y avisar"
+  ],
+  "retos": [
+    {
+      "id": "LIN-11.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Guarda la evidencia",
+      "entorno": "linux",
+      "explicacion": "Este es el proyecto final de Linux. Son las 7 de la mañana y la aplicación de NEXUS no responde desde la madrugada. Te toca la guardia.\n\nLo primero, antes de arreglar nada, es guardar una copia de los registros. Si algo sale mal mientras arreglas, la evidencia sigue ahí.",
+      "ejemplo": "mkdir evidencia\ncp registros/web.log evidencia/",
+      "despues": "cp copia y deja el original en su sitio. mv lo movería, y el registro desaparecería de donde la aplicación lo busca.",
+      "tarea": "Crea la carpeta incidente y copia dentro logs/app.log.",
+      "pista": "Ejecuta mkdir incidente y luego cp logs/app.log incidente/.",
+      "inicial": {
+        "comandos.sh": "ls\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.1.1"
+      },
+      "exito": "Bien: la evidencia quedó a salvo antes de tocar nada."
+    },
+    {
+      "id": "LIN-11.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La carpeta entera",
+      "entorno": "linux",
+      "explicacion": "Ahora quieres llevarte también el registro de ayer, app.log.1, para comparar. Copiar la carpeta logs completa es más rápido que ir archivo por archivo.\n\nPero cp no copia carpetas si no le dices -r, que significa «con todo lo de dentro».",
+      "ejemplo": "cp -r registros evidencia/",
+      "despues": "Con -r también puedes copiar carpetas con más carpetas dentro.",
+      "tarea": "La carpeta incidente ya existe. Copia dentro la carpeta logs completa, con sus dos registros.",
+      "pista": "Ejecuta cp -r logs incidente/.",
+      "inicial": {
+        "comandos.sh": "ls incidente\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n",
+          "incidente/LEEME.txt": "Aquí va la evidencia de la caída del 22 de diciembre.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.1.2"
+      },
+      "exito": "Correcto: con cp -r copiaste la carpeta con todo lo de dentro."
+    },
+    {
+      "id": "LIN-11.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La foto del momento",
+      "entorno": "linux",
+      "explicacion": "Antes de arreglar, también conviene anotar cómo está el servidor: qué programas corren y qué puertos escuchan. Después podrás comparar.\n\nCon > guardas lo que muestra una orden en un archivo, y con >> lo agregas al final sin borrar lo que había.",
+      "ejemplo": "ps aux > foto.txt\nss -tuln >> foto.txt\ncat foto.txt",
+      "despues": "Fíjate en lo que falta en la foto: nexus-server no aparece y nadie escucha en el puerto 3000.",
+      "tarea": "Guarda en incidente/estado.txt lo que muestra ps aux y, debajo, lo que muestra ss -tuln.",
+      "pista": "Ejecuta ps aux > incidente/estado.txt y después ss -tuln >> incidente/estado.txt.",
+      "inicial": {
+        "comandos.sh": "ps aux\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n",
+          "incidente/LEEME.txt": "Aquí va la evidencia de la caída del 22 de diciembre.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.1.3"
+      },
+      "exito": "Bien hecho: guardaste cómo estaba el servidor en el momento de la caída."
+    },
+    {
+      "id": "LIN-11.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "¿Cuántos errores hubo?",
+      "entorno": "linux",
+      "explicacion": "El registro tiene muchas líneas. Para saber qué tan grave fue, cuenta cuántas dicen ERROR.\n\nCon | (tubería) la salida de una orden entra en la siguiente: grep elige las líneas y wc -l las cuenta.",
+      "ejemplo": "grep WARN registros/web.log | wc -l",
+      "despues": "grep -c ERROR hace lo mismo en una sola orden.",
+      "tarea": "Cuenta cuántas líneas de logs/app.log dicen ERROR.",
+      "pista": "Ejecuta grep ERROR logs/app.log | wc -l.",
+      "inicial": {
+        "comandos.sh": "cat logs/app.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.2.1"
+      },
+      "exito": "Correcto: hubo 3 líneas con ERROR. Una tubería convierte una búsqueda en un número."
+    },
+    {
+      "id": "LIN-11.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Los errores escritos distinto",
+      "entorno": "linux",
+      "explicacion": "Mira bien el registro: unas líneas dicen ERROR, otra Error y otra error. Las escribieron partes distintas del programa.\n\ngrep distingue mayúsculas y minúsculas, así que buscar ERROR deja fuera las otras. Con -i no importa cómo estén escritas.",
+      "ejemplo": "grep -i warn registros/web.log | wc -l",
+      "despues": "Cuando cuentes algo para un informe, piensa primero cómo puede estar escrito.",
+      "tarea": "Cuenta todas las líneas de error de logs/app.log, se escriban como se escriban.",
+      "pista": "Ejecuta grep -i error logs/app.log | wc -l.",
+      "inicial": {
+        "comandos.sh": "grep ERROR logs/app.log | wc -l\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.2.2"
+      },
+      "exito": "Exacto: son 5. Con -i no se te escapa ninguna."
+    },
+    {
+      "id": "LIN-11.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La primera pista",
+      "entorno": "linux",
+      "explicacion": "El primer error suele ser la causa. Los demás casi siempre son consecuencias: el servidor se detuvo y por eso falló la comprobación de salud.\n\nhead -n 1 se queda con la primera línea de lo que recibe.",
+      "ejemplo": "grep -i warn registros/web.log | head -n 1 > pista.txt",
+      "despues": "Ya sabes qué pasó: a las 3:12 el servidor no pudo leer su configuración por un permiso.",
+      "tarea": "Guarda en incidente/causa.txt solo la primera línea de error de logs/app.log.",
+      "pista": "Ejecuta grep -i error logs/app.log | head -n 1 > incidente/causa.txt.",
+      "inicial": {
+        "comandos.sh": "grep -i error logs/app.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n",
+          "incidente/LEEME.txt": "Aquí va la evidencia de la caída del 22 de diciembre.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.2.3"
+      },
+      "exito": "¡Pista encontrada! El servidor no pudo leer su configuración: permiso denegado."
+    },
+    {
+      "id": "LIN-11.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "El permiso justo",
+      "entorno": "linux",
+      "explicacion": "El despliegue dejó config/app.conf con permisos 000: nadie puede leerlo, ni siquiera la aplicación. Con ls -l lo ves como ----------.\n\nEse archivo guarda la contraseña de la base de datos, así que solo el dueño debe poder leerlo y cambiarlo. Eso es 600.",
+      "ejemplo": "chmod 600 secreto.txt\nls -l secreto.txt",
+      "despues": "777 lo arreglaría a la fuerza, pero dejaría la contraseña a la vista de cualquier usuario del servidor.",
+      "tarea": "Deja config/app.conf con permiso de lectura y escritura solo para su dueño.",
+      "pista": "Ejecuta chmod 600 config/app.conf.",
+      "inicial": {
+        "comandos.sh": "ls -l config\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.3.1"
+      },
+      "exito": "Bien: el dueño lee el archivo y nadie más ve la contraseña."
+    },
+    {
+      "id": "LIN-11.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Limpiar sin borrar lo importante",
+      "entorno": "linux",
+      "explicacion": "La carpeta tmp está llena de archivos temporales .tmp que dejó la caída. Entre ellos hay una nota de la persona que estuvo de guardia antes que tú.\n\nrm no pregunta y no hay papelera. El comodín * elige todo; *.tmp elige solo lo que termina en .tmp.",
+      "ejemplo": "rm cache/*.tmp\nls cache",
+      "despues": "Antes de un rm con comodín, prueba el mismo patrón con ls para ver qué elegiría.",
+      "tarea": "Borra de tmp todos los archivos .tmp y deja notas-de-guardia.txt.",
+      "pista": "Ejecuta rm tmp/*.tmp y revisa con ls tmp.",
+      "inicial": {
+        "comandos.sh": "ls tmp\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.3.2"
+      },
+      "exito": "Limpio y sin perder nada: el comodín *.tmp elige solo los temporales."
+    },
+    {
+      "id": "LIN-11.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Vuelve a arrancar",
+      "entorno": "linux",
+      "explicacion": "Con la configuración otra vez legible, la aplicación ya puede arrancar. El equipo dejó un script para eso: scripts/arrancar.sh.\n\nPuedes correrlo con sh scripts/arrancar.sh. Si no arranca, el mensaje te dice por qué.",
+      "ejemplo": "sh scripts/respaldo.sh",
+      "despues": "Si el script dice «Permiso denegado» sobre config/app.conf, el arreglo del paso anterior todavía no está hecho.",
+      "tarea": "La configuración sigue en 000. Déjala con el permiso justo y arranca la aplicación con el script.",
+      "pista": "Ejecuta chmod 600 config/app.conf y luego sh scripts/arrancar.sh.",
+      "inicial": {
+        "comandos.sh": "sh scripts/arrancar.sh\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.3.3"
+      },
+      "exito": "¡La aplicación volvió a arrancar!"
+    },
+    {
+      "id": "LIN-11.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "¿Responde de verdad?",
+      "entorno": "linux",
+      "explicacion": "Que el programa esté corriendo no basta: hay que preguntarle si está bien. La aplicación tiene una dirección para eso: /salud.\n\nCon curl -i ves también el código de la respuesta. 200 OK quiere decir que respondió bien.",
+      "ejemplo": "curl -i http://localhost:8080/salud",
+      "despues": "Un código 500 o una conexión rehusada te dirían que todavía hay algo mal.",
+      "tarea": "La aplicación ya arrancó. Pídele su salud en el puerto 3000 y mira el código de respuesta.",
+      "pista": "Ejecuta curl -i http://localhost:3000/salud.",
+      "inicial": {
+        "comandos.sh": "ps aux\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "600"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-11.4.1"
+      },
+      "exito": "Confirmado: 200 OK y la aplicación dice que está activa."
+    },
+    {
+      "id": "LIN-11.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La página que dice que todo va bien",
+      "entorno": "linux",
+      "explicacion": "En este servidor hay dos programas que responden por HTTP: nginx en el puerto 80 y tu aplicación en el 3000. Si preguntas sin puerto, contesta nginx.\n\nnginx puede estar perfecto mientras tu aplicación está caída. Pregunta siempre en el puerto de la aplicación.",
+      "ejemplo": "curl http://localhost:8080/salud",
+      "despues": "ss -tuln te dice qué puertos escuchan de verdad.",
+      "tarea": "Comprueba si la aplicación está arriba. Si no lo está, arráncala con el script y comprueba de nuevo en el puerto 3000.",
+      "pista": "Si curl http://localhost:3000/salud dice «Conexión rehusada», ejecuta sh scripts/arrancar.sh y vuelve a probar.",
+      "inicial": {
+        "comandos.sh": "curl http://localhost/salud\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "600"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.4.2"
+      },
+      "exito": "Bien visto: nginx respondía, pero tu aplicación estaba caída. Ahora sí está arriba."
+    },
+    {
+      "id": "LIN-11.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La aplicación se cayó de madrugada",
+      "entorno": "linux",
+      "explicacion": "Último reto del proyecto: la guardia completa, de principio a fin y en orden. Nadie te va a decir qué orden va primero.\n\nAquí usas todo lo de Linux: carpetas, copias, tuberías, permisos, comodines, scripts y red.",
+      "ejemplo": "mkdir incidente\ncp logs/app.log incidente/\ngrep -i error logs/app.log | head -n 1 > incidente/informe.txt\n# arreglar, limpiar y arrancar\ncurl http://localhost:3000/salud >> incidente/informe.txt",
+      "despues": "Un buen informe dice qué pasó y demuestra que se arregló. Así termina una guardia de verdad.",
+      "tarea": "Guarda una copia de logs/app.log en incidente/. Escribe en incidente/informe.txt la primera línea de error. Deja config/app.conf en 600, borra los .tmp de tmp sin tocar las notas y arranca la aplicación. Agrega al informe lo que responde su salud.",
+      "pista": "Usa en orden lo de los pasos 1 a 4: mkdir y cp, grep con head y >, chmod 600, rm tmp/*.tmp, sh scripts/arrancar.sh y curl con >>.",
+      "inicial": {
+        "comandos.sh": "ls\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/app.log": "2026-12-22 02:58:40 INFO Despliegue nocturno iniciado\n2026-12-22 03:00:02 INFO Permisos de config cambiados por el despliegue\n2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:08 INFO Reintentando el arranque\n2026-12-22 03:12:09 ERROR No se pudo leer config/app.conf: Permiso denegado\n2026-12-22 03:12:10 Error Servidor detenido\n2026-12-22 03:15:00 error La comprobación de salud falló en el puerto 3000\n2026-12-22 03:20:00 ERROR La comprobación de salud falló en el puerto 3000\n",
+          "logs/app.log.1": "2026-12-21 09:00:01 INFO Servidor iniciado en puerto 3000\n2026-12-21 18:30:00 INFO Sin incidentes en el día\n",
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\nDB_PASSWORD=clave-de-practica\n",
+            "modo": "000"
+          },
+          "scripts/arrancar.sh": "#!/bin/sh\nnexus-server --port 3000\n",
+          "tmp/sesion-1.tmp": "datos de sesión\n",
+          "tmp/sesion-2.tmp": "datos de sesión\n",
+          "tmp/cache.tmp": "caché\n",
+          "tmp/notas-de-guardia.txt": "Si se cae de noche: revisar primero los registros.\n"
+        },
+        "servidorCaido": true
+      },
+      "comprobar": {
+        "validador": "LIN-11.4.3"
+      },
+      "exito": "¡Servidor recuperado y caso documentado! Proyecto final de Linux completado: hiciste una guardia de verdad."
+    }
+  ]
+}

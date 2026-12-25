@@ -246,6 +246,20 @@
           st.branches[p[2]] = nuevoCommit(p[0], p[2], archivos, st.branches[p[3]]);
         });
       }
+      // Historia a medida (proyectos finales): commits con su rama y sus archivos, en orden.
+      var mainTras = [st.branches.main];
+      (Array.isArray(cfg.commits) ? cfg.commits.slice(0, 12) : []).forEach(function (c) {
+        if (!c || !esNombre(c.branch)) return;
+        if (!tiene(st.branches, c.branch)) st.branches[c.branch] = st.branches[esNombre(c.desde) && tiene(st.branches, c.desde) ? c.desde : 'main'];
+        var f = clonarMapa(arbol(st.branches[c.branch]));
+        Object.keys(c.files || {}).forEach(function (k) {
+          if (!esArchivo(k)) return;
+          if (typeof c.files[k] === 'string') f[k] = c.files[k].slice(0, 4000);
+          else if (c.files[k] === null) delete f[k];
+        });
+        st.branches[c.branch] = nuevoCommit(String(c.msg || 'Cambio en ' + c.branch).slice(0, 200), c.branch, f, st.branches[c.branch]);
+        mainTras.push(st.branches.main);
+      });
       if (esNombre(cfg.head)) {
         if (!tiene(st.branches, cfg.head)) st.branches[cfg.head] = st.branches.main;
         st.head = cfg.head;
@@ -258,11 +272,18 @@
         st.stashes.push({ msg: String(s.msg || 'WIP'), base: punta(), files: Object.assign(clonarMapa(arbol(punta())), clonarMapa(s.files)) });
       });
       if (cfg.remoteBehind && st.remotes.origin) {
-        st.remoteBranches['origin/main'] = st.branches.main;
+        // remoteCommit: el commit que un compañero ya subió. Con «tras: n» parte de main como estaba
+        // después de los n primeros commits de la historia; así choca con los commits locales que vienen detrás.
+        var rc = cfg.remoteCommit && typeof cfg.remoteCommit === 'object' ? cfg.remoteCommit : null;
+        var tras = rc && typeof rc.tras === 'number' && rc.tras >= 0 && rc.tras < mainTras.length ? Math.floor(rc.tras) : -1;
+        var desdeServidor = tras >= 0 ? mainTras[tras] : st.branches.main;
+        st.remoteBranches['origin/main'] = desdeServidor;
         st.sigue.main = 'origin/main';
-        var nuevo = clonarMapa(arbol(st.branches.main));
-        nuevo['equipo.md'] = '# Notas del equipo\n';
-        st.servidor['origin/main'] = nuevoCommit('Agrega notas del equipo', 'main', nuevo, st.branches.main);
+        var nuevo = clonarMapa(arbol(desdeServidor));
+        if (rc) {
+          Object.keys(rc.files || {}).forEach(function (k) { if (esArchivo(k) && typeof rc.files[k] === 'string') nuevo[k] = rc.files[k].slice(0, 4000); });
+        } else nuevo['equipo.md'] = '# Notas del equipo\n';
+        st.servidor['origin/main'] = nuevoCommit(rc ? String(rc.msg || 'Cambios del equipo').slice(0, 200) : 'Agrega notas del equipo', 'main', nuevo, desdeServidor);
       }
     }
 
