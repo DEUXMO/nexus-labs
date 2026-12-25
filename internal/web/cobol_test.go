@@ -74,12 +74,12 @@ func TestCobolNoTocaElAvanceDePython(t *testing.T) {
 	n.escoger("py")
 	n.completar("LOG-1.1.1")
 	n.completar("LOG-1.1.2")
-	n.debe("/cuenta", []string{"Aprendes con <strong>Python</strong>", `value="cob">Cambiar a COBOL`}, []string{`value="js"`})
+	n.debe("/cuenta", []string{"Aprendes con <strong>Python</strong>", `value="cob"`, `Cambiar a </span>COBOL`}, []string{`value="js"`})
 	n.escoger("cob")
 	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 48 retos"}, nil)
 	n.completar("COB-1.1.1")
 	n.debe("/rutas/programacion", []string{"1 de 48 retos"}, nil)
-	n.debe("/cuenta", []string{`value="py">Cambiar a Python`}, []string{`value="js"`})
+	n.debe("/cuenta", []string{`value="py"`, `Cambiar a </span>Python`, "Tu base guardada", "Fijo tras tu primer reto"}, []string{`value="js"`})
 	// A JavaScript no puede pasar, tampoco dando el rodeo por COBOL.
 	if res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"js"}}); res.Header.Get("Location") != "/cuenta#lenguaje" {
 		t.Errorf("JavaScript con avance en Python: %d %s", res.StatusCode, res.Header.Get("Location"))

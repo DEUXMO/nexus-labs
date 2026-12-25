@@ -124,6 +124,49 @@ for (const vista of vistas) {
     await page.click('#muestra-probar');
     ok(`${id}: la mini-aula cambia de lenguaje y se prueba`, antes.includes('Pulsa') && (await page.textContent('#muestra-salida')) === 'Hola, mundo' &&
       await page.isVisible('[data-codigo=js]') && !(await page.isVisible('[data-codigo=py]')) && await page.isVisible('#muestra-logro'));
+    if (!vista.isMobile) {
+      // Etapa 19: la lista de lenguajes y la ficha del marcado caben sin bajar.
+      const nueva = await browser.newContext(opciones(vista));
+      const m = await nueva.newPage();
+      await m.setViewportSize({ width: 1440, height: 900 });
+      await ir(m, BASE + '/empezar');
+      if (await m.locator('.lenguaje-opcion').count()) {
+        await m.locator('.lenguaje-opcion input').last().check({ force: true });
+        const nombre = await m.locator('.lenguaje-opcion .lenguaje-nombre').last().textContent();
+        const fichas = await m.locator('.lenguaje-ficha strong').evaluateAll((l) => l.filter((x) => x.offsetParent).map((x) => x.textContent).join());
+        const abajo = await m.locator('.lenguaje-confirmar button').evaluate((b) => b.getBoundingClientRect().bottom);
+        ok(`${id}: elegir lenguaje enseña la ficha del marcado y el botón sin bajar`, fichas === nombre && abajo <= 900, `${fichas} ${abajo}px`);
+      }
+      await nueva.close();
+    }
+    if (vista.isMobile) {
+      // Etapa 18: elegir lenguaje es un acordeón y el aula tiene los paneles de abajo.
+      const nueva = await browser.newContext(opciones(vista));
+      const m = await nueva.newPage();
+      await ir(m, BASE + '/empezar');
+      if (await m.locator('.lenguaje-opcion').count()) {
+        const abiertos = () => m.locator('.lenguaje-muestra').evaluateAll((l) => l.filter((x) => x.offsetParent).length);
+        const antesDe = await abiertos();
+        await m.locator('.lenguaje-opcion input').last().check({ force: true });
+        ok(`${id}: elegir lenguaje despliega solo el marcado`, antesDe === 1 && (await abiertos()) === 1 && await m.locator('.lenguaje-opcion').last().locator('.lenguaje-muestra').isVisible());
+        await m.check('.lenguaje-opcion input[value=py]', { force: true });
+        await m.click('.lenguaje-confirmar button');
+        await m.waitForSelector('#aula');
+        ok(`${id}: el aula dice en qué parte vas`, (await m.textContent('.parte-movil')).startsWith('Parte 1 de '));
+        await m.click('#abrir-guia');
+        ok(`${id}: la guía rápida se abre en el teléfono`, await m.locator('dialog[open]').isVisible());
+        await m.keyboard.press('Escape');
+        await m.click('#pestana-codigo');
+        await m.click('[data-panel=variables]');
+        ok(`${id}: Variables, vacía antes de ejecutar`, await m.locator('.salida-vacia[data-de=variables]').isVisible() && !(await m.locator('.consola').isVisible()));
+        await nueva.request.post(BASE + '/aula/programacion/LOG-1.1.1/completado', { headers: { Origin: new URL(BASE).origin } });
+        await ir(m, BASE + '/crear-cuenta');
+        const sale = await m.evaluate(() => { const t = document.querySelector('.cuenta-tarjeta').getBoundingClientRect(); return [...document.querySelectorAll('.cuenta-tarjeta input, .cuenta-tarjeta button')].some((x) => x.offsetParent && x.getBoundingClientRect().right > t.right - 8); });
+        const arriba = await m.evaluate(() => document.querySelector('.avance-prueba')?.getBoundingClientRect().top < document.querySelector('.cuenta-tarjeta').getBoundingClientRect().top);
+        ok(`${id}: Crear cuenta: el avance va primero y nada se sale de la tarjeta`, arriba && !sale);
+      }
+      await nueva.close();
+    }
     await page.screenshot({ path: `${OUT}${id}.png`, fullPage: true });
     ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
     await ctx.close();
@@ -664,7 +707,7 @@ if (process.env.AULA === '1') {
     });
     ok(`${id}: muestra las variables línea por línea`, (await page.locator('#pasos-tabla tbody tr').count()) === 4 &&
       (await page.textContent('#pasos-tabla tbody tr >> nth=2')) === '3254100');
-    if (!vista.isMobile) await page.click('.salida-pestanas [data-panel="variables"]');
+    await page.click('.salida-pestanas [data-panel="variables"]');
     await page.click('#paso-siguiente');
     await page.click('#paso-siguiente');
     ok(`${id}: se avanza paso a paso`, (await page.textContent('#paso-posicion')) === 'Paso 3 de 4' &&

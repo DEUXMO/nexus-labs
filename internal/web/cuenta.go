@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
@@ -10,9 +11,11 @@ import (
 
 // vistaCuenta es lo que muestra «Mi cuenta» (/cuenta).
 type vistaCuenta struct {
-	Curso        *contenido.Curso     // primer curso abierto con elección de lenguaje; nil si no hay ninguno
-	Lenguaje     *contenido.Lenguaje  // el escogido; nil si aún no escogió
-	Otros        []contenido.Lenguaje // a los que puede cambiar ahora
+	Curso        *contenido.Curso    // primer curso abierto con elección de lenguaje; nil si no hay ninguno
+	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
+	Ficha        *opcionLenguaje     // la tarjeta del escogido
+	Base         []tarjetaLenguaje   // los que comparten niveles
+	Propias      []tarjetaLenguaje   // y los que tienen los suyos
 	Propios      *lenguajesPropios
 	PuedeCambiar bool                // aún no hizo retos de los niveles que comparten Python y JavaScript
 	PyJs         bool                // se ofrecen los dos: se explica cómo se elige entre ellos
@@ -21,6 +24,24 @@ type vistaCuenta struct {
 
 	NombreGuardado bool
 	NombreEscrito  string // lo que hay en el campo del nombre
+}
+
+// tarjetaLenguaje es un lenguaje de la lista de «Mi cuenta».
+type tarjetaLenguaje struct {
+	opcionLenguaje
+	Actual  bool
+	Fijo    bool // no se puede pasar a él: ya hizo retos con el otro que comparte niveles
+	Guardar bool // es su base: vuelve a ella desde un lenguaje con niveles propios
+}
+
+// tarjetasLenguaje prepara la lista. libres son los lenguajes a los que puede cambiar ahora.
+func tarjetasLenguaje(opciones []opcionLenguaje, activo, compartido string, libres []contenido.Lenguaje) []tarjetaLenguaje {
+	var out []tarjetaLenguaje
+	for _, o := range opciones {
+		libre := slices.ContainsFunc(libres, func(l contenido.Lenguaje) bool { return l.ID == o.ID })
+		out = append(out, tarjetaLenguaje{opcionLenguaje: o, Actual: o.ID == activo, Fijo: o.ID != activo && !libre, Guardar: o.ID == compartido})
+	}
+	return out
 }
 
 // datosMiCuenta arma la página con el lenguaje del alumno en el primer curso que permite elegirlo.
@@ -47,7 +68,7 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		return d, err
 	}
 	d.Cuenta.EnPausa = pausa
-	if d.Cuenta.Lenguaje = c.BuscarLenguaje(id); d.Cuenta.Lenguaje != nil {
+	if d.Cuenta.Lenguaje = c.BuscarLenguaje(id); d.Cuenta.Lenguaje != nil || pausa != nil {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {
 			return d, err
@@ -56,7 +77,13 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		if err != nil {
 			return d, err
 		}
-		d.Cuenta.Otros, d.Cuenta.PuedeCambiar = lenguajesParaCambiar(c, id, compartido, hechos), puedeCambiarLenguaje(c, hechos)
+		libres := lenguajesParaCambiar(c, id, compartido, hechos)
+		base, propias := repartir(opcionesParaCurso(c))
+		d.Cuenta.Base, d.Cuenta.Propias = tarjetasLenguaje(base, id, compartido, libres), tarjetasLenguaje(propias, id, compartido, libres)
+		d.Cuenta.PuedeCambiar = puedeCambiarLenguaje(c, hechos)
+		if d.Cuenta.Ficha = fichaLenguaje(id); d.Cuenta.Lenguaje == nil {
+			d.Cuenta.Ficha = fichaLenguaje(pausa.ID)
+		}
 	}
 	return d, nil
 }
