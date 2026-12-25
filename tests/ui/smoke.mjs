@@ -119,6 +119,11 @@ for (const vista of vistas) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
       ok(`${id}: botón principal táctil (>=44px)`, alto >= 44, `${alto}px`);
     }
+    await page.click('.muestra-lenguajes [data-ver=js]');
+    const antes = await page.textContent('#muestra-salida');
+    await page.click('#muestra-probar');
+    ok(`${id}: la mini-aula cambia de lenguaje y se prueba`, antes.includes('Pulsa') && (await page.textContent('#muestra-salida')) === 'Hola, mundo' &&
+      await page.isVisible('[data-codigo=js]') && !(await page.isVisible('[data-codigo=py]')) && await page.isVisible('#muestra-logro'));
     await page.screenshot({ path: `${OUT}${id}.png`, fullPage: true });
     ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
     await ctx.close();
@@ -176,6 +181,11 @@ for (const vista of vistas) {
   ok(`${id}: un solo botón principal en Crear cuenta`, (await page.locator('.boton-principal:visible').count()) === 1);
   await page.fill('#nombre', 'Ana');
   await page.fill('#correo', 'ana@correo');
+  await page.fill('#clave', 'corta');
+  const cumple = () => page.locator('#reglas-clave .cumplida').count();
+  const corta = await cumple();
+  await page.fill('#clave', 'una frase larga');
+  ok(`${id}: la regla de la contraseña se marca al cumplirse`, corta === 0 && (await cumple()) === 1);
   await page.fill('#clave', 'corta');
   await page.click('button[type=submit]');
   // El formulario se envía al servidor y vuelve con los avisos: se espera a la página nueva.
@@ -369,6 +379,7 @@ for (const vista of vistas) {
   await page.waitForFunction(() => document.querySelector('.aula-xp')?.textContent.includes('+10 XP'));
   ok(`${id}: supera el reto y queda guardado en el navegador`, (await ctx.cookies()).some((c) => c.name.endsWith('prueba') && c.value === 'js.1' && c.httpOnly));
   await page.screenshot({ path: `${OUT}${id}-reto.png` });
+  ok(`${id}: al superar el reto, el marcador avanza`, (await page.locator('.reto-actual.reto-hecho.reto-avanza').count()) === 1);
   if (vista.viewport.width > 1100) {
     // El marco de PC: paneles, buscar en el código, guía rápida, ancho y plegado con el teclado.
     ok(`${id}: tras comprobar se abre «Resultado»`, (await page.textContent('.salida-pestanas [aria-pressed="true"]')) === 'Resultado' && !(await page.isVisible('#consola')));
@@ -1218,6 +1229,7 @@ const submodulos = [
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
+  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
 ];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));

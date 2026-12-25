@@ -92,9 +92,9 @@
     'WEB-7.1.1': function (st) {
       var r = st.lastResp;
       if (r && r.ruta === '/api/v1/problem-demo' && r.status === 422) {
-        return ok('¡RFC 7807 verificado! Recibiste una respuesta 422 estándar.');
+        return ok('¡RFC 9457 verificado! Recibiste una respuesta 422 estándar.');
       }
-      return fail('Envía GET /api/v1/problem-demo para inspeccionar el error RFC 7807.');
+      return fail('Envía GET /api/v1/problem-demo para inspeccionar el error RFC 9457.');
     },
     'WEB-7.2.1': function (st) {
       var r = st.lastResp;
@@ -127,7 +127,7 @@
     'WEB-8.2.1': function (st) {
       var r = st.lastResp;
       if (r && r.method === 'POST' && r.ruta === '/api/v1/webhooks/stripe' && r.status === 200) {
-        return ok('¡Firma HMAC-SHA256 verificada en el webhook!');
+        return ok('¡Aviso aceptado! La firma coincidía.');
       }
       return fail('Envía POST /api/v1/webhooks/stripe con hmacValid: true en el Cuerpo JSON.');
     },

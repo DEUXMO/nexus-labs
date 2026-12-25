@@ -1,33 +1,42 @@
 {{define "rango-niveles"}}{{if eq .Desde .Hasta}}Nivel {{.Desde}}{{else if eq (len .Niveles) 2}}Niveles {{.Desde}} y {{.Hasta}}{{else}}Niveles {{.Desde}} a {{.Hasta}}{{end}}{{end}}
 
-{{define "cuenta-lado"}}
-<aside class="cuenta-lado" aria-labelledby="titulo-lado">
-  <h2 id="titulo-lado">Tu cuenta guarda el camino que llevas.</h2>
-  <ol class="cuenta-rutas">
-    {{range $i, $r := .Rutas}}
-    <li class="camino-nodo{{if eq $i 0}} camino-nodo-actual{{end}}"><span class="nodo" aria-hidden="true"></span>{{$r.Name}}</li>
-    {{end}}
-  </ol>
-  <p class="cuenta-nota">Se guardan los retos que completas, tu racha y tus XP, para que sigas desde cualquier dispositivo.</p>
-</aside>
+{{define "texto-prueba"}}{{if .Hechos}}Seguir con la prueba{{else}}Probar el primer reto{{end}} <span aria-hidden="true">→</span>{{end}}
+
+{{define "boton-prueba"}}<a class="boton boton-principal" href="{{.URL}}">{{template "texto-prueba" .}}</a>{{end}}
+
+{{define "tarjeta-avance"}}
+<section class="avance-prueba{{if .Completo}} avance-completo{{end}}" aria-labelledby="titulo-avance">
+  <div class="avance-cab"><p>{{if .Completo}}¡Nivel {{.Nivel}} completo!{{else}}Lo que hiciste en modo prueba{{end}}</p><strong class="avance-xp">+{{.XP}} XP</strong></div>
+  <h2 id="titulo-avance">{{.Ruta}} · Nivel {{.Nivel}} · {{.Hechos}} de {{.Total}} retos</h2>
+  <div class="barra-mini" aria-hidden="true">{{range .Barra}}<i class="{{if .Hecho}}hecho{{end}}{{if .Parte}} parte{{end}}{{if .Aqui}} aqui{{end}}"></i>{{end}}{{if .Completo}}<b></b>{{end}}</div>
+
+
+  <p>{{template "avance-nota" .}}</p>
+</section>
 {{end}}
 
-{{define "boton-prueba"}}<a class="boton boton-principal" href="{{.URL}}">{{if .Hechos}}Seguir con la prueba{{else}}Prueba el primer reto{{end}}</a>{{end}}
+{{define "avance-nota"}}Aprendes con {{.Lenguaje}}. {{if eq .Hechos 1}}Este reto se suma{{else}}Estos {{.Hechos}} retos se suman{{end}} a tu cuenta.{{end}}
 
 {{define "aviso"}}{{if .Aviso}}<div class="aviso-error" role="alert" id="aviso"><span class="aviso-icono" aria-hidden="true">!</span><p>{{.Aviso}}</p></div>{{end}}{{end}}
 
 {{define "campo-clave"}}
 <div class="campo">
+  {{if .Olvido}}<div class="campo-cab">{{end}}
   <label for="clave">{{if .Etiqueta}}{{.Etiqueta}}{{else}}Contraseña{{end}}</label>
+  {{if .Olvido}}<a href="/recuperar">¿Olvidaste tu contraseña?</a></div>{{end}}
   {{with .Ayuda}}<p class="campo-ayuda{{if $.Invalido}} campo-ayuda-error{{end}}" id="clave-ayuda">{{.}}</p>{{end}}
   <div class="campo-clave">
     <input id="clave" name="clave" type="password" required
       autocomplete="{{.Autocompletar}}"{{if .Minimo}} minlength="10"{{end}} maxlength="200"
+      {{- with .Marcador}} placeholder="{{.}}"{{end}}
       {{- if .Invalido}} aria-invalid="true"{{end}}
-      {{- if .Ayuda}} aria-describedby="clave-ayuda"{{end}}
+      {{- if .Ayuda}} aria-describedby="clave-ayuda"{{else if .Regla}} aria-describedby="reglas-clave"{{end}}
       {{- if .Foco}} autofocus{{end}}>
     <button class="mostrar-clave" type="button" aria-controls="clave" aria-pressed="false" hidden>Mostrar</button>
   </div>
+  {{if .Regla}}<ul class="reglas-clave regla-suelta" id="reglas-clave" data-minimo="10">
+    <li data-regla="largo"><span class="regla-marca" aria-hidden="true">○</span>Al menos 10 caracteres · una frase sirve<span class="solo-lectores"></span></li>
+  </ul>{{end}}
 </div>
 {{end}}
 
