@@ -512,6 +512,14 @@ func TestAutoMergeDelicatePathsCoverSecurity(t *testing.T) {
 		"go.mod",
 		"go.sum",
 		"scripts/unir-solo.sh",
+		"scripts/clasificar-cambios.sh",
+		"package.json",
+		"package-lock.json",
+		"AGENTS.md",
+		"CLAUDE.md",
+		"GEMINI.md",
+		".agents/skills/nexus-mode/SKILL.md",
+		".claude/skills",
 	}
 	for _, s := range sensibles {
 		if !re.MatchString(s) {
