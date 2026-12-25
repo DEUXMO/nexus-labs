@@ -540,16 +540,14 @@
       var lastErr = '';
       for (var i = 0; i < lines.length; i++) {
         var r = runOne(lines[i]);
-        if (!r.ok) {
-          ok = false;
-          lastErr = r.err;
-        }
+        lastErr = r.ok ? '' : r.err;
+        if (!r.ok) ok = false;
       }
       var out = st.lineas.join('\n');
       if (out.length > MAX_OUTPUT) {
         out = out.slice(0, MAX_OUTPUT) + '\n[salida truncada a 64 KB]';
       }
-      return { ok: ok, salida: out, errorMsg: lastErr, estado: snapshot() };
+      return { ok: ok, ultimoOk: !lastErr, salida: out, errorMsg: lastErr, estado: snapshot() };
     }
 
     function snapshot() {

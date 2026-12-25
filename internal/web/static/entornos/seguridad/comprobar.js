@@ -33,10 +33,10 @@
     var cmds = st.comandos || [];
 
     if (cmds.length === 0) {
-      return { ok: false, msg: 'Escribe un comando de laboratorio y pulsa «Ejecutar».' };
+      return { ok: false, msg: 'Escribe un comando de laboratorio y pulsa Enter.' };
     }
     if (st.blockedOutOfScope) {
-      return { ok: false, msg: 'Tu comando apuntó fuera del rango RFC 5737 autorizado. Revisa scope.txt.' };
+      return { ok: false, msg: 'Tu comando apuntó fuera del rango autorizado. Pulsa «Reiniciar», revisa scope.txt e inténtalo de nuevo.' };
     }
 
     var m = /^SEG-(\d+)\.(\d+)\.1$/.exec(id);

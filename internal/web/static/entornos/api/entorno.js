@@ -15,7 +15,6 @@
   var respCuerpo = document.getElementById('resp-cuerpo');
   var histEl = document.getElementById('api-historial');
   var histVacio = document.getElementById('hist-vacio');
-  var estadoConteo = document.getElementById('estado-conteo');
 
   var tabs = [
     { btn: document.getElementById('tab-auth'), panel: document.getElementById('vista-auth') },
@@ -84,7 +83,7 @@
   function renderEstado() {
     if (!sim) return;
     var st = sim.state();
-    estadoConteo.textContent = st.reqCount + (st.reqCount === 1 ? ' petición enviada' : ' peticiones enviadas');
+    avisar('barra', { texto: st.reqCount + (st.reqCount === 1 ? ' petición enviada' : ' peticiones enviadas') });
     respLimite.textContent = 'Cupo: ' + Math.max(0, st.rateLimit - st.reqCount) + '/' + st.rateLimit;
 
     histEl.textContent = '';

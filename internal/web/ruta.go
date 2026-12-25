@@ -2,8 +2,10 @@ package web
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
 // vistaRuta es lo que muestra la página de una ruta (/rutas/{ruta}).
@@ -31,7 +33,7 @@ type vistaRuta struct {
 	Lenguaje *contenido.Lenguaje // el escogido; nil si aún no escogió (se cambia en Mi cuenta)
 }
 
-// nivelRuta es una fila de la lista de niveles. Los niveles están libres: cualquiera se puede abrir.
+// nivelRuta es la tarjeta de un nivel. Los niveles están libres: cualquiera se puede abrir.
 type nivelRuta struct {
 	Numero  int
 	Nombre  string
@@ -39,6 +41,7 @@ type nivelRuta struct {
 	Retos   int
 	Hechos  int
 	Estado  string // "hecho", "en-curso", "nuevo" o "pronto" (aún sin retos)
+	XP      int    // lo que se gana al completar todos sus retos
 	URL     string // primer reto sin hacer del nivel; si está hecho, su primer reto
 }
 
@@ -53,13 +56,13 @@ type parteRuta struct {
 	RetosHechos   int
 	RetosTotal    int
 	Estado        string // "hecho", "en-curso", "nuevo" o "pronto"
-	Actual        bool   // la parte del nivel donde sigue: es la única que se muestra abierta
+	Actual        bool   // la parte del nivel donde sigue: es la que viene elegida
 }
 
 // calcularRuta resume el avance por nivel. hechos puede estar vacío (sin sesión).
 func calcularRuta(c *contenido.Curso, hechos map[string]bool) (niveles []nivelRuta, completos int) {
 	for _, n := range c.Niveles {
-		f := nivelRuta{Numero: n.Numero, Nombre: n.Nombre, Resumen: n.Resumen, Retos: len(n.Retos), Estado: "pronto"}
+		f := nivelRuta{Numero: n.Numero, Nombre: n.Nombre, Resumen: n.Resumen, Retos: len(n.Retos), XP: len(n.Retos) * progreso.XPPorReto, Estado: "pronto"}
 		if len(n.Retos) > 0 {
 			var pendiente *contenido.Reto
 			for _, r := range n.Retos {
@@ -130,6 +133,10 @@ func calcularPartes(c *contenido.Curso, niveles []nivelRuta, nivelActual int, es
 			pr.Estado = "nuevo"
 		}
 		out = append(out, pr)
+	}
+	// Con la ruta terminada no hay parte «actual»: se enseña la primera.
+	if !slices.ContainsFunc(out, func(p parteRuta) bool { return p.Actual }) {
+		out[0].Actual = true
 	}
 	return out
 }

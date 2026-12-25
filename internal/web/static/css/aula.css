@@ -11,6 +11,7 @@
   min-width: 0;
   font-size: 0.9375rem;
 }
+.migas::before { content: ""; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--color-ruta); }
 .migas a { color: var(--secundario); text-decoration: none; }
 .migas a:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 4px; }
 .migas-sep { color: var(--secundario); }
@@ -27,7 +28,7 @@
 .ide { display: grid; gap: 1.25rem; font-size: 0.875rem; }
 .ide-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
 .ide-titulo-texto { flex: 1 1 24rem; min-width: 0; }
-.ide-posicion { color: var(--senal); font-size: 0.875rem; font-weight: 700; }
+.ide-posicion { color: var(--color-ruta, var(--senal)); font-size: 0.875rem; font-weight: 700; }
 .ide-titulo h1 { margin-top: 0.125rem; font-size: var(--t-31); }
 .ide-boton {
   font: inherit;
@@ -257,7 +258,6 @@
 .ide-version { color: var(--secundario); font-size: 0.8125rem; }
 .guardado { color: var(--secundario); font-size: 0.8125rem; white-space: nowrap; }
 .guardado-ok { color: var(--exito-texto); }
-.aula[data-panel-propio="si"] .guardado { display: none; }
 .aula-acciones { margin-left: auto; display: flex; gap: 0.75rem; }
 .aula-acciones .boton { padding: 0 1.375rem; font-size: 1rem; }
 .aula-acciones .boton-secundario { background: var(--fondo); color: var(--texto); border-color: var(--borde-control); }
@@ -272,7 +272,7 @@
   height: 50vh;
   background: var(--fondo-codigo);
 }
-.aula[data-panel-propio="si"] .marco-editor { min-height: 36rem; height: auto; flex: 1; }
+@media (max-width: 1100px) { .aula[data-panel-propio="si"] .marco-editor { min-height: 36rem; height: auto; } }
 .entorno { flex: 1; width: 100%; border: 0; display: block; }
 .marco-apagado { align-items: center; justify-content: center; padding: 2rem; }
 .aula-aviso { color: var(--secundario); text-align: center; padding: 1.5rem; }
@@ -448,24 +448,9 @@
 .revision-bien strong { color: var(--exito-texto); }
 .revision-idea strong { color: var(--aviso-texto); }
 
-/* En PC la tarjeta del editor cabe entera en la pantalla (editor, salida y botones a la vista) y
-   acompaña al bajar por una explicación larga. Lo que se añade al comprobar se desplaza por dentro. */
-@media (min-width: 1101px) {
-  .aula:not([data-panel-propio="si"]) .ide-ventana {
-    position: sticky;
-    top: 1rem;
-    height: calc(100vh - 11.5rem);
-    min-height: 30rem;
-  }
-  .aula:not([data-panel-propio="si"]) .practica-marco { align-items: start; }
-  .aula:not([data-panel-propio="si"]) .ide-principal { overflow-y: auto; }
-  .aula:not([data-panel-propio="si"]) .marco-editor { height: auto; min-height: 11rem; }
-  .ide-principal > :not(.marco-editor), .ide-salida > * { flex-shrink: 0; }
-}
-
-/* ---------- Modo prueba en PC: marco parecido a Visual Studio Code ----------
-   Las piezas nuevas (barra lateral, explorador, paneles, estado) solo existen en PC; en pantallas
-   más pequeñas se ve el aula de siempre. */
+/* ---------- Marco del aula en PC, parecido a Visual Studio Code ----------
+   Es el mismo en las siete rutas. La barra lateral, el explorador y los paneles de abajo solo los usa
+   Programación: los demás entornos traen los suyos. En pantallas más pequeñas estas piezas no salen. */
 .ide-salida { display: contents; }
 .docente-cab, .divisor, .ide-actividad, .ide-lateral, .ide-camino, .salida-pestanas, .salida-vacia, .consola-orden, .ide-estado { display: none; }
 .ide-rotulo { flex: 1; margin: 0; color: var(--secundario); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -484,17 +469,25 @@
 .guia-rapida dd { margin: 0; }
 .guia-rapida code { font-family: var(--mono); color: var(--c-clave); }
 
-@media (min-width: 1101px) {
-  .aula[data-prueba="si"] .taller-cuerpo { grid-template-columns: min(var(--ancho-explicacion, 340px), 36vw) 0.875rem minmax(0, 1fr); gap: 0.375rem; }
-  .aula[data-prueba="si"][data-explicacion="cerrada"] .taller-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
-  .aula[data-prueba="si"][data-explicacion="cerrada"] .divisor { display: none; }
+@media (min-width: 761px) {
   .docente-cab { display: flex; align-items: center; gap: 0.5rem; margin: -0.375rem -0.375rem 0 0; }
+  .ide-camino { display: flex; align-items: center; justify-content: space-between; padding: 0.1875rem 0.625rem 0.1875rem 1rem; border-bottom: 1px solid var(--linea); font-family: var(--mono); font-size: 0.75rem; color: var(--secundario); }
+  .ide-estado { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.25rem 0.875rem; border-top: 1px solid var(--linea); background: var(--superficie-elevada); font-family: var(--mono); font-size: 0.75rem; }
+  .ide-estado .guardado { flex: 1; margin: 0; font-size: inherit; color: var(--texto); }
+}
+@media (min-width: 1101px) {
+  .aula .taller-cuerpo { grid-template-columns: min(var(--ancho-explicacion, 340px), 36vw) 0.875rem minmax(0, 1fr); gap: 0.375rem; }
+  .aula[data-explicacion="cerrada"] .taller-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
+  .aula[data-explicacion="cerrada"] .divisor { display: none; }
   .aula[data-explicacion="cerrada"] .docente { gap: 0.625rem; }
   .divisor { display: grid; place-items: center; border-radius: 6px; cursor: col-resize; touch-action: none; }
   .divisor::before { content: ""; width: 4px; height: 3.5rem; border-radius: 2px; background: var(--borde-control); }
   .divisor:hover::before { background: var(--senal); }
 
-  .aula[data-prueba="si"]:not([data-panel-propio="si"]) .ide-ventana { height: calc(100vh - 14.5rem); min-height: 30rem; }
+  /* Cabe entera en la pantalla y acompaña al bajar por una explicación larga. */
+  .practica-marco { align-items: start; }
+  .ide-ventana { position: sticky; top: 1rem; height: calc(100vh - 11.5rem); min-height: 32rem; }
+  .aula[data-prueba="si"] .ide-ventana { height: calc(100vh - 14.5rem); }
   .ide-actividad { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; flex: none; width: 3.25rem; padding-block: 0.625rem; border-right: 1px solid var(--linea); background: var(--superficie); }
   .ide-actividad button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-left: 2px solid transparent; border-radius: 0 8px 8px 0; background: transparent; color: var(--secundario); cursor: pointer; }
   .ide-actividad button:hover, .ide-actividad [aria-pressed="true"] { color: var(--texto); background: var(--superficie-elevada); }
@@ -517,39 +510,40 @@
   .lateral-buscar li button:hover { background: var(--superficie-elevada); }
 
   /* Los botones van arriba a la derecha aunque en la página estén después del código. */
-  .aula[data-prueba="si"] .ide-principal { display: grid; grid-template: auto auto minmax(8rem, 1fr) minmax(0, 13rem) / minmax(0, 1fr) auto; overflow: hidden; }
-  .aula[data-prueba="si"] .ide-principal > * { grid-column: 1 / -1; min-height: 0; }
-  .aula[data-prueba="si"] .ide-principal > .ide-pestanas { grid-area: 1 / 1; padding: 0; gap: 0; align-items: stretch; }
-  .aula[data-prueba="si"] .ide-principal > .ide-pie { grid-area: 1 / 2; position: static; min-height: 3.25rem; padding: 0.375rem 0.625rem; border: 0; border-bottom: 1px solid var(--linea); }
-  .aula[data-prueba="si"] .ide-camino { display: flex; align-items: center; justify-content: space-between; grid-row: 2; padding: 0.1875rem 0.625rem 0.1875rem 1rem; border-bottom: 1px solid var(--linea); font-family: var(--mono); font-size: 0.75rem; color: var(--secundario); }
-  .aula[data-prueba="si"] .marco-editor { grid-row: 3; }
-  .aula[data-prueba="si"] .ide-pestana { display: flex; align-items: center; padding: 0 1rem; border: 0; border-top: 2px solid var(--senal); border-radius: 0; font-size: 0.8125rem; }
-  .aula[data-prueba="si"] .ide-version { display: none; }
-  .aula[data-prueba="si"] .aula-acciones { gap: 0.5rem; }
-  .aula[data-prueba="si"] .aula-acciones .boton { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.875rem; }
+  .aula .ide-principal { display: grid; grid-template: auto auto minmax(8rem, 1fr) minmax(0, 13rem) / minmax(0, 1fr) auto; overflow: hidden; }
+  .aula .ide-principal > * { grid-column: 1 / -1; min-height: 0; }
+  .aula .ide-principal > .ide-pestanas { grid-area: 1 / 1; padding: 0; gap: 0; align-items: stretch; }
+  .aula .ide-principal > .ide-pie { grid-area: 1 / 2; position: static; min-height: 3.25rem; padding: 0.375rem 0.625rem; border: 0; border-bottom: 1px solid var(--linea); }
+  .ide-camino { grid-row: 2; }
+  .aula .marco-editor { grid-row: 3; height: auto; }
+  .aula[data-panel-propio="si"] .ide-principal { grid-template-rows: auto auto minmax(8rem, 1fr) fit-content(13rem); }
+  .aula[data-panel-propio="si"] .ide-pestanas #reiniciar { align-self: center; }
+  .aula .ide-pestana { display: flex; align-items: center; padding: 0 1rem; border: 0; border-top: 2px solid var(--color-ruta, var(--senal)); border-radius: 0; font-size: 0.8125rem; }
+  .aula .ide-version { display: none; }
+  .aula .aula-acciones { gap: 0.5rem; }
+  .aula .aula-acciones .boton { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.875rem; }
 
-  .aula[data-prueba="si"] .ide-salida { display: flex; flex-direction: column; grid-row: 4; overflow: auto; border-top: 1px solid var(--linea); background: var(--fondo); }
+  .aula .ide-salida { display: flex; flex-direction: column; grid-row: 4; overflow: auto; border-top: 1px solid var(--linea); background: var(--fondo); }
   .salida-pestanas { display: flex; gap: 0.25rem; position: sticky; top: 0; z-index: 1; padding-inline: 0.75rem; border-bottom: 1px solid var(--linea); background: var(--fondo); }
   .salida-pestanas button { min-height: 2.25rem; padding: 0 0.625rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secundario); font: inherit; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
   .salida-pestanas button:hover, .salida-pestanas [aria-pressed="true"] { color: var(--texto); }
   .salida-pestanas [aria-pressed="true"] { border-bottom-color: var(--senal); }
-  .aula[data-prueba="si"] .consola, .aula[data-prueba="si"] .aula-resultado, .aula[data-prueba="si"] .tras-aprobar { border-top: 0; }
-  .aula[data-prueba="si"] .tras-aprobar { display: block; }
-  .aula[data-prueba="si"] .tras-aprobar[hidden],
+  .aula[data-panel-propio="si"] .ide-salida { border-top: 0; }
+  .aula .consola, .aula:not([data-panel-propio="si"]) .aula-resultado, .aula .tras-aprobar { border-top: 0; }
+  .aula .tras-aprobar { display: block; }
+  .aula .tras-aprobar[hidden],
   .aula[data-panel="resultado"] .consola, .aula[data-panel="variables"] .consola,
   .aula[data-panel="terminal"] .aula-resultado, .aula[data-panel="variables"] .aula-resultado,
-  .aula[data-prueba="si"][data-panel="terminal"] .tras-aprobar,
+  .aula[data-panel="terminal"] .tras-aprobar,
   .aula[data-panel="resultado"] #paso-a-paso, .aula[data-panel="variables"] #revision { display: none; }
   .aula[data-panel="resultado"] .salida-vacia[data-de="resultado"]:has(+ * + .aula-resultado[hidden]),
   .aula[data-panel="variables"]:has(#tras-aprobar[hidden]) .salida-vacia[data-de="variables"],
   .aula[data-panel="variables"]:has(#paso-a-paso[hidden]) .salida-vacia[data-de="variables"] { display: block; padding: 0.75rem 1rem; color: var(--secundario); font-size: 0.8125rem; }
-  .aula[data-prueba="si"] #titulo-consola { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .aula[data-prueba="si"] .consola-salida { min-height: 0; max-height: none; }
+  .aula #titulo-consola { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aula .consola-salida { min-height: 0; max-height: none; }
   .consola-orden { display: block; margin: 0 0 0.25rem; font-family: var(--mono); font-size: 0.8125rem; color: var(--secundario); }
   .consola-orden span:first-child { color: var(--exito-texto); }
   .consola-orden span:last-child { color: var(--c-clave); }
-  .ide-estado { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.25rem 0.875rem; border-top: 1px solid var(--linea); background: var(--superficie-elevada); font-family: var(--mono); font-size: 0.75rem; }
-  .ide-estado .guardado { flex: 1; margin: 0; font-size: inherit; color: var(--texto); }
 }
 
 /* Pantallas medianas (761px..1100px): apila columna docente y ventana práctica */

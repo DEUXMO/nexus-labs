@@ -21,6 +21,7 @@
   --texto: #e6edf6;
   --secundario: #a9b8cc;
   --senal: #38bdf8;
+  --rama: #fb923c;
   --tinta-senal: #04121f;
   --exito: #22c55e;
   --exito-fondo: #0e291d;
@@ -40,6 +41,7 @@
   --texto: #0f1a2a;
   --secundario: #4a5a70;
   --senal: #0369a1;
+  --rama: #c2410c;
   --tinta-senal: #ffffff;
   --exito: #15803d;
   --exito-fondo: #dcfce7;
@@ -71,60 +73,37 @@ body {
 
 .taller { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 
-.barra-superior {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--superficie);
-  border-bottom: 1px solid var(--linea);
-  flex-wrap: wrap;
-}
-.barra-izq, .barra-acciones { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.estado-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--exito); flex: none; }
-.barra-titulo { font-size: 0.9rem; white-space: nowrap; }
-.barra-sub { font-size: 0.78rem; color: var(--secundario); white-space: nowrap; }
+.barra-ramas { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 12px; border-bottom: 1px solid var(--linea); background: var(--superficie); color: var(--secundario); font-size: 0.78rem; }
+.barra-ramas .carpeta { margin-left: auto; font-family: "JetBrains Mono", ui-monospace, monospace; }
 
-.btn-secundario, .btn-ejecutar {
-  font: inherit;
-  font-size: 0.8rem;
-  border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.btn-secundario { background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--borde-control); }
-.btn-ejecutar { background: var(--senal); color: var(--tinta-senal); border: 1px solid var(--senal); font-weight: 700; }
+button:focus-visible, pre:focus-visible { outline: 2px solid var(--senal); outline-offset: 2px; }
 
-button:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--senal); outline-offset: 2px; }
+.cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
 
-.cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 195px minmax(0, 1fr); }
-
-.panel-ramas {
-  border-right: 1px solid var(--linea);
-  background: var(--superficie);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-.panel-cab {
-  padding: 8px 12px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--secundario);
-  border-bottom: 1px solid var(--linea);
-}
-.info-ramas {
-  padding: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  border-bottom: 1px solid var(--linea);
-}
+.panel-git { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; border-right: 1px solid var(--linea); background: var(--superficie); }
+.panel-cab { margin: 0; padding: 8px 12px; color: var(--secundario); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.panel-git h3 { margin: 6px 12px 2px; font-size: 0.78rem; }
+.panel-git code { color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; }
+.git-vacio, .git-nota { margin: 0; padding: 4px 12px 10px; color: var(--secundario); font-size: 0.76rem; }
+.git-vacio[hidden] { display: none; }
+.historial { border-top: 1px solid var(--linea); }
+.lista-cambios, .lista-commits { list-style: none; margin: 0; padding: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.76rem; }
+.lista-cambios li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 12px; }
+.lista-cambios li:hover { background: var(--superficie-elevada); }
+.cambio-letra { color: var(--rama); font-weight: 700; }
+.cambio-nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-cambios button { min-height: 26px; padding: 0 8px; border: 1px solid var(--borde-control); border-radius: 6px; background: transparent; color: var(--texto); font: 600 0.72rem "Plus Jakarta Sans", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.lista-cambios button:hover { border-color: var(--rama); }
+.grafo { position: relative; padding-bottom: 8px; }
+.grafo svg { position: absolute; top: 0; left: 0; display: block; }
+.grafo line { stroke: var(--borde-control); stroke-width: 2; }
+.grafo circle { fill: var(--superficie); stroke: var(--rama); stroke-width: 2; }
+.grafo .commit-actual { fill: var(--rama); }
+.lista-commits li { display: flex; align-items: center; gap: 6px; height: 28px; padding-right: 8px; }
+.commit-id { color: var(--secundario); }
+.commit-msg { overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.commit-rama { flex: none; padding: 0 6px; border: 1px solid var(--rama); border-radius: 999px; font-size: 0.68rem; }
+.info-ramas { display: flex; gap: 5px; min-width: 0; overflow-x: auto; }
 .chip-rama {
   padding: 2px 8px;
   border-radius: 999px;
@@ -134,46 +113,10 @@ button:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px s
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.72rem;
 }
-.chip-rama[data-activa="si"] { border-color: var(--senal); color: var(--senal); font-weight: 700; }
-
-.lista-commits {
-  list-style: none;
-  margin: 0;
-  padding: 8px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.item-commit {
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--linea);
-  background: var(--fondo-codigo);
-  font-size: 0.74rem;
-}
-.commit-id { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--senal); font-weight: 700; margin-right: 4px; }
-.commit-msg { color: var(--texto); }
-
-.area-trabajo { display: grid; grid-template-rows: minmax(110px, 36%) minmax(0, 1fr); min-height: 0; min-width: 0; }
-.panel-editor { border-bottom: 1px solid var(--linea); background: var(--fondo-codigo); display: flex; min-height: 0; }
-.editor-git {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  margin: 0;
-  padding: 12px;
-  resize: none;
-  background: var(--fondo-codigo);
-  color: var(--texto);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.86rem;
-  line-height: 1.5;
-}
+.chip-rama[data-activa="si"] { border-color: var(--rama); color: var(--rama); font-weight: 700; }
 
 .panel-salida { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--superficie); }
-.res-cab { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+.res-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 0 0; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
 .res-estado {
   padding: 2px 9px;
   border-radius: 999px;
@@ -185,7 +128,6 @@ button:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px s
 }
 .res-estado[data-nivel="ok"] { background: var(--exito-fondo); color: var(--exito-texto); }
 .res-estado[data-nivel="error"] { background: var(--error-fondo); color: var(--error-texto); }
-.res-meta { font-size: 0.78rem; color: var(--secundario); }
 
 .res-salida {
   flex: 1;
@@ -204,29 +146,12 @@ button:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px s
   word-break: break-word;
 }
 
-.barra-estado {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 12px;
-  font-size: 0.74rem;
-  color: var(--secundario);
-  background: var(--superficie);
-  border-top: 1px solid var(--linea);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
 
 @media (max-width: 720px) {
   html, body { overflow-x: hidden; max-width: 100%; }
-  body { overflow-y: auto; }
-  .taller { height: 100%; max-width: 100%; overflow: hidden; }
-  .barra-sub { display: none; }
-  .cuerpo { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-  .panel-ramas { border-right: 0; border-bottom: 1px solid var(--linea); }
-  .lista-commits { display: none; }
-  .info-ramas { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; }
-  .area-trabajo { grid-template-rows: 84px minmax(0, 1fr); min-width: 0; }
+  .cuerpo { grid-template: minmax(0, auto) minmax(0, 1fr) / minmax(0, 1fr); }
+  .panel-git { max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--linea); }
+  .historial { display: none; }
+  .git-nota { display: none; }
   .res-salida { min-height: 120px; }
-  .barra-estado { white-space: nowrap; }
-  .barra-estado span:last-child { display: none; }
 }

@@ -16,7 +16,8 @@ Aula (código principal)                      Entorno (caja aislada)
   ── comprobar ────────────────────────────▶
   ◀── resultado {aprobado, mensaje, detalle, salida, linea, original} ─
   ◀──────────────── cambio {codigo} ───────   (para guardar el borrador del alumno)
-  ◀──────────────── cursor {linea, columna}   (barra de estado del aula de prueba)
+  ◀──────────────── cursor {linea, columna}   (barra de estado del aula)
+  ◀──────────────── barra {texto} ─────────   (barra de estado: rama, tablas, archivo activo…; 120 letras como máximo)
   ◀──────────────── listo {lenguaje?, capacidades?} / estado {fase, mensaje} / error ─
   ── tema {tema} ──────────────────────────▶   (claro u oscuro: la caja no puede leer el del aula)
   ── enfocar {linea?} ─────────────────────▶   (pasa el foco al editor y, si hay línea, la selecciona)
@@ -25,6 +26,10 @@ Aula (código principal)                      Entorno (caja aislada)
 `capacidades` (por ejemplo `{ejecutar, comprobar, consola}`) permite que cada entorno muestre u oculte controles del aula, y `estado` (`cargando`, `listo`, `error`) alimenta los avisos de carga y recuperación sin saltos visuales ni perder el código escrito. Los cursos de herramienta única (`lenguajes: []`) no obligan a escoger lenguaje y pueden incluir `escenario` y múltiples `archivos` en `inicial`.
 
 **Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
+
+**Marco común:** el aula pone la guía rápida, «Reiniciar» (se puede deshacer), «Comprobar» y la barra de estado. Un entorno con `panel_propio` no repite título, pie ni esos botones: lo que tenga que contar va en `barra`.
+
+**Terminal de una línea** (`static/js/terminal-entorno.js` y `static/css/terminal-entorno.css`, compartidos por Git, Linux y Seguridad): Enter ejecuta y las flechas recuperan lo escrito. El borrador es la lista de comandos y se repite entera sobre el estado inicial, con 40 comandos como máximo. `tests/entornos/marco.cjs` comprueba que una errata no impide aprobar y que la guía rápida (`internal/web/guias.go`) solo enseña órdenes que funcionan.
 
 ## Requisitos de cada entorno
 

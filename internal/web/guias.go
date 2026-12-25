@@ -1,0 +1,102 @@
+package web
+
+// guiaRapida es la chuleta que abre el botón «Guía rápida» del aula: qué quieres hacer y cómo se escribe.
+type guiaRapida struct {
+	De    string // «Python», «Git»…
+	Filas []filaGuia
+}
+
+type filaGuia struct{ Para, Escribe string }
+
+// guiasRapidas va por lenguaje («py», «js») o, si la herramienta es única, por entorno.
+// Solo enseña lo que los simuladores aceptan (lo comprueba tests/entornos/marco.cjs).
+var guiasRapidas = map[string]guiaRapida{
+	"py": {"Python", []filaGuia{
+		{"Mostrar un mensaje", `print("Hola")`},
+		{"Guardar un texto", `ciudad = "Lima"`},
+		{"Guardar un número", `precio = 25`},
+		{"Hacer una cuenta", `total = precio * 4`},
+		{"Mostrar una variable", `print(total)`},
+		{"Juntar texto y variables", `print(f"Vives en {ciudad}")`},
+		{"Pasar un texto a número", `int("25")`},
+		{"Escribir una nota que no se ejecuta", `# esto es un comentario`},
+	}},
+	"js": {"JavaScript", []filaGuia{
+		{"Mostrar un mensaje", `console.log("Hola");`},
+		{"Guardar un texto", `const ciudad = "Lima";`},
+		{"Guardar un número", `const precio = 25;`},
+		{"Guardar algo que va a cambiar", `let puntos = 0;`},
+		{"Hacer una cuenta", `const total = precio * 4;`},
+		{"Juntar texto y variables", "console.log(`Vives en ${ciudad}`);"},
+		{"Pasar un texto a número", `Number("25")`},
+		{"Escribir una nota que no se ejecuta", `// esto es un comentario`},
+	}},
+	"web": {"HTML, CSS y JavaScript", []filaGuia{
+		{"Un título", `<h1>Mi página</h1>`},
+		{"Un párrafo", `<p>Hola</p>`},
+		{"Un enlace", `<a href="contacto.html">Contacto</a>`},
+		{"Una imagen con su descripción", `<img src="gato.png" alt="Un gato">`},
+		{"Dar color a un título", `h1 { color: navy; }`},
+		{"Poner elementos en fila", `.menu { display: flex; }`},
+		{"Encontrar un elemento", `document.querySelector("#boton")`},
+		{"Hacer algo al pulsar", `boton.addEventListener("click", saludar);`},
+	}},
+	"api": {"peticiones a una API", []filaGuia{
+		{"Pedir una lista", `GET /api/v1/productos`},
+		{"Pedir un solo elemento", `GET /api/v1/productos/1`},
+		{"Crear un elemento", `POST /api/v1/productos`},
+		{"Cambiar un elemento", `PUT /api/v1/productos/1`},
+		{"Borrar un elemento", `DELETE /api/v1/productos/1`},
+		{"Decir quién eres", `Authorization: Bearer <token>`},
+		{"Todo salió bien", `200 · 201 · 204`},
+		{"Falta permiso, no existe, demasiadas", `401 y 403 · 404 · 429`},
+	}},
+	"sql": {"SQL", []filaGuia{
+		{"Ver toda una tabla", `SELECT * FROM alumnos;`},
+		{"Elegir columnas", `SELECT nombre, edad FROM alumnos;`},
+		{"Filtrar filas", `SELECT * FROM alumnos WHERE edad > 20;`},
+		{"Ordenar", `SELECT * FROM alumnos ORDER BY edad DESC;`},
+		{"Contar", `SELECT COUNT(*) FROM alumnos;`},
+	}},
+	"nosql": {"consultas NoSQL", []filaGuia{
+		{"Ver toda una colección", `db.productos.find()`},
+		{"Filtrar por un valor", `db.productos.find({ "nombre": "Teclado" })`},
+		{"Mayor que", `db.productos.find({ "precio": { "$gt": 50 } })`},
+		{"Contar", `db.productos.countDocuments()`},
+	}},
+	"git": {"Git", []filaGuia{
+		{"Empezar un repositorio", `git init`},
+		{"Ver qué cambió", `git status`},
+		{"Preparar un archivo", `git add index.html`},
+		{"Guardar una versión", `git commit -m "Primera página"`},
+		{"Ver el historial", `git log --oneline`},
+		{"Crear una rama", `git branch menu`},
+		{"Cambiar de rama", `git switch menu`},
+		{"Traer una rama a la actual", `git merge menu`},
+	}},
+	"linux": {"Linux", []filaGuia{
+		{"Saber en qué carpeta estás", `pwd`},
+		{"Ver los archivos", `ls`},
+		{"Ver permisos y archivos ocultos", `ls -la`},
+		{"Entrar en una carpeta", `cd proyectos`},
+		{"Leer un archivo", `cat notas.txt`},
+		{"Crear una carpeta", `mkdir backups`},
+		{"Copiar un archivo", `cp notas.txt copia.txt`},
+		{"Buscar un texto", `grep ERROR logs/app.log`},
+	}},
+	"docker": {"Docker", []filaGuia{
+		{"Crear y arrancar un contenedor", `docker run hello-world`},
+		{"Ver los que están en marcha", `docker ps`},
+		{"Ver también los detenidos", `docker ps -a`},
+		{"Ver las imágenes", `docker images`},
+		{"Descargar una imagen", `docker pull nginx`},
+		{"Ver los volúmenes", `docker volume ls`},
+		{"Ver las redes", `docker network ls`},
+	}},
+	"seguridad": {"el laboratorio", []filaGuia{
+		{"Ver los archivos", `ls`},
+		{"Leer qué puedes probar y qué no", `cat scope.txt`},
+		{"Pedir una pista", `hint`},
+		{"Ver los comandos disponibles", `help`},
+	}},
+}

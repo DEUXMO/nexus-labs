@@ -788,6 +788,7 @@
       var salidas = [];
       var salidaTotal = 0;
       var todoOk = true;
+      var ultimoOk = true; // el estado de la terminal es el del último comando
       var ejecutadas = 0;
       for (var i = 0; i < lineas.length; i++) {
         var l = lineas[i].trim();
@@ -813,11 +814,12 @@
         salidas.push(trozo);
         salidaTotal += trozo.length + 1;
         if (!r.ok) todoOk = false;
+        ultimoOk = r.ok;
       }
       if (!ejecutadas) {
         return { ok: false, salida: 'Escribe al menos un comando Linux (por ejemplo: pwd).', estado: snapshot() };
       }
-      return { ok: todoOk, salida: salidas.join('\n'), estado: snapshot() };
+      return { ok: todoOk, ultimoOk: ultimoOk, salida: salidas.join('\n'), estado: snapshot() };
     }
 
     function listarHome() {
