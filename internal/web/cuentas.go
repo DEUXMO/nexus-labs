@@ -167,14 +167,19 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 	for _, h := range historial {
 		hechos[h.Reto] = true
 	}
-	ruta := s.rutaDondeSigue(historial, hechos)
+	cursos, err := s.cursosDe(r.Context(), u.ID)
+	if err != nil {
+		s.errorInterno(w, "leer lenguaje", err)
+		return
+	}
+	ruta := s.rutaDondeSigue(cursos, historial, hechos)
 	var inicio vistaInicio
-	if c := s.cursos[ruta.Slug]; c != nil {
+	if c := cursos[ruta.Slug]; c != nil {
 		inicio = calcularInicio(c, hechos)
 	}
 	inicio.Meta = calcularMeta(historial, ritmoElegido(r), s.progreso.Ahora())
 	inicio.ponerActividad(historial, s.cursos, s.progreso.Ahora())
-	inicio.ponerRutas(s.rutas(), s.cursos, hechos)
+	inicio.ponerRutas(s.rutas(), cursos, hechos)
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "inicio", pageData{
 		Title:        "Tu inicio | NEXUS LABS",

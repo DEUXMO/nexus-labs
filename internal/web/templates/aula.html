@@ -4,7 +4,7 @@
 {{end}}
 {{with .Aula}}
 {{$l := $.Aula.LenguajeID}}
-<div class="aula" id="aula" data-lenguaje-activo="{{$l}}" data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}}{{if .EditorVacio}} data-editor-vacio="si"{{end}}{{if $.Prueba}} data-prueba="si"{{end}} data-vista="reto" data-explicacion="abierta"
+<div class="aula" id="aula" data-lenguaje-activo="{{$l}}"{{with .Lenguaje}} data-lenguaje-nombre="{{.Nombre}}"{{end}} data-entorno="{{.EntornoID}}"{{if .PanelPropio}} data-panel-propio="si"{{end}}{{if .EditorVacio}} data-editor-vacio="si"{{end}}{{if $.Prueba}} data-prueba="si"{{end}} data-vista="reto" data-explicacion="abierta"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
@@ -177,7 +177,7 @@
               {{else}}
               <section class="consola ide-panel" aria-labelledby="titulo-consola">
                 <h2 id="titulo-consola">Lo que muestra tu programa</h2>
-                <p class="consola-orden" aria-hidden="true"><span>nexus@aula</span>:<span>~/nivel-{{.Nivel.Numero}}</span>$ {{if eq $l "py"}}python{{else}}node{{end}} {{.Archivo}}</p>
+                <p class="consola-orden" aria-hidden="true"><span>nexus@aula</span>:<span>~/nivel-{{.Nivel.Numero}}</span>$ {{or .Orden "node"}} {{.Archivo}}</p>
                 <pre id="consola" class="consola-salida" tabindex="0"></pre>
                 {{if .EditorVacio}}<p class="aviso-comprobar vaciado" id="aviso-vaciado" role="status" hidden>Vaciaste el editor. <button type="button" class="ide-boton" id="recuperar-codigo">Recuperar mi código</button></p>{{end}}
                 <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
@@ -215,7 +215,7 @@
               </div>
             </div>
           </section>
-          <div class="ide-estado"><p class="guardado" id="estado-guardado">{{if .PanelPropio}}Tu avance se guarda solo{{else}}Tu código se guarda solo{{end}}</p>{{if .PanelPropio}}<span id="barra-entorno"></span>{{else}}<span id="cursor">Ln 1, Col 1</span><span>Espacios: {{if eq $l "py"}}4{{else}}2{{end}}</span><span>UTF-8</span>{{end}}<span>{{.Version}}</span></div>
+          <div class="ide-estado"><p class="guardado" id="estado-guardado">{{if .PanelPropio}}Tu avance se guarda solo{{else}}Tu código se guarda solo{{end}}</p>{{if .PanelPropio}}<span id="barra-entorno"></span>{{else}}<span id="cursor">Ln 1, Col 1</span><span>Espacios: {{or .Espacios 2}}</span><span>UTF-8</span>{{end}}<span>{{.Version}}</span></div>
         </div>
       </div>
     </div>

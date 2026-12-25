@@ -10,10 +10,11 @@ import (
 
 // vistaCuenta es lo que muestra «Mi cuenta» (/cuenta).
 type vistaCuenta struct {
-	Curso        *contenido.Curso    // primer curso abierto con elección de lenguaje; nil si no hay ninguno
-	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
-	Otro         *contenido.Lenguaje
-	PuedeCambiar bool
+	Curso        *contenido.Curso     // primer curso abierto con elección de lenguaje; nil si no hay ninguno
+	Lenguaje     *contenido.Lenguaje  // el escogido; nil si aún no escogió
+	Otros        []contenido.Lenguaje // a los que puede cambiar ahora
+	Propios      *lenguajesPropios
+	PuedeCambiar bool // aún no hizo retos de los niveles que comparten Python y JavaScript
 	Guardada     bool // se acaba de cambiar la contraseña
 
 	NombreGuardado bool
@@ -37,8 +38,8 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 	if c == nil {
 		return d, nil
 	}
-	d.Cuenta.Curso = c
-	id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
+	d.Cuenta.Curso, d.Cuenta.Propios = c, propiosDe(c)
+	id, err := s.lenguajeActivo(r.Context(), u.ID, c)
 	if err != nil {
 		return d, err
 	}
@@ -47,7 +48,11 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		if err != nil {
 			return d, err
 		}
-		d.Cuenta.Otro, d.Cuenta.PuedeCambiar = c.OtroLenguaje(id), puedeCambiarLenguaje(c, hechos)
+		compartido, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
+		if err != nil {
+			return d, err
+		}
+		d.Cuenta.Otros, d.Cuenta.PuedeCambiar = lenguajesParaCambiar(c, id, compartido, hechos), puedeCambiarLenguaje(c, hechos)
 	}
 	return d, nil
 }

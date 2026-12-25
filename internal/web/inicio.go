@@ -198,12 +198,13 @@ func (v *vistaInicio) ponerRutas(rutas []Route, cursos map[string]*contenido.Cur
 
 // rutaDondeSigue es la ruta del último reto que completó, si aún le queda algo por hacer en ella.
 // Si no, la primera.
-func (s *Server) rutaDondeSigue(historial []progreso.Hecho, hechos map[string]bool) Route {
+// cursos son los del alumno (cursosDe).
+func (s *Server) rutaDondeSigue(cursos map[string]*contenido.Curso, historial []progreso.Hecho, hechos map[string]bool) Route {
 	visto, rutas := map[string]bool{}, s.rutas()
 	for _, h := range historial {
 		for _, r := range rutas {
-			c := s.cursos[r.Slug]
-			if visto[r.Slug] || c == nil || c.Reto(h.Reto) == nil {
+			c := cursos[r.Slug]
+			if visto[r.Slug] || c == nil || s.cursos[r.Slug].BuscarReto(h.Reto) == nil {
 				continue
 			}
 			visto[r.Slug] = true
@@ -291,7 +292,7 @@ func (v *vistaInicio) ponerActividad(historial []progreso.Hecho, cursos map[stri
 	for _, h := range historial {
 		for _, r := range Rutas {
 			c := cursos[r.Slug]
-			if c == nil || c.Reto(h.Reto) == nil {
+			if c == nil || c.BuscarReto(h.Reto) == nil {
 				continue
 			}
 			dia := h.Cuando.UTC().Format(time.DateOnly)
@@ -303,7 +304,7 @@ func (v *vistaInicio) ponerActividad(historial []progreso.Hecho, cursos map[stri
 			default:
 				dia = h.Cuando.UTC().Format("02/01/2006")
 			}
-			v.Actividad = append(v.Actividad, actividadInicio{Titulo: c.Reto(h.Reto).Titulo, Ruta: r.Name, Dia: dia, Cuando: h.Cuando.UTC()})
+			v.Actividad = append(v.Actividad, actividadInicio{Titulo: c.BuscarReto(h.Reto).Titulo, Ruta: r.Name, Dia: dia, Cuando: h.Cuando.UTC()})
 			break
 		}
 		if len(v.Actividad) == 2 {

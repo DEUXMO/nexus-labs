@@ -112,7 +112,7 @@ func TestMigrationsAreAppendOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known := []string{"0001_base.sql", "0002_intentos_entrada.sql", "0003_recuperar_clave.sql", "0004_lenguaje_curso.sql", "0005_roles.sql"}
+	known := []string{"0001_base.sql", "0002_intentos_entrada.sql", "0003_recuperar_clave.sql", "0004_lenguaje_curso.sql", "0005_roles.sql", "0006_mas_lenguajes.sql"}
 	var got []string
 	for _, e := range entries {
 		got = append(got, e.Name())

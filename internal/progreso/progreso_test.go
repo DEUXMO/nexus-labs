@@ -79,7 +79,7 @@ func probarAlmacen(t *testing.T, a Almacen, usuario string) {
 	if l, err := s.Lenguaje(ctx, usuario, "programacion"); l != "" || err != nil {
 		t.Errorf("sin escoger: %q %v", l, err)
 	}
-	for _, l := range []string{"py", "js"} {
+	for _, l := range []string{"py", "js", "cob"} {
 		if err := s.GuardarLenguaje(ctx, usuario, "programacion", l); err != nil {
 			t.Fatal(err)
 		}

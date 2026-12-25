@@ -31,6 +31,16 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Pasar un texto a número", `Number("25")`},
 		{"Escribir una nota que no se ejecuta", `// esto es un comentario`},
 	}},
+	"cob": {"COBOL", []filaGuia{
+		{"Mostrar un mensaje", `DISPLAY "Hola".`},
+		{"Crear un dato de texto", `01 CIUDAD PIC X(10) VALUE "Lima".`},
+		{"Crear un número de 3 cifras", `01 PUNTOS PIC 9(3) VALUE 10.`},
+		{"Copiar un valor en un dato", `MOVE 25 TO PUNTOS.`},
+		{"Sumar y restar", `ADD 5 TO PUNTOS.`},
+		{"Hacer una cuenta", `COMPUTE PUNTOS = 4 * 3 + 1.`},
+		{"Decidir", `IF PUNTOS >= 10 DISPLAY "Bien" END-IF.`},
+		{"Escribir una nota que no se ejecuta", `*> esto es un comentario`},
+	}},
 	"web": {"HTML, CSS y JavaScript", []filaGuia{
 		{"Un título", `<h1>Mi página</h1>`},
 		{"Un párrafo", `<p>Hola</p>`},

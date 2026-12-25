@@ -19,6 +19,8 @@ type vistaAula struct {
 	Pasos             []pasoAula // los pasos del nivel con sus retos (los puntos de arriba)
 	Archivo           string     // main.py o main.js (pestaña y explorador)
 	Version           string     // lo que dice la barra de estado: «Python 3» o «JavaScript»
+	Orden             string     // cómo se correría Archivo en una terminal de verdad
+	Espacios          int        // sangría habitual del lenguaje
 	NumeroReto        int        // posición en el nivel, desde 1
 	TotalRetos        int
 	RetoEnPaso        int
@@ -82,7 +84,7 @@ func (s *Server) lenguajeDelCurso(w http.ResponseWriter, r *http.Request, c *con
 		}
 		return nil, true
 	}
-	id, err := s.progreso.Lenguaje(r.Context(), usuarioID, c.Slug)
+	id, err := s.lenguajeActivo(r.Context(), usuarioID, c)
 	if err != nil {
 		s.errorInterno(w, "leer lenguaje", err)
 		return nil, false
@@ -115,8 +117,12 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
-	if _, ok := s.lenguajeDelCurso(w, r, c, u.ID); !ok {
+	l, ok := s.lenguajeDelCurso(w, r, c, u.ID)
+	if !ok {
 		return
+	}
+	if l != nil {
+		c = c.Para(l.ID)
 	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 	if err != nil {
@@ -179,12 +185,9 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	if sig := c.Siguiente(reto); sig != nil {
 		v.Siguiente, v.SiguienteTexto = urlReto(c, sig), "Siguiente reto"
 	}
-	switch langID {
-	case "py":
-		v.Archivo, v.Version = "main.py", "Python 3"
-	case "js":
-		v.Archivo, v.Version = "main.js", "JavaScript"
-	default:
+	if l := fichaLenguaje(langID); l != nil {
+		v.Archivo, v.Version, v.Orden, v.Espacios = l.Archivo, l.Version, l.Orden, l.Espacios
+	} else {
 		if strings.TrimSpace(reto.Inicial[""]) == "" && len(reto.Inicial) > 0 {
 			claves := make([]string, 0, len(reto.Inicial))
 			for k := range reto.Inicial {
@@ -243,7 +246,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	if c == nil {
 		return
 	}
-	reto := c.Reto(r.PathValue("reto"))
+	reto := c.BuscarReto(r.PathValue("reto"))
 	if reto == nil {
 		s.handleNotFound(w, r)
 		return
@@ -260,6 +263,14 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	lenguaje, ok := s.lenguajeDelCurso(w, r, c, u.ID)
 	if !ok {
 		return
+	}
+	if lenguaje != nil {
+		// El reto puede ser de otro lenguaje con niveles propios: se le lleva a los suyos.
+		if c = c.Para(lenguaje.ID); c.Reto(reto.ID) == nil {
+			w.Header().Set("Cache-Control", "private, no-store")
+			http.Redirect(w, r, "/rutas/"+c.Slug, http.StatusSeeOther)
+			return
+		}
 	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.Nivel.ID+".")
 	if err != nil {
@@ -342,7 +353,7 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 	if c == nil {
 		return
 	}
-	reto := c.Reto(r.PathValue("reto"))
+	reto := c.BuscarReto(r.PathValue("reto"))
 	u, _ := s.usuario(r)
 	var p *prueba
 	if u == nil && reto != nil {
@@ -396,7 +407,7 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 	if c == nil {
 		return
 	}
-	reto := c.Reto(r.PathValue("reto"))
+	reto := c.BuscarReto(r.PathValue("reto"))
 	u, _ := s.usuario(r)
 	var p *prueba
 	if u == nil && reto != nil {

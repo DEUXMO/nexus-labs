@@ -73,9 +73,9 @@ func TestElegirLenguaje(t *testing.T) {
 	if !strings.Contains(body, `data-lenguaje-activo="py"`) {
 		t.Error("el lenguaje sigue siendo Python")
 	}
-	for _, pagina := range []string{"/cuenta", "/rutas/programacion"} {
-		if _, body = n.get(pagina); strings.Contains(body, "JavaScript") {
-			t.Errorf("%s: con avance no se ofrece cambiar ni se nombra el otro lenguaje", pagina)
+	for pagina, otro := range map[string]string{"/cuenta": `value="js"`, "/rutas/programacion": "JavaScript"} {
+		if _, body = n.get(pagina); strings.Contains(body, otro) {
+			t.Errorf("%s: con avance en Python no se ofrece JavaScript", pagina)
 		}
 	}
 	// Volver a escoger el mismo es inofensivo.
@@ -93,8 +93,8 @@ func TestElegirLenguajeEnCursoSinLenguajes(t *testing.T) {
 	if ops := opcionesParaCurso(docker); ops != nil {
 		t.Errorf("curso sin lenguajes no tiene opciones: %+v", ops)
 	}
-	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 2 {
-		t.Errorf("programación debe tener 2 opciones: %+v", ops)
+	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 3 {
+		t.Errorf("programación debe tener 3 opciones: %+v", ops)
 	}
 
 	n := &navegador{t: t, h: s.Handler()}

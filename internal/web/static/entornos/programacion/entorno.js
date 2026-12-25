@@ -5,8 +5,11 @@
 (function () {
   'use strict';
 
+  var NOMBRES = { py: 'Python', js: 'JavaScript' };
   var TIEMPO_MAXIMO = { js: 5000, py: 10000 };
   var SANGRIA = { py: '    ', js: '  ' };
+  // Tras una línea que termina así, la siguiente lleva una sangría más.
+  var ABRE = { py: /:\s*(#.*)?$/, js: /[{(\[]\s*$/ };
   var BASE = new URL('.', location.href).href;
 
   var texto = document.getElementById('codigo');
@@ -36,6 +39,18 @@
     js: /(\/\/.*$)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|Number|String|Boolean|Math|switch|case|default|try|catch|finally|throw)\b/gm
   };
 
+  // Los demás lenguajes son submódulos (lenguajes/<nombre>/): cada uno trae aquí su nombre, sus colores y su
+  // sangría, y al trabajador su motor. El editor solo pone la pantalla; si uno falla, los otros siguen igual.
+  var SUBMODULOS = window.NexusLenguajes || {};
+  Object.keys(SUBMODULOS).forEach(function (id) {
+    var l = SUBMODULOS[id];
+    NOMBRES[id] = l.nombre;
+    TIEMPO_MAXIMO[id] = l.tiempoMaximo;
+    SANGRIA[id] = l.sangria;
+    ABRE[id] = l.abre || null;
+    REGLAS[id] = l.colores;
+  });
+
   function escapar(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -49,8 +64,8 @@
     while ((m = re.exec(codigo))) {
       if (m[0] === '') { re.lastIndex++; continue; }
       html += escapar(codigo.slice(ultimo, m.index));
-      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : 't-clave';
-      html += '<span class="' + clase + '">' + escapar(m[0]) + '</span>';
+      var clase = m[1] ? 't-comentario' : m[2] ? 't-cadena' : m[3] ? 't-numero' : m[4] ? 't-clave' : ''; // sin grupo: una palabra corriente
+      html += clase ? '<span class="' + clase + '">' + escapar(m[0]) + '</span>' : escapar(m[0]);
       ultimo = re.lastIndex;
     }
     html += escapar(codigo.slice(ultimo));
@@ -184,8 +199,7 @@
       var antes = texto.value.slice(0, texto.selectionStart);
       var linea = antes.slice(antes.lastIndexOf('\n') + 1);
       var sangria = linea.match(/^[ \t]*/)[0];
-      var abre = lenguaje === 'py' ? /:\s*(#.*)?$/ : /[{(\[]\s*$/;
-      if (abre.test(linea)) sangria += SANGRIA[lenguaje];
+      if (ABRE[lenguaje] && ABRE[lenguaje].test(linea)) sangria += SANGRIA[lenguaje];
       e.preventDefault();
       insertar('\n' + sangria);
     }
@@ -202,7 +216,7 @@
   function mostrarSimbolos() {
     Array.prototype.forEach.call(simbolos, function (b) {
       var solo = b.getAttribute('data-lenguaje');
-      b.hidden = !!solo && solo !== lenguaje;
+      b.hidden = !!solo && solo.split(' ').indexOf(lenguaje) < 0;
     });
   }
 
@@ -283,7 +297,7 @@
     avisar('cambio', { codigo: texto.value });
     var listo = lang === 'py' ? prepararPython() : Promise.resolve();
     return listo.then(function () {
-      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
+      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, carpeta: (SUBMODULOS[lang] || {}).carpeta, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
     }).then(function (r) {
       if (r && r.tiempoAgotado) {
         return { tiempoAgotado: true };
@@ -350,12 +364,12 @@
     if (m.tema === 'claro' || m.tema === 'oscuro') document.documentElement.setAttribute('data-theme', m.tema);
     switch (m.tipo) {
       case 'cargar':
-        lenguaje = m.lenguaje === 'js' ? 'js' : 'py';
+        lenguaje = Object.prototype.hasOwnProperty.call(NOMBRES, m.lenguaje) ? m.lenguaje : 'py';
         comprobacion = m.comprobar || null;
         desdeCero = m.desdeCero === true;
         texto.placeholder = desdeCero ? 'Escribe aquí tu programa…' : '';
         texto.value = typeof m.codigo === 'string' ? m.codigo : '';
-        texto.setAttribute('aria-label', 'Tu código en ' + (lenguaje === 'py' ? 'Python' : 'JavaScript'));
+        texto.setAttribute('aria-label', 'Tu código en ' + NOMBRES[lenguaje]);
         texto.disabled = false;
         lineaError = null;
         quitarAviso();
