@@ -93,8 +93,8 @@ func TestElegirLenguajeEnCursoSinLenguajes(t *testing.T) {
 	if ops := opcionesParaCurso(docker); ops != nil {
 		t.Errorf("curso sin lenguajes no tiene opciones: %+v", ops)
 	}
-	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 8 {
-		t.Errorf("programación debe tener 8 opciones: %+v", ops)
+	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 9 {
+		t.Errorf("programación debe tener 9 opciones: %+v", ops)
 	}
 
 	n := &navegador{t: t, h: s.Handler()}

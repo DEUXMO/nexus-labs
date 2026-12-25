@@ -183,6 +183,24 @@ var opcionesLenguaje = []opcionLenguaje{
 		Hace:     "Calcula el doble",
 		Salida:   "8",
 	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "ftn", Nombre: "Fortran"},
+		Codigo:      "FT",
+		Detalle:     "Desde 1957 · ciencia",
+		Descripcion: "El traductor de fórmulas. Calcula el clima, los aviones y los terremotos desde hace más de sesenta años.",
+		Archivo:     "main.f90",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">integer</span> :: v(3) = [1, 2, 3]`,
+			`<span class="muestra-funcion">print</span> *, v * 10`,
+		},
+		Puntos:   []string{"Una sola cuenta sirve para miles de números a la vez.", "Usado en clima, física e ingeniería."},
+		Version:  "Fortran",
+		Orden:    "gfortran",
+		Espacios: 2,
+		Portada:  "El de la ciencia: escribe fórmulas y calcula con miles de números a la vez. Tiene sus propios niveles.",
+		Hace:     "Calcula tres a la vez",
+		Salida:   "10 20 30",
+	},
 }
 
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
