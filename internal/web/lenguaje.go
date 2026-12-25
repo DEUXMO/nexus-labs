@@ -127,6 +127,22 @@ var opcionesLenguaje = []opcionLenguaje{
 		Espacios: 4,
 		Portada:  "La base de Linux y de muchos otros lenguajes. Tiene sus propios niveles.",
 	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "lua", Nombre: "Lua"},
+		Codigo:      "LU",
+		Detalle:     "Lua 5.4 · videojuegos",
+		Descripcion: "Pequeño y fácil de leer. Vive dentro de otros programas, sobre todo videojuegos: Roblox usa una versión propia de Lua.",
+		Archivo:     "main.lua",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">local</span> nombre = <span class="muestra-cadena">"Ana"</span>`,
+			`<span class="muestra-funcion">print</span>(<span class="muestra-cadena">"Hola, "</span> .. nombre)`,
+		},
+		Puntos:   []string{"Pocas reglas: ves resultados desde la primera línea.", "Muy usado para programar juegos y ampliar programas."},
+		Version:  "Lua 5.4",
+		Orden:    "lua",
+		Espacios: 4,
+		Portada:  "Sencillo y muy usado en videojuegos. Tiene sus propios niveles.",
+	},
 }
 
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
