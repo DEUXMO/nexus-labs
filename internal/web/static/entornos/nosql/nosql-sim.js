@@ -90,6 +90,7 @@
         if (s[i] === '}') { i++; return obj; }
         while (i < s.length) {
           saltar();
+          if (s[i] === '}') { i++; return obj; }
           var key = (s[i] === '"' || s[i] === "'") ? leerCadena(s[i]) : leerIdent();
           if (!key) throw new Error('Se esperaba el nombre de un campo.');
           saltar();
@@ -110,6 +111,8 @@
         saltar();
         if (s[i] === ']') { i++; return arr; }
         while (i < s.length) {
+          saltar();
+          if (s[i] === ']') { i++; return arr; }
           arr.push(leerValor());
           saltar();
           if (s[i] === ',') { i++; continue; }
@@ -172,93 +175,271 @@
     return col;
   }
 
-  function coincide(doc, filtro) {
-    if (!filtro || typeof filtro !== 'object') return true;
-    var keys = Object.keys(filtro);
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      if (!esClaveSegura(k)) continue;
-      var esperado = filtro[k];
-      if (k === '$or' && Array.isArray(esperado)) {
-        var alguno = false;
-        for (var oi = 0; oi < esperado.length; oi++) {
-          if (coincide(doc, esperado[oi])) { alguno = true; break; }
-        }
-        if (!alguno) return false;
-        continue;
+  function esObjeto(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  function igual(a, b) { return a === b || (!!a && !!b && typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b)); }
+
+  // «direccion.ciudad» o «items.nombre»: baja por objetos y, en una lista, mira cada elemento.
+  function leerCampo(doc, ruta) {
+    var partes = ruta.split('.');
+    var v = doc;
+    for (var i = 0; i < partes.length; i++) {
+      if (Array.isArray(v) && !/^\d+$/.test(partes[i])) {
+        var resto = partes.slice(i).join('.');
+        return v.filter(esObjeto).map(function (x) { return leerCampo(x, resto); }).filter(function (x) { return x !== undefined; });
       }
-      if (k === '$and' && Array.isArray(esperado)) {
-        for (var ai = 0; ai < esperado.length; ai++) {
-          if (!coincide(doc, esperado[ai])) return false;
-        }
-        continue;
-      }
-      var actual = doc[k];
-      if (esperado && typeof esperado === 'object' && !Array.isArray(esperado)) {
-        var ops = Object.keys(esperado);
-        for (var j = 0; j < ops.length; j++) {
-          var op = ops[j];
-          var valOp = esperado[op];
-          if (op === '$gt' && !(actual > valOp)) return false;
-          if (op === '$gte' && !(actual >= valOp)) return false;
-          if (op === '$lt' && !(actual < valOp)) return false;
-          if (op === '$lte' && !(actual <= valOp)) return false;
-          if (op === '$ne' && actual === valOp) return false;
-          if (op === '$in' && (!Array.isArray(valOp) || valOp.indexOf(actual) < 0)) return false;
-        }
-      } else if (Array.isArray(actual)) {
-        if (actual.indexOf(esperado) < 0 && JSON.stringify(actual) !== JSON.stringify(esperado)) return false;
-      } else if (actual !== esperado) {
-        return false;
-      }
+      if (!v || typeof v !== 'object' || !esClaveSegura(partes[i]) || !Object.prototype.hasOwnProperty.call(v, partes[i])) return undefined;
+      v = v[partes[i]];
     }
-    return true;
+    return v;
+  }
+
+  // Devuelve [objeto, última clave] para escribir en «direccion.ciudad», creando lo que falte.
+  function lugarDe(doc, ruta) {
+    var partes = ruta.split('.');
+    if (!partes.every(esClaveSegura)) throw new Error('Nombre de campo no permitido: «' + ruta + '».');
+    if (partes[0] === '_id') throw new Error('El campo _id no se puede cambiar.');
+    while (partes.length > 1) {
+      var k = partes.shift();
+      if (doc[k] === undefined) doc[k] = Object.create(null);
+      if (!doc[k] || typeof doc[k] !== 'object') throw new Error('«' + k + '» no es un objeto: no se puede escribir dentro.');
+      doc = doc[k];
+    }
+    return [doc, partes[0]];
+  }
+
+  var OPERADORES = {
+    $eq: function (a, b) { return algunoIgual(a, b); },
+    $ne: function (a, b) { return !algunoIgual(a, b); },
+    $gt: function (a, b) { return a > b; },
+    $gte: function (a, b) { return a >= b; },
+    $lt: function (a, b) { return a < b; },
+    $lte: function (a, b) { return a <= b; },
+    $in: function (a, b) { return b.some(function (x) { return algunoIgual(a, x); }); },
+    $nin: function (a, b) { return !b.some(function (x) { return algunoIgual(a, x); }); },
+    $exists: function (a, b) { return (a !== undefined) === !!b; }
+  };
+
+  function algunoIgual(actual, esperado) {
+    if (esperado === null) return actual === null || actual === undefined;
+    return igual(actual, esperado) || (Array.isArray(actual) && actual.some(function (x) { return igual(x, esperado); }));
+  }
+
+  function tieneOperador(v) { return esObjeto(v) && Object.keys(v).some(function (k) { return k[0] === '$'; }); }
+
+  // Se revisa el filtro completo antes de usarlo: un operador mal escrito avisa siempre.
+  function revisarFiltro(f) {
+    if (f === undefined) return;
+    if (!esObjeto(f)) throw new Error('El filtro debe ser un objeto: { campo: valor }.');
+    Object.keys(f).forEach(function (k) {
+      var v = f[k];
+      if (k === '$or' || k === '$and') {
+        if (!Array.isArray(v) || !v.length) throw new Error(k + ' necesita una lista de condiciones: { ' + k + ': [{ … }, { … }] }.');
+        v.forEach(revisarFiltro);
+      } else if (k[0] === '$') {
+        throw new Error('«' + k + '» no puede ir ahí. Se escribe dentro del campo: { precio: { ' + k + ': valor } }.');
+      } else if (tieneOperador(v)) {
+        Object.keys(v).forEach(function (op) {
+          if (!Object.prototype.hasOwnProperty.call(OPERADORES, op)) throw new Error('No conozco el operador «' + op + '». Puedes usar ' + Object.keys(OPERADORES).join(', ') + ', $or y $and.');
+          if ((op === '$in' || op === '$nin') && !Array.isArray(v[op])) throw new Error(op + ' necesita una lista: { ' + op + ': ["a", "b"] }.');
+        });
+      }
+    });
+  }
+
+  function coincide(doc, filtro) {
+    return Object.keys(filtro || {}).every(function (k) {
+      var esperado = filtro[k];
+      if (k === '$or') return esperado.some(function (f) { return coincide(doc, f); });
+      if (k === '$and') return esperado.every(function (f) { return coincide(doc, f); });
+      var actual = leerCampo(doc, k);
+      if (!tieneOperador(esperado)) return algunoIgual(actual, esperado);
+      return Object.keys(esperado).every(function (op) {
+        var v = esperado[op];
+        if (!/^\$[gl]te?$/.test(op)) return OPERADORES[op](actual, v);
+        // Mayor y menor solo comparan valores del mismo tipo: "100" no es 100.
+        return (Array.isArray(actual) ? actual : [actual]).some(function (x) { return x !== null && typeof x === typeof v && OPERADORES[op](x, v); });
+      });
+    });
+  }
+
+  function revisarActualizacion(u) {
+    var ops = esObjeto(u) ? Object.keys(u) : [];
+    if (!ops.length) throw new Error('Falta el cambio: el segundo argumento va como { $set: { campo: valor } }.');
+    ops.forEach(function (op) {
+      if (op[0] !== '$') throw new Error('Para cambiar un campo usa un operador: { $set: { ' + op + ': … } }.');
+      if (['$set', '$unset', '$inc', '$push'].indexOf(op) < 0) throw new Error('No conozco el operador «' + op + '». Puedes usar $set, $unset, $inc y $push.');
+      if (!esObjeto(u[op])) throw new Error(op + ' necesita un objeto: { ' + op + ': { campo: valor } }.');
+    });
   }
 
   function aplicarActualizacion(doc, update) {
-    if (!update || typeof update !== 'object') return;
-    if (update.$set && typeof update.$set === 'object') {
-      Object.keys(update.$set).forEach(function (k) {
-        if (esClaveSegura(k)) doc[k] = sanitizar(update.$set[k]);
-      });
-    }
-    if (update.$inc && typeof update.$inc === 'object') {
-      Object.keys(update.$inc).forEach(function (k) {
-        var d = update.$inc[k];
-        if (esClaveSegura(k) && typeof d === 'number' && Number.isFinite(d)) {
-          doc[k] = (typeof doc[k] === 'number' && Number.isFinite(doc[k]) ? doc[k] : 0) + d;
+    Object.keys(update).forEach(function (op) {
+      Object.keys(update[op]).forEach(function (ruta) {
+        var valor = sanitizar(update[op][ruta]);
+        var l = lugarDe(doc, ruta);
+        var antes = l[0][l[1]];
+        if (op === '$set') l[0][l[1]] = valor;
+        else if (op === '$unset') delete l[0][l[1]];
+        else if (op === '$inc') {
+          if (typeof valor !== 'number') throw new Error('$inc necesita un número.');
+          if (antes !== undefined && typeof antes !== 'number') throw new Error('$inc solo funciona en campos numéricos, y «' + ruta + '» no lo es.');
+          l[0][l[1]] = (antes || 0) + valor;
+        } else {
+          if (antes !== undefined && !Array.isArray(antes)) throw new Error('$push solo funciona en listas, y «' + ruta + '» no lo es.');
+          l[0][l[1]] = (antes || []).concat([valor]);
         }
       });
-    }
-    if (update.$push && typeof update.$push === 'object') {
-      Object.keys(update.$push).forEach(function (k) {
-        if (!esClaveSegura(k)) return;
-        if (!Array.isArray(doc[k])) doc[k] = [];
-        doc[k].push(sanitizar(update.$push[k]));
-      });
-    }
+    });
+  }
+
+  function revisarProyeccion(proj) {
+    if (proj === undefined) return;
+    if (!esObjeto(proj)) throw new Error('La proyección debe ser un objeto: { nombre: 1 }.');
+    var modos = Object.keys(proj).filter(function (k) { return k !== '_id'; }).map(function (k) { return !!proj[k]; });
+    if (modos.indexOf(true) >= 0 && modos.indexOf(false) >= 0) throw new Error('En una proyección no se mezclan campos con 1 y con 0. La única excepción es _id: 0.');
   }
 
   function proyectar(doc, proj) {
-    if (!proj || typeof proj !== 'object') return aPlano(doc);
-    var keys = Object.keys(proj);
-    if (keys.length === 0) return aPlano(doc);
-    var incluir = keys.some(function (k) { return proj[k] === 1 || proj[k] === true; });
-    var out = {};
-    if (incluir) {
+    var keys = Object.keys(proj || {});
+    if (!keys.length) return aPlano(doc);
+    var otros = keys.filter(function (k) { return k !== '_id'; });
+    var incluir = otros.length ? !!proj[otros[0]] : !!proj._id;
+    var out = Object.create(null);
+    if (!incluir) {
+      out = clonar(doc);
       keys.forEach(function (k) {
-        if (esClaveSegura(k) && (proj[k] === 1 || proj[k] === true) && doc[k] !== undefined) {
-          out[k] = aPlano(doc[k]);
-        }
+        if (proj[k]) return;
+        var partes = k.split('.');
+        var ultimo = partes.pop();
+        var donde = partes.length ? leerCampo(out, partes.join('.')) : out;
+        (Array.isArray(donde) ? donde : [donde]).forEach(function (o) { if (esObjeto(o)) delete o[ultimo]; });
       });
-    } else {
-      Object.keys(doc).forEach(function (k) {
-        if (esClaveSegura(k) && proj[k] !== 0 && proj[k] !== false) {
-          out[k] = aPlano(doc[k]);
-        }
-      });
+      return aPlano(out);
     }
-    return out;
+    // MongoDB siempre incluye _id, salvo que se pida _id: 0.
+    if (doc._id !== undefined && (proj._id === undefined || proj._id)) out._id = doc._id;
+    otros.forEach(function (k) {
+      var expr = proj[k];
+      var v = leerCampo(doc, typeof expr === 'string' && expr[0] === '$' ? expr.slice(1) : k);
+      if (v === undefined) return;
+      var l = lugarDe(out, k);
+      l[0][l[1]] = clonar(v);
+    });
+    return aPlano(out);
+  }
+
+  // Orden de MongoDB entre tipos distintos: vacío, número, texto, objeto, lista, booleano.
+  function rango(v) {
+    return v === undefined || v === null ? 0 : typeof v === 'number' ? 1 : typeof v === 'string' ? 2 : typeof v === 'boolean' ? 5 : Array.isArray(v) ? 4 : 3;
+  }
+
+  function ordenar(docs, spec) {
+    var claves = esObjeto(spec) ? Object.keys(spec) : [];
+    if (!claves.length) throw new Error('sort necesita un campo y un sentido: { precio: -1 }.');
+    claves.forEach(function (k) {
+      if (spec[k] !== 1 && spec[k] !== -1) throw new Error('En sort, el sentido es 1 (de menor a mayor) o -1 (de mayor a menor).');
+    });
+    return docs.slice().sort(function (a, b) {
+      for (var i = 0; i < claves.length; i++) {
+        var x = leerCampo(a, claves[i]);
+        var y = leerCampo(b, claves[i]);
+        var r = rango(x) - rango(y) || (rango(x) === 0 ? 0 : x < y ? -1 : x > y ? 1 : 0);
+        if (r) return r * spec[claves[i]];
+      }
+      return 0;
+    });
+  }
+
+  function entero(v, que) {
+    if (typeof v !== 'number' || v % 1 || v < 0) throw new Error(que + ' necesita un número entero, por ejemplo ' + que + '(2).');
+    return v;
+  }
+
+  function valorDe(expr, doc) {
+    if (typeof expr === 'string' && expr[0] === '$') return leerCampo(doc, expr.slice(1));
+    if (!esObjeto(expr)) return expr;
+    var o = Object.create(null);
+    Object.keys(expr).forEach(function (k) {
+      if (k[0] === '$') throw new Error('El operador «' + k + '» no está en este simulador.');
+      var v = valorDe(expr[k], doc);
+      if (v !== undefined) o[k] = v;
+    });
+    return o;
+  }
+
+  function acumular(op, valores) {
+    var nums = valores.filter(function (v) { return typeof v === 'number'; });
+    var suma = nums.reduce(function (t, v) { return t + v; }, 0);
+    if (op === '$sum') return Math.round(suma * 100) / 100;
+    if (op === '$avg') return nums.length ? Math.round((suma / nums.length) * 100) / 100 : null;
+    if (op === '$push') return valores.filter(function (v) { return v !== undefined; });
+    var hay = valores.filter(function (v) { return v !== undefined && v !== null; });
+    if (!hay.length) return null;
+    return hay.reduce(function (m, v) { return (op === '$min' ? v < m : v > m) ? v : m; });
+  }
+
+  function agrupar(docs, spec) {
+    if (!esObjeto(spec) || spec._id === undefined) throw new Error('$group necesita _id con el campo por el que agrupas: { _id: "$estado" }.');
+    var campos = Object.keys(spec).filter(function (k) { return k !== '_id'; });
+    campos.forEach(function (f) {
+      var ops = esObjeto(spec[f]) ? Object.keys(spec[f]) : [];
+      if (ops.length !== 1 || ['$sum', '$avg', '$min', '$max', '$push'].indexOf(ops[0]) < 0) {
+        throw new Error('En $group, «' + f + '» necesita un cálculo: { $sum: 1 }, { $sum: "$total" }, { $avg: … }, { $min: … }, { $max: … } o { $push: … }.');
+      }
+    });
+    var grupos = new Map();
+    docs.forEach(function (d) {
+      var id = valorDe(spec._id, d);
+      if (id === undefined) id = null;
+      var k = JSON.stringify(id);
+      if (!grupos.has(k)) grupos.set(k, { id: id, docs: [] });
+      grupos.get(k).docs.push(d);
+    });
+    return Array.from(grupos.values()).map(function (g) {
+      var out = Object.create(null);
+      out._id = g.id;
+      campos.forEach(function (f) {
+        var op = Object.keys(spec[f])[0];
+        out[f] = acumular(op, g.docs.map(function (d) { return valorDe(spec[f][op], d); }));
+      });
+      return out;
+    });
+  }
+
+  var ETAPAS = {
+    $match: function (docs, v) { revisarFiltro(v); return docs.filter(function (d) { return coincide(d, v); }); },
+    $group: agrupar,
+    $sort: ordenar,
+    $limit: function (docs, v) { return docs.slice(0, entero(v, '$limit')); },
+    $skip: function (docs, v) { return docs.slice(entero(v, '$skip')); },
+    $project: function (docs, v) { revisarProyeccion(v); return docs.map(function (d) { return sanitizar(proyectar(d, v)); }); },
+    $count: function (docs, v) {
+      if (typeof v !== 'string' || !esClaveSegura(v)) throw new Error('$count necesita un nombre: { $count: "total" }.');
+      var o = Object.create(null);
+      o[v] = docs.length;
+      return docs.length ? [o] : [];
+    },
+    $unwind: function (docs, v) {
+      if (typeof v !== 'string' || v[0] !== '$') throw new Error('$unwind necesita el campo de la lista: { $unwind: "$tags" }.');
+      var out = [];
+      docs.forEach(function (d) {
+        var l = leerCampo(d, v.slice(1));
+        if (l === undefined || l === null) return;
+        (Array.isArray(l) ? l : [l]).forEach(function (x) {
+          var c = clonar(d);
+          var lugar = lugarDe(c, v.slice(1));
+          lugar[0][lugar[1]] = x;
+          out.push(c);
+        });
+      });
+      return out;
+    }
+  };
+
+  // Quita comentarios sin tocar los textos: "https://…" se queda entero.
+  function sinComentarios(s) {
+    return s.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, function (m, texto) { return texto || ' '; });
   }
 
   function extraerParentesisBalanceado(str, startIdx) {
@@ -278,7 +459,7 @@
         }
       }
     }
-    throw new Error('Falta cerrar un paréntesis ")".');
+    throw new Error(comilla ? 'Falta cerrar las comillas en un texto.' : 'Falta cerrar un paréntesis ")".');
   }
 
   function crearMotor() {
@@ -295,191 +476,155 @@
       return out;
     }
 
+    function listo(metodo, documentos, total, mensaje) {
+      return { ok: true, metodo: metodo, documentos: documentos, total: total, mensaje: mensaje };
+    }
+
+    function cuantos(n, que, hecho) { return n + ' ' + que + (n === 1 ? '' : 's') + ' ' + hecho + (n === 1 ? '' : 's'); }
+
+    // Ninguna colección repite _id, ni los campos de un índice único.
+    function revisarUnicos(nombre, lista) {
+      [{ campos: { _id: 1 } }].concat(indices.filter(function (i) { return i.coleccion === nombre && i.unique; })).forEach(function (ix) {
+        var vistos = new Set();
+        lista.forEach(function (d) {
+          var campos = Object.keys(ix.campos);
+          var v = JSON.stringify(campos.map(function (c) { var x = leerCampo(d, c); return x === undefined ? null : x; }));
+          if (vistos.has(v)) throw new Error('Valor repetido en ' + campos.join(', ') + ': ' + v.slice(1, -1) + '. Ese campo no admite repetidos en «' + nombre + '».');
+          vistos.add(v);
+        });
+      });
+    }
+
+    function insertar(nombre, docs) {
+      var nuevos = docs.map(function (d) {
+        if (!esObjeto(d)) throw new Error('Cada documento debe ser un objeto: { nombre: "…" }.');
+        var c = sanitizar(d);
+        if (c._id !== undefined) return c;
+        var conId = Object.create(null);
+        conId._id = sigId++;
+        return Object.assign(conId, c);
+      });
+      var lista = (colecciones[nombre] || []).concat(nuevos);
+      revisarUnicos(nombre, lista);
+      colecciones[nombre] = lista;
+      return nuevos.map(aPlano);
+    }
+
+    function buscar(lista, args, encadenados) {
+      revisarProyeccion(args[1]);
+      var docs = lista.filter(function (d) { return coincide(d, args[0]); });
+      var pedido = {};
+      encadenados.forEach(function (c) {
+        if (['sort', 'skip', 'limit', 'toArray', 'pretty'].indexOf(c.nombre) < 0) throw new Error('Después de find() puedes encadenar .sort(), .skip() y .limit(), no «.' + c.nombre + '()».');
+        pedido[c.nombre] = c.args[0];
+        if (c.nombre === 'skip' || c.nombre === 'limit') entero(c.args[0], c.nombre);
+      });
+      // MongoDB aplica siempre ordenar → saltar → limitar, sin importar cómo se escriba.
+      if ('sort' in pedido) docs = ordenar(docs, pedido.sort);
+      docs = docs.slice(pedido.skip || 0);
+      if (pedido.limit) docs = docs.slice(0, pedido.limit);
+      return docs.map(function (d) { return proyectar(d, args[1]); });
+    }
+
+    function correr(nombre, metodo, args, encadenados) {
+      var existe = Object.prototype.hasOwnProperty.call(colecciones, nombre);
+      if (!existe && ['insertOne', 'insertMany', 'createIndex'].indexOf(metodo) < 0) throw new Error('La colección «' + nombre + '» no existe.');
+      if (encadenados.length && metodo !== 'find') throw new Error('Solo find() admite métodos encadenados como .sort() o .limit().');
+      var lista = colecciones[nombre] || [];
+      var n;
+      if (/^(find|findOne|countDocuments|updateOne|updateMany|deleteOne|deleteMany)$/.test(metodo)) revisarFiltro(args[0]);
+      if (/^(update|delete)/.test(metodo) && args[0] === undefined) throw new Error(metodo + ' necesita un filtro: { campo: valor }.');
+      switch (metodo) {
+        case 'find':
+          var docs = buscar(lista, args, encadenados);
+          return listo(metodo, docs, docs.length, cuantos(docs.length, 'documento', 'encontrado') + '.');
+        case 'findOne':
+          var uno = buscar(lista, args, []).slice(0, 1);
+          return listo(metodo, uno, uno.length, uno.length ? '1 documento encontrado.' : 'Ningún documento coincidió.');
+        case 'countDocuments':
+          n = lista.filter(function (d) { return coincide(d, args[0]); }).length;
+          return listo(metodo, [{ total: n }], n, 'Total: ' + n + '.');
+        case 'insertOne':
+          return listo(metodo, insertar(nombre, [args[0]]), 1, '1 documento insertado en «' + nombre + '».');
+        case 'insertMany':
+          if (!Array.isArray(args[0]) || !args[0].length) throw new Error('insertMany necesita una lista de documentos: [{ … }, { … }].');
+          var ins = insertar(nombre, args[0]);
+          return listo(metodo, ins, ins.length, cuantos(ins.length, 'documento', 'insertado') + ' en «' + nombre + '».');
+        case 'updateOne':
+        case 'updateMany':
+          revisarActualizacion(args[1]);
+          n = 0;
+          var copia = lista.map(function (d) {
+            if ((n && metodo === 'updateOne') || !coincide(d, args[0])) return d;
+            n++;
+            var c = clonar(d);
+            aplicarActualizacion(c, args[1]);
+            return c;
+          });
+          revisarUnicos(nombre, copia);
+          colecciones[nombre] = copia;
+          return listo(metodo, [{ modificados: n }], n, cuantos(n, 'documento', 'actualizado') + '.');
+        case 'deleteOne':
+        case 'deleteMany':
+          n = 0;
+          colecciones[nombre] = lista.filter(function (d) {
+            if ((n && metodo === 'deleteOne') || !coincide(d, args[0])) return true;
+            n++;
+            return false;
+          });
+          return listo(metodo, [{ eliminados: n }], n, cuantos(n, 'documento', 'eliminado') + '.');
+        case 'aggregate':
+          if (!Array.isArray(args[0])) throw new Error('aggregate necesita una lista de etapas: [{ $match: { … } }, …].');
+          var res = args[0].reduce(function (ds, etapa) {
+            var k = esObjeto(etapa) ? Object.keys(etapa) : [];
+            if (k.length !== 1) throw new Error('Cada etapa es un objeto con una sola operación, por ejemplo { $match: { … } }.');
+            if (!Object.prototype.hasOwnProperty.call(ETAPAS, k[0])) throw new Error('No conozco la etapa «' + k[0] + '». Puedes usar ' + Object.keys(ETAPAS).join(', ') + '.');
+            return ETAPAS[k[0]](ds, etapa[k[0]]);
+          }, lista.map(clonar)).map(aPlano);
+          return listo(metodo, res, res.length, 'Pipeline completado: ' + res.length + (res.length === 1 ? ' resultado.' : ' resultados.'));
+        case 'createIndex':
+          var campos = aPlano(args[0] || {});
+          var claves = Object.keys(campos);
+          if (!claves.length || claves.some(function (k) { return campos[k] !== 1 && campos[k] !== -1; })) throw new Error('createIndex necesita campos con 1 o -1: { pais: 1 }.');
+          var ix = { coleccion: nombre, campos: campos, unique: !!(args[1] && args[1].unique) };
+          if (indices.some(function (i) { return i.coleccion === nombre && JSON.stringify(i.campos) === JSON.stringify(campos); })) throw new Error('Ese índice ya existe en «' + nombre + '».');
+          indices.push(ix);
+          try { revisarUnicos(nombre, lista); } catch (e) { indices.pop(); throw e; }
+          if (!existe) colecciones[nombre] = [];
+          return listo(metodo, [aPlano(ix)], 1, 'Índice creado en «' + nombre + '».');
+      }
+      throw new Error('No conozco el método «' + metodo + '». Puedes usar find, findOne, countDocuments, insertOne, insertMany, updateOne, updateMany, deleteOne, deleteMany, aggregate y createIndex.');
+    }
+
     function ejecutar(raw) {
-      var entrada = String(raw || '').replace(/\/\/[^\n]*/g, '').trim().replace(/;+\s*$/, '');
-      if (entrada.length > MAX_INPUT) {
-        return { ok: false, error: 'La consulta es demasiado larga (máximo 64 KB).', documentos: [], total: 0, colecciones: resumenColecciones(), indices: indices.slice() };
-      }
-      if (!entrada) {
-        return { ok: false, error: 'Escribe una consulta NoSQL antes de ejecutar.', documentos: [], total: 0, colecciones: resumenColecciones(), indices: indices.slice() };
-      }
-
-      var mBase = entrada.match(/^db\.([a-zA-Z_][a-zA-Z0-9_]*)\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
-      if (!mBase) {
-        return { ok: false, error: 'Usa el formato db.coleccion.metodo(...). Ejemplo: db.productos.find().', documentos: [], total: 0, colecciones: resumenColecciones(), indices: indices.slice() };
-      }
-
-      var colName = mBase[1];
-      var metodo = mBase[2];
-      if (!esClaveSegura(colName)) {
-        return { ok: false, error: 'Nombre de colección no permitido.', documentos: [], total: 0, colecciones: resumenColecciones(), indices: indices.slice() };
-      }
-
+      var entrada = String(raw || '');
       var res;
       try {
-        var par = extraerParentesisBalanceado(entrada, mBase[0].length - 1);
-        var args = parsearValorRelajado(par.contenido);
-        var resto = entrada.slice(par.fin + 1).trim();
-
-        var encadenados = [];
-        while (resto.length > 0) {
-          var mc = resto.match(/^\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
-          if (!mc) throw new Error('Método encadenado inválido: ' + resto.slice(0, 20));
-          var cp = extraerParentesisBalanceado(resto, mc[0].length - 1);
-          encadenados.push({ nombre: mc[1], args: parsearValorRelajado(cp.contenido) });
-          resto = resto.slice(cp.fin + 1).trim();
-        }
-
-        if (!Object.prototype.hasOwnProperty.call(colecciones, colName)) {
-          if (metodo === 'insertOne' || metodo === 'insertMany' || metodo === 'createIndex') {
-            colecciones[colName] = [];
-          } else {
-            throw new Error('La colección «' + colName + '» no existe.');
+        if (entrada.length > MAX_INPUT) throw new Error('La consulta es demasiado larga (máximo 64 KB).');
+        var resto = sinComentarios(entrada).replace(/^[\s;]+/, '');
+        if (!resto.trim()) throw new Error('Escribe una consulta NoSQL antes de ejecutar.');
+        while (resto) {
+          var m = resto.match(/^db\s*\.\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\.\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+          if (!m) throw new Error('Usa el formato db.coleccion.metodo(...). Ejemplo: db.productos.find().');
+          if (!esClaveSegura(m[1])) throw new Error('Nombre de colección no permitido.');
+          var par = extraerParentesisBalanceado(resto, m[0].length - 1);
+          var args = parsearValorRelajado(par.contenido);
+          resto = resto.slice(par.fin + 1).trim();
+          var encadenados = [];
+          var mc;
+          while ((mc = resto.match(/^\.\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/))) {
+            var cp = extraerParentesisBalanceado(resto, mc[0].length - 1);
+            encadenados.push({ nombre: mc[1], args: parsearValorRelajado(cp.contenido) });
+            resto = resto.slice(cp.fin + 1).trim();
           }
-        }
-
-        var lista = colecciones[colName];
-        if (metodo === 'find') {
-          var encontrados = lista.filter(function (d) { return coincide(d, args[0]); });
-          for (var ei = 0; ei < encadenados.length; ei++) {
-            var ch = encadenados[ei];
-            if (ch.nombre === 'sort' && ch.args[0]) {
-              var sObj = ch.args[0];
-              var sKey = Object.keys(sObj)[0];
-              var dir = sObj[sKey] === -1 ? -1 : 1;
-              encontrados.sort(function (a, b) {
-                if (a[sKey] === b[sKey]) return 0;
-                return a[sKey] > b[sKey] ? dir : -dir;
-              });
-            } else if (ch.nombre === 'skip' && typeof ch.args[0] === 'number') {
-              encontrados = encontrados.slice(Math.max(0, ch.args[0]));
-            } else if (ch.nombre === 'limit' && typeof ch.args[0] === 'number') {
-              encontrados = encontrados.slice(0, Math.max(0, ch.args[0]));
-            }
-          }
-          var proy = encontrados.map(function (d) { return proyectar(d, args[1]); });
-          res = { ok: true, metodo: metodo, documentos: proy, total: proy.length, mensaje: proy.length + (proy.length === 1 ? ' documento encontrado.' : ' documentos encontrados.') };
-        } else if (metodo === 'findOne') {
-          var uno = null;
-          for (var fi = 0; fi < lista.length; fi++) {
-            if (coincide(lista[fi], args[0])) { uno = proyectar(lista[fi], args[1]); break; }
-          }
-          res = { ok: true, metodo: metodo, documentos: uno ? [uno] : [], total: uno ? 1 : 0, mensaje: uno ? '1 documento encontrado.' : 'Ningún documento coincidió.' };
-        } else if (metodo === 'countDocuments') {
-          var cnt = lista.filter(function (d) { return coincide(d, args[0]); }).length;
-          res = { ok: true, metodo: metodo, documentos: [{ total: cnt }], total: cnt, mensaje: 'Total: ' + cnt + '.' };
-        } else if (metodo === 'insertOne') {
-          var docIn = sanitizar(args[0] || {});
-          if (docIn._id === undefined) docIn._id = sigId++;
-          lista.push(docIn);
-          res = { ok: true, metodo: metodo, documentos: [aPlano(docIn)], total: 1, mensaje: '1 documento insertado en «' + colName + '».' };
-        } else if (metodo === 'insertMany') {
-          var arrIn = Array.isArray(args[0]) ? args[0] : [];
-          var insertados = arrIn.map(function (item) {
-            var d = sanitizar(item || {});
-            if (d._id === undefined) d._id = sigId++;
-            lista.push(d);
-            return aPlano(d);
-          });
-          res = { ok: true, metodo: metodo, documentos: insertados, total: insertados.length, mensaje: insertados.length + ' documentos insertados en «' + colName + '».' };
-        } else if (metodo === 'updateOne' || metodo === 'updateMany') {
-          var mod = 0;
-          for (var ui = 0; ui < lista.length; ui++) {
-            if (coincide(lista[ui], args[0])) {
-              aplicarActualizacion(lista[ui], args[1]);
-              mod++;
-              if (metodo === 'updateOne') break;
-            }
-          }
-          res = { ok: true, metodo: metodo, documentos: [{ modificados: mod }], total: mod, mensaje: mod + (mod === 1 ? ' documento actualizado.' : ' documentos actualizados.') };
-        } else if (metodo === 'deleteOne' || metodo === 'deleteMany') {
-          var borrados = 0;
-          var restantes = [];
-          for (var di = 0; di < lista.length; di++) {
-            if ((metodo === 'deleteMany' || borrados === 0) && coincide(lista[di], args[0])) {
-              borrados++;
-            } else {
-              restantes.push(lista[di]);
-            }
-          }
-          colecciones[colName] = restantes;
-          res = { ok: true, metodo: metodo, documentos: [{ eliminados: borrados }], total: borrados, mensaje: borrados + (borrados === 1 ? ' documento eliminado.' : ' documentos eliminados.') };
-        } else if (metodo === 'aggregate') {
-          var pipe = Array.isArray(args[0]) ? args[0] : [];
-          var docsPipe = lista.map(clonar);
-          for (var pi = 0; pi < pipe.length; pi++) {
-            var etapa = pipe[pi];
-            if (etapa.$match) {
-              docsPipe = docsPipe.filter(function (d) { return coincide(d, etapa.$match); });
-            } else if (etapa.$group) {
-              var gSpec = etapa.$group;
-              var gMap = Object.create(null);
-              var gOrden = [];
-              var idExpr = gSpec._id;
-              docsPipe.forEach(function (d) {
-                var keyVal = typeof idExpr === 'string' && idExpr[0] === '$' ? d[idExpr.slice(1)] : idExpr;
-                var keyStr = String(keyVal);
-                if (!Object.prototype.hasOwnProperty.call(gMap, keyStr)) {
-                  gMap[keyStr] = { key: keyVal, items: [] };
-                  gOrden.push(keyStr);
-                }
-                gMap[keyStr].items.push(d);
-              });
-              docsPipe = gOrden.map(function (gk) {
-                var outG = Object.create(null);
-                outG._id = gMap[gk].key;
-                var items = gMap[gk].items;
-                Object.keys(gSpec).forEach(function (f) {
-                  if (f === '_id' || !esClaveSegura(f)) return;
-                  var acc = gSpec[f];
-                  if (acc && typeof acc === 'object') {
-                    if (acc.$sum === 1) {
-                      outG[f] = items.length;
-                    } else if (typeof acc.$sum === 'string' && acc.$sum[0] === '$') {
-                      var sField = acc.$sum.slice(1);
-                      var sum = 0;
-                      items.forEach(function (it) { if (typeof it[sField] === 'number') sum += it[sField]; });
-                      outG[f] = sum;
-                    } else if (typeof acc.$avg === 'string' && acc.$avg[0] === '$') {
-                      var aField = acc.$avg.slice(1);
-                      var tot = 0;
-                      var n = 0;
-                      items.forEach(function (it) { if (typeof it[aField] === 'number') { tot += it[aField]; n++; } });
-                      outG[f] = n ? Math.round((tot / n) * 100) / 100 : 0;
-                    }
-                  }
-                });
-                return outG;
-              });
-            } else if (etapa.$sort) {
-              var so = etapa.$sort;
-              var sk = Object.keys(so)[0];
-              var sdir = so[sk] === -1 ? -1 : 1;
-              docsPipe.sort(function (a, b) {
-                if (a[sk] === b[sk]) return 0;
-                return a[sk] > b[sk] ? sdir : -sdir;
-              });
-            } else if (etapa.$limit && typeof etapa.$limit === 'number') {
-              docsPipe = docsPipe.slice(0, Math.max(0, etapa.$limit));
-            } else if (etapa.$project) {
-              docsPipe = docsPipe.map(function (d) { return proyectar(d, etapa.$project); });
-            }
-          }
-          var outDocs = docsPipe.map(aPlano);
-          res = { ok: true, metodo: metodo, documentos: outDocs, total: outDocs.length, mensaje: 'Pipeline completado: ' + outDocs.length + ' resultados.' };
-        } else if (metodo === 'createIndex') {
-          var campos = aPlano(args[0] || {});
-          var opts = aPlano(args[1] || {});
-          indices.push({ coleccion: colName, campos: campos, unique: !!opts.unique });
-          res = { ok: true, metodo: metodo, documentos: [{ coleccion: colName, campos: campos, unique: !!opts.unique }], total: 1, mensaje: 'Índice creado en «' + colName + '».' };
-        } else {
-          throw new Error('Método no soportado: ' + metodo + '.');
+          if (resto[0] === '.') throw new Error('Método encadenado inválido: ' + resto.slice(0, 20));
+          resto = resto.replace(/^[\s;]+/, '');
+          res = correr(m[1], m[2], args, encadenados);
         }
       } catch (err) {
-        res = { ok: false, error: err && err.message ? err.message : 'Error de sintaxis en la consulta NoSQL.', documentos: [], total: 0 };
+        res = { ok: false, error: err instanceof RangeError ? 'La consulta tiene demasiados niveles.' : err.message, documentos: [], total: 0 };
       }
-
-      historial.push({ consulta: entrada, ok: res.ok });
+      historial.push({ consulta: entrada.slice(0, 2000), ok: res.ok });
       res.colecciones = resumenColecciones();
       res.indices = indices.slice();
       res.historial = historial.slice();

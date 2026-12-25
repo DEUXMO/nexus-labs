@@ -2641,7 +2641,7 @@
       }
       if (b === 'tee') { for (const f of files) ctx.fs.write(joinPath(ctx.cwd, f), (a.includes('-a') ? (readArg(f) || '') : '') + input); return { code: 0, out: input }; }
       if (b === 'cut') { const di = a.indexOf('-d'); const fi = a.findIndex((x) => /^-f/.test(x)); const d = di >= 0 ? a[di + 1] : '\t'; const f = fi >= 0 ? Number((a[fi].slice(2) || a[fi + 1])) : 1; return { code: 0, out: lines(input).map((l) => (l.split(d)[f - 1] || '') + '\n').join('') }; }
-      if (b === 'tr') { const [x, y] = a.filter((v) => !v.startsWith('-')); if (a.includes('-d')) return { code: 0, out: input.split('').filter((ch) => !(x || '').includes(ch)).join('') }; return { code: 0, out: input.split('').map((ch) => { const i = (x || '').indexOf(ch); return i >= 0 ? (y || '')[Math.min(i, (y || '').length - 1)] : ch; }).join('') }; }
+      if (b === 'tr') { const [x, y] = a.filter((v) => !v.startsWith('-')).map((v) => v.replace(/\[:lower:\]/g, 'a-z').replace(/\[:upper:\]/g, 'A-Z').replace(/(\w)-(\w)/g, (t, i, f) => { let r = ''; for (let c = i.charCodeAt(0); c <= f.charCodeAt(0); c++) r += String.fromCharCode(c); return r || t; })); if (a.includes('-d')) return { code: 0, out: input.split('').filter((ch) => !(x || '').includes(ch)).join('') }; return { code: 0, out: input.split('').map((ch) => { const i = (x || '').indexOf(ch); return i >= 0 ? (y || '')[Math.min(i, (y || '').length - 1)] : ch; }).join('') }; }
       return null;
     }
     jqCmd(a, input) {
@@ -2733,6 +2733,7 @@
           const rec = a.some((x) => /^-[a-zA-Z]*r/i.test(x)); const force = a.some((x) => /^-[a-zA-Z]*f/.test(x));
           for (const f of a.filter((x) => !x.startsWith('-'))) {
             const p = joinPath(ctx.cwd, f.replace(/^~/, HOME));
+            if (isUnder(HOME, p)) return { code: 1, out: '', err: "rm: es peligroso borrar '" + f + "': contiene tu carpeta personal\n" };
             const e = fsv.remove(p, rec);
             if (e && !(force && e === 'No such file or directory')) return { code: 1, out: '', err: "rm: no se puede borrar '" + f + "': " + (e === 'Is a directory' ? 'Es un directorio' : 'No existe el archivo o el directorio') + '\n' };
           }
