@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parte 4 de 5 · Crear cuenta (/crear-cuenta)</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+
+    /* Barrita discreta de control de maqueta */
+    .maqueta-bar {
+      height: 34px;
+      padding: 0 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .modo-btn {
+      height: 22px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera pública */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--texto);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 10px; }
+    .btn-tema {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-tema:hover { border-color: var(--senal); }
+    .enlace-entrar {
+      color: var(--texto);
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .enlace-entrar:hover { color: var(--senal); }
+    .btn-sec {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-sec.is-activo {
+      border-color: var(--senal);
+      color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 11%, var(--superficie));
+    }
+    .btn-pri {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 11px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Contenido principal en 2 columnas equilibradas */
+    .principal {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 32px 28px 32px;
+    }
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 22px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--secundario);
+      text-decoration: none;
+    }
+    .volver:hover { color: var(--texto); }
+
+    .grid-acceso {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 450px);
+      gap: 52px;
+      align-items: start;
+    }
+
+    .col-izq { padding-top: 6px; }
+    .kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--senal);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(32px, 3.4vw, 42px);
+      font-weight: 800;
+      line-height: 1.09;
+      letter-spacing: -0.028em;
+    }
+    .subtitulo {
+      margin: 0 0 24px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--secundario);
+      max-width: 450px;
+    }
+
+    /* Tarjetas de contexto izquierda */
+    .tarjeta-ctx {
+      padding: 20px 22px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      max-width: 460px;
+      margin-bottom: 16px;
+    }
+    .tarjeta-ctx-ok {
+      border-color: color-mix(in srgb, var(--exito) 55%, var(--linea));
+      background: color-mix(in srgb, var(--exito) 6%, var(--superficie));
+    }
+    .ctx-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .ctx-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--secundario);
+    }
+    .ctx-kicker-ok {
+      color: var(--exito-texto);
+      font-weight: 800;
+    }
+    .pill-xp {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--logro) 48%, var(--linea));
+      background: color-mix(in srgb, var(--logro) 14%, var(--superficie));
+      color: var(--logro);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ctx-titulo {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--texto);
+    }
+    .ctx-texto {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--secundario);
+    }
+
+    /* 4 grupos de 3 puntos sin nombre de capa (glosario) */
+    .grupos-puntos {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 12px 0 14px;
+    }
+    .grupo-3 {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pt {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid var(--borde-control);
+      background: transparent;
+    }
+    .pt-lleno {
+      border-color: var(--senal);
+      background: var(--senal);
+    }
+
+    .lista-beneficios {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 9px;
+    }
+    .lista-beneficios li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--secundario);
+    }
+    .ben-ico {
+      color: var(--senal);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .nota-izq {
+      margin: 0;
+      font-size: 13px;
+      color: var(--secundario);
+      max-width: 450px;
+    }
+
+    /* Tarjeta de formulario derecha */
+    .tarjeta-form {
+      padding: 24px 28px;
+      border-radius: 18px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      box-shadow: 0 18px 40px rgba(3, 8, 18, 0.24);
+    }
+    [data-theme="claro"] .tarjeta-form {
+      box-shadow: 0 14px 32px rgba(15, 26, 42, 0.08);
+    }
+    .form-cab { margin-bottom: 16px; }
+    .form-cab h2 {
+      margin: 0 0 3px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .form-cab p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--secundario);
+    }
+
+    .alerta-error {
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .alerta-error a {
+      color: var(--error);
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .campo { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--texto);
+      margin-bottom: 5px;
+    }
+    .entrada {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--fondo-codigo);
+      color: var(--texto);
+      font-size: 14.5px;
+    }
+    .entrada::placeholder { color: var(--secundario); opacity: 0.72; }
+    .entrada.campo-error { border-color: var(--error-borde); }
+
+    .campo-clave {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .campo-clave .entrada { padding-right: 84px; }
+    .btn-ver-clave {
+      position: absolute;
+      right: 8px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-ver-clave:hover { border-color: var(--senal); }
+
+    .regla-clave {
+      margin: 7px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--secundario);
+    }
+    .regla-clave.is-ok {
+      color: var(--exito-texto);
+    }
+    .regla-ico { font-weight: 800; flex-shrink: 0; }
+
+    .pie-form {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--linea);
+      display: grid;
+      gap: 5px;
+      text-align: center;
+    }
+    .pie-linea {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--secundario);
+    }
+    .pie-linea a {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .nota-entrar {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--secundario);
+    }
+
+    /* Toast flotante */
+    .aviso-demo {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--senal);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(3, 8, 18, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    .aviso-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--senal);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Parte 4 de 5 · Crear cuenta (/crear-cuenta)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Escenario:</span>
+      <button type="button" class="modo-btn" id="esc-parcial" aria-pressed="true">Con avance (3/12)</button>
+      <button type="button" class="modo-btn" id="esc-completo" aria-pressed="false">Nivel 1 completo (12/12)</button>
+      <button type="button" class="modo-btn" id="esc-directo" aria-pressed="false">Registro directo</button>
+      <button type="button" class="modo-btn" id="esc-error" aria-pressed="false">Correo ya usado</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <a class="marca" href="#portada">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="enlace-entrar" href="#entrar">Entrar</a>
+        <a class="btn-sec is-activo" aria-current="page" href="#inicio">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="principal" id="inicio">
+    <a class="volver" id="enlace-volver" href="#prueba">‹ Volver al aula de prueba</a>
+
+    <div class="grid-acceso">
+      <section class="col-izq" aria-label="Resumen de cuenta y progreso">
+        <div class="kicker" id="kicker-izq">Guarda tu avance</div>
+        <h1 id="titulo-izq">Crea tu cuenta y guarda tu avance</h1>
+        <p class="subtitulo">Es gratis. Tu cuenta guarda los retos que completas, tu racha y tus XP para seguir desde cualquier computador.</p>
+
+        <div class="tarjeta-ctx" id="ctx-parcial">
+          <div class="ctx-top">
+            <span class="ctx-kicker">Lo que hiciste en modo prueba</span>
+            <span class="pill-xp">+30 XP</span>
+          </div>
+          <h2 class="ctx-titulo">Programación · Nivel 1 · 3 de 12 retos</h2>
+          <div class="grupos-puntos" role="img" aria-label="3 de 12 retos completados">
+            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+          </div>
+          <p class="ctx-texto">Aprendes con Python. Al crear tu cuenta, estos 3 retos se suman automáticamente.</p>
+        </div>
+
+        <div class="tarjeta-ctx tarjeta-ctx-ok" id="ctx-completo" hidden>
+          <div class="ctx-top">
+            <span class="ctx-kicker ctx-kicker-ok">✓ ¡Terminaste el Nivel 1!</span>
+            <span class="pill-xp">+120 XP</span>
+          </div>
+          <h2 class="ctx-titulo">Programación · Nivel 1 · 12 de 12 retos</h2>
+          <div class="grupos-puntos" role="img" aria-label="12 de 12 retos completados">
+            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+          </div>
+          <p class="ctx-texto">Aprendes con Python. Al crear tu cuenta guardas tus 12 retos y abres el Nivel&nbsp;2 al instante.</p>
+        </div>
+
+        <div class="tarjeta-ctx" id="ctx-directo" hidden>
+          <h2 class="ctx-titulo" style="margin-bottom:4px;">Qué incluye tu cuenta gratis</h2>
+          <ul class="lista-beneficios">
+            <li><span class="ben-ico" aria-hidden="true">•</span><span>Las 7 rutas completas desde cero, empezando por Programación.</span></li>
+            <li><span class="ben-ico" aria-hidden="true">•</span><span>Tu código y avance guardados para continuar desde cualquier computador.</span></li>
+            <li><span class="ben-ico" aria-hidden="true">•</span><span>Racha diaria y XP registrados mientras avanzas.</span></li>
+          </ul>
+        </div>
+
+        <p class="nota-izq">El Nivel&nbsp;2 y las demás rutas se abren en cuanto tengas tu cuenta.</p>
+      </section>
+
+      <section class="tarjeta-form" aria-label="Formulario para crear cuenta">
+        <div class="form-cab">
+          <h2>Tus datos</h2>
+          <p>Solo tres datos para guardar tu avance.</p>
+        </div>
+
+        <div class="alerta-error" id="alerta-duplicado" role="alert" hidden>
+          Ya existe una cuenta con ana@ejemplo.com.<br>Puedes <a href="#entrar">entrar</a> o <a href="#recuperar">recuperar tu contraseña</a>.
+        </div>
+
+        <form id="form-crear" novalidate>
+          <div class="campo">
+            <label for="nombre">¿Cómo te llamamos?</label>
+            <input class="entrada" id="nombre" name="nombre" type="text" autocomplete="name" placeholder="Ana Ruiz">
+          </div>
+
+          <div class="campo">
+            <label for="correo">Correo</label>
+            <input class="entrada" id="correo" name="correo" type="email" autocomplete="email" placeholder="ana@ejemplo.com">
+          </div>
+
+          <div class="campo">
+            <label for="clave">Contraseña</label>
+            <div class="campo-clave">
+              <input class="entrada" id="clave" name="clave" type="password" autocomplete="new-password" placeholder="Una frase fácil de recordar">
+              <button type="button" class="btn-ver-clave" id="btn-ver-clave" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button>
+            </div>
+            <p class="regla-clave" id="regla-len">
+              <span class="regla-ico" aria-hidden="true">○</span>
+              <span id="regla-len-txt">Al menos 10 caracteres · una frase sirve</span>
+            </p>
+          </div>
+
+          <button type="submit" class="btn-pri" id="btn-crear">Crear cuenta y guardar mi avance →</button>
+        </form>
+
+        <div class="pie-form">
+          <p class="pie-linea">¿Ya tienes cuenta? <a href="#entrar">Entrar</a></p>
+          <p class="nota-entrar" id="nota-entrar">Al entrar también se guarda lo que hiciste en la prueba.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="aviso-demo" id="aviso-demo" role="status" aria-live="polite" hidden>
+    <span class="aviso-dot" aria-hidden="true"></span>
+    <span id="aviso-texto"></span>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      const btnsEsc = {
+        parcial: document.getElementById("esc-parcial"),
+        completo: document.getElementById("esc-completo"),
+        directo: document.getElementById("esc-directo"),
+        error: document.getElementById("esc-error"),
+      };
+      const enlaceVolver = document.getElementById("enlace-volver");
+      const kickerIzq = document.getElementById("kicker-izq");
+      const tituloIzq = document.getElementById("titulo-izq");
+      const ctxParcial = document.getElementById("ctx-parcial");
+      const ctxCompleto = document.getElementById("ctx-completo");
+      const ctxDirecto = document.getElementById("ctx-directo");
+      const alertaDup = document.getElementById("alerta-duplicado");
+      const inputNombre = document.getElementById("nombre");
+      const inputCorreo = document.getElementById("correo");
+      const inputClave = document.getElementById("clave");
+      const btnVerClave = document.getElementById("btn-ver-clave");
+      const reglaLen = document.getElementById("regla-len");
+      const reglaLenTxt = document.getElementById("regla-len-txt");
+      const btnCrear = document.getElementById("btn-crear");
+      const notaEntrar = document.getElementById("nota-entrar");
+      const form = document.getElementById("form-crear");
+      const aviso = document.getElementById("aviso-demo");
+      const avisoTexto = document.getElementById("aviso-texto");
+
+      let escenario = "parcial";
+      let timerAviso = null;
+
+      function mostrarToast(msg) {
+        avisoTexto.textContent = msg;
+        aviso.hidden = false;
+        clearTimeout(timerAviso);
+        timerAviso = setTimeout(() => { aviso.hidden = true; }, 4000);
+      }
+
+      function actualizarRegla() {
+        const ok = inputClave.value.length >= 10;
+        reglaLen.classList.toggle("is-ok", ok);
+        reglaLen.querySelector(".regla-ico").textContent = ok ? "✓" : "○";
+        reglaLenTxt.textContent = ok
+          ? "Al menos 10 caracteres"
+          : "Al menos 10 caracteres · una frase sirve";
+        return ok;
+      }
+
+      function aplicarEscenario(nuevo) {
+        escenario = nuevo;
+        aviso.hidden = true;
+        Object.keys(btnsEsc).forEach((k) => {
+          btnsEsc[k].setAttribute("aria-pressed", String(k === nuevo));
+        });
+
+        ctxParcial.hidden = !(nuevo === "parcial" || nuevo === "error");
+        ctxCompleto.hidden = nuevo !== "completo";
+        ctxDirecto.hidden = nuevo !== "directo";
+        alertaDup.hidden = nuevo !== "error";
+        inputCorreo.classList.toggle("campo-error", nuevo === "error");
+        notaEntrar.hidden = nuevo === "directo";
+
+        if (nuevo === "directo") {
+          enlaceVolver.textContent = "‹ Volver a la portada";
+          kickerIzq.textContent = "Cuenta gratuita";
+          tituloIzq.textContent = "Crea tu cuenta gratis";
+          btnCrear.textContent = "Crear cuenta gratis →";
+        } else if (nuevo === "completo") {
+          enlaceVolver.textContent = "‹ Volver al aula de prueba";
+          kickerIzq.textContent = "Nivel 1 completado";
+          tituloIzq.textContent = "Crea tu cuenta y guarda tu avance";
+          btnCrear.textContent = "Crear cuenta y guardar mis 12 retos →";
+        } else {
+          enlaceVolver.textContent = "‹ Volver al aula de prueba";
+          kickerIzq.textContent = "Guarda tu avance";
+          tituloIzq.textContent = "Crea tu cuenta y guarda tu avance";
+          btnCrear.textContent = "Crear cuenta y guardar mi avance →";
+        }
+
+        if (nuevo === "error") {
+          inputNombre.value = "Ana Ruiz";
+          inputCorreo.value = "ana@ejemplo.com";
+          inputClave.value = "cafe con leche tibia";
+        } else {
+          inputNombre.value = "";
+          inputCorreo.value = "";
+          inputClave.value = "";
+        }
+        actualizarRegla();
+      }
+
+      Object.keys(btnsEsc).forEach((k) => {
+        btnsEsc[k].addEventListener("click", () => aplicarEscenario(k));
+      });
+
+      inputClave.addEventListener("input", actualizarRegla);
+
+      btnVerClave.addEventListener("click", () => {
+        const visible = inputClave.type === "text";
+        inputClave.type = visible ? "password" : "text";
+        btnVerClave.textContent = visible ? "Mostrar" : "Ocultar";
+        btnVerClave.setAttribute("aria-pressed", String(!visible));
+        btnVerClave.setAttribute("aria-label", visible ? "Mostrar contraseña" : "Ocultar contraseña");
+      });
+
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      form.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        if (escenario === "error") {
+          mostrarToast("Demo: ese correo ya existe. Entra con tu cuenta o recupera tu contraseña.");
+          return;
+        }
+        if (!actualizarRegla()) {
+          mostrarToast("Escribe una contraseña de al menos 10 caracteres.");
+          return;
+        }
+        mostrarToast("Demo: cuenta creada. Tu avance se guardó en tu Inicio.");
+      });
+
+      aplicarEscenario("parcial");
+    })();
+  </script>
+</body>
+</html>
