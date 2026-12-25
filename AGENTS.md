@@ -7,8 +7,9 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 ## 1. Antes de cambiar algo
 
 1. Lee [docs/README.md](docs/README.md) (estado y fases), [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md) (qué se construye y por qué) y [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md) (dónde vive cada función y qué es delicado).
-2. Lee la última sesión en `docs/sesiones/`.
-3. Comprueba el estado real con `git status`, `git log -n 5 --oneline` y el código.
+2. Si vas a tocar pantallas, textos visibles o mockups, lee el bloque «Vistas vigentes y relevo entre agentes» en [docs/diseno/README.md](docs/diseno/README.md) (y revisa [docs/diseno/comparativas/](docs/diseno/comparativas/) solo como contexto histórico) antes de editar.
+3. Lee la última sesión en `docs/sesiones/`.
+4. Comprueba el estado real con `git status`, `git log -n 5 --oneline` y el código.
 
 ## 2. Reglas no negociables
 
