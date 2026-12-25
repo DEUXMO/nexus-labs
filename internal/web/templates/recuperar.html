@@ -1,31 +1,33 @@
 {{define "contenido"}}
 <div class="contenedor cuenta-sola">
+  <p class="cuenta-volver"><a href="/entrar"><span aria-hidden="true">‹ </span>Volver a Entrar</a></p>
+  {{template "recuperar-avance" (dict "Parte" (or (and .Recuperar.Enviado 2) 1))}}
   <section class="cuenta-tarjeta" aria-labelledby="titulo-cuenta">
     {{if .Recuperar.Enviado}}
-    <p class="cuenta-paso">Paso 2 de 3 · Revisa tu correo</p>
-    <h1 id="titulo-cuenta">Si hay una cuenta con ese correo, te enviamos el enlace</h1>
-    <p class="cuenta-detalle">Sirve durante {{.Recuperar.Minutos}} minutos y una sola vez. Si no lo ves, mira en la carpeta de correo no deseado.</p>
-    <p class="aviso-listo" role="status">Correo que escribiste: {{.Recuperar.CorreoTapado}}</p>
+    <span class="cuenta-insignia" aria-hidden="true">✓</span>
+    <h1 id="titulo-cuenta">Revisa tu correo</h1>
+    <p class="cuenta-detalle">Si hay una cuenta con ese correo, te enviamos el enlace para crear una contraseña nueva.</p>
+    <p class="aviso-listo" role="status"><strong>Correo que escribiste: {{.Recuperar.CorreoTapado}}</strong><small>El enlace sirve durante {{.Recuperar.Minutos}} minutos y una sola vez.</small></p>
+    <p class="cuenta-detalle">Si no lo ves, mira en la carpeta de correo no deseado.</p>
     <form method="post" action="/recuperar">
       <input type="hidden" name="correo" value="{{.Form.Correo}}">
       <button class="boton boton-secundario boton-ancho" type="submit">Enviar otro enlace</button>
     </form>
-    <p class="cuenta-enlace"><a href="/recuperar">Escribir otro correo</a></p>
+    <p class="cuenta-enlace cuenta-pie"><a href="/recuperar">Escribir otro correo</a></p>
     {{else}}
-    <p class="cuenta-paso">Paso 1 de 3 · Pedir el enlace</p>
-    <h1 id="titulo-cuenta">Recupera tu contraseña</h1>
-    <p class="cuenta-detalle">¿Con qué correo entras? Te enviamos un enlace para crear una contraseña nueva.</p>
-    {{template "aviso" .}}
+    <p class="cuenta-antetitulo">Recuperación de acceso</p>
+    <h1 id="titulo-cuenta">¿Con qué correo entras?</h1>
+    <p class="cuenta-detalle">Te enviamos un enlace para crear una contraseña nueva.</p>
     <form method="post" action="/recuperar" novalidate>
       <div class="campo">
         <label for="correo">Correo</label>
-        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" value="{{.Form.Correo}}"
+        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" placeholder="ana@ejemplo.com" value="{{.Form.Correo}}"
           {{- with (index .Errores "correo")}} aria-invalid="true" aria-describedby="correo-error" autofocus{{end}}>
         {{with (index .Errores "correo")}}<p class="campo-ayuda campo-ayuda-error" id="correo-error">{{.}}</p>{{end}}
       </div>
-      <button class="boton boton-principal boton-ancho" type="submit">Enviar el enlace</button>
+      <button class="boton boton-principal boton-ancho" type="submit">Enviar enlace<span aria-hidden="true"> →</span></button>
     </form>
-    <p class="cuenta-enlace"><a href="/entrar">Volver a Entrar</a></p>
+    <p class="cuenta-nota-pie">Si hay una cuenta con ese correo, el enlace llega en un momento.</p>
     {{end}}
   </section>
 </div>
