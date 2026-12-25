@@ -54,7 +54,7 @@ func TestElegirLenguaje(t *testing.T) {
 		t.Error("la ruta dice el lenguaje escogido y no nombra el otro")
 	}
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, `value="py">Cambiar a Python</button>`) {
+	if !strings.Contains(body, `Cambiar a </span>Python`) {
 		t.Error("sin retos hechos, Mi cuenta ofrece cambiar a Python")
 	}
 	n.escoger("py")

@@ -34,7 +34,7 @@ func TestMiCuenta(t *testing.T) {
 
 	n.escoger("py")
 	_, body = n.get("/cuenta")
-	if !strings.Contains(body, "Aprendes con <strong>Python</strong>") || !strings.Contains(body, `value="js">Cambiar a JavaScript</button>`) {
+	if !strings.Contains(body, "Aprendes con <strong>Python</strong>") || !strings.Contains(body, `Cambiar a </span>JavaScript`) {
 		t.Error("Mi cuenta muestra el lenguaje escogido y que aún se puede cambiar")
 	}
 	n.post("/aula/programacion/LOG-1.1.1/completado", url.Values{"codigo": {"print(1)"}})

@@ -65,11 +65,12 @@ type formCuenta struct {
 
 // vistaPortada es lo que la portada enseña de la primera ruta.
 type vistaPortada struct {
-	Partes    []parteRuta
-	Abiertas  int              // cuántas rutas se pueden practicar hoy
-	Lenguajes []opcionLenguaje // con los que se puede aprender
-	PyJs      bool             // se ofrecen Python y JavaScript, que comparten niveles
-	Muestra   string           // en cuál está el ejemplo de arriba: py o js
+	Partes   []parteRuta
+	Abiertas int              // cuántas rutas se pueden practicar hoy
+	Base     []opcionLenguaje // lenguajes que comparten los niveles de la ruta
+	Propias  []opcionLenguaje // y los que tienen los suyos
+	PyJs     bool             // se ofrecen Python y JavaScript, que comparten niveles
+	Muestra  string           // en cuál está el ejemplo de arriba: py o js
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +89,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		niveles, _ := calcularRuta(c, nil)
 		portada.Partes = calcularPartes(c, niveles, 0, "nuevo")
 		if rutaActivaEn(s.ajustes.Estado(), c.Slug) {
-			portada.Lenguajes = opcionesParaCurso(c)
+			portada.Base, portada.Propias = repartir(opcionesParaCurso(c))
 			py, js := c.BuscarLenguaje("py") != nil, c.BuscarLenguaje("js") != nil
 			portada.PyJs = py && js
 			if js && !py {

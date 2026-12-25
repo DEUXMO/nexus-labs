@@ -205,6 +205,18 @@ func opcionesParaCurso(c *contenido.Curso) []opcionLenguaje {
 	return out
 }
 
+// repartir separa los lenguajes que comparten los niveles del curso de los que tienen los suyos.
+func repartir(opciones []opcionLenguaje) (base, propias []opcionLenguaje) {
+	for _, o := range opciones {
+		if o.Niveles == 0 {
+			base = append(base, o)
+		} else {
+			propias = append(propias, o)
+		}
+	}
+	return base, propias
+}
+
 // lenguajesPropios nombra en una frase los lenguajes que no comparten los niveles del curso.
 type lenguajesPropios struct {
 	Nombres string // «COBOL», «COBOL y C» o «COBOL, C y Lua»
