@@ -27,6 +27,25 @@
     };
   }
 
+  // ---------- Ayudas del proyecto final (LIN-11) ----------
+  var CAUSA = '2026-12-22 03:12:07 ERROR No se pudo leer config/app.conf: Permiso denegado';
+  // Alguna orden que funcionó y mostró exactamente este número (wc -l o grep -c).
+  function cuenta(o, n) {
+    return o.r.estado.ordenes.some(function (x) {
+      var ult = x.etapas[x.etapas.length - 1] || [];
+      return x.ok && (ult[0] === 'wc' || ult[0] === 'grep') && String(x.out).trim() === String(n);
+    });
+  }
+  // Dueño lee; grupo y otros no leen nada.
+  function permisoJusto(m) { return /^[4-7]00$/.test(m || '') && (Number(m[0]) & 4) === 4; }
+  function sinTmp(o) { return (o.sim.listar(CASA + 'tmp') || []).filter(function (n) { return /\.tmp$/.test(n); }); }
+  function respondio(o) {
+    return o.r.estado.ordenes.some(function (x) {
+      var ult = x.etapas[x.etapas.length - 1] || [];
+      return x.ok && ult[0] === 'curl' && ult.some(function (a) { return /:3000\/salud/.test(a); }) && /"ok":true/.test(x.out);
+    });
+  }
+
   // [se cumple, mensaje si aprueba, mensaje si falta algo]
   var RETOS = {
     'LIN-1.1.1': [function (o) { return o.usa('pwd'); },
@@ -147,8 +166,93 @@
       'Excelente: consultaste el endpoint local de salud con curl.',
       'Usa curl http://localhost:3000/salud.'],
     'LIN-10.4.1': [function (o) { return o.muestra(/:3000/, 'ss'); },
-      '¡Completaste la ruta de Linux! Revisaste los puertos abiertos con ss -tuln.',
-      'Usa ss -tuln para listar los puertos escuchando.']
+      '¡Terminaste los 10 niveles de Linux! Revisaste los puertos abiertos con ss -tuln. Te espera el proyecto final.',
+      'Usa ss -tuln para listar los puertos escuchando.'],
+
+    // ---------- LIN-11 · Proyecto final: la aplicación se cayó de madrugada ----------
+    'LIN-11.1.1': [function (o) {
+      if (o.sim.existe(CASA + 'incidente') === 'file') return 'incidente quedó como un archivo, no como carpeta. Bórralo con rm incidente y crea la carpeta con mkdir incidente.';
+      if (o.sim.existe(CASA + 'logs/app.log') !== 'file') return 'El registro original ya no está en logs/. Usa cp para copiar: mv lo quita de su sitio.';
+      if (o.sim.existe(CASA + 'incidente') !== 'dir') return 'Crea la carpeta incidente con mkdir incidente.';
+      if (o.texto('incidente/app.log') !== o.texto('logs/app.log')) return 'Copia logs/app.log dentro de incidente/.';
+      return true;
+    }, 'Bien: la evidencia quedó a salvo antes de tocar nada.', 'Crea incidente y copia logs/app.log dentro.'],
+
+    'LIN-11.1.2': [function (o) {
+      if (o.sim.existe(CASA + 'incidente/logs') !== 'dir') return 'Copia la carpeta logs entera dentro de incidente: cp necesita -r para las carpetas.';
+      if (o.texto('incidente/logs/app.log') !== o.texto('logs/app.log') || o.texto('incidente/logs/app.log.1') !== o.texto('logs/app.log.1')) return 'En incidente/logs deben quedar los dos registros: app.log y app.log.1.';
+      return true;
+    }, 'Correcto: con cp -r copiaste la carpeta con todo lo de dentro.', 'Usa cp -r logs incidente/.'],
+
+    'LIN-11.1.3': [function (o) {
+      var t = o.texto('incidente/estado.txt');
+      if (!t) return 'Guarda lo que muestran ps aux y ss -tuln en incidente/estado.txt.';
+      if (!/postgres: main cluster/.test(t)) return 'En estado.txt falta la lista de procesos de ps aux. ¿Usaste > en la segunda orden? Eso borra lo anterior: usa >>.';
+      if (!/LISTEN\s+127\.0\.0\.1:5432/.test(t)) return 'En estado.txt faltan los puertos de ss -tuln.';
+      return true;
+    }, 'Bien hecho: guardaste cómo estaba el servidor en el momento de la caída.', 'Usa ps aux > incidente/estado.txt y ss -tuln >> incidente/estado.txt.'],
+
+    'LIN-11.2.1': [function (o) {
+      return cuenta(o, 3) || 'Cuenta las líneas que dicen ERROR con grep ERROR logs/app.log | wc -l.';
+    }, 'Correcto: hubo 3 líneas con ERROR. Una tubería convierte una búsqueda en un número.', 'Cuenta las líneas con ERROR.'],
+
+    'LIN-11.2.2': [function (o) {
+      if (cuenta(o, 5)) return true;
+      return cuenta(o, 3) ? 'Contaste 3, pero algunas líneas dicen Error o error. grep distingue mayúsculas: usa -i.'
+        : 'Cuenta todas las líneas de error, se escriban como se escriban: grep -i error logs/app.log | wc -l.';
+    }, 'Exacto: son 5. Con -i no se te escapa ninguna.', 'Usa grep -i error logs/app.log | wc -l.'],
+
+    'LIN-11.2.3': [function (o) {
+      var t = o.texto('incidente/causa.txt').trim().replace(/^\d+:/, '');
+      if (!t) return 'Guarda la primera línea de error en incidente/causa.txt.';
+      if (t !== CAUSA) return t.split('\n').length > 1 ? 'causa.txt tiene varias líneas: quédate solo con la primera usando head -n 1.' : 'Esa no es la primera línea de error. Busca con grep -i error y quédate con la primera.';
+      return true;
+    }, '¡Pista encontrada! El servidor no pudo leer su configuración: permiso denegado.', 'Usa grep -i error logs/app.log | head -n 1 > incidente/causa.txt.'],
+
+    'LIN-11.3.1': [function (o) {
+      var m = o.sim.leerModo(CASA + 'config/app.conf');
+      if (/^[0-7][4-7][0-7]$|^[0-7][0-7][4-7]$/.test(m) && (Number(m[0]) & 4)) return 'Ahora el servidor puede leerlo, pero también otras personas, y tiene DB_PASSWORD. Deja permisos solo para ti: chmod 600.';
+      return permisoJusto(m) || 'Dale permiso de lectura solo al dueño: chmod 600 config/app.conf.';
+    }, 'Bien: el dueño lee el archivo y nadie más ve la contraseña.', 'Usa chmod 600 config/app.conf.'],
+
+    'LIN-11.3.2': [function (o) {
+      if (o.sim.existe(CASA + 'tmp/notas-de-guardia.txt') !== 'file') return 'Borraste notas-de-guardia.txt. Con rm tmp/* se va todo: borra solo lo que termina en .tmp.';
+      var quedan = sinTmp(o);
+      return !quedan.length || 'Todavía quedan archivos temporales: ' + quedan.join(', ') + '.';
+    }, 'Limpio y sin perder nada: el comodín *.tmp elige solo los temporales.', 'Usa rm tmp/*.tmp.'],
+
+    'LIN-11.3.3': [function (o) {
+      var m = o.sim.leerModo(CASA + 'config/app.conf');
+      if (!(Number((m || '0')[0]) & 4)) return 'El servidor no puede leer config/app.conf: primero devuélvele el permiso.';
+      if (!permisoJusto(m)) return 'config/app.conf quedó visible para otros. Deja chmod 600.';
+      return o.sim.escucha(3000) || 'La aplicación sigue apagada: arráncala con sh scripts/arrancar.sh.';
+    }, '¡La aplicación volvió a arrancar!', 'Arregla el permiso y arranca con sh scripts/arrancar.sh.'],
+
+    'LIN-11.4.1': [function (o) {
+      var ok200 = o.r.estado.ordenes.some(function (x) {
+        var ult = x.etapas[x.etapas.length - 1] || [];
+        return x.ok && ult[0] === 'curl' && /HTTP\/1\.1 200 OK/.test(x.out) && /"ok":true/.test(x.out);
+      });
+      return ok200 || 'Pide la salud con curl -i http://localhost:3000/salud: -i muestra el código 200.';
+    }, 'Confirmado: 200 OK y la aplicación dice que está activa.', 'Usa curl -i http://localhost:3000/salud.'],
+
+    'LIN-11.4.2': [function (o) {
+      if (!o.sim.escucha(3000)) return 'La aplicación no está escuchando en el puerto 3000. Lo que respondió fue nginx, en el puerto 80. Arráncala con sh scripts/arrancar.sh.';
+      return respondio(o) || 'Ahora compruébala en su puerto: curl http://localhost:3000/salud.';
+    }, 'Bien visto: nginx respondía, pero tu aplicación estaba caída. Ahora sí está arriba.', 'Arranca la aplicación y compruébala en el puerto 3000.'],
+
+    'LIN-11.4.3': [function (o) {
+      if (o.sim.existe(CASA + 'logs/app.log') !== 'file' || o.texto('incidente/app.log') !== o.texto('logs/app.log')) return 'Guarda una copia de logs/app.log en incidente/ (con cp, sin mover el original).';
+      var m = o.sim.leerModo(CASA + 'config/app.conf');
+      if (!permisoJusto(m)) return (Number((m || '0')[0]) & 4) ? 'config/app.conf quedó visible para otros: deja chmod 600.' : 'config/app.conf sigue sin permiso de lectura.';
+      if (o.sim.existe(CASA + 'tmp/notas-de-guardia.txt') !== 'file') return 'Se borraron las notas de guardia. Borra solo los .tmp.';
+      if (sinTmp(o).length) return 'Quedan temporales en tmp/: ' + sinTmp(o).join(', ') + '.';
+      if (!o.sim.escucha(3000)) return 'La aplicación sigue apagada.';
+      var inf = o.texto('incidente/informe.txt');
+      if (inf.indexOf(CAUSA) < 0) return 'En incidente/informe.txt falta la causa: la primera línea de error del registro.';
+      if (!/"ok":true/.test(inf)) return 'En incidente/informe.txt falta la prueba de que volvió: agrega lo que responde curl http://localhost:3000/salud con >>.';
+      return true;
+    }, '¡Servidor recuperado y caso documentado! Proyecto final de Linux completado: hiciste una guardia de verdad.', 'Termina la guardia: evidencia, permiso justo, limpieza, aplicación arriba e informe.']
   };
 
   function validar(id, codigo, simOpt, resOpt) {
@@ -162,7 +266,9 @@
       var sim = simOpt || root.LinuxSim.create();
       var r = resOpt || sim.ejecutar(codigo);
       var reto = RETOS[id];
-      return reto[0](mirar(sim, r)) ? { ok: true, msg: reto[1] } : { ok: false, msg: reto[2] };
+      // Un reto puede devolver un texto para explicar qué falta exactamente.
+      var v = reto[0](mirar(sim, r));
+      return typeof v !== 'string' && v ? { ok: true, msg: reto[1] } : { ok: false, msg: typeof v === 'string' && v ? v : reto[2] };
     } catch (err) {
       return { ok: false, msg: 'No se pudo validar tu comando en este momento.' };
     }

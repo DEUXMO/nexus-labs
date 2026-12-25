@@ -422,5 +422,506 @@
         "msg": "Perfil listo"
       }
     }
+  },
+  "GIT-10.1.1": {
+    "inicial": "git status\n",
+    "solucion": "git stash\ngit pull\ngit stash pop",
+    "trampa": "git pull",
+    "trampas": [
+      "git pull",
+      "git stash\ngit pull",
+      "git restore precios.js\ngit pull"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        }
+      ],
+      "remoteBehind": true,
+      "remoteCommit": {
+        "msg": "Sube el envío a 7",
+        "files": {
+          "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+        }
+      },
+      "dirty": {
+        "precios.js": "const envio = 5;\nconst iva = 0.19;\nconst descuento = 0.1;\n"
+      }
+    }
+  },
+  "GIT-10.1.2": {
+    "inicial": "git pull\n",
+    "solucion": "git switch main\ngit pull\ngit switch feat/carrito\ngit merge main",
+    "trampa": "git pull",
+    "trampas": [
+      "git pull",
+      "git pull origin feat/carrito",
+      "git switch main\ngit pull"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        }
+      ],
+      "head": "feat/carrito",
+      "remoteBehind": true,
+      "remoteCommit": {
+        "msg": "Sube el envío a 7",
+        "files": {
+          "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+        }
+      }
+    }
+  },
+  "GIT-10.1.3": {
+    "inicial": "git status\n",
+    "solucion": "git stash\ngit pull origin main\ngit stash pop\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"",
+    "trampa": "git pull",
+    "trampas": [
+      "git pull",
+      "git add carrito.js\ngit commit -m \"Agrega productos al carrito\"",
+      "git stash\ngit pull origin main",
+      "git pull origin main\ngit add carrito.js\ngit commit -m \"wip\""
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        }
+      ],
+      "head": "feat/carrito",
+      "remoteBehind": true,
+      "remoteCommit": {
+        "msg": "Sube el envío a 7",
+        "files": {
+          "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+        }
+      },
+      "dirty": {
+        "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+      }
+    }
+  },
+  "GIT-10.2.1": {
+    "inicial": "cat carrito.js\n",
+    "solucion": "echo \"function agregar(p) { carrito.push(p); }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"\necho \"function total() { return carrito.length; }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"Calcula el total del carrito\"",
+    "trampa": "echo \"function agregar(p) { carrito.push(p); }\" >> carrito.js\necho \"function total() { return carrito.length; }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"cambios\"",
+    "trampas": [
+      "echo \"function agregar(p) { carrito.push(p); }\" >> carrito.js\necho \"function total() { return carrito.length; }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"cambios\"",
+      "echo \"function agregar(p) { carrito.push(p); }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"wip\"\necho \"function total() { return carrito.length; }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"wip\"",
+      "echo \"function agregar(p) { carrito.push(p); }\" >> carrito.js\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\""
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        }
+      ],
+      "head": "feat/carrito"
+    }
+  },
+  "GIT-10.2.2": {
+    "inicial": "git status\n",
+    "solucion": "git add carrito.js descuento.js\ngit commit -m \"Agrega el cupón de descuento\"",
+    "trampa": "git commit -a -m \"Agrega el cupón de descuento\"",
+    "trampas": [
+      "git commit -a -m \"Agrega el cupón de descuento\"",
+      "git add .\ngit commit -m \"wip\"",
+      "git add descuento.js\ngit commit -m \"Agrega el cupón de descuento\""
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        }
+      ],
+      "head": "feat/carrito",
+      "working": {
+        "descuento.js": "const cupon = \"NEXUS10\";\n"
+      },
+      "dirty": {
+        "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+      }
+    }
+  },
+  "GIT-10.2.3": {
+    "inicial": "git status\n",
+    "solucion": "git add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit push -u origin feat/carrito",
+    "trampa": "git push",
+    "trampas": [
+      "git push",
+      "git push -u origin feat/carrito",
+      "git add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit push -u origin main"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        }
+      ],
+      "head": "feat/carrito",
+      "dirty": {
+        "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+      }
+    }
+  },
+  "GIT-10.3.1": {
+    "inicial": "git status\n",
+    "solucion": "git merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Une main en el carrito\"",
+    "trampa": "git merge main\ngit add precios.js\ngit commit -m \"Une main\"",
+    "trampas": [
+      "git merge main\ngit add precios.js\ngit commit -m \"Une main\"",
+      "git merge main",
+      "git merge main\necho \"const envio = 7;\" > precios.js\ngit add precios.js\ngit commit -m \"Une main\""
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Envío gratis en el carrito",
+          "files": {
+            "precios.js": "const envio = 0;\nconst iva = 0.19;\n",
+            "carrito.js": "const carrito = [];\n"
+          }
+        },
+        {
+          "branch": "main",
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+          }
+        }
+      ],
+      "head": "feat/carrito"
+    }
+  },
+  "GIT-10.3.2": {
+    "inicial": "git status\n",
+    "solucion": "git merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\necho \"# Proyecto NEXUS\" > README.md\necho \"Envío desde 7\" >> README.md\ngit add .\ngit commit -m \"Une main en el carrito\"",
+    "trampa": "git merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add .\ngit commit -m \"Une main en el carrito\"",
+    "trampas": [
+      "git merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add .\ngit commit -m \"Une main en el carrito\"",
+      "git merge main\ngit add .\ngit commit -m \"Une main\""
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Envío gratis en el carrito",
+          "files": {
+            "precios.js": "const envio = 0;\nconst iva = 0.19;\n",
+            "carrito.js": "const carrito = [];\n",
+            "README.md": "# Proyecto NEXUS\nEnvío gratis siempre\n"
+          }
+        },
+        {
+          "branch": "main",
+          "msg": "Sube el envío a 7",
+          "files": {
+            "precios.js": "const envio = 7;\nconst iva = 0.19;\n",
+            "README.md": "# Proyecto NEXUS\nEnvío desde 7\n"
+          }
+        }
+      ],
+      "head": "feat/carrito"
+    }
+  },
+  "GIT-10.3.3": {
+    "inicial": "git push\n",
+    "solucion": "git pull\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Resuelve el precio del envío\"\ngit push",
+    "trampa": "git push -f",
+    "trampas": [
+      "git push -f",
+      "git push",
+      "git pull\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Resuelve el precio del envío\"",
+      "git pull\ngit add precios.js\ngit commit -m \"Une\"\ngit push"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "main",
+          "msg": "Envío gratis",
+          "files": {
+            "precios.js": "const envio = 0;\nconst iva = 0.19;\n"
+          }
+        }
+      ],
+      "remoteBehind": true,
+      "remoteCommit": {
+        "msg": "Sube el envío a 7",
+        "files": {
+          "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+        },
+        "tras": 1
+      }
+    }
+  },
+  "GIT-10.4.1": {
+    "inicial": "git branch\n",
+    "solucion": "git merge feat/carrito\ngit branch -d feat/carrito",
+    "trampa": "git branch -D feat/carrito",
+    "trampas": [
+      "git branch -D feat/carrito",
+      "git merge feat/carrito"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "msg": "Agrega productos al carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+          }
+        }
+      ]
+    }
+  },
+  "GIT-10.4.2": {
+    "inicial": "git log --oneline --all\n",
+    "solucion": "git switch main\ngit tag v3.0.0",
+    "trampa": "git tag v3.0.0",
+    "trampas": [
+      "git tag v3.0.0",
+      "git switch main\ngit tag v3.0.0 HEAD~1"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "msg": "Agrega productos al carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+          }
+        },
+        {
+          "branch": "main",
+          "msg": "Une el carrito en main",
+          "files": {
+            "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+          }
+        }
+      ],
+      "head": "feat/carrito"
+    }
+  },
+  "GIT-10.4.3": {
+    "inicial": "git status\n",
+    "solucion": "git stash\ngit switch main\ngit pull\ngit switch feat/carrito\ngit merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Une main en el carrito\"\ngit stash pop\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit switch main\ngit merge feat/carrito\ngit tag v3.0.0\ngit push\ngit push origin v3.0.0",
+    "trampa": "git stash\ngit switch main\ngit pull\ngit switch feat/carrito\ngit merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Une main en el carrito\"\ngit stash pop\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit switch main\ngit merge feat/carrito\ngit tag v3.0.0\ngit push",
+    "trampas": [
+      "git stash\ngit switch main\ngit pull\ngit switch feat/carrito\ngit merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Une main en el carrito\"\ngit stash pop\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit switch main\ngit merge feat/carrito\ngit tag v3.0.0\ngit push",
+      "git stash\ngit switch main\ngit pull\ngit tag v3.0.0\ngit switch feat/carrito\ngit merge main\necho \"const envio = 7;\" > precios.js\necho \"const iva = 0.19;\" >> precios.js\ngit add precios.js\ngit commit -m \"Une main en el carrito\"\ngit stash pop\ngit add carrito.js\ngit commit -m \"Agrega productos al carrito\"\ngit switch main\ngit merge feat/carrito\ngit push\ngit push origin v3.0.0",
+      "git switch main\ngit merge feat/carrito\ngit tag v3.0.0\ngit push -f\ngit push origin v3.0.0"
+    ],
+    "escenario": {
+      "initialized": true,
+      "seedCommits": 2,
+      "remotes": {
+        "origin": "https://github.com/nexus/tienda.git"
+      },
+      "commits": [
+        {
+          "branch": "main",
+          "msg": "Agrega precios",
+          "files": {
+            "precios.js": "const envio = 5;\nconst iva = 0.19;\n"
+          }
+        },
+        {
+          "branch": "feat/carrito",
+          "desde": "main",
+          "msg": "Empieza el carrito",
+          "files": {
+            "carrito.js": "const carrito = [];\n",
+            "precios.js": "const envio = 0;\nconst iva = 0.19;\n"
+          }
+        }
+      ],
+      "head": "feat/carrito",
+      "remoteBehind": true,
+      "remoteCommit": {
+        "msg": "Sube el envío a 7",
+        "files": {
+          "precios.js": "const envio = 7;\nconst iva = 0.19;\n"
+        }
+      },
+      "dirty": {
+        "carrito.js": "const carrito = [];\nfunction agregar(p) { carrito.push(p); }\n"
+      }
+    }
   }
 }
