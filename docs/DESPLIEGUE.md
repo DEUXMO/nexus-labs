@@ -6,7 +6,8 @@ deja en el PR un comentario que menciona al dueño: «✅ Publicado».
 
 Desde 2026-12-11, `unir-solo.yml` hace el «Merge» solo cuando todas las revisiones del PR están en verde y
 el PR no es de «Alto riesgo» ni toca zonas delicadas (base de datos, cuentas, seguridad, publicación,
-automatizaciones); esos esperan al dueño, con un aviso en el PR. Para recibir los avisos en el celular,
+automatizaciones); esos esperan al dueño, con un aviso en el PR. Hacia `develop`, los archivos del aula
+(`aula.go`, `aula.html`, `aula.js`) no esperan; hacia `main` sí. Para recibir los avisos en el celular,
 instala la app de GitHub y activa sus notificaciones (o deja activados los correos de GitHub).
 Mientras falte la configuración, el despliegue se salta sin fallar.
 
