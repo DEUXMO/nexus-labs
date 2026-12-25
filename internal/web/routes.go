@@ -44,7 +44,7 @@ func (s *Server) rutas() []Route {
 // Rutas en orden pedagógico: primero pensar como programador, después construir,
 // guardar datos, versionar, manejar el sistema, empaquetar y, al final, proteger.
 var Rutas = []Route{
-	{Slug: "programacion", Name: "Programación", Summary: "Escribe tus primeros programas: variables, decisiones, ciclos y funciones.", IDPrefix: "LOG", Niveles: 18},
+	{Slug: "programacion", Name: "Programación", Summary: "Escribe tus primeros programas: variables, decisiones, ciclos y funciones.", IDPrefix: "LOG", Niveles: 19},
 	{Slug: "web", Name: "Web: frontend y backend", Summary: "Construye una página y el servidor que le responde.", Niveles: 8, Flag: "entorno-web"},
 	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Niveles: 16, Flag: "entorno-sql"},
 	{Slug: "git", Name: "Git", Summary: "Guarda versiones de tu trabajo y colabora sin perder nada.", Niveles: 9, Flag: "entorno-git"},
