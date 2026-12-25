@@ -53,6 +53,18 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Una orden en lenguaje máquina", `.word 0x00500513`},
 		{"Escribir una nota", `# esto no se ejecuta`},
 	}},
+	"c": {"C", []filaGuia{
+		{"Mostrar algo en pantalla", `printf("Hola\n");`},
+		{"Crear un número entero", `int edad = 20;`},
+		{"Crear un número con decimales", `double precio = 2.5;`},
+		{"Crear un texto", `char nombre[] = "Ana";`},
+		{"Mostrar un entero", `printf("%d\n", edad);`},
+		{"Mostrar dos decimales", `printf("%.2f\n", precio);`},
+		{"Mostrar un texto", `printf("%s\n", nombre);`},
+		{"Hacer una cuenta", `edad = edad + 1;`},
+		{"Decidir", `if (edad >= 18) { printf("Mayor\n"); } else { printf("Menor\n"); }`},
+		{"Escribir una nota", `// esto no se ejecuta`},
+	}},
 	"web": {"HTML, CSS y JavaScript", []filaGuia{
 		{"Un título", `<h1>Mi página</h1>`},
 		{"Un párrafo", `<p>Hola</p>`},

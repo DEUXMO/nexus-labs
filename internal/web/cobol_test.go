@@ -44,7 +44,7 @@ func TestAprenderConCobol(t *testing.T) {
 	n := navegadorConFlags(t, flagsCobol)
 	n.debe("/", []string{"<h3>COBOL</h3>"}, nil)
 	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL y Ensamblador tienen los suyos"}, []string{"en ambos lenguajes"})
+	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador y C tienen los suyos"}, []string{"en ambos lenguajes"})
 	n.escoger("cob")
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.1" {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
@@ -167,7 +167,7 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 
 func TestPropiosDe(t *testing.T) {
 	c := cursoProgramacion(t)
-	if p := propiosDe(c); p == nil || p.Nombres != "COBOL y Ensamblador" || p.Tienen != "tienen" {
+	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador y C" || p.Tienen != "tienen" {
 		t.Errorf("propios: %+v", p)
 	}
 	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
@@ -188,5 +188,21 @@ func TestAprenderConEnsamblador(t *testing.T) {
 	n.escoger("cob")
 	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 12 retos"}, nil)
 	n.escoger("asm")
+	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+}
+
+// C entra igual: su nivel, su editor y su avance aparte.
+func TestAprenderConC(t *testing.T) {
+	n := navegadorConFlags(t, flagsCobol)
+	n.debe("/", []string{"<h3>C</h3>"}, nil)
+	n.entrarComoAna()
+	n.debe("/rutas/programacion", []string{`value="c"`}, nil)
+	n.escoger("c")
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/aula/programacion/C-1.1.2", []string{`data-lenguaje-activo="c"`, `data-entorno="programacion"`, "main.c", "C17"}, []string{"Paso a paso"})
+	n.completar("C-1.1.1")
+	n.escoger("asm")
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 12 retos"}, nil)
+	n.escoger("c")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
