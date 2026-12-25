@@ -1,0 +1,276 @@
+{
+  "id": "WEB-10",
+  "nombre": "Proyecto final: la tienda completa",
+  "pasos": [
+    "La página",
+    "El servidor",
+    "La página habla con el servidor",
+    "Todo junto"
+  ],
+  "retos": [
+    {
+      "id": "WEB-10.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "El esqueleto de la tienda",
+      "entorno": "web",
+      "explicacion": "Este es el proyecto final de Web. Vas a construir una tienda completa: una página donde se ven los productos y se agregan nuevos, y el servidor que los guarda.\n\nPrimero va el esqueleto en index.html: un encabezado, una sección para agregar productos, un párrafo para los avisos y una lista vacía que después se llenará sola.",
+      "ejemplo": "<main>\n  <section id=\"buscar\">\n    <input id=\"texto\" type=\"text\">\n    <button id=\"ir\" type=\"button\">Buscar</button>\n  </section>\n  <ul id=\"resultados\"></ul>\n</main>",
+      "despues": "El botón lleva type=\"button\" porque aquí no se envía un formulario: el clic lo atenderá tu código en app.js.",
+      "tarea": "Dentro de <main> crea la sección id=\"nuevo\" con un campo id=\"nombre\", un campo id=\"precio\" de tipo number y un botón id=\"agregar\". Agrega también <p id=\"aviso\"> y <ul id=\"lista\">.",
+      "pista": "Usa <section id=\"nuevo\">, <input id=\"nombre\" type=\"text\">, <input id=\"precio\" type=\"number\">, <button id=\"agregar\" type=\"button\">Agregar</button>, <p id=\"aviso\"></p> y <ul id=\"lista\"></ul>.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<!-- Agrega aquí <main> con la sección del formulario, el aviso y la lista. -->\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { }\n#lista { }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "// En el paso 3 esta página le pedirá los productos a tu servidor.\n"
+      },
+      "exito": "¡Esqueleto listo! La tienda ya tiene encabezado, formulario, aviso y lista.",
+      "comprobar": {
+        "validador": "WEB-10.1.1"
+      }
+    },
+    {
+      "id": "WEB-10.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Campos que nadie sabe para qué son",
+      "entorno": "web",
+      "explicacion": "Los campos de esta página solo tienen placeholder: el texto gris que desaparece en cuanto empiezas a escribir. Si te distraes, ya no sabes qué pedía. Y un lector de pantalla no siempre lo lee.\n\nCada campo necesita su <label>, unido al campo con for e id. Y el aviso necesita aria-live=\"polite\", para que un lector de pantalla lea los mensajes cuando cambian.",
+      "ejemplo": "<label for=\"correo\">Correo</label>\n<input id=\"correo\" type=\"email\">\n<p id=\"estado\" aria-live=\"polite\"></p>",
+      "despues": "Un label bien unido tiene otra ventaja: si tocas el texto, el cursor salta al campo. En el celular se agradece.",
+      "tarea": "Agrega un <label> a cada campo, con for igual a su id, y pon aria-live=\"polite\" en #aviso.",
+      "pista": "Escribe <label for=\"nombre\">Producto</label> antes del campo del nombre, <label for=\"precio\">Precio</label> antes del precio y <p id=\"aviso\" aria-live=\"polite\"></p>.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <input id=\"nombre\" type=\"text\" placeholder=\"Producto\">\n    <input id=\"precio\" type=\"number\" min=\"1\" placeholder=\"Precio\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { }\n#lista { }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "// En el paso 3 esta página le pedirá los productos a tu servidor.\n"
+      },
+      "exito": "¡Bien! Cada campo dice qué pide y los avisos se anuncian solos.",
+      "comprobar": {
+        "validador": "WEB-10.1.2"
+      }
+    },
+    {
+      "id": "WEB-10.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La tienda en el celular",
+      "entorno": "web",
+      "explicacion": "En un computador cabe todo en una fila. En un celular de 360 píxeles, no: el botón se sale de la pantalla.\n\nCon Flexbox y flex-wrap: wrap, lo que no cabe baja a la siguiente fila. Para la lista de productos, CSS Grid con gap deja cada tarjeta separada y alineada.",
+      "ejemplo": ".filtros { display: flex; flex-wrap: wrap; gap: 8px; }\n.tarjetas { display: grid; gap: 12px; list-style: none; padding: 0; }",
+      "despues": "Pruébalo en la vista previa del celular: el formulario se acomoda solo, sin una regla distinta para cada pantalla.",
+      "tarea": "En styles.css, haz que #nuevo use Flexbox y baje a otra fila lo que no cabe. Haz que #lista sea una rejilla con separación y sin viñetas.",
+      "pista": "En #nuevo escribe display: flex; flex-wrap: wrap; gap: 8px;. En #lista escribe display: grid; gap: 8px; list-style: none; padding: 0;.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { }\n#lista { }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "// En el paso 3 esta página le pedirá los productos a tu servidor.\n"
+      },
+      "exito": "¡La tienda se acomoda sola en el celular y en el computador!",
+      "comprobar": {
+        "validador": "WEB-10.1.3"
+      }
+    },
+    {
+      "id": "WEB-10.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El catálogo sale del servidor",
+      "entorno": "web",
+      "explicacion": "Ahora el otro lado: servidor.js. Es el mismo trabajo del nivel «Tu primer servidor», pero esta vez lo usará tu propia página.\n\nLa función responder(peticion) recibe el método y la ruta, y devuelve un estado y un cuerpo.",
+      "ejemplo": "function responder(peticion) {\n  if (peticion.metodo === \"GET\" && peticion.ruta === \"/api/v1/clientes\") {\n    return { estado: 200, cuerpo: clientes };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}",
+      "despues": "El return del final atiende todo lo que no esperabas. Sin él, una ruta desconocida no recibiría ninguna respuesta.",
+      "tarea": "En servidor.js, haz que GET /api/v1/productos responda 200 con la lista productos, y que cualquier otra cosa responda 404 con un error.",
+      "pista": "Dentro de responder: if (peticion.metodo === \"GET\" && peticion.ruta === \"/api/v1/productos\") { return { estado: 200, cuerpo: productos }; } y al final return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  // Escribe aquí tu servidor: GET y POST en /api/v1/productos, 404 en lo demás.\n}\n",
+        "app.js": "// En el paso 3 esta página le pedirá los productos a tu servidor.\n// Por ahora, pruébalo en servidor.js.\n"
+      },
+      "exito": "¡El catálogo sale del servidor! Y lo que no existe responde 404.",
+      "comprobar": {
+        "validador": "WEB-10.2.1"
+      }
+    },
+    {
+      "id": "WEB-10.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Datos que parecen buenos",
+      "entorno": "web",
+      "explicacion": "Este servidor ya revisa los datos, pero se le escapan dos. Un nombre hecho solo de espacios pasa, porque no está vacío. Y un precio \"3\", con comillas, también pasa, porque JavaScript compara \"3\" > 0 como si fuera un número.\n\nEse precio quedaría guardado como texto, y al sumar precios saldría \"390\" en vez de 93. Hay que revisar el tipo: typeof datos.precio === \"number\".",
+      "ejemplo": "const texto = typeof datos.titulo === \"string\" ? datos.titulo.trim() : \"\";\nif (!texto) {\n  return { estado: 400, cuerpo: { error: \"Escribe un título\" } };\n}",
+      "despues": "También se protege del pedido sin cuerpo: peticion.cuerpo || {} evita que el servidor se rompa al leer datos.nombre.",
+      "tarea": "Haz que el POST rechace con 400 y un error: el nombre vacío o de solo espacios, el precio que no es número (como \"3\") o que no es mayor que 0, y el pedido sin cuerpo.",
+      "pista": "Usa const datos = peticion.cuerpo || {};, luego const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\"; y revisa typeof datos.precio !== \"number\" || !(datos.precio > 0).",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo;\n    if (!datos.nombre || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"Faltan datos\" } };\n    }\n    const nombre = datos.nombre;\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "// En el paso 3 esta página le pedirá los productos a tu servidor.\n// Por ahora, pruébalo en servidor.js.\n"
+      },
+      "exito": "¡Bien protegido! Solo entra un nombre de verdad y un precio que es número.",
+      "comprobar": {
+        "validador": "WEB-10.2.2"
+      }
+    },
+    {
+      "id": "WEB-10.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Guardar de verdad",
+      "entorno": "web",
+      "explicacion": "El servidor responde 201 al crear, pero no guarda nada: si después pides la lista, el producto nuevo no está. Tampoco le da un id, y guarda el nombre con los espacios que escribió la persona.\n\nAquí juntas lo del nivel «Tu primer servidor»: crear el producto con su id, guardarlo y devolverlo.",
+      "ejemplo": "const nueva = { id: tareas.length + 1, titulo: titulo };\ntareas.push(nueva);\nreturn { estado: 201, cuerpo: nueva };",
+      "despues": "Tu servidor ya hace lo que hace uno real: muestra, valida y guarda. Lo que cambia en el trabajo es dónde guarda: una base de datos en vez de una lista.",
+      "tarea": "En el POST, crea el producto con un id nuevo, el nombre sin espacios a los lados y el precio. Guárdalo en productos y responde 201 con él.",
+      "pista": "Escribe const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };, luego productos.push(nuevo); y return { estado: 201, cuerpo: nuevo };.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    // Falta: el id, guardar el producto y responder 201 con él.\n    return { estado: 201, cuerpo: datos };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "// En el paso 3 esta página le pedirá los productos a tu servidor.\n// Por ahora, pruébalo en servidor.js.\n"
+      },
+      "exito": "¡Servidor completo! Muestra, valida y guarda productos.",
+      "comprobar": {
+        "validador": "WEB-10.2.3"
+      }
+    },
+    {
+      "id": "WEB-10.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Mostrar el catálogo",
+      "entorno": "web",
+      "explicacion": "Ahora se unen las dos mitades. En esta caja, cada fetch de tu página llega a la función responder de tu servidor.js, como llegaría a un servidor de verdad.\n\ncargarLista() pide los productos y pinta un <li> por cada uno. Antes de pintar, vacía la lista: si no, cada vez que la cargues se duplicaría.",
+      "ejemplo": "async function cargarClientes() {\n  const res = await fetch(\"/api/v1/clientes\");\n  const clientes = await res.json();\n  ul.textContent = \"\";\n  for (const c of clientes) {\n    const li = document.createElement(\"li\");\n    li.textContent = c.nombre;\n    ul.appendChild(li);\n  }\n}",
+      "despues": "Si cambias un producto en servidor.js, la vista previa lo muestra solo: la página ya no tiene datos escritos a mano.",
+      "tarea": "Completa pintar(productos) y cargarLista() en app.js, y llama a cargarLista() al final para que la lista aparezca al abrir la página.",
+      "pista": "En pintar: lista.textContent = \"\"; y un for que cree cada li con li.textContent = p.nombre + \" · $\" + p.precio. En cargarLista: const res = await fetch(\"/api/v1/productos\"); const datos = await res.json(); pintar(datos);.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "const lista = document.getElementById(\"lista\");\nconst aviso = document.getElementById(\"aviso\");\nconst nombre = document.getElementById(\"nombre\");\nconst precio = document.getElementById(\"precio\");\n\nfunction pintar(productos) {\n  // Vacía la lista y crea un <li> por producto: «Nombre · $precio».\n}\n\nasync function cargarLista() {\n  // Pide /api/v1/productos con fetch, lee el JSON y pinta la lista.\n}\n"
+      },
+      "exito": "¡El catálogo de la página sale de tu servidor!",
+      "comprobar": {
+        "validador": "WEB-10.3.1"
+      }
+    },
+    {
+      "id": "WEB-10.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Un nombre con trampa",
+      "entorno": "web",
+      "explicacion": "Alguien creó un producto con este nombre: <img src=\"x\" onerror=\"robar()\">. Con innerHTML, la página no lo muestra como texto: lo convierte en una imagen que ejecuta código. Así se roban sesiones en páginas reales.\n\nTodo lo que viene del servidor, o de lo que escribió otra persona, se muestra con textContent. Así se ve tal cual, como letras.",
+      "ejemplo": "const li = document.createElement(\"li\");\nli.textContent = comentario.texto;\nlista.appendChild(li);",
+      "despues": "Este ataque se llama XSS. Es de los fallos más comunes en la web, y textContent lo evita sin esfuerzo.",
+      "tarea": "Cambia pintar(productos) para que cada nombre se muestre como texto, sin innerHTML.",
+      "pista": "Vacía la lista con lista.textContent = \"\";, crea cada <li> con document.createElement(\"li\") y ponle li.textContent = p.nombre + \" · $\" + p.precio.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 },\n  { id: 3, nombre: \"<img src=\\\"x\\\" onerror=\\\"robar()\\\">\", precio: 1 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "const lista = document.getElementById(\"lista\");\nconst aviso = document.getElementById(\"aviso\");\nconst nombre = document.getElementById(\"nombre\");\nconst precio = document.getElementById(\"precio\");\n\nfunction pintar(productos) {\n  lista.innerHTML = \"\";\n  for (const p of productos) {\n    lista.innerHTML += \"<li>\" + p.nombre + \" · $\" + p.precio + \"</li>\";\n  }\n}\n\nasync function cargarLista() {\n  const res = await fetch(\"/api/v1/productos\");\n  const datos = await res.json();\n  pintar(datos);\n}\n\ncargarLista();\n"
+      },
+      "exito": "¡Bien visto! Lo que viene de afuera se muestra como texto, nunca como código.",
+      "comprobar": {
+        "validador": "WEB-10.3.2"
+      }
+    },
+    {
+      "id": "WEB-10.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cuando el servidor falla",
+      "entorno": "web",
+      "explicacion": "Los servidores se caen. A veces responden 500 con un error, y a veces ni siquiera hay conexión. Esta cargarLista() no lo espera: con un 500 intenta pintar un error como si fuera la lista, y sin conexión se detiene con un error que nadie ve.\n\nAquí juntas lo del nivel 3: revisar res.ok y atrapar el fallo con try/catch. En los dos casos, avísale a la persona en #aviso.",
+      "ejemplo": "try {\n  const res = await fetch(\"/api/v1/clientes\");\n  const datos = await res.json();\n  if (!res.ok) {\n    estado.textContent = datos.error;\n    return;\n  }\n  estado.textContent = \"\";\n  pintar(datos);\n} catch (err) {\n  estado.textContent = \"No hay conexión\";\n}",
+      "despues": "Cuando todo vuelve a funcionar, el aviso viejo también se va: un mensaje de error que se queda confunde más que ninguno.",
+      "tarea": "Cambia cargarLista() para que: con una respuesta que no es ok, muestre el error en #aviso y no pinte; sin conexión, muestre un mensaje en #aviso; y cuando salga bien, vacíe #aviso y pinte la lista.",
+      "pista": "Envuelve todo en try { ... } catch (err) { aviso.textContent = \"No hay conexión con el servidor\"; }. Dentro, después de res.json(), escribe if (!res.ok) { aviso.textContent = datos.error; return; } y antes de pintar aviso.textContent = \"\";.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "const lista = document.getElementById(\"lista\");\nconst aviso = document.getElementById(\"aviso\");\nconst nombre = document.getElementById(\"nombre\");\nconst precio = document.getElementById(\"precio\");\n\nfunction pintar(productos) {\n  lista.textContent = \"\";\n  for (const p of productos) {\n    const li = document.createElement(\"li\");\n    li.textContent = p.nombre + \" · $\" + p.precio;\n    lista.appendChild(li);\n  }\n}\n\nasync function cargarLista() {\n  const res = await fetch(\"/api/v1/productos\");\n  const datos = await res.json();\n  pintar(datos);\n}\n\ncargarLista();\n"
+      },
+      "exito": "¡Tu página aguanta un servidor caído y una conexión perdida!",
+      "comprobar": {
+        "validador": "WEB-10.3.3"
+      }
+    },
+    {
+      "id": "WEB-10.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Agregar desde la página",
+      "entorno": "web",
+      "explicacion": "Falta lo último: que la persona agregue productos desde la página. El botón #agregar llama a agregarProducto(), que envía el producto con POST y, si el servidor lo acepta, vuelve a cargar la lista.\n\nOjo con el precio: lo que escribe la persona en un campo siempre es texto, aunque el campo sea de tipo number. Tu servidor rechaza \"3\" con comillas, así que conviértelo con Number(precio.value).",
+      "ejemplo": "boton.addEventListener(\"click\", async function () {\n  await fetch(\"/api/v1/clientes\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ nombre: campo.value, edad: Number(edad.value) })\n  });\n});",
+      "despues": "Prueba en la vista previa: escribe un producto, pulsa Agregar y míralo aparecer. Es tu página hablando con tu servidor.",
+      "tarea": "Completa agregarProducto(): envía { nombre, precio } por POST, con el precio como número. Si la respuesta es buena, vacía los campos y vuelve a cargar la lista. Conecta el clic de #agregar.",
+      "pista": "Usa fetch(\"/api/v1/productos\", { method: \"POST\", headers: { \"Content-Type\": \"application/json\" }, body: JSON.stringify({ nombre: nombre.value, precio: Number(precio.value) }) }). Después: nombre.value = \"\"; precio.value = \"\"; await cargarLista();. Y al final: document.getElementById(\"agregar\").addEventListener(\"click\", agregarProducto);.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "const lista = document.getElementById(\"lista\");\nconst aviso = document.getElementById(\"aviso\");\nconst nombre = document.getElementById(\"nombre\");\nconst precio = document.getElementById(\"precio\");\n\nfunction pintar(productos) {\n  lista.textContent = \"\";\n  for (const p of productos) {\n    const li = document.createElement(\"li\");\n    li.textContent = p.nombre + \" · $\" + p.precio;\n    lista.appendChild(li);\n  }\n}\n\nasync function cargarLista() {\n  try {\n    const res = await fetch(\"/api/v1/productos\");\n    const datos = await res.json();\n    if (!res.ok) {\n      aviso.textContent = datos.error || \"No pudimos cargar los productos\";\n      return;\n    }\n    aviso.textContent = \"\";\n    pintar(datos);\n  } catch (err) {\n    aviso.textContent = \"No hay conexión con el servidor\";\n  }\n}\n\nasync function agregarProducto() {\n  // Envía { nombre, precio } con POST. Si sale bien: vacía los campos y vuelve a cargar la lista.\n}\n\n// Conecta aquí el clic del botón #agregar.\ncargarLista();\n"
+      },
+      "exito": "¡La tienda funciona de punta a punta: la página crea productos en tu servidor!",
+      "comprobar": {
+        "validador": "WEB-10.4.1"
+      }
+    },
+    {
+      "id": "WEB-10.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Cuando el servidor dice que no",
+      "entorno": "web",
+      "explicacion": "Este agregarProducto() no mira la respuesta. Si el servidor rechaza el producto con 400, la página igual borra los campos y dice «Agregado». La persona pierde lo que escribió y no sabe por qué no aparece.\n\nTu servidor ya explica cada rechazo en cuerpo.error. La página solo tiene que leerlo y mostrarlo.",
+      "ejemplo": "const datos = await res.json();\nif (!res.ok) {\n  estado.textContent = datos.error;\n  return;\n}",
+      "despues": "El return corta la función: así los campos se vacían solo cuando el servidor aceptó el producto.",
+      "tarea": "Cambia agregarProducto(): si la respuesta no es ok, muestra en #aviso el error que mandó el servidor y no borres los campos. Si sale bien, cambia el aviso por uno de éxito.",
+      "pista": "Guarda const res = await fetch(...) y const datos = await res.json();. Después escribe if (!res.ok) { aviso.textContent = datos.error; return; }. Al final, aviso.textContent = \"Agregado: \" + datos.nombre;.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  const ruta = \"/api/v1/productos\";\n  if (peticion.metodo === \"GET\" && peticion.ruta === ruta) {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === ruta) {\n    const datos = peticion.cuerpo || {};\n    const nombre = typeof datos.nombre === \"string\" ? datos.nombre.trim() : \"\";\n    if (!nombre) {\n      return { estado: 400, cuerpo: { error: \"Escribe el nombre del producto\" } };\n    }\n    if (typeof datos.precio !== \"number\" || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"El precio debe ser un número mayor que 0\" } };\n    }\n    const nuevo = { id: productos.length + 1, nombre: nombre, precio: datos.precio };\n    productos.push(nuevo);\n    return { estado: 201, cuerpo: nuevo };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n",
+        "app.js": "const lista = document.getElementById(\"lista\");\nconst aviso = document.getElementById(\"aviso\");\nconst nombre = document.getElementById(\"nombre\");\nconst precio = document.getElementById(\"precio\");\n\nfunction pintar(productos) {\n  lista.textContent = \"\";\n  for (const p of productos) {\n    const li = document.createElement(\"li\");\n    li.textContent = p.nombre + \" · $\" + p.precio;\n    lista.appendChild(li);\n  }\n}\n\nasync function cargarLista() {\n  try {\n    const res = await fetch(\"/api/v1/productos\");\n    const datos = await res.json();\n    if (!res.ok) {\n      aviso.textContent = datos.error || \"No pudimos cargar los productos\";\n      return;\n    }\n    aviso.textContent = \"\";\n    pintar(datos);\n  } catch (err) {\n    aviso.textContent = \"No hay conexión con el servidor\";\n  }\n}\n\nasync function agregarProducto() {\n  await fetch(\"/api/v1/productos\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ nombre: nombre.value, precio: Number(precio.value) })\n  });\n  nombre.value = \"\";\n  precio.value = \"\";\n  await cargarLista();\n  aviso.textContent = \"Agregado\";\n}\n\ndocument.getElementById(\"agregar\").addEventListener(\"click\", agregarProducto);\ncargarLista();\n"
+      },
+      "exito": "¡Bien! Tu página explica por qué el servidor no aceptó algo y no borra lo escrito.",
+      "comprobar": {
+        "validador": "WEB-10.4.2"
+      }
+    },
+    {
+      "id": "WEB-10.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La tienda completa",
+      "entorno": "web",
+      "explicacion": "Último reto del proyecto: la tienda entera, con el servidor y la página en blanco. Aquí usas todo lo de Web: HTML que se entiende, CSS para el celular, un servidor que valida y guarda, fetch, textContent y errores bien explicados.\n\nEl esqueleto y los estilos ya están. Escribe tú servidor.js y app.js.",
+      "ejemplo": "// servidor.js: GET y POST en /api/v1/productos, 404 en lo demás.\n// app.js: pintar, cargarLista, agregarProducto, el clic y cargarLista() al abrir.",
+      "despues": "Así trabaja una aplicación web de verdad: una página que le pide al servidor, un servidor que decide, y errores que cada lado explica.",
+      "tarea": "Escribe el servidor en servidor.js: GET devuelve la lista, POST valida y guarda con id, y lo demás responde 404. En app.js, muestra el catálogo con textContent, agrega productos con el botón, explica cada rechazo y cada caída en #aviso, y di cuándo un producto se agregó.",
+      "pista": "Toma como guía los retos anteriores de este proyecto: el paso 2 para servidor.js y el paso 3 y el 4 para app.js.",
+      "inicial": {
+        "index.html": "<header>\n  <h1>Tienda NEXUS</h1>\n</header>\n<main>\n  <section id=\"nuevo\">\n    <label for=\"nombre\">Producto</label>\n    <input id=\"nombre\" type=\"text\">\n    <label for=\"precio\">Precio</label>\n    <input id=\"precio\" type=\"number\" min=\"1\">\n    <button id=\"agregar\" type=\"button\">Agregar</button>\n  </section>\n  <p id=\"aviso\" aria-live=\"polite\"></p>\n  <ul id=\"lista\"></ul>\n</main>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; margin: 0; background: #0c1424; color: #f8fafc; }\nheader, main { padding: 16px; }\n#aviso { min-height: 1.5em; color: #7dd3fc; }\n#nuevo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n#lista { display: grid; gap: 8px; list-style: none; padding: 0; }\n#lista li { padding: 10px; border: 1px solid #24324a; border-radius: 8px; }\n",
+        "servidor.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  // Escribe aquí tu servidor: GET y POST en /api/v1/productos, 404 en lo demás.\n}\n",
+        "app.js": "const lista = document.getElementById(\"lista\");\nconst aviso = document.getElementById(\"aviso\");\nconst nombre = document.getElementById(\"nombre\");\nconst precio = document.getElementById(\"precio\");\n\nfunction pintar(productos) {\n}\n\nasync function cargarLista() {\n}\n\nasync function agregarProducto() {\n}\n\n// Conecta el botón y carga la lista al abrir la página.\n"
+      },
+      "exito": "¡Tienda completa! Proyecto final de Web terminado: tu página y tu servidor trabajan juntos.",
+      "comprobar": {
+        "validador": "WEB-10.4.3"
+      }
+    }
+  ]
+}

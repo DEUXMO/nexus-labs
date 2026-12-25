@@ -121,24 +121,29 @@ func TestCargarWeb(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["web"]
-	if c == nil || len(c.Partes) != 2 || len(c.Niveles) != 9 {
-		t.Fatalf("web debe tener 2 partes y 9 niveles, tiene %v", c)
+	if c == nil || len(c.Partes) != 3 || len(c.Niveles) != 10 {
+		t.Fatalf("web debe tener 3 partes y 10 niveles, tiene %v", c)
 	}
 	if c.Entorno != "web" || c.RequiereLenguaje() {
 		t.Errorf("metadatos de web inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
 	}
 	// WEB-9 llegó después, pero se aprende tras WEB-4: los ids no cambian, solo el orden.
-	orden := []string{"WEB-1", "WEB-2", "WEB-3", "WEB-4", "WEB-9", "WEB-5", "WEB-6", "WEB-7", "WEB-8"}
+	// WEB-10 es el proyecto final: 12 retos (4 pasos de 3) en el taller web.
+	orden := []string{"WEB-1", "WEB-2", "WEB-3", "WEB-4", "WEB-9", "WEB-5", "WEB-6", "WEB-7", "WEB-8", "WEB-10"}
 	total := 0
 	for i, n := range c.Niveles {
 		if n.ID != orden[i] {
 			t.Errorf("nivel %d: id=%q, esperaba %q", i+1, n.ID, orden[i])
 		}
-		if len(n.Retos) != 4 {
-			t.Errorf("%s debe tener 4 retos, tiene %d", n.ID, len(n.Retos))
+		quiere := 4
+		if n.ID == "WEB-10" {
+			quiere = 12
+		}
+		if len(n.Retos) != quiere {
+			t.Errorf("%s debe tener %d retos, tiene %d", n.ID, quiere, len(n.Retos))
 		}
 		wantEnv := "web"
-		if i >= 3 && n.ID != "WEB-9" {
+		if i >= 3 && n.ID != "WEB-9" && n.ID != "WEB-10" {
 			wantEnv = "api"
 		}
 		for _, r := range n.Retos {
@@ -148,10 +153,10 @@ func TestCargarWeb(t *testing.T) {
 			}
 		}
 	}
-	if total != 36 {
-		t.Errorf("web debe sumar 36 retos, suma %d", total)
+	if total != 48 {
+		t.Errorf("web debe sumar 48 retos, suma %d", total)
 	}
-	for de, a := range map[string]string{"WEB-4.4.1": "WEB-9.1.1", "WEB-9.4.1": "WEB-5.1.1"} {
+	for de, a := range map[string]string{"WEB-4.4.1": "WEB-9.1.1", "WEB-9.4.1": "WEB-5.1.1", "WEB-8.4.1": "WEB-10.1.1", "WEB-10.1.3": "WEB-10.2.1"} {
 		if s := c.Siguiente(c.Reto(de)); s == nil || s.ID != a {
 			t.Errorf("después de %s va %s, no %v", de, a, s)
 		}

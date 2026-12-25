@@ -30,6 +30,33 @@
     };
   }
 
+  // Proyecto final (WEB-10): la página habla con el servidor.js del alumno, dentro de la misma caja.
+  // También corre dentro de la caja, justo después de preparar(). N.forzar simula un servidor caído.
+  function conectar() {
+    var N = window.__nexus;
+    N.forzar = null;
+    window.fetch = function (url, opciones) {
+      var op = opciones || {};
+      var metodo = String(op.method || 'GET').toUpperCase();
+      var cuerpo;
+      if (op.body !== undefined) { try { cuerpo = JSON.parse(op.body); } catch (e) { cuerpo = op.body; } }
+      N.pedidos.push({ url: String(url), opciones: op, metodo: metodo, cuerpo: cuerpo });
+      if (N.forzar === 'red') return Promise.reject(new TypeError('Failed to fetch'));
+      var r = N.forzar;
+      if (!r) {
+        var f = N.servidor && N.servidor();
+        if (typeof f !== 'function') r = { estado: 500, cuerpo: { error: 'servidor.js no tiene la función responder' } };
+        else {
+          try { r = f({ metodo: metodo, ruta: String(url), cuerpo: cuerpo }); } catch (e) { r = { estado: 500, cuerpo: { error: 'El servidor falló: ' + (e && e.message) } }; }
+        }
+      }
+      if (!r || typeof r !== 'object') r = { estado: 500, cuerpo: { error: 'El servidor no respondió' } };
+      var estado = Number(r.estado) || 500;
+      var copia = JSON.parse(JSON.stringify(r.cuerpo === undefined ? null : r.cuerpo));
+      return Promise.resolve({ ok: estado >= 200 && estado < 300, status: estado, json: function () { N.json++; return Promise.resolve(copia); } });
+    };
+  }
+
   // También corre dentro de la caja, después del código del alumno.
   function revisar(id, js, cargado) {
     var N = window.__nexus;
@@ -65,7 +92,262 @@
       if (!r.cuerpo || typeof r.cuerpo.error !== 'string' || !r.cuerpo.error.trim()) falta('Explica qué pasó con ' + que + ': agrega un mensaje en cuerpo: { error: "..." }.');
     }
 
+    // ---------- Proyecto final (WEB-10): la tienda completa ----------
+    function esperar(ms) { return new Promise(function (ok) { setTimeout(ok, ms || 40); }); }
+    function textos() { return [].map.call(document.querySelectorAll('#lista li'), function (x) { return x.textContent.trim(); }); }
+    function catalogo() { return pedir('GET', LISTA).then(function (r) { estadoEs(r, 200, 'GET ' + LISTA); return listaDe(r); }); }
+    function etiqueta(campo) {
+      var l = campo.id && document.querySelector('label[for="' + campo.id + '"]');
+      if (!l) l = campo.closest('label');
+      return l ? l.textContent.trim() : '';
+    }
+    function estructura() {
+      var h = $('header h1');
+      if (!h || !h.textContent.trim()) falta('Falta un <h1> con el nombre de la tienda dentro de <header>.');
+      if (!$('main')) falta('Falta <main> para el contenido de la tienda.');
+      if (!$('main #nuevo')) falta('Dentro de <main> falta la sección del formulario con id="nuevo".');
+      var n = $('#nuevo input#nombre'), p = $('#nuevo input#precio'), b = $('#nuevo button#agregar');
+      if (!n) falta('En #nuevo falta el campo <input id="nombre">.');
+      if (!p) falta('En #nuevo falta el campo <input id="precio">.');
+      if (p.type !== 'number') falta('El precio es un número: usa <input id="precio" type="number">.');
+      if (!b || !b.textContent.trim()) falta('En #nuevo falta el botón <button id="agregar"> con texto.');
+      if (b.type === 'submit' && b.closest('form')) falta('Dentro de un <form> el botón recarga la página al pulsarlo: ponle type="button".');
+      if (!$('main ul#lista')) falta('Dentro de <main> falta la lista <ul id="lista"> para los productos.');
+      if (!$('#aviso')) falta('Falta el párrafo <p id="aviso"> para los mensajes.');
+    }
+    function accesible() {
+      [['nombre', 'el nombre'], ['precio', 'el precio']].forEach(function (c) {
+        if (!etiqueta($('#' + c[0]))) falta('El campo de ' + c[1] + ' no tiene etiqueta: agrega <label for="' + c[0] + '">…</label>. El placeholder desaparece al escribir y no lo lee bien un lector de pantalla.');
+      });
+      var a = $('#aviso');
+      if (!/^(polite|assertive)$/.test(a.getAttribute('aria-live') || '')) falta('Agrega aria-live="polite" a #aviso, para que un lector de pantalla lea los mensajes cuando cambian.');
+    }
+    function agregar(nombre, precio) {
+      var n = $('#nombre'), p = $('#precio'), b = $('#agregar');
+      if (!n || !p || !b) falta('Conserva en index.html los campos id="nombre" e id="precio" y el botón id="agregar".');
+      n.value = nombre;
+      p.value = precio;
+      N.pedidos = [];
+      b.click();
+      return esperar(80).then(function () { if (N.error) falta('Al pulsar Agregar hubo un error: ' + N.error); });
+    }
+    function enviado() { return N.pedidos.filter(function (x) { return x.metodo === 'POST'; })[0]; }
+    function tiene(nombre) { return textos().some(function (t) { return t.indexOf(nombre) >= 0; }); }
+    function agregaBien(nombre, precio) {
+      var antes = textos().length;
+      return agregar(nombre, String(precio)).then(function () {
+        var p = enviado();
+        if (!p) falta('Pulsé «Agregar» y no se envió nada: usa fetch("/api/v1/productos", { method: "POST", ... }).');
+        if (p.url !== LISTA) falta('El producto se envió a «' + p.url + '»: la dirección es ' + LISTA + '.');
+        if (!p.cuerpo || typeof p.cuerpo !== 'object') falta('El body debe ser texto JSON: body: JSON.stringify({ nombre, precio }).');
+        if (p.cuerpo.nombre !== nombre) falta('El JSON enviado debe llevar el nombre escrito en el campo.');
+        if (typeof p.cuerpo.precio === 'string') falta('El precio salió como texto ("' + p.cuerpo.precio + '"): lo que escribe la persona siempre es texto. Conviértelo con Number(precio.value).');
+        if (p.cuerpo.precio !== precio) falta('El JSON enviado debe llevar el precio escrito, como número.');
+        if (!tiene(nombre)) falta('El servidor guardó «' + nombre + '», pero la lista de la página no lo muestra: vuelve a llamar a cargarLista() cuando la respuesta sea buena.');
+        if (textos().length !== antes + 1) falta('Agregué un producto y la lista pasó de ' + antes + ' a ' + textos().length + ': debe crecer en uno.');
+        if ($('#nombre').value !== '' || $('#precio').value !== '') falta('El producto se agregó, pero los campos siguen llenos: vacíalos para el siguiente.');
+      });
+    }
+    function rechazaBien(nombre, precio) {
+      var esperado, antes = textos().length;
+      // Devuelve el error del servidor, para comprobar después que el aviso cambió.
+      return pedir('POST', LISTA, { nombre: nombre, precio: Number(precio) }).then(function (r) {
+        estadoEs(r, 400, 'un producto con precio ' + precio);
+        conError(r, 'un producto con precio ' + precio);
+        esperado = r.cuerpo.error;
+        return agregar(nombre, String(precio));
+      }).then(function () {
+        var aviso = $('#aviso').textContent;
+        if (aviso.indexOf(esperado) < 0) falta('El servidor respondió 400 con «' + esperado + '», y #aviso muestra «' + aviso.trim() + '». Si !res.ok, lee el cuerpo y pon su error en el aviso.');
+        if (textos().length !== antes) falta('Un producto rechazado no debe aparecer en la lista.');
+        if ($('#nombre').value !== nombre) falta('El servidor no aceptó el producto y se borró lo que escribió la persona: vacía los campos solo cuando salga bien.');
+        return esperado;
+      });
+    }
+
     var RETOS = {
+      'WEB-10.1.1': function () {
+        estructura();
+        return '¡Esqueleto listo! La tienda ya tiene encabezado, formulario, lista y aviso.';
+      },
+      'WEB-10.1.2': function () {
+        estructura();
+        accesible();
+        return '¡Bien! Cada campo dice qué pide y los avisos se anuncian solos.';
+      },
+      'WEB-10.1.3': function () {
+        estructura();
+        accesible();
+        var f = estilo($('#nuevo'));
+        if (!/flex/.test(f.display)) falta('El formulario todavía no usa Flexbox: agrega display: flex dentro de #nuevo en styles.css.');
+        if (f.flexWrap !== 'wrap') falta('En un celular el formulario no cabe en una fila: agrega flex-wrap: wrap dentro de #nuevo.');
+        var l = estilo($('#lista'));
+        if (!/grid/.test(l.display)) falta('La lista todavía no es una rejilla: agrega display: grid dentro de #lista.');
+        if (!(parseFloat(l.rowGap || l.gap) > 0 || parseFloat(l.columnGap) > 0)) falta('Separa los productos: agrega gap dentro de #lista, por ejemplo gap: 8px.');
+        if (l.listStyleType !== 'none' && !/(^|\s)none(\s|$)/.test(l.listStyle || '')) falta('Quita las viñetas de la lista con list-style: none dentro de #lista.');
+        return '¡La tienda se acomoda sola en el celular y en el computador!';
+      },
+      'WEB-10.2.1': function () {
+        return catalogo().then(function (lista) {
+          lista.forEach(function (p) {
+            if (typeof p.nombre !== 'string' || typeof p.precio !== 'number') falta('Cada producto necesita nombre (texto) y precio (número, sin comillas).');
+          });
+          return pedir('GET', '/api/v1/clientes');
+        }).then(function (r) {
+          estadoEs(r, 404, 'GET /api/v1/clientes');
+          conError(r, 'GET /api/v1/clientes');
+          return '¡El catálogo sale del servidor! Y lo que no existe responde 404.';
+        });
+      },
+      'WEB-10.2.2': function () {
+        function rechaza(cuerpo, que) {
+          return pedir('POST', LISTA, cuerpo).then(function (r) { estadoEs(r, 400, 'un producto ' + que); conError(r, 'un producto ' + que); });
+        }
+        return pedir('POST', LISTA, { nombre: 'Pan', precio: 3 }).then(function (r) {
+          estadoEs(r, 201, 'un producto correcto');
+          return rechaza({ nombre: '   ', precio: 3 }, 'con el nombre en blanco');
+        }).then(function () { return rechaza({ nombre: 'Pan', precio: '3' }, 'con el precio escrito como texto ("3")'); })
+          .then(function () { return rechaza({ nombre: 'Pan', precio: -1 }, 'con precio negativo'); })
+          .then(function () { return rechaza({ nombre: 'Pan' }, 'sin precio'); })
+          .then(function () {
+            return llamar('responder', [{ metodo: 'POST', ruta: LISTA }]).catch(function () {
+              falta('Si llega un POST sin cuerpo, tu servidor se rompe: revisa primero que peticion.cuerpo exista.');
+            });
+          }).then(function (r) {
+            if (!r || r.estado !== 400) falta('Un POST sin cuerpo debe responder 400.');
+            return '¡Bien protegido! Solo entra un nombre de verdad y un precio que es número.';
+          });
+      },
+      'WEB-10.2.3': function () {
+        var antes, uno;
+        function crear(enviar, nombre, precio) {
+          return pedir('POST', LISTA, { nombre: enviar, precio: precio }).then(function (r) {
+            estadoEs(r, 201, 'un producto correcto');
+            var c = r.cuerpo;
+            if (!c || c.nombre !== nombre || c.precio !== precio) falta('Devuelve en el cuerpo el producto creado, con el nombre sin espacios a los lados (usa .trim()) y su precio.');
+            if (c.id === undefined || c.id === null) falta('Al producto nuevo le falta el id.');
+            return c;
+          });
+        }
+        return catalogo().then(function (l) {
+          antes = l.map(function (x) { return x.id; });
+          return crear('Pan', 'Pan', 3);
+        }).then(function (c) {
+          uno = c.id;
+          if (antes.indexOf(uno) >= 0) falta('El id ' + uno + ' ya lo tenía otro producto: cada uno necesita un id distinto.');
+          return crear('  Leche  ', 'Leche', 4);
+        }).then(function (c) {
+          if (c.id === uno) falta('Creé dos productos y los dos recibieron el id ' + uno + '.');
+          return pedir('POST', LISTA, { nombre: 'Cable', precio: '9' });
+        }).then(function (r) {
+          estadoEs(r, 400, 'un precio escrito como texto');
+          return catalogo();
+        }).then(function (l) {
+          var n = function (x) { return l.some(function (p) { return p.nombre === x; }); };
+          if (!n('Pan') || !n('Leche')) falta('Respondiste 201, pero al pedir la lista el producto nuevo no está: guárdalo con productos.push(nuevo).');
+          if (n('Cable')) falta('Guardaste un producto que rechazaste con 400: guarda solo los que aceptas.');
+          if (l.length !== antes.length + 2) falta('Creé dos productos y la lista creció en ' + (l.length - antes.length) + '.');
+          return pedir('DELETE', LISTA);
+        }).then(function (r) {
+          if (r.estado === 200 || r.estado === 201) falta('Tu servidor acepta DELETE ' + LISTA + ' como si fuera otra cosa: responde 404 a lo que no atiende.');
+          return '¡Servidor completo! Muestra, valida y guarda productos.';
+        });
+      },
+      'WEB-10.3.1': function () {
+        if (usaInner) falta('Crea cada <li> con document.createElement y textContent, sin innerHTML.');
+        return esperar().then(catalogo).then(function (lista) {
+          var t = textos();
+          if (!t.length) falta('Al abrir la página la lista sigue vacía: llama a cargarLista() al final de app.js.');
+          if (!N.pedidos.some(function (x) { return x.metodo === 'GET' && x.url === LISTA; })) falta('Pide la lista al servidor con fetch("' + LISTA + '").');
+          if (t.length !== lista.length) falta('El servidor tiene ' + lista.length + ' productos y la página muestra ' + t.length + '.');
+          lista.forEach(function (p, i) {
+            if (t[i].indexOf(p.nombre) < 0 || t[i].indexOf(String(p.precio)) < 0) falta('Cada <li> debe mostrar el nombre y el precio, en el orden del servidor. Esperaba algo como «' + p.nombre + ' · $' + p.precio + '» y salió «' + t[i] + '».');
+          });
+          return pedir('POST', LISTA, { nombre: 'Lámpara', precio: 25 });
+        }).then(function () { return llamar('cargarLista', []).catch(fallo); }).then(function () { return esperar(); }).then(catalogo).then(function (lista) {
+          var t = textos();
+          if (t.length !== lista.length) falta('Llamé a cargarLista() otra vez y la página quedó con ' + t.length + ' productos en vez de ' + lista.length + ': vacía #lista antes de pintarla (lista.textContent = "").');
+          return '¡El catálogo de la página sale de tu servidor!';
+        });
+      },
+      'WEB-10.3.2': function () {
+        return esperar().then(function () {
+          if ($('#lista img') || $('#lista script') || $('#lista b')) falta('Un nombre de producto se convirtió en código de la página: con innerHTML, cualquiera que escriba un nombre puede meter etiquetas. Usa textContent.');
+          if (usaInner) falta('Pinta la lista sin innerHTML: document.createElement("li") y li.textContent.');
+          if (!tiene('<img')) falta('El producto con etiquetas en el nombre debe verse como texto en la lista.');
+          return '¡Bien visto! Lo que viene de afuera se muestra como texto, nunca como código.';
+        });
+      },
+      'WEB-10.3.3': function () {
+        var a = $('#aviso');
+        if (!a) falta('Conserva en index.html el párrafo id="aviso".');
+        var antes;
+        return esperar().then(function () {
+          antes = textos().length;
+          N.forzar = { estado: 500, cuerpo: { error: 'Servidor en mantenimiento' } };
+          a.textContent = '';
+          return llamar('cargarLista', []).catch(function (e) {
+            falta('Con el servidor respondiendo 500, cargarLista() se detuvo con un error (' + (e && e.message) + '). Revisa res.ok antes de pintar.');
+          });
+        }).then(function () { return esperar(); }).then(function () {
+          if (!a.textContent.trim()) falta('El servidor respondió 500 y #aviso quedó vacío: muestra un mensaje para la persona.');
+          if (/undefined|\[object/.test($('#lista').textContent)) falta('Con el error se pintaron productos vacíos: si !res.ok, no pintes la lista.');
+          if (antes && textos().length < antes) falta('El servidor respondió 500 y la lista que ya se veía desapareció: si !res.ok, avisa en #aviso y no toques la lista.');
+          N.forzar = 'red';
+          a.textContent = '';
+          return llamar('cargarLista', []).catch(function () {
+            falta('Sin conexión, fetch falla y cargarLista() se detuvo con un error: envuelve el pedido en try { ... } catch (err) { ... }.');
+          });
+        }).then(function () { return esperar(); }).then(function () {
+          if (!a.textContent.trim()) falta('Sin conexión, #aviso quedó vacío: en el catch muestra un mensaje.');
+          N.forzar = null;
+          return llamar('cargarLista', []).catch(fallo);
+        }).then(function () { return esperar(); }).then(function () {
+          if (a.textContent.trim()) falta('El servidor volvió y el aviso de error sigue ahí: vacía #aviso cuando la lista carga bien.');
+          if (!textos().length) falta('El servidor volvió y la lista quedó vacía: píntala cuando la respuesta sea buena.');
+          return '¡Tu página aguanta un servidor caído y una conexión perdida!';
+        });
+      },
+      'WEB-10.4.1': function () {
+        if (!$('#agregar') || !escucha($('#agregar'), 'click')) falta('El botón #agregar todavía no escucha el clic: usa agregar.addEventListener("click", agregarProducto).');
+        return esperar().then(function () { return agregaBien('Pan', 3); }).then(function () {
+          return '¡La tienda funciona de punta a punta: la página crea productos en tu servidor!';
+        });
+      },
+      'WEB-10.4.2': function () {
+        var error;
+        return esperar().then(function () { return rechazaBien('Pan', -5); }).then(function (e) { error = e; return agregaBien('Pan', 5); }).then(function () {
+          if ($('#aviso').textContent.indexOf(error) >= 0) falta('El producto se agregó, pero #aviso sigue mostrando el error anterior: cámbialo cuando salga bien.');
+          return '¡Bien! Tu página explica por qué el servidor no aceptó algo y no borra lo escrito.';
+        });
+      },
+      'WEB-10.4.3': function () {
+        estructura();
+        accesible();
+        if (usaInner) falta('Pinta la lista sin innerHTML: document.createElement("li") y li.textContent.');
+        return pedir('POST', LISTA, { nombre: 'Pan', precio: '3' }).then(function (r) {
+          estadoEs(r, 400, 'un precio escrito como texto');
+          return pedir('GET', '/api/v1/clientes');
+        }).then(function (r) {
+          estadoEs(r, 404, 'GET /api/v1/clientes');
+          return esperar();
+        }).then(catalogo).then(function (lista) {
+          if (textos().length !== lista.length) falta('Al abrir la página debe verse el catálogo del servidor: ' + lista.length + ' productos.');
+          return agregaBien('Café', 7);
+        }).then(function () {
+          if (!$('#aviso').textContent.trim()) falta('Cuando un producto se agrega, dilo en #aviso, por ejemplo «Agregado: Café».');
+          return rechazaBien('Té', 0);
+        }).then(function () { return agregaBien('<b>Té</b>', 2); }).then(function () {
+          if ($('#lista b')) falta('Un nombre con etiquetas se volvió código: usa textContent.');
+          N.forzar = { estado: 500, cuerpo: { error: 'Servidor en mantenimiento' } };
+          return llamar('cargarLista', []).catch(function () { falta('Con el servidor caído, cargarLista() se detuvo con un error: revisa res.ok y usa try/catch.'); });
+        }).then(function () { return esperar(); }).then(function () {
+          N.forzar = null;
+          if (!$('#aviso').textContent.trim()) falta('Con el servidor caído, #aviso quedó vacío.');
+          return '¡Tienda completa! Proyecto final de Web terminado: tu página y tu servidor trabajan juntos.';
+        });
+      },
+
       'WEB-1.1.1': function () {
         var h1 = $('main h1');
         var b = $('main button');
@@ -262,7 +544,7 @@
       if (window.__nexusBucle) { ok = false; msg = 'Tu código se quedó dando vueltas: un bucle no termina nunca. Revisa que la condición del while o del for llegue a ser falsa.'; }
       parent.postMessage({ tipo: 'revision', ok: ok, msg: msg }, '*');
     }
-    if (/^WEB-[239]/.test(id) && !cargado) {
+    if (/^WEB-([239]|10)\./.test(id) && !cargado) {
       responder(false, 'app.js no se puede leer. ' + (N.error || 'Revisa que cada llave, paréntesis y comilla esté cerrada.'));
       return;
     }
@@ -280,7 +562,9 @@
 
   var IDS = [];
   [1, 2, 3, 9].forEach(function (n) { [1, 2, 3, 4].forEach(function (p) { IDS.push('WEB-' + n + '.' + p + '.1'); }); });
-  var NOMBRES = ['tareas', 'cargarProductos', 'consultar', 'enviarProducto', 'pintarSeguro', 'responder'];
+  // El proyecto final tiene tres retos por paso.
+  [1, 2, 3, 4].forEach(function (p) { [1, 2, 3].forEach(function (r) { IDS.push('WEB-10.' + p + '.' + r); }); });
+  var NOMBRES = ['tareas', 'cargarProductos', 'consultar', 'enviarProducto', 'pintarSeguro', 'responder', 'cargarLista', 'agregarProducto'];
   var ESPERA = 6000;
 
   function dato(tipo, texto) { return 'data:' + tipo + ';charset=utf-8,' + encodeURIComponent(texto); }
@@ -294,12 +578,17 @@
       return n + ': typeof ' + n + ' === "undefined" ? undefined : ' + n;
     }).join(', ') + '};\n} catch (e) { window.__nexus.error = e && e.message || String(e); window.__nexus.funciones = {}; }';
     var guion = function (texto) { return '<script src="' + dato('text/javascript', texto) + '"></' + 'script>'; };
+    // Con servidor.js (proyecto final), ese archivo corre antes que app.js y fetch llega a su responder.
+    var conServidor = typeof archivos['servidor.js'] === 'string';
+    var servidor = 'try {\n' + root.WebBucles.proteger(String(archivos['servidor.js'] || '')) + '\n} catch (e) { window.__nexus.error = "servidor.js: " + (e && e.message || String(e)); }\n' +
+      'window.__nexus.servidor = function () { return typeof responder === "function" ? responder : undefined; };';
     return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">' +
       '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src data:; style-src data:; img-src data:">' +
       '<link rel="stylesheet" href="' + dato('text/css', ':root{--nexus-lista:1}\n' + css) + '">' +
       '<link rel="stylesheet" href="' + dato('text/css', '*{transition:none!important;animation:none!important}') + '">' +
-      guion(root.WebBucles.guardia) + guion('(' + preparar + ')()') + '</head><body>' + String(archivos['index.html'] || '') +
-      guion(alumno) +
+      guion(root.WebBucles.guardia) + guion('(' + preparar + ')()') + (conServidor ? guion('(' + conectar + ')()') : '') +
+      '</head><body>' + String(archivos['index.html'] || '') +
+      (conServidor ? guion(servidor) : '') + guion(alumno) +
       guion('window.addEventListener("load", function () { (' + revisar + ')(' + JSON.stringify(id) + ', ' + JSON.stringify(sinComentarios) + ', !!window.__nexus.funciones); });') +
       '</body></html>';
   }

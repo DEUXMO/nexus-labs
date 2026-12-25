@@ -867,9 +867,9 @@ if (process.env.WEB === '1') {
     });
 
     await ir(page, BASE + '/rutas/web');
-    ok(`${id}: /rutas/web muestra 2 partes y 9 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 2 &&
-      (await page.locator('.tarjeta-nivel').count()) === 9 &&
+    ok(`${id}: /rutas/web muestra 3 partes y 10 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 3 &&
+      (await page.locator('.tarjeta-nivel').count()) === 10 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/web sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -909,7 +909,7 @@ if (process.env.WEB === '1') {
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
     const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
     const casosWeb = leer('../entornos/web/soluciones.json');
-    const lotesWeb = [1, 2, 3, 9].flatMap((n) => leer(`../../internal/contenido/web/WEB-${n}.json`).retos).flatMap((r) => {
+    const lotesWeb = [1, 2, 3, 9, 10].flatMap((n) => leer(`../../internal/contenido/web/WEB-${n}.json`).retos).flatMap((r) => {
       const c = casosWeb[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
       const casos = [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
