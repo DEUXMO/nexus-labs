@@ -22,7 +22,8 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
 - **Ramas (`rama` → `develop` → `main`):** nunca hagas push directo a `main` (un Merge a `main` despliega en Render). Todo trabajo sale desde **`develop`** con prefijos `agente/`, `fase*/`, `feat/`, `fix/`, `docs/`, `mejoras/`, `seguridad/`, `ci/`. Abre los PRs hacia `develop` lanzando `gh workflow run auto-pr.yml -f rama=<rama>` (usa `develop` por defecto; solo para publicar **`develop` → `main`** añade `-f base=main`), completa el cuerpo con `gh pr edit` y empuja después la nota de sesión para disparar la CI.
 - **Unir y publicar (decisión del dueño, 2026-12-11 / 2026-12-23):** cuando todas las revisiones de un PR están en verde, `unir-solo.yml`
   lo une en `develop` (o en `main` si corresponde) y, en cuanto `develop` pasa la CI, `promover-develop.yml` abre o actualiza
-  automáticamente el PR `develop` → `main` y avisa al dueño en GitHub Mobile. **No se unen solos** los PR marcados como
+  automáticamente el PR `develop` → `main` y avisa al dueño en GitHub Mobile. Si solo cambian instrucciones, documentos,
+  maquetas o pruebas no lo abre: esperan en `develop` y suben con el siguiente cambio de la aplicación o las automatizaciones. **No se unen solos** los PR marcados como
   «Alto riesgo» ni los que tocan zonas delicadas (base de datos, cuentas, seguridad, publicación, automatizaciones), ni la
   promoción `develop` → `main`. Excepción (2026-12-24): hacia `develop`, los archivos del aula (`aula.go`, `aula.html`,
   `aula.js`) sí se unen solos. Los demás esperan el único clic manual de «Merge» del dueño. Por eso el PR debe quedar **bien

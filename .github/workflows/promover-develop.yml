@@ -2,6 +2,8 @@ name: Promover develop a main
 
 # Abre o actualiza automáticamente el PR «develop -> main» cuando develop pasa la CI en verde
 # (o cuando unir-solo.sh termina de unir un PR en develop).
+# Solo abre el PR si cambia la aplicación o las automatizaciones. Lo demás (instrucciones de agentes, documentos,
+# maquetas y pruebas) espera en develop y sube con el siguiente cambio: scripts/clasificar-cambios.sh.
 # Regla de seguridad: este flujo NUNCA une hacia main ni despliega en Render;
 # deja el PR listo y avisa al dueño para un único clic manual de «Merge» (unir).
 on:
@@ -36,6 +38,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+          fetch-depth: 0 # para comparar main con develop
           persist-credentials: false
       - name: Abrir o actualizar PR develop → main
         env:
@@ -54,7 +57,26 @@ jobs:
 
           DEV_SHA="$(gh api "repos/$REPO/commits/develop" --jq .sha)"
           CORTO="${DEV_SHA:0:7}"
-          ARCHIVOS="$(jq -r '[.files[]?.filename] | join("\n")' <<<"$COMP")"
+          # Con git y no con la API, que solo devuelve los primeros 300 archivos.
+          ARCHIVOS="$(git -c core.quotePath=false diff --name-only --no-renames "origin/main...$DEV_SHA")"
+          TIPO="$(scripts/clasificar-cambios.sh <<<"$ARCHIVOS")"
+          PR="$(gh pr list --repo "$REPO" --base main --head develop --state open --json number --jq '.[0].number // empty')"
+          echo "Tipo de cambio: $TIPO"
+          if [ "$TIPO" = "documentos" ] && [ -z "$PR" ]; then
+            echo "Solo documentos o instrucciones: esperan en develop y suben con el siguiente cambio."
+            exit 0
+          fi
+          case "$TIPO" in
+            aplicacion)
+              AVISO="🟢 **Cambia la aplicación:** al unirlo se publica en Render."
+              DESPLIEGUE="Despliegue real en Render (se ejecuta y verifica automáticamente tras pulsar **Merge** hacia \`main\`)." ;;
+            automatizacion)
+              AVISO="🔧 **Solo automatizaciones y documentos:** al unirlo no se publica nada, pero \`main\` lo necesita para usarlas."
+              DESPLIEGUE="Nada que publicar: la aplicación no cambia." ;;
+            *)
+              AVISO="⚪ **Solo documentos e instrucciones:** al unirlo no se publica nada y no corre prisa."
+              DESPLIEGUE="Nada que publicar: la aplicación no cambia." ;;
+          esac
           COMMITS="$(jq -r '.commits[-15:][] | "- `" + (.sha[0:7]) + "` " + ((.commit.message | split("\n")[0]) | .[0:120])' <<<"$COMP")"
 
           DELICADAS="$(sed -n "s/^DELICADAS='\(.*\)'$/\1/p" scripts/unir-solo.sh)"
@@ -63,11 +85,17 @@ jobs:
             SENSIBLES="$(printf '%s\n' "$ARCHIVOS" | grep -E "$DELICADAS" | head -n 5 | sed 's/^/- `/; s/$/`/' || true)"
           fi
 
-          if [ -n "$SENSIBLES" ]; then
+          CHK_MANT=" "
+          if [ -n "$SENSIBLES" ] && [ "$TIPO" != "documentos" ]; then
             CHK_VISIBLE=" "
             CHK_ALTO="x"
             NOTA_RIESGO="Este lote incluye zonas delicadas (base de datos, cuentas, seguridad, automatizaciones o despliegue):
           $SENSIBLES"
+          elif [ "$TIPO" != "aplicacion" ]; then
+            CHK_MANT="x"
+            CHK_VISIBLE=" "
+            CHK_ALTO=" "
+            NOTA_RIESGO="La aplicación no cambia."
           else
             CHK_VISIBLE="x"
             CHK_ALTO=" "
@@ -75,15 +103,17 @@ jobs:
           fi
 
           cat > cuerpo.md <<EOF
+          ${AVISO}
+
           ## Qué cambia y por qué
 
-          Promoción automática de **\`develop\`** (\`${CORTO}\`, **${AHEAD}** commit(s) por delante) hacia **\`main\`** para publicar en Render cuando lo apruebes.
+          Promoción automática de **\`develop\`** (\`${CORTO}\`, **${AHEAD}** commit(s) por delante) hacia **\`main\`**.
 
           ${COMMITS}
 
           ## Tipo de cambio (marca uno con [x])
 
-          - [ ] **Mantenimiento verificable**: arreglo reproducible, prueba, refactor sin cambio visible, mejora medida.
+          - [${CHK_MANT}] **Mantenimiento verificable**: arreglo reproducible, prueba, refactor sin cambio visible, mejora medida.
           - [${CHK_VISIBLE}] **Cambio visible para el alumno**: pantalla, texto, flujo o diseño. Va detrás de un interruptor o con propuesta visual aprobada.
           - [${CHK_ALTO}] **Alto riesgo**: base de datos, cuentas y seguridad, permisos, despliegue o infraestructura. Necesita plan de vuelta atrás.
 
@@ -99,14 +129,13 @@ jobs:
 
           ## Sin probar
 
-          - Despliegue real en Render (se ejecuta y verifica automáticamente tras pulsar **Merge** hacia \`main\`).
+          - ${DESPLIEGUE}
 
           ## Skills aplicadas
 
           - Flujo automático \`rama → develop → main\` (\`.github/workflows/promover-develop.yml\`).
           EOF
 
-          PR="$(gh pr list --repo "$REPO" --base main --head develop --state open --json number --jq '.[0].number // empty')"
           if [ -z "$PR" ]; then
             gh pr create --repo "$REPO" --base main --head develop --title "Publicar develop en main" --body-file cuerpo.md --reviewer "$OWNER" \
               || gh pr create --repo "$REPO" --base main --head develop --title "Publicar develop en main" --body-file cuerpo.md
@@ -145,7 +174,9 @@ jobs:
 
           MARCA="<!-- promover-develop:${CORTO} -->"
           if ! gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' | grep -qF "$MARCA"; then
-            gh api "repos/$REPO/issues/$PR/comments" -f body="@$OWNER **\`develop\`** (\`${CORTO}\`, ${AHEAD} commit(s) nuevo(s)) está listo en el PR #${PR}. Cuando todas las revisiones estén en verde, pulsa **Merge** (unir) para publicar en Render.
+            gh api "repos/$REPO/issues/$PR/comments" -f body="@$OWNER ${AVISO}
+
+          **\`develop\`** (\`${CORTO}\`, ${AHEAD} commit(s) nuevo(s)) está listo en el PR #${PR}. Cuando todas las revisiones estén en verde, pulsa **Merge** (unir).
 
           ${MARCA}" >/dev/null
             echo "Aviso enviado al dueño en PR #$PR."
