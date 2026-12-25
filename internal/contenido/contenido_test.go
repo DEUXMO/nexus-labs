@@ -445,7 +445,7 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	for _, l := range c.Opciones() {
 		ids = append(ids, l.ID)
 	}
-	if got := strings.Join(ids, ","); got != "py,js,cob,asm,c,lua,pro" {
+	if got := strings.Join(ids, ","); got != "py,js,cob,asm,c,lua,pro,for" {
 		t.Errorf("opciones de Programación: %s", got)
 	}
 	v := c.Variante("cob")

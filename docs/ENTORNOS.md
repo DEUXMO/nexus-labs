@@ -59,7 +59,7 @@ Aula (código principal)                      Entorno (caja aislada)
 
 | Entorno | Curso | Estado |
 |---|---|---|
-| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua y Prolog) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 12 `COB`, 12 `ASM`, 12 `C`, 12 `LUA` y 12 `PRO`) |
+| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua, Prolog y Forth) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 12 `COB`, 12 `ASM`, 12 `C`, 12 `LUA`, 12 `PRO` y 12 `FOR`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
 | Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
@@ -76,7 +76,7 @@ Todos los lenguajes de Programación comparten el entorno `programacion`: la mis
 1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores, sangría y, si hace falta, la columna `lateral` junto a cada línea), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos); sus funciones pueden devolver una promesa, como en Lua. Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
 2. **Niveles:** `internal/contenido/programacion/<PREFIJO>-1.json` y su entrada en `variantes` de `indice.json`.
 3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `guias.go` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo.
-4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador; gcc en C; lua5.4 en Lua; SWI-Prolog en Prolog) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
+4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador; gcc en C; lua5.4 en Lua; SWI-Prolog en Prolog; gforth en Forth) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
 
 No hace falta otra migración. El avance de cada lenguaje va aparte: el lenguaje activo se guarda en `course_languages` con la clave `programacion:ahora`, y la elección entre Python y JavaScript queda intacta en `programacion`.
 
