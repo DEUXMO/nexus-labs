@@ -10,10 +10,11 @@ import (
 
 // vistaRuta es lo que muestra la página de una ruta (/rutas/{ruta}).
 type vistaRuta struct {
-	Ruta    Route
-	Numero  int // posición en el orden recomendado, desde 1
-	Total   int
-	Abierta bool
+	Ruta        Route
+	Numero      int // posición en el orden recomendado, desde 1
+	Total       int
+	Abierta     bool
+	EnPausaRuta bool // publicada, pero desactivada en el panel
 
 	// Solo si la ruta está abierta.
 	Niveles          []nivelRuta
@@ -33,6 +34,8 @@ type vistaRuta struct {
 	Lenguaje *contenido.Lenguaje // el escogido; nil si aún no escogió (se cambia en Mi cuenta)
 	Propios  *lenguajesPropios   // lenguajes que no comparten los niveles del curso
 	HayOtros bool                // con sesión: puede cambiar de lenguaje en Mi cuenta
+	EnPausa  *contenido.Lenguaje // el que escogió, si el administrador lo desactivó y aún no tiene otro
+	PyJs     bool                // se ofrecen Python y JavaScript, que comparten niveles
 }
 
 // nivelRuta es la tarjeta de un nivel. Los niveles están libres: cualquiera se puede abrir.
@@ -163,6 +166,7 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 	u, _ := s.usuario(r)
 	var vp *vistaPrueba
 	v.Abierta = v.Ruta.Status == "abierta"
+	v.EnPausaRuta = !v.Abierta && s.rutaPublicada(v.Ruta.Slug)
 	if v.Abierta {
 		hechos := map[string]bool{}
 		if u != nil {
@@ -172,8 +176,9 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		c := s.cursos[v.Ruta.Slug]
+		c := s.curso(v.Ruta.Slug)
 		v.RequiereLenguaje, v.Propios = c.RequiereLenguaje(), propiosDe(c)
+		v.PyJs = c.BuscarLenguaje("py") != nil && c.BuscarLenguaje("js") != nil
 		if p := s.enPrueba(r, c); u == nil && p != nil {
 			vp, hechos = s.vistaDePrueba(r), p.Hechos
 			v.Lenguaje = c.BuscarLenguaje(p.Lenguaje)
@@ -182,13 +187,13 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if u != nil && v.RequiereLenguaje {
-			id, err := s.lenguajeActivo(r.Context(), u.ID, c)
+			id, pausa, err := s.lenguajeDe(r.Context(), u.ID, c)
 			if err != nil {
 				s.errorInterno(w, "leer lenguaje", err)
 				return
 			}
 			if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje == nil {
-				v.Opciones = opcionesParaCurso(c)
+				v.Opciones, v.EnPausa = opcionesParaCurso(c), pausa
 			}
 			v.HayOtros = v.Lenguaje != nil && v.Propios != nil
 		}

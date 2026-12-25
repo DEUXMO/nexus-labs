@@ -18,6 +18,7 @@ type opcionLenguaje struct {
 	Archivo     string
 	Ejemplo     []template.HTML // el mismo programa en cada lenguaje, línea a línea; es texto fijo de aquí abajo
 	Puntos      []string
+	NombrePanel string // su nombre largo en /admin, si es distinto
 	Recomendado bool
 
 	// Lo que cambia en el aula y en la portada. Un lenguaje nuevo se añade aquí, en la guía rápida (guias.go)
@@ -96,6 +97,7 @@ var opcionesLenguaje = []opcionLenguaje{
 	},
 	{
 		Lenguaje:    contenido.Lenguaje{ID: "asm", Nombre: "Ensamblador"},
+		NombrePanel: "Ensamblador con lenguaje máquina",
 		Codigo:      "AS",
 		Detalle:     "RISC-V · y lenguaje máquina",
 		Descripcion: "Le hablas directo al procesador, sin nada en medio. Aprendes qué pasa por dentro cuando corre cualquier programa.",
@@ -229,7 +231,7 @@ func (s *Server) cursoConLenguaje() *contenido.Curso {
 		return nil
 	}
 	for _, r := range Rutas {
-		c := s.cursos[r.Slug]
+		c := s.curso(r.Slug)
 		if s.rutaAbierta(r.Slug) && c != nil && c.RequiereLenguaje() {
 			return c
 		}
@@ -239,29 +241,58 @@ func (s *Server) cursoConLenguaje() *contenido.Curso {
 
 // claveVariante guarda aparte, por alumno y curso, el lenguaje con el que sigue ahora. La elección entre los
 // lenguajes que comparten niveles (Python o JavaScript) queda siempre en su sitio, con el nombre del curso:
-// así, quien prueba COBOL vuelve a su lenguaje y a su avance, y apagar COBOL no toca nada.
+// así, quien prueba COBOL vuelve a su lenguaje y a su avance, y apagar un lenguaje no toca nada.
 const claveVariante = ":ahora"
 
-// lenguajeActivo es el lenguaje con el que el alumno sigue el curso ("" si aún no escogió).
+// lenguajeActivo es el lenguaje con el que el alumno sigue el curso ("" si aún no escogió, o si el suyo
+// está desactivado y todavía no ha escogido otro mientras tanto).
 func (s *Server) lenguajeActivo(ctx context.Context, usuarioID string, c *contenido.Curso) (string, error) {
-	if len(c.Variantes()) > 0 {
-		ahora, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug+claveVariante)
-		if err != nil || c.Variante(ahora) != nil {
-			return ahora, err
-		}
+	id, _, err := s.lenguajeDe(ctx, usuarioID, c)
+	return id, err
+}
+
+// lenguajeDe es lenguajeActivo y, además, el lenguaje que tenía si está desactivado. c es el curso tal como
+// se ofrece ahora. No borra ni cambia lo que escogió: al reactivar su lenguaje, sigue donde iba.
+func (s *Server) lenguajeDe(ctx context.Context, usuarioID string, c *contenido.Curso) (string, *contenido.Lenguaje, error) {
+	todos := s.cursos[c.Slug]
+	if !todos.RequiereLenguaje() {
+		return "", nil, nil
 	}
-	return s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+	compartido, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+	if err != nil {
+		return "", nil, err
+	}
+	ahora, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug+claveVariante)
+	if err != nil {
+		return "", nil, err
+	}
+	switch {
+	case todos.Variante(ahora) != nil: // sigue un lenguaje con niveles propios
+		if c.Variante(ahora) != nil {
+			return ahora, nil, nil
+		}
+		return "", todos.BuscarLenguaje(ahora), nil
+	case compartido == "" || c.BuscarLenguaje(compartido) != nil:
+		return compartido, nil, nil
+	case c.BuscarLenguaje(ahora) != nil: // el suyo está desactivado y sigue con el otro mientras tanto
+		return ahora, todos.BuscarLenguaje(compartido), nil
+	}
+	return "", todos.BuscarLenguaje(compartido), nil
 }
 
 // guardarLenguaje anota el lenguaje escogido. Quien llama comprueba antes si se puede cambiar.
 func (s *Server) guardarLenguaje(ctx context.Context, usuarioID string, c *contenido.Curso, id string) error {
-	if c.Variante(id) == nil {
-		if err := s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug, id); err != nil {
+	if s.cursos[c.Slug].Variante(id) == nil {
+		compartido, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+		if err != nil {
 			return err
 		}
-	}
-	if len(c.Variantes()) == 0 {
-		return nil
+		// Si el suyo está desactivado, el otro es solo «mientras tanto»: no se pierde cuál tenía.
+		if compartido == "" || c.BuscarLenguaje(compartido) != nil {
+			if err := s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug, id); err != nil {
+				return err
+			}
+		}
 	}
 	return s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug+claveVariante, id)
 }
@@ -269,8 +300,12 @@ func (s *Server) guardarLenguaje(ctx context.Context, usuarioID string, c *conte
 // cursosDe son los cursos tal como los ve el alumno: donde escogió un lenguaje con niveles propios, esos niveles.
 func (s *Server) cursosDe(ctx context.Context, usuarioID string) (map[string]*contenido.Curso, error) {
 	out := make(map[string]*contenido.Curso, len(s.cursos))
-	for slug, c := range s.cursos {
-		if len(c.Variantes()) > 0 {
+	for slug, todos := range s.cursos {
+		c := s.curso(slug)
+		if c == nil {
+			c = todos
+		}
+		if c.RequiereLenguaje() {
 			id, err := s.lenguajeActivo(ctx, usuarioID, c)
 			if err != nil {
 				return nil, err
@@ -284,11 +319,11 @@ func (s *Server) cursosDe(ctx context.Context, usuarioID string) (map[string]*co
 
 // lenguajesParaCambiar son los que el alumno puede escoger en vez del activo. Los que tienen niveles propios,
 // siempre: su avance va aparte. Entre los que comparten niveles, solo antes del primer reto; después sigue
-// con el que empezó (compartido, "" si nunca escogió uno).
+// con el que empezó (compartido, "" si nunca escogió uno), salvo que esté desactivado.
 func lenguajesParaCambiar(c *contenido.Curso, activo, compartido string, hechos map[string]bool) []contenido.Lenguaje {
 	var out []contenido.Lenguaje
 	for _, l := range c.Opciones() {
-		libre := c.Variante(l.ID) != nil || compartido == "" || l.ID == compartido || puedeCambiarLenguaje(c, hechos)
+		libre := c.Variante(l.ID) != nil || c.BuscarLenguaje(compartido) == nil || l.ID == compartido || puedeCambiarLenguaje(c, hechos)
 		if l.ID != activo && libre {
 			out = append(out, l)
 		}
@@ -312,7 +347,7 @@ func puedeCambiarLenguaje(c *contenido.Curso, hechos map[string]bool) bool {
 // POST /rutas/{ruta}/lenguaje: el alumno escoge (o cambia) el lenguaje del curso.
 func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("ruta")
-	c := s.cursos[slug]
+	c := s.curso(slug)
 	if !s.rutaAbierta(slug) || c == nil || !c.RequiereLenguaje() {
 		s.handleNotFound(w, r)
 		return
@@ -342,7 +377,7 @@ func (s *Server) handleElegirLenguaje(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, "leer lenguaje", err)
 		return
 	}
-	if c.Variante(l.ID) == nil && compartido != "" && compartido != l.ID {
+	if c.Variante(l.ID) == nil && compartido != l.ID && c.BuscarLenguaje(compartido) != nil {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {
 			s.errorInterno(w, "completados", err)

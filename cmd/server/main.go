@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/DEUXMO/nexus-labs/internal/ajustes"
 	"github.com/DEUXMO/nexus-labs/internal/config"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
@@ -51,6 +52,7 @@ func run() error {
 	var pinger web.Pinger
 	var servicio *cuentas.Servicio
 	var avance *progreso.Servicio
+	var visibles *ajustes.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -67,6 +69,10 @@ func run() error {
 		pinger = pool
 		servicio = cuentas.NuevoServicio(cuentas.Postgres{Pool: pool}).ConAdmins(cfg.AdminEmails)
 		avance = progreso.NuevoServicio(progreso.Postgres{Pool: pool})
+		visibles = ajustes.NuevoServicio(ajustes.Postgres{Pool: pool})
+		if err := visibles.Cargar(ctx); err != nil {
+			log.Error("no se pudo leer qué rutas y lenguajes están activos; se reintenta en unos segundos", "err", err)
+		}
 	} else {
 		if *onlyMigrate {
 			return errors.New("-migrate necesita DATABASE_URL")
@@ -106,6 +112,7 @@ func run() error {
 		DB:         pinger,
 		Cuentas:    servicio,
 		Progreso:   avance,
+		Ajustes:    visibles,
 		Flags:      interruptores,
 		Production: cfg.Production(),
 		Version:    cfg.Version,

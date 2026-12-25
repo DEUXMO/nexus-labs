@@ -6,7 +6,7 @@ Sexto submódulo de lenguaje, y el segundo de los cuatro que siguieron a Lua: Pr
 
 - Nivel `FOR-1`, «Piensa con la pila»: 12 retos en 4 pasos (la pila y las cuentas, copiar y mover números, crear palabras, decidir).
 - Motor propio en `lenguajes/forth/`, sin código externo. A la derecha de cada línea del editor sale cómo queda la pila, con la misma columna que usa Ensamblador.
-- Va con `entorno-programacion`, sin interruptor aparte y sin migración nueva.
+- Va con `entorno-programacion`, sin migración nueva. **Llega desactivado:** los estudiantes lo ven cuando el dueño lo activa en `/admin`.
 
 ## Decisiones
 

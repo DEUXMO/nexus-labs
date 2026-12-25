@@ -20,7 +20,7 @@
 | C | `c` | 1 propio (`C-1`) | en el curso |
 | Lua | `lua` | 1 propio (`LUA-1`) | en el curso |
 | Prolog | `pro` | 1 propio (`PRO-1`) | en el curso |
-| Forth | `for` | 1 propio (`FOR-1`) | en el curso |
+| Forth | `for` | 1 propio (`FOR-1`) | en el curso, desactivado hasta que lo actives |
 | Fortran y TypeScript | por definir | propios | en preparación |
 
 La maqueta tiene que verse bien con 7 lenguajes y también con 10.
@@ -44,6 +44,12 @@ Las demás rutas siguen con un solo interruptor.
 - Un lenguaje recién agregado llega **desactivado**: el dueño lo activa cuando quiera mostrarlo.
 - Cada cambio queda en el registro de actividad: quién, qué y cuándo.
 
-## Qué falta en el código
+## Cómo quedó en el código
 
-Hoy el panel solo muestra el estado de las rutas: no puede encender ni apagar nada, y los `FLAGS` se cambian en Render. Hacen falta una tabla para guardar estos ajustes y que las páginas del estudiante la respeten. Será un pull request aparte, de alto riesgo por la migración.
+Programado a partir de la [Etapa 17](../diseno/17-panel-modulos-y-lenguajes/). Los ajustes viven en la tabla `site_visibility` y el registro en `admin_activity` (migración 0007, `internal/ajustes`). Las reglas están en `internal/web/visibles.go`.
+
+- Se ve lo que está publicado en `FLAGS` **y** activo en el panel. Lo apagado en `FLAGS` no se puede abrir desde aquí.
+- Al estrenar el panel no cambia nada de lo que ya se veía: los siete lenguajes ya publicados siguen activos, Prolog incluido. **Los siguientes llegan desactivados.**
+- Quien tenía abierto un reto de un lenguaje recién desactivado puede terminarlo y se guarda.
+- Si se desactiva Python a quien ya hizo retos, sigue con JavaScript mientras tanto y vuelve a Python cuando se reactiva. Igual al revés.
+- Un cambio se ve al momento; con dos copias del servidor a la vez (durante un despliegue), en unos 15 segundos.

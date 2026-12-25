@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/DEUXMO/nexus-labs/internal/ajustes"
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
@@ -49,7 +50,8 @@ type Server struct {
 	static     fs.FS
 	gzip       cacheGzip
 	progreso   *progreso.Servicio
-	cursos     map[string]*contenido.Curso
+	ajustes    *ajustes.Servicio
+	cursos     map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
 	entornos   map[string]fichaEntorno
 	version    string
 
@@ -64,6 +66,7 @@ type Options struct {
 	DB         Pinger
 	Cuentas    *cuentas.Servicio  // nil: cuentas en memoria (pruebas y local sin base)
 	Progreso   *progreso.Servicio // nil: progreso en memoria
+	Ajustes    *ajustes.Servicio  // nil: lo que se activa en /admin vive en memoria
 	Flags      flags.Set
 	Production bool
 	Version    string // commit publicado; /healthz lo muestra en la cabecera X-Version
@@ -96,7 +99,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
@@ -105,6 +108,9 @@ func New(o Options) (*Server, error) {
 	}
 	if s.progreso == nil {
 		s.progreso = progreso.NuevoServicio(progreso.NuevaMemoria())
+	}
+	if s.ajustes == nil {
+		s.ajustes = ajustes.NuevoServicio(ajustes.NuevaMemoria())
 	}
 	if s.log == nil {
 		s.log = slog.Default()
@@ -167,6 +173,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
 	mux.HandleFunc("POST /admin/usuarios/{id}/rol", s.handleAdminCambiarRol)
+	mux.HandleFunc("POST /admin/visibilidad", s.handleAdminVisibilidad)
 	mux.HandleFunc("GET /recuperar", s.handleRecuperarForm)
 	mux.HandleFunc("POST /recuperar", s.handleRecuperar)
 	mux.HandleFunc("GET /nueva-clave", s.handleNuevaClaveForm)

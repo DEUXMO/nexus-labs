@@ -142,6 +142,41 @@ type Curso struct {
 
 	// variantes son los lenguajes con niveles propios: misma ruta y misma dirección, otros niveles y otros retos.
 	variantes []*Curso
+
+	// elige: el curso ofrece varios lenguajes, aunque ahora mismo solo se vea uno (ver Solo).
+	elige bool
+}
+
+// Solo devuelve el curso con los lenguajes que diga visible; el mismo curso si se ven todos o si no se
+// escoge lenguaje, y nil si no queda ninguno. No cambia el original ni sus retos.
+func (c *Curso) Solo(visible func(lenguaje string) bool) *Curso {
+	if c == nil || !c.RequiereLenguaje() {
+		return c
+	}
+	v := *c
+	v.elige, v.Lenguajes, v.variantes = true, nil, nil
+	for _, l := range c.Lenguajes {
+		if visible(l.ID) {
+			v.Lenguajes = append(v.Lenguajes, l)
+		}
+	}
+	for _, o := range c.variantes {
+		if visible(o.Lenguajes[0].ID) {
+			v.variantes = append(v.variantes, o)
+		}
+	}
+	switch {
+	case len(v.Lenguajes) == len(c.Lenguajes) && len(v.variantes) == len(c.variantes):
+		return c
+	case len(v.Lenguajes) > 0:
+		return &v
+	case len(v.variantes) == 0:
+		return nil
+	}
+	// Nadie aprende ahora con los niveles compartidos: se enseñan los del primer lenguaje que se ve.
+	primero := v.variantes[0]
+	v.Niveles, v.Partes, v.retos = primero.Niveles, primero.Partes, primero.retos
+	return &v
 }
 
 // Para devuelve el curso tal como lo ve quien aprende con ese lenguaje: el mismo curso o, si el lenguaje
@@ -201,7 +236,7 @@ func (c *Curso) BuscarReto(id string) *Reto {
 
 // RequiereLenguaje indica si el curso obliga al alumno a escoger entre varios lenguajes.
 func (c *Curso) RequiereLenguaje() bool {
-	return len(c.Opciones()) > 1
+	return c != nil && (c.elige || len(c.Opciones()) > 1)
 }
 
 // BuscarLenguaje devuelve el lenguaje del curso con ese ID, o nil si no pertenece al curso.
