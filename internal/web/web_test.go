@@ -35,7 +35,7 @@ func TestHomeShowsAllRoutesInOrder(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status %d", res.StatusCode)
 	}
-	if !strings.Contains(body, "<h1 id=\"titulo-portada\">Aprende a programar desde cero, escribiendo código desde el primer minuto</h1>") {
+	if !strings.Contains(body, "<h1 id=\"titulo-portada\">Aprende a programar escribiendo código desde el primer minuto</h1>") {
 		t.Error("falta el título de la portada")
 	}
 	last := -1

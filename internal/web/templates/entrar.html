@@ -1,33 +1,50 @@
 {{define "contenido"}}
 <div class="contenedor entrar">
+  <p class="cuenta-volver"><a href="/"><span aria-hidden="true">‹</span> Volver a la portada</a></p>
   <div class="entrar-cabeza">
+    <p class="cuenta-antetitulo">Acceso a tu cuenta</p>
     <h1 id="titulo-cuenta">Entrar</h1>
-    <p>Sigue donde lo dejaste: tu reto, tu racha y tus XP te esperan.</p>
+    <p>Sigue donde lo dejaste: tu reto actual, tu racha y tus XP te esperan.</p>
   </div>
-  <section class="entrar-primera" aria-labelledby="titulo-primera">
-    <h2 id="titulo-primera">¿Primera vez en Nexus Labs?</h2>
-    {{if .Prueba}}
-    <p>Puedes probar el nivel {{.Prueba.Nivel}} de {{.Prueba.Ruta}} sin cuenta.</p>
-    <a class="boton boton-secundario" href="{{.Prueba.URL}}">{{if .Prueba.Hechos}}Seguir con la prueba{{else}}Probar el primer reto{{end}}</a>
+  <div class="entrar-avance">
+    {{if and .Prueba .Prueba.Hechos}}
+    {{template "tarjeta-avance" .Prueba}}
     {{else}}
-    <p>Empiezas desde cero, gratis y sin instalar nada.</p>
-    <a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>
+    <section class="entrar-primera" aria-labelledby="titulo-primera">
+      <h2 id="titulo-primera">¿Primera vez en NEXUS LABS?</h2>
+      {{if .Prueba}}
+      <p>Puedes probar el nivel {{.Prueba.Nivel}} de {{.Prueba.Ruta}} gratis y sin cuenta antes de registrarte.</p>
+      <a class="boton boton-secundario" href="{{.Prueba.URL}}">{{template "texto-prueba" .Prueba}}</a>
+      {{else}}
+      <p>Empiezas desde cero, gratis y sin instalar nada.</p>
+      <a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>
+      {{end}}
+    </section>
     {{end}}
-  </section>
-  <section class="cuenta-tarjeta" aria-labelledby="titulo-cuenta">
-    {{template "aviso" .}}
+    <ul class="lista-puntos">
+      <li>Tu avance queda en tu cuenta: sigues desde cualquier computador.</li>
+      {{if .RecuperarDisponible}}<li>Si olvidaste tu contraseña, creas una nueva desde tu correo.</li>{{end}}
+    </ul>
+  </div>
+  <section class="cuenta-tarjeta" aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos">Ingresa con tu correo</h2>
+    <p class="cuenta-detalle">Usa el correo y la contraseña de tu cuenta.</p>
+    {{if .Bloqueado}}<div class="aviso-espera" role="alert" id="aviso">{{.Aviso}}</div>{{else}}{{template "aviso" .}}{{end}}
     <form method="post" action="/entrar" novalidate>
       <div class="campo">
         <label for="correo">Correo</label>
-        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" value="{{.Form.Correo}}"
+        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" placeholder="ana@ejemplo.com" value="{{.Form.Correo}}"
           {{- if .Aviso}} aria-describedby="aviso"{{end}}>
       </div>
-      {{template "campo-clave" (dict "Autocompletar" "current-password" "Minimo" false "Ayuda" "" "Invalido" (ne (index .Errores "clave") "") "Foco" (ne (index .Errores "clave") ""))}}
-      <button class="boton boton-principal boton-ancho" type="submit"{{if .Bloqueado}} disabled{{end}}>Entrar</button>
+      {{template "campo-clave" (dict "Autocompletar" "current-password" "Minimo" false "Ayuda" "" "Marcador" "Tu contraseña" "Olvido" .RecuperarDisponible "Invalido" (ne (index .Errores "clave") "") "Foco" (ne (index .Errores "clave") ""))}}
+      <button class="boton boton-principal boton-ancho" type="submit"{{if .Bloqueado}} disabled{{end}}>{{if .Bloqueado}}Espera 15 minutos{{else}}Entrar <span aria-hidden="true">→</span>{{end}}</button>
+      {{if and .Bloqueado .RecuperarDisponible}}<a class="boton boton-secundario boton-ancho" href="/recuperar">Recuperar mi contraseña <span aria-hidden="true">→</span></a>{{end}}
     </form>
-    {{if .RecuperarDisponible}}<p class="cuenta-olvido"><a href="/recuperar">¿Olvidaste tu contraseña?</a></p>{{end}}
-    {{if .Prueba}}<p class="cuenta-cambio">¿No tienes cuenta? <a href="/crear-cuenta">Crear cuenta</a>{{if .Prueba.Hechos}}<small>Al entrar también se guarda lo que hiciste en la prueba.</small>{{end}}</p>{{end}}
-    <p class="cuenta-limite">Tras 5 intentos fallidos hay que esperar 15 minutos.</p>
+    <div class="cuenta-pie">
+      <p>¿No tienes cuenta? <a href="/crear-cuenta">Crear cuenta</a></p>
+      {{if and .Prueba .Prueba.Hechos}}<small>Al entrar también se guarda lo que hiciste en la prueba.</small>{{end}}
+      <small>Por tu seguridad, tras 5 intentos fallidos hay que esperar 15 minutos.</small>
+    </div>
   </section>
 </div>
 {{end}}

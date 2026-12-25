@@ -18,15 +18,17 @@ document.addEventListener('DOMContentLoaded', function () {
   var reglas = document.getElementById('reglas-clave');
   var clave = document.getElementById('clave');
   var repetida = document.getElementById('clave-repetida');
-  if (reglas && clave && repetida) {
+  if (reglas && clave) {
     var marcar = function (nombre, cumple) {
       var regla = reglas.querySelector('[data-regla="' + nombre + '"]');
+      if (!regla) return;
       regla.classList.toggle('cumplida', cumple);
       regla.querySelector('.regla-marca').textContent = cumple ? '✓' : '○';
       regla.querySelector('.solo-lectores').textContent = cumple ? ': cumplido' : '';
     };
     var revisar = function () {
       marcar('largo', Array.from(clave.value).length >= Number(reglas.getAttribute('data-minimo')));
+      if (!repetida) return;
       var iguales = clave.value !== '' && clave.value === repetida.value;
       marcar('iguales', iguales);
       // El aviso que dejó el servidor se quita en cuanto deja de ser cierto.
@@ -38,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     };
     clave.addEventListener('input', revisar);
-    repetida.addEventListener('input', revisar);
+    if (repetida) repetida.addEventListener('input', revisar);
     revisar();
   }
   // Al enviar, se vuelve a ocultar para que el navegador no guarde la clave como texto visible.

@@ -8,7 +8,7 @@ Al añadir una función, añade su fila.
 
 | Función | Archivos | Cómo se prueba | Vecinos afectados |
 |---|---|---|---|
-| Portada: cómo funciona un reto, lenguajes, las 7 rutas en orden con las 6 partes de la primera, y preguntas | `internal/web/handlers.go`, `routes.go`, `templates/home.html` | `web_test.go`, `make ui`, `make metricas` | estilos compartidos, métricas de la portada |
+| Portada: cómo funciona un reto, lenguajes, las 7 rutas en orden con las 6 partes de la primera, y preguntas | `internal/web/handlers.go`, `routes.go`, `templates/home.html`, `static/js/portada.js` (mini-aula de muestra) | `web_test.go`, `make ui`, `make metricas` | estilos compartidos, métricas de la portada |
 | Páginas 404 y 403 | `handlers.go`, `admin.go`, `templates/notfound.html`, `prohibido.html` | `TestNotFound`, `TestPaginasDeError`, `make ui` | plantilla base |
 | Plantilla base, marca y tema | `templates/layout.html`, `brand.html`, `static/js/tema.js` | `make ui` (tema, teclado) | **todas las páginas** |
 | Sistema visual v2.5 | `static/css/app.css`, `static/fonts/`, `templates/partes.html` | `make ui` + axe en `make metricas` (contraste y bordes `--borde-control`) | **todas las páginas** |

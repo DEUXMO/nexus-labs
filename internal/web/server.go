@@ -155,6 +155,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.handleHome)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("GET /empezar", s.handleEmpezar)
+	mux.HandleFunc("GET /prueba", s.handlePrueba)
 	mux.HandleFunc("GET /crear-cuenta", s.handleCrearCuentaForm)
 	mux.HandleFunc("POST /crear-cuenta", s.handleCrearCuenta)
 	mux.HandleFunc("GET /entrar", s.handleEntrarForm)
