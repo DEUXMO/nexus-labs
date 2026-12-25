@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 15 · 3 — Panel admin: Cuentas, roles y actividad (/admin/cuentas)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button, a, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 6px 24px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--superficie); font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab { height: 62px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: flex; align-items: center; }
+    .cont-cab { width: 100%; max-width: 1220px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-nav a { font-size: 14px; font-weight: 600; color: var(--secundario); padding: 6px 8px; border-radius: 8px; white-space: nowrap; }
+    .btn-tema, .pill-nav-admin {
+      height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--superficie); font-size: 13px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center;
+    }
+    .pill-nav-admin { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--senal); }
+    .cab-usuario { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+    .avatar-cab { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--borde-control); background: var(--superficie-elevada); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+
+    .pagina { max-width: 1220px; margin: 0 auto; padding: 26px 24px 40px; display: grid; gap: 20px; }
+    .admin-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .kicker { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--senal); text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 2.8vw, 34px); font-weight: 800; line-height: 1.12; letter-spacing: -0.025em; }
+
+    .subnav-fila { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+    .tabs-panel { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tab-panel {
+      height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid transparent; background: transparent;
+      font-size: 13.5px; font-weight: 700; color: var(--secundario); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .tab-panel[aria-current="page"] { color: var(--senal); border-color: var(--senal); background: color-mix(in srgb, var(--senal) 12%, var(--superficie)); }
+    .badge-num { padding: 1px 7px; border-radius: 999px; background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); font-size: 11px; font-weight: 800; }
+
+    .banner {
+      padding: 12px 16px; border-radius: 12px; border: 1px solid var(--linea);
+      display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600;
+    }
+    .banner-err { border-color: var(--error-borde); background: var(--error-fondo); color: var(--error); }
+    .banner-ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .banner-ico {
+      width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor;
+      display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0;
+    }
+
+    .rejilla { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .bloque { padding: 20px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie); display: grid; gap: 14px; min-width: 0; }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.015em; }
+    .bloque-sub { margin: 2px 0 0; font-size: 13px; color: var(--secundario); }
+
+    .barra-busqueda { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .input-buscar {
+      flex: 1; min-width: 220px; height: 38px; padding: 0 13px; border-radius: 10px;
+      border: 1.5px solid var(--borde-control); background: var(--fondo-codigo); color: var(--texto); font-size: 13.5px;
+    }
+    .input-buscar::placeholder { color: var(--secundario); opacity: 0.78; }
+
+    .filtros { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filtro {
+      height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--fondo); color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .filtro[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .btn-sec {
+      height: 34px; padding: 0 13px; border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-sec:hover:not(:disabled) { border-color: var(--senal); }
+    .btn-sec:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-pri {
+      height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--senal);
+      background: var(--senal); color: var(--tinta-senal); font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    .pill {
+      display: inline-flex; align-items: center; height: 23px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-admin { background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--senal); border-color: var(--senal); }
+    .pill-apagado { background: var(--superficie-elevada); color: var(--secundario); border-color: var(--borde-control); }
+    .pill-aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
+
+    /* Lista de cuentas con truncado seguro de correos largos */
+    .cuentas-lista { display: grid; gap: 10px; }
+    .cuenta-card {
+      padding: 13px 14px; border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo); display: grid; gap: 10px; min-width: 0;
+    }
+    .cuenta-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+    .cuenta-izq { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); display: grid; place-items: center; font-size: 12.5px; font-weight: 800; flex-shrink: 0;
+    }
+    .avatar-admin { border-color: var(--senal); color: var(--senal); background: color-mix(in srgb, var(--senal) 12%, var(--superficie)); }
+    .cuenta-info { min-width: 0; flex: 1; display: grid; gap: 2px; }
+    .cuenta-nom-fila { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .cuenta-nom { font-weight: 800; font-size: 14px; color: var(--texto); }
+    .cuenta-correo {
+      font-size: 12.5px; color: var(--secundario);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .cuenta-fecha { font-size: 11.5px; color: var(--secundario); }
+    .cuenta-acc { flex-shrink: 0; }
+
+    .confirm-inline {
+      padding: 11px 13px; border-radius: 10px; border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .confirm-acc { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .vacio {
+      padding: 28px 18px; border-radius: 12px; border: 1px dashed var(--borde-control);
+      background: var(--fondo); text-align: center; color: var(--secundario); display: grid; gap: 8px; justify-items: center;
+    }
+    .vacio strong { color: var(--texto); font-size: 15px; }
+
+    /* Registro de actividad */
+    .act-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+    .act-item {
+      padding: 11px 12px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .act-item.nueva {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 8%, var(--fondo));
+    }
+    .act-ini {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--superficie-elevada);
+      border: 1px solid var(--linea); display: grid; place-items: center; font-size: 10.5px; font-weight: 800; flex-shrink: 0;
+    }
+    .act-txt { font-size: 13px; line-height: 1.42; color: var(--texto); }
+    .act-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--secundario); flex-wrap: wrap; }
+
+    @media (max-width: 1080px) {
+      .rejilla { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 15 · 3/4 · Panel admin: Cuentas, roles y actividad (/admin/cuentas)</strong> — Maqueta visual (no se programa aún)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-confirmar" aria-pressed="true">1 · Confirmar cambio de rol</button>
+      <button type="button" class="modo-btn" id="est-ultimo-admin" aria-pressed="false">2 · Error último admin</button>
+      <button type="button" class="modo-btn" id="est-actualizado" aria-pressed="false">3 · Rol actualizado + Cuentas</button>
+      <button type="button" class="modo-btn" id="est-vacio" aria-pressed="false">4 · Búsqueda sin resultados</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#resumen">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="pill-nav-admin" href="#resumen" aria-current="page">Panel admin</a>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">A</span><span>Admin</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pagina">
+    <header class="admin-cabeza">
+      <div>
+        <p class="kicker">Panel de gobierno · Cuentas y registro</p>
+        <h1>Cuentas, roles y actividad</h1>
+      </div>
+      <a class="btn-sec" href="#resumen">← Volver al resumen</a>
+    </header>
+
+    <nav class="subnav-fila" aria-label="Secciones del panel">
+      <div class="tabs-panel">
+        <a class="tab-panel" href="#resumen">Resumen y rutas</a>
+        <a class="tab-panel" href="#fuentes">Fuentes oficiales <span class="badge-num">3</span></a>
+        <a class="tab-panel" href="#cuentas" aria-current="page">Cuentas y roles</a>
+        <a class="tab-panel" href="#actividad">Actividad</a>
+      </div>
+      <span style="font-size:12.5px;color:var(--secundario);">Solo existen 2 roles: Estudiante y Administrador</span>
+    </nav>
+
+    <div class="banner banner-err" id="banner-err" role="alert" hidden>
+      <span class="banner-ico" aria-hidden="true">!</span>
+      <span>No puedes quitar el rol al último administrador de la academia.</span>
+    </div>
+
+    <div class="banner banner-ok" id="banner-ok" role="status" hidden>
+      <span class="banner-ico" aria-hidden="true">✓</span>
+      <span>Rol actualizado correctamente.</span>
+    </div>
+
+    <div class="rejilla">
+      <section class="bloque" id="cuentas" aria-labelledby="t-cuentas">
+        <div>
+          <h2 id="t-cuentas">Cuentas y roles</h2>
+          <p class="bloque-sub" id="cuentas-resumen">27 estudiantes · 1 administrador. Siempre queda al menos un administrador.</p>
+        </div>
+
+        <div class="barra-busqueda">
+          <input type="search" class="input-buscar" id="buscar-cuenta" placeholder="Buscar por nombre o correo..." aria-label="Buscar cuentas">
+          <div class="filtros" role="group" aria-label="Filtrar por rol">
+            <button type="button" class="filtro" data-rol-filtro="todas" aria-pressed="true" id="f-todas">Todas (28)</button>
+            <button type="button" class="filtro" data-rol-filtro="estudiante" aria-pressed="false" id="f-est">Estudiantes (27)</button>
+            <button type="button" class="filtro" data-rol-filtro="administrador" aria-pressed="false" id="f-adm">Administradores (1)</button>
+          </div>
+        </div>
+
+        <div class="cuentas-lista" id="cuentas-lista"></div>
+      </section>
+
+      <aside class="bloque" id="actividad" aria-labelledby="t-act">
+        <div>
+          <h2 id="t-act">Registro de actividad</h2>
+          <p class="bloque-sub">Últimas acciones administrativas con fecha y responsable.</p>
+        </div>
+
+        <div class="filtros" role="group" aria-label="Filtrar registro de actividad">
+          <button type="button" class="filtro" data-act-filtro="todo" aria-pressed="true">Todo</button>
+          <button type="button" class="filtro" data-act-filtro="rutas" aria-pressed="false">Rutas</button>
+          <button type="button" class="filtro" data-act-filtro="fuentes" aria-pressed="false">Fuentes</button>
+          <button type="button" class="filtro" data-act-filtro="cuentas" aria-pressed="false">Cuentas</button>
+        </div>
+
+        <ul class="act-lista" id="act-lista"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const CUENTAS_BASE = [
+        { id: "u1", ini: "LP", nombre: "Leo Paz", correo: "leo@ejemplo.com", rol: "estudiante", fecha: "Registrado el 20 dic" },
+        { id: "u2", ini: "A", nombre: "Admin", correo: "admin@academia.local", rol: "administrador", fecha: "Cuenta principal" },
+        { id: "u3", ini: "M", nombre: "Medidor", correo: "medidor-1798158717572-94mhhrk4917@prueba.com", rol: "estudiante", fecha: "Registrado el 24 dic" },
+        { id: "u4", ini: "M", nombre: "Medidor", correo: "medidor-1798158720164-mpie5rd5j5@prueba.com", rol: "estudiante", fecha: "Registrado el 24 dic" },
+        { id: "u5", ini: "AR", nombre: "Ana Ruiz", correo: "ana@ejemplo.com", rol: "estudiante", fecha: "Registrado el 25 dic" }
+      ];
+
+      const ACT_BASE = [
+        { cat: "fuentes", ini: "SF", texto: "Se detectaron <strong>3 cambios</strong> en fuentes oficiales (Python, PostgreSQL y Docker).", cuando: "Hoy · 06:00", nueva: false },
+        { cat: "rutas", ini: "A", texto: "Admin confirmó que <strong>03 Bases de datos</strong> queda publicada en el catálogo.", cuando: "Ayer · 18:24", nueva: false },
+        { cat: "cuentas", ini: "A", texto: "Admin verificó el acceso de administrador para <strong>admin@academia.local</strong>.", cuando: "24 dic · 11:10", nueva: false },
+        { cat: "rutas", ini: "A", texto: "Se activó el marco común en las <strong>7 rutas</strong> de la academia.", cuando: "24 dic · 09:45", nueva: false }
+      ];
+
+      let cuentas = [];
+      let actividad = [];
+      let filtroRol = "todas";
+      let filtroAct = "todo";
+      let busqueda = "";
+      let confirmandoId = null;
+
+      function renderCuentas() {
+        const numAdminsMuestra = cuentas.filter((u) => u.rol === "administrador").length;
+        const totalEst = numAdminsMuestra === 2 ? 26 : 27;
+        const totalAdm = numAdminsMuestra;
+        document.getElementById("cuentas-resumen").textContent =
+          totalEst + (totalEst === 1 ? " estudiante" : " estudiantes") + " · "
+          + totalAdm + (totalAdm === 1 ? " administrador." : " administradores.")
+          + " Siempre queda al menos un administrador.";
+        document.getElementById("f-todas").textContent = "Todas (" + (totalEst + totalAdm) + ")";
+        document.getElementById("f-est").textContent = "Estudiantes (" + totalEst + ")";
+        document.getElementById("f-adm").textContent = "Administradores (" + totalAdm + ")";
+
+        document.querySelectorAll("[data-rol-filtro]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.rolFiltro === filtroRol));
+        });
+
+        const q = busqueda.trim().toLowerCase();
+        const filtradas = cuentas.filter((u) => {
+          const okRol = filtroRol === "todas" || u.rol === filtroRol;
+          const okQ = !q || u.nombre.toLowerCase().includes(q) || u.correo.toLowerCase().includes(q);
+          return okRol && okQ;
+        });
+
+        const cont = document.getElementById("cuentas-lista");
+        if (filtradas.length === 0) {
+          cont.innerHTML = '<div class="vacio">'
+            + '<strong>No se encontraron cuentas</strong>'
+            + '<span>Ningún nombre o correo coincide con «' + q + '».</span>'
+            + '<button type="button" class="btn-sec" id="btn-limpiar-q">Limpiar búsqueda</button>'
+            + '</div>';
+          document.getElementById("btn-limpiar-q").addEventListener("click", () => {
+            busqueda = "";
+            document.getElementById("buscar-cuenta").value = "";
+            renderCuentas();
+          });
+          return;
+        }
+
+        cont.innerHTML = filtradas.map((u) => {
+          const esAdm = u.rol === "administrador";
+          const ultimo = esAdm && numAdminsMuestra === 1;
+          let accion = '<button type="button" class="btn-sec" data-pedir="' + u.id + '">' + (esAdm ? "Pasar a estudiante" : "Hacer administrador") + '</button>';
+          if (ultimo) {
+            accion = '<button type="button" class="btn-sec" disabled>Último admin</button>';
+          }
+          const conf = confirmandoId === u.id
+            ? '<div class="confirm-inline">'
+              + '<span>¿Cambiar a <strong>' + u.nombre + '</strong> a <strong>' + (esAdm ? 'Estudiante' : 'Administrador') + '</strong>? '
+              + (esAdm ? 'Perderá el acceso al panel de gobierno.' : 'Podrá gestionar rutas, fuentes oficiales y cuentas.')
+              + '</span>'
+              + '<div class="confirm-acc">'
+              + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+              + '<button type="button" class="btn-pri" data-confirmar="' + u.id + '">Confirmar cambio</button>'
+              + '</div></div>'
+            : '';
+          return '<div class="cuenta-card">'
+            + '<div class="cuenta-fila">'
+            + '<div class="cuenta-izq">'
+            + '<span class="avatar' + (esAdm ? ' avatar-admin' : '') + '" aria-hidden="true">' + u.ini + '</span>'
+            + '<div class="cuenta-info">'
+            + '<div class="cuenta-nom-fila"><span class="cuenta-nom">' + u.nombre + '</span>'
+            + '<span class="pill ' + (esAdm ? 'pill-admin' : 'pill-apagado') + '">' + (esAdm ? 'Administrador' : 'Estudiante') + '</span></div>'
+            + '<span class="cuenta-correo" title="' + u.correo + '">' + u.correo + '</span>'
+            + '<span class="cuenta-fecha">' + u.fecha + '</span>'
+            + '</div></div>'
+            + '<div class="cuenta-acc">' + accion + '</div>'
+            + '</div>' + conf + '</div>';
+        }).join("");
+
+        cont.querySelectorAll("[data-pedir]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            confirmandoId = confirmandoId === btn.dataset.pedir ? null : btn.dataset.pedir;
+            renderCuentas();
+          });
+        });
+        cont.querySelectorAll("[data-cancelar]").forEach((btn) => {
+          btn.addEventListener("click", () => { confirmandoId = null; renderCuentas(); });
+        });
+        cont.querySelectorAll("[data-confirmar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const u = cuentas.find((x) => x.id === btn.dataset.confirmar);
+            if (!u) return;
+            u.rol = u.rol === "administrador" ? "estudiante" : "administrador";
+            confirmandoId = null;
+            document.getElementById("banner-err").hidden = true;
+            document.getElementById("banner-ok").hidden = false;
+            actividad.unshift({
+              cat: "cuentas", ini: "A",
+              texto: "Admin cambió el rol de <strong>" + u.nombre + "</strong> a <strong>" + (u.rol === "administrador" ? "Administrador" : "Estudiante") + "</strong>.",
+              cuando: "Ahora", nueva: true
+            });
+            renderCuentas();
+            renderActividad();
+          });
+        });
+      }
+
+      function renderActividad() {
+        const nombres = { rutas: "Rutas", fuentes: "Fuentes", cuentas: "Cuentas" };
+        document.querySelectorAll("[data-act-filtro]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.actFiltro === filtroAct));
+        });
+        const items = actividad.filter((a) => filtroAct === "todo" || a.cat === filtroAct);
+        document.getElementById("act-lista").innerHTML = items.map((a) =>
+          '<li class="act-item' + (a.nueva ? ' nueva' : '') + '">'
+          + '<span class="act-ini" aria-hidden="true">' + a.ini + '</span>'
+          + '<div><div class="act-txt">' + a.texto + '</div>'
+          + '<div class="act-meta"><span>' + a.cuando + '</span><span class="pill pill-apagado">' + nombres[a.cat] + '</span></div>'
+          + '</div></li>'
+        ).join("");
+      }
+
+      const btnEstados = {
+        confirmar: document.getElementById("est-confirmar"),
+        ultimo: document.getElementById("est-ultimo-admin"),
+        actualizado: document.getElementById("est-actualizado"),
+        vacio: document.getElementById("est-vacio")
+      };
+
+      function aplicarEstado(est) {
+        Object.keys(btnEstados).forEach((k) => btnEstados[k].setAttribute("aria-pressed", String(k === est)));
+        cuentas = CUENTAS_BASE.map((u) => Object.assign({}, u));
+        actividad = ACT_BASE.map((a) => Object.assign({}, a));
+        filtroRol = "todas";
+        filtroAct = "todo";
+        busqueda = "";
+        confirmandoId = null;
+        document.getElementById("banner-err").hidden = true;
+        document.getElementById("banner-ok").hidden = true;
+
+        if (est === "confirmar") {
+          confirmandoId = "u1";
+        } else if (est === "ultimo") {
+          document.getElementById("banner-err").hidden = false;
+        } else if (est === "actualizado") {
+          cuentas[0].rol = "administrador";
+          filtroAct = "cuentas";
+          document.getElementById("banner-ok").hidden = false;
+          actividad.unshift({
+            cat: "cuentas", ini: "A",
+            texto: "Admin cambió el rol de <strong>Leo Paz</strong> a <strong>Administrador</strong>.",
+            cuando: "Ahora", nueva: true
+          });
+        } else if (est === "vacio") {
+          busqueda = "carlos@ejemplo.com";
+        }
+        document.getElementById("buscar-cuenta").value = busqueda;
+        renderCuentas();
+        renderActividad();
+      }
+
+      Object.keys(btnEstados).forEach((k) => btnEstados[k].addEventListener("click", () => aplicarEstado(k)));
+      document.getElementById("buscar-cuenta").addEventListener("input", (e) => { busqueda = e.target.value; renderCuentas(); });
+      document.querySelectorAll("[data-rol-filtro]").forEach((b) => b.addEventListener("click", () => { filtroRol = b.dataset.rolFiltro; renderCuentas(); }));
+      document.querySelectorAll("[data-act-filtro]").forEach((b) => b.addEventListener("click", () => { filtroAct = b.dataset.actFiltro; renderActividad(); }));
+
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      aplicarEstado("confirmar");
+    })();
+  </script>
+</body>
+</html>
