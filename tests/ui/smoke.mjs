@@ -371,8 +371,20 @@ for (const vista of vistas) {
   await esperarURL(page, '**/LOG-1.1.1');
   ok(`${id}: avisa de que está probando sin cuenta`, (await page.textContent('.aviso-prueba')).includes('Estás probando sin cuenta'));
   await sinDesborde('el aula');
-  if (vista.viewport.width < 900) await page.click('#escribir');
-  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+  const abrirEditor = async () => {
+    if (vista.viewport.width < 900) await page.click('#escribir');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+  };
+  // Si falla la salida, se ve junto a lo esperado.
+  await ir(page, BASE + '/aula/programacion/LOG-1.1.3');
+  await abrirEditor();
+  await page.frameLocator('#entorno').locator('textarea').fill('const nombre = "Ana";\nconst ruta = "Programación";\nconst dias = 3;\nconst mensaje = "Hola";\nconsole.log(mensaje);');
+  await page.click('#comprobar');
+  await page.waitForSelector('.comparar', { timeout: 60000 });
+  ok(`${id}: si falla, compara lo que mostró con lo esperado`, (await page.locator('.comparar pre').allTextContents()).join('|') === 'Hola|Hola Ana, llevas 3 días en Programación');
+  await sinDesborde('la comparación');
+  await ir(page, BASE + '/aula/programacion/LOG-1.1.1');
+  await abrirEditor();
   await page.frameLocator('#entorno').locator('textarea').fill('console.log("Hola, soy Ana");');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-exito', { timeout: 60000 });

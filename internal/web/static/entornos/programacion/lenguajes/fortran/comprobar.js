@@ -7,10 +7,6 @@
 
   function tiene(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function ver(v) { return Array.isArray(v) ? '[' + v.map(ver).join(', ') + ']' : typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : String(v); }
-  function resumen(varias) {
-    var t = varias.slice(0, 6).map(function (l) { return '«' + l + '»'; }).join(', ');
-    return varias.length > 6 ? t + '…' : t;
-  }
   function cuando(entradas) {
     var n = Object.keys(entradas || {});
     return n.length ? 'Con ' + n.map(function (k) { return k + ' = ' + ver(entradas[k]); }).join(' y ') + ', ' : '';
@@ -37,7 +33,8 @@
   function corta(l) { return l.replace(/(\d+\.\d{5,})(?![\dE])/g, function (n) { return String(Number(Number(n).toPrecision(7))); }); }
   var TIPOS = { integer: 'un número entero: usa `integer`.', real: 'un número con decimales: usa `real`.', character: 'un texto: usa `character`.', logical: 'verdadero o falso: usa `logical`.' };
 
-  // El primer motivo por el que un caso no se cumple, o '' si está bien.
+  // El primer motivo por el que un caso no se cumple, o '' si está bien. Si lo que falla es la pantalla, va con
+  // «comparar»: el aula pone lo mostrado junto a lo esperado.
   function revisar(caso, r, codigo) {
     var antes = cuando(caso.entradas), i, n;
     var nombres = Object.keys(caso.tipos || {}).concat(Object.keys(caso.entradas || {}), Object.keys(caso.datos || {}));
@@ -56,7 +53,10 @@
     if (caso.salida) {
       var salida = lineas(r.texto);
       if (salida.length !== caso.salida.length || !salida.every(function (l, k) { return iguales(l, caso.salida[k]); })) {
-        return caso.mensaje || mayuscula(antes + 'el programa debería mostrar ' + resumen(caso.salida) + ', y muestra ' + (salida.length ? resumen(salida.map(corta)) : 'nada') + '.');
+        return caso.mensaje || {
+          mensaje: antes + (salida.length ? 'el programa funciona, pero no muestra lo que pide la tarea.' : 'el programa todavía no muestra nada.'),
+          comparar: { tuyo: salida.slice(0, 20).map(corta).join('\n'), esperado: caso.salida.join('\n') }
+        };
       }
     }
     var limpio = ' ' + codigo.replace(/!.*$/gm, '').replace(/'[^'\n]*'|"[^"\n]*"/g, ' ').toLowerCase().replace(/\s+/g, ' ') + ' ';
@@ -80,7 +80,7 @@
     for (var i = 0; i < casos.length; i++) {
       var r = casos[i].entradas ? correr(codigo, casos[i].entradas) : base;
       var motivo = r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r, codigo);
-      if (motivo) { res.mensaje = mayuscula(motivo); return res; }
+      if (motivo) { res.mensaje = mayuscula(motivo.mensaje || motivo); res.comparar = motivo.comparar || null; return res; }
     }
     res.aprobado = true;
     res.mensaje = 'Reto superado.';

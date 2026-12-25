@@ -430,7 +430,7 @@ func TestPaginasDeError(t *testing.T) {
 		t.Errorf("404 sin sesión: %d", res.StatusCode)
 	}
 	n.entrarComoAna()
-	if res, body := n.get("/no-existe"); res.StatusCode != 404 || !strings.Contains(body, `href="/inicio">Ir a tu inicio</a>`) ||
+	if res, body := n.get("/no-existe"); res.StatusCode != 404 || !strings.Contains(body, `href="/inicio">Ir a tu inicio <`) ||
 		!strings.Contains(body, `href="/rutas/programacion">Ver la ruta de Programación</a>`) {
 		t.Errorf("404 con sesión: %d", res.StatusCode)
 	}

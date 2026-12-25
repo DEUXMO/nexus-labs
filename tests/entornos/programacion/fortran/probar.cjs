@@ -44,6 +44,9 @@ for (const l of lineas) {
   assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
 }
 
+// Si lo que falla es la pantalla, el aula recibe lo mostrado y lo esperado, sin ceros de más.
+assert.deepStrictEqual(evaluar({ casos: [{ salida: ['Total: 3'] }] }, programa("print *, 'Total:', x"), correr).comparar, { tuyo: 'Total: 2.5', esperado: 'Total: 3' });
+
 // Un ciclo sin final, demasiado texto o un programa enorme se detienen y se explican enseguida.
 for (const [nombre, codigo] of [
   ['ciclo sin final', programa('do\n  i = 1\nend do')],

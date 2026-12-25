@@ -12,7 +12,8 @@
   function pila(l) { return l.length ? '`' + l.join(' ') + '`' : 'la pila vacía'; }
   function sinNotas(codigo) { return codigo.replace(/(^|\s)\\\s.*$/gm, '$1').replace(/(^|\s)\(\s[^)\n]*\)/g, '$1').replace(/(^|\s)\."\s[^"\n]*"/g, '$1').toLowerCase().split(/\s+/); }
 
-  // El primer motivo por el que un caso no se cumple, o '' si está bien.
+  // El primer motivo por el que un caso no se cumple, o '' si está bien. Si lo que falla es la pantalla entera, va con
+  // «comparar»: el aula pone lo mostrado junto a lo esperado.
   function revisar(caso, codigo, base, correr) {
     if (caso.llama) {
       var r = correr(codigo, { llama: caso.llama, pila: caso.pila || [] });
@@ -28,7 +29,7 @@
     if (caso.salida !== undefined && limpia(base.texto) !== caso.salida) {
       if (caso.mensaje) return caso.mensaje;
       if (!limpia(base.texto)) return 'Tu programa no muestra nada. Debería mostrar «' + caso.salida.replace('\n', ' ⏎ ') + '».' + (base.pila.length ? ' El resultado se quedó en la pila: para verlo se usa el punto, `.`.' : '');
-      return 'Tu programa muestra «' + limpia(base.texto).replace(/\n/g, ' ⏎ ') + '», y debería mostrar «' + caso.salida.replace(/\n/g, ' ⏎ ') + '».';
+      return { mensaje: 'Tu programa funciona, pero no muestra lo que pide la tarea.', comparar: { tuyo: limpia(base.texto), esperado: caso.salida } };
     }
     var i, palabras = sinNotas(codigo);
     for (i = 0; i < (caso.usa || []).length; i++) if (palabras.indexOf(caso.usa[i]) < 0) return caso.mensaje || 'El resultado está bien, pero falta usar `' + caso.usa[i] + '`.';
@@ -53,7 +54,7 @@
     if (!sinNotas(codigo).join('') && !base.texto) { res.mensaje = 'Todavía no hay nada que ejecutar. Fíjate en el ejemplo para empezar.'; return res; }
     for (var i = 0; i < casos.length; i++) {
       var motivo = revisar(casos[i], codigo, base, correr);
-      if (motivo) { res.mensaje = mayuscula(motivo); return res; }
+      if (motivo) { res.mensaje = mayuscula(motivo.mensaje || motivo); res.comparar = motivo.comparar || null; return res; }
     }
     res.aprobado = true;
     res.mensaje = 'Reto superado.';

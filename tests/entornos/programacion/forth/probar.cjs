@@ -59,6 +59,8 @@ for (const nombre of ['constructor', 'toString', 'hasOwnProperty', '__proto__', 
   assert.strictEqual(correr(`: ${nombre} 7 ;\n${nombre} .`).texto, '7 ', `una palabra puede llamarse ${nombre}`);
   assert(correr(nombre).error, `${nombre} no existe hasta crearla`);
 }
+// Si lo que falla es la pantalla, el aula recibe lo mostrado y lo esperado.
+assert.deepStrictEqual(evaluar({ casos: [{ salida: '1 2\n3' }] }, '1 . 2 . cr 4 .', correr).comparar, { tuyo: '1 2\n4', esperado: '1 2\n3' });
 // Lo que enseña la columna de la derecha: la pila después de cada línea.
 assert.deepStrictEqual(correr('5 3\n+ \\ suma\n\n: doble 2 * ;\ndoble .').porLinea, [['5', '3'], ['8'], null, null, []]);
 
