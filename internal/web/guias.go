@@ -77,6 +77,18 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Preguntar si es distinto", `print(vida ~= 100)`},
 		{"Escribir una nota", `-- esto no se ejecuta`},
 	}},
+	"pro": {"Prolog", []filaGuia{
+		{"Un hecho", `gato(luna).`},
+		{"Un hecho con dos datos", `edad(ana, 21).`},
+		{"Una regla: «si»", `mayor(X) :- edad(X, E), E >= 18.`},
+		{"Preguntar si es cierto", `?- gato(luna).`},
+		{"Preguntar quién", `?- gato(X).`},
+		{"Dos condiciones: «y»", `?- edad(X, E), E < 30.`},
+		{"Que sean distintos", `?- gato(X), X \= toby.`},
+		{"«No»", `?- \+ gato(mesa).`},
+		{"Calcular", `?- X is 3 * 4.`},
+		{"Escribir una nota", `% esto no se lee`},
+	}},
 	"web": {"HTML, CSS y JavaScript", []filaGuia{
 		{"Un título", `<h1>Mi página</h1>`},
 		{"Un párrafo", `<p>Hola</p>`},
