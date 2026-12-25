@@ -28,7 +28,9 @@ Agregar lenguajes clásicos para que la gente los aprenda. Dónde: «Que este de
 
 ## Sin probar
 
-- Firefox y WebKit se prueban en la CI. Falta un celular de verdad y alumnos reales.
+- Falta un celular de verdad y alumnos reales. Firefox y WebKit se prueban en la CI.
+
+La CI falló en WebKit por la forma de probar, no por la app: el robot interceptaba los archivos de COBOL y la comprobación no terminaba. Ahora un servidor intermedio los corta de verdad. Con WebKitGTK 2.52.6, el reto de JavaScript se aprueba con esos archivos caídos.
 
 ## Lo siguiente
 

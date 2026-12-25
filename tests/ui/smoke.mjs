@@ -4,6 +4,7 @@
 // Guarda capturas en tests/ui/capturas/ (o capturas/<navegador>/) para revisarlas a ojo.
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { createServer, request as pedirHTTP } from 'node:http';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
@@ -1296,10 +1297,24 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
 
 // Con los archivos de los submódulos caídos, JavaScript sigue funcionando igual.
 if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
+  // Un servidor intermedio corta de verdad esos archivos. No se usa ctx.route: con el robot
+  // interceptando peticiones, en WebKit la comprobación no terminó en 30 s (CI); con los archivos cortados
+  // de verdad, WebKitGTK aprueba el reto.
+  let cortados = 0;
+  const intermedio = createServer((pide, da) => {
+    if (pide.url.includes('/lenguajes/')) { cortados++; da.socket.destroy(); return; }
+    const u = new URL(BASE);
+    const alServidor = pedirHTTP({ hostname: u.hostname, port: u.port, path: pide.url, method: pide.method, headers: pide.headers }, (r) => {
+      da.writeHead(r.statusCode, r.headers);
+      r.pipe(da);
+    });
+    alServidor.on('error', () => da.destroy());
+    pide.pipe(alServidor);
+  });
+  await new Promise((listo) => intermedio.listen(0, '127.0.0.1', listo));
   const ctx = await browser.newContext(opciones(vistas[0]));
-  await ctx.route('**/lenguajes/**', (r) => r.abort());
   const page = await ctx.newPage();
-  await ir(page, BASE + '/rutas/programacion?probar=1');
+  await ir(page, `http://127.0.0.1:${intermedio.address().port}/rutas/programacion?probar=1`);
   await page.check('.lenguaje-opcion input[value=js]');
   await page.click('.lenguaje-confirmar .boton');
   await esperarURL(page, '**/LOG-1.1.1');
@@ -1307,8 +1322,10 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   await escribir(page.frameLocator('#entorno').locator('textarea'), 'console.log("Hola, soy Ana");\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 }).catch(() => {});
-  ok('submódulos: si los demás fallan, JavaScript sigue funcionando', (await page.locator('.aula-resultado-exito').count()) === 1);
+  ok('submódulos: si los demás fallan, JavaScript sigue funcionando', cortados > 0 && (await page.locator('.aula-resultado-exito').count()) === 1, `${cortados} archivos cortados`);
   await ctx.close();
+  intermedio.close();
+  intermedio.closeAllConnections();
 }
 
 if (process.env.ADMIN === '1') {
