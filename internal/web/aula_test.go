@@ -80,8 +80,8 @@ func TestRecorridoAula(t *testing.T) {
 	for _, want := range []string{
 		"Tu primer programa", "Nivel 1 · Salida y variables",
 		`sandbox="allow-scripts"`, "Tu tarea", "Ver una pista", "Lo que muestra tu programa", "Aprende",
-		`<code>print</code>`, `data-lenguaje-activo="py"`, `<p class="ide-posicion">Reto 1 de 12</p>`, "Nivel 1 · Reto 1 de 12",
-		`<span class="ide-pestana">main.py</span>`, "Python 3 · se ejecuta en tu navegador", `id="ver-explicacion"`,
+		`<code>print</code>`, `data-lenguaje-activo="py"`, `Reto 1 de 12<span class="ide-codigo-reto"> · LOG-1.1.1</span>`, "Nivel 1 · Reto 1 de 12",
+		`<span class="ide-pestana" data-tipo="py">main.py</span>`, "Python 3 · se ejecuta en tu navegador", `id="ver-explicacion"`,
 		`<ol class="retos-nodos" aria-label="Mostrar mensajes y guardar datos">`,
 		`<details class="tarea-plegable">`, `<span class="tarea-inicio">Haz que el programa muestre`, `class="ide-boton tarea-reiniciar" data-reiniciar`,
 	} {
@@ -168,7 +168,7 @@ func TestEntornoApagadoMuestraMantenimiento(t *testing.T) {
 	n.entrarComoAna()
 	n.escoger("py")
 	_, body := n.get("/aula/programacion/LOG-1.1.1")
-	if !strings.Contains(body, "Este entorno está en mantenimiento") || strings.Contains(body, "<iframe") {
+	if !strings.Contains(body, "Entorno en mantenimiento") || strings.Contains(body, "<iframe") {
 		t.Error("con entorno-programacion apagado no se carga el editor")
 	}
 }

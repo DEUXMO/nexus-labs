@@ -104,7 +104,7 @@ func (s *Server) lenguajeDelCurso(w http.ResponseWriter, r *http.Request, c *con
 	}
 	id, err := s.lenguajeActivo(r.Context(), usuarioID, c)
 	if err != nil {
-		s.errorInterno(w, "leer lenguaje", err)
+		s.errorInterno(w, r, "leer lenguaje", err)
 		return nil, false
 	}
 	l := c.BuscarLenguaje(id)
@@ -144,7 +144,7 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 	if err != nil {
-		s.errorInterno(w, "completados", err)
+		s.errorInterno(w, r, "completados", err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -298,12 +298,12 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.Nivel.ID+".")
 	if err != nil {
-		s.errorInterno(w, "completados", err)
+		s.errorInterno(w, r, "completados", err)
 		return
 	}
 	res, err := s.progreso.Resumen(r.Context(), u.ID)
 	if err != nil {
-		s.errorInterno(w, "resumen", err)
+		s.errorInterno(w, r, "resumen", err)
 		return
 	}
 
@@ -401,7 +401,7 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 	} else {
 		var err error
 		if hechos, err = s.progreso.Completados(r.Context(), u.ID, reto.ID); err != nil {
-			s.errorInterno(w, "progreso", err)
+			s.errorInterno(w, r, "progreso", err)
 			return
 		}
 	}
@@ -455,12 +455,12 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 	}
 	nuevo, err := s.progreso.Completar(r.Context(), u.ID, reto.ID)
 	if err != nil {
-		s.errorInterno(w, "completar", err)
+		s.errorInterno(w, r, "completar", err)
 		return
 	}
 	res, err := s.progreso.Resumen(r.Context(), u.ID)
 	if err != nil {
-		s.errorInterno(w, "resumen", err)
+		s.errorInterno(w, r, "resumen", err)
 		return
 	}
 	suma := 0

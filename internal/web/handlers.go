@@ -45,6 +45,9 @@ type pageData struct {
 	// Mi cuenta
 	Cuenta *vistaCuenta
 
+	// Página de error 500
+	Fallo *vistaFallo
+
 	// Panel de administración
 	Admin *vistaAdmin
 

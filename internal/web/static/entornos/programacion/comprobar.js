@@ -223,6 +223,25 @@
     return '';
   }
 
+  // Lo que mostró el programa y lo que se esperaba, para verlos juntos. Solo si la salida es lo que falla y el
+  // reto ya dice lo esperado: con «ocultar_esperado», o si su mensaje no lo nombra, sería regalar la respuesta.
+  function compararPantallas(caso, r, motivo, lang) {
+    if (r.error || caso.ocultar_esperado) return null;
+    var tuyo = (r.salida || []).join('\n');
+    var esperado;
+    if (caso.salida) {
+      if (!compararSalida(caso.salida, r.salida || [], lang)) return null;
+      esperado = caso.salida.map(function (x) { return textoDe(x, lang); });
+    } else {
+      var igualar = function (t) { return caso.mayusculas_da_igual ? t.toLowerCase() : t; };
+      esperado = (caso.muestra || []).map(function (x) { return textoDe(x, lang); })
+        .filter(function (x) { return igualar(tuyo).indexOf(igualar(x)) < 0; });
+    }
+    if (!esperado.length) return null;
+    if (enLang(caso.mensaje, lang) && !esperado.every(function (x) { return motivo.indexOf(x) >= 0; })) return null;
+    return { tuyo: tuyo, esperado: esperado.join('\n') };
+  }
+
   // Si el programa se detuvo porque usa una variable que el reto pide crear y aún no existe,
   // se dice eso en vez de sugerir comillas.
   function faltaCrear(caso, e, lang, spec) {
@@ -276,6 +295,7 @@
           return {
             // Si el caso solo llama funciones, el mensaje ya nombra la llamada.
             aprobado: false, mensaje: motivo, cuando: lls.length && !caso.entradas ? '' : cuando, detalle: detalle, salida: r.salida || [],
+            comparar: compararPantallas(caso, r, motivo, lang),
             // Una línea más allá del código del alumno es de las llamadas de prueba: no se señala.
             linea: r.error && r.error.linea && r.error.linea <= lineas ? r.error.linea : null,
             original: r.error ? r.error.tipo + ': ' + r.error.mensaje : ''
