@@ -1045,9 +1045,9 @@ if (process.env.GITLINUX === '1') {
 
     // 1) /rutas/git y Taller Git (GIT-1.1.1)
     await ir(page, BASE + '/rutas/git');
-    ok(`${id}: /rutas/git muestra 3 partes y 9 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 3 &&
-      (await page.locator('.tarjeta-nivel').count()) === 9 &&
+    ok(`${id}: /rutas/git muestra 4 partes y 10 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 10 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaG = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/git sin scroll horizontal`, dRutaG <= 0, `${dRutaG}px`);
@@ -1107,9 +1107,9 @@ if (process.env.GITLINUX === '1') {
 
     // 2) /rutas/linux y Terminal Linux (LIN-1.1.1)
     await ir(page, BASE + '/rutas/linux');
-    ok(`${id}: /rutas/linux muestra 3 partes y 10 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 3 &&
-      (await page.locator('.tarjeta-nivel').count()) === 10 &&
+    ok(`${id}: /rutas/linux muestra 4 partes y 11 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 11 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/linux sin scroll horizontal`, dRutaL <= 0, `${dRutaL}px`);

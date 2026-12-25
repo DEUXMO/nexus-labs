@@ -65,8 +65,8 @@ Aula (código principal)                      Entorno (caja aislada)
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | Consola SQL (`sql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (SQL) | P3 Ola 3 · `entorno-sql` (32 retos `SQL-1…8`, `tests/entornos/sql/probar.cjs`) |
 | Explorador NoSQL (`nosql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (NoSQL) | P3 Ola 3 · `entorno-nosql` (32 retos `NOSQL-1…8`, `tests/entornos/nosql/probar.cjs`) |
-| Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
-| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
+| Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (48 retos `GIT-1…10`; `GIT-10` es el proyecto final, `tests/entornos/git/probar.cjs`) |
+| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (52 retos `LIN-1…11`; `LIN-11` es el proyecto final, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`) |
 
 ## Añadir un lenguaje a Programación

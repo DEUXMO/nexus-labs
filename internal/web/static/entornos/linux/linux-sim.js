@@ -204,7 +204,10 @@
     };
   }
 
-  function create() {
+  // escenario (opcional, para los proyectos finales): archivos propios dentro de /home/alumno,
+  // rutas que se quitan y el servidor de la app caído. Sin escenario, todo queda como siempre.
+  function create(escenario) {
+    var esc = escenario && typeof escenario === 'object' ? escenario : null;
     var st = crearSemilla();
 
     // ---------- Rutas ----------
@@ -751,6 +754,8 @@
         var codigo = '200 OK';
         var cuerpo;
         if (m[1] === 'localhost' || m[1] === '127.0.0.1') {
+          var escucha = st.puertos.some(function (p) { return /:(\d+)$/.exec(p.local)[1] === puerto; });
+          if (puerto === '3000' && !escucha) throw fallo('curl: (7) No se pudo conectar con localhost en el puerto 3000: Conexión rehusada');
           if (puerto === '3000') {
             var salud = /^\/salud\/?(\?|$)/.test(m[3]);
             if (!salud) codigo = '404 Not Found';
@@ -779,7 +784,18 @@
       sudo: function () { throw fallo('sudo: en esta práctica no hace falta ser administrador: escribe el comando sin sudo.'); },
       man: function (args) { throw fallo('man: el manual no está en esta práctica. Mira el ejemplo del reto' + (args[0] ? ' para «' + args[0] + '»' : '') + '.'); },
       bash: function (args, entrada, pantalla, e) { return correrGuion('bash', args, 4, e); },
-      sh: function (args, entrada, pantalla, e) { return correrGuion('sh', args, 4, e); }
+      sh: function (args, entrada, pantalla, e) { return correrGuion('sh', args, 4, e); },
+
+      // La aplicación del servidor: arranca solo si puede leer su configuración.
+      'nexus-server': function (args) {
+        if (args.length && !(args.length === 2 && args[0] === '--port' && args[1] === '3000')) throw fallo('nexus-server: aquí se arranca con nexus-server --port 3000.');
+        if (st.puertos.some(function (p) { return /:3000$/.test(p.local); })) throw fallo('nexus-server: ya hay un servidor escuchando en el puerto 3000.');
+        var conf = leerPara('nexus-server', '/home/alumno/config/app.conf');
+        if (!/^PORT=3000$/m.test(conf)) throw fallo('nexus-server: config/app.conf no dice PORT=3000.');
+        st.procesos.push({ pid: 733, user: 'alumno', cpu: '0.3', mem: '1.0', cmd: 'nexus-server --port 3000' });
+        st.puertos.push({ proto: 'tcp', local: '127.0.0.1:3000', state: 'LISTEN', proc: 'nexus-server' });
+        return 'nexus-server: configuración leída de config/app.conf\nnexus-server: escuchando en 127.0.0.1:3000\n';
+      }
     };
 
     function recorrer(n, ruta, accion, nivel) {
@@ -968,13 +984,46 @@
       };
     }
 
+    function aplicarEscenario() {
+      if (!esc) return;
+      var archivos = esc.archivos && typeof esc.archivos === 'object' ? esc.archivos : {};
+      Object.keys(archivos).slice(0, 40).forEach(function (rel) {
+        var v = archivos[rel];
+        var contenido = typeof v === 'string' ? v : v && typeof v.contenido === 'string' ? v.contenido : null;
+        var modo = v && typeof v === 'object' && /^[0-7]{3}$/.test(v.modo || '') ? v.modo : '644';
+        if (contenido === null || contenido.length > MAX_FILE_SIZE) return;
+        var abs = normalizar('/home/alumno/' + rel);
+        if (!abs || abs.indexOf('/home/alumno/') !== 0) return;
+        var partes = abs.split('/').filter(Boolean);
+        var n = st.raiz;
+        for (var i = 0; i < partes.length - 1; i++) {
+          if (!Object.prototype.hasOwnProperty.call(n.hijos, partes[i])) n.hijos[partes[i]] = crearDir('755');
+          n = n.hijos[partes[i]];
+          if (n.tipo !== 'dir') return;
+        }
+        n.hijos[partes[partes.length - 1]] = crearArchivo(contenido, modo);
+      });
+      (Array.isArray(esc.borrar) ? esc.borrar.slice(0, 20) : []).forEach(function (rel) {
+        var abs = normalizar('/home/alumno/' + rel);
+        var lugar = abs && abs.indexOf('/home/alumno/') === 0 ? padreDe(abs) : null;
+        if (lugar) delete lugar.padre.hijos[lugar.nombre];
+      });
+      if (esc.servidorCaido) {
+        st.procesos = st.procesos.filter(function (p) { return !/nexus-server/.test(p.cmd); });
+        st.puertos = st.puertos.filter(function (p) { return !/:3000$/.test(p.local); });
+      }
+    }
+    aplicarEscenario();
+
     return {
       ejecutar: ejecutar,
-      reiniciar: function () { st = crearSemilla(); },
+      reiniciar: function () { st = crearSemilla(); aplicarEscenario(); },
       estado: snapshot,
       leerArchivo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'file' ? { contenido: n.contenido, mode: n.mode } : null; },
       existe: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.tipo : null; },
-      leerModo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.mode : null; }
+      leerModo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.mode : null; },
+      escucha: function (puerto) { return st.puertos.some(function (p) { return p.local.slice(-(String(puerto).length + 1)) === ':' + puerto; }); },
+      listar: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'dir' ? Object.keys(n.hijos).sort() : null; }
     };
   }
 
