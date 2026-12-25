@@ -25,6 +25,14 @@ const duracionPrueba = 30 * 24 * 60 * 60 // segundos
 type prueba struct {
 	Lenguaje string // "" si aún no escogió
 	Hechos   map[string]bool
+	EnPausa  []pruebaEnPausa // lo que hizo en otros lenguajes que están desactivados
+}
+
+// pruebaEnPausa son los retos hechos sin cuenta en un lenguaje que el administrador desactivó. Se conservan
+// en la cookie para pasarlos a la cuenta o para seguir si se reactiva.
+type pruebaEnPausa struct {
+	Lenguaje string
+	Bits     uint64
 }
 
 // vistaPrueba es lo que las pantallas muestran del modo prueba.
@@ -57,7 +65,7 @@ func (s *Server) nombreCookiePrueba() string {
 // cursoPrueba es el curso que se puede probar, o nil si la prueba está apagada.
 func (s *Server) cursoPrueba() *contenido.Curso {
 	slug := Rutas[0].Slug
-	c := s.cursos[slug]
+	c := s.curso(slug)
 	if !s.flags.On("prueba-sin-cuenta") || !s.rutaAbierta(slug) || c == nil || !c.RequiereLenguaje() || c.Primero() == nil {
 		return nil
 	}
@@ -70,6 +78,7 @@ func nivelPrueba(c *contenido.Curso, lenguaje string) *contenido.Nivel {
 }
 
 // leerPrueba interpreta la cookie («py.7»: lenguaje y retos hechos, un bit por reto en hexadecimal).
+// Puede llevar más de un lenguaje («py.7~cob.3») si alguno se desactivó a mitad de la prueba.
 // Lo que no se entiende se ignora.
 func (s *Server) leerPrueba(r *http.Request, c *contenido.Curso) prueba {
 	p := prueba{Hechos: map[string]bool{}}
@@ -77,19 +86,30 @@ func (s *Server) leerPrueba(r *http.Request, c *contenido.Curso) prueba {
 	if err != nil {
 		return p
 	}
-	lenguaje, bits, _ := strings.Cut(k.Value, ".")
-	n, err := strconv.ParseUint(bits, 16, 64)
-	if err != nil || c.BuscarLenguaje(lenguaje) == nil {
-		return p
-	}
-	p.Lenguaje = lenguaje
-	for i, reto := range nivelPrueba(c, lenguaje).Retos {
-		if n&(1<<i) != 0 {
-			p.Hechos[reto.ID] = true
+	for _, parte := range strings.SplitN(k.Value, "~", maxLenguajesPrueba) {
+		lenguaje, bits, _ := strings.Cut(parte, ".")
+		n, err := strconv.ParseUint(bits, 16, 64)
+		if err != nil || s.cursos[c.Slug].BuscarLenguaje(lenguaje) == nil {
+			continue
+		}
+		if p.Lenguaje != "" || c.BuscarLenguaje(lenguaje) == nil {
+			if n != 0 && lenguaje != p.Lenguaje {
+				p.EnPausa = append(p.EnPausa, pruebaEnPausa{lenguaje, n})
+			}
+			continue
+		}
+		p.Lenguaje = lenguaje
+		for i, reto := range nivelPrueba(c, lenguaje).Retos {
+			if n&(1<<i) != 0 {
+				p.Hechos[reto.ID] = true
+			}
 		}
 	}
 	return p
 }
+
+// maxLenguajesPrueba limita cuántos lenguajes se leen de la cookie.
+const maxLenguajesPrueba = 8
 
 func (s *Server) ponerPrueba(w http.ResponseWriter, c *contenido.Curso, p prueba) {
 	var n uint64
@@ -98,7 +118,13 @@ func (s *Server) ponerPrueba(w http.ResponseWriter, c *contenido.Curso, p prueba
 			n |= 1 << i
 		}
 	}
-	s.cookiePrueba(w, p.Lenguaje+"."+strconv.FormatUint(n, 16), duracionPrueba)
+	valor := p.Lenguaje + "." + strconv.FormatUint(n, 16)
+	for _, o := range p.EnPausa {
+		if o.Lenguaje != p.Lenguaje {
+			valor += "~" + o.Lenguaje + "." + strconv.FormatUint(o.Bits, 16)
+		}
+	}
+	s.cookiePrueba(w, valor, duracionPrueba)
 }
 
 func (s *Server) cookiePrueba(w http.ResponseWriter, valor string, segundos int) {
@@ -108,7 +134,7 @@ func (s *Server) cookiePrueba(w http.ResponseWriter, valor string, segundos int)
 // enPrueba devuelve el avance de prueba de quien visita el curso c sin cuenta, o nil si no aplica.
 // Quien trae una cookie de sesión (aunque haya caducado) ya tiene cuenta: se le pide entrar.
 func (s *Server) enPrueba(r *http.Request, c *contenido.Curso) *prueba {
-	if c == nil || c != s.cursoPrueba() {
+	if cp := s.cursoPrueba(); c == nil || cp == nil || c.Slug != cp.Slug {
 		return nil
 	}
 	if k, err := r.Cookie(s.nombreCookie()); err == nil && k.Value != "" {
@@ -246,6 +272,15 @@ func (s *Server) completarPrueba(w http.ResponseWriter, c *contenido.Curso, reto
 func (s *Server) elegirLenguajePrueba(w http.ResponseWriter, r *http.Request, c *contenido.Curso, p *prueba, lenguaje string) {
 	if p.Lenguaje == "" || len(p.Hechos) == 0 {
 		p.Lenguaje = lenguaje
+		for _, o := range p.EnPausa { // lo que ya hizo en ese lenguaje, si se reactivó
+			if o.Lenguaje == lenguaje {
+				for i, reto := range nivelPrueba(c, lenguaje).Retos {
+					if o.Bits&(1<<i) != 0 {
+						p.Hechos[reto.ID] = true
+					}
+				}
+			}
+		}
 		s.ponerPrueba(w, c, *p)
 	}
 	http.Redirect(w, r, "/aula/"+c.Slug, http.StatusSeeOther)
@@ -266,24 +301,41 @@ func (s *Server) pasarPrueba(w http.ResponseWriter, r *http.Request, usuarioID s
 		return ""
 	}
 	p := s.leerPrueba(r, c)
-	if p.Lenguaje == "" {
+	if p.Lenguaje == "" && len(p.EnPausa) == 0 {
 		return ""
 	}
 	if err := s.guardarPrueba(r.Context(), usuarioID, c, p); err != nil {
 		s.log.Error("pasar la prueba a la cuenta", "err", err)
-		if len(p.Hechos) == 0 {
+		if len(p.Hechos)+len(p.EnPausa) == 0 {
 			return ""
 		}
 		return pruebaPendiente
 	}
 	s.cookiePrueba(w, "", -1)
-	if len(p.Hechos) == 0 {
+	if len(p.Hechos)+len(p.EnPausa) == 0 {
 		return ""
 	}
 	return pruebaGuardada
 }
 
 func (s *Server) guardarPrueba(ctx context.Context, usuarioID string, c *contenido.Curso, p prueba) error {
+	todos := s.cursos[c.Slug]
+	for _, o := range p.EnPausa {
+		for i, reto := range nivelPrueba(todos, o.Lenguaje).Retos {
+			if o.Bits&(1<<i) != 0 {
+				if _, err := s.progreso.Completar(ctx, usuarioID, reto.ID); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if p.Lenguaje == "" {
+		// Solo probó lenguajes que ahora están desactivados: queda anotado cuál, para seguir ahí si vuelve.
+		if tenia, pausa, err := s.lenguajeDe(ctx, usuarioID, c); err != nil || tenia != "" || pausa != nil {
+			return err
+		}
+		return s.guardarLenguaje(ctx, usuarioID, todos, p.EnPausa[0].Lenguaje)
+	}
 	actual, err := s.lenguajeActivo(ctx, usuarioID, c)
 	if err != nil {
 		return err
@@ -295,7 +347,7 @@ func (s *Server) guardarPrueba(ctx context.Context, usuarioID string, c *conteni
 		if err != nil {
 			return err
 		}
-		cambiar = puedeCambiarLenguaje(c, hechos) && !hizoAlguno(c.Variantes(), hechos)
+		cambiar = puedeCambiarLenguaje(todos, hechos) && !hizoAlguno(todos.Variantes(), hechos)
 	}
 	if cambiar {
 		if err := s.guardarLenguaje(ctx, usuarioID, c, p.Lenguaje); err != nil {

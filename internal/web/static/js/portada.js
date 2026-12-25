@@ -4,12 +4,12 @@ document.addEventListener('DOMContentLoaded', function () {
   var caja = document.getElementById('mini-aula');
   if (!caja) return;
   var lenguajes = caja.querySelector('.muestra-lenguajes');
-  var botones = Array.prototype.slice.call(lenguajes.querySelectorAll('button'));
+  var botones = lenguajes ? Array.prototype.slice.call(lenguajes.querySelectorAll('button')) : [];
   var probar = document.getElementById('muestra-probar');
   var salida = document.getElementById('muestra-salida');
   var logro = document.getElementById('muestra-logro');
   var barra = caja.querySelector('.barra-corta');
-  lenguajes.hidden = false;
+  if (lenguajes) lenguajes.hidden = false; // si solo se ofrece uno de los dos, no hay nada que cambiar
   probar.hidden = false;
   botones.forEach(function (boton) {
     boton.addEventListener('click', function () {

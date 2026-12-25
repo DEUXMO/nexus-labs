@@ -974,17 +974,108 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
   display: grid;
   gap: 0.625rem;
 }
-.admin-ruta-fila {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
+.admin-ruta-fila, .admin-lenguaje {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--linea);
   border-radius: var(--radio-bloque);
   background: var(--fondo);
 }
+.admin-ruta-fila:has(> details[open]) { border-color: color-mix(in oklab, var(--senal) 55%, var(--linea)); }
+.admin-lenguaje { background: var(--superficie); }
+.admin-oculta { border-style: dashed; border-color: var(--borde-control); background: color-mix(in oklab, var(--superficie-elevada) 50%, var(--fondo)); }
+.admin-ultimo { border-color: var(--aviso-borde); }
+.admin-fila { display: flex; align-items: center; gap: 0.75rem; }
+.admin-fila-fin { display: flex; align-items: center; gap: 0.625rem; flex-shrink: 0; }
+.admin-modulo > summary { cursor: pointer; list-style: none; border-radius: 0.5rem; }
+.admin-modulo > summary::-webkit-details-marker { display: none; }
+.admin-desplegar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+  font-size: var(--t-13);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin-modulo > summary:hover .admin-desplegar { border-color: var(--senal); }
+.admin-modulo[open] .admin-desplegar { border-color: var(--senal); background: color-mix(in oklab, var(--senal) 12%, var(--superficie)); }
+.admin-modulo[open] .admin-si-cerrado, .admin-modulo:not([open]) .admin-si-abierto { display: none; }
+.admin-lenguajes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--linea); }
+.admin-lenguajes-cab { display: flex; align-items: center; justify-content: space-between; gap: 0.625rem; }
+.admin-lenguajes-cab, .admin-lenguajes-cab h3 { margin: 0; line-height: 1.4; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: var(--secundario); }
+.admin-lenguaje h3, .admin-lenguaje h4 { margin: 0; font-size: 0.9375rem; font-weight: 800; line-height: 1.4; }
+h3.admin-ruta-titulo { display: block; }
+.admin-lenguaje h4 code {
+  font-size: 0.75rem;
+  background: var(--superficie-elevada);
+  padding: 0.125rem 0.375rem;
+  border-radius: 6px;
+}
+.admin-codigo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.375rem;
+  height: 2rem;
+  border: 1px solid var(--linea);
+  border-left: 3px solid var(--acento, var(--senal));
+  border-radius: 0.4375rem;
+  background: var(--superficie-elevada);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+/* El color de cada lenguaje; uno nuevo sin línea aquí sale con el azul de la academia. */
+.admin-codigo[data-codigo="js"] { --acento: var(--ruta-git); }
+.admin-codigo[data-codigo="cob"] { --acento: var(--ruta-web); }
+.admin-codigo[data-codigo="asm"] { --acento: var(--ruta-linux); }
+.admin-codigo[data-codigo="c"] { --acento: var(--ruta-datos); }
+.admin-codigo[data-codigo="lua"] { --acento: var(--ruta-docker); }
+.admin-codigo[data-codigo="pro"] { --acento: var(--ruta-seguridad); }
+
+.admin-interruptor {
+  position: relative;
+  display: block;
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1.5px solid var(--borde-control);
+  border-radius: 999px;
+  background: var(--superficie-elevada);
+  cursor: pointer;
+}
+.admin-interruptor::before { content: ""; position: absolute; inset: -0.625rem -0.25rem; } /* zona de toque de 44 px */
+.admin-interruptor::after { content: ""; position: absolute; top: 0.125rem; left: 0.125rem; width: 1.0625rem; height: 1.0625rem; border-radius: 50%; background: var(--texto); }
+.admin-interruptor[aria-checked="true"] { border-color: var(--exito); background: var(--exito); }
+.admin-interruptor[aria-checked="true"]::after { left: auto; right: 0.125rem; background: #fff; }
+.admin-interruptor:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.admin-nota, .admin-confirmar, .admin-alerta {
+  padding: 0.625rem 0.8125rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radio-bloque);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-size: var(--t-13);
+  line-height: 1.45;
+}
+.admin-nota-error, .admin-alerta { border-color: var(--error-borde); background: var(--error-fondo); color: var(--error); }
+.admin-confirmar, .admin-alerta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+.admin-confirmar p, .admin-alerta p { flex: 1 1 15rem; min-width: 0; }
+.admin-confirmar-botones { display: flex; gap: 0.5rem; margin: 0; }
+.admin-actividad li { padding: 0.625rem 0.75rem; border: 1px solid var(--linea); border-radius: var(--radio-bloque); background: var(--fondo); font-size: 0.875rem; overflow-wrap: anywhere; }
+.admin-actividad code { font-size: 0.75rem; }
+.admin-actividad .admin-tenue { display: block; margin-top: 0.125rem; font-size: 0.75rem; }
 .admin-ruta-info { flex: 1; min-width: 0; display: grid; gap: 0.125rem; }
 .admin-ruta-titulo { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.admin-ruta-titulo { font-size: 0.9375rem; }
+.admin-ruta-titulo strong { font-weight: 800; }
 .admin-ruta-titulo a { font-weight: 800; color: var(--texto); text-decoration: none; }
 .admin-ruta-titulo a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .admin-ruta-meta { font-size: var(--t-13); color: var(--secundario); }
@@ -1070,6 +1161,7 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
 .admin-usuario-correo { color: var(--secundario); font-size: var(--t-13); overflow-wrap: anywhere; }
 
 .admin-pill { display: inline-flex; align-items: center; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; border: 1px solid var(--linea); }
+.admin-pill-mini { padding: 0.0625rem 0.4375rem; font-size: 0.6875rem; vertical-align: middle; }
 .admin-pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border-color: var(--exito); }
 .admin-pill-pend { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
 .admin-pill-apagado { background: var(--superficie-elevada); color: var(--secundario); border-color: var(--borde-control); }
@@ -1089,7 +1181,20 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
   .cabecera-admin { padding: 0.25rem 0.625rem; font-size: 0.75rem; }
   .nivel-accion .nivel-mapa { text-align: center; }
   .admin-pagina { padding-block: 1.5rem 3rem; }
-  .admin-kpis { grid-template-columns: minmax(0, 1fr); }
+  .admin-kpis { gap: 0.625rem; }
+  .admin-kpi { padding: 0.875rem; }
+  .admin-solo-pc { display: none; }
+  .admin-ruta-fila, .admin-lenguaje { padding: 0.75rem 0.625rem; }
+  /* La píldora baja con el nombre y el interruptor se queda a la derecha, como en la maqueta. */
+  .admin-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.25rem 0.625rem; }
+  .admin-fila > .admin-ruta-info { grid-column: 2; }
+  .admin-fila > .admin-ruta-info:first-child { grid-column: 1 / 3; }
+  .admin-fila > .admin-fila-fin { display: contents; }
+  .admin-fila-fin > .admin-rol-form { grid-row: 1; grid-column: 3; padding-top: 0.25rem; }
+  .admin-fila-fin > .admin-pill { grid-row: 2; grid-column: 2; justify-self: start; }
+  .admin-fila > .admin-ruta-info:first-child ~ .admin-fila-fin > .admin-pill { grid-column: 1; }
+  .admin-modulo > summary { grid-template-columns: auto minmax(0, 1fr); }
+  .admin-modulo > summary > .admin-fila-fin { display: flex; grid-column: 1 / -1; justify-content: space-between; margin-top: 0.375rem; }
   .admin-bloque { padding: 1.125rem; }
   .admin-tabla { font-size: var(--t-13); }
   .admin-tabla th, .admin-tabla td { padding: 0.5rem 0.625rem; }
@@ -1156,6 +1261,11 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
   .entrar-primera,
   .admin-pill,
   .admin-ruta-fila,
+  .admin-lenguaje,
+  .admin-nota,
+  .admin-confirmar,
+  .admin-alerta,
+  .admin-interruptor,
   .admin-usuario-fila,
   .admin-avatar,
   .lenguaje-opcion,
@@ -1172,6 +1282,7 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
   .aviso-error {
     border: 1px solid CanvasText;
   }
+  .admin-interruptor[aria-checked="true"] { background: Highlight; forced-color-adjust: none; }
   .ruta-filtro[aria-pressed="true"] {
     border: 2px solid Highlight;
     box-shadow: none;

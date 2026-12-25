@@ -14,8 +14,10 @@ type vistaCuenta struct {
 	Lenguaje     *contenido.Lenguaje  // el escogido; nil si aún no escogió
 	Otros        []contenido.Lenguaje // a los que puede cambiar ahora
 	Propios      *lenguajesPropios
-	PuedeCambiar bool // aún no hizo retos de los niveles que comparten Python y JavaScript
-	Guardada     bool // se acaba de cambiar la contraseña
+	PuedeCambiar bool                // aún no hizo retos de los niveles que comparten Python y JavaScript
+	PyJs         bool                // se ofrecen los dos: se explica cómo se elige entre ellos
+	EnPausa      *contenido.Lenguaje // el que escogió, si el administrador lo desactivó
+	Guardada     bool                // se acaba de cambiar la contraseña
 
 	NombreGuardado bool
 	NombreEscrito  string // lo que hay en el campo del nombre
@@ -39,10 +41,12 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		return d, nil
 	}
 	d.Cuenta.Curso, d.Cuenta.Propios = c, propiosDe(c)
-	id, err := s.lenguajeActivo(r.Context(), u.ID, c)
+	d.Cuenta.PyJs = c.BuscarLenguaje("py") != nil && c.BuscarLenguaje("js") != nil
+	id, pausa, err := s.lenguajeDe(r.Context(), u.ID, c)
 	if err != nil {
 		return d, err
 	}
+	d.Cuenta.EnPausa = pausa
 	if d.Cuenta.Lenguaje = c.BuscarLenguaje(id); d.Cuenta.Lenguaje != nil {
 		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
 		if err != nil {

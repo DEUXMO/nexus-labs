@@ -13,22 +13,8 @@ type Route struct {
 	StatusLabel string
 }
 
-// rutaAbierta dice si una ruta se puede practicar: el aula encendida, el curso con retos y su interruptor si tiene.
-func (s *Server) rutaAbierta(slug string) bool {
-	c := s.cursos[slug]
-	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
-		return false
-	}
-	for _, r := range Rutas {
-		if r.Slug == slug && r.Flag != "" {
-			return s.flags.On(r.Flag)
-		}
-	}
-	return true
-}
-
 // rutas devuelve las rutas con su estado y su número de niveles. No se escriben a mano: el estado sale
-// del interruptor «aula» y de si el curso tiene retos; los niveles se cuentan en el curso cargado.
+// de rutaAbierta (visibles.go); los niveles se cuentan en el curso tal como se ofrece ahora.
 func (s *Server) rutas() []Route {
 	out := make([]Route, len(Rutas))
 	for i, r := range Rutas {
@@ -36,7 +22,11 @@ func (s *Server) rutas() []Route {
 		if s.rutaAbierta(r.Slug) {
 			r.Status, r.StatusLabel = "abierta", "Disponible"
 		}
-		if c := s.cursos[r.Slug]; c != nil {
+		c := s.curso(r.Slug)
+		if c == nil {
+			c = s.cursos[r.Slug]
+		}
+		if c != nil {
 			r.Niveles = len(c.Niveles)
 		}
 		out[i] = r
@@ -55,4 +45,14 @@ var Rutas = []Route{
 	{Slug: "linux", Name: "Linux", Summary: "Muévete por la terminal y entiende cómo funciona un servidor.", Flag: "entorno-linux"},
 	{Slug: "docker", Name: "Docker", Summary: "Empaqueta una aplicación para que funcione igual en cualquier máquina.", IDPrefix: "DOCK", Flag: "entorno-docker"},
 	{Slug: "seguridad", Name: "Ciberseguridad", Summary: "Aprende cómo se ataca un sistema para saber defenderlo.", Flag: "entorno-seguridad"},
+}
+
+// primeraRuta es por donde se empieza: la primera abierta en el orden recomendado o, si no hay ninguna, la primera.
+func primeraRuta(rutas []Route) Route {
+	for _, r := range rutas {
+		if r.Status == "abierta" {
+			return r
+		}
+	}
+	return rutas[0]
 }
