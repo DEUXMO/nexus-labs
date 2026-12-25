@@ -1,0 +1,470 @@
+{
+  "id": "FOR-1",
+  "nombre": "Piensa con la pila",
+  "pasos": [
+    "La pila y las cuentas",
+    "Copiar y mover números",
+    "Crear palabras",
+    "Decidir"
+  ],
+  "retos": [
+    {
+      "id": "FOR-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Primero los números",
+      "explicacion": "Forth nació hacia 1970 para mover un telescopio, y después viajó en naves espaciales. Cabe en aparatos con muy poca memoria.\n\nTodo ocurre en una **pila**, como una pila de platos. Escribes un número y se pone encima. Escribes `+` y Forth toma los dos de encima, los suma y deja el resultado.\n\nEl punto `.` saca el número de encima y lo muestra. Todo va separado por espacios.",
+      "ejemplo": "5 3 + .\n",
+      "despues": "Muestra `8`. Primero van los números y después la cuenta. A la derecha de cada línea del editor verás cómo queda la pila.",
+      "tarea": "Haz que Forth sume 12 y 30, y muestre el resultado.",
+      "pista": "Pon los dos números, después el signo y al final el punto. No olvides los espacios.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "42"
+          },
+          {
+            "usa": [
+              "+"
+            ],
+            "mensaje": "El resultado es ese, pero deja que lo calcule Forth: pon los dos números y después el signo +."
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Acabas de pensar como una pila. En Forth todo funciona así."
+    },
+    {
+      "id": "FOR-1.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La resta al revés",
+      "explicacion": "En la suma da igual el orden. En la resta y en la división, no.\n\n`10 3 -` quiere decir 10 menos 3: el que escribes primero es el que queda debajo, y a ese se le resta el de encima. Se leen en el mismo orden que en el papel, con el signo al final.",
+      "ejemplo": "20 5 / .\n",
+      "despues": "Muestra `4`, porque 20 entre 5 son 4. Al revés, `5 20 /`, daría 0.",
+      "tarea": "Tenías 10 dulces y regalaste 3. El programa dice que te quedan `-7`. Arréglalo.",
+      "pista": "Cambia de sitio los dos números. El signo y el punto se quedan donde están.",
+      "inicial": "3 10 - .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "7"
+          },
+          {
+            "usa": [
+              "-"
+            ],
+            "mensaje": "El número es ese, pero tiene que salir de la resta: 10 menos 3."
+          }
+        ]
+      },
+      "exito": "Si una resta te da un número con el signo cambiado, ya sabes dónde mirar."
+    },
+    {
+      "id": "FOR-1.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El cartel de la tienda",
+      "explicacion": "Para mostrar un texto se escribe `.\"`, un espacio, el texto y una comilla que lo cierra. `cr` pasa a la línea siguiente.",
+      "ejemplo": ".\" Buenos dias\" cr\n.\" Son las \" 4 5 + .\n",
+      "despues": "Después de `.\"` va siempre un espacio, que no se muestra. Es parte de la palabra.",
+      "tarea": "Escribe el cartel desde cero. La primera línea dice `Hoy hay pan`. La segunda dice `Total: ` y el precio de 3 panes a 4 cada uno, calculado por Forth.",
+      "pista": "La segunda línea es un texto seguido de una cuenta: `.\" Total: \"` y después `3 4 * .`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "Hoy hay pan\nTotal: 12"
+          },
+          {
+            "usa": [
+              "*"
+            ],
+            "mensaje": "El cartel está bien, pero deja que Forth calcule el total: 3 4 *"
+          }
+        ]
+      },
+      "exito": "Textos y cuentas en el mismo programa. Tu cartel ya se puede colgar."
+    },
+    {
+      "id": "FOR-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Copiar el de encima",
+      "explicacion": "Cada cuenta **gasta** los números que usa: después de `5 3 +` ya no están ni el 5 ni el 3.\n\nSi necesitas un número dos veces, haz una copia antes. `dup` copia el que está encima de la pila.",
+      "ejemplo": "7 dup + .\n",
+      "despues": "Después de `7 dup` la pila tiene `7 7`. La suma los toma y muestra `14`.",
+      "tarea": "Un patio cuadrado mide 12 metros de lado. Muestra su superficie, que es el lado por el lado, escribiendo el 12 **una sola vez**.",
+      "pista": "Pon el 12, cópialo con `dup` y multiplica.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "144"
+          },
+          {
+            "usa": [
+              "dup"
+            ],
+            "una_vez": [
+              "12"
+            ],
+            "mensaje": "El resultado es ese. Ahora escribe el 12 una sola vez y cópialo con dup."
+          }
+        ]
+      },
+      "exito": "Con `dup` no repites el dato: si cambia el lado, lo cambias en un solo sitio."
+    },
+    {
+      "id": "FOR-1.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El punto se lleva el número",
+      "explicacion": "El punto no solo mira el número: lo **saca** de la pila. Si después lo necesitas para otra cuenta, ya no está.\n\nLa solución es copiarlo antes de mostrarlo.",
+      "ejemplo": "8 dup . 1 + .\n",
+      "despues": "Muestra `8` y después `9`. La copia se fue con el primer punto, y el original quedó para la suma.",
+      "tarea": "El programa quiere mostrar el precio, 25, y después el doble. Se detiene en la segunda línea porque la pila está vacía. Arréglalo sin volver a escribir el 25.",
+      "pista": "Mira la columna de la derecha: después de la primera línea la pila tiene que guardar un 25. Pon `dup` antes del punto.",
+      "inicial": "25 .\n2 * .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "25 50"
+          },
+          {
+            "usa": [
+              "dup"
+            ],
+            "una_vez": [
+              "25"
+            ],
+            "mensaje": "Muestra lo que toca. Ahora hazlo escribiendo el 25 una sola vez, con dup."
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "«La pila está vacía» es el aviso más común en Forth. Casi siempre falta un `dup`."
+    },
+    {
+      "id": "FOR-1.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El cambio de la panadería",
+      "explicacion": "A veces los números están en la pila, pero en el orden contrario al que necesitas. `swap` cambia de sitio los dos de encima.",
+      "ejemplo": "3 10 swap - .\n",
+      "despues": "`swap` deja la pila como `10 3`, y la resta da `7`.",
+      "tarea": "Un cliente compra 3 panes a 12 cada uno y paga con 50. Las dos primeras líneas ya calculan la cuenta y ponen el billete. Añade una tercera que muestre el cambio, sin tocar las otras.",
+      "pista": "En la pila hay `36 50` y necesitas `50 36` para restar. Después de `swap` va la resta y el punto.",
+      "inicial": "3 12 *\n50\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "14"
+          },
+          {
+            "usa": [
+              "swap",
+              "-",
+              "*"
+            ],
+            "mensaje": "El cambio está bien. Deja las dos primeras líneas como estaban y usa swap para poner los números en orden."
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Mover la pila con `dup` y `swap` es la mitad de Forth."
+    },
+    {
+      "id": "FOR-1.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Enséñale una palabra nueva",
+      "explicacion": "En Forth programar es **enseñarle palabras nuevas**. Una palabra empieza por dos puntos `:` y su nombre, y termina en punto y coma `;`. En medio va lo que hace.\n\nDespués la usas como cualquier otra, con sus números delante.",
+      "ejemplo": ": doble  2 * ;\n\n4 doble .\n10 doble .\n",
+      "despues": "Muestra `8 20`. La palabra no dice de dónde sale el número: lo toma de la pila.",
+      "tarea": "Crea la palabra `triple`, que multiplica por 3 el número que encuentra en la pila. Después úsala con el 7 y muestra el resultado.",
+      "pista": "Es igual que `doble`, con otro nombre y otro número. El punto que muestra va fuera, después de usarla.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "triple",
+            "pila": [
+              7
+            ],
+            "deja": [
+              21
+            ]
+          },
+          {
+            "llama": "triple",
+            "pila": [
+              10
+            ],
+            "deja": [
+              30
+            ]
+          },
+          {
+            "salida": "21",
+            "mensaje": "La palabra funciona. Ahora úsala con el 7 y muestra el resultado: solo tiene que salir 21."
+          }
+        ]
+      },
+      "exito": "Tu primera palabra. Ya es parte de Forth, igual que `+` o `dup`."
+    },
+    {
+      "id": "FOR-1.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La palabra que deja basura",
+      "explicacion": "Una palabra buena toma sus números, deja su resultado y nada más. Si deja algo de sobra, el fallo aparece más tarde y en otro sitio.\n\nPor eso se escribe una nota entre paréntesis con la pila **antes** y **después**: `( a b -- c )`. Forth no la lee; es para ti.",
+      "ejemplo": ": mitad ( n -- n )  2 / ;\n\n9 1 + mitad .\n",
+      "despues": "Muestra `5`. La nota dice que entra un número y sale uno, y eso es lo que pasa.",
+      "tarea": "La nota de `area` promete dejar un solo número, y `4 5 area .` muestra bien el 20. Pero en la pila queda un 4 olvidado. Arregla la palabra.",
+      "pista": "`over` copia el segundo número de la pila. Aquí no hace ninguna falta.",
+      "inicial": ": area ( ancho alto -- area )  over * ;\n\n4 5 area .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "area",
+            "pila": [
+              4,
+              5
+            ],
+            "deja": [
+              20
+            ]
+          },
+          {
+            "llama": "area",
+            "pila": [
+              3,
+              7
+            ],
+            "deja": [
+              21
+            ]
+          },
+          {
+            "salida": "20"
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Mirar qué queda en la pila te ahorrará muchas horas."
+    },
+    {
+      "id": "FOR-1.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "De Celsius a Fahrenheit",
+      "explicacion": "En Forth la división se queda con la parte entera: `7 2 /` da `3`. Por eso conviene **multiplicar antes de dividir**, para no perder nada por el camino.",
+      "ejemplo": ": rebaja ( precio -- precio )  80 * 100 / ;\n\n250 rebaja .\n",
+      "despues": "Un 20 % menos: muestra `200`. Con `80 100 /` primero, daría 0.",
+      "tarea": "Escribe la palabra `fahrenheit`, que pasa una temperatura de Celsius a Fahrenheit: se multiplica por 9, se divide entre 5 y se suma 32. Después muestra a cuánto equivalen 100 grados.",
+      "pista": "Los pasos van en el mismo orden que en la frase: `9 *`, `5 /` y `32 +`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "fahrenheit",
+            "pila": [
+              100
+            ],
+            "deja": [
+              212
+            ]
+          },
+          {
+            "llama": "fahrenheit",
+            "pila": [
+              0
+            ],
+            "deja": [
+              32
+            ]
+          },
+          {
+            "llama": "fahrenheit",
+            "pila": [
+              37
+            ],
+            "deja": [
+              98
+            ],
+            "mensaje": "Con 37 debería dejar 98. Multiplica por 9 antes de dividir entre 5, para no perder la parte que sobra."
+          },
+          {
+            "llama": "fahrenheit",
+            "pila": [
+              -10
+            ],
+            "deja": [
+              14
+            ]
+          },
+          {
+            "salida": "212",
+            "mensaje": "La palabra funciona. Ahora muestra a cuánto equivalen 100 grados."
+          }
+        ]
+      },
+      "exito": "Una fórmula de verdad, escrita en el orden en que se piensa."
+    },
+    {
+      "id": "FOR-1.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Si se cumple, hazlo",
+      "explicacion": "Una comparación también toma dos números. Deja `-1` si es cierta y `0` si no.\n\n`if` toma ese resultado: si es cierto, hace lo que sigue hasta `then`. Ojo con `then`: en Forth quiere decir «y después sigue», o sea, **ahí termina** el `if`.\n\n`if` solo se puede usar dentro de una palabra.",
+      "ejemplo": ": frio ( grados -- )\n  10 < if .\" Lleva abrigo\" then ;\n\n5 frio\n20 frio\n",
+      "despues": "Solo muestra un aviso: 20 no es menor que 10.",
+      "tarea": "Escribe la palabra `entrada`, que recibe una edad y muestra `Puedes pasar` si es de 18 o más. Si es menor, no muestra nada.",
+      "pista": "«Mayor o igual» se escribe `>=`. La comparación va primero, después `if`, el texto y `then`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "entrada",
+            "pila": [
+              20
+            ],
+            "deja": [],
+            "salida": "Puedes pasar"
+          },
+          {
+            "llama": "entrada",
+            "pila": [
+              18
+            ],
+            "deja": [],
+            "salida": "Puedes pasar",
+            "mensaje": "Con 18 años justos también se puede pasar. Revisa la comparación."
+          },
+          {
+            "llama": "entrada",
+            "pila": [
+              15
+            ],
+            "deja": [],
+            "salida": ""
+          }
+        ]
+      },
+      "exito": "Tu programa ya toma decisiones."
+    },
+    {
+      "id": "FOR-1.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La comparación se come el número",
+      "explicacion": "Las comparaciones gastan los números, como cualquier cuenta. Después de `100 >` ya no tienes el número que comparaste.\n\nSi lo vas a usar dentro del `if`, cópialo antes. Y si al final te sobra uno, `drop` lo tira.",
+      "ejemplo": ": tope ( n -- n )\n  dup 100 > if drop 100 then ;\n\n250 tope .\n30 tope .\n",
+      "despues": "Muestra `100 30`: lo que pasa de 100 se queda en 100.",
+      "tarea": "La palabra `distancia` debería quitar el signo a un número negativo y dejar igual los demás. `negate` cambia el signo, pero se encuentra la pila vacía. Arréglala.",
+      "pista": "Falta guardar una copia antes de comparar. ¿Qué palabra copia el número de encima?",
+      "inicial": ": distancia ( n -- n )\n  0 < if negate then ;\n\n-8 distancia .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "distancia",
+            "pila": [
+              -8
+            ],
+            "deja": [
+              8
+            ]
+          },
+          {
+            "llama": "distancia",
+            "pila": [
+              5
+            ],
+            "deja": [
+              5
+            ],
+            "mensaje": "Con 5 debería dejar un 5: si no es negativo, se queda igual."
+          },
+          {
+            "llama": "distancia",
+            "pila": [
+              0
+            ],
+            "deja": [
+              0
+            ]
+          },
+          {
+            "salida": "8"
+          }
+        ]
+      },
+      "exito": "Comparar y conservar: `dup` antes de la comparación. Lo usarás en casi todos tus `if`."
+    },
+    {
+      "id": "FOR-1.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El cajero automático",
+      "explicacion": "`else` es lo que se hace si no se cumple: `if` … `else` … `then`.\n\n`2dup` copia los **dos** números de encima. Va bien para comparar dos datos y seguir teniéndolos.",
+      "ejemplo": ": mayor ( a b -- n )\n  2dup > if drop\n  else swap drop then ;\n\n7 3 mayor .\n2 9 mayor .\n",
+      "despues": "Muestra `7 9`. En cada caso se tira el número más pequeño.",
+      "tarea": "Escribe la palabra `cajero`, que recibe el saldo y lo que quieres sacar. Si alcanza, deja el saldo que queda. Si no, muestra `Saldo insuficiente` y deja el saldo como estaba. Después pruébala: `500 200 cajero .` tiene que mostrar 300.",
+      "pista": "Compara con `2dup >=`. Si se cumple, resta. En el `else`, tira con `drop` lo que querías sacar y muestra el aviso.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cajero",
+            "pila": [
+              500,
+              200
+            ],
+            "deja": [
+              300
+            ],
+            "salida": ""
+          },
+          {
+            "llama": "cajero",
+            "pila": [
+              200,
+              200
+            ],
+            "deja": [
+              0
+            ],
+            "salida": "",
+            "mensaje": "Con 200 de saldo se pueden sacar 200 justos: debería dejar 0."
+          },
+          {
+            "llama": "cajero",
+            "pila": [
+              100,
+              250
+            ],
+            "deja": [
+              100
+            ],
+            "salida": "Saldo insuficiente"
+          },
+          {
+            "salida": "300",
+            "mensaje": "La palabra funciona. Ahora pruébala con 500 200 cajero . y que solo muestre 300."
+          }
+        ]
+      },
+      "exito": "Terminaste tu primer nivel de Forth: piensas con la pila, creas palabras y tomas decisiones."
+    }
+  ]
+}

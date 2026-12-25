@@ -165,6 +165,24 @@ var opcionesLenguaje = []opcionLenguaje{
 		Hace:     "Pregunta un nombre",
 		Salida:   "Quien = ana",
 	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "for", Nombre: "Forth"},
+		Codigo:      "FO",
+		Detalle:     "Desde 1970 · la pila",
+		Descripcion: "Nació para mover telescopios. Apilas números y le enseñas palabras nuevas hasta que habla tu idioma.",
+		Archivo:     "main.fs",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">:</span> doble 2 <span class="muestra-funcion">*</span> <span class="muestra-funcion">;</span>`,
+			`4 doble <span class="muestra-funcion">.</span>`,
+		},
+		Puntos:   []string{"Ves cómo queda la pila después de cada línea.", "Usado en naves espaciales y en aparatos con muy poca memoria."},
+		Version:  "Forth",
+		Orden:    "gforth",
+		Espacios: 2,
+		Portada:  "Pequeño y muy distinto: todo pasa por una pila de números. Tiene sus propios niveles.",
+		Hace:     "Calcula el doble",
+		Salida:   "8",
+	},
 }
 
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
