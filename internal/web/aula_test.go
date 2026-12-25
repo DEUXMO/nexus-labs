@@ -19,6 +19,7 @@ func navegadorConFlags(t *testing.T, f string) *navegador {
 	if err != nil {
 		t.Fatal(err)
 	}
+	activarTodo(t, s) // los lenguajes nuevos llegan desactivados (visibles_test.go)
 	return &navegador{t: t, h: s.Handler()}
 }
 

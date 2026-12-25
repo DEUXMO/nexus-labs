@@ -197,7 +197,7 @@ func (v *vistaInicio) ponerRutas(rutas []Route, cursos map[string]*contenido.Cur
 }
 
 // rutaDondeSigue es la ruta del último reto que completó, si aún le queda algo por hacer en ella.
-// Si no, la primera.
+// Si no, la primera que esté abierta.
 // cursos son los del alumno (cursosDe).
 func (s *Server) rutaDondeSigue(cursos map[string]*contenido.Curso, historial []progreso.Hecho, hechos map[string]bool) Route {
 	visto, rutas := map[string]bool{}, s.rutas()
@@ -213,7 +213,7 @@ func (s *Server) rutaDondeSigue(cursos map[string]*contenido.Curso, historial []
 			}
 		}
 	}
-	return rutas[0]
+	return primeraRuta(rutas)
 }
 
 const cookieRitmo = "ritmo"

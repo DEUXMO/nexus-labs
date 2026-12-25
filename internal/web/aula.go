@@ -67,12 +67,29 @@ type nodoReto struct {
 // con el interruptor apagado, el aula no existe para nadie.
 func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Curso {
 	slug := r.PathValue("curso")
-	c := s.cursos[slug]
+	c := s.curso(slug)
 	if !s.rutaAbierta(slug) || c == nil {
+		if s.rutaPublicada(slug) {
+			// El administrador la desactivó: su página dice que está en pausa y que el avance sigue ahí.
+			w.Header().Set("Cache-Control", "private, no-store")
+			http.Redirect(w, r, "/rutas/"+slug, http.StatusSeeOther)
+			return nil
+		}
 		s.handleNotFound(w, r)
 		return nil
 	}
 	return c
+}
+
+// aulaParaGuardar es aulaCurso para quien ya tiene un reto abierto: aunque el administrador acabe de
+// desactivar su lenguaje o la ruta, puede cargarlo, terminarlo y guardarlo. Así nadie pierde su avance.
+func (s *Server) aulaParaGuardar(w http.ResponseWriter, r *http.Request) *contenido.Curso {
+	slug := r.PathValue("curso")
+	if !s.rutaPublicada(slug) {
+		s.handleNotFound(w, r)
+		return nil
+	}
+	return s.cursos[slug]
 }
 
 // lenguajeDelCurso devuelve el lenguaje que el alumno escogió cuando el curso ofrece varios.
@@ -249,6 +266,12 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	}
 	reto := c.BuscarReto(r.PathValue("reto"))
 	if reto == nil {
+		if s.cursos[c.Slug].BuscarReto(r.PathValue("reto")) != nil {
+			// Es de un lenguaje desactivado: la página de la ruta lo explica y ofrece los demás.
+			w.Header().Set("Cache-Control", "private, no-store")
+			http.Redirect(w, r, "/rutas/"+c.Slug, http.StatusSeeOther)
+			return
+		}
 		s.handleNotFound(w, r)
 		return
 	}
@@ -350,7 +373,7 @@ func comandosRealesDe(raw json.RawMessage) []string {
 
 // GET /aula/{curso}/{reto}/datos
 func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
-	c := s.aulaCurso(w, r)
+	c := s.aulaParaGuardar(w, r)
 	if c == nil {
 		return
 	}
@@ -404,7 +427,7 @@ type respuestaCompletado struct {
 // POST /aula/{curso}/{reto}/completado: el entorno aprobó el reto en el navegador del alumno.
 // Repetirlo no suma XP otra vez. La protección contra otras webs (CSRF) la pone Handler().
 func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
-	c := s.aulaCurso(w, r)
+	c := s.aulaParaGuardar(w, r)
 	if c == nil {
 		return
 	}
