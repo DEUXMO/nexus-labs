@@ -198,7 +198,7 @@
   texto.addEventListener('input', alCambiar);
   texto.addEventListener('input', revisarPronto);
   texto.addEventListener('input', function () {
-    if (lenguaje === 'py') prepararPython().catch(function () { /* se avisa en el estado */ });
+    (lenguaje === 'py' ? prepararPython() : prepararSubmodulo(lenguaje)).catch(function () { /* se avisa en el estado */ });
   });
   texto.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { salirConTab = true; return; }
@@ -238,6 +238,7 @@
 
   var trabajador = null;
   var pythonListo = null; // promesa: Python cargado en el trabajador actual
+  var submoduloListo = {}; // lo mismo, para los submódulos que piden «preparar»
   var pendientes = {};
   var siguienteId = 1;
 
@@ -248,6 +249,7 @@
     trabajador = new Worker(url);
     URL.revokeObjectURL(url);
     pythonListo = null;
+    submoduloListo = {};
     trabajador.onmessage = function (e) {
       var m = e.data || {};
       var p = pendientes[m.id];
@@ -304,12 +306,32 @@
     return pythonListo;
   }
 
+  // Un submódulo con «preparar» (TypeScript) descarga su motor antes de que empiece a contar el tiempo del programa.
+  function prepararSubmodulo(lang) {
+    var l = SUBMODULOS[lang];
+    if (!l || !l.preparar) return Promise.resolve();
+    if (!submoduloListo[lang]) {
+      estado.textContent = 'Preparando ' + l.nombre + '… La primera vez tarda unos segundos; las siguientes es inmediato.';
+      avisar('estado', { fase: 'cargando', mensaje: 'Cargando ' + l.nombre + ' en tu navegador…' });
+      submoduloListo[lang] = pedir({ tipo: 'preparar', lang: lang, carpeta: l.carpeta }).then(function () {
+        estado.textContent = '';
+        avisar('estado', { fase: 'listo', capacidades: CAPACIDADES });
+      }, function (err) {
+        delete submoduloListo[lang];
+        estado.textContent = 'No se pudo preparar ' + l.nombre + '. Revisa tu conexión y vuelve a intentarlo.';
+        avisar('estado', { fase: 'error', mensaje: estado.textContent });
+        throw err;
+      });
+    }
+    return submoduloListo[lang];
+  }
+
   function correr(tipo, conPasos) {
     var lang = lenguaje;
     // Antes de ejecutar se guarda lo último escrito, por si el alumno pasa enseguida al siguiente reto.
     clearTimeout(esperaCambio);
     avisar('cambio', { codigo: texto.value });
-    var listo = lang === 'py' ? prepararPython() : Promise.resolve();
+    var listo = lang === 'py' ? prepararPython() : prepararSubmodulo(lang);
     return listo.then(function () {
       return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, carpeta: (SUBMODULOS[lang] || {}).carpeta, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
     }).then(function (r) {
