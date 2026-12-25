@@ -8,7 +8,7 @@
   // Esta función NO corre aquí: se copia como texto dentro de la caja, antes del código del alumno.
   function preparar() {
     var N = window.__nexus = { pedidos: [], json: 0, escuchas: [], alternadas: [], error: '' };
-    window.addEventListener('error', function (e) { if (!N.error) N.error = String(e.message || '').replace(/^Uncaught /, ''); });
+    window.addEventListener('error', function (e) { if (!N.error) N.error = String(e.message || '').replace(/^Uncaught /, ''); e.preventDefault(); });
     var escuchar = EventTarget.prototype.addEventListener;
     EventTarget.prototype.addEventListener = function (tipo) {
       N.escuchas.push({ en: this, tipo: String(tipo) });

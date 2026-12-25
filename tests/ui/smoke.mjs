@@ -1047,7 +1047,7 @@ if (process.env.GITLINUX === '1') {
     const marcoLin = await tallerDibujado(page);
     const editorLin = marcoLin.locator('#editor-linux');
     await editorLin.waitFor({ state: 'visible' });
-    await escribir(editorLin, 'echo <img src=x onerror=window.__xss=1>');
+    await escribir(editorLin, 'echo "<img src=x onerror=window.__xss=1>"');
     await editorLin.press('Enter');
     await marcoLin.locator('#res-salida', { hasText: 'onerror=window.__xss=1' }).waitFor({ timeout: 5000 });
     ok(`${id}: Terminal Linux escapa HTML sin XSS`,
@@ -1059,7 +1059,7 @@ if (process.env.GITLINUX === '1') {
     await editorLin.press('Enter');
     await marcoLin.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
     const txtErrLin = ((await marcoLin.locator('#res-salida').textContent()) || '').trim();
-    ok(`${id}: error en Terminal Linux muestra mensaje no vacío`, txtErrLin.length > 0 && txtErrLin.includes('orden no soportada'), txtErrLin);
+    ok(`${id}: error en Terminal Linux muestra mensaje no vacío`, txtErrLin.length > 0 && txtErrLin.includes('orden no encontrada'), txtErrLin);
 
     await escribir(editorLin, 'pwd');
     await editorLin.press('Enter');

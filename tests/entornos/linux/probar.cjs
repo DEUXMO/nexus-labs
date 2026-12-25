@@ -78,4 +78,16 @@ const rCurl = global.LinuxSim.create().ejecutar('curl "http://ejemplo.local/test
 const jsonLine = rCurl.salida.split('\n')[1];
 assert.doesNotThrow(() => JSON.parse(jsonLine), 'curl simulado debe devolver JSON válido');
 
+// Se comporta como bash: lo que no conoce avisa, y tuberías, comodines y códigos de salida funcionan
+for (const [orden, salida] of [
+  ['grep ERROR logs/app.log | wc -l', '2\n'], ['A=hola; echo "$A mundo"', 'hola mundo\n'], ["echo '$HOME'", '$HOME\n'],
+  ['echo *.txt', 'notas.txt\n'], ['ls nada 2>/dev/null || echo no', 'no\n'], ['false; echo $?', '1\n'],
+]) {
+  const r = global.LinuxSim.create().ejecutar(orden);
+  assert.strictEqual(r.estado.ordenes.map((o) => o.out).join(''), salida, orden);
+}
+for (const orden of ['LS', 'ls --color', 'cp proyectos copia', 'rm -rf /', './scripts/backup.sh', 'cat logs/app.log > *']) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+
 console.log(`LINUX OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalRetos} trampas rechazadas, cuotas, prototipos, 64KB, MAX_CMDS, MAX_DEPTH y bordes seguros).`);

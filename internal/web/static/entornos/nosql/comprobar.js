@@ -49,7 +49,7 @@
       mal: 'Usa db.pedidos.countDocuments({ estado: "pagado" }).'
     },
     'NOSQL-2.1.1': { mira: '2.1', bien: '¡Excelente! Insertaste Silla Ergonómica en productos.', mal: 'Usa insertOne para insertar Silla Ergonómica (precio 220, stock 10).' },
-    'NOSQL-2.2.1': { mira: '2.2', bien: '¡Muy bien! Insertaste al menos 2 usuarios en un solo lote.', mal: 'Usa db.usuarios.insertMany([ ... ]) con 2 documentos nuevos.' },
+    'NOSQL-2.2.1': { mira: '2.2', bien: '¡Muy bien! Insertaste 2 usuarios en un solo lote.', mal: 'Usa db.usuarios.insertMany([ ... ]) con 2 documentos nuevos.' },
     'NOSQL-2.3.1': { mira: '2.3', bien: '¡Perfecto! Guardaste un objeto anidado direccion.ciudad.', mal: 'Incluye un subobjeto direccion: { ciudad: "..." } en insertOne.' },
     'NOSQL-2.4.1': { mira: '2.4', bien: '¡Excelente! Lámpara LED tiene su lista de tags.', mal: 'Inserta Lámpara LED con un arreglo tags de al menos 2 elementos.' },
     'NOSQL-3.1.1': {
