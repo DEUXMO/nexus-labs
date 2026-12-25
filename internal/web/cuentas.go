@@ -81,7 +81,7 @@ func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, cuentas.ErrCorreoUsado) {
 		d.Form = formCuenta{Nombre: reg.Nombre, Correo: reg.Correo}
 		d.Errores = cuentas.ErroresCampo{"correo": "Ya hay una cuenta con este correo. Si es tuya, entra con tu contraseña."}
-		d.Aviso = "Ya hay una cuenta con este correo."
+		d.Aviso, d.CorreoUsado = "Ya hay una cuenta con este correo.", true
 		s.render(w, http.StatusConflict, "crear-cuenta", d)
 		return
 	}
@@ -200,6 +200,7 @@ func (s *Server) datosCuenta(r *http.Request, titulo string) pageData {
 		Title:       titulo + " | NEXUS LABS",
 		Description: "Tu cuenta guarda los retos que completas, tu racha y tus XP.",
 		Nav:         "entrar",
+		Pagina:      r.URL.Path,
 		Rutas:       s.rutas(),
 		Errores:     cuentas.ErroresCampo{},
 

@@ -18,6 +18,7 @@ type pageData struct {
 
 	Usuario *cuentas.Usuario // nil si no hay sesión
 	Nav     string           // enlace de la cabecera sin sesión: "entrar" o "crear-cuenta"
+	Pagina  string           // dirección de la pantalla de cuenta abierta, para marcarla en la cabecera
 
 	// Formularios de cuenta
 	Form      formCuenta
@@ -48,6 +49,7 @@ type pageData struct {
 	Admin *vistaAdmin
 
 	// Recuperar la contraseña
+	CorreoUsado         bool // Crear cuenta: ese correo ya tiene cuenta
 	RecuperarDisponible bool // muestra «¿Olvidaste tu contraseña?» en Entrar
 	Recuperar           vistaRecuperar
 	ClaveNueva          bool // el inicio confirma que se guardó la contraseña nueva

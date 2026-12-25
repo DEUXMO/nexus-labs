@@ -46,7 +46,7 @@ func TestPruebaApagada(t *testing.T) {
 	res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"py"}})
 	n.debeIr(res, "/entrar")
 	for _, ruta := range []string{"/", "/entrar", "/crear-cuenta", "/rutas/programacion?probar=1"} {
-		if _, body := n.get(ruta); strings.Contains(body, "Prueba el primer reto") || strings.Contains(body, "prueba</a>") || strings.Contains(body, "modo prueba") {
+		if _, body := n.get(ruta); strings.Contains(body, "Probar el primer reto") || strings.Contains(body, "prueba</a>") || strings.Contains(body, "modo prueba") {
 			t.Errorf("%s ofrece la prueba con el interruptor apagado", ruta)
 		}
 	}
@@ -59,7 +59,7 @@ func TestPruebaApagada(t *testing.T) {
 func TestPruebaSinCuentaRecorrido(t *testing.T) {
 	n := navegadorConFlags(t, flagsPrueba)
 	res, body := n.get("/")
-	if !strings.Contains(body, `href="/aula/programacion">Prueba el primer reto</a>`) || !strings.Contains(body, "Haces los 12 retos del nivel 1 de Programación.") {
+	if !strings.Contains(body, `href="/aula/programacion">Probar el primer reto`) || !strings.Contains(body, "Haces los 12 retos del nivel 1 de Programación.") {
 		t.Error("la portada no ofrece la prueba")
 	}
 	if cc := res.Header.Get("Cache-Control"); cc != "private, no-store" {
@@ -121,7 +121,7 @@ func TestPruebaSinCuentaRecorrido(t *testing.T) {
 	if res, _ = n.get("/inicio"); res.Header.Get("Location") != "/entrar" {
 		t.Error("el inicio sigue pidiendo cuenta")
 	}
-	if _, body = n.get("/entrar"); !strings.Contains(body, "Seguir con la prueba") || !strings.Contains(body, "Al entrar también se guarda") {
+	if _, body = n.get("/entrar"); !strings.Contains(body, "Este reto se suma a tu cuenta.") || !strings.Contains(body, "Al entrar también se guarda") {
 		t.Error("Entrar no avisa de lo que se guarda")
 	}
 
@@ -148,7 +148,7 @@ func TestPruebaUltimoRetoInvitaACrearCuenta(t *testing.T) {
 	n.prueba = "js.7ff" // 11 de 12
 	res, _ := n.get("/aula/programacion")
 	n.debeIr(res, "/aula/programacion/LOG-1.4.3")
-	if _, body := n.get("/aula/programacion/LOG-1.4.3"); !strings.Contains(body, `href="/crear-cuenta" hidden>Guardar mi avance</a>`) {
+	if _, body := n.get("/aula/programacion/LOG-1.4.3"); !strings.Contains(body, `href="/crear-cuenta" hidden>Guardar mis 12 retos</a>`) {
 		t.Error("el último reto no lleva a crear la cuenta")
 	}
 	n.superar("LOG-1.4.3")
@@ -217,4 +217,52 @@ func TestPruebaConBaseCaida(t *testing.T) {
 	if n.prueba != "py.1" {
 		t.Error("se perdió la prueba")
 	}
+}
+
+// La tarjeta «Lo que hiciste en modo prueba» marca el primer reto sin hacer, aunque haya saltos.
+func TestPruebaBarraDeAvance(t *testing.T) {
+	for _, c := range []struct{ cookie, titulo, boton, volver string }{
+		{"py.5", "2 de 12 retos", "Crear cuenta y guardar mi avance", "Seguir con la prueba"},
+		{"py.fff", "12 de 12 retos", "Crear cuenta y guardar mis 12 retos", "Volver a la portada"},
+	} {
+		n := navegadorConFlags(t, flagsPrueba)
+		n.prueba = c.cookie
+		_, body := n.get("/crear-cuenta")
+		for _, want := range []string{c.titulo, c.boton, c.volver, "Aprendes con Python."} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: falta %q", c.cookie, want)
+			}
+		}
+		if strings.Count(body, "boton-principal") != 1 {
+			t.Errorf("%s: debe haber un solo botón principal", c.cookie)
+		}
+		if completo := strings.Contains(body, "¡Nivel 1 completo!"); completo != (c.cookie == "py.fff") {
+			t.Errorf("%s: nivel completo = %v", c.cookie, completo)
+		}
+		if c.cookie == "py.5" && !strings.Contains(body, `<i class="hecho parte"></i><i class=" aqui"></i><i class="hecho"></i><i class=" parte"></i>`) {
+			t.Error("la barra no marca el primer reto sin hacer")
+		}
+	}
+	n := navegadorConFlags(t, flagsPrueba)
+	if _, body := n.get("/crear-cuenta"); !strings.Contains(body, "Qué incluye tu cuenta gratis") || strings.Contains(body, "barra-mini") {
+		t.Error("sin retos hechos no se inventa ningún avance")
+	}
+}
+
+// /empezar y /prueba son direcciones cortas: llevan a la pantalla que toca.
+func TestDireccionesCortasDeAcceso(t *testing.T) {
+	va := func(n *navegador, desde, hasta string) {
+		t.Helper()
+		res, _ := n.get(desde)
+		n.debeIr(res, hasta)
+	}
+	n := navegadorConFlags(t, flagsPrueba)
+	va(n, "/empezar", "/rutas/programacion?probar=1")
+	va(n, "/prueba", "/aula/programacion")
+	n.entrarComoAna()
+	va(n, "/empezar", "/inicio")
+	va(n, "/prueba", "/inicio")
+	n = navegadorConFlags(t, "aula,entorno-programacion")
+	va(n, "/empezar", "/crear-cuenta")
+	va(n, "/prueba", "/crear-cuenta")
 }
