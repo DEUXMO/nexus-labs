@@ -10,7 +10,7 @@ import (
 )
 
 // Ejecuta scripts/unir-solo.sh de verdad, con un «gh» simulado y SOLO_REVISAR=1, y comprueba qué decide:
-// hacia develop el aula se une sola; todo lo delicado, y cualquier cosa del aula hacia main, espera al dueño.
+// solo se une hacia develop; todo lo delicado, y cualquier cosa hacia main, espera al dueño.
 func TestUnirSoloDecide(t *testing.T) {
 	for _, prog := range []string{"bash", "jq"} {
 		if _, err := exec.LookPath(prog); err != nil {
@@ -26,13 +26,17 @@ func TestUnirSoloDecide(t *testing.T) {
 		delicada   = "zonas delicadas"
 		altoRiesgo = "marcado como **Alto riesgo**"
 		manual     = "no se unen solas"
+		haciaOtra  = "**nada se une solo**"
 	)
 	casos := []struct {
 		nombre, base, rama, archivos, tipo, espera string
 		roja                                       bool
 	}{
 		{"aula hacia develop", "develop", "feat/x", aula, "Cambio visible para el alumno", une, false},
-		{"aula hacia main", "main", "feat/x", aula, "Cambio visible para el alumno", delicada, false},
+		{"aula hacia main", "main", "feat/x", aula, "Cambio visible para el alumno", haciaOtra, false},
+		{"cambio sencillo hacia main", "main", "feat/x", "internal/web/static/css/app.css", "Mantenimiento verificable", haciaOtra, false},
+		{"documento hacia main", "main", "docs/x", "docs/README.md", "Mantenimiento verificable", haciaOtra, false},
+		{"otra base", "feat/y", "fix/x", "docs/README.md", "Mantenimiento verificable", haciaOtra, false},
 		{"entorno de un reto", "develop", "feat/x", "internal/web/static/entornos/web/entorno.js", "Cambio visible para el alumno", une, false},
 		{"aula con cuentas", "develop", "feat/x", aula + " internal/cuentas/cuentas.go", "Cambio visible para el alumno", delicada, false},
 		{"base de datos", "develop", "feat/x", "internal/db/db.go", "Mantenimiento verificable", delicada, false},
@@ -46,7 +50,7 @@ func TestUnirSoloDecide(t *testing.T) {
 		{"dependencias", "develop", "feat/x", "package-lock.json", "Mantenimiento verificable", delicada, false},
 		{"aula de alto riesgo", "develop", "feat/x", aula, "Alto riesgo", altoRiesgo, false},
 		{"aula en rama de seguridad", "develop", "seguridad/x", aula, "Mantenimiento verificable", manual, false},
-		{"develop hacia main", "main", "develop", "docs/README.md", "Cambio visible para el alumno", manual, false},
+		{"develop hacia main", "main", "develop", "docs/README.md", "Cambio visible para el alumno", haciaOtra, false},
 		{"aula con una revisión en rojo", "develop", "feat/x", aula, "Cambio visible para el alumno", "revisiones en rojo", true},
 	}
 	root := repoRoot(t)

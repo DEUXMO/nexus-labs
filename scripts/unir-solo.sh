@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Une solo un Pull Request cuando todas sus revisiones están en verde y luego pide publicar.
+# Une solo un Pull Request hacia develop cuando todas sus revisiones están en verde. Nunca une hacia main:
+# lo que llega a main se publica, y eso siempre es el «Merge» del dueño (decisión del 2026-12-25).
 # Lo usa .github/workflows/unir-solo.yml (decisión del dueño, 2026-12-11).
 #
 # No se une solo (espera el «Merge» del dueño, con un aviso en el PR):
+#   - un PR hacia main o hacia cualquier rama que no sea develop;
 #   - un PR marcado como «Alto riesgo»;
 #   - un PR que toca la base de datos, las cuentas, la seguridad, la publicación, las automatizaciones,
 #     las dependencias o las instrucciones de los agentes,
 #     aunque no esté marcado (por si la clasificación se equivoca).
-# Excepción (decisión del dueño, 2026-12-24): hacia develop, los archivos del aula no esperan. Hacia main sí.
+# Excepción (decisión del dueño, 2026-12-24): hacia develop, los archivos del aula no esperan.
 #
 # Variables: GH_TOKEN, REPO (dueño/repo), BRANCH (rama del PR), SHA (commit revisado).
 # Con SOLO_REVISAR=1 dice lo que haría, sin unir, comentar ni publicar (para probarlo a mano).
@@ -110,10 +112,11 @@ if printf '%s' "$CUERPO" | grep -qE '^- \[[xX]\] \*\*Alto riesgo\*\*'; then
   avisar_una_vez "alto-riesgo" "@$OWNER Todas las revisiones están en verde. Este PR está marcado como **Alto riesgo**, así que **no se une solo**: revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
   exit 0
 fi
-VIGILADOS="$ARCHIVOS"
-if [ "$BASE" = "develop" ]; then
-  VIGILADOS="$(printf '%s\n' "$ARCHIVOS" | grep -vE "$LIBRES_EN_DEVELOP" || true)"
+if [ "$BASE" != "develop" ]; then
+  avisar_una_vez "base-$BASE" "@$OWNER Todas las revisiones están en verde. Hacia \`$BASE\` **nada se une solo**: revísalo y pulsa «Merge» (unir) cuando quieras."
+  exit 0
 fi
+VIGILADOS="$(printf '%s\n' "$ARCHIVOS" | grep -vE "$LIBRES_EN_DEVELOP" || true)"
 # shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
 TOCA="$(printf '%s\n' "$VIGILADOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
 if [ -n "$TOCA" ]; then
@@ -124,11 +127,11 @@ Revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
   exit 0
 fi
 if [ "$SOLO_AVISAR" = "true" ]; then
-  avisar_una_vez "rama-manual" "@$OWNER Todas las revisiones están en verde. Las ramas \`seguridad/\`, \`ci/\` y \`develop\` **no se unen solas**: revísalo y pulsa «Merge» (unir) hacia \`$BASE\`."
+  avisar_una_vez "rama-manual" "@$OWNER Todas las revisiones están en verde. Las ramas \`seguridad/\` y \`ci/\` **no se unen solas**: revísalo y pulsa «Merge» (unir) hacia \`$BASE\`."
   exit 0
 fi
 
-if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N en $BASE y decidiría si publicar."; exit 0; fi
+if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N en $BASE."; exit 0; fi
 
 # Unir. Con «sha» GitHub se niega si el PR cambió mientras tanto.
 if ! ERROR="$(gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
@@ -139,24 +142,5 @@ Revísalo y pulsa «Merge» (unir) a mano."
 fi
 decir "PR #$N unido."
 
-if [ "$BASE" != "main" ]; then
-  if [ "$BASE" = "develop" ]; then
-    gh api -X POST "repos/$REPO/actions/workflows/promover-develop.yml/dispatches" -f ref=main >/dev/null 2>&1 || true
-    decir "PR #$N unido en develop (no se publica en Render); se pidió abrir/actualizar el PR develop -> main."
-  else
-    decir "PR #$N unido en $BASE (no en main): no se pide publicación en Render."
-  fi
-  exit 0
-fi
-
-# Solo pedir publicación si el PR cambia archivos de la aplicación o de despliegue.
-DESPLEGABLES="$(printf '%s\n' "$ARCHIVOS" | grep -Ev '(_test\.go$|^internal/guardrails/)' | grep -E '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|render\.yaml$)' || true)"
-if [ -z "$DESPLEGABLES" ]; then
-  decir "PR #$N no cambia código desplegable; no se pide publicación."
-  exit 0
-fi
-
-# Un merge hecho por una automatización no arranca las demás automatizaciones de GitHub;
-# por eso se pide la publicación aquí. Al terminar, deploy.yml avisa al dueño en el PR.
-gh api -X POST "repos/$REPO/actions/workflows/deploy.yml/dispatches" -f ref=main -f "inputs[pr]=$N" >/dev/null
-decir "Publicación pedida para el PR #$N."
+gh api -X POST "repos/$REPO/actions/workflows/promover-develop.yml/dispatches" -f ref=main >/dev/null 2>&1 || true
+decir "PR #$N unido en develop (no se publica en Render); se pidió abrir/actualizar el PR develop -> main."

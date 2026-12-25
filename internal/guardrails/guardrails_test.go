@@ -708,8 +708,8 @@ func TestFlujoDevelopSeguro(t *testing.T) {
 	if !strings.Contains(sUnir, "seguridad/*|ci/*|develop) SOLO_AVISAR=true ;;") {
 		t.Error("scripts/unir-solo.sh debe incluir develop en SOLO_AVISAR=true")
 	}
-	if !strings.Contains(sUnir, `if [ "$BASE" != "main" ]; then`) {
-		t.Error("scripts/unir-solo.sh debe evitar pedir despliegue en Render cuando BASE != main")
+	if strings.Contains(sUnir, "deploy.yml") {
+		t.Error("scripts/unir-solo.sh no debe pedir despliegues: solo une hacia develop")
 	}
 	if !strings.Contains(sUnir, "promover-develop.yml/dispatches") {
 		t.Error("scripts/unir-solo.sh debe disparar promover-develop.yml al unir en develop")

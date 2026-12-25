@@ -4,10 +4,10 @@ Al hacer **Merge a `main`**, CI revisa el código. Si todo pasa, GitHub Actions 
 Render que publique, espera a que la versión nueva esté en línea y revisa el sitio real. Al terminar bien,
 deja en el PR un comentario que menciona al dueño: «✅ Publicado».
 
-Desde 2026-12-11, `unir-solo.yml` hace el «Merge» solo cuando todas las revisiones del PR están en verde y
+Hacia `main` nada se une solo: siempre es el «Merge» del dueño. Hacia `develop`, `unir-solo.yml` hace el «Merge» solo cuando todas las revisiones del PR están en verde y
 el PR no es de «Alto riesgo» ni toca zonas delicadas (base de datos, cuentas, seguridad, publicación,
-automatizaciones); esos esperan al dueño, con un aviso en el PR. Hacia `develop`, los archivos del aula
-(`aula.go`, `aula.html`, `aula.js`) no esperan; hacia `main` sí. Para recibir los avisos en el celular,
+automatizaciones); esos esperan al dueño, con un aviso en el PR. Los archivos del aula
+(`aula.go`, `aula.html`, `aula.js`) no esperan. Para recibir los avisos en el celular,
 instala la app de GitHub y activa sus notificaciones (o deja activados los correos de GitHub).
 Mientras falte la configuración, el despliegue se salta sin fallar.
 
@@ -46,9 +46,24 @@ Mientras falte la configuración, el despliegue se salta sin fallar.
 
 ### 3. Conectar GitHub
 
-`DEUXMO/nexus-labs` → *Settings* → *Secrets and variables* → *Actions*:
-- Pestaña **Secrets**: `RENDER_DEPLOY_HOOK` = la dirección del *Deploy Hook*.
-- Pestaña **Variables**: `PROD_URL` = la dirección del servicio (sin `/` al final).
+1. `DEUXMO/nexus-labs` → *Settings* → *Environments* → *New environment* → nombre `produccion` (sin tilde) →
+   *Configure environment*. Si ya existe, ábrelo.
+2. En *Deployment branches and tags* elige *Selected branches and tags* → *Add deployment branch or tag rule* →
+   escribe `main` → *Add rule*. Así ninguna otra rama puede usar el secreto.
+3. En *Environment secrets* → *Add environment secret*: `RENDER_DEPLOY_HOOK` = la dirección del *Deploy Hook*.
+4. *Settings* → *Secrets and variables* → *Actions* → pestaña **Variables**: `PROD_URL` = la dirección del
+   servicio (sin `/` al final).
+
+#### Si el secreto ya estaba en todo el repositorio
+
+En este orden la publicación no se corta, porque el secreto del entorno manda sobre el del repositorio:
+
+1. Haz los pasos 1 a 3 de arriba. GitHub no deja ver un secreto guardado: copia la dirección otra vez de
+   Render (*Settings* → *Deploy Hook*).
+2. Haz «Merge» a `main` del cambio que usa el entorno y espera el aviso «✅ Publicado».
+3. Solo entonces borra el secreto viejo: *Settings* → *Secrets and variables* → *Actions* → *Repository
+   secrets* → `RENDER_DEPLOY_HOOK` → borrar.
+4. Prueba con *Run workflow* (abajo). Si dice «Falta el secreto», falta en el entorno `produccion`.
 
 Para probar: *Actions* → *Desplegar en Render* → *Run workflow* (rama `main`).
 
@@ -111,7 +126,8 @@ Sirve para una cuenta que **ya existe**, sin configurar Brevo. En Render → *En
 ## Seguridad del despliegue
 
 - Render no publica solo (`autoDeployTrigger: off`): publica GitHub, y solo cuando CI pasó en `main`.
-- La cadena de la base vive solo en Render; el *Deploy Hook* solo en los secretos de GitHub.
+- La cadena de la base vive solo en Render; el *Deploy Hook* solo en el entorno `produccion` de GitHub,
+  que únicamente `main` puede usar.
 - Render pone HTTPS y redirige HTTP a HTTPS; la app añade HSTS y la CSP.
 - La imagen es *distroless* (sin shell) y corre sin privilegios.
 
