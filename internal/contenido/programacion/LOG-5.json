@@ -420,7 +420,7 @@
    "paso": 2,
    "tipo": "caso",
    "titulo": "Una cuenta que se cuida sola",
-   "explicacion": "Un objeto puede **cambiar sus propios datos** con sus métodos, y además protegerlos: el método decide qué cambios se permiten.\n\nAsí, en vez de que cualquiera escriba `cuenta.saldo = -500`, todo pasa por `depositar` y `retirar`, que revisan antes de cambiar nada.",
+   "explicacion": "Un objeto puede **cambiar sus propios datos** con sus métodos, y el método decide qué cambios se permiten.\n\nAsí, en vez de escribir `cuenta.saldo = -500`, todo pasa por `depositar` y `retirar`, que revisan antes de cambiar nada. Es un acuerdo entre quienes programan: el lenguaje todavía deja cambiar `saldo` desde fuera.",
    "ejemplo": {
     "py": "def depositar(self, monto):\n    if monto > 0:\n        self.saldo = self.saldo + monto",
     "js": "depositar(monto) {\n  if (monto > 0) {\n    this.saldo = this.saldo + monto;\n  }\n}"
@@ -555,7 +555,11 @@
      }
     ]
    },
-   "exito": "Terminaste el paso: tu cuenta protege su saldo y solo cambia por las reglas que tú pusiste. A eso se le llama **encapsular**."
+   "exito": "Terminaste el paso: tu cuenta revisa cada cambio que pasa por sus métodos. A eso se le llama **encapsular**.",
+   "despues": {
+    "py": "Para avisar de que un dato no se debe tocar desde fuera, en Python se le pone un guion bajo delante: `self._saldo`. Es solo un aviso: Python no lo impide.",
+    "js": "Para impedir de verdad que un dato se cambie desde fuera, JavaScript tiene los **campos privados**. Su nombre empieza por `#`, como `#saldo`, y solo se pueden usar dentro de la clase."
+   }
   },
   {
    "id": "LOG-5.3.1",
@@ -738,11 +742,11 @@
    "titulo": "La bodega de una tienda",
    "explicacion": {
     "py": "Un atributo también puede ser un **diccionario**. Para una bodega es ideal: la clave es el producto y el valor, cuántas unidades hay.\n\nRecuerda `self.stock.get(producto, 0)`: devuelve 0 si el producto no está.",
-    "js": "Un atributo también puede ser un **objeto con llaves**. Para una bodega es ideal: la clave es el producto y el valor, cuántas unidades hay.\n\nRecuerda revisar con `producto in this.stock` antes de leer, porque si no está da `undefined`."
+    "js": "Un atributo también puede ser un **objeto con llaves**. Para una bodega es ideal: la clave es el producto y el valor, cuántas unidades hay.\n\nRecuerda revisar con `Object.hasOwn(this.stock, producto)` antes de leer, porque si no está da `undefined`."
    },
    "ejemplo": {
     "py": "self.stock = {}\nself.stock[\"pan\"] = 10\nprint(self.stock.get(\"sal\", 0))  # 0",
-    "js": "this.stock = {};\nthis.stock[\"pan\"] = 10;\nconsole.log(\"sal\" in this.stock);\n// false"
+    "js": "this.stock = {};\nthis.stock[\"pan\"] = 10;\nconsole.log(Object.hasOwn(this.stock, \"sal\"));\n// false"
    },
    "tarea": "Crea la clase `Bodega` (se crea vacía). `agregar(producto, cantidad)` suma unidades (crea el producto si no estaba). `cantidad(producto)` devuelve cuántas hay (0 si no está). `sacar(producto, cantidad)` resta y devuelve verdadero solo si hay suficientes; si no, no cambia nada y devuelve falso.",
    "pista": {

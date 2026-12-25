@@ -89,7 +89,7 @@
    "titulo": "Añadir cambia la lista, no devuelve una nueva",
    "explicacion": {
     "py": "`lista.append(dato)` añade el dato **al final** de la lista. Pero ojo: **cambia la lista que ya tienes** y no devuelve nada (devuelve `None`).\n\nPor eso `lista = lista.append(dato)` es un error: guarda `None` en `lista` y la pierdes.",
-    "js": "`lista.push(dato)` añade el dato **al final** de la lista. Pero ojo: **cambia la lista que ya tienes** y lo que devuelve no es la lista, sino **cuántos datos tiene ahora**.\n\nPor eso `lista = lista.push(dato)` es un error: guarda un número en `lista` y la pierdes."
+    "js": "`lista.push(dato)` añade el dato **al final** de la lista. Pero ojo: **cambia la lista que ya tienes** y lo que devuelve no es la lista, sino **cuántos datos tiene ahora**.\n\nPor eso `lista = lista.push(dato)` es un error: guarda un número en `lista` y la pierdes.\n\nPuedes hacer `push` aunque la lista se haya creado con `const`: sigue siendo la misma lista, con un dato más. Lo que `const` no permite es guardar **otra** lista en esa variable."
    },
    "ejemplo": {
     "py": "compras = [\"arroz\"]\ncompras.append(\"leche\")\nprint(compras)   # ['arroz', 'leche']",
@@ -573,11 +573,11 @@
    "titulo": "Una clave que no existe",
    "explicacion": {
     "py": "Si pides una clave que el diccionario no tiene, Python se detiene con un error (`KeyError`).\n\nAntes de leerla, pregunta si está: `\"sopa\" in menu` es `True` o `False`. También puedes usar `menu.get(\"sopa\", 0)`, que devuelve 0 si no existe.",
-    "js": "Si pides una clave que el objeto no tiene, JavaScript **no avisa**: devuelve `undefined` y el programa sigue, con un dato vacío que causa problemas más adelante.\n\nAntes de leerla, pregunta si está: `\"sopa\" in menu` es `true` o `false`."
+    "js": "Si pides una clave que el objeto no tiene, JavaScript **no avisa**: devuelve `undefined` y el programa sigue, con un dato vacío que causa problemas más adelante.\n\nAntes de leerla, pregunta si está: `Object.hasOwn(menu, \"sopa\")` es `true` o `false`."
    },
    "ejemplo": {
     "py": "menu = {\"sopa\": 8000}\nprint(\"arroz\" in menu)         # False\nprint(menu.get(\"arroz\", 0))    # 0",
-    "js": "const menu = { sopa: 8000 };\nconsole.log(\"arroz\" in menu); // false\nconsole.log(menu.arroz);      // undefined"
+    "js": "const menu = { sopa: 8000 };\nconsole.log(Object.hasOwn(menu, \"arroz\"));\n// false\nconsole.log(menu.arroz); // undefined"
    },
    "tarea": {
     "py": "`precio(menu, plato)` devuelve el precio de un plato, pero falla si el plato no está en el menú. Arréglala para que, en ese caso, devuelva 0.",
@@ -585,7 +585,7 @@
    },
    "pista": {
     "py": "Antes del `return`, añade `if plato not in menu:` con `return 0`. O usa `return menu.get(plato, 0)`.",
-    "js": "Antes del `return`, añade `if (!(plato in menu))` con `return 0;`."
+    "js": "Antes del `return`, añade `if (!Object.hasOwn(menu, plato))` con `return 0;`."
    },
    "inicial": {
     "py": "def precio(menu, plato):\n    return menu[plato]\n\nmenu = {\"sopa\": 8000, \"arroz\": 12000}\nprint(precio(menu, \"jugo\"))\n",
@@ -643,7 +643,7 @@
       ],
       "si_nada": {
        "py": "no devolvió nada.",
-       "js": "devolvió undefined: ese plato no está en el menú. Revisa con in antes de leerlo y devuelve 0."
+       "js": "devolvió undefined: ese plato no está en el menú. Revisa con Object.hasOwn antes de leerlo y devuelve 0."
       }
      }
     ]
@@ -651,7 +651,7 @@
    "exito": "Tu función ya no se rompe ni devuelve datos vacíos cuando el plato no existe.",
    "despues": {
     "py": "Cuando la clave está guardada en una variable, se usan corchetes: `menu[plato]`.",
-    "js": "Cuando la clave está guardada en una variable, se usan corchetes en lugar del punto: `menu[plato]`. `menu.plato` buscaría una clave llamada literalmente «plato»."
+    "js": "Cuando la clave está guardada en una variable, se usan corchetes en lugar del punto: `menu[plato]`. `menu.plato` buscaría una clave llamada literalmente «plato».\n\nEn otros programas verás `\"sopa\" in menu`. Cuidado: `in` también encuentra nombres que todo objeto trae de fábrica, como `constructor`."
    }
   },
   {
@@ -661,11 +661,11 @@
    "titulo": "Contar votos",
    "explicacion": {
     "py": "Un diccionario es perfecto para **contar**: la clave es lo que cuentas y el valor, cuántas veces apareció.\n\nPara cada dato: si ya está en el diccionario, súmale 1; si no, créalo con 1.",
-    "js": "Un objeto es perfecto para **contar**: la clave es lo que cuentas y el valor, cuántas veces apareció.\n\nPara cada dato: si ya está en el objeto, súmale 1; si no, créalo con 1. Un objeto vacío se escribe `{}`."
+    "js": "Un objeto es perfecto para **contar**: la clave es lo que cuentas y el valor, cuántas veces apareció.\n\nPara cada dato: si ya está en el objeto (pregúntalo con `Object.hasOwn`), súmale 1; si no, créalo con 1. Un objeto vacío se escribe `{}`."
    },
    "ejemplo": {
     "py": "veces = {}\nfor letra in \"casa\":\n    if letra in veces:\n        veces[letra] = veces[letra] + 1\n    else:\n        veces[letra] = 1\n# {'c': 1, 'a': 2, 's': 1}",
-    "js": "const veces = {};\nfor (const letra of \"casa\") {\n  if (letra in veces) {\n    veces[letra] = veces[letra] + 1;\n  } else {\n    veces[letra] = 1;\n  }\n}\n// { c: 1, a: 2, s: 1 }"
+    "js": "const veces = {};\nfor (const letra of \"casa\") {\n  if (Object.hasOwn(veces, letra)) {\n    veces[letra] = veces[letra] + 1;\n  } else {\n    veces[letra] = 1;\n  }\n}\n// { c: 1, a: 2, s: 1 }"
    },
    "tarea": {
     "py": "Escribe `contar_votos(votos)`: recibe una lista de votos (textos) y devuelve un diccionario con cuántos votos tuvo cada opción.",
