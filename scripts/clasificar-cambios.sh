@@ -11,7 +11,7 @@ set -euo pipefail
 
 ARCHIVOS="$(cat)"
 
-# Lo que se publica: igual que DESPLEGABLES en unir-solo.sh y deploy.yml (lo comprueba TestClasificarCambios).
+# Lo que se publica: igual que DESPLEGABLES en deploy.yml (lo comprueba TestClasificarCambios).
 DESPLEGABLES="$(printf '%s\n' "$ARCHIVOS" | grep -Ev '(_test\.go$|^internal/guardrails/)' | grep -E '^(Dockerfile$|cmd/|internal/|go\.(mod|sum)$|render\.yaml$)' || true)"
 AUTOMATIZACIONES="$(printf '%s\n' "$ARCHIVOS" | grep -E '^(\.github/|scripts/)' || true)"
 

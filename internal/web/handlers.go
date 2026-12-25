@@ -99,7 +99,7 @@ func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, http.StatusNotFound, "notfound", pageData{
 		Usuario:     u,
-		Primera:     Rutas[0],
+		Primera:     s.rutas()[0],
 		Nav:         "entrar",
 		Title:       "Página no encontrada | NEXUS LABS",
 		Description: "Esta dirección no existe.",

@@ -1,7 +1,7 @@
 name: Desplegar en Render
 
-# Publica cuando CI termina bien en main (es decir, después de hacer Merge a un Pull Request), o cuando
-# «Unir solo» (unir-solo.yml) une un PR y la pide. Al terminar bien, avisa al dueño en el PR: «Publicado».
+# Publica cuando CI termina bien en main (es decir, después de hacer Merge a un Pull Request), o a mano
+# desde Actions. Al terminar bien, avisa al dueño en el PR: «Publicado».
 # Mientras Render no esté configurado (variable PROD_URL o secreto RENDER_DEPLOY_HOOK vacíos),
 # el trabajo se salta sin fallar. Configuración única: docs/DESPLIEGUE.md.
 on:
@@ -30,23 +30,28 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # El secreto RENDER_DEPLOY_HOOK vive en este entorno de GitHub, que solo main puede usar (docs/DESPLIEGUE.md).
+    environment:
+      name: produccion
+      url: ${{ vars.PROD_URL }}
     permissions:
       contents: read
       pull-requests: write  # buscar el PR del commit publicado y comentar en él (comentar en un PR lo exige)
       issues: write   # aviso si falla la verificación y comentario «Publicado» en el PR
+    # Sin GH_TOKEN aquí: lo reciben solo los pasos que llaman a GitHub, nunca el que ejecuta npm ci.
     env:
       URL: ${{ vars.PROD_URL }}
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       REPO: ${{ github.repository }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Preparar
         id: prep
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::notice::Falta el secreto RENDER_DEPLOY_HOOK. Sigue docs/DESPLIEGUE.md para activar el despliegue."
+            echo "::notice::Falta el secreto RENDER_DEPLOY_HOOK en el entorno «produccion». Sigue docs/DESPLIEGUE.md para activar el despliegue."
             echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           MAIN="$(gh api "repos/$REPO/commits/main" --jq .sha)"
@@ -133,6 +138,7 @@ jobs:
         # Si solo falla el aviso, la publicación sigue contando como buena (queda un aviso amarillo).
         continue-on-error: true
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_PEDIDO: ${{ inputs.pr }}
           OWNER: ${{ github.repository_owner }}
         run: |
@@ -148,6 +154,7 @@ jobs:
       - name: Avisar si algo falló
         if: failure() && (steps.esperar.outcome == 'failure' || steps.verificar.outcome == 'failure')
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FALLO_ESPERA: ${{ steps.esperar.outcome == 'failure' }}
         run: |
           if [ "$FALLO_ESPERA" = "true" ]; then
