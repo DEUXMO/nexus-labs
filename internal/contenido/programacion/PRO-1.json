@@ -1,0 +1,597 @@
+{
+  "id": "PRO-1",
+  "nombre": "Pregúntale a Prolog",
+  "pasos": [
+    "Hechos y preguntas",
+    "Preguntar con variables",
+    "Reglas para deducir",
+    "Comparar y calcular"
+  ],
+  "retos": [
+    {
+      "id": "PRO-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un hecho y una pregunta",
+      "explicacion": "Prolog es de 1972 y funciona al revés que casi todos los lenguajes. No le das órdenes: le cuentas lo que sabes y después le haces preguntas. Él busca la respuesta.\n\nLo que sabes se escribe como un **hecho**. `gato(luna).` quiere decir «luna es un gato». El nombre va delante, el dato entre paréntesis, todo en minúsculas y con un punto al final.\n\nUna **pregunta** empieza por `?-`. Prolog contesta `true` si es cierto y `false` si no lo sabe.",
+      "ejemplo": "gato(luna).\n\n?- gato(luna).\n?- gato(toby).\n",
+      "despues": "La primera respuesta es `true`. La segunda es `false`, porque nadie dijo que toby fuera un gato.",
+      "tarea": "Cuéntale a Prolog que **rex** es un perro, con el hecho `perro`, y pregúntale si lo es.",
+      "pista": "Son dos líneas: el hecho `perro(rex).` y la pregunta, que es igual pero con `?-` delante. Las dos terminan en punto.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "perro(rex)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "true"
+            ],
+            "mensaje": "El hecho está bien. Ahora pregúntale a Prolog si rex es un perro: la línea empieza por ?-"
+          }
+        ]
+      },
+      "exito": "Tu primera conversación con Prolog. Todo lo demás se construye con hechos y preguntas."
+    },
+    {
+      "id": "PRO-1.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La mayúscula que lo cambia todo",
+      "explicacion": "En Prolog, una palabra que empieza por minúscula es un nombre concreto: `luna`. Una que empieza por **mayúscula** es una variable, y significa «cualquier cosa».\n\nAsí que `gato(Luna).` no dice que Luna sea un gato. Dice que cualquier cosa es un gato, también una silla.",
+      "ejemplo": "ave(piolin).\n\n?- ave(piolin).\n?- ave(piedra).\n",
+      "despues": "Con `piolin` en minúscula, Prolog contesta `true` y `false`. Con mayúscula diría `true` a las dos.",
+      "tarea": "Este programa cree que una mesa es un perro. Arréglalo para que solo lo sean `rex` y `toby`.",
+      "pista": "Mira la primera letra de cada nombre. Los nombres propios, en Prolog, también van en minúscula.",
+      "inicial": "perro(Rex).\nperro(toby).\n\n?- perro(rex).\n?- perro(mesa).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "perro(rex)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "perro(toby)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "perro(mesa)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "Prolog todavía cree que una mesa es un perro. Busca un nombre que empiece por mayúscula."
+          }
+        ]
+      },
+      "exito": "Este fallo no da ningún aviso, y por eso engaña tanto. Ahora sabes reconocerlo."
+    },
+    {
+      "id": "PRO-1.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El mapa de capitales",
+      "explicacion": "Un hecho puede unir dos datos, separados por una coma. Tú decides qué significa el orden, y después lo respetas siempre.\n\nLas notas empiezan por `%` y Prolog no las lee.",
+      "ejemplo": "% come(quien, que)\ncome(conejo, zanahoria).\ncome(oso, miel).\n\n?- come(oso, miel).\n",
+      "tarea": "Escribe desde cero tres hechos `capital`, primero el país y después la ciudad: Colombia con Bogotá, Perú con Lima y Chile con Santiago. Escribe los nombres en minúscula y sin tildes. Después pregunta si la capital de `peru` es `lima`.",
+      "pista": "El primero es `capital(colombia, bogota).` La pregunta es un hecho con `?-` delante.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "capital(colombia, bogota)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "capital(peru, lima)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "capital(chile, santiago)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "capital(peru, bogota)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "true"
+            ],
+            "mensaje": "Los hechos están bien. Falta la pregunta: ¿la capital de peru es lima?"
+          }
+        ]
+      },
+      "exito": "Eso ya es una pequeña base de datos. Ahora vas a buscar en ella."
+    },
+    {
+      "id": "PRO-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Preguntar «¿quién?»",
+      "explicacion": "Si en la pregunta pones una variable, con mayúscula, Prolog busca todos los valores que la hacen cierta y te los da uno por línea.\n\nLa variable puede llamarse como quieras: `X`, `Quien`, `Ciudad`.",
+      "ejemplo": "juega(ana, futbol).\njuega(luis, ajedrez).\njuega(eva, futbol).\n\n?- juega(Quien, futbol).\n",
+      "despues": "Contesta `Quien = ana` y `Quien = eva`. No escribiste cómo buscar: eso lo hace Prolog.",
+      "tarea": "Con estos hechos, pregunta **quién vive en el mar**. Usa una variable en el sitio del animal.",
+      "pista": "La pregunta es `?- vive(X, mar).` La `X` va en mayúscula, y `mar` en minúscula.",
+      "inicial": "vive(pulpo, mar).\nvive(leon, sabana).\nvive(ballena, mar).\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "pulpo",
+              "ballena"
+            ],
+            "no_muestra_fin": [
+              "leon"
+            ],
+            "mensaje": "Falta una pregunta que dé dos respuestas: pulpo y ballena. Pon una variable donde va el animal y mar donde va el sitio."
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "vive(leon, sabana)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Con una sola línea recorriste todos los hechos. En otros lenguajes harían falta varias."
+    },
+    {
+      "id": "PRO-1.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La pregunta al revés",
+      "explicacion": "En `padre(juan, ana)` el orden importa: aquí se lee «juan es padre de ana». Si cambias el sitio de la variable, haces otra pregunta.\n\nProlog no avisa: contesta con toda seguridad a lo que preguntaste, aunque no fuera lo que querías saber.",
+      "ejemplo": "padre(pedro, sara).\npadre(raul, pedro).\n\n?- padre(X, pedro).\n?- padre(pedro, X).\n",
+      "despues": "La primera pregunta es quién es el padre de pedro: `raul`. La segunda, de quién es padre pedro: `sara`.",
+      "tarea": "El programa quiere saber **quiénes son los hijos de juan**, y contesta `X = carlos`, que es su padre. Arregla la pregunta sin tocar los hechos.",
+      "pista": "Los hechos se leen «el primero es padre del segundo». Si buscas a los hijos, la variable va en el segundo sitio.",
+      "inicial": "padre(carlos, juan).\npadre(juan, ana).\npadre(juan, luis).\n\n?- padre(X, juan).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "ana",
+              "luis"
+            ],
+            "no_muestra_fin": [
+              "carlos"
+            ],
+            "mensaje": "La respuesta tiene que ser ana y luis, y nadie más. Cambia de sitio la variable en la pregunta."
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "padre(X, juan)",
+                "respuestas": [
+                  "X = carlos"
+                ]
+              },
+              {
+                "pregunta": "padre(juan, X)",
+                "respuestas": [
+                  "X = ana",
+                  "X = luis"
+                ]
+              }
+            ],
+            "mensaje": "Deja los hechos como estaban: solo hay que cambiar la pregunta."
+          }
+        ]
+      },
+      "exito": "Leer el hecho en voz alta antes de preguntar evita este fallo."
+    },
+    {
+      "id": "PRO-1.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La película perfecta",
+      "explicacion": "En una pregunta, la coma significa «y». Si usas la misma variable en las dos partes, tiene que valer lo mismo en ambas.",
+      "ejemplo": "ropa(camisa, azul).\nropa(gorra, azul).\nropa(bota, negra).\nlimpia(gorra).\nlimpia(bota).\n\n?- ropa(X, azul), limpia(X).\n",
+      "despues": "Solo contesta `X = gorra`: es la única prenda azul **y** limpia.",
+      "tarea": "Es noche de película. Con estos hechos, pregunta qué película es de `aventura` **y** además dura `corta`.",
+      "pista": "Son dos condiciones unidas por una coma: `genero(P, aventura), dura(P, corta)`. La misma variable en las dos.",
+      "inicial": "genero(tesoro, aventura).\ngenero(selva, aventura).\ngenero(risas, comedia).\ndura(tesoro, larga).\ndura(selva, corta).\ndura(risas, corta).\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "selva"
+            ],
+            "no_muestra_fin": [
+              "tesoro",
+              "risas"
+            ],
+            "mensaje": "La única respuesta debería ser selva. Une las dos condiciones con una coma y usa la misma variable en ambas."
+          }
+        ]
+      },
+      "exito": "Unir condiciones con una variable compartida es el corazón de Prolog."
+    },
+    {
+      "id": "PRO-1.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una regla para deducir",
+      "explicacion": "Una **regla** le enseña a Prolog a sacar conclusiones. El signo `:-` se lee «si».\n\n`mortal(X) :- humano(X).` quiere decir «X es mortal si X es humano». Vale para todos los humanos, también para los que añadas después.",
+      "ejemplo": "pajaro(canario).\npajaro(loro).\n\nvuela(X) :- pajaro(X).\n\n?- vuela(loro).\n?- vuela(Quien).\n",
+      "despues": "Nadie escribió que el loro vuela: Prolog lo dedujo.",
+      "tarea": "Escribe la regla `dulce`: algo es dulce **si** es una fruta. Después pregunta qué cosas son dulces.",
+      "pista": "La regla es `dulce(X) :- fruta(X).` y la pregunta, `?- dulce(X).`",
+      "inicial": "fruta(mango).\nfruta(pera).\nverdura(cebolla).\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "dulce(mango)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "dulce(cebolla)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "fruta(uva).",
+            "consultas": [
+              {
+                "pregunta": "dulce(uva)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Si añado una fruta nueva, tu programa no sabe que es dulce. Escribe una regla con :- y una variable, en vez de un hecho por fruta."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "mango",
+              "pera"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta qué cosas son dulces, con una variable."
+          }
+        ]
+      },
+      "exito": "Una sola regla sirve para todas las frutas del mundo."
+    },
+    {
+      "id": "PRO-1.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Hermano de sí mismo",
+      "explicacion": "Una regla puede pedir varias cosas, unidas por comas. Dos personas son hermanas si tienen el mismo padre.\n\nPero Prolog se toma tus palabras al pie de la letra: si nadie dice que las dos personas sean **distintas**, también prueba con la misma. «Distinto» se escribe `\\=` y va al final, cuando las dos variables ya tienen valor.",
+      "ejemplo": "equipo(ana, rojo).\nequipo(luis, rojo).\nequipo(eva, azul).\n\nrivales(X, Y) :- equipo(X, A), equipo(Y, B), A \\= B.\n\n?- rivales(ana, Quien).\n",
+      "despues": "Contesta `Quien = eva`. Sin `A \\= B`, ana sería rival de todos, incluso de ella misma.",
+      "tarea": "Este programa dice que ana es hermana de ana. Arregla la regla para que nadie sea su propio hermano.",
+      "pista": "Añade una condición más al final de la regla, antes del punto: `X \\= Y`.",
+      "inicial": "padre(juan, ana).\npadre(juan, luis).\npadre(pedro, eva).\n\nhermanos(X, Y) :- padre(P, X), padre(P, Y).\n\n?- hermanos(ana, Quien).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "hermanos(ana, X)",
+                "respuestas": [
+                  "X = luis"
+                ]
+              },
+              {
+                "pregunta": "hermanos(luis, X)",
+                "respuestas": [
+                  "X = ana"
+                ]
+              },
+              {
+                "pregunta": "hermanos(eva, X)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "padre(pedro, leo).",
+            "consultas": [
+              {
+                "pregunta": "hermanos(eva, X)",
+                "respuestas": [
+                  "X = leo"
+                ]
+              }
+            ],
+            "mensaje": "La regla tiene que servir para cualquier familia. Si añado otro hijo de pedro, debería ser hermano de eva."
+          }
+        ]
+      },
+      "exito": "Prolog hace lo que dices, no lo que quieres decir. Las reglas buenas dicen también lo evidente."
+    },
+    {
+      "id": "PRO-1.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Los abuelos de la familia",
+      "explicacion": "Para ir de una persona a otra que está dos pasos más allá hace falta alguien en medio: una variable que aparece en las dos condiciones, pero no en el resultado.",
+      "ejemplo": "vuelo(bogota, lima).\nvuelo(lima, santiago).\n\ncon_escala(A, C) :- vuelo(A, B), vuelo(B, C).\n\n?- con_escala(bogota, Destino).\n",
+      "despues": "Contesta `Destino = santiago`. `B` es la ciudad de la escala.",
+      "tarea": "Escribe la regla `abuelo(X, Z)`: X es abuelo de Z si X es padre de alguien, y ese alguien es padre de Z. Después pregunta de quién es abuelo `jose`.",
+      "pista": "La persona de en medio es otra variable, `Y`: `padre(X, Y), padre(Y, Z)`.",
+      "inicial": "padre(jose, maria).\npadre(jose, tomas).\npadre(tomas, lucia).\npadre(tomas, bruno).\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "abuelo(jose, X)",
+                "respuestas": [
+                  "X = lucia",
+                  "X = bruno"
+                ]
+              },
+              {
+                "pregunta": "abuelo(tomas, X)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "padre(bruno, nico).",
+            "consultas": [
+              {
+                "pregunta": "abuelo(tomas, X)",
+                "respuestas": [
+                  "X = nico"
+                ]
+              }
+            ],
+            "mensaje": "La regla tiene que servir para cualquier familia. Si bruno tuviera un hijo, tomas debería ser su abuelo."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "lucia",
+              "bruno"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta de quién es abuelo jose."
+          }
+        ]
+      },
+      "exito": "Con esa idea se deducen primos, rutas y amigos de amigos."
+    },
+    {
+      "id": "PRO-1.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Comparar números",
+      "explicacion": "Los números se comparan con `>` mayor, `<` menor, `>=` mayor o igual y `=<` menor o igual. Fíjate en el último: el igual va primero, para que no parezca una flecha.\n\nAntes de comparar, la variable tiene que tener un valor. Por eso la comparación va después del hecho que se lo da.",
+      "ejemplo": "pesa(gato, 4).\npesa(perro, 25).\npesa(raton, 1).\n\nligero(X) :- pesa(X, K), K < 10.\n\n?- ligero(X).\n",
+      "despues": "Contesta `gato` y `raton`. `K` guarda el peso el tiempo justo para compararlo.",
+      "tarea": "Escribe la regla `puede_votar(X)`: X puede votar si su edad es 18 o más. Después pregunta quién puede.",
+      "pista": "Primero consigue la edad con `edad(X, E)` y después compárala: `E >= 18`.",
+      "inicial": "edad(ana, 21).\nedad(luis, 15).\nedad(eva, 18).\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "puede_votar(ana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "puede_votar(luis)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "puede_votar(eva)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "edad(teo, 40). edad(nina, 17).",
+            "consultas": [
+              {
+                "pregunta": "puede_votar(teo)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "puede_votar(nina)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "La regla tiene que servir para cualquiera. Con una persona de 40 años o de 17, no contesta bien."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "ana",
+              "eva"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta quién puede votar, con una variable."
+          }
+        ]
+      },
+      "exito": "Hechos, reglas y números juntos: ya puedes describir muchas normas de la vida real."
+    },
+    {
+      "id": "PRO-1.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El igual que no calcula",
+      "explicacion": "Para Prolog, `=` no hace cuentas: solo compara la forma de dos cosas. `Y = 3 * 2` deja en `Y` la cuenta sin hacer, tal como está escrita.\n\nPara calcular se usa la palabra `is`. A la izquierda va la variable, y a la derecha, la cuenta.",
+      "ejemplo": "lado(baldosa, 5).\n\narea(X, A) :- lado(X, L), A is L * L.\n\n?- area(baldosa, A).\n?- X = 5 * 5.\n",
+      "despues": "La primera contesta `A = 25`. La segunda, `X = 5*5`: con `=` nadie hizo la cuenta.",
+      "tarea": "La regla `total` debería decir cuánto cuestan 2 entradas de cada tipo, y contesta `T = 10*2`. Arréglala para que calcule.",
+      "pista": "Cambia solo un signo dentro de la regla: el `=` por la palabra `is`.",
+      "inicial": "entrada(adulto, 10).\nentrada(infantil, 6).\n\ntotal(X, T) :- entrada(X, P), T = P * 2.\n\n?- total(adulto, T).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "total(adulto, T)",
+                "respuestas": [
+                  "T = 20"
+                ]
+              },
+              {
+                "pregunta": "total(infantil, T)",
+                "respuestas": [
+                  "T = 12"
+                ]
+              }
+            ],
+            "mensaje": "Dos entradas de adulto cuestan 20, y dos infantiles, 12. La cuenta se queda sin hacer mientras uses el signo =."
+          },
+          {
+            "agrega": "entrada(grupo, 7).",
+            "consultas": [
+              {
+                "pregunta": "total(grupo, T)",
+                "respuestas": [
+                  "T = 14"
+                ]
+              }
+            ],
+            "mensaje": "Si añado una entrada de 7, el total debería ser 14. Calcula con el precio P en vez de escribir el resultado."
+          }
+        ]
+      },
+      "exito": "Quien empieza en Prolog tropieza aquí tarde o temprano. Tú ya sabes por qué."
+    },
+    {
+      "id": "PRO-1.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La montaña rusa",
+      "explicacion": "«No» se escribe `\\+` y va delante de una condición. `\\+ enfermo(X)` se cumple cuando Prolog no encuentra ninguna prueba de que X esté enfermo.\n\nIgual que las comparaciones, va después de saber quién es X.",
+      "ejemplo": "invitado(sol).\ninvitado(max).\nllego(max).\n\nfalta(X) :- invitado(X), \\+ llego(X).\n\n?- falta(X).\n",
+      "despues": "Contesta `X = sol`: está invitada y no consta que haya llegado.",
+      "tarea": "Escribe la regla `sube(X)` para una montaña rusa. Una persona sube si mide 120 o más **y** no está enferma. Después pregunta quién sube.",
+      "pista": "Son tres condiciones: conseguir la altura con `altura(X, A)`, comparar `A >= 120` y terminar con `\\+ enfermo(X)`.",
+      "inicial": "altura(ana, 150).\naltura(luis, 110).\naltura(eva, 135).\naltura(teo, 128).\nenfermo(teo).\n\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "sube(ana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "sube(luis)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "sube(eva)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "sube(teo)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "altura(leo, 120). altura(gina, 170). enfermo(gina).",
+            "consultas": [
+              {
+                "pregunta": "sube(leo)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "sube(gina)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "La regla tiene que servir para cualquiera: con 120 justos se sube, y quien está enfermo no sube aunque sea alto."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "ana",
+              "eva"
+            ],
+            "no_muestra_fin": [
+              "teo",
+              "luis"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta quién sube, con una variable."
+          }
+        ]
+      },
+      "exito": "Terminaste tu primer nivel de Prolog: describes un problema con hechos y reglas, y él encuentra las respuestas."
+    }
+  ]
+}
