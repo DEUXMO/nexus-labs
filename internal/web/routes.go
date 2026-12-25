@@ -7,7 +7,7 @@ type Route struct {
 	Name        string
 	Summary     string // una frase: qué sabrás hacer al terminar
 	IDPrefix    string // prefijo de los IDs de reto que se conservan de la app anterior
-	Niveles     int    // cuántos niveles (retos) tendrá la ruta
+	Niveles     int    // cuántos niveles tiene su curso (lo cuenta Server.rutas; no se escribe a mano)
 	Flag        string // interruptor opcional propio del curso además de «aula»
 	Status      string // "abierta" si se puede practicar ya; "pronto" si no (lo calcula Server.rutas)
 	StatusLabel string
@@ -27,14 +27,17 @@ func (s *Server) rutaAbierta(slug string) bool {
 	return true
 }
 
-// rutas devuelve las rutas con su estado actual. El estado no se escribe a mano: sale del
-// interruptor «aula» y de si el curso tiene retos, así nunca queda un texto viejo.
+// rutas devuelve las rutas con su estado y su número de niveles. No se escriben a mano: el estado sale
+// del interruptor «aula» y de si el curso tiene retos; los niveles se cuentan en el curso cargado.
 func (s *Server) rutas() []Route {
 	out := make([]Route, len(Rutas))
 	for i, r := range Rutas {
 		r.Status, r.StatusLabel = "pronto", "Próximamente"
 		if s.rutaAbierta(r.Slug) {
 			r.Status, r.StatusLabel = "abierta", "Disponible"
+		}
+		if c := s.cursos[r.Slug]; c != nil {
+			r.Niveles = len(c.Niveles)
 		}
 		out[i] = r
 	}
@@ -43,12 +46,13 @@ func (s *Server) rutas() []Route {
 
 // Rutas en orden pedagógico: primero pensar como programador, después construir,
 // guardar datos, versionar, manejar el sistema, empaquetar y, al final, proteger.
+// Para mostrarlas usa Server.rutas: aquí no están ni el estado ni el número de niveles.
 var Rutas = []Route{
-	{Slug: "programacion", Name: "Programación", Summary: "Escribe tus primeros programas: variables, decisiones, ciclos y funciones.", IDPrefix: "LOG", Niveles: 19},
-	{Slug: "web", Name: "Web: frontend y backend", Summary: "Construye una página y el servidor que le responde.", Niveles: 8, Flag: "entorno-web"},
-	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Niveles: 16, Flag: "entorno-sql"},
-	{Slug: "git", Name: "Git", Summary: "Guarda versiones de tu trabajo y colabora sin perder nada.", Niveles: 9, Flag: "entorno-git"},
-	{Slug: "linux", Name: "Linux", Summary: "Muévete por la terminal y entiende cómo funciona un servidor.", Niveles: 10, Flag: "entorno-linux"},
-	{Slug: "docker", Name: "Docker", Summary: "Empaqueta una aplicación para que funcione igual en cualquier máquina.", IDPrefix: "DOCK", Niveles: 8, Flag: "entorno-docker"},
-	{Slug: "seguridad", Name: "Ciberseguridad", Summary: "Aprende cómo se ataca un sistema para saber defenderlo.", Niveles: 16, Flag: "entorno-seguridad"},
+	{Slug: "programacion", Name: "Programación", Summary: "Escribe tus primeros programas: variables, decisiones, ciclos y funciones.", IDPrefix: "LOG"},
+	{Slug: "web", Name: "Web: frontend y backend", Summary: "Construye una página y el servidor que le responde.", Flag: "entorno-web"},
+	{Slug: "datos", Name: "Bases de datos", Summary: "Guarda y consulta información con SQL y NoSQL.", Flag: "entorno-sql"},
+	{Slug: "git", Name: "Git", Summary: "Guarda versiones de tu trabajo y colabora sin perder nada.", Flag: "entorno-git"},
+	{Slug: "linux", Name: "Linux", Summary: "Muévete por la terminal y entiende cómo funciona un servidor.", Flag: "entorno-linux"},
+	{Slug: "docker", Name: "Docker", Summary: "Empaqueta una aplicación para que funcione igual en cualquier máquina.", IDPrefix: "DOCK", Flag: "entorno-docker"},
+	{Slug: "seguridad", Name: "Ciberseguridad", Summary: "Aprende cómo se ataca un sistema para saber defenderlo.", Flag: "entorno-seguridad"},
 }
