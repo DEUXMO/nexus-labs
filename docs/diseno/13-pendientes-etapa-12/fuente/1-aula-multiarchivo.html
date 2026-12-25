@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Etapa 13 · Propuesta 1 — Aula con varios archivos</title>
   <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
     :root, [data-theme="oscuro"] {
       --fondo: #0b1220;
       --superficie: #121b2c;
@@ -361,6 +363,9 @@
       justify-content: space-between;
       gap: 6px;
     }
+    .exp-acc { display: flex; gap: 6px; }
+    .ide-cuerpo.exp-oculto { grid-template-columns: 44px minmax(0, 1fr); }
+    .ide-cuerpo.exp-oculto .explorador { display: none; }
     .exp-tit {
       font-size: 11px;
       font-weight: 800;
@@ -421,7 +426,7 @@
       font-size: 10px; font-weight: 800; width: 18px; text-align: center; flex-shrink: 0;
       font-family: "JetBrains Mono", ui-monospace, monospace;
     }
-    .ico-py { color: #b45309; }
+    .ico-py { color: #9a3412; }
     [data-theme="oscuro"] .ico-py { color: #fbbf24; }
     .ico-txt { color: var(--secundario); }
     .tag-arch {
@@ -687,6 +692,15 @@
       font-weight: 700;
       margin-bottom: 8px;
     }
+    .banner-error {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--error-fondo);
+      color: var(--error);
+      border: 1px solid var(--error-borde);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
     .vars-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     .vars-tabla th, .vars-tabla td {
       padding: 6px 8px;
@@ -741,11 +755,11 @@
         <span class="punto-ruta" aria-hidden="true"></span>
         <span>Programación</span>
         <span>›</span>
-        <strong>Nivel 15 · Archivos e importaciones</strong>
+        <strong>Nivel 18 · Proyecto final</strong>
       </div>
     </div>
     <div class="cab-der">
-      <div class="marcador"><strong>4 días</strong> de racha · <span class="xp">140 XP</span></div>
+      <div class="marcador"><strong>4 días</strong> de racha · <span class="xp">2040 XP</span></div>
       <button type="button" class="btn-tema" id="btn-tema">Tema oscuro</button>
       <div class="avatar-wrap"><span class="avatar">AR</span><span>Ana Ruiz</span></div>
     </div>
@@ -756,7 +770,7 @@
       <div class="reto-kicker">Reto 1 de 12</div>
       <h1 class="reto-titulo">Separar cálculos en otro archivo</h1>
     </div>
-    <div class="puntos-grupos" aria-label="Retos del nivel 15: 1 de 12 en progreso">
+    <div class="puntos-grupos" aria-label="Retos del nivel 18: 1 de 12 en progreso">
       <div class="grupo"><span class="pt pt-actual"></span><span class="pt"></span><span class="pt"></span></div>
       <div class="grupo"><span class="pt"></span><span class="pt"></span><span class="pt"></span></div>
       <div class="grupo"><span class="pt"></span><span class="pt"></span><span class="pt"></span></div>
@@ -777,7 +791,7 @@
         <section class="bloque">
           <h2 class="bloque-h"><span class="num-circ">1</span> Aprende</h2>
           <p>Cuando un programa crece, conviene guardar funciones útiles en otro archivo <code class="chip-cod">.py</code> para mantener todo ordenado y fácil de leer.</p>
-          <p>Desde <code class="chip-cod">main.py</code> puedes traer una función de <code class="chip-cod">precios.py</code> usando <code class="chip-cod">from precios import calcular_total</code>.</p>
+          <p>Desde <code class="chip-cod">main.py</code> puedes traer una función de <code class="chip-cod">precios.py</code> con <code class="chip-cod">from</code> (de qué archivo) e <code class="chip-cod">import</code> (qué función).</p>
         </section>
 
         <section class="bloque">
@@ -793,10 +807,10 @@
 
         <section class="bloque tarea-box">
           <h2 class="bloque-h"><span class="num-circ num-lleno">3</span> Tu tarea</h2>
-          <p>Organiza el cálculo de compra usando los archivos de la carpeta <code class="chip-cod">nivel-15</code>:</p>
+          <p>Organiza el cálculo de compra usando los archivos de la carpeta <code class="chip-cod">nivel-18</code>:</p>
           <ul>
             <li>En <code class="chip-cod">precios.py</code>, completa <code class="chip-cod">calcular_total(subtotal, envio)</code> para sumar ambos valores.</li>
-            <li>En <code class="chip-cod">main.py</code>, importa esa función y muestra el total con envío de <code class="chip-cod">4500</code>.</li>
+            <li>En <code class="chip-cod">main.py</code>, trae esa función y muestra el total.</li>
             <li>Puedes consultar <code class="chip-cod">catalogo.txt</code> como referencia (es solo lectura).</li>
           </ul>
         </section>
@@ -808,7 +822,7 @@
     <section class="ide" aria-label="Editor con varios archivos">
       <div class="ide-cuerpo">
         <div class="riela" aria-label="Vistas del editor">
-          <button type="button" class="riela-btn activo" title="Archivos">
+          <button type="button" class="riela-btn activo" id="btn-riela-exp" title="Explorador" aria-label="Explorador" aria-pressed="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
           </button>
           <button type="button" class="riela-btn" title="Buscar en archivos">
@@ -822,7 +836,10 @@
         <aside class="explorador" aria-label="Explorador de archivos">
           <div class="exp-cab">
             <span class="exp-tit">Explorador</span>
-            <button type="button" class="btn-nuevo" id="btn-nuevo-archivo">+ Archivo</button>
+            <div class="exp-acc">
+              <button type="button" class="btn-nuevo" id="btn-nuevo-archivo">+ Archivo</button>
+              <button type="button" class="btn-nuevo" id="btn-plegar-exp" aria-label="Plegar el explorador">‹</button>
+            </div>
           </div>
           <div class="exp-arbol" id="exp-arbol"></div>
           <div class="nuevo-arch-form" id="nuevo-arch-form" hidden>
@@ -841,12 +858,13 @@
             <div class="tabs-acciones">
               <button type="button" class="btn-sec" id="btn-ejecutar">▶ Ejecutar</button>
               <button type="button" class="btn-pri" id="btn-comprobar">Comprobar</button>
+              <button type="button" class="btn-pri" id="btn-siguiente" hidden>Siguiente reto →</button>
             </div>
           </div>
 
           <div class="editor-meta">
             <div class="editor-ruta">
-              <span id="ruta-activa">nivel-15 › main.py</span>
+              <span id="ruta-activa">nivel-18 › main.py</span>
               <span class="pill-lectura" id="pill-lectura" hidden>Solo lectura</span>
             </div>
             <button type="button" class="btn-reset" id="btn-reset">↺ Código inicial</button>
@@ -889,9 +907,9 @@
       <button type="button" class="btn-mini" id="btn-cerrar-guia">Cerrar</button>
     </div>
     <p style="margin:0 0 10px;">Cuando necesitas dividir un programa en varios archivos dentro de la misma carpeta:</p>
-    <pre class="ejemplo-box"><code><span class="tok-k">from</span> precios <span class="tok-k">import</span> calcular_total
-total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">4500</span>)
-<span class="tok-k">print</span>(total)</code></pre>
+    <pre class="ejemplo-box"><code><span class="tok-k">from</span> saludos <span class="tok-k">import</span> saludar
+mensaje = saludar(<span class="tok-s">"Ana"</span>)
+<span class="tok-k">print</span>(mensaje)</code></pre>
   </dialog>
 
   <script>
@@ -899,11 +917,11 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
       const iniciales = {
         "main.py": {
           tipo: "py", principal: true, soloLectura: false,
-          contenido: 'from precios import calcular_total\n\nsubtotal = 28000\nenvio = 4500\ntotal = calcular_total(subtotal, envio)\nprint("Total a pagar:", total)\n'
+          contenido: 'subtotal = 28000\nenvio = 4500\n\n# Trae calcular_total y muestra el total\n'
         },
         "precios.py": {
           tipo: "py", principal: false, soloLectura: false,
-          contenido: '# Funciones para calcular el total de una compra\n\ndef calcular_total(subtotal, envio):\n    return subtotal + envio\n'
+          contenido: 'def calcular_total(subtotal, envio):\n    # Devuelve la suma de los dos valores\n    pass\n'
         },
         "catalogo.txt": {
           tipo: "txt", principal: false, soloLectura: true,
@@ -944,6 +962,15 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
         e.currentTarget.textContent = grid.classList.contains("guia-oculta") ? "›" : "‹";
       });
 
+      function plegarExplorador() {
+        const oculto = document.querySelector(".ide-cuerpo").classList.toggle("exp-oculto");
+        const boton = document.getElementById("btn-riela-exp");
+        boton.classList.toggle("activo", !oculto);
+        boton.setAttribute("aria-pressed", String(!oculto));
+      }
+      document.getElementById("btn-plegar-exp").addEventListener("click", plegarExplorador);
+      document.getElementById("btn-riela-exp").addEventListener("click", plegarExplorador);
+
       const dlg = document.getElementById("dlg-guia");
       document.getElementById("btn-guia-rapida").addEventListener("click", () => dlg.showModal());
       document.getElementById("btn-cerrar-guia").addEventListener("click", () => dlg.close());
@@ -968,7 +995,7 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
       }
 
       function renderExplorador() {
-        const carpetaHtml = '<div class="carpeta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>nivel-15</span></div>';
+        const carpetaHtml = '<div class="carpeta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>nivel-18</span></div>';
         const items = Object.keys(archivos).map((nombre) => {
           const a = archivos[nombre];
           const cls = "arch-item" + (nombre === activo ? " activo" : "");
@@ -1009,7 +1036,7 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
 
       function renderEditor() {
         const a = archivos[activo];
-        rutaActiva.textContent = "nivel-15 › " + activo;
+        rutaActiva.textContent = "nivel-18 › " + activo;
         pillLectura.hidden = !a.soloLectura;
         document.getElementById("btn-reset").hidden = a.soloLectura;
         editorInput.value = a.contenido;
@@ -1026,7 +1053,16 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
         estadoCursor.textContent = "Ln " + previo.length + ", Col " + (previo[previo.length - 1].length + 1);
       }
 
+      function revisar() {
+        const main = archivos["main.py"].contenido, precios = archivos["precios.py"].contenido;
+        if (!/return\s+(subtotal\s*\+\s*envio|envio\s*\+\s*subtotal)/.test(precios)) return "En precios.py, calcular_total todavía no devuelve la suma de subtotal y envio.";
+        if (!/from\s+precios\s+import\s+calcular_total/.test(main)) return "En main.py falta traer calcular_total desde precios.py.";
+        if (!/calcular_total\s*\(\s*subtotal\s*,\s*envio\s*\)/.test(main) || !/print\s*\(/.test(main)) return "En main.py falta mostrar el total que devuelve calcular_total.";
+        return "";
+      }
+
       function renderPanel() {
+        const falta = revisar();
         document.querySelectorAll(".inf-tab").forEach((b) => {
           const on = b.getAttribute("data-panel") === panelActivo;
           b.classList.toggle("activo", on);
@@ -1034,18 +1070,22 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
         });
         if (panelActivo === "terminal") {
           if (!ultimaEjecucion) {
-            infCuerpo.innerHTML = '<div><span class="prompt">nexus@aula</span>:<span class="prompt-ruta">~/nivel-15</span>$ python main.py</div><div style="color:var(--secundario);margin-top:4px;">Pulsa «Ejecutar» para ver aquí la salida al conectar <code>main.py</code> con <code>precios.py</code>.</div>';
+            infCuerpo.innerHTML = '<div><span class="prompt">nexus@aula</span>:<span class="prompt-ruta">~/nivel-18</span>$ python main.py</div><div style="color:var(--secundario);margin-top:4px;">Pulsa «Ejecutar» para ver aquí la salida al conectar <code>main.py</code> con <code>precios.py</code>.</div>';
           } else {
-            infCuerpo.innerHTML = '<div><span class="prompt">nexus@aula</span>:<span class="prompt-ruta">~/nivel-15</span>$ python main.py</div><div style="margin-top:4px;">Total a pagar: 32500</div>';
+            infCuerpo.innerHTML = '<div><span class="prompt">nexus@aula</span>:<span class="prompt-ruta">~/nivel-18</span>$ python main.py</div><div style="margin-top:4px;">' + (falta ? "Tu programa terminó sin mostrar nada." : "32500") + "</div>";
           }
         } else if (panelActivo === "resultado") {
-          if (ultimaEjecucion === "comprobar") {
-            infCuerpo.innerHTML = '<div class="banner-ok">✓ Reto aprobado (+10 XP)</div><div>• <code>precios.py</code> define <code>calcular_total(subtotal, envio)</code>.<br>• <code>main.py</code> importa la función y muestra <strong>Total a pagar: 32500</strong>.</div>';
+          if (ultimaEjecucion === "comprobar" && falta) {
+            infCuerpo.innerHTML = '<div class="banner-error">Todavía no</div><div>' + falta + "</div>";
+          } else if (ultimaEjecucion === "comprobar") {
+            infCuerpo.innerHTML = '<div class="banner-ok">¡Reto superado! +10 XP</div><div>• <code>precios.py</code> define <code>calcular_total(subtotal, envio)</code>.<br>• <code>main.py</code> importa la función y muestra <strong>32500</strong>.</div>';
           } else {
             infCuerpo.innerHTML = '<div style="color:var(--secundario);">Cuando pulses «Comprobar» verás aquí qué revisó la academia en tus archivos.</div>';
           }
+        } else if (!ultimaEjecucion) {
+          infCuerpo.innerHTML = '<div style="color:var(--secundario);">Pulsa «Ejecutar» para ver aquí el valor de cada variable.</div>';
         } else {
-          infCuerpo.innerHTML = '<table class="vars-tabla"><thead><tr><th>Archivo</th><th>Nombre</th><th>Valor</th></tr></thead><tbody><tr><td>main.py</td><td>subtotal</td><td>28000</td></tr><tr><td>main.py</td><td>envio</td><td>4500</td></tr><tr><td>main.py</td><td>total</td><td>' + (ultimaEjecucion ? "32500" : "— (pulsa Ejecutar)") + '</td></tr></tbody></table>';
+          infCuerpo.innerHTML = '<table class="vars-tabla"><thead><tr><th>Archivo</th><th>Nombre</th><th>Valor</th></tr></thead><tbody><tr><td>main.py</td><td>subtotal</td><td>28000</td></tr><tr><td>main.py</td><td>envio</td><td>4500</td></tr>' + (falta ? "" : '<tr><td>main.py</td><td>total</td><td>32500</td></tr>') + '</tbody></table>';
         }
       }
 
@@ -1084,6 +1124,9 @@ total = calcular_total(<span class="tok-n">28000</span>, <span class="tok-n">450
       function ejecutar(modo) {
         ultimaEjecucion = modo;
         panelActivo = modo === "comprobar" ? "resultado" : "terminal";
+        const superado = modo === "comprobar" && !revisar();
+        document.getElementById("btn-comprobar").hidden = superado;
+        document.getElementById("btn-siguiente").hidden = !superado;
         renderPanel();
       }
       document.getElementById("btn-ejecutar").addEventListener("click", () => ejecutar("ejecutar"));
