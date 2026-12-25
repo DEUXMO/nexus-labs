@@ -48,6 +48,8 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Repetir contando", `PERFORM VARYING PUNTOS FROM 1 BY 1 UNTIL PUNTOS > 5 DISPLAY PUNTOS END-PERFORM.`},
 		{"Hacer lo que dice un párrafo", `PERFORM SALUDAR.`},
 		{"Decidir", `IF PUNTOS >= 10 DISPLAY "Bien" END-IF.`},
+		{"Elegir entre varios casos", `EVALUATE PUNTOS WHEN 10 DISPLAY "Diez" WHEN OTHER DISPLAY "Otro" END-EVALUATE.`},
+		{"Dejar un dato como nuevo", `INITIALIZE PUNTOS.`},
 		{"Escribir una nota que no se ejecuta", `*> esto es un comentario`},
 	}},
 	"asm": {"Ensamblador", []filaGuia{

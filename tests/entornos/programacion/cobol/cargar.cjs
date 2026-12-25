@@ -13,7 +13,7 @@ const pieza = (nombre) => {
   return m.exports;
 };
 const { correr } = pieza('motor.js');
-const { evaluar } = pieza('comprobar.js');
+const { evaluar, disco } = pieza('comprobar.js');
 
 const niveles = JSON.parse(leer('internal', 'contenido', 'programacion', 'indice.json'))
   .variantes.find((v) => v.lenguaje === 'cob').niveles
@@ -39,15 +39,31 @@ for (const nivel of niveles) {
 const masEstricto = new Set(['COB-1.2.1 error 2', 'COB-2.1.1 error 3', 'COB-2.3.1 error 2', 'COB-2.3.1 error 5',
   'COB-2.3.1 error 7', 'COB-2.4.3 error 3', 'COB-2.4.3 error 5',
   // Un párrafo que se llama a sí mismo: el estándar no lo permite y en GnuCOBOL el programa se cae.
-  'COB-4.2.1 error 4']);
+  'COB-4.2.1 error 4',
+  // Un punto detrás de EVALUATE, y un signo suelto en un WHEN que ya tiene su dato.
+  'COB-5.1.1 error 2', 'COB-5.2.1 error 5',
+  // Un dato sin PIC, y dos datos con el mismo nombre en el mismo grupo.
+  'COB-6.1.1 error 4', 'COB-6.1.3 error 5',
+  // Un número que en realidad guarda letras o espacios: cobc sigue y muestra cualquier cosa.
+  'COB-6.2.2 inicial', 'COB-6.2.2 error 2', 'COB-6.4.2 inicial', 'COB-7.4.2 inicial', 'COB-7.4.2 error 1',
+  'COB-8.1.3 error 2', 'COB-8.1.3 error 3',
+  // Sacar un número de un dato para mostrar.
+  'COB-6.3.1 error 3',
+  // Una tabla que no cabe en el texto que redefine, y una casilla que no existe: cobc lee la memoria de al lado.
+  'COB-7.1.3 error 4', 'COB-7.2.2 inicial', 'COB-7.2.2 error 2', 'COB-7.2.2 error 3', 'COB-7.3.3 error 3',
+  'COB-7.4.2 error 3', 'COB-7.4.3 error 4', 'COB-7.4.3 error 5',
+  // Un ciclo sin nada dentro: el estándar pide CONTINUE.
+  'COB-7.3.3 error 5']);
 
 module.exports = {
-  masEstricto,
+  masEstricto, disco,
   raiz, leer, correr, evaluar, niveles, soluciones, texto,
   programas: programas.filter(([, codigo]) => codigo.trim() !== ''),
-  // Lo que muestra el simulador, o null si el programa no compila.
-  simular(codigo) {
-    const r = correr(codigo);
-    return r.error ? null : r.salida.map((l) => `${l}\n`).join('');
+  // Lo que muestra el simulador, y detrás los archivos que escribe; o null si el programa no compila o se cae.
+  simular(codigo, caso) {
+    const r = correr(codigo, {}, disco(caso));
+    if (r.error) return null;
+    const escritos = Object.keys(r.archivos).sort().map((n) => `== ${n}\n${r.archivos[n].map((l) => `${l}\n`).join('')}`);
+    return r.salida.map((l) => `${l}\n`).join('') + escritos.join('');
   },
 };

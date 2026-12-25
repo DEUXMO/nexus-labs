@@ -1432,7 +1432,7 @@ if (process.env.ADMIN === '1') {
 // Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
 // hace su nivel y vuelve a donde estaba.
 const submodulos = [
-  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4'], archivo: 'main.cob', error: 3 },
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4', 'COB-5', 'COB-6', 'COB-7', 'COB-8'], archivo: 'main.cob', error: 3 },
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
@@ -1441,12 +1441,15 @@ const submodulos = [
   { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
   { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },
 ];
+// Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
+// cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
+const recorridos = [];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
   const retos = niveles.flatMap((n) => leer(`../../internal/contenido/programacion/${n}.json`).retos);
-  for (const vista of vistas) {
+  for (const vista of vistas) recorridos.push(async () => {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
     const page = await ctx.newPage();
     const errores = [];
@@ -1521,8 +1524,9 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
     ok(`${id}: su avance en JavaScript sigue igual`, (await page.innerText('main')).includes('1 de 228 retos') && (await page.locator('.tarjeta-nivel').count()) === 19);
     ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
-  }
+  });
 }
+await Promise.all([1, 2, 3].map(async () => { while (recorridos.length) await recorridos.shift()(); }));
 
 // Con los archivos de los submódulos caídos, JavaScript sigue funcionando igual.
 if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {

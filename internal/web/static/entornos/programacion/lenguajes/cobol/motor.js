@@ -9,6 +9,7 @@
   var MAX_DIGITOS = 18;
   var MAX_TEXTO = 200;
   // Un ciclo que no termina se corta aquí, antes de que el trabajador pare el programa por tiempo.
+  var MAX_MEMORIA = 100000;
   var MAX_PASOS = 200000;
   var MAX_LINEAS = 1000;
 
@@ -60,9 +61,9 @@
     'RETURN-CODE SORT-RETURN TALLY WHEN-COMPILED XML-CODE JSON-CODE '
   ).trim().split(/\s+/).forEach(function (p) { RESERVADAS[p] = true; });
 
-  var VERBOS = ['DISPLAY', 'MOVE', 'ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE', 'COMPUTE', 'IF', 'PERFORM', 'CONTINUE', 'STOP', 'GOBACK'];
-  var DESPUES = ['ACCEPT', 'CALL', 'CLOSE', 'DELETE', 'EVALUATE', 'EXIT', 'GO', 'INITIALIZE', 'INSPECT', 'MERGE', 'OPEN', 'READ',
-    'RELEASE', 'RETURN', 'REWRITE', 'SEARCH', 'SET', 'SORT', 'START', 'STRING', 'UNSTRING', 'WRITE'];
+  var VERBOS = ['DISPLAY', 'MOVE', 'ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE', 'COMPUTE', 'IF', 'EVALUATE', 'PERFORM', 'SET', 'INITIALIZE', 'OPEN', 'READ', 'WRITE', 'CLOSE', 'CONTINUE', 'STOP', 'GOBACK'];
+  var DESPUES = ['ACCEPT', 'CALL', 'DELETE', 'EXIT', 'GO', 'INSPECT', 'MERGE',
+    'RELEASE', 'RETURN', 'REWRITE', 'SEARCH', 'SORT', 'START', 'STRING', 'UNSTRING'];
 
   function Fallo(linea, mensaje) { this.linea = linea; this.mensaje = mensaje; }
   function fallar(linea, mensaje) { throw new Fallo(linea, mensaje); }
@@ -337,6 +338,12 @@
     var pos = 0;
     var datos = {};
     var orden = [];
+    var condiciones = {}; // nombres de nivel 88: { de, valores, l }
+    var archivos = {};    // NOMBRE: { nombre, externo, registro, l }
+    var raices = [];      // los datos 01 y 77, en orden
+    var ultimo = null;    // el último dato leído, para los niveles 88
+    var tamano = 0;
+    var pila = [];        // los grupos abiertos mientras se leen los datos
     var parrafos = {};   // NOMBRE: { nombre, l, lista }
     var llamadas = [];   // los PERFORM NOMBRE, para comprobar al final que el párrafo existe
 
@@ -376,18 +383,62 @@
     if (tiene(RESERVADAS, nombre.v)) fallar(nombre.l, '`' + nombre.v + '` es una palabra que COBOL se guarda para él. Ponle otro nombre al programa.');
     punto(nombre.original);
 
-    if (es('ENVIRONMENT')) fallar(ver().l, '`ENVIRONMENT DIVISION` existe en COBOL, pero este editor todavía no la usa. Quítala.');
+    if (es('ENVIRONMENT')) leerEntorno();
+    else if (es('INPUT-OUTPUT') || es('FILE-CONTROL') || es('SELECT')) fallar(ver().l, 'Los archivos se anuncian en `ENVIRONMENT DIVISION.`, dentro de `INPUT-OUTPUT SECTION.` y `FILE-CONTROL.`');
+
+    function leerEntorno() {
+      var l = tomar().l;
+      if (!si('DIVISION')) fallar(l, 'Después de `ENVIRONMENT` va la palabra `DIVISION` y un punto.');
+      punto('ENVIRONMENT DIVISION');
+      if (es('CONFIGURATION')) fallar(ver().l, '`CONFIGURATION SECTION` no hace falta aquí. Quítala.');
+      if (!es('INPUT-OUTPUT')) {
+        if (es('FILE-CONTROL') || es('SELECT')) fallar(ver().l, 'Antes de `' + ver().v + '` va `INPUT-OUTPUT SECTION.`');
+        return;
+      }
+      l = tomar().l;
+      if (!si('SECTION')) fallar(l, 'Después de `INPUT-OUTPUT` va la palabra `SECTION` y un punto.');
+      punto('INPUT-OUTPUT SECTION');
+      if (!si('FILE-CONTROL')) fallar(ver().l, 'Después de `INPUT-OUTPUT SECTION.` va `FILE-CONTROL.`');
+      punto('FILE-CONTROL');
+      while (es('SELECT')) {
+        l = tomar().l;
+        var n = tomar();
+        var ejemplo = 'SELECT VENTAS ASSIGN TO "ventas.txt" ORGANIZATION IS LINE SEQUENTIAL.';
+        if (n.t !== 'palabra' || tiene(RESERVADAS, n.v)) fallar(l, 'Detrás de `SELECT` va el nombre que le das al archivo. Se escribe así: `' + ejemplo + '`');
+        if (tiene(archivos, n.v)) fallar(n.l, 'Ya hay un archivo llamado `' + n.original + '`.');
+        if (!si('ASSIGN')) fallar(anterior().l, 'Falta decir qué archivo es, con `ASSIGN TO` y su nombre entre comillas: `' + ejemplo + '`');
+        si('TO');
+        var ext = tomar();
+        if (ext.t !== 'texto' || !ext.v) fallar(ext.l, 'El nombre del archivo va entre comillas: `ASSIGN TO "ventas.txt"`.');
+        var linea = false;
+        while (!es('.')) {
+          if (si('ORGANIZATION')) { si('IS'); }
+          if (es('LINE') && es('SEQUENTIAL', 1)) { tomar(); tomar(); linea = true; continue; }
+          if (es('FILE') || es('STATUS')) fallar(ver().l, '`FILE STATUS` no se usa en este curso. Quítalo.');
+          if (ver().t === 'fin' || es('DATA') || es('SELECT')) fallar(anterior().l, 'Falta un punto (.) al final del `SELECT` de `' + n.original + '`.');
+          fallar(ver().l, 'No entiendo ' + nombrar(ver()) + ' en el `SELECT`. Se escribe así: `' + ejemplo + '`');
+        }
+        if (!linea) fallar(n.l, 'Falta `ORGANIZATION IS LINE SEQUENTIAL`: dice que el archivo tiene un registro en cada línea.');
+        tomar();
+        archivos[n.v] = { nombre: n.v, externo: ext.v, registro: null, l: n.l };
+      }
+      if (!Object.keys(archivos).length) fallar(anterior().l, 'Detrás de `FILE-CONTROL.` va un `SELECT` por cada archivo.');
+    }
 
     // --- DATA DIVISION ---
     if (es('DATA')) {
       var dl = tomar().l;
       if (!si('DIVISION')) fallar(dl, 'Después de `DATA` va la palabra `DIVISION` y un punto.');
       punto('DATA DIVISION');
+      if (es('FILE')) leerArchivos();
+      else if (es('FD')) fallar(ver().l, 'Antes de `FD` va `FILE SECTION.`');
       if (es('WORKING-STORAGE')) {
         tomar();
         if (!si('SECTION')) fallar(anterior().l, 'Después de `WORKING-STORAGE` va la palabra `SECTION` y un punto.');
         punto('WORKING-STORAGE SECTION');
         while (ver().t === 'numero') leerDato();
+        cerrarGrupos(0);
+        if (es('FILE') || es('FD')) fallar(ver().l, '`FILE SECTION.` va antes de `WORKING-STORAGE SECTION.`');
       } else if (ver().t === 'numero') {
         fallar(ver().l, 'Antes de crear datos escribe `WORKING-STORAGE SECTION.`');
       }
@@ -395,18 +446,78 @@
       fallar(ver().l, 'Antes de `WORKING-STORAGE SECTION.` va `DATA DIVISION.`');
     }
 
+    Object.keys(archivos).forEach(function (n) {
+      if (!archivos[n].registro) fallar(archivos[n].l, 'Al archivo `' + n + '` le falta su `FD ' + n + '.` en `FILE SECTION`, con un `01` debajo que diga cómo es cada línea.');
+    });
+    colocar();
+
+    function leerArchivos() {
+      var l = tomar().l;
+      if (!si('SECTION')) fallar(l, 'Después de `FILE` va la palabra `SECTION` y un punto.');
+      punto('FILE SECTION');
+      while (es('FD')) {
+        l = tomar().l;
+        var n = tomar();
+        if (n.t !== 'palabra' || !tiene(archivos, n.v)) fallar(n.l, 'El nombre que va detrás de `FD` tiene que ser el mismo del `SELECT`' + (Object.keys(archivos).length ? ': `' + Object.keys(archivos).join('` o `') + '`.' : ', en `FILE-CONTROL`.'));
+        punto('FD ' + n.original);
+        if (archivos[n.v].registro) fallar(l, 'El archivo `' + n.original + '` ya tiene su `FD`.');
+        var antes = raices.length;
+        while (ver().t === 'numero') leerDato();
+        cerrarGrupos(0);
+        if (raices.length === antes) fallar(l, 'Debajo de `FD ' + n.original + '.` va un `01` que dice cómo es cada línea del archivo.');
+        if (raices.length > antes + 1) fallar(raices[antes + 1].l, 'Aquí cada archivo tiene un solo `01` debajo de su `FD`. ¿Es un dato del programa? Va en `WORKING-STORAGE SECTION`.');
+        var raiz = raices[antes];
+        raiz.archivo = n.v;
+        archivos[n.v].registro = raiz.clave;
+      }
+    }
+
+    // Al pasar a un nivel igual o menor, los grupos abiertos se cierran y se comprueba que estén completos.
+    function cerrarGrupos(nivel) {
+      while (pila.length && pila[pila.length - 1].nivel >= nivel) {
+        var d = pila.pop();
+        if (!d.pic && !d.hijos.length) {
+          fallar(d.l, 'Al dato `' + d.nombre + '` le falta decir qué guarda, con `PIC`: `PIC 9(3)` para números o `PIC X(10)` para texto. Si es un grupo, le faltan sus datos debajo, con `05`.');
+        }
+      }
+    }
+
     function leerDato() {
       var nivel = tomar();
       var numero = parseInt(nivel.v, 10);
-      if (numero !== 1 && numero !== 77) {
-        fallar(nivel.l, 'El nivel `' + nivel.v + '` sirve para agrupar datos y se aprende más adelante. En este nivel cada dato empieza por `01`.');
+      if (!/^\d\d?$/.test(nivel.v) || !((numero >= 1 && numero <= 49) || numero === 77 || numero === 88)) {
+        fallar(nivel.l, 'Un dato no puede empezar por `' + nivel.v + '`. Empieza por `01`; los de dentro de un grupo, por `05`.');
       }
-      var n = tomar();
-      if (n.t !== 'palabra') fallar(nivel.l, 'Después de `' + nivel.v + '` va el nombre del dato. Por ejemplo: `01 EDAD PIC 9(3).`');
-      if (n.v === 'PIC' || n.v === 'PICTURE') fallar(nivel.l, 'Falta el nombre del dato entre `' + nivel.v + '` y `' + n.v + '`.');
-      if (tiene(RESERVADAS, n.v)) fallar(n.l, '`' + n.original + '` es una palabra que COBOL se guarda para él. Elige otro nombre para el dato, por ejemplo `MI-' + n.v + '`.');
-      if (tiene(datos, n.v)) fallar(n.l, 'Ya hay un dato llamado `' + n.original + '`. Cada dato necesita un nombre distinto.');
-      var d = { nombre: n.v, l: n.l, pic: null, valor: null };
+      var n = ver();
+      var ejemplo = numero === 88 ? '88 ES-MAYOR VALUE 18 THRU 99.' : nivel.v + ' EDAD PIC 9(3).';
+      if (n.t !== 'palabra' || n.pic) fallar(nivel.l, 'Después de `' + nivel.v + '` va el nombre del dato. Por ejemplo: `' + ejemplo + '`');
+      var relleno = n.v === 'FILLER' || ((n.v === 'PIC' || n.v === 'PICTURE') && numero > 1 && numero < 50);
+      if (!relleno && (n.v === 'PIC' || n.v === 'PICTURE')) fallar(nivel.l, 'Falta el nombre del dato entre `' + nivel.v + '` y `' + n.v + '`.');
+      if (n.v !== 'PIC' && n.v !== 'PICTURE') tomar();
+      if (!relleno && tiene(RESERVADAS, n.v)) fallar(n.l, '`' + n.original + '` es una palabra que COBOL se guarda para él. Elige otro nombre para el dato, por ejemplo `MI-' + n.v + '`.');
+      if (numero === 88) return leerCondicion(n);
+      cerrarGrupos(numero === 77 ? 0 : numero);
+      var padre = pila.length ? pila[pila.length - 1] : null;
+      if (numero > 1 && numero < 50) {
+        if (!padre) fallar(nivel.l, 'El nivel `' + nivel.v + '` va dentro de un grupo. Antes hace falta un `01` sin `PIC`: `01 CLIENTE.`');
+        if (padre.pic) fallar(padre.l, '`' + padre.nombre + '` tiene `PIC` y también datos dentro. Si es un grupo, quítale el `PIC`: su tamaño es la suma de lo de dentro.');
+        if (padre.hijos.length && padre.hijos[0].nivel !== numero) {
+          fallar(nivel.l, 'Los datos que están a la misma altura llevan el mismo número: aquí `' + (padre.hijos[0].nivel < 10 ? '0' : '') + padre.hijos[0].nivel + '`, y no `' + nivel.v + '`.');
+        }
+      }
+      var d = { nombre: n.v, l: n.l, nivel: numero, padre: padre, hijos: [], pic: null, valor: null, veces: 0, redefine: null, condiciones: [] };
+      if (relleno) d.nombre = 'FILLER';
+      d.clave = d.nombre;
+      if (relleno) d.clave = 'FILLER ' + n.l + '-' + pos;
+      else if (tiene(condiciones, n.v)) fallar(n.l, 'Ya hay una condición llamada `' + n.original + '`. Cada una necesita un nombre distinto.');
+      else if (tiene(datos, n.v)) {
+        var otro = datos[n.v];
+        if (padre && otro.padre === padre) fallar(n.l, 'Este grupo ya tiene un dato llamado `' + n.original + '`. Ponle otro nombre o, si solo es relleno y no lo vas a usar, llámalo `FILLER`.');
+        if (!padre || !otro.padre) fallar(n.l, 'Ya hay un dato llamado `' + n.original + '`. Cada dato necesita un nombre distinto.');
+        d.clave = n.v + ' OF ' + padre.nombre;
+        if (tiene(datos, d.clave)) fallar(n.l, 'Ya hay un dato llamado `' + d.clave + '`. Cada dato necesita un nombre distinto.');
+      }
+      if (tiene(archivos, n.v)) fallar(n.l, '`' + n.original + '` ya es el nombre de un archivo. Ponle otro nombre al dato.');
       while (!es('.')) {
         var f = ver();
         if (f.t === 'palabra' && (f.v === 'PIC' || f.v === 'PICTURE') && !f.pic) {
@@ -416,24 +527,44 @@
           if (d.pic) fallar(f.l, 'El dato `' + n.original + '` tiene dos `PIC`. Deja uno.');
           d.pic = leerPic(p);
           d.imagen = p.v;
-        } else if (es('VALUE')) {
+        } else if (es('VALUE') || es('VALUES')) {
           tomar(); si('IS');
           var v = literal();
           if (!v) fallar(f.l, 'Después de `VALUE` va el valor inicial: un número, o un texto entre comillas.');
           if (d.valor) fallar(f.l, 'El dato `' + n.original + '` tiene dos `VALUE`. Deja uno.');
           d.valor = v;
+        } else if (es('OCCURS')) {
+          tomar();
+          var c = tomar();
+          if (c.t !== 'numero' || !/^\d+$/.test(c.v) || +c.v < 1) fallar(f.l, 'Detrás de `OCCURS` va cuántas casillas tiene la tabla, y `TIMES`: `OCCURS 5 TIMES`.');
+          if (+c.v > 5000) fallar(f.l, 'Aquí una tabla puede tener como máximo 5000 casillas.');
+          si('TIMES');
+          if (es('INDEXED') || es('DEPENDING') || es('ASCENDING') || es('DESCENDING')) fallar(ver().l, '`' + ver().v + '` no hace falta aquí. Para recorrer la tabla usa un dato normal, `PIC 99`.');
+          if (numero === 1 || numero === 77) fallar(f.l, '`OCCURS` no puede ir en el nivel `' + nivel.v + '`. Crea un grupo `01` y pon la tabla dentro, con `05`.');
+          d.veces = +c.v;
+        } else if (es('REDEFINES')) {
+          tomar();
+          var r = tomar();
+          var hermanos = padre ? padre.hijos : raices;
+          var tapado = hermanos.length ? hermanos[hermanos.length - 1] : null;
+          while (tapado && tapado.redefine) tapado = tapado.redefine;
+          if (r.t !== 'palabra' || !tapado || tapado.nombre !== r.v) fallar(f.l, '`REDEFINES` mira de otra forma el dato que está **justo encima**, con el mismo número de nivel' + (tapado ? ': aquí, `' + tapado.nombre + '`.' : '.'));
+          d.redefine = tapado;
         } else if (f.t === 'fin' || f.t === 'numero' || es('PROCEDURE')) {
-          fallar(anterior().l, 'Falta un punto (.) al final de la línea del dato `' + n.original + '`.');
+          fallar(anterior().l, 'Falta un punto (.) al final de la línea del dato `' + d.nombre + '`.');
         } else if (es('=')) {
-          fallar(f.l, 'Aquí no va `=`. El valor inicial se escribe con `VALUE`: `01 ' + n.v + ' PIC 9(3) VALUE 5.`');
+          fallar(f.l, 'Aquí no va `=`. El valor inicial se escribe con `VALUE`: `' + nivel.v + ' ' + n.v + ' PIC 9(3) VALUE 5.`');
         } else {
-          var idea = f.t === 'palabra' ? parecida(f.v, ['PIC', 'VALUE', 'PICTURE']) : '';
-          fallar(f.l, 'No entiendo ' + nombrar(f) + ' en la línea del dato `' + n.original + '`.' + (idea ? ' ¿Querías escribir `' + idea + '`?' : ' Se escribe así: `01 ' + n.v + ' PIC 9(3) VALUE 5.`'));
+          var idea = f.t === 'palabra' ? parecida(f.v, ['PIC', 'VALUE', 'PICTURE', 'OCCURS', 'REDEFINES']) : '';
+          fallar(f.l, 'No entiendo ' + nombrar(f) + ' en la línea del dato `' + d.nombre + '`.' + (idea ? ' ¿Querías escribir `' + idea + '`?' : ' Se escribe así: `' + nivel.v + ' ' + d.nombre + ' PIC 9(3) VALUE 5.`'));
         }
       }
       tomar();
-      if (!d.pic) fallar(n.l, 'Al dato `' + n.original + '` le falta decir qué guarda, con `PIC`: `PIC 9(3)` para números o `PIC X(10)` para texto.');
+      if (!d.pic && (numero === 77 || d.valor)) {
+        fallar(n.l, 'Al dato `' + d.nombre + '` le falta decir qué guarda, con `PIC`: `PIC 9(3)` para números o `PIC X(10)` para texto.');
+      }
       if (d.valor) {
+        for (var q = d; q; q = q.padre) if (q.redefine) fallar(n.l, 'Aquí no va `VALUE`: estos datos miran los mismos sitios que `' + q.redefine.nombre + '`, y el valor ya está allí.');
         if (d.pic.tipo === 'formato') {
           fallar(n.l, '`' + n.original + '` es un dato para mostrar (`PIC ' + d.imagen + '`), así que aquí no lleva `VALUE`. Su valor se le copia después con `MOVE`. Si es para hacer cuentas, el punto se escribe con `V`: `9(3)V99`.');
         }
@@ -441,14 +572,88 @@
           fallar(n.l, '`' + n.original + '` no guarda el signo (`PIC ' + d.imagen + '`), y su valor es negativo. Pon una `S` delante: `PIC S' + d.imagen + '`.');
         }
         if (d.pic.tipo === 'texto' && d.valor.t === 'numero') {
-          fallar(n.l, '`' + n.original + '` guarda texto (`PIC ' + d.imagen + '`), así que su valor va entre comillas: `VALUE "' + d.valor.v + '"`.');
+          fallar(n.l, '`' + d.nombre + '` guarda texto (`PIC ' + d.imagen + '`), así que su valor va entre comillas: `VALUE "' + d.valor.v + '"`.');
         }
         if (d.pic.tipo === 'numero' && (d.valor.t === 'texto' || d.valor.v === 'SPACE')) {
-          fallar(n.l, '`' + n.original + '` guarda números (`PIC ' + d.imagen + '`), y le estás dando un texto. Para guardar texto usa `PIC X`; si es un número, quítale las comillas.');
+          fallar(n.l, '`' + d.nombre + '` guarda números (`PIC ' + d.imagen + '`), y le estás dando un texto. Para guardar texto usa `PIC X`; si es un número, quítale las comillas.');
         }
       }
-      datos[d.nombre] = d;
-      orden.push(d.nombre);
+      datos[d.clave] = d;
+      if (!relleno) orden.push(d.clave);
+      if (padre) padre.hijos.push(d); else raices.push(d);
+      if (numero !== 77) pila.push(d);
+      ultimo = d;
+    }
+
+    // 88 ES-ADULTO VALUE 18 THRU 99.
+    function leerCondicion(n) {
+      if (!ultimo) fallar(n.l, 'Un nivel `88` va justo debajo del dato al que se refiere.');
+      if (ultimo.nombre === 'FILLER' || !ultimo.pic) fallar(n.l, 'Un nivel `88` va justo debajo de un dato con `PIC`, y `' + ultimo.nombre + '` no lo tiene.');
+      if (tiene(datos, n.v) || tiene(condiciones, n.v)) fallar(n.l, 'Ya hay algo llamado `' + n.original + '`. Cada nombre se usa una sola vez.');
+      if (es('PIC') || es('PICTURE')) fallar(n.l, 'Un nivel `88` no lleva `PIC`: no guarda nada, solo le pone nombre a un valor de `' + ultimo.nombre + '`.');
+      if (!si('VALUE') && !si('VALUES')) fallar(n.l, 'Detrás de `88 ' + n.original + '` va `VALUE` y el valor: `88 ' + n.v + ' VALUE ' + (ultimo.pic.tipo === 'texto' ? '"S"' : '1') + '.`');
+      si('IS'); si('ARE');
+      var valores = [];
+      while (!es('.')) {
+        var f = ver();
+        var a = literal();
+        if (!a) {
+          if (f.t === 'fin' || f.t === 'numero' || es('PROCEDURE')) fallar(anterior().l, 'Falta un punto (.) al final de la condición `' + n.original + '`.');
+          fallar(f.l, 'No entiendo ' + nombrar(f) + ' en la condición `' + n.original + '`. Los valores se escriben seguidos: `VALUE 1 2 3`, o con `THRU`: `VALUE 1 THRU 5`.');
+        }
+        var b = null;
+        if (es('THRU') || es('THROUGH')) {
+          tomar();
+          b = literal();
+          if (!b) fallar(f.l, 'Detrás de `THRU` va el último valor: `VALUE 1 THRU 5`.');
+        }
+        [a, b].forEach(function (x) { if (x) mismoTipo(x, ultimo, n.l); });
+        valores.push({ a: a, b: b });
+      }
+      if (!valores.length) fallar(n.l, 'A la condición `' + n.original + '` le falta su valor, detrás de `VALUE`.');
+      tomar();
+      condiciones[n.v] = { nombre: n.v, de: ultimo.clave, valores: valores, l: n.l };
+    }
+    function mismoTipo(x, d, l) {
+      if (d.pic.tipo === 'texto' && x.t === 'numero') fallar(l, '`' + d.nombre + '` guarda texto, así que el valor va entre comillas: `"' + x.v + '"`.');
+      if (d.pic.tipo === 'numero' && (x.t === 'texto' || x.v === 'SPACE')) fallar(l, '`' + d.nombre + '` guarda números, así que el valor va sin comillas.');
+      if (d.pic.tipo === 'formato') fallar(l, '`' + d.nombre + '` es un dato para mostrar. Compara con el dato `PIC 9` de donde salió.');
+    }
+
+    // Reparte la memoria: cada dato empieza en un sitio (o) y ocupa «largo» bytes. En las tablas, «pasos» dice
+    // cuánto hay que avanzar por cada casilla, y «topes» cuántas hay.
+    function medir(d) {
+      if (d.pic) {
+        d.largo = d.pic.tipo === 'texto' ? d.pic.largo : d.pic.tipo === 'formato' ? d.pic.signos.join('').length : d.pic.enteros + d.pic.decimales;
+      } else {
+        d.largo = 0;
+        d.hijos.forEach(function (h) { medir(h); if (!h.redefine) d.largo += h.largo * (h.veces || 1); });
+        d.grupo = true;
+        d.pic = { tipo: 'texto', largo: d.largo };
+      }
+      if (d.redefine && d.largo * (d.veces || 1) > d.redefine.largo * (d.redefine.veces || 1)) {
+        fallar(d.l, '`' + d.nombre + '` ocupa ' + d.largo * (d.veces || 1) + ' letras y no cabe sobre `' + d.redefine.nombre + '`, que tiene ' + d.redefine.largo * (d.redefine.veces || 1) + '.');
+      }
+    }
+    function colocar() {
+      var total = 0;
+      function poner(d, o, pasos, topes) {
+        d.o = o;
+        d.pasos = d.veces ? pasos.concat(d.largo) : pasos;
+        d.topes = d.veces ? topes.concat(d.veces) : topes;
+        var sitio = o;
+        d.hijos.forEach(function (h) {
+          poner(h, h.redefine ? h.redefine.o : sitio, d.pasos, d.topes);
+          if (!h.redefine) sitio += h.largo * (h.veces || 1);
+        });
+      }
+      raices.forEach(function (d) {
+        medir(d);
+        poner(d, d.redefine ? d.redefine.o : total, [], []);
+        if (!d.redefine) total += d.largo;
+        if (total > MAX_MEMORIA) fallar(d.l, 'Los datos ocupan demasiado para este editor.');
+      });
+      tamano = total;
     }
 
     // Un valor escrito tal cual: número (con signo), texto, o las palabras ZERO y SPACE.
@@ -486,7 +691,7 @@
       var lista = [];
       for (;;) {
         var f = ver();
-        if (f.t === 'fin' || es('.') || es('ELSE') || es('NOT') || es('ON') || es('SIZE') || (f.t === 'palabra' && /^END-/.test(f.v))) return lista;
+        if (f.t === 'fin' || es('.') || es('ELSE') || es('NOT') || es('ON') || es('SIZE') || es('WHEN') || es('AT') || (f.t === 'palabra' && /^END-/.test(f.v))) return lista;
         lista.push(instruccion());
       }
     }
@@ -521,14 +726,57 @@
     }
     function dato(f) {
       if (f.t === 'palabra' && tiene(datos, f.v)) {
-        if (es('(')) fallar(f.l, 'Los paréntesis detrás de un dato se aprenden más adelante. Escribe solo `' + f.original + '`.');
-        return { t: 'dato', v: f.v, l: f.l };
+        var d = datos[f.v];
+        // NOMBRE OF CLIENTE: el mismo nombre en dos grupos.
+        var iguales = orden.filter(function (k) { return datos[k].nombre === f.v; });
+        if (es('OF') || es('IN')) {
+          tomar();
+          var g = tomar();
+          iguales = iguales.filter(function (k) {
+            for (var q = datos[k].padre; q; q = q.padre) if (q.nombre === g.v) return true;
+            return false;
+          });
+          if (!iguales.length) fallar(f.l, 'No hay ningún `' + f.original + '` dentro de ' + nombrar(g) + '.');
+        }
+        if (iguales.length > 1) {
+          fallar(f.l, 'Hay ' + iguales.length + ' datos llamados `' + f.original + '`. Di de qué grupo es: `' + f.v + ' OF ' + datos[iguales[0]].padre.nombre + '`.');
+        }
+        d = datos[iguales[0]];
+        var x = { t: 'dato', v: d.clave, l: f.l };
+        if (d.topes.length) x.sub = casillas(d, f);
+        else if (es('(')) fallar(f.l, '`' + f.original + '` no es una tabla, así que no lleva paréntesis. Las tablas se crean con `OCCURS`.');
+        return x;
       }
+      if (f.t === 'palabra' && tiene(condiciones, f.v)) {
+        fallar(f.l, '`' + f.original + '` es el nombre de una condición (nivel 88), no un dato. Se usa en un `IF` o en un `WHEN`; su dato es `' + datos[condiciones[f.v].de].nombre + '`.');
+      }
+      if (f.t === 'palabra' && tiene(archivos, f.v)) fallar(f.l, '`' + f.original + '` es un archivo. Los datos de cada línea están en `' + datos[archivos[f.v].registro].nombre + '`.');
       if (f.t === 'palabra' && !tiene(RESERVADAS, f.v)) {
         var idea = parecida(f.v, orden);
         fallar(f.l, 'No existe ningún dato llamado `' + f.original + '`.' + (idea ? ' ¿Querías escribir `' + idea + '`?' : ' Créalo en `WORKING-STORAGE SECTION`, o ponle comillas si es un texto.'));
       }
       return null;
+    }
+    // Las casillas de una tabla: NOTA(3), NOTA(I), NOTA(I + 1), CELDA(I, J).
+    function casillas(d, f) {
+      if (!si('(')) fallar(f.l, '`' + f.original + '` es una tabla con ' + d.topes[d.topes.length - 1] + ' casillas. Di cuál quieres entre paréntesis: `' + f.v + '(1)` o `' + f.v + '(I)`.');
+      var sub = [];
+      while (!es(')')) {
+        var a = valorNumero('( )');
+        if (a.t === 'dato' && datos[a.v].pic.decimales) fallar(a.l, 'El número de casilla no puede tener decimales, y `' + a.v + '` los tiene.');
+        if (es('+') || es('-')) {
+          var o = tomar();
+          a = { t: 'cuenta', o: o.v, a: a, b: valorNumero('( )') };
+        }
+        if (es('*') || es('/')) fallar(ver().l, 'Entre los paréntesis de una tabla solo se puede sumar o restar. Haz antes la cuenta con `COMPUTE`.');
+        sub.push(a);
+        if (ver().t === 'fin' || es('.')) fallar(f.l, 'Falta cerrar el paréntesis de `' + f.original + '`.');
+      }
+      tomar();
+      if (sub.length !== d.topes.length) {
+        fallar(f.l, '`' + f.original + '` necesita ' + d.topes.length + (d.topes.length === 1 ? ' número' : ' números') + ' entre los paréntesis, y tiene ' + sub.length + '.');
+      }
+      return sub;
     }
     // Un valor: literal o dato. Devuelve null si lo que viene no es un valor.
     function valor() {
@@ -551,6 +799,7 @@
       }
       if (v.t === 'texto') fallar(v.l, '`' + verbo + '` trabaja con números, y "' + v.v + '" es un texto. Escribe el número sin comillas.');
       if (v.t === 'figura' && v.v === 'SPACE') fallar(v.l, '`' + verbo + '` trabaja con números, y `SPACE` es un texto.');
+      if (v.t === 'dato' && datos[v.v].grupo) fallar(v.l, '`' + v.v + '` es un grupo, y con un grupo no se hacen cuentas. Usa uno de los datos de dentro.');
       if (v.t === 'dato' && datos[v.v].pic.tipo === 'texto') {
         fallar(v.l, '`' + v.v + '` guarda texto (`PIC ' + datos[v.v].imagen + '`), y `' + verbo + '` necesita un número (`PIC 9`).');
       }
@@ -638,6 +887,28 @@
       return x;
     }
 
+    // Un WHEN de EVALUATE dato: WHEN 1, WHEN 1 THRU 5, WHEN "A".
+    function caso(sujeto, l) {
+      var f = ver();
+      var ts = tipoDe(sujeto);
+      function uno() {
+        if (f.t === 'signo' && /^(=|<|>|<=|>=|<>)$/.test(f.v)) fallar(f.l, 'En este `WHEN` va solo el valor, sin `' + f.v + '`. Para escribir condiciones, empieza con `EVALUATE TRUE`.');
+        if (f.t === 'palabra' && tiene(condiciones, f.v)) fallar(f.l, 'Las condiciones con nombre van con `EVALUATE TRUE`.');
+        if (es('.') || es('WHEN') || ver().t === 'fin') fallar(l, 'Detrás de `WHEN` va el valor de ese caso.');
+        var x = expresion();
+        var t = tipoDe(x);
+        if (t !== ts && t !== 'cero' && ts !== 'cero') fallar(l, 'El `WHEN` compara un texto con un número. Los números van sin comillas y los textos con comillas.');
+        if (t === 'numero') revisarCuenta(x, 'WHEN');
+        if (ver().t === 'signo' && /^(=|<|>|<=|>=|<>)$/.test(ver().v)) fallar(ver().l, 'En este `WHEN` va solo el valor, porque el dato ya está detrás de `EVALUATE`. Para escribir condiciones, empieza con `EVALUATE TRUE`.');
+        return x;
+      }
+      var a = uno();
+      function una(r, b) { return { t: 'compara', l: l, a: sujeto, r: r, b: b, no: false, texto: ts === 'texto' }; }
+      if (es('THRU') || es('THROUGH')) { tomar(); f = ver(); return { t: 'y', a: una('>=', a), b: una('<=', uno()) }; }
+      if (es('OR')) fallar(ver().l, 'Para que dos valores hagan lo mismo, escribe dos `WHEN` seguidos.');
+      return una('=', a);
+    }
+
     // --- Condiciones ---
     function condicion() {
       var a = condicionY();
@@ -668,15 +939,37 @@
       }
       return comparacion();
     }
+    // Un nombre de nivel 88 se cambia por sus comparaciones.
+    function conNombre(f) {
+      var c = condiciones[f.v];
+      var d = datos[c.de];
+      var x = { t: 'dato', v: c.de, l: f.l };
+      if (d.topes.length) x.sub = casillas(d, f);
+      var texto = d.pic.tipo === 'texto';
+      function una(r, b) { return { t: 'compara', l: f.l, a: x, r: r, b: b, no: false, texto: texto }; }
+      return c.valores.map(function (v) {
+        return v.b ? { t: 'y', a: una('>=', v.a), b: una('<=', v.b) } : una('=', v.a);
+      }).reduce(function (a, b) { return { t: 'o', a: a, b: b }; });
+    }
     function comparacion() {
       var l = ver().l;
+      if (ver().t === 'palabra' && tiene(condiciones, ver().v)) {
+        var nombrada = conNombre(tomar());
+        if (es('=') || es('IS')) fallar(l, 'Una condición con nombre ya es una pregunta completa: se escribe sola, sin `=`.');
+        return nombrada;
+      }
       var a = expresion();
       si('IS');
       var no = si('NOT');
       var r = null;
       var f = ver();
-      if (es('NUMERIC') || es('POSITIVE') || es('NEGATIVE')) {
-        fallar(f.l, 'La pregunta `' + f.v + '` se aprende más adelante. En este nivel compara con `=`, `<`, `>`, `<=` o `>=`.');
+      if (es('NUMERIC')) {
+        tomar();
+        if (a.t !== 'dato') fallar(l, '`IS NUMERIC` pregunta por un dato: `IF CODIGO IS NUMERIC`.');
+        return { t: 'clase', l: l, a: a, no: no };
+      }
+      if (es('POSITIVE') || es('NEGATIVE') || es('ALPHABETIC')) {
+        fallar(f.l, 'La pregunta `' + f.v + '` no se usa en este curso. Compara con `=`, `<`, `>`, `<=` o `>=`.');
       }
       if (si('=')) {
         if (es('=')) fallar(f.l, 'En COBOL se compara con un solo `=`.');
@@ -786,8 +1079,121 @@
     }
 
     // --- Instrucciones ---
+    function archivo(f, verbo) {
+      var n = tomar();
+      if (n.t === 'palabra' && tiene(archivos, n.v)) return archivos[n.v];
+      var lista = Object.keys(archivos);
+      if (!lista.length) fallar(f.l, 'Este programa no tiene archivos. Se anuncian con `SELECT` en `ENVIRONMENT DIVISION`.');
+      if (n.t === 'palabra' && tiene(datos, n.v)) fallar(f.l, '`' + verbo + '` usa el nombre del archivo, no el de un dato. Aquí el archivo se llama `' + lista[0] + '`.');
+      fallar(f.l, 'Detrás de `' + verbo + '` va el nombre de un archivo: `' + lista.join('` o `') + '`.');
+    }
     var INSTRUCCION = {
       PERFORM: repetir,
+      EVALUATE: function (f) {
+        var o = { t: 'evaluar', l: f.l, ramas: [], otro: null };
+        var sujeto = null;
+        if (!si('TRUE')) {
+          if (es('FALSE')) fallar(f.l, 'Aquí se usa `EVALUATE TRUE`: se hace la primera línea `WHEN` que se cumple.');
+          if (es('WHEN') || es('.')) fallar(f.l, 'Falta decir qué se mira: `EVALUATE OPCION`, o `EVALUATE TRUE` para escribir una condición en cada `WHEN`.');
+          sujeto = expresion();
+          if (tipoDe(sujeto) === 'numero') revisarCuenta(sujeto, 'EVALUATE');
+          if (tipoDe(sujeto) === 'formato') fallar(f.l, '`' + sujeto.v + '` es un dato para mostrar. Usa el dato `PIC 9` de donde salió.');
+          if (/^(=|<|>|<=|>=)$/.test(ver().v) && ver().t === 'signo') fallar(f.l, 'Detrás de `EVALUATE` va solo el dato. La comparación la hace cada `WHEN`. Para escribir condiciones usa `EVALUATE TRUE`.');
+        }
+        if (es('ALSO')) fallar(ver().l, '`ALSO` mira dos cosas a la vez. Aquí usa `EVALUATE TRUE` y condiciones con `AND`.');
+        if (es('.')) fallar(ver().l, 'Detrás de `EVALUATE ' + (sujeto ? sujeto.v || '…' : 'TRUE') + '` no va punto. El punto va al final, detrás de `END-EVALUATE`.');
+        if (!es('WHEN')) fallar(ver().l, 'Detrás de `EVALUATE` van los casos, cada uno con su `WHEN`.');
+        while (es('WHEN')) {
+          var lw = ver().l;
+          var pregunta = null;
+          var otro = false;
+          // Varios WHEN seguidos comparten lo que hay debajo.
+          while (si('WHEN')) {
+            if (si('OTHER')) { otro = true; continue; }
+            var c = sujeto ? caso(sujeto, lw) : condicion();
+            pregunta = pregunta ? { t: 'o', a: pregunta, b: c } : c;
+          }
+          if (o.otro) fallar(lw, '`WHEN OTHER` recoge todo lo que queda, así que va el último.');
+          var lista = instrucciones();
+          if (!lista.length) fallar(lw, 'Falta decir qué se hace en este `WHEN`. Si no hay que hacer nada, escribe `CONTINUE`.');
+          if (otro) o.otro = lista; else o.ramas.push({ c: pregunta, lista: lista });
+        }
+        if (!si('END-EVALUATE') && !es('.')) fallar(anterior().l, 'Al `EVALUATE` de la línea ' + f.l + ' le falta su `END-EVALUATE`.');
+        return o;
+      },
+      SET: function (f) {
+        var n = tomar();
+        if (n.t !== 'palabra' || !tiene(condiciones, n.v)) fallar(f.l, '`SET` enciende una condición de nivel 88: `SET ACTIVO TO TRUE`. Para guardar un valor en un dato usa `MOVE`.');
+        var c = condiciones[n.v];
+        var d = { t: 'dato', v: c.de, l: n.l };
+        if (datos[c.de].topes.length) d.sub = casillas(datos[c.de], n);
+        if (!si('TO') || !si('TRUE')) fallar(f.l, 'Se escribe completo: `SET ' + n.v + ' TO TRUE`.');
+        return { t: 'mover', de: c.valores[0].a, a: [d], l: f.l };
+      },
+      INITIALIZE: function (f) {
+        var a = [];
+        while (hayValor()) {
+          var d = valor();
+          if (d.t !== 'dato') fallar(f.l, 'Detrás de `INITIALIZE` va el nombre de un dato o de un grupo.');
+          a.push(d);
+        }
+        if (!a.length) fallar(f.l, 'Falta decir qué se pone a cero: `INITIALIZE CLIENTE`.');
+        if (es('REPLACING')) fallar(ver().l, '`REPLACING` no se usa en este curso. Usa `INITIALIZE` y después `MOVE`.');
+        return { t: 'limpiar', a: a, l: f.l };
+      },
+      OPEN: function (f) {
+        var o = { t: 'abrir', l: f.l, lista: [] };
+        if (!es('INPUT') && !es('OUTPUT') && !es('EXTEND')) fallar(f.l, 'Di para qué se abre: `OPEN INPUT` para leer, `OPEN OUTPUT` para escribir uno nuevo.');
+        while (es('INPUT') || es('OUTPUT') || es('EXTEND')) {
+          var modo = tomar().v;
+          var antes = o.lista.length;
+          while (ver().t === 'palabra' && (tiene(archivos, ver().v) || (!tiene(RESERVADAS, ver().v) && antes === o.lista.length))) o.lista.push({ modo: modo, a: archivo(f, 'OPEN ' + modo) });
+          if (o.lista.length === antes) fallar(f.l, 'Detrás de `OPEN ' + modo + '` va el nombre del archivo.');
+        }
+        return o;
+      },
+      CLOSE: function (f) {
+        var o = { t: 'cerrar', l: f.l, lista: [archivo(f, 'CLOSE')] };
+        while (ver().t === 'palabra' && tiene(archivos, ver().v)) o.lista.push(archivo(f, 'CLOSE'));
+        return o;
+      },
+      READ: function (f) {
+        var o = { t: 'leer', l: f.l, a: archivo(f, 'READ') };
+        si('NEXT'); si('RECORD');
+        if (si('INTO')) {
+          o.en = valor();
+          if (!o.en || o.en.t !== 'dato') fallar(f.l, 'Detrás de `INTO` va el dato donde se copia la línea leída.');
+        }
+        if (es('AT') || es('END')) {
+          si('AT');
+          if (!si('END')) fallar(anterior().l, 'Se escribe completo: `AT END`.');
+          o.fin = instrucciones();
+          if (!o.fin.length) fallar(anterior().l, 'Detrás de `AT END` va qué hacer cuando ya no quedan líneas.');
+        }
+        if (es('NOT')) {
+          tomar(); si('AT');
+          if (!si('END')) fallar(anterior().l, 'Se escribe completo: `NOT AT END`.');
+          o.hay = instrucciones();
+          if (!o.hay.length) fallar(anterior().l, 'Detrás de `NOT AT END` va qué hacer con la línea leída.');
+        }
+        if (!o.fin) fallar(f.l, 'Al `READ` le falta `AT END`: qué hacer cuando el archivo se acaba. Por ejemplo: `READ ' + o.a.nombre + ' AT END MOVE "S" TO FIN END-READ`.');
+        if (!si('END-READ') && !es('.')) fallar(anterior().l, 'Al `READ` de la línea ' + f.l + ' le falta su `END-READ`.');
+        return o;
+      },
+      WRITE: function (f) {
+        var n = ver();
+        if (n.t === 'palabra' && tiene(archivos, n.v)) fallar(f.l, '`READ` usa el nombre del archivo, pero `WRITE` usa el de su línea: `WRITE ' + datos[archivos[n.v].registro].nombre + '`.');
+        var d = valor();
+        if (!d || d.t !== 'dato' || !datos[d.v].archivo) fallar(f.l, 'Detrás de `WRITE` va el `01` que está debajo del `FD` del archivo.');
+        var o = { t: 'escribir', l: f.l, a: archivos[datos[d.v].archivo], d: d };
+        if (si('FROM')) {
+          o.de = valor();
+          if (!o.de) fallar(f.l, 'Detrás de `FROM` va el dato o el texto que se escribe.');
+        }
+        if (es('AFTER') || es('BEFORE')) fallar(ver().l, '`' + ver().v + ' ADVANCING` era para mover el papel de la impresora. Aquí cada `WRITE` escribe una línea.');
+        si('END-WRITE');
+        return o;
+      },
       DISPLAY: function (f) {
         var partes = [];
         while (hayValor()) partes.push(valor());
@@ -974,14 +1380,15 @@
       if (!llamadas.some(function (c) { return c.v === d.f.v; })) fallar(d.f.l, 'No conozco la instrucción `' + d.f.original + '`. ¿Querías escribir `' + d.verbo + '`?');
     });
 
-    return { datos: datos, orden: orden, programa: programa, parrafos: parrafos, llamados: llamadas.map(function (c) { return c.v; }) };
+    return { datos: datos, orden: orden, programa: programa, raices: raices, tamano: tamano, archivos: archivos, parrafos: parrafos, llamados: llamadas.map(function (c) { return c.v; }) };
   }
 
   // ---------- Ejecutar ----------
 
   // valores: { NOMBRE: valor } cambia el VALUE de esos datos, para comprobar el programa con otros números.
-  function correr(codigo, valores) {
-    var r = { salida: [], datos: {}, error: null, preparado: false, cayo: '' };
+  // externos: { 'ventas.txt': [línea, …] } son los archivos que el programa puede abrir.
+  function correr(codigo, valores, externos) {
+    var r = { salida: [], archivos: {}, datos: {}, error: null, preparado: false, cayo: '' };
     var p;
     try {
       p = preparar(String(codigo).replace(/\r\n?/g, '\n'));
@@ -991,26 +1398,66 @@
       return r;
     }
     r.preparado = true;
-    var guardados = {};
     var CERO = BigInt(0);
-    p.orden.forEach(function (n) {
-      var d = p.datos[n];
-      var v = d.valor;
-      if (valores && tiene(valores, n)) {
-        v = typeof valores[n] === 'number' ? { t: 'numero', v: String(valores[n]) } : { t: 'texto', v: String(valores[n]) };
-        if ((v.t === 'texto') !== (d.pic.tipo === 'texto')) v = d.valor;
+    var UNO = BigInt(1);
+    // La memoria es una fila de bytes, como en COBOL: así un grupo y sus datos son los mismos bytes.
+    var memoria = new Uint8Array(p.tamano).fill(32);
+
+    // Dónde está un dato. En una tabla, según sus casillas.
+    function lugar(x) {
+      var d = p.datos[x.v];
+      var o = d.o;
+      (x.sub || []).forEach(function (s, k) {
+        var i = Number(numero(s).v);
+        if (i < 1 || i > d.topes[k]) {
+          throw new Fallo(x.l, '`' + d.nombre + '(' + i + ')` no existe: la tabla tiene casillas de la 1 a la ' + d.topes[k] + '.');
+        }
+        o += (i - 1) * d.pasos[k];
+      });
+      return { d: d, o: o };
+    }
+    function trozo(q) { return Array.prototype.slice.call(memoria, q.o, q.o + q.d.largo); }
+    function escribir(q, b) { for (var i = 0; i < q.d.largo; i++) memoria[q.o + i] = i < b.length ? b[i] : 32; }
+
+    // Cada dato empieza con su VALUE, o con espacios o ceros. Los que redefinen a otro no tocan nada.
+    function limpiar(d, o, conValor) {
+      // En una tabla se prepara la primera casilla y se copia en las demás, igual que GnuCOBOL.
+      for (var i = 0; i < (d.veces || 1); i++) {
+        var base = o + i * d.largo;
+        if (i) { memoria.copyWithin(base, o, o + d.largo); continue; }
+        if (d.grupo) {
+          d.hijos.forEach(function (h) { if (!h.redefine && (conValor || h.nombre !== 'FILLER')) limpiar(h, base + h.o - d.o, conValor); });
+          continue;
+        }
+        var v = conValor ? d.valor : null;
+        if (conValor && valores && tiene(valores, d.clave) && !Array.isArray(valores[d.clave])) {
+          v = typeof valores[d.clave] === 'number' ? { t: 'numero', v: String(valores[d.clave]) } : { t: 'texto', v: String(valores[d.clave]) };
+          if ((v.t === 'texto') !== (d.pic.tipo === 'texto')) v = d.valor;
+        }
+        guardar({ d: d, o: base }, v || { t: 'figura', v: d.pic.tipo === 'texto' ? 'SPACE' : 'ZERO' });
       }
-      guardados[n] = d.pic.tipo === 'texto' ? [] : { v: CERO, neg: false };
-      guardar(n, v || (d.pic.tipo === 'texto' ? { t: 'figura', v: 'SPACE' } : { t: 'figura', v: 'ZERO' }));
-    });
+    }
 
     function maximo(pic) { return pot10(pic.enteros + pic.decimales); }
+    // Lee las cifras de un dato PIC 9. El signo va en la última, como en COBOL: -12 se guarda «1r».
+    function leerNumero(q, l) {
+      var b = trozo(q);
+      var ult = b.length - 1;
+      var neg = q.d.pic.signo && b[ult] >= 112 && b[ult] <= 121;
+      if (neg) b[ult] -= 64;
+      if (!b.every(function (c) { return c >= 48 && c <= 57; })) {
+        throw new Fallo(l, '`' + q.d.nombre + '` tendría que tener un número, y guarda «' + deBytes(trozo(q)) + '». Suele pasar al copiar un texto encima de un grupo, o cuando una línea del archivo no tiene la forma esperada.');
+      }
+      return { cifras: deBytes(b), neg: neg };
+    }
     function numero(x) {
       if (x.t === 'numero') return deTexto(x.v);
       if (x.t === 'figura') return { v: CERO, e: 0 };
       if (x.t === 'dato') {
-        var g = guardados[x.v];
-        return { v: g.neg ? -g.v : g.v, e: p.datos[x.v].pic.decimales };
+        var q = lugar(x);
+        var g = leerNumero(q, x.l);
+        var v = BigInt(g.cifras);
+        return { v: g.neg ? -v : v, e: q.d.pic.decimales };
       }
       var a = numero(x.a), b = numero(x.b);
       if (!a || !b) return null;
@@ -1020,60 +1467,66 @@
       return dividir(a, b);
     }
     // Las cifras que no caben por la izquierda se pierden, igual que en COBOL.
-    function poner(n, v) {
-      var pic = p.datos[n].pic;
-      var entero = v < CERO ? -v : v;
-      var abs = entero % maximo(pic);
-      if (pic.tipo === 'formato') { guardados[n] = { v: abs, neg: v < CERO, antes: false, luego: false }; return; }
-      guardados[n] = { v: abs, neg: pic.signo && v < CERO && abs > CERO };
+    function poner(q, v) {
+      var pic = q.d.pic;
+      var abs = (v < CERO ? -v : v) % maximo(pic);
+      var cifras = abs.toString().padStart(pic.enteros + pic.decimales, '0');
+      if (pic.tipo === 'formato') { escribir(q, aBytes(editar(pic, cifras, v < CERO, false, false))); return; }
+      var b = aBytes(cifras);
+      if (pic.signo && v < CERO && abs > CERO) b[b.length - 1] += 64;
+      escribir(q, b);
     }
-    function cifras(n) {
-      var pic = p.datos[n].pic;
-      return guardados[n].v.toString().padStart(pic.enteros + pic.decimales, '0');
-    }
-    function conFormato(n) { return aBytes(editar(p.datos[n].pic, cifras(n), guardados[n].neg, guardados[n].antes, guardados[n].luego)); }
     function bytesDe(x, largo) {
       if (x.t === 'texto') return aBytes(x.v);
       if (x.t === 'figura') return aBytes((x.v === 'ZERO' ? '0' : ' ').repeat(largo));
       if (x.t === 'numero') return aBytes(x.v.replace(/^[+-]/, ''));
-      var tipo = p.datos[x.v].pic.tipo;
-      return tipo === 'texto' ? guardados[x.v].slice() : tipo === 'formato' ? conFormato(x.v) : aBytes(cifras(x.v));
+      var q = lugar(x);
+      return q.d.pic.tipo === 'numero' ? aBytes(leerNumero(q, x.l).cifras) : trozo(q);
     }
-    function guardar(n, x) {
-      var pic = p.datos[n].pic;
-      if (pic.tipo !== 'texto') {
-        var entra = numero(x);
-        poner(n, recortar(entra, pic.decimales, false));
-        if (pic.tipo === 'formato') {
-          var g = guardados[n];
-          g.neg = entra.v < CERO;
-          var todo = recortar({ v: g.neg ? -entra.v : entra.v, e: entra.e }, pic.decimales + 1, false);
-          g.antes = todo / DIEZ / maximo(pic) % DIEZ > CERO;
-          g.luego = todo % DIEZ > CERO;
-        }
-        return;
-      }
-      var b = bytesDe(x, pic.largo).slice(0, pic.largo);
-      while (b.length < pic.largo) b.push(32);
-      guardados[n] = b;
+    function guardar(q, x) {
+      var pic = q.d.pic;
+      if (pic.tipo === 'texto') { escribir(q, bytesDe(x, pic.largo).slice(0, pic.largo)); return; }
+      var entra = numero(x);
+      if (pic.tipo === 'numero') { poner(q, recortar(entra, pic.decimales, false)); return; }
+      var neg = entra.v < CERO;
+      var todo = recortar({ v: neg ? -entra.v : entra.v, e: entra.e }, pic.decimales + 1, false);
+      var cifras = (todo / DIEZ % maximo(pic)).toString().padStart(pic.enteros + pic.decimales, '0');
+      escribir(q, aBytes(editar(pic, cifras, neg, todo / DIEZ / maximo(pic) % DIEZ > CERO, todo % DIEZ > CERO)));
     }
     function mostrar(x) {
       if (x.t === 'texto') return aBytes(x.v);
       if (x.t === 'numero') return aBytes(x.v);
       if (x.t === 'figura') return aBytes(x.v === 'ZERO' ? '0' : ' ');
-      var pic = p.datos[x.v].pic;
-      if (pic.tipo === 'texto') return guardados[x.v];
-      if (pic.tipo === 'formato') return conFormato(x.v);
-      var c = cifras(x.v);
-      var t = pic.decimales ? c.slice(0, pic.enteros) + '.' + c.slice(pic.enteros) : c;
-      return aBytes((pic.signo ? (guardados[x.v].neg ? '-' : '+') : '') + t);
+      var q = lugar(x);
+      var pic = q.d.pic;
+      if (pic.tipo !== 'numero') return trozo(q);
+      var g = leerNumero(q, x.l);
+      var t = pic.decimales ? g.cifras.slice(0, pic.enteros) + '.' + g.cifras.slice(pic.enteros) : g.cifras;
+      return aBytes((pic.signo ? (g.neg ? '-' : '+') : '') + t);
     }
+    p.raices.forEach(function (d) { if (!d.redefine) limpiar(d, d.o, true); });
+
+    // ---------- Archivos: viven en memoria, una línea por registro ----------
+
+    var disco = {};
+    Object.keys(externos || {}).forEach(function (n) { disco[n] = externos[n].slice(); });
+    var abiertos = {};
+    var reabre = 0;   // veces que se abre un archivo para leer
+    function enUso(o, modos, para) {
+      var a = abiertos[o.a.nombre];
+      if (!a) throw new Fallo(o.l, 'El archivo `' + o.a.nombre + '` no está abierto. Antes va `OPEN ' + para + ' ' + o.a.nombre + '`.');
+      if (modos.indexOf(a.modo) < 0) throw new Fallo(o.l, 'El archivo `' + o.a.nombre + '` está abierto con `OPEN ' + a.modo + '`, y aquí hace falta `OPEN ' + para + '`.');
+      return a;
+    }
+    function registro(a) { var d = p.datos[a.registro]; return { d: d, o: d.o }; }
+
     // Guarda resultados de una cuenta y sigue por ON SIZE ERROR si alguno no cabe.
     function resultado(o, valorPara) {
       var mal = false;
       o.a.forEach(function (d) {
         var v = valorPara(d);
-        var pic = p.datos[d.v].pic;
+        var q = lugar(d);
+        var pic = q.d.pic;
         if (!v) { mal = true; return; }
         var x = recortar(v, pic.decimales, d.redondear);
         var abs = x < CERO ? -x : x;
@@ -1081,7 +1534,7 @@
           mal = true;
           if (o.noCabe || o.siCabe) return; // con ON SIZE ERROR el dato no cambia
         }
-        poner(d.v, x);
+        poner(q, x);
       });
       if (mal && o.noCabe) return hacer(o.noCabe);
       if (!mal && o.siCabe) return hacer(o.siCabe);
@@ -1091,6 +1544,12 @@
       if (c.t === 'o') return cumple(c.a) || cumple(c.b);
       if (c.t === 'y') return cumple(c.a) && cumple(c.b);
       if (c.t === 'no') return !cumple(c.a);
+      if (c.t === 'clase') {
+        var q = lugar(c.a);
+        var b0 = trozo(q);
+        if (q.d.pic.signo && b0[b0.length - 1] >= 112 && b0[b0.length - 1] <= 121) b0[b0.length - 1] -= 64;
+        return b0.every(function (z) { return z >= 48 && z <= 57; }) !== c.no;
+      }
       var d;
       if (c.texto) {
         var a = bytesDe(c.a, MAX_TEXTO), b = bytesDe(c.b, MAX_TEXTO);
@@ -1121,6 +1580,7 @@
         throw new Fallo(c.o.l, 'Este ciclo no termina: `' + c.o.como.cuenta.v + '` ' + (c.vuelve === 'signo' ? 'no guarda el signo, así que nunca baja de cero. Para contar por debajo de cero necesita una `S` en su `PIC`.'
           : 'solo tiene ' + (pic.enteros === 1 ? '1 cifra' : pic.enteros + ' cifras') + ', y al pasarse vuelve a cero: nunca llega al número que lo para. Dale una cifra más en su `PIC`.'));
       }
+      if (reabre > 100) throw new Fallo(c.o.l, 'Este ciclo no termina: en cada vuelta abre otra vez el archivo y vuelve a leer la primera línea. `OPEN` va antes del ciclo, y `CLOSE` después.');
       throw new Fallo(c.o.l, 'Este ciclo no termina: la condición de `UNTIL` no llega a cumplirse. Mira qué valores toma el dato que comparas en cada vuelta.');
     }
     function paso() { if (++pasos > MAX_PASOS && ciclos.length) sinFinal(); }
@@ -1142,7 +1602,7 @@
         var n = numero(c.veces).v;
         for (var i = CERO; i < n && !fin; i += BigInt(1)) { marcha.vueltas++; paso(); fin = cuerpo(o); }
       } else {
-        if (c.cuenta) guardar(c.cuenta.v, c.desde);
+        if (c.cuenta) guardar(lugar(c.cuenta), c.desde);
         var primera = c.despues;
         while (!fin && (primera || !cumple(c.hasta))) {
           primera = false;
@@ -1155,7 +1615,7 @@
             var pic = p.datos[c.cuenta.v].pic;
             var x = recortar(sumar(numero(c.cuenta), numero(c.paso)), pic.decimales, false);
             if (x < CERO && !pic.signo) marcha.vuelve = 'signo'; else if ((x < CERO ? -x : x) >= maximo(pic)) marcha.vuelve = 'cifras';
-            poner(c.cuenta.v, x);
+            poner(lugar(c.cuenta), x);
           }
           if (c.despues) primera = true;
         }
@@ -1178,7 +1638,8 @@
             return false;
           case 'mover': {
             var de = o.de;
-            o.a.forEach(function (d) { guardar(d.v, de); });
+            // Un dato puede copiarse sobre sí mismo o sobre otro que comparte sus bytes: primero se lee.
+            o.a.forEach(function (d) { guardar(lugar(d), de); });
             return false;
           }
           case 'sumar': {
@@ -1206,6 +1667,52 @@
             if (cumple(o.c)) return hacer(o.entonces);
             return o.sino ? hacer(o.sino) : false;
           case 'repetir': return repetirCiclo(o);
+          case 'evaluar':
+            for (var i = 0; i < o.ramas.length; i++) if (cumple(o.ramas[i].c)) return hacer(o.ramas[i].lista);
+            return o.otro ? hacer(o.otro) : false;
+          case 'limpiar':
+            o.a.forEach(function (d) { var q = lugar(d); limpiar(Object.create(q.d, { veces: { value: 0 } }), q.o, false); });
+            return false;
+          case 'abrir':
+            o.lista.forEach(function (z) {
+              var n = z.a.nombre;
+              if (abiertos[n]) throw new Fallo(o.l, 'El archivo `' + n + '` ya está abierto. Ciérralo antes con `CLOSE ' + n + '`.');
+              if (z.modo === 'INPUT' && !tiene(disco, z.a.externo)) {
+                var hay = Object.keys(disco);
+                throw new Fallo(o.l, 'No existe el archivo `' + z.a.externo + '`.' + (hay.length ? ' Aquí puedes leer `' + hay.join('`, `') + '`.' : ''));
+              }
+              if (z.modo === 'OUTPUT' || !tiene(disco, z.a.externo)) disco[z.a.externo] = [];
+              abiertos[n] = { modo: z.modo, pos: 0, fin: false };
+              if (z.modo === 'INPUT') reabre++;
+              if (z.modo !== 'INPUT') r.archivos[z.a.externo] = disco[z.a.externo];
+            });
+            return false;
+          case 'cerrar':
+            o.lista.forEach(function (a) {
+              if (!abiertos[a.nombre]) throw new Fallo(o.l, 'El archivo `' + a.nombre + '` no está abierto, así que no se puede cerrar.');
+              delete abiertos[a.nombre];
+            });
+            return false;
+          case 'leer': {
+            var ab = enUso(o, ['INPUT'], 'INPUT');
+            var filas = disco[o.a.externo];
+            if (ab.pos >= filas.length) {
+              if (ab.fin) throw new Fallo(o.l, 'El archivo `' + o.a.nombre + '` ya se había acabado, y el programa intenta leer otra línea. Revisa la condición que para el ciclo.');
+              ab.fin = true;
+              return hacer(o.fin);
+            }
+            escribir(registro(o.a), aBytes(filas[ab.pos++]));
+            if (o.en) guardar(lugar(o.en), { t: 'dato', v: o.a.registro, l: o.l });
+            return o.hay ? hacer(o.hay) : false;
+          }
+          case 'escribir': {
+            enUso(o, ['OUTPUT', 'EXTEND'], 'OUTPUT');
+            if (o.de) guardar(registro(o.a), o.de);
+            var destino = disco[o.a.externo];
+            if (destino.length >= MAX_LINEAS) { if (ciclos.length) sinFinal(); throw new Fallo(o.l, 'El archivo tiene demasiadas líneas.'); }
+            destino.push(deBytes(trozo(registro(o.a))).replace(/ +$/, ''));
+            return false;
+          }
           case 'parar': return true;
           default: return false;
         }
@@ -1226,15 +1733,25 @@
     r.salida = todo.split('\n');
     if (r.error && r.salida.length > 30) r.salida = r.salida.slice(0, 30).concat('…');
     if (r.salida[r.salida.length - 1] === '') r.salida.pop();
+    // Lo que quedó en cada dato. Las tablas salen como lista.
     p.orden.forEach(function (n) {
       var d = p.datos[n];
-      if (d.pic.tipo === 'formato') {
-        r.datos[n] = { tipo: 'formato', valor: deBytes(conFormato(n)), imagen: d.imagen, conValor: false };
-        return;
+      function valorEn(o) {
+        var q = { d: d, o: o };
+        if (d.pic.tipo === 'formato') return deBytes(trozo(q));
+        if (d.pic.tipo === 'texto') return deBytes(trozo(q)).replace(/ +$/, '');
+        try {
+          var g = leerNumero(q, 0);
+          return Number((g.neg ? '-' : '') + (g.cifras.slice(0, d.pic.enteros) || '0') + '.' + (g.cifras.slice(d.pic.enteros) || '0'));
+        } catch (e) { return NaN; }
       }
-      r.datos[n] = d.pic.tipo === 'texto'
-        ? { tipo: 'texto', valor: deBytes(guardados[n]).replace(/ +$/, ''), largo: d.pic.largo, imagen: d.imagen, conValor: !!d.valor }
-        : { tipo: 'numero', valor: Number((guardados[n].neg ? '-' : '') + (cifras(n).slice(0, d.pic.enteros) || '0') + '.' + (cifras(n).slice(d.pic.enteros) || '0')), cifras: d.pic.enteros, imagen: d.imagen, conValor: !!d.valor };
+      function todas(o, k) {
+        if (k === d.topes.length) return valorEn(o);
+        var lista = [];
+        for (var i = 0; i < Math.min(d.topes[k], 200); i++) lista.push(todas(o + i * d.pasos[k], k + 1));
+        return lista;
+      }
+      r.datos[n] = { tipo: d.pic.tipo, valor: todas(d.o, 0), imagen: d.imagen, grupo: !!d.grupo, veces: d.topes.slice(), conValor: !!d.valor };
     });
     return r;
   }
