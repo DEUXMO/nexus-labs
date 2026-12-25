@@ -12,14 +12,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | Estado | Dónde mirar | Notas |
 |---|---|---|
 | **Vigente en código** | Etapa 12: [12-academia-clara-pc/](12-academia-clara-pc/) | 14 vistas aprobadas (portada, lenguaje, prueba sin cuenta, guardar avance, entrar, recuperar, inicio, ruta en tarjetas, aula con cuenta, aula de Git en marco común, mi cuenta, errores, glosario y panel `13-admin.png`). |
-| **Aprobado y pendiente de programar** | Etapa 13: [13-pendientes-etapa-12/](13-pendientes-etapa-12/) y Etapa 14: [14-flujo-acceso-desde-portada/](14-flujo-acceso-desde-portada/) | **Etapa 13:** 4 vistas pendientes de Etapa 12 (aula multi-archivo, encender/apagar rutas + registro de actividad en `/admin`, revisión de fuentes oficiales en `/admin` y móvil `390 px`). **Etapa 14:** **6 vistas de acceso renovadas y aprobadas** en PC (Portada `/`, Elegir lenguaje `/empezar`, Prueba sin cuenta `/prueba`, Crear cuenta `/crear-cuenta`, Entrar `/entrar` y Recuperar contraseña `/recuperar`), ya actualizadas con la barra de avance deslizante, las 6 correcciones del encargo del PR #87 y tipografía local. Queda pendiente la versión móvil (`390 px`). |
+| **Aprobado y pendiente de programar** | Etapa 13: [13-pendientes-etapa-12/](13-pendientes-etapa-12/), Etapa 14: [14-flujo-acceso-desde-portada/](14-flujo-acceso-desde-portada/) y Etapa 15: [15-panel-administrador/](15-panel-administrador/) | **Etapa 13:** 4 vistas pendientes de Etapa 12 (aula multi-archivo, encender/apagar rutas + registro de actividad en `/admin`, revisión de fuentes oficiales en `/admin` y móvil `390 px`). **Etapa 14:** **6 vistas de acceso renovadas y aprobadas** en PC (Portada `/`, Elegir lenguaje `/empezar`, Prueba sin cuenta `/prueba`, Crear cuenta `/crear-cuenta`, Entrar `/entrar` y Recuperar contraseña `/recuperar`), ya actualizadas con la barra de avance deslizante, las 6 correcciones del encargo del PR #87 y tipografía local. Queda pendiente la versión móvil (`390 px`). **Etapa 15:** **4 vistas interactivas y 26 capturas PNG aprobadas** del Panel administrador (`/admin`, `/admin/fuentes`, `/admin/cuentas`, `403 Sin permiso` y móvil `390 px`), resolviendo el estado pendiente de «fuente oficial sin respuesta» con botón de reintento manual. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 14)
+## Índice completo de mockups (etapas 1 a 15)
 
-Inventario verificado en `docs/diseno/`: **133 imágenes PNG** y **55 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 y 14 añaden `56 PNG` y `10 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **159 imágenes PNG** y **59 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 15 añaden `82 PNG` y `14 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -37,7 +37,8 @@ Inventario verificado en `docs/diseno/`: **133 imágenes PNG** y **55 fuentes HT
 | 12 | [12-academia-clara-pc](12-academia-clara-pc/) | 14 | 0 | Academia clara en PC (3 entregas, ruta, aula y panel) |
 | 13 | [13-pendientes-etapa-12](13-pendientes-etapa-12/) | 13 | 4 | Pendientes de Etapa 12: aula multi-archivo, panel y móvil `390 px` (con estados) |
 | 14 | [14-flujo-acceso-desde-portada](14-flujo-acceso-desde-portada/) | 43 | 6 | Flujo de acceso completo: portada, lenguaje, prueba sin cuenta, crear cuenta, entrar y recuperar |
-| **Total** | | **133** | **55** | |
+| 15 | [15-panel-administrador](15-panel-administrador/) | 26 | 4 | Panel administrador completo en PC y móvil: resumen/rutas/FLAGS, fuentes oficiales (con error y reintento), cuentas/actividad y `403 Sin permiso` |
+| **Total** | | **159** | **59** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -274,7 +275,7 @@ Cuatro vistas aprobadas por el dueño el **2026-12-25** para cerrar los pendient
 
 **Corregido en la revisión del 2026-12-25:** el aula ya no trae el reto resuelto y añade el resultado «Todavía no», «Siguiente reto» y plegar el explorador; los 12 puntos pasan a ser una barra con las 4 partes del nivel, y el marcador se desliza al superar cada reto; los niveles usan sus nombres reales; el panel recupera «Fuentes» y la lista de interruptores.
 
-**Falta diseñar:** qué se ve cuando una fuente oficial no responde.
+**Resuelto en Etapa 15:** el estado de fuente oficial sin respuesta con reintento manual quedó diseñado y aprobado en [15-panel-administrador/](15-panel-administrador/).
 
 ## 14. Flujo de acceso desde la portada (flujo completo)
 
@@ -298,6 +299,24 @@ Evolución visual aprobada por el dueño el **2026-12-25** para las 6 pantallas 
 **Notas clave para Claude Code:**
 - **No renderizar `.maqueta-bar`:** la barrita superior de los HTML de `fuente/` existe solo para alternar estados dentro de la maqueta (`Prueba sin cuenta | Registro directo`, `Normal | Error de acceso | Bloqueo 15 min`, vistas de recuperación, estados de `/prueba`, estados de `/crear-cuenta`) y **no** forma parte de la interfaz de producción.
 - **Reglas obligatorias:** mantener glosario estricto (`Ruta`, `Parte`, `Nivel`, `Reto`; cero `área`, `curso`, `módulo`, `taller`, `NEXUS Code`, `paso`), tokens exactos de `internal/web/static/css/app.css`, un único botón `--senal` por pantalla, compatibilidad con el interruptor `prueba-sin-cuenta`, botón `Mostrar/Ocultar` en contraseñas, y recuperación en una sola tarjeta por pantalla (incluyendo estado `Enlace vencido`).
+
+## 15. Panel administrador (flujo completo en PC y móvil)
+
+Paquete visual completo aprobado por el dueño el **2026-12-25** (`1440 px` en escritorio y `390 px` en móvil, en tema oscuro y claro, con `0` errores y `0 px` de desborde horizontal). Cierra el pendiente de Etapa 13 («qué se ve cuando una fuente oficial no responde») y alinea el panel con las 7 rutas reales (Programación con **19 niveles**) y los **13 `FLAGS`** de `internal/flags/flags.go`.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Resumen, rutas y salud (`/admin`) | [Normal oscuro](15-panel-administrador/1-admin-resumen-oscuro.png) · [Normal claro](15-panel-administrador/2-admin-resumen-claro.png) · [Ocultar + FLAGS oscuro](15-panel-administrador/3-admin-ocultar-flags-oscuro.png) · [Ocultar + FLAGS claro](15-panel-administrador/4-admin-ocultar-flags-claro.png) · [Alerta operativa oscuro](15-panel-administrador/5-admin-alerta-operativa-oscuro.png) · [Alerta operativa claro](15-panel-administrador/6-admin-alerta-operativa-claro.png) | 4 KPIs, las 7 rutas reales con interruptores y confirmación en línea antes de ocultar (`7 de 7` → `6 de 7`), acordeón de solo lectura con los 13 `FLAGS` reales (`radar` apagado) y alerta operativa de PostgreSQL con `Reintentar conexión` alineado a la derecha |
+| Fuentes oficiales (`/admin/fuentes`) | [Pendientes oscuro](15-panel-administrador/7-admin-fuentes-pendientes-oscuro.png) · [Pendientes claro](15-panel-administrador/8-admin-fuentes-pendientes-claro.png) · [Sin respuesta oscuro](15-panel-administrador/9-admin-fuentes-sin-respuesta-oscuro.png) · [Sin respuesta claro](15-panel-administrador/10-admin-fuentes-sin-respuesta-claro.png) · [Al día oscuro](15-panel-administrador/11-admin-fuentes-al-dia-oscuro.png) · [Al día claro](15-panel-administrador/12-admin-fuentes-al-dia-claro.png) · [Integradas oscuro](15-panel-administrador/13-admin-fuentes-integradas-oscuro.png) · [Integradas claro](15-panel-administrador/14-admin-fuentes-integradas-claro.png) | Pestañas `Pendientes`, `Integradas` y `Descartadas`, comparativa lado a lado, aviso de revisión completada y resolución del estado de fuente sin respuesta (`man7.org/linux/man-pages`) con banner superior `Reintentar Linux` y tarjeta de ruta con `Reintentar` interactivo |
+| Cuentas, roles y actividad (`/admin/cuentas`) | [Confirmar rol oscuro](15-panel-administrador/15-admin-cuentas-confirmar-oscuro.png) · [Confirmar rol claro](15-panel-administrador/16-admin-cuentas-confirmar-claro.png) · [Último admin oscuro](15-panel-administrador/17-admin-cuentas-ultimo-admin-oscuro.png) · [Último admin claro](15-panel-administrador/18-admin-cuentas-ultimo-admin-claro.png) · [Actualizado oscuro](15-panel-administrador/19-admin-cuentas-actualizado-oscuro.png) · [Actualizado claro](15-panel-administrador/20-admin-cuentas-actualizado-claro.png) · [Búsqueda vacía oscuro](15-panel-administrador/21-admin-cuentas-vacio-oscuro.png) · [Búsqueda vacía claro](15-panel-administrador/22-admin-cuentas-vacio-claro.png) | Buscador y filtros por rol, truncado limpio con elipsis para correos largos, confirmación en línea antes de cambiar rol, protección `Último admin` con mensaje de error, aviso de éxito y registro de actividad filtrable |
+| `403 Sin permiso` y móvil (`390 px`) | [403 oscuro](15-panel-administrador/23-admin-403-oscuro.png) · [403 claro](15-panel-administrador/24-admin-403-claro.png) · [Móvil oscuro](15-panel-administrador/25-admin-movil-oscuro.png) · [Móvil claro](15-panel-administrador/26-admin-movil-claro.png) | Vista `403` fiel a `prohibido.html` con cabecera de estudiante (sin botón `Panel admin`) y versión móvil vertical (`390 px`) sin desbordamiento |
+
+**Fuentes HTML interactivas:** [1-admin-resumen-rutas.html](15-panel-administrador/fuente/1-admin-resumen-rutas.html) · [2-admin-fuentes.html](15-panel-administrador/fuente/2-admin-fuentes.html) · [3-admin-cuentas-actividad.html](15-panel-administrador/fuente/3-admin-cuentas-actividad.html) · [4-admin-403-movil.html](15-panel-administrador/fuente/4-admin-403-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo sirve para alternar estados dentro de la maqueta.
+- **Fuentes y tokens:** las fuentes locales apuntan a `../../../../internal/web/static/fonts/` (`Plus Jakarta Sans` y `JetBrains Mono`) y las píldoras en tema claro cumplen WCAG AA (`≥ 4.90:1`).
+- **Reglas obligatorias:** Programación con **19 niveles**, los **13 `FLAGS`** en solo lectura, botón `Reintentar` tanto en la alerta de PostgreSQL como en la fuente oficial sin respuesta, truncado con elipsis en correos largos, protección `Último admin`, vista `403` con cabecera Estudiante, móvil `390 px` sin desborde y glosario estricto (`Ruta`, `Parte`, `Nivel`, `Reto`; cero `área`, `curso`, `módulo`, `taller`, `NEXUS Code`, `docente`).
 
 ## Comparativas de referencia (2026-12-23)
 
