@@ -4,7 +4,8 @@
 #
 # No se une solo (espera el «Merge» del dueño, con un aviso en el PR):
 #   - un PR marcado como «Alto riesgo»;
-#   - un PR que toca la base de datos, las cuentas, la seguridad, la publicación o las automatizaciones,
+#   - un PR que toca la base de datos, las cuentas, la seguridad, la publicación, las automatizaciones,
+#     las dependencias o las instrucciones de los agentes,
 #     aunque no esté marcado (por si la clasificación se equivoca).
 # Excepción (decisión del dueño, 2026-12-24): hacia develop, los archivos del aula no esperan. Hacia main sí.
 #
@@ -16,7 +17,7 @@ OWNER="${REPO%%/*}"
 SOLO_REVISAR="${SOLO_REVISAR:-}"
 
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
-DELICADAS='^(\.github/|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/web/admin\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|scripts/unir-solo\.sh)'
+DELICADAS='^(\.github/|\.agents/|\.claude|AGENTS\.md|CLAUDE\.md|GEMINI\.md|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/web/admin\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|package\.json|package-lock\.json|scripts/)'
 
 # Solo hacia develop: zonas delicadas que no esperan al dueño si todo está en verde. Rutas exactas.
 # entornos.go y entornos_registro.go no están aquí: fijan las reglas de seguridad (CSP) de los entornos.
@@ -116,7 +117,7 @@ fi
 # shellcheck disable=SC2016 # las comillas invertidas son texto del aviso (formato de código)
 TOCA="$(printf '%s\n' "$VIGILADOS" | grep -E "$DELICADAS" | head -5 | sed 's/^/- `/; s/$/`/' || true)"
 if [ -n "$TOCA" ]; then
-  avisar_una_vez "zona-delicada" "@$OWNER Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, propuestas visuales, publicación o automatizaciones), así que **no se une solo**:
+  avisar_una_vez "zona-delicada" "@$OWNER Todas las revisiones están en verde, pero este PR toca zonas delicadas (base de datos, cuentas, seguridad, propuestas visuales, publicación, automatizaciones, dependencias o instrucciones de los agentes), así que **no se une solo**:
 $TOCA
 
 Revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
