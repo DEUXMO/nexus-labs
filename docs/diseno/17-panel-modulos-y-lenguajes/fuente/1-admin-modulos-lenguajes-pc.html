@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel admin · Módulos y lenguajes (PC 1440 px) — NEXUS LABS</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --r-prog: #38bdf8; --r-web: #c084fc; --r-datos: #2dd4bf;
+      --r-git: #fb923c; --r-linux: #a3e635; --r-docker: #818cf8; --r-seg: #fb7185;
+      --l-py: #38bdf8; --l-js: #fbbf24; --l-cob: #c084fc;
+      --l-asm: #a3e635; --l-c: #2dd4bf; --l-lua: #818cf8;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --r-prog: #0369a1; --r-web: #7e22ce; --r-datos: #0f766e;
+      --r-git: #c2410c; --r-linux: #4d7c0f; --r-docker: #4338ca; --r-seg: #be123c;
+      --l-py: #0369a1; --l-js: #b45309; --l-cob: #7e22ce;
+      --l-asm: #4d7c0f; --l-c: #0f766e; --l-lua: #4338ca;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+
+    /* Barrita de control de maqueta (no se renderiza en producción) */
+    .maqueta-bar {
+      min-height: 40px;
+      padding: 6px 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera fiel a layout.html / Etapa 15 */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-nav a {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--secundario);
+      padding: 6px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .cab-nav a:hover { color: var(--texto); }
+    .btn-tema, .pill-nav-admin {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+    }
+    .pill-nav-admin {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 13%, var(--superficie));
+      color: var(--senal);
+    }
+    .cab-usuario {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Contenedor principal */
+    .pagina {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 26px 24px 44px;
+      display: grid;
+      gap: 20px;
+    }
+    .admin-cabeza {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--senal);
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 2.8vw, 34px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .subnav-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--linea);
+    }
+    .tabs-panel { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tab-panel {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .tab-panel:hover { color: var(--texto); background: var(--superficie-elevada); }
+    .tab-panel[aria-current="page"] {
+      color: var(--senal);
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+    }
+    .subnav-meta { font-size: 12px; color: var(--secundario); }
+    .badge-num {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      border: 1px solid var(--aviso-borde);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .btn-sec {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-cab { height: 36px; padding: 0 14px; font-size: 13px; }
+
+    /* Alerta operativa */
+    .alerta {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+    .alerta-izq { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 320px; }
+    .alerta .btn-sec { flex-shrink: 0; }
+    .alerta-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--error-borde);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .kpi-etq { font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; color: var(--secundario); }
+    .txt-ok { color: var(--exito-texto); }
+    .txt-aviso { color: var(--aviso-texto); }
+    .txt-err { color: var(--error); }
+
+    /* Rejilla principal */
+    .rejilla {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .col { display: grid; gap: 18px; min-width: 0; }
+    .bloque {
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.015em; }
+    .bloque-sub { margin: 2px 0 0; font-size: 13px; color: var(--secundario); }
+
+    /* Nota de bloqueo BD dentro de Rutas */
+    .nota-db-bloqueo {
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Lista de rutas */
+    .rutas-lista { display: grid; gap: 10px; }
+    .ruta-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: grid;
+      gap: 10px;
+    }
+    .ruta-card.modulo-abierto {
+      border-color: color-mix(in srgb, var(--senal) 55%, var(--linea));
+      background: color-mix(in srgb, var(--superficie) 55%, var(--fondo));
+    }
+    .ruta-card.oculta {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 52%, var(--fondo));
+    }
+    .ruta-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ruta-izq { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ruta-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .ico-prog { color: var(--r-prog); }
+    .ico-web { color: var(--r-web); }
+    .ico-datos { color: var(--r-datos); }
+    .ico-git { color: var(--r-git); }
+    .ico-linux { color: var(--r-linux); }
+    .ico-docker { color: var(--r-docker); }
+    .ico-seguridad { color: var(--r-seg); }
+    .ruta-info { min-width: 0; display: grid; gap: 2px; }
+    .ruta-nom {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--texto);
+    }
+    .ruta-num { color: var(--secundario); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ruta-meta {
+      font-size: 12px;
+      color: var(--secundario);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .meta-par {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .chip-cod {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      font-size: 11px;
+      color: var(--texto);
+      white-space: nowrap;
+    }
+    .ruta-der { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    /* Botón desplegar módulo */
+    .btn-desplegar {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-desplegar:hover { border-color: var(--senal); }
+    .btn-desplegar[aria-expanded="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Panel desplegado de módulo y sus lenguajes */
+    .panel-lenguajes {
+      border-top: 1px solid var(--linea);
+      padding-top: 12px;
+      display: grid;
+      gap: 12px;
+    }
+    .modulo-control {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 10px;
+    }
+    .modulo-control.en-pausa {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 65%, var(--superficie));
+    }
+    .modulo-control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modulo-control-tit { font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .modulo-control-desc { font-size: 12px; color: var(--secundario); margin-top: 1px; }
+
+    .nota-pausa {
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .langs-cabeza {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 2px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--secundario);
+    }
+    .langs-lista { display: grid; gap: 8px; }
+    .lang-fila {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 9px;
+    }
+    .lang-fila.desactivado {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 45%, var(--superficie));
+    }
+    .lang-fila.en-pausa {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 58%, var(--fondo));
+    }
+    .lang-fila.ultimo-activo {
+      border-color: var(--aviso-borde);
+    }
+    .lang-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .lang-izq { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .lang-cod {
+      width: 38px;
+      height: 32px;
+      border-radius: 7px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      border-left: 3px solid var(--lang-acento, var(--senal));
+      color: var(--texto);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .acento-py { --lang-acento: var(--l-py); }
+    .acento-js { --lang-acento: var(--l-js); }
+    .acento-cob { --lang-acento: var(--l-cob); }
+    .acento-asm { --lang-acento: var(--l-asm); }
+    .acento-c { --lang-acento: var(--l-c); }
+    .acento-lua { --lang-acento: var(--l-lua); }
+    .lang-info { min-width: 0; display: grid; gap: 2px; }
+    .lang-nom-linea {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--texto);
+    }
+    .lang-niveles { font-size: 12px; color: var(--secundario); }
+    .lang-der { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+
+    .nota-ultimo {
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    /* Píldoras con alto contraste en ambos temas */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border-color: color-mix(in srgb, var(--exito) 45%, transparent); }
+    .pill-aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error); border-color: var(--error-borde); }
+    .pill-apagado { background: var(--superficie-elevada); color: var(--secundario); border-color: var(--borde-control); }
+    .pill-admin { background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--senal); border-color: var(--senal); }
+    .pill-modulo {
+      height: 20px;
+      padding: 0 7px;
+      font-size: 10.5px;
+      border-color: color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 11%, var(--superficie));
+      color: var(--senal);
+    }
+    .pill-nuevo {
+      height: 20px;
+      padding: 0 7px;
+      font-size: 10.5px;
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      border-color: var(--aviso-borde);
+    }
+
+    /* Interruptor accesible */
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--texto);
+      transition: transform 0.18s ease;
+    }
+    .switch[aria-checked="true"] {
+      background: var(--exito);
+      border-color: var(--exito);
+    }
+    .switch[aria-checked="true"]::after {
+      transform: translateX(20px);
+      background: #ffffff;
+    }
+    .switch:disabled, .switch[aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    /* Confirmación inline al desactivar */
+    .confirm-inline {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .confirm-txt { flex: 1 1 280px; min-width: 0; }
+    .confirm-acc { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* Resumen fuentes inferior */
+    .resumen-fuentes {
+      padding: 13px 15px;
+      border-radius: 11px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .resumen-fuentes.con-error {
+      border-color: var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+    }
+    .enlace-inline { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+    /* Salud técnica */
+    .salud-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+    .salud-lista li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--linea);
+      font-size: 13.5px;
+    }
+    .salud-lista li:last-child { border-bottom: 0; }
+    .salud-lista span { color: var(--secundario); }
+
+    /* Tabla de interruptores (FLAGS) */
+    details.flags-box {
+      border-top: 1px solid var(--linea);
+      padding-top: 12px;
+    }
+    details.flags-box summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--texto);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    details.flags-box summary::-webkit-details-marker { display: none; }
+    details.flags-box summary .sum-izq::before { content: "▸ "; color: var(--senal); }
+    details.flags-box[open] summary .sum-izq::before { content: "▾ "; }
+    .flags-nota { margin: 8px 0 10px; font-size: 12px; color: var(--secundario); }
+    .flags-scroll { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    .flags-tabla { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .flags-tabla th {
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--secundario);
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+    }
+    .flags-tabla td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--linea);
+      vertical-align: top;
+    }
+    .flags-tabla tr:last-child td { border-bottom: 0; }
+    .flag-desc { display: block; margin-top: 2px; font-size: 11px; color: var(--secundario); line-height: 1.35; }
+    .flag-fecha { white-space: nowrap; color: var(--secundario); font-variant-numeric: tabular-nums; }
+
+    /* Registro de actividad reciente */
+    .act-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+    .act-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--texto);
+    }
+    .act-meta { display: block; margin-top: 3px; font-size: 11px; color: var(--secundario); font-variant-numeric: tabular-nums; }
+
+    /* Accesos rápidos laterales */
+    .rapidos-lista { display: grid; gap: 9px; }
+    .rapido-card {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rapido-card:hover { border-color: var(--senal); }
+    .rapido-tit { font-weight: 800; font-size: 13.5px; color: var(--texto); }
+    .rapido-sub { font-size: 12px; color: var(--secundario); }
+
+    @media (max-width: 1080px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rejilla { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Panel admin · Módulos y lenguajes (PC 1440 px)</strong> — Propuesta visual (no se programa aún)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-cerrado-5" aria-pressed="true">1 · Cerrado (5 de 5)</button>
+      <button type="button" class="modo-btn" id="est-abierto-5" aria-pressed="false">2 · Abierto (5 lenguajes)</button>
+      <button type="button" class="modo-btn" id="est-abierto-6" aria-pressed="false">3 · Abierto (6 con Lua)</button>
+      <button type="button" class="modo-btn" id="est-conf-lang" aria-pressed="false">4 · Confirmar lenguaje (COBOL)</button>
+      <button type="button" class="modo-btn" id="est-conf-mod" aria-pressed="false">5 · Confirmar módulo</button>
+      <button type="button" class="modo-btn" id="est-pausa" aria-pressed="false">6 · Módulo desactivado</button>
+      <button type="button" class="modo-btn" id="est-ultimo" aria-pressed="false">7 · Último lenguaje activo</button>
+      <button type="button" class="modo-btn" id="est-db" aria-pressed="false">8 · BD sin respuesta</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#resumen">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="pill-nav-admin" href="#resumen" aria-current="page">Panel admin</a>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">A</span><span>Admin</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pagina" id="resumen">
+    <header class="admin-cabeza">
+      <div>
+        <p class="kicker">Panel de gobierno</p>
+        <h1>Estado general de la academia</h1>
+      </div>
+      <a class="btn-sec btn-cab" href="#vista-estudiante">Ver como estudiante</a>
+    </header>
+
+    <nav class="subnav-fila" aria-label="Secciones del panel">
+      <div class="tabs-panel">
+        <a class="tab-panel" href="#resumen" aria-current="page">Resumen y rutas</a>
+        <a class="tab-panel" href="#fuentes">Fuentes oficiales <span class="badge-num">3</span></a>
+        <a class="tab-panel" href="#cuentas">Cuentas y roles</a>
+        <a class="tab-panel" href="#actividad">Actividad</a>
+      </div>
+      <span class="mono subnav-meta">13 interruptores · 2 roles</span>
+    </nav>
+
+    <div class="alerta" id="alerta-db" role="alert" hidden>
+      <div class="alerta-izq">
+        <span class="alerta-ico" aria-hidden="true">!</span>
+        <span><strong>PostgreSQL sin respuesta.</strong> La conexión falló al comprobar la salud de la base. Los cambios administrativos quedan pausados hasta recuperar conexión.</span>
+      </div>
+      <button type="button" class="btn-sec" id="btn-reintentar-db">Reintentar conexión</button>
+    </div>
+
+    <section class="kpis" aria-label="Resumen de estado">
+      <article class="kpi">
+        <span class="kpi-etq">Estudiantes</span>
+        <strong class="kpi-val">27</strong>
+        <span class="kpi-sub">+5 en los últimos 7 días</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Rutas publicadas</span>
+        <strong class="kpi-val" id="kpi-rutas-val">7 de 7</strong>
+        <span class="kpi-sub" id="kpi-rutas-sub">Todas abiertas</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Propuestas de fuentes</span>
+        <strong class="kpi-val txt-aviso">3 pendientes</strong>
+        <span class="kpi-sub">Esperan tu decisión</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Salud del sistema</span>
+        <strong class="kpi-val txt-ok" id="kpi-salud-val">● Operativo</strong>
+        <span class="kpi-sub" id="kpi-salud-sub">PostgreSQL conectada</span>
+      </article>
+    </section>
+
+    <div class="rejilla">
+      <div class="col">
+        <section class="bloque" id="rutas" aria-labelledby="t-rutas">
+          <div>
+            <h2 id="t-rutas">Rutas de la academia</h2>
+            <p class="bloque-sub">En Programación se gestionan el módulo y cada lenguaje por separado. Ocultar un lenguaje o una ruta no borra el avance de los estudiantes.</p>
+          </div>
+          <div class="nota-db-bloqueo" id="nota-db-rutas" role="status" hidden>
+            <span aria-hidden="true">!</span>
+            <span>Interruptores bloqueados mientras no haya conexión con PostgreSQL.</span>
+          </div>
+          <div class="rutas-lista" id="rutas-lista"></div>
+        </section>
+
+        <section class="bloque" id="fuentes" aria-labelledby="t-fuentes">
+          <div>
+            <h2 id="t-fuentes">Actualizaciones detectadas por ruta</h2>
+            <p class="bloque-sub">Revisión semanal automática de documentación oficial. Ningún cambio toca el aula sin tu aprobación.</p>
+          </div>
+          <div class="resumen-fuentes">
+            <span><strong>3 propuestas pendientes:</strong> Python 3.13, PostgreSQL 17 y Compose v2.</span>
+            <a class="enlace-inline" href="#ir-fuentes">Revisar propuestas →</a>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="bloque" aria-labelledby="t-salud">
+          <div>
+            <h2 id="t-salud">Salud técnica y operación</h2>
+            <p class="bloque-sub">Estado real del servidor, base de datos y banderas de lanzamiento.</p>
+          </div>
+          <ul class="salud-lista">
+            <li><span>Servidor</span><strong class="txt-ok">Operativo</strong></li>
+            <li><span>Base de datos</span><strong class="txt-ok" id="salud-db">PostgreSQL conectada</strong></li>
+            <li><span>Rutas visibles</span><strong id="salud-rutas">7 de 7</strong></li>
+            <li><span>Lenguajes en Programación</span><strong id="salud-langs">5 de 5 activos</strong></li>
+            <li><span>Interruptores encendidos</span><strong>12 de 13</strong></li>
+            <li><span>Revisión semanal de fuentes</span><strong class="txt-ok">Al día · Hoy 06:00</strong></li>
+          </ul>
+
+          <details class="flags-box" id="flags-details">
+            <summary><span class="sum-izq">Interruptores (<code>FLAGS</code>)</span><span class="pill pill-apagado">Solo lectura</span></summary>
+            <p class="flags-nota">Se encienden o apagan en las variables de entorno del servidor sin cambiar el código.</p>
+            <div class="flags-scroll">
+              <table class="flags-tabla">
+                <thead>
+                  <tr>
+                    <th>Interruptor</th>
+                    <th>Estado</th>
+                    <th>Revisar</th>
+                  </tr>
+                </thead>
+                <tbody id="flags-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="bloque" id="actividad" aria-labelledby="t-act">
+          <div>
+            <h2 id="t-act">Registro de actividad</h2>
+            <p class="bloque-sub">Quién, qué y cuándo en módulos, lenguajes y rutas.</p>
+          </div>
+          <ul class="act-lista" id="act-lista"></ul>
+        </section>
+
+        <section class="bloque" aria-labelledby="t-accesos">
+          <div>
+            <h2 id="t-accesos">Accesos de gestión</h2>
+            <p class="bloque-sub">Las secciones detalladas viven en sus propias vistas para mantener este resumen despejado.</p>
+          </div>
+          <div class="rapidos-lista">
+            <a class="rapido-card" href="#ir-cuentas">
+              <div>
+                <div class="rapido-tit">Cuentas y roles</div>
+                <div class="rapido-sub">27 estudiantes · 1 administrador · buscador y cambio seguro</div>
+              </div>
+              <span class="pill pill-admin">28</span>
+            </a>
+            <a class="rapido-card" href="#ir-fuentes">
+              <div>
+                <div class="rapido-tit">Fuentes oficiales</div>
+                <div class="rapido-sub">Comparar cambios propuestos y vigilar las 7 URLs</div>
+              </div>
+              <span class="pill pill-aviso">3 pendientes</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const ICONOS = {
+        programacion: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+        web: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="20"/></svg>',
+        datos: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>',
+        git: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 8.5c0 4-3 5-6 5s-6 .5-6 2"/></svg>',
+        linux: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 10 10 12.5 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>',
+        docker: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>',
+        seguridad: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>'
+      };
+
+      const BASE_LANGS = [
+        { id: "py", cod: "PY", nombre: "Python", nivelesTxt: "19 niveles · compartidos con JavaScript", propio: false, activo: true, nuevo: false, acento: "acento-py" },
+        { id: "js", cod: "JS", nombre: "JavaScript", nivelesTxt: "19 niveles · compartidos con Python", propio: false, activo: true, nuevo: false, acento: "acento-js" },
+        { id: "cob", cod: "CB", nombre: "COBOL", nivelesTxt: "1 nivel propio · COB-1", propio: true, activo: true, nuevo: false, acento: "acento-cob" },
+        { id: "asm", cod: "AS", nombre: "Ensamblador con lenguaje máquina", nivelesTxt: "1 nivel propio · ASM-1", propio: true, activo: true, nuevo: false, acento: "acento-asm" },
+        { id: "c", cod: "C", nombre: "C", nivelesTxt: "1 nivel propio · C-1", propio: true, activo: true, nuevo: false, acento: "acento-c" }
+      ];
+      const LUA_LANG = {
+        id: "lua",
+        cod: "LU",
+        nombre: "Lua",
+        nivelesTxt: "Niveles propios · llega desactivado hasta activarlo",
+        propio: true,
+        activo: false,
+        nuevo: true,
+        acento: "acento-lua"
+      };
+
+      const RUTAS_BASE = [
+        { slug: "programacion", num: "01", nombre: "Programación", niveles: 19, flag: "aula", icoCls: "ico-prog", abierta: true, esModulo: true },
+        { slug: "web", num: "02", nombre: "Web: frontend y backend", niveles: 8, flag: "entorno-web", icoCls: "ico-web", abierta: true },
+        { slug: "datos", num: "03", nombre: "Bases de datos", niveles: 16, flag: "entorno-sql", icoCls: "ico-datos", abierta: true },
+        { slug: "git", num: "04", nombre: "Git", niveles: 9, flag: "entorno-git", icoCls: "ico-git", abierta: true },
+        { slug: "linux", num: "05", nombre: "Linux", niveles: 10, flag: "entorno-linux", icoCls: "ico-linux", abierta: true },
+        { slug: "docker", num: "06", nombre: "Docker", niveles: 8, flag: "entorno-docker", icoCls: "ico-docker", abierta: true },
+        { slug: "seguridad", num: "07", nombre: "Ciberseguridad", niveles: 16, flag: "entorno-seguridad", icoCls: "ico-seguridad", abierta: true }
+      ];
+
+      const FLAGS = [
+        { n: "aula", d: "Pantalla del reto con editor (fase 2)", on: true, r: "2027-03-31" },
+        { n: "entorno-api", d: "Cliente de API simulado en memoria (HTTP/JSON) para Backend", on: true, r: "2027-06-30" },
+        { n: "entorno-docker", d: "Entorno Docker simulado en navegador con retos DOCK-1..8", on: true, r: "2027-06-30" },
+        { n: "entorno-git", d: "Entorno Git simulado en memoria para versiones y ramas", on: true, r: "2027-06-30" },
+        { n: "entorno-linux", d: "Terminal Linux simulada en memoria para archivos y red", on: true, r: "2027-06-30" },
+        { n: "entorno-nosql", d: "Explorador NoSQL documental simulado en memoria", on: true, r: "2027-06-30" },
+        { n: "entorno-programacion", d: "Editor de Programación (Python, JavaScript, COBOL, Ensamblador y C)", on: true, r: "2027-03-31" },
+        { n: "entorno-seguridad", d: "Laboratorio de Ciberseguridad aislado en memoria (SEG-1..16)", on: true, r: "2027-06-30" },
+        { n: "entorno-sql", d: "Consola SQL simulada en memoria para bases relacionales", on: true, r: "2027-06-30" },
+        { n: "entorno-web", d: "Entorno Web aislado (HTML, CSS y JS) para Frontend", on: true, r: "2027-06-30" },
+        { n: "prueba-sin-cuenta", d: "Nivel 1 de Programación sin cuenta y migración al registrarse", on: true, r: "2027-03-31" },
+        { n: "radar", d: "Radar de progreso (fase 4)", on: false, r: "2027-06-30" },
+        { n: "recuperar-clave", d: "Enlace por correo (Brevo) para crear nueva contraseña", on: true, r: "2027-03-31" }
+      ];
+
+      const ACT_INICIAL = [
+        { html: 'Admin activó <strong>C</strong> (<code class="chip-cod">c</code>) dentro de 01 Programación.', meta: 'Hoy · 11:34 · Lenguajes' },
+        { html: 'Admin activó <strong>Ensamblador con lenguaje máquina</strong> (<code class="chip-cod">asm</code>).', meta: 'Hoy · 11:20 · Lenguajes' },
+        { html: 'Admin activó <strong>COBOL</strong> (<code class="chip-cod">cob</code>) dentro de 01 Programación.', meta: 'Hoy · 11:19 · Lenguajes' },
+        { html: 'Sistema revisó fuentes oficiales (3 propuestas pendientes).', meta: 'Hoy · 06:00 · Fuentes' }
+      ];
+
+      let rutas = [];
+      let langs = [];
+      let moduloAbierto = false;
+      let moduloActivo = true;
+      let dbCaida = false;
+      let confirmandoTipo = null; // "lang" | "modulo" | "ruta" | null
+      let confirmandoId = null;
+      let actividad = [];
+
+      function clonarBase(incluirLua) {
+        rutas = RUTAS_BASE.map((r) => ({ ...r }));
+        langs = BASE_LANGS.map((l) => ({ ...l }));
+        if (incluirLua) langs.push({ ...LUA_LANG });
+        actividad = ACT_INICIAL.map((a) => ({ ...a }));
+      }
+
+      function agregarActividad(html, categoria) {
+        actividad.unshift({ html, meta: "Ahora mismo · " + categoria });
+        if (actividad.length > 6) actividad.pop();
+        renderActividad();
+      }
+
+      function renderFlags() {
+        document.getElementById("flags-tbody").innerHTML = FLAGS.map((f) =>
+          '<tr>'
+          + '<td><code>' + f.n + '</code><span class="flag-desc">' + f.d + '</span></td>'
+          + '<td><span class="pill ' + (f.on ? 'pill-ok' : 'pill-apagado') + '">' + (f.on ? 'Encendido' : 'Apagado') + '</span></td>'
+          + '<td class="flag-fecha">' + f.r + '</td>'
+          + '</tr>'
+        ).join("");
+      }
+
+      function renderActividad() {
+        document.getElementById("act-lista").innerHTML = actividad.map((a) =>
+          '<li class="act-item">' + a.html + '<span class="act-meta">' + a.meta + '</span></li>'
+        ).join("");
+      }
+
+      function renderResumen() {
+        const abiertas = rutas.filter((r) => r.esModulo ? moduloActivo : r.abierta).length;
+        const totalLangs = langs.length;
+        const activosLangs = langs.filter((l) => l.activo).length;
+
+        document.getElementById("kpi-rutas-val").textContent = abiertas + " de 7";
+        document.getElementById("kpi-rutas-sub").textContent = abiertas === 7 ? "Todas abiertas" : (7 - abiertas) + " dice «Próximamente»";
+        document.getElementById("salud-rutas").textContent = abiertas + " de 7";
+        document.getElementById("salud-langs").textContent = moduloActivo
+          ? activosLangs + " de " + totalLangs + " activos"
+          : totalLangs + " en pausa (" + activosLangs + " guardados)";
+
+        const alertaDb = document.getElementById("alerta-db");
+        const notaDbRutas = document.getElementById("nota-db-rutas");
+        const kpiSaludVal = document.getElementById("kpi-salud-val");
+        const kpiSaludSub = document.getElementById("kpi-salud-sub");
+        const saludDb = document.getElementById("salud-db");
+
+        alertaDb.hidden = !dbCaida;
+        notaDbRutas.hidden = !dbCaida;
+        if (dbCaida) {
+          kpiSaludVal.textContent = "● Sin respuesta";
+          kpiSaludVal.className = "kpi-val txt-err";
+          kpiSaludSub.textContent = "Revisa la conexión a la base";
+          saludDb.textContent = "Sin respuesta";
+          saludDb.className = "txt-err";
+        } else {
+          kpiSaludVal.textContent = "● Operativo";
+          kpiSaludVal.className = "kpi-val txt-ok";
+          kpiSaludSub.textContent = "PostgreSQL conectada";
+          saludDb.textContent = "PostgreSQL conectada";
+          saludDb.className = "txt-ok";
+        }
+      }
+
+      function renderModulo(r) {
+        const total = langs.length;
+        const activos = langs.filter((l) => l.activo).length;
+        const propios = langs.filter((l) => l.propio).length;
+
+        const metaTxt = moduloActivo
+          ? activos + " de " + total + " lenguajes activos · 19 base + " + propios + " propios"
+          : "Módulo desactivado · " + total + " lenguajes en pausa";
+
+        const modPill = moduloActivo
+          ? '<span class="pill pill-ok">● Publicada</span>'
+          : '<span class="pill pill-apagado">○ Desactivado</span>';
+
+        const cardCls = "ruta-card" + (!moduloActivo ? " oculta" : "") + (moduloAbierto ? " modulo-abierto" : "");
+        const btnLabel = moduloAbierto ? "Ocultar lenguajes ▴" : "Ver lenguajes ▾";
+
+        let panelHtml = "";
+        if (moduloAbierto) {
+          const modCtrlPill = moduloActivo
+            ? '<span class="pill pill-ok">● Activo</span>'
+            : '<span class="pill pill-apagado">○ Desactivado</span>';
+          const modCtrlDesc = moduloActivo
+            ? "Visible para los estudiantes con los lenguajes activos de abajo."
+            : "Oculto para los estudiantes («Próximamente»). Al reactivarlo, cada lenguaje recupera su estado.";
+
+          const confMod = (confirmandoTipo === "modulo" && confirmandoId === r.slug)
+            ? '<div class="confirm-inline">'
+              + '<span class="confirm-txt">Desactivar todo el módulo <strong>Programación</strong> lo oculta a los estudiantes como «Próximamente» y deja sus lenguajes en pausa. <strong>Nadie pierde su avance</strong> y, al reactivarlo, cada uno recupera su estado.</span>'
+              + '<div class="confirm-acc">'
+              + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+              + '<button type="button" class="btn-pri" data-confirmar-modulo="1">Confirmar desactivar</button>'
+              + '</div></div>'
+            : "";
+
+          const notaPausa = !moduloActivo
+            ? '<div class="nota-pausa" role="status">Módulo en pausa: ningún estudiante ve Programación ahora. Los lenguajes de abajo conservan su configuración y se reactivan igual cuando enciendas el módulo.</div>'
+            : "";
+
+          const listaContador = moduloActivo
+            ? activos + " de " + total + " activos"
+            : "En pausa · " + activos + " guardados activos";
+
+          const filasLangs = langs.map((l) => {
+            const esUltimoActivo = moduloActivo && l.activo && activos === 1;
+            const swDisabled = dbCaida || !moduloActivo || esUltimoActivo;
+            const rowCls = "lang-fila"
+              + (!moduloActivo ? " en-pausa" : (!l.activo ? " desactivado" : ""))
+              + (esUltimoActivo ? " ultimo-activo" : "");
+
+            let pillHtml = "";
+            if (!moduloActivo) {
+              pillHtml = l.activo
+                ? '<span class="pill pill-apagado">◌ En pausa (activo)</span>'
+                : '<span class="pill pill-apagado">○ Desactivado</span>';
+            } else if (esUltimoActivo) {
+              pillHtml = '<span class="pill pill-aviso">Último activo</span>';
+            } else if (l.activo) {
+              pillHtml = '<span class="pill pill-ok">● Activo</span>';
+            } else {
+              pillHtml = '<span class="pill pill-apagado">○ Desactivado</span>';
+            }
+
+            const badgeNuevo = l.nuevo ? '<span class="pill pill-nuevo">Recién agregado</span>' : "";
+
+            const notaUltimo = esUltimoActivo
+              ? '<div class="nota-ultimo">Es el último lenguaje activo y no se puede desactivar solo. Para ocultar Programación a los estudiantes, usa el interruptor de <strong>Módulo completo</strong> arriba.</div>'
+              : "";
+
+            const confLang = (confirmandoTipo === "lang" && confirmandoId === l.id)
+              ? '<div class="confirm-inline">'
+                + '<span class="confirm-txt">Desactivar <strong>' + l.nombre + '</strong> lo quita de la portada, «¿Con qué lenguaje quieres aprender?» y Mi cuenta. <strong>Nadie pierde su avance:</strong> quien estaba en ' + l.nombre + ' escoge otro mientras tanto y retoma donde iba si vuelves a activarlo.</span>'
+                + '<div class="confirm-acc">'
+                + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+                + '<button type="button" class="btn-pri" data-confirmar-lang="' + l.id + '">Confirmar desactivar</button>'
+                + '</div></div>'
+              : "";
+
+            return '<div class="' + rowCls + '" data-lang="' + l.id + '">'
+              + '<div class="lang-top">'
+              + '<div class="lang-izq">'
+              + '<span class="lang-cod ' + l.acento + '" aria-hidden="true">' + l.cod + '</span>'
+              + '<div class="lang-info">'
+              + '<div class="lang-nom-linea"><span>' + l.nombre + '</span><code class="chip-cod">' + l.id + '</code>' + badgeNuevo + '</div>'
+              + '<div class="lang-niveles">' + l.nivelesTxt + '</div>'
+              + '</div></div>'
+              + '<div class="lang-der">' + pillHtml
+              + '<button type="button" class="switch" role="switch" aria-checked="' + String(l.activo) + '"'
+              + (swDisabled ? ' disabled aria-disabled="true"' : '')
+              + ' aria-label="Activar o desactivar ' + l.nombre + '" data-toggle-lang="' + l.id + '"></button>'
+              + '</div></div>'
+              + notaUltimo + confLang + '</div>';
+          }).join("");
+
+          panelHtml = '<div class="panel-lenguajes" id="panel-lenguajes-prog">'
+            + '<div class="modulo-control' + (!moduloActivo ? ' en-pausa' : '') + '">'
+            + '<div class="modulo-control-top">'
+            + '<div>'
+            + '<div class="modulo-control-tit">Módulo completo · Programación</div>'
+            + '<div class="modulo-control-desc">' + modCtrlDesc + '</div>'
+            + '</div>'
+            + '<div class="ruta-der">' + modCtrlPill
+            + '<button type="button" class="switch" role="switch" id="switch-modulo" aria-checked="' + String(moduloActivo) + '"'
+            + (dbCaida ? ' disabled aria-disabled="true"' : '')
+            + ' aria-label="Activar o desactivar módulo completo Programación"></button>'
+            + '</div></div>' + confMod + '</div>'
+            + notaPausa
+            + '<div class="langs-cabeza"><span>Lenguajes dentro de Programación</span><span>' + listaContador + '</span></div>'
+            + '<div class="langs-lista">' + filasLangs + '</div>'
+            + '</div>';
+        }
+
+        return '<div class="' + cardCls + '" data-ruta="' + r.slug + '">'
+          + '<div class="ruta-fila">'
+          + '<div class="ruta-izq">'
+          + '<span class="ruta-ico ' + r.icoCls + '" aria-hidden="true">' + ICONOS[r.slug] + '</span>'
+          + '<div class="ruta-info">'
+          + '<div class="ruta-nom"><span class="ruta-num">' + r.num + '</span><span>' + r.nombre + '</span><span class="pill pill-modulo">Módulo</span></div>'
+          + '<div class="ruta-meta"><span id="prog-meta-resumen">' + metaTxt + '</span><span class="meta-par"><span>·</span><code class="chip-cod">' + r.flag + '</code></span></div>'
+          + '</div></div>'
+          + '<div class="ruta-der">' + modPill
+          + '<button type="button" class="btn-desplegar" id="btn-toggle-prog" aria-expanded="' + String(moduloAbierto) + '" aria-controls="panel-lenguajes-prog">' + btnLabel + '</button>'
+          + '</div></div>'
+          + panelHtml + '</div>';
+      }
+
+      function renderRutaSimple(r) {
+        const pill = r.abierta
+          ? '<span class="pill pill-ok">● Publicada</span>'
+          : '<span class="pill pill-apagado">○ En borrador</span>';
+        const conf = (confirmandoTipo === "ruta" && confirmandoId === r.slug)
+          ? '<div class="confirm-inline">'
+            + '<span class="confirm-txt">Ocultar <strong>' + r.nombre + '</strong> no borra el avance de los estudiantes; solo la muestra como «Próximamente».</span>'
+            + '<div class="confirm-acc">'
+            + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+            + '<button type="button" class="btn-pri" data-confirmar-ruta="' + r.slug + '">Confirmar ocultar</button>'
+            + '</div></div>'
+          : "";
+
+        return '<div class="ruta-card' + (r.abierta ? '' : ' oculta') + '" data-ruta="' + r.slug + '">'
+          + '<div class="ruta-fila">'
+          + '<div class="ruta-izq">'
+          + '<span class="ruta-ico ' + r.icoCls + '" aria-hidden="true">' + ICONOS[r.slug] + '</span>'
+          + '<div class="ruta-info">'
+          + '<div class="ruta-nom"><span class="ruta-num">' + r.num + '</span><span>' + r.nombre + '</span></div>'
+          + '<div class="ruta-meta"><span>' + r.niveles + ' niveles</span><span>·</span><code class="chip-cod">' + r.flag + '</code></div>'
+          + '</div></div>'
+          + '<div class="ruta-der">' + pill
+          + '<button type="button" class="switch" role="switch" aria-checked="' + String(r.abierta) + '"'
+          + (dbCaida ? ' disabled aria-disabled="true"' : '')
+          + ' aria-label="Publicar u ocultar ' + r.nombre + '" data-toggle-ruta="' + r.slug + '"></button>'
+          + '</div></div>' + conf + '</div>';
+      }
+
+      function renderRutas() {
+        renderResumen();
+        document.getElementById("rutas-lista").innerHTML = rutas.map((r) =>
+          r.esModulo ? renderModulo(r) : renderRutaSimple(r)
+        ).join("");
+
+        const btnProg = document.getElementById("btn-toggle-prog");
+        if (btnProg) {
+          btnProg.addEventListener("click", () => {
+            moduloAbierto = !moduloAbierto;
+            if (!moduloAbierto && (confirmandoTipo === "lang" || confirmandoTipo === "modulo")) {
+              confirmandoTipo = null;
+              confirmandoId = null;
+            }
+            renderRutas();
+          });
+        }
+
+        const swMod = document.getElementById("switch-modulo");
+        if (swMod) {
+          swMod.addEventListener("click", () => {
+            if (dbCaida) return;
+            if (moduloActivo) {
+              confirmandoTipo = (confirmandoTipo === "modulo") ? null : "modulo";
+              confirmandoId = confirmandoTipo ? "programacion" : null;
+            } else {
+              moduloActivo = true;
+              confirmandoTipo = null;
+              confirmandoId = null;
+              agregarActividad('Admin reactivó el módulo completo <strong>Programación</strong>.', 'Módulo');
+            }
+            renderRutas();
+          });
+        }
+
+        document.querySelectorAll("[data-toggle-lang]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (dbCaida || !moduloActivo || btn.disabled) return;
+            const id = btn.dataset.toggleLang;
+            const l = langs.find((x) => x.id === id);
+            if (!l) return;
+            if (l.activo) {
+              confirmandoTipo = (confirmandoTipo === "lang" && confirmandoId === id) ? null : "lang";
+              confirmandoId = confirmandoTipo ? id : null;
+            } else {
+              l.activo = true;
+              confirmandoTipo = null;
+              confirmandoId = null;
+              agregarActividad('Admin activó <strong>' + l.nombre + '</strong> (<code class="chip-cod">' + l.id + '</code>) en 01 Programación.', 'Lenguajes');
+            }
+            renderRutas();
+          });
+        });
+
+        document.querySelectorAll("[data-toggle-ruta]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (dbCaida) return;
+            const slug = btn.dataset.toggleRuta;
+            const rt = rutas.find((x) => x.slug === slug);
+            if (!rt) return;
+            if (rt.abierta) {
+              confirmandoTipo = (confirmandoTipo === "ruta" && confirmandoId === slug) ? null : "ruta";
+              confirmandoId = confirmandoTipo ? slug : null;
+            } else {
+              rt.abierta = true;
+              confirmandoTipo = null;
+              confirmandoId = null;
+              agregarActividad('Admin publicó <strong>' + rt.num + ' ' + rt.nombre + '</strong>.', 'Rutas');
+            }
+            renderRutas();
+          });
+        });
+
+        document.querySelectorAll("[data-cancelar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            confirmandoTipo = null;
+            confirmandoId = null;
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-confirmar-modulo]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            moduloActivo = false;
+            confirmandoTipo = null;
+            confirmandoId = null;
+            agregarActividad('Admin desactivó el módulo completo <strong>Programación</strong> (lenguajes en pausa).', 'Módulo');
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-confirmar-lang]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const l = langs.find((x) => x.id === btn.dataset.confirmarLang);
+            if (l) {
+              l.activo = false;
+              agregarActividad('Admin desactivó <strong>' + l.nombre + '</strong> (<code class="chip-cod">' + l.id + '</code>) en 01 Programación.', 'Lenguajes');
+            }
+            confirmandoTipo = null;
+            confirmandoId = null;
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-confirmar-ruta]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rt = rutas.find((x) => x.slug === btn.dataset.confirmarRuta);
+            if (rt) {
+              rt.abierta = false;
+              agregarActividad('Admin ocultó <strong>' + rt.num + ' ' + rt.nombre + '</strong> («Próximamente»).', 'Rutas');
+            }
+            confirmandoTipo = null;
+            confirmandoId = null;
+            renderRutas();
+          });
+        });
+      }
+
+      const btnEstados = {
+        "cerrado-5": document.getElementById("est-cerrado-5"),
+        "abierto-5": document.getElementById("est-abierto-5"),
+        "abierto-6": document.getElementById("est-abierto-6"),
+        "conf-lang": document.getElementById("est-conf-lang"),
+        "conf-mod": document.getElementById("est-conf-mod"),
+        "pausa": document.getElementById("est-pausa"),
+        "ultimo": document.getElementById("est-ultimo"),
+        "db": document.getElementById("est-db")
+      };
+
+      function aplicarEstado(est) {
+        Object.keys(btnEstados).forEach((k) => btnEstados[k].setAttribute("aria-pressed", String(k === est)));
+        clonarBase(est === "abierto-6");
+        moduloActivo = true;
+        moduloAbierto = est !== "cerrado-5";
+        dbCaida = false;
+        confirmandoTipo = null;
+        confirmandoId = null;
+
+        if (est === "conf-lang") {
+          confirmandoTipo = "lang";
+          confirmandoId = "cob";
+        } else if (est === "conf-mod") {
+          confirmandoTipo = "modulo";
+          confirmandoId = "programacion";
+        } else if (est === "pausa") {
+          moduloActivo = false;
+          langs.find((l) => l.id === "cob").activo = false;
+        } else if (est === "ultimo") {
+          langs.forEach((l) => { l.activo = (l.id === "py"); });
+        } else if (est === "db") {
+          dbCaida = true;
+        }
+        renderActividad();
+        renderRutas();
+      }
+
+      Object.keys(btnEstados).forEach((k) => btnEstados[k].addEventListener("click", () => aplicarEstado(k)));
+      document.getElementById("btn-reintentar-db").addEventListener("click", () => {
+        dbCaida = false;
+        Object.keys(btnEstados).forEach((k) => btnEstados[k].setAttribute("aria-pressed", String(k === "abierto-5")));
+        renderRutas();
+      });
+
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      renderFlags();
+      aplicarEstado("cerrado-5");
+    })();
+  </script>
+</body>
+</html>
