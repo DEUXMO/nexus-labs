@@ -39,44 +39,69 @@
     return false;
   }
 
+  // Separa la línea en palabras y operadores (&&, ||, ;, |) respetando las comillas.
+  function partir(linea) {
+    var out = [];
+    var m;
+    var re = /\s+|(&&|\|\||[;|&])|((?:"[^"]*"|'[^']*'|[^\s"';|&]|["'])+)/g;
+    while ((m = re.exec(linea))) {
+      if (m[1]) out.push({ op: m[1] });
+      else if (m[2]) out.push({ v: m[2].replace(/"([^"]*)"|'([^']*)'/g, function (t, d, i) { return d === undefined ? i : d; }) });
+    }
+    return out;
+  }
+
+  var EXTENSIONES = { txt: true, md: true, log: true, cap: true, py: true, sh: true, json: true, conf: true };
+
+  // Destino de red que hay en un argumento, o null si no es uno.
+  function destinoDe(tok, esArchivo) {
+    var url = /^[a-z][a-z0-9+.-]*:\/\/(.*)$/i.exec(tok);
+    var resto = (url ? url[1] : tok).replace(/^[^@\/]*@/, '');
+    if (/^\[?[0-9a-f]*:[0-9a-f:]*:[0-9a-f:.]*\]?/i.test(resto) && !/^\d+(:\d+)+$/.test(resto)) return resto.replace(/[\[\]]/g, '').split('/')[0];
+    var host = resto.split(/[\/?#]/)[0].replace(/:.*$/, '').replace(/\.$/, '');
+    if (url) return host;
+    if (/^\d+$/.test(host)) return Number(host) > 65535 ? host : null; // 134744072 también es una IP
+    if (/^\d[\d.*,-]*\.[\d.*,-]*$/.test(host)) return host;
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host)) return null;
+    return esArchivo && host === tok && EXTENSIONES[host.toLowerCase().split('.').pop()] ? null : host;
+  }
+
+  function fueraDeAlcance(tok, esArchivo) {
+    // Una IP escondida dentro del argumento también cuenta: «-L 1080:8.8.8.8:80».
+    var dentro = (tok.match(/\d{1,3}(?:\.\d{1,3}){3}/g) || []).filter(function (n) { return !isAllowedIP(n); })[0];
+    if (dentro) return dentro;
+    var d = destinoDe(tok, esArchivo);
+    if (d === null) return null;
+    if (d === '::1') return null;
+    var red = /\/(\d+)$/.exec(tok);
+    if (/^\d/.test(d) && !/[a-z]/i.test(d)) {
+      // Rangos como 192.0.2.1-50 valen; 192.0.2.0/8 o 192.0-9.2.1 se salen del laboratorio.
+      var m = /^(\d+\.\d+\.\d+)\.(\d+|\*|\d+-\d+)$/.exec(d);
+      if (!m || !isAllowedIP(d === '127.0.0.1' ? d : m[1] + '.1') || m[2].split('-').some(function (n) { return Number(n) > 255; })) return d;
+      return red && !/:\/\//.test(tok) && Number(red[1]) < 24 ? d + red[0] : null;
+    }
+    return isAllowedHost(d) ? null : d;
+  }
+
   function detectOutOfScope(rawCmd) {
-    var tokens = rawCmd.trim().split(/\s+/);
-    if (!tokens.length) return null;
-    var bin = tokens[0].toLowerCase().replace(/^.*\//, '');
-    if (!RED_CMDS[bin]) return null;
-
-    var i, tok;
-    for (i = 1; i < tokens.length; i++) {
-      tok = tokens[i].replace(/^['"]|['"]$/g, '');
-      if (!tok || tok.charAt(0) === '-') continue;
-
-      // URLs
-      var urlMatch = /^https?:\/\/([^/:?#]+)/i.exec(tok);
-      if (urlMatch) {
-        if (!isAllowedHost(urlMatch[1])) return urlMatch[1];
+    var bin = null;
+    var previa = '';
+    var fichas = partir(rawCmd);
+    for (var i = 0; i < fichas.length; i++) {
+      if (fichas[i].op) { bin = null; continue; }
+      var tok = fichas[i].v;
+      if (bin === null) {
+        bin = tok.toLowerCase().replace(/^.*\//, '');
+        if (bin === 'sudo') bin = null;
+        previa = '';
         continue;
       }
-
-      // IPv4 literal anywhere in argument
-      var ipMatch = /\b(\d{1,3}(?:\.\d{1,3}){3})\b/.exec(tok);
-      if (ipMatch && !isAllowedIP(ipMatch[1])) {
-        return ipMatch[1];
-      }
-
-      // DNS server @host
-      if (tok.charAt(0) === '@' && !isAllowedHost(tok.slice(1))) {
-        return tok.slice(1);
-      }
-
-      // Domain-like argument (skip filenames like scope.txt, wpa_lab.cap)
-      if (/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(tok)) {
-        var lower = tok.toLowerCase();
-        var ext = lower.slice(lower.lastIndexOf('.') + 1);
-        var fileExts = { txt: true, md: true, log: true, cap: true, py: true, sh: true, json: true, conf: true };
-        if (!fileExts[ext] && !isAllowedHost(lower)) {
-          return tok;
-        }
-      }
+      if (!RED_CMDS[bin]) continue;
+      var valor = tok[0] === '-' ? tok.replace(/^-+[a-z-]*=?/i, '') : tok;
+      // Un archivo solo puede ir detrás de una opción: «-w lista.txt». Suelto, «evil.sh» es un dominio.
+      var fuera = valor && fueraDeAlcance(valor, previa[0] === '-');
+      if (fuera) return fuera;
+      previa = tok;
     }
     return null;
   }
@@ -106,15 +131,17 @@
   function calcCvssSimple(vec) {
     var av = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 };
     var ac = { L: 0.77, H: 0.44 };
-    var pr = { N: 0.85, L: 0.62, H: 0.27 };
+    
     var ui = { N: 0.85, R: 0.62 };
     var cia = { N: 0, L: 0.22, H: 0.56 };
     var m = Object.create(null);
-    String(vec || '').split('/').forEach(function (part) {
+    String(vec || '').replace(/^CVSS:3\.[01]\//i, '').split('/').forEach(function (part) {
       var kv = part.split(':');
       if (kv.length === 2 && isSafeKey(kv[0])) m[kv[0].toUpperCase()] = kv[1].toUpperCase();
     });
-    if (!av[m.AV] || !ac[m.AC] || !pr[m.PR] || !ui[m.UI] || cia[m.C] === undefined || cia[m.I] === undefined || cia[m.A] === undefined) {
+    // Con el alcance cambiado (S:C), los privilegios requeridos pesan distinto.
+    var pr = m.S === 'C' ? { N: 0.85, L: 0.68, H: 0.5 } : { N: 0.85, L: 0.62, H: 0.27 };
+    if (!/^[UC]$/.test(m.S || '') || !av[m.AV] || !ac[m.AC] || !pr[m.PR] || !ui[m.UI] || cia[m.C] === undefined || cia[m.I] === undefined || cia[m.A] === undefined) {
       return null;
     }
     var iss = 1 - (1 - cia[m.C]) * (1 - cia[m.I]) * (1 - cia[m.A]);
@@ -122,7 +149,9 @@
     if (impact <= 0) return { score: 0, sev: 'Ninguna' };
     var exploit = 8.22 * av[m.AV] * ac[m.AC] * pr[m.PR] * ui[m.UI];
     var raw = m.S === 'C' ? Math.min(1.08 * (impact + exploit), 10) : Math.min(impact + exploit, 10);
-    var score = Math.ceil(raw * 10) / 10;
+    // Redondeo hacia arriba como lo define CVSS 3.1, sin errores de decimales.
+    var ent = Math.round(raw * 100000);
+    var score = ent % 10000 === 0 ? ent / 100000 : (Math.floor(ent / 10000) + 1) / 10;
     var sev = score >= 9 ? 'Crítica' : score >= 7 ? 'Alta' : score >= 4 ? 'Media' : 'Baja';
     return { score: score, sev: sev };
   }
@@ -192,25 +221,66 @@
       st.comandos.push(cmd);
       push('lab$ ' + cmd);
 
-      // Permitir comandos encadenados simples con && (ej. id && sudo -l)
-      if (cmd.indexOf('&&') >= 0) {
-        var parts = cmd.split('&&');
-        var allOk = true;
-        var lastErr = '';
-        for (var p = 0; p < parts.length; p++) {
-          var sub = runOneSub(parts[p].trim());
-          if (!sub.ok) { allOk = false; lastErr = sub.err; }
-        }
-        return { ok: allOk, err: lastErr };
+      // Órdenes encadenadas: && sigue si salió bien, || si falló, ; siempre, y | filtra con grep, head, tail o wc.
+      var trozos = [''];
+      var ops = [';'];
+      (cmd.match(/"[^"]*"|'[^']*'|&&|\|\||[;|]|[^"';|&]+|./g) || []).forEach(function (t) {
+        if (/^(&&|\|\||;|\|)$/.test(t)) { ops.push(t); trozos.push(''); } else trozos[trozos.length - 1] += t;
+      });
+      var res = { ok: true, err: '' };
+      var desde = st.lineas.length;
+      for (var p = 0; p < trozos.length; p++) {
+        var sub = trozos[p].trim();
+        if (ops[p] === '|') { if (res.ok) res = filtrar(sub, desde); continue; }
+        if ((ops[p] === '&&' && !res.ok) || (ops[p] === '||' && res.ok)) continue;
+        desde = st.lineas.length;
+        res = runOneSub(sub);
       }
-      return runOneSub(cmd);
+      return res;
+    }
+
+    function filtrar(sub, desde) {
+      var tok = partir(sub).map(function (f) { return f.v || f.op; });
+      var lineas = st.lineas.splice(desde);
+      var n = Number((/-n?\s*(\d+)/.exec(sub) || [])[1] || 10);
+      if (tok[0] === 'grep') {
+        var ops = tok.slice(1).filter(function (t) { return t[0] === '-'; }).join('');
+        var pat = tok.slice(1).filter(function (t) { return t[0] !== '-'; })[0];
+        if (!pat) return { ok: false, err: 'Indica qué texto buscar con grep.' };
+        lineas = lineas.filter(function (l) { return contiene(l, pat, /i/.test(ops)) !== /v/.test(ops); });
+        if (/c/.test(ops)) lineas = [String(lineas.length)];
+        lineas.forEach(push);
+        if (mission === 'SEG-3' && /fail/i.test(pat) && lineas.length && st.archivosLeidos.indexOf('auth.log') >= 0) st.enumDone = true;
+        return { ok: true, err: '' };
+      }
+      if (tok[0] === 'head') lineas = lineas.slice(0, n);
+      else if (tok[0] === 'tail') lineas = lineas.slice(-n);
+      else if (tok[0] === 'wc') lineas = [String(lineas.length)];
+      else {
+        push('Después de | puedes usar grep, head, tail o wc -l.');
+        return { ok: false, err: 'Filtro no soportado: ' + (tok[0] || '') };
+      }
+      lineas.forEach(push);
+      return { ok: true, err: '' };
+    }
+
+    function contiene(linea, pat, sinCaso) {
+      return sinCaso ? linea.toLowerCase().indexOf(pat.toLowerCase()) >= 0 : linea.indexOf(pat) >= 0;
     }
 
     function runOneSub(cmd) {
       if (!cmd) return { ok: true, err: '' };
       var lower = cmd.toLowerCase();
-      var tokens = cmd.split(/\s+/);
+      var tokens = partir(cmd).map(function (f) { return f.v || f.op; });
       var bin = tokens[0].toLowerCase().replace(/^.*\//, '');
+      var sueltos = tokens.slice(1).filter(function (t) { return t[0] !== '-'; });
+      // Una herramienta de red sin destino no hace nada: explica qué le falta.
+      if (/^(nmap|curl|dig|whois|nslookup|theharvester|ldapsearch|ssh|chisel|iodine|sqlmap|gobuster|ffuf|nikto)$/.test(bin) && !tokens.slice(1).some(function (t) {
+        return destinoDe(t, false) !== null || t === 'localhost';
+      })) {
+        push(tokens[0] + ': falta el destino autorizado, por ejemplo ' + ip + ' o ' + target + '.');
+        return { ok: false, err: 'Falta el destino para ' + tokens[0] + '.' };
+      }
 
       if (lower === 'clear') {
         st.lineas = [];
@@ -248,7 +318,9 @@
         if (isFlagUnlocked()) names.push('flag.txt');
         if (lower.indexOf('-l') >= 0) {
           for (var i = 0; i < names.length; i++) {
-            push('-rw-r--r-- 1 operador lab 240 Dec 23 ' + names[i]);
+            var esDir = names[i].slice(-1) === '/';
+            var peso = esDir ? 4096 : (names[i] === 'flag.txt' ? flag : files[names[i]]).length;
+            push((esDir ? 'drwxr-xr-x 2' : '-rw-r--r-- 1') + ' operador lab ' + String(peso).padStart(4) + ' Dec 23 ' + names[i]);
           }
         } else {
           push(names.join('   '));
@@ -294,12 +366,13 @@
         return { ok: true, err: '' };
       }
       if (bin === 'grep') {
-        if (tokens.length < 3) {
+        var gops = tokens.slice(1).filter(function (t) { return t[0] === '-'; }).join('');
+        if (sueltos.length < 2) {
           push('uso: grep <patron> <archivo>');
           return { ok: false, err: 'Indica patrón y archivo para grep.' };
         }
-        var pat = tokens[1].replace(/^['"]|['"]$/g, '');
-        var gf = tokens[2];
+        var pat = sueltos[0];
+        var gf = sueltos[1];
         if (!isSafeKey(gf) || !Object.prototype.hasOwnProperty.call(files, gf)) {
           push('grep: ' + gf + ': No existe el archivo.');
           return { ok: false, err: 'Archivo no encontrado: ' + gf };
@@ -307,12 +380,12 @@
         var contentLines = files[gf].split('\n');
         var found = 0;
         for (var g = 0; g < contentLines.length; g++) {
-          if (contentLines[g].toLowerCase().indexOf(pat.toLowerCase()) >= 0) {
-            push(contentLines[g]);
+          if (contentLines[g] && contiene(contentLines[g], pat, /i/.test(gops))) {
+            push((/n/.test(gops) ? (g + 1) + ':' : '') + contentLines[g]);
             found++;
           }
         }
-        if (found === 0) push('(sin coincidencias para "' + pat + '")');
+        if (found === 0) push('(sin coincidencias para "' + pat + '"; las mayúsculas cuentan, salvo con grep -i)');
         if (mission === 'SEG-3' && gf === 'auth.log' && pat.toLowerCase().indexOf('fail') >= 0 && found > 0) {
           st.enumDone = true;
         }
@@ -338,7 +411,7 @@
         return { ok: true, err: '' };
       }
       if (bin === 'ufw') {
-        if (lower.indexOf('deny') >= 0 && lower.indexOf('8080') >= 0) {
+        if (/^ufw\s+deny\s+(in\s+)?8080(\/tcp)?$/.test(lower)) {
           st.port8080Closed = true;
           if (mission === 'SEG-4') {
             st.verifyDone = true;
@@ -370,7 +443,7 @@
         return { ok: true, err: '' };
       }
       if (bin === 'nmap') {
-        if (lower.indexOf('-sc') >= 0 || lower.indexOf('8080') >= 0 && st.enumDone) {
+        if (/\s-sc\b/.test(lower)) {
           push('8080/tcp open http App-Staging 1.4');
           push('|_http-title: Panel Staging (requiere hardening)');
           if (mission === 'T18') { st.enumDone = true; st.verifyDone = true; }
