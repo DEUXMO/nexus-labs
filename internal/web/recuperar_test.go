@@ -86,12 +86,21 @@ func TestRecuperarClaveRecorrido(t *testing.T) {
 	codigo := strings.TrimPrefix(ruta, "/nueva-clave?codigo=")
 
 	// Contraseña corta: se avisa y el enlace sigue sirviendo.
-	res, body = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"corta"}})
+	res, body = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"corta"}, "clave-repetida": {"corta"}})
 	if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "al menos 10 caracteres") || !strings.Contains(body, codigo) {
 		t.Errorf("contraseña corta: %d", res.StatusCode)
 	}
 
-	res, _ = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"mi frase nueva y larga"}})
+	// Si no se repite igual (o no se repite), se avisa, no se cambia nada y el enlace sigue sirviendo.
+	for _, repetida := range []string{"mi frase nueva y larga.", ""} {
+		res, body = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"mi frase nueva y larga"}, "clave-repetida": {repetida}})
+		if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "Las dos contraseñas no coinciden") ||
+			!strings.Contains(body, codigo) || strings.Contains(body, "mi frase nueva") {
+			t.Errorf("contraseñas distintas (%q): %d", repetida, res.StatusCode)
+		}
+	}
+
+	res, _ = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"mi frase nueva y larga"}, "clave-repetida": {"mi frase nueva y larga"}})
 	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/inicio?clave=nueva" {
 		t.Fatalf("guardar: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
@@ -105,7 +114,7 @@ func TestRecuperarClaveRecorrido(t *testing.T) {
 	if res.StatusCode != http.StatusGone || !strings.Contains(body, "Este enlace ya no sirve") {
 		t.Errorf("enlace usado: %d", res.StatusCode)
 	}
-	if res, _ = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"otra frase más larga"}}); res.StatusCode != http.StatusGone {
+	if res, _ = n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"otra frase más larga"}, "clave-repetida": {"otra frase más larga"}}); res.StatusCode != http.StatusGone {
 		t.Errorf("enlace usado, al guardar: %d", res.StatusCode)
 	}
 	if res, _ = n.get("/nueva-clave?codigo=inventado"); res.StatusCode != http.StatusGone {
@@ -267,7 +276,7 @@ func TestRecuperarBaseCaida(t *testing.T) {
 		}},
 		{"abrir enlace", func() *http.Response { r, _ := n.get("/nueva-clave?codigo=" + codigo); return r }},
 		{"guardar", func() *http.Response {
-			r, _ := n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"mi frase nueva y larga"}})
+			r, _ := n.post("/nueva-clave", url.Values{"codigo": {codigo}, "clave": {"mi frase nueva y larga"}, "clave-repetida": {"mi frase nueva y larga"}})
 			return r
 		}},
 	}

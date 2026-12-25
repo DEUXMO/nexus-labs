@@ -282,6 +282,7 @@ for (const vista of vistas) {
   }
   await page.click('a[href="/recuperar"]');
   await esperarURL(page, '**/recuperar');
+  await page.screenshot({ path: `${OUT}${id}-pedir.png` });
   ok(`${id}: «¿Olvidaste tu contraseña?» lleva a Recuperar`, true);
   await page.fill('#correo', correo);
   await page.click('button[type=submit]');
@@ -302,8 +303,24 @@ for (const vista of vistas) {
   await ir(page, BASE + enlace);
   ok(`${id}: el enlace abre «Crea tu contraseña nueva»`, (await page.textContent('h1')) === 'Crea tu contraseña nueva');
   ok(`${id}: el foco va a la contraseña`, await foco(page, 'clave'));
+  const cumplidas = () => page.locator('#reglas-clave .cumplida').count();
+  ok(`${id}: las reglas empiezan sin marcar`, (await cumplidas()) === 0);
   await page.screenshot({ path: `${OUT}${id}-nueva.png` });
   await page.fill('#clave', 'mi frase nueva y larga');
+  await page.fill('#clave-repetida', 'mi frase nueva');
+  ok(`${id}: marca el largo pero no que coinciden`, (await cumplidas()) === 1 && (await page.locator('[data-regla=largo].cumplida').count()) === 1);
+  await page.click('button[type=submit]');
+  await page.waitForSelector('#clave-repetida-ayuda');
+  ok(`${id}: si no coinciden, avisa y pone el foco en la repetida`, await foco(page, 'clave-repetida'));
+  await page.fill('#clave', 'mi frase nueva y larga');
+  await page.fill('#clave-repetida', 'mi frase nueva y larga');
+  ok(`${id}: el aviso se quita al coincidir`, (await page.locator('#clave-repetida-ayuda').count()) === 0);
+  ok(`${id}: marca las dos reglas al repetirla igual`, (await cumplidas()) === 2);
+  await page.locator('.mostrar-clave[aria-controls="clave-repetida"]').click();
+  ok(`${id}: «Mostrar» enseña solo la contraseña repetida`, (await page.getAttribute('#clave-repetida', 'type')) === 'text' && (await page.getAttribute('#clave', 'type')) === 'password');
+  const desbordeNueva = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(`${id}: contraseña nueva sin scroll horizontal`, desbordeNueva <= 0, `${desbordeNueva}px`);
+  await page.screenshot({ path: `${OUT}${id}-nueva-lista.png` });
   await page.click('button[type=submit]');
   await esperarURL(page, '**/inicio**');
   ok(`${id}: guarda y entra a su inicio`, (await page.textContent('.inicio-saludo')).includes('Guardamos tu contraseña nueva.'));

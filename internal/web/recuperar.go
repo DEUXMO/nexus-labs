@@ -62,7 +62,6 @@ func (s *Server) handleRecuperar(w http.ResponseWriter, r *http.Request) {
 	if m := cuentas.ValidarCorreo(dir); m != "" {
 		d.Form = formCuenta{Correo: dir}
 		d.Errores = cuentas.ErroresCampo{"correo": m}
-		d.Aviso = "Revisa el correo."
 		s.render(w, http.StatusUnprocessableEntity, "recuperar", d)
 		return
 	}
@@ -150,10 +149,15 @@ func (s *Server) handleNuevaClave(w http.ResponseWriter, r *http.Request) {
 	}
 	d := s.datosRecuperar(r, "Crea tu contraseña nueva")
 	codigo, clave := r.PostFormValue("codigo"), r.PostFormValue("clave")
+	errores := cuentas.ErroresCampo{}
 	if m := cuentas.ValidarClave(clave); m != "" {
+		errores["clave"] = m
+	} else if r.PostFormValue("clave-repetida") != clave {
+		errores["clave-repetida"] = "Las dos contraseñas no coinciden. Escríbelas otra vez."
+	}
+	if len(errores) > 0 {
 		d.Recuperar.Codigo = codigo
-		d.Errores = cuentas.ErroresCampo{"clave": m}
-		d.Aviso = "Revisa la contraseña."
+		d.Errores = errores
 		s.render(w, http.StatusUnprocessableEntity, "nueva-clave", d)
 		return
 	}
