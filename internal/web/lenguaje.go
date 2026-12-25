@@ -27,7 +27,8 @@ type opcionLenguaje struct {
 	Orden    string // lo que se escribiría en una terminal de verdad para correr Archivo
 	Espacios int    // sangría habitual
 	Portada  string // su frase en la portada
-	Salida   string // lo que muestra Ejemplo, si no es el mismo programa que los demás
+	Hace     string // qué hace Ejemplo, si no es el mismo programa que los demás
+	Salida   string // y lo que muestra en ese caso
 	Pasos    string // título de su «Paso a paso», si lo tiene
 
 	Niveles int // cuántos niveles propios tiene publicados; 0 si comparte los del curso
@@ -110,6 +111,7 @@ var opcionesLenguaje = []opcionLenguaje{
 		Orden:    "as",
 		Espacios: 4,
 		Portada:  "Habla directo con el procesador, también en lenguaje máquina. Tiene sus propios niveles.",
+		Hace:     "Suma 5 y 3",
 		Salida:   "a0 = 8",
 		Pasos:    "Cuánto vale cada registro después de cada línea.",
 	},
@@ -144,6 +146,24 @@ var opcionesLenguaje = []opcionLenguaje{
 		Orden:    "lua",
 		Espacios: 4,
 		Portada:  "Sencillo y muy usado en videojuegos. Tiene sus propios niveles.",
+	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "pro", Nombre: "Prolog"},
+		Codigo:      "PL",
+		Detalle:     "Desde 1972 · lógica",
+		Descripcion: "No le das órdenes: le cuentas lo que sabes, le haces preguntas y él busca la respuesta.",
+		Archivo:     "main.pl",
+		Ejemplo: []template.HTML{
+			`nombre(ana).`,
+			`<span class="muestra-funcion">?-</span> nombre(Quien).`,
+		},
+		Puntos:   []string{"Piensas en qué es cierto, no en los pasos.", "Usado en inteligencia artificial y para resolver problemas con reglas."},
+		Version:  "Prolog",
+		Orden:    "swipl",
+		Espacios: 4,
+		Portada:  "Cuéntale hechos y pregúntale. Otra forma de pensar, con sus propios niveles.",
+		Hace:     "Pregunta un nombre",
+		Salida:   "Quien = ana",
 	},
 }
 

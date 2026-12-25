@@ -1278,7 +1278,7 @@ if (process.env.ADMIN === '1') {
     const estudiante = await browser.newContext(opciones(vista));
     const suya = await estudiante.newPage();
     const ofrece = async () => { await ir(suya, BASE + '/'); return (await suya.locator('.portada-lenguajes h3').allTextContents()).join(); };
-    ok(`${id}: el estudiante ya no ve COBOL y sí los demás`, /^Python,JavaScript,Ensamblador,C,Lua/.test(await ofrece()));
+    ok(`${id}: el estudiante ya no ve COBOL y sí los demás`, /^Python,JavaScript,Ensamblador,C,Lua,Prolog/.test(await ofrece()));
 
     // El módulo entero.
     await cambiar(page, 'Módulo completo Programación');
@@ -1316,6 +1316,7 @@ const submodulos = [
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
+  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
 ];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));

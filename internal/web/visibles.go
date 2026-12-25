@@ -14,9 +14,9 @@ import (
 //   - s.cursos son todos los cursos cargados: sirven para guardar avance y para el panel.
 //   - s.curso(slug) es el curso tal como se ofrece ahora: lo que se enseña al alumno sale de aquí.
 
-// lenguajesDeSiempre ya se veían cuando llegaron los interruptores del panel: siguen activos mientras el
+// lenguajesDeSiempre ya estaban publicados cuando llegaron los interruptores del panel: siguen activos mientras el
 // administrador no los toque. Cualquier otro lenguaje llega desactivado. No añadas aquí los nuevos.
-var lenguajesDeSiempre = map[string]bool{"py": true, "js": true, "cob": true, "asm": true, "c": true}
+var lenguajesDeSiempre = map[string]bool{"py": true, "js": true, "cob": true, "asm": true, "c": true, "lua": true}
 
 func claveRuta(slug string) string               { return "ruta:" + slug }
 func claveLenguaje(slug, lenguaje string) string { return "lenguaje:" + slug + "/" + lenguaje }

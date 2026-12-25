@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -38,6 +39,8 @@ func cambiarVisible(t *testing.T, s *Server, clave string, activo bool) {
 	}
 }
 
+func totalLenguajes(s *Server) int { return len(s.cursos["programacion"].Opciones()) }
+
 func servidorConPanel(t *testing.T) (*Server, *navegador) {
 	t.Helper()
 	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
@@ -68,11 +71,11 @@ func alumno(t *testing.T, s *Server) *navegador {
 func TestLoNuevoLlegaDesactivado(t *testing.T) {
 	s, admin := servidorConPanel(t)
 	visita := &navegador{t: t, h: s.Handler()}
-	visita.debe("/", []string{"<h3>COBOL</h3>", "<h3>C</h3>", "<h3>Python</h3>"}, []string{"<h3>Lua</h3>"})
-	admin.debe("/admin", []string{"5 de 6 lenguajes activos · 19 base + 4 propios", "Recién agregado", "1 nivel propio · LUA-1", "19 niveles · compartidos con JavaScript", "Ensamblador con lenguaje máquina", "Todavía no hay cambios."}, []string{"admin-modulo\" open"})
-	admin.cambiar("lenguaje:programacion/lua", "si", "aviso=visibilidad")
-	visita.debe("/", []string{"<h3>Lua</h3>"}, nil)
-	admin.debe("/admin?abrir=programacion", []string{"6 de 6 lenguajes activos", `admin-modulo" open`, "Jefa activó <strong>Lua</strong> (<code>lua</code>) en 01 Programación."}, []string{"Recién agregado"})
+	visita.debe("/", []string{"<h3>COBOL</h3>", "<h3>Lua</h3>", "<h3>Python</h3>"}, []string{"<h3>Prolog</h3>"})
+	admin.debe("/admin", []string{fmt.Sprintf("6 de %d lenguajes activos · 19 base + %d propios", totalLenguajes(s), totalLenguajes(s)-2), "Recién agregado", "1 nivel propio · PRO-1", "19 niveles · compartidos con JavaScript", "Ensamblador con lenguaje máquina", "Todavía no hay cambios."}, []string{"admin-modulo\" open"})
+	admin.cambiar("lenguaje:programacion/pro", "si", "aviso=visibilidad")
+	visita.debe("/", []string{"<h3>Prolog</h3>"}, nil)
+	admin.debe("/admin?abrir=programacion", []string{fmt.Sprintf("7 de %d lenguajes activos", totalLenguajes(s)), `admin-modulo" open`, "Jefa activó <strong>Prolog</strong> (<code>pro</code>) en 01 Programación."}, nil)
 }
 
 // Desactivar COBOL lo quita de todas partes; quien lo aprendía escoge otro y, al volver, sigue donde iba.
@@ -145,7 +148,7 @@ func TestDesactivarPythonConAvance(t *testing.T) {
 // Sin Python ni JavaScript, la ruta enseña los niveles de los que quedan y nada menciona a los otros dos.
 func TestSinPythonNiJavaScript(t *testing.T) {
 	s, admin := servidorConPanel(t)
-	for _, l := range []string{"py", "js", "asm"} {
+	for _, l := range []string{"py", "js", "asm", "lua"} {
 		cambiarVisible(t, s, claveLenguaje("programacion", l), false)
 	}
 	visita := &navegador{t: t, h: s.Handler()}
@@ -159,7 +162,7 @@ func TestSinPythonNiJavaScript(t *testing.T) {
 
 	// El último no se puede apagar solo, ni con el botón ni mandando el formulario a mano.
 	admin.cambiar("lenguaje:programacion/cob", "no", "aviso=visibilidad")
-	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/c", []string{"Último activo", "Es el último lenguaje activo y no se puede desactivar solo", "1 de 6 lenguajes activos"}, []string{"Desactivar <strong>C</strong>"})
+	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/c", []string{"Último activo", "Es el último lenguaje activo y no se puede desactivar solo", fmt.Sprintf("1 de %d lenguajes activos", totalLenguajes(s))}, []string{"Desactivar <strong>C</strong>"})
 	admin.cambiar("lenguaje:programacion/c", "no", "error=ultimo-lenguaje")
 	n.debe("/rutas/programacion", []string{"Aprendes con C"}, nil)
 	otro := &navegador{t: t, h: s.Handler()}
@@ -175,7 +178,7 @@ func TestDesactivarElModulo(t *testing.T) {
 	admin.cambiar("lenguaje:programacion/cob", "no", "aviso=visibilidad")
 	admin.debe("/admin?confirmar=ruta:programacion", []string{`admin-modulo" open`, "Desactivar todo el módulo <strong>Programación</strong>"}, nil)
 	admin.cambiar("ruta:programacion", "no", "abrir=programacion&aviso=visibilidad")
-	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "4 guardados activos", "6 en pausa (4 guardados)", "1 de 7", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
+	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "5 guardados activos", fmt.Sprintf("%d en pausa (5 guardados)", totalLenguajes(s)), "1 de 7", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
 	admin.cambiar("lenguaje:programacion/js", "no", "error=modulo-pausa")
 
 	visita := &navegador{t: t, h: s.Handler()}
@@ -254,7 +257,7 @@ func TestPanelSinBase(t *testing.T) {
 	n := &navegador{t: t, h: s.Handler(), cookie: cookie}
 	n.debe("/admin?abrir=programacion", []string{"PostgreSQL sin respuesta.", "Reintentar conexión", "Interruptores bloqueados"}, nil)
 	_, body := n.get("/admin?abrir=programacion")
-	if hay, bloqueados := strings.Count(body, `class="admin-interruptor"`), strings.Count(body, `disabled></button>`); hay != 13 || bloqueados != hay {
+	if hay, bloqueados := strings.Count(body, `class="admin-interruptor"`), strings.Count(body, `disabled></button>`); hay != 7+totalLenguajes(s) || bloqueados != hay {
 		t.Errorf("%d interruptores, %d bloqueados", hay, bloqueados)
 	}
 	n.cambiar("ruta:programacion", "no", "error=sin-guardar")

@@ -144,7 +144,7 @@
         }).catch(function (e) {
           if (e && e.falta) throw e;
           falta('Cuando algo falla, el error se escapa de la función: envuelve la lógica en try { ... } catch (err) { ... }.');
-        }).then(function () { return '¡Bien hecho! Proteges la petición con try/catch y res.ok.'; });
+        }).then(function () { return '¡Bien hecho! Tu código revisa res.ok y atrapa el error con try/catch.'; });
       },
       'WEB-3.3.1': function () {
         N.pedidos = [];

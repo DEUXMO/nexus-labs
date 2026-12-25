@@ -19,12 +19,14 @@
 | Ensamblador con lenguaje máquina | `asm` | 1 propio (`ASM-1`) | en el curso |
 | C | `c` | 1 propio (`C-1`) | en el curso |
 | Lua | `lua` | 1 propio (`LUA-1`) | en el curso |
+| Prolog | `pro` | 1 propio (`PRO-1`) | en el curso, desactivado hasta que lo actives |
+| Forth, Fortran y TypeScript | por definir | propios | en preparación |
 
-La maqueta tiene que verse bien con 6 lenguajes, y con alguno más en el futuro.
+La maqueta tiene que verse bien con 7 lenguajes y también con 10.
 
 ## Qué debe mostrar la maqueta
 
-1. **Módulo cerrado:** la fila de Programación como hoy, más cuántos lenguajes están activos («6 de 6 lenguajes activos»).
+1. **Módulo cerrado:** la fila de Programación como hoy, más cuántos lenguajes están activos («7 de 7 lenguajes activos»).
 2. **Módulo abierto:** un interruptor para todo el módulo y, debajo, una fila por lenguaje con su nombre, sus niveles y su interruptor.
 3. **Confirmar antes de desactivar** un lenguaje o el módulo, en la misma fila, como ya se hace al ocultar una ruta.
 4. **Módulo desactivado:** sus lenguajes se ven, pero en pausa. Al volver a activarlo, cada uno recupera su estado.
@@ -46,7 +48,7 @@ Las demás rutas siguen con un solo interruptor.
 Programado a partir de la [Etapa 17](../diseno/17-panel-modulos-y-lenguajes/). Los ajustes viven en la tabla `site_visibility` y el registro en `admin_activity` (migración 0007, `internal/ajustes`). Las reglas están en `internal/web/visibles.go`.
 
 - Se ve lo que está publicado en `FLAGS` **y** activo en el panel. Lo apagado en `FLAGS` no se puede abrir desde aquí.
-- Al estrenar el panel no cambia nada de lo que ya se veía: Python, JavaScript, COBOL, Ensamblador y C siguen activos. **Lua y los siguientes llegan desactivados.**
+- Al estrenar el panel no cambia nada de lo que ya se veía: los seis lenguajes ya publicados siguen activos. **Prolog y los siguientes llegan desactivados.**
 - Quien tenía abierto un reto de un lenguaje recién desactivado puede terminarlo y se guarda.
 - Si se desactiva Python a quien ya hizo retos, sigue con JavaScript mientras tanto y vuelve a Python cuando se reactiva. Igual al revés.
 - Un cambio se ve al momento; con dos copias del servidor a la vez (durante un despliegue), en unos 15 segundos.
