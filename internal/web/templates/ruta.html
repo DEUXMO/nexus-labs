@@ -27,7 +27,7 @@
   <section class="ruta-lenguaje" aria-labelledby="titulo-lenguaje">
     <p class="ruta-orden">{{.Ruta.Name}} · Nivel 1 · Antes del primer reto</p>
     <h1 id="titulo-lenguaje">¿Con qué lenguaje quieres aprender?</h1>
-    <p class="entrada">Los {{len .Niveles}} niveles enseñan exactamente la misma base en ambos lenguajes. Una vez elegido, toda la ruta se muestra solo en el que elijas.</p>
+    <p class="entrada">{{if .Propios}}Python y JavaScript enseñan la misma base en {{len .Niveles}} niveles. {{.Propios.Nombres}} {{.Propios.Tienen}} los suyos. Toda la ruta se muestra en el que elijas.{{else}}Los {{len .Niveles}} niveles enseñan exactamente la misma base en ambos lenguajes. Una vez elegido, toda la ruta se muestra solo en el que elijas.{{end}}</p>
     <form class="lenguaje-form" method="post" action="/rutas/{{.Ruta.Slug}}/lenguaje">
       {{$actual := ""}}{{with .Lenguaje}}{{$actual = .ID}}{{end}}
       <fieldset class="lenguaje-opciones">
@@ -35,28 +35,29 @@
         {{range $i, $o := .Opciones}}
         <label class="lenguaje-opcion">
           <input type="radio" name="lenguaje" value="{{.ID}}" aria-labelledby="lenguaje-{{.ID}}" aria-describedby="lenguaje-{{.ID}}-detalle"{{if or (eq .ID $actual) (and (eq $actual "") (eq $i 0))}} checked{{end}}>
-          <span class="lenguaje-cab"><span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{if .Recomendado}}<span class="lenguaje-pildora">Recomendado desde cero</span>{{end}}<span class="lenguaje-marca" aria-hidden="true"></span></span>
+          <span class="lenguaje-cab"><span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{if .Recomendado}}<span class="lenguaje-pildora">Recomendado{{if not $.Ruta.Propios}} desde cero{{end}}</span>{{end}}<span class="lenguaje-marca" aria-hidden="true"></span></span>
           <span class="lenguaje-nombre" id="lenguaje-{{.ID}}">{{.Nombre}}</span>
           {{with .Detalle}}<span class="lenguaje-detalle">{{.}}</span>{{end}}
           {{with .Descripcion}}<span class="lenguaje-descripcion" id="lenguaje-{{$o.ID}}-detalle">{{if $o.Recomendado}}<span class="solo-lectores">Recomendado desde cero. </span>{{end}}{{.}}</span>{{end}}
           {{if .Ejemplo}}
           <span class="lenguaje-muestra">
-            <span class="lenguaje-archivo"><b>{{.Archivo}}</b><span>Mismo programa</span></span>
+            <span class="lenguaje-archivo"><b>{{.Archivo}}</b><span>{{if .Salida}}Suma 5 y 3{{else}}Mismo programa{{end}}</span></span>
             <span class="lenguaje-codigo-lineas">{{range .Ejemplo}}<code>{{.}}</code>{{end}}</span>
-            <span class="lenguaje-salida">Salida <span aria-hidden="true">→</span> Hola, Ana</span>
+            <span class="lenguaje-salida">Salida <span aria-hidden="true">→</span> {{or .Salida "Hola, Ana"}}</span>
           </span>
           {{end}}
           {{range .Puntos}}<span class="lenguaje-punto">{{.}}</span>{{end}}
+          {{with .Niveles}}<span class="lenguaje-punto">Tiene sus propios niveles: por ahora, {{if eq . 1}}el primero{{else}}{{.}}{{end}}.</span>{{end}}
         </label>
         {{end}}
       </fieldset>
       <div class="lenguaje-confirmar">
-        <p>{{if $.Usuario}}Puedes cambiar de lenguaje en Mi cuenta mientras no hayas hecho ningún reto.{{else}}Puedes cambiar de lenguaje mientras no hayas hecho ningún reto. No necesitas cuenta para el nivel 1.{{end}}</p>
+        <p>{{if and $.Usuario .Propios}}En Mi cuenta puedes pasar a {{.Propios.Nombres}} y volver cuando quieras. Entre Python y JavaScript eliges antes del primer reto.{{else if $.Usuario}}Puedes cambiar de lenguaje en Mi cuenta mientras no hayas hecho ningún reto.{{else}}Puedes cambiar de lenguaje mientras no hayas hecho ningún reto. No necesitas cuenta para el nivel 1.{{end}}</p>
         <button class="boton boton-principal" type="submit">Empezar{{range .Opciones}}<span data-lenguaje="{{.ID}}">con {{.Nombre}}</span>{{end}}<span aria-hidden="true">→</span></button>
       </div>
     </form>
     <div class="lenguaje-pie">
-      <p>¿No sabes cuál elegir? Ambos enseñan la misma lógica: variables, decisiones, ciclos y funciones.</p>
+      <p>¿No sabes cuál elegir? {{if .Propios}}Empieza por Python: enseña variables, decisiones, ciclos y funciones desde cero.{{else}}Ambos enseñan la misma lógica: variables, decisiones, ciclos y funciones.{{end}}</p>
       {{if not $.Usuario}}<p>¿Ya tienes cuenta? <a href="/entrar">Entrar</a></p>{{end}}
     </div>
   </section>
@@ -71,7 +72,7 @@
     <div class="ruta-cabeza-texto">
       <span class="ruta-icono">{{template "icono-ruta" .Ruta.Slug}}</span>
       <div>
-        <p class="ruta-orden">Ruta {{printf "%02d" .Numero}}{{if .Partes}} · {{len .Partes}} partes{{end}} · {{.Ruta.Niveles}} niveles{{with .Lenguaje}} · <span class="ruta-lenguaje-actual">Aprendes con {{.Nombre}}</span>{{if and $.Prueba (not $.Prueba.Hechos)}} · <a href="/rutas/{{$.Ruta.Ruta.Slug}}?probar=1">Cambiar de lenguaje</a>{{end}}{{end}}</p>
+        <p class="ruta-orden">Ruta {{printf "%02d" .Numero}}{{if .Partes}} · {{len .Partes}} partes{{end}} · {{.Ruta.Niveles}} {{if eq .Ruta.Niveles 1}}nivel{{else}}niveles{{end}}{{with .Lenguaje}} · <span class="ruta-lenguaje-actual">Aprendes con {{.Nombre}}</span>{{if and $.Prueba (not $.Prueba.Hechos)}} · <a href="/rutas/{{$.Ruta.Ruta.Slug}}?probar=1">Cambiar de lenguaje</a>{{else if $.Ruta.HayOtros}} · <a href="/cuenta#lenguaje">Cambiar de lenguaje</a>{{end}}{{end}}</p>
         <h1 id="titulo-ruta">{{.Ruta.Name}}</h1>
         <p class="entrada">{{.Ruta.Summary}}</p>
       </div>
@@ -86,7 +87,7 @@
         {{else}}
       <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Empezar nivel 1</a>
         {{end}}
-      <p>{{if eq .Estado "en-curso"}}Sigues en el reto {{.RetoActual}} del nivel {{.NivelActual}}<br>{{end}}{{.NivelesHechos}} de {{len .Niveles}} niveles · {{.RetosHechos}} de {{.RetosTotal}} retos</p>
+      <p>{{if eq .Estado "en-curso"}}Sigues en el reto {{.RetoActual}} del nivel {{.NivelActual}}<br>{{end}}{{.NivelesHechos}} de {{len .Niveles}} {{if eq (len .Niveles) 1}}nivel{{else}}niveles{{end}} · {{.RetosHechos}} de {{.RetosTotal}} retos</p>
       {{else if $.Prueba}}
       {{template "boton-prueba" $.Prueba}}
       <p>El nivel {{$.Prueba.Nivel}} se hace sin cuenta. <a href="/entrar">Ya tengo cuenta</a></p>

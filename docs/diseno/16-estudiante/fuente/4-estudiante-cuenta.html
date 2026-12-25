@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 16 · 4/5 · Mi cuenta (/cuenta)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px;
+      padding: 4px 20px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab {
+      height: 60px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--texto);
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .pill-rol {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .cab-nav a { font-size: 14px; font-weight: 600; color: var(--secundario); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .btn-tema {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 4px 4px;
+      border-radius: 999px;
+      border: 1px solid var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--texto);
+      white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+      display: grid;
+      gap: 18px;
+    }
+    h1 { margin: 0 0 4px; font-size: 32px; font-weight: 800; letter-spacing: -0.025em; }
+    .cuenta-bloque {
+      padding: 22px 24px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 12px;
+    }
+    .cuenta-bloque h2 { margin: 0; font-size: 19px; font-weight: 800; }
+    .cuenta-datos {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 8px 16px;
+      font-size: 14px;
+    }
+    .cuenta-datos dt { color: var(--secundario); font-weight: 600; }
+    .cuenta-datos dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+    .cuenta-detalle { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .enlace-sub { font-size: 13.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+
+    .aviso-listo {
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--exito);
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .aviso-err {
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    details.cuenta-nombre summary {
+      list-style: none;
+      display: inline-flex;
+      cursor: pointer;
+    }
+    details.cuenta-nombre summary::-webkit-details-marker { display: none; }
+    .form-inline { margin-top: 12px; display: grid; gap: 10px; }
+
+    .campo { display: grid; gap: 5px; }
+    .campo label { font-size: 13px; font-weight: 700; }
+    .campo-clave { position: relative; display: flex; align-items: center; }
+    .campo input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--fondo);
+      color: var(--texto);
+      font-size: 14px;
+    }
+    .campo-clave input { padding-right: 84px; }
+    .campo input[aria-invalid="true"] { border-color: var(--error-borde); }
+    .btn-mostrar {
+      position: absolute;
+      right: 8px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--secundario);
+    }
+    .campo-ayuda { margin: 0; font-size: 12px; color: var(--secundario); }
+    .campo-ayuda-err { color: var(--error); font-weight: 600; }
+    .campo-ayuda-ok { color: var(--exito-texto); font-weight: 600; }
+
+    .btn-sec {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      white-space: nowrap;
+    }
+    .btn-pri {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 9px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      white-space: nowrap;
+    }
+    .cuenta-salir {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .cuenta-salir > div { display: grid; gap: 4px; }
+
+    .pie {
+      border-top: 1px solid var(--linea);
+      padding: 18px 24px 26px;
+      color: var(--secundario);
+      font-size: 13px;
+    }
+    .pie > div { max-width: 1180px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 16 · 4/5 · Mi cuenta (/cuenta)</strong> — Maqueta visual (no se programa aún)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-activa" aria-pressed="true">1 · Lenguaje fijo</button>
+      <button type="button" class="modo-btn" id="est-cambiar" aria-pressed="false">2 · Cambiar lenguaje + nombre</button>
+      <button type="button" class="modo-btn" id="est-guardada" aria-pressed="false">3 · Clave guardada / error</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta" aria-current="page">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span id="cab-nombre">Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <h1>Mi cuenta</h1>
+
+    <section class="cuenta-bloque" aria-labelledby="t-datos">
+      <h2 id="t-datos">Tus datos</h2>
+      <dl class="cuenta-datos">
+        <dt>Nombre</dt><dd id="val-nombre">Ana Ruiz</dd>
+        <dt>Correo</dt><dd>ana@ejemplo.com</dd>
+        <dt>Rol</dt><dd>Estudiante</dd>
+      </dl>
+      <p class="aviso-listo" id="aviso-nombre" role="status" hidden>Guardamos tu nombre.</p>
+      <details class="cuenta-nombre" id="det-nombre">
+        <summary class="btn-sec">Cambiar el nombre</summary>
+        <div class="form-inline">
+          <div class="campo">
+            <label for="in-nombre">Cómo te llamamos</label>
+            <input id="in-nombre" type="text" maxlength="60" value="Ana Ruiz">
+          </div>
+          <button type="button" class="btn-sec" id="btn-guardar-nombre">Guardar el nombre</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="cuenta-bloque" aria-labelledby="t-lenguaje">
+      <h2 id="t-lenguaje">Tu lenguaje en Programación</h2>
+      <p style="margin:0;font-size:14.5px">Aprendes con <strong id="val-lenguaje">Python</strong>.</p>
+      <p class="cuenta-detalle" id="txt-lenguaje">Ya hiciste retos con este lenguaje, así que sigues con él en toda la ruta. Solo se puede cambiar antes del primer reto.</p>
+      <button type="button" class="btn-sec" id="btn-cambiar-lang" hidden>Cambiar a JavaScript</button>
+      <a class="enlace-sub" href="#ruta">Ir a la ruta de Programación</a>
+    </section>
+
+    <section class="cuenta-bloque" aria-labelledby="t-clave">
+      <h2 id="t-clave">Cambiar tu contraseña</h2>
+      <p class="aviso-listo" id="aviso-clave-ok" role="status" hidden>Guardamos tu contraseña nueva. Se cerró tu sesión en los demás equipos.</p>
+      <p class="aviso-err" id="aviso-clave-err" role="alert" hidden>La contraseña actual no coincide. Intenta de nuevo.</p>
+
+      <div class="campo">
+        <label for="clave-actual">Contraseña actual</label>
+        <div class="campo-clave">
+          <input id="clave-actual" type="password" value="mi clave actual">
+          <button type="button" class="btn-mostrar" data-target="clave-actual" aria-pressed="false">Mostrar</button>
+        </div>
+        <p class="campo-ayuda campo-ayuda-err" id="err-clave-actual" hidden>Revisa que esté bien escrita.</p>
+      </div>
+
+      <div class="campo">
+        <label for="clave-nueva">Contraseña nueva</label>
+        <div class="campo-clave">
+          <input id="clave-nueva" type="password" value="" placeholder="Escribe al menos 10 caracteres">
+          <button type="button" class="btn-mostrar" data-target="clave-nueva" aria-pressed="false">Mostrar</button>
+        </div>
+        <p class="campo-ayuda" id="ayuda-clave-nueva">Al menos 10 caracteres. Una frase fácil de recordar sirve.</p>
+      </div>
+
+      <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
+      <button type="button" class="btn-pri" id="btn-guardar-clave">Guardar contraseña</button>
+    </section>
+
+    <section class="cuenta-bloque cuenta-salir" aria-labelledby="t-salir">
+      <div>
+        <h2 id="t-salir">Cerrar sesión</h2>
+        <p class="cuenta-detalle">Sales de tu cuenta en este equipo.</p>
+      </div>
+      <button type="button" class="btn-sec">Cerrar sesión</button>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div>NEXUS LABS es una academia para aprender programación desde cero.</div>
+  </footer>
+
+  <script>
+    function aplicarEstado(est) {
+      ['est-activa', 'est-cambiar', 'est-guardada'].forEach(id => {
+        document.getElementById(id).setAttribute('aria-pressed', 'false');
+      });
+      document.getElementById('aviso-nombre').hidden = true;
+      document.getElementById('det-nombre').open = false;
+      document.getElementById('aviso-clave-ok').hidden = true;
+      document.getElementById('aviso-clave-err').hidden = true;
+      document.getElementById('err-clave-actual').hidden = true;
+      document.getElementById('clave-actual').removeAttribute('aria-invalid');
+      document.getElementById('btn-cambiar-lang').hidden = true;
+
+      if (est === 'activa') {
+        document.getElementById('est-activa').setAttribute('aria-pressed', 'true');
+        document.getElementById('txt-lenguaje').textContent = 'Ya hiciste retos con este lenguaje, así que sigues con él en toda la ruta. Solo se puede cambiar antes del primer reto.';
+      } else if (est === 'cambiar') {
+        document.getElementById('est-cambiar').setAttribute('aria-pressed', 'true');
+        document.getElementById('aviso-nombre').hidden = false;
+        document.getElementById('det-nombre').open = true;
+        document.getElementById('txt-lenguaje').textContent = 'Puedes cambiarlo mientras no hayas hecho ningún reto. Después queda fijo.';
+        document.getElementById('btn-cambiar-lang').hidden = false;
+      } else {
+        document.getElementById('est-guardada').setAttribute('aria-pressed', 'true');
+        document.getElementById('aviso-clave-ok').hidden = false;
+        document.getElementById('aviso-clave-err').hidden = false;
+        document.getElementById('err-clave-actual').hidden = false;
+        document.getElementById('clave-actual').setAttribute('aria-invalid', 'true');
+      }
+    }
+
+    document.getElementById('est-activa').addEventListener('click', () => aplicarEstado('activa'));
+    document.getElementById('est-cambiar').addEventListener('click', () => aplicarEstado('cambiar'));
+    document.getElementById('est-guardada').addEventListener('click', () => aplicarEstado('guardada'));
+
+    document.querySelectorAll('.btn-mostrar').forEach(b => b.addEventListener('click', () => {
+      const inp = document.getElementById(b.dataset.target);
+      const ver = inp.type === 'password';
+      inp.type = ver ? 'text' : 'password';
+      b.textContent = ver ? 'Ocultar' : 'Mostrar';
+      b.setAttribute('aria-pressed', ver);
+    }));
+
+    document.getElementById('clave-nueva').addEventListener('input', (e) => {
+      const len = e.target.value.length;
+      const ay = document.getElementById('ayuda-clave-nueva');
+      if (len >= 10) {
+        ay.textContent = `✓ Longitud válida (${len} caracteres).`;
+        ay.className = 'campo-ayuda campo-ayuda-ok';
+      } else {
+        ay.textContent = `Al menos 10 caracteres (llevas ${len}). Una frase fácil de recordar sirve.`;
+        ay.className = 'campo-ayuda';
+      }
+    });
+
+    document.getElementById('btn-guardar-nombre').addEventListener('click', () => {
+      const v = document.getElementById('in-nombre').value.trim();
+      if (v) {
+        document.getElementById('val-nombre').textContent = v;
+        document.getElementById('cab-nombre').textContent = v;
+        document.getElementById('aviso-nombre').hidden = false;
+      }
+    });
+
+    document.getElementById('btn-cambiar-lang').addEventListener('click', (e) => {
+      const cur = document.getElementById('val-lenguaje').textContent;
+      const next = cur === 'Python' ? 'JavaScript' : 'Python';
+      document.getElementById('val-lenguaje').textContent = next;
+      e.currentTarget.textContent = `Cambiar a ${cur}`;
+    });
+
+    document.getElementById('btn-tema').addEventListener('click', (e) => {
+      const html = document.documentElement;
+      const claro = html.getAttribute('data-theme') !== 'claro';
+      html.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      e.currentTarget.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+      e.currentTarget.setAttribute('aria-pressed', claro);
+    });
+
+    aplicarEstado('activa');
+  </script>
+</body>
+</html>

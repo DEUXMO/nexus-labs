@@ -1,0 +1,352 @@
+{
+  "id": "ASM-1",
+  "nombre": "Habla con el procesador",
+  "pasos": [
+    "Dar órdenes al procesador",
+    "Sumar y restar",
+    "Contar como la máquina",
+    "Lenguaje máquina"
+  ],
+  "retos": [
+    {
+      "id": "ASM-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primera orden al procesador",
+      "explicacion": "El **procesador** es la pieza que hace todo el trabajo del ordenador. No entiende Python ni español: solo órdenes muy pequeñas, una detrás de otra. El **ensamblador** es la manera de escribirle esas órdenes con palabras.\n\nPara trabajar, el procesador tiene unas pocas cajas llamadas **registros**. Cada una guarda un número. Las que más vas a usar se llaman `a0`, `a1`, `a2` y así hasta `a7`.\n\nLa orden `li` pone un número en un registro.",
+      "ejemplo": "li a1, 12\n",
+      "despues": "Deja un 12 en `a1`. Primero va el registro, después una coma y después el número. Al pulsar Ejecutar verás cuánto vale cada registro al terminar.",
+      "tarea": "Escribe una orden que deje el número **7** en el registro `a0`.",
+      "pista": "Es una sola línea, igual que la del ejemplo. Cambia el registro y el número.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 7
+            }
+          }
+        ]
+      },
+      "exito": "Le diste tu primera orden directa al procesador, sin nada en medio."
+    },
+    {
+      "id": "ASM-1.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El número que se borró",
+      "explicacion": "Un registro guarda **un solo número**. Si pones otro, el anterior se pierde y nadie avisa.\n\nEl procesador hace las órdenes de arriba abajo, así que en cada registro queda lo último que escribiste en él.",
+      "ejemplo": "li a3, 1\nli a3, 2\nli a4, 9\n",
+      "despues": "Al terminar, `a3` vale 2. El 1 ya no está en ninguna parte.",
+      "tarea": "Este programa debería terminar con un 10 en `a0` y un 20 en `a1`, pero tiene dos fallos. Arréglalo.",
+      "pista": "Pulsa Ejecutar: el primer aviso te dice la línea. Después mira en qué registro escribe cada orden.",
+      "inicial": "li a0, 10\nli a0 20\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 10,
+              "a1": 20
+            }
+          }
+        ]
+      },
+      "exito": "Cada número tiene su registro. Saber qué hay en cada uno es lo más importante al leer ensamblador."
+    },
+    {
+      "id": "ASM-1.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La estación del tiempo",
+      "explicacion": "Los registros también guardan números negativos: se escribe el signo delante, como `-8`.\n\nY como los nombres `a0` o `a1` no dicen qué guardan, los programadores dejan notas. Una nota empieza por `#` y el procesador no la ve.",
+      "ejemplo": "li a5, -8   # grados en el congelador\nli a6, 3    # puertas abiertas\n",
+      "tarea": "Una estación del tiempo guarda tres datos. Escribe desde cero el programa que los pone en sus registros:\n\n`a0`: la temperatura, 4 grados bajo cero\n\n`a1`: la humedad, 60\n\n`a2`: la hora, 15",
+      "pista": "Son tres órdenes `li`, una por línea. Bajo cero se escribe con el signo menos pegado al número.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": -4,
+              "a1": 60,
+              "a2": 15
+            }
+          }
+        ]
+      },
+      "exito": "Tres datos en tres registros. Ahora toca hacer cuentas con ellos."
+    },
+    {
+      "id": "ASM-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Sumar dos registros",
+      "explicacion": "`add` suma dos registros y guarda el resultado en otro. Lleva tres nombres: **primero el que recibe**, después los dos que se suman.\n\nLos que se suman no cambian. En este reto, algunos registros ya traen un número al empezar, como si otro programa los hubiera preparado.",
+      "ejemplo": "li a3, 4\nli a4, 6\nadd a5, a3, a4\n",
+      "despues": "`a5` termina valiendo 10. Se lee: en `a5` guarda `a3` más `a4`.",
+      "tarea": "Una tienda ya puso el precio en `a0` y el envío en `a1`. Deja el total en `a2`.\n\nTiene que funcionar con cualquier precio, así que no escribas los números: usa los registros.",
+      "pista": "Una sola orden `add`. El primer registro es donde quieres el resultado.",
+      "inicial": "# a0 ya trae el precio y a1 el envío\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 35,
+              "a1": 10
+            },
+            "registros": {
+              "a2": 45
+            }
+          },
+          {
+            "entradas": {
+              "a0": 120,
+              "a1": 25
+            },
+            "registros": {
+              "a2": 145
+            }
+          }
+        ]
+      },
+      "exito": "Tu programa sirve para cualquier compra, no solo para esta."
+    },
+    {
+      "id": "ASM-1.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La resta al revés",
+      "explicacion": "`sub` resta: `sub a5, a3, a4` guarda en `a5` lo que vale `a3` **menos** `a4`.\n\nAl sumar da igual el orden, pero al restar no. Si los cambias, el resultado sale con el signo contrario.",
+      "ejemplo": "li a3, 10\nli a4, 4\nsub a5, a3, a4\nsub a6, a4, a3\n",
+      "despues": "`a5` vale 6 y `a6` vale -6.",
+      "tarea": "El cliente paga lo que hay en `a0`, y la compra cuesta lo que hay en `a1`. El programa debería dejar el cambio en `a2`, pero sale negativo. Arréglalo.",
+      "pista": "El cambio es lo que pagó menos lo que cuesta. Mira cuál de los dos va primero detrás de `a2`.",
+      "inicial": "# a0: lo que paga el cliente\n# a1: lo que cuesta la compra\nsub a2, a1, a0\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 50,
+              "a1": 32
+            },
+            "registros": {
+              "a2": 18
+            }
+          },
+          {
+            "entradas": {
+              "a0": 100,
+              "a1": 1
+            },
+            "registros": {
+              "a2": 99
+            }
+          }
+        ]
+      },
+      "exito": "El cambio ya sale bien. En una resta, el orden manda."
+    },
+    {
+      "id": "ASM-1.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Tres entradas de cine",
+      "explicacion": "`addi` suma un número a un registro. Para restar, el número va en negativo: `addi a3, a3, -2` le quita 2 a `a3`.\n\nFíjate en que `a3` sale dos veces: el procesador lee su valor, hace la cuenta y guarda el resultado en el mismo sitio.\n\nEste procesador, en su versión más sencilla, no sabe multiplicar. Para tener tres veces un número, se suma tres veces.",
+      "ejemplo": "li a3, 6\nadd a4, a3, a3\naddi a4, a4, 1\n",
+      "despues": "`a4` pasa por 12 y termina en 13.",
+      "tarea": "En `a0` está el precio de una entrada de cine. Escribe desde cero un programa que deje en `a1` lo que cuestan **3 entradas**, con un descuento de **5**.",
+      "pista": "Suma `a0` con `a0` y guárdalo en `a1`. Después súmale `a0` otra vez a `a1`. Por último, quítale 5 con `addi`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 12
+            },
+            "registros": {
+              "a1": 31
+            }
+          },
+          {
+            "entradas": {
+              "a0": 20
+            },
+            "registros": {
+              "a1": 55
+            }
+          }
+        ]
+      },
+      "exito": "Encadenaste varias órdenes para llegar a un resultado. Así está hecho cualquier programa por dentro."
+    },
+    {
+      "id": "ASM-1.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Contar con ceros y unos",
+      "explicacion": "Por dentro, el procesador solo distingue dos estados: apagado y encendido. Los escribimos **0** y **1**, y cada uno se llama **bit**. Contar así se llama contar en **binario**.\n\nCada posición vale el doble que la de su derecha: 1, 2, 4, 8, 16… Para saber cuánto vale un número binario, suma las posiciones que tienen un 1.\n\nEn ensamblador, un número binario empieza por `0b`.",
+      "ejemplo": "li a3, 0b1010\n",
+      "despues": "`1010` tiene un 1 en la posición del 8 y otro en la del 2: 8 + 2 = 10. Al ejecutar, `a3` vale 10.",
+      "tarea": "Deja un **13** en `a0`, pero escríbelo en binario.",
+      "pista": "Busca qué posiciones suman 13: 8 + 4 + 1. Pon un 1 en esas tres y un 0 en la del 2.",
+      "inicial": "# Escribe el 13 en binario, con 0b delante\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 13
+            }
+          }
+        ],
+        "usa": [
+          {
+            "texto": "0b",
+            "mensaje": "`a0` vale 13, pero lo escribiste de otra forma. Escríbelo en binario, con `0b` delante."
+          }
+        ]
+      },
+      "exito": "Ya cuentas como el procesador. Todo lo que guarda un ordenador, hasta las fotos, son ceros y unos."
+    },
+    {
+      "id": "ASM-1.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El 10 que no es diez",
+      "explicacion": "El binario se hace largo enseguida. Por eso se juntan los bits de cuatro en cuatro y cada grupo se escribe con una sola cifra. Eso es el **hexadecimal**.\n\nCuatro bits llegan hasta 15, y no hay cifras para tanto. Después del 9 se usan letras: `a` es 10, `b` es 11, `c` es 12, `d` es 13, `e` es 14 y `f` es 15.\n\nEmpieza por `0x`. Cada posición vale **16 veces** la de su derecha, así que `0x10` no es diez: es 16.",
+      "ejemplo": "li a3, 0xc\nli a4, 0x1f\n",
+      "despues": "`a3` vale 12. `a4` vale 31: una vez 16, más 15.",
+      "tarea": "Este programa debería dejar un **10** en `a0` y un **255** en `a1`. Quien lo escribió se confundió con el hexadecimal. Corrige los dos números, sin dejar de escribirlos en hexadecimal.",
+      "pista": "El 10 cabe en una sola cifra: es una letra. El 255 son dos cifras: 15 veces 16, más 15.",
+      "inicial": "li a0, 0x10   # debería ser 10\nli a1, 0x55   # debería ser 255\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 10,
+              "a1": 255
+            }
+          }
+        ],
+        "usa": [
+          {
+            "texto": "0x",
+            "veces": 2,
+            "mensaje": "Los valores son correctos, pero hay que escribir los dos en hexadecimal, con `0x` delante."
+          }
+        ]
+      },
+      "exito": "Ahora, cuando veas un código como `0xff`, sabrás que es 255: ocho bits encendidos."
+    },
+    {
+      "id": "ASM-1.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El panel de ocho luces",
+      "explicacion": "Muchos aparatos se manejan así: cada bit de un número enciende o apaga una cosa. Con ocho bits controlas ocho luces.\n\nPara pasar de binario a hexadecimal, parte el número en grupos de cuatro bits y convierte cada grupo por separado.",
+      "ejemplo": "li a3, 0b00100110\nli a4, 0x26\n",
+      "despues": "Los dos valen 38. El grupo `0010` es un 2 y el grupo `0110` es un 6.",
+      "tarea": "Un panel tiene ocho luces, una por bit. Hay que encender la **primera**, la **cuarta** y la **octava**, contando desde la derecha.\n\nDeja ese número en `a0`, escrito en binario, y el mismo número en `a1`, escrito en hexadecimal.",
+      "pista": "Escribe ocho ceros y cambia por un 1 el primero, el cuarto y el octavo desde la derecha. Después convierte cada grupo de cuatro.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 137
+            },
+            "mensaje": "El número de `a0` no enciende la primera, la cuarta y la octava luz. Cuenta los bits desde la derecha."
+          },
+          {
+            "registros": {
+              "a1": 137
+            },
+            "mensaje": "`a0` está bien, pero `a1` no vale lo mismo. Convierte cada grupo de cuatro bits en una cifra."
+          }
+        ],
+        "usa": [
+          {
+            "texto": "0b",
+            "mensaje": "Escribe el número de `a0` en binario, con `0b` delante."
+          },
+          {
+            "texto": "0x",
+            "mensaje": "Escribe el número de `a1` en hexadecimal, con `0x` delante."
+          }
+        ]
+      },
+      "exito": "Así se encienden de verdad las luces de un aparato: un bit para cada una."
+    },
+    {
+      "id": "ASM-1.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Lo que de verdad lee el procesador",
+      "explicacion": "El procesador no lee palabras como `li`. Cada orden se convierte en un número de 32 bits, y ese número es el **lenguaje máquina**. Mira a la derecha de tu código: el editor te enseña el número de cada línea, en hexadecimal.\n\nTambién puedes escribir ese número tú. `.word` quiere decir «pon este número tal cual».\n\nEn `00500513`, las tres primeras cifras, `005`, son el número que se guarda. Las otras cinco, `00513`, dicen «guárdalo en `a0`».",
+      "ejemplo": "li a0, 5\n.word 0x00500513\n",
+      "despues": "Las dos líneas son exactamente la misma orden. Compruébalo en los números de la derecha.",
+      "tarea": "Deja un **9** en `a0` hablando en lenguaje máquina: usa `.word` y no uses `li`.",
+      "pista": "Copia la línea `.word` del ejemplo y cambia las tres cifras que guardan el número.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 9
+            }
+          }
+        ],
+        "maquina": "Esta línea está escrita en ensamblador. En este reto, cada orden va como número, con `.word` delante."
+      },
+      "exito": "Acabas de escribir en lenguaje máquina, lo único que entiende un procesador."
+    },
+    {
+      "id": "ASM-1.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Una cifra cambiada",
+      "explicacion": "En lenguaje máquina, una cifra equivocada cambia la orden entera, y no hay ninguna palabra que te ayude a verlo.\n\nLas cinco últimas cifras dicen qué registro recibe el número: `00513` es `a0`, `00593` es `a1` y `00613` es `a2`.\n\nLas tres primeras son el número **en hexadecimal**. Por eso el 11 se escribe `00b`.",
+      "ejemplo": ".word 0x00b00593\n",
+      "despues": "Deja un 11 en `a1`.",
+      "tarea": "Este programa debería dejar un **12** en `a0` y un **3** en `a1`. Cada línea tiene un fallo. Arréglalas sin salir del lenguaje máquina.",
+      "pista": "Ejecuta y mira qué registros cambian. En la primera línea falla el número: 12 en hexadecimal es una sola letra. En la segunda, el registro.",
+      "inicial": ".word 0x01200513   # debería dejar 12 en a0\n.word 0x00300613   # debería dejar 3 en a1\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 12,
+              "a1": 3
+            }
+          }
+        ],
+        "maquina": "Esta línea está escrita en ensamblador. En este reto, cada orden va como número, con `.word` delante."
+      },
+      "exito": "Encontraste el fallo leyendo solo números. Así se buscaban los errores antes de que existiera el ensamblador."
+    },
+    {
+      "id": "ASM-1.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Un programa entero en números",
+      "explicacion": "Nadie se sabe de memoria todos los números. Los primeros programadores escribían la orden con palabras en un papel, buscaban su número en una tabla y lo copiaban. Hacer eso es **ensamblar**.\n\nAquí tienes la tabla al lado: escribe la orden, mira su número a la derecha y cámbiala por `.word 0x` y ese número.",
+      "ejemplo": ".word 0x00200693\n.word 0x00168713\n",
+      "despues": "Es lo mismo que `li a3, 2` y `addi a4, a3, 1`. Termina con un 2 en `a3` y un 3 en `a4`.",
+      "tarea": "Escribe desde cero un programa **entero en lenguaje máquina** que haga esto:\n\nguarda un 20 en `a0`\n\nguarda un 30 en `a1`\n\ndeja la suma de los dos en `a2`",
+      "pista": "Escríbelo primero en ensamblador: dos `li` y un `add`. Comprueba con Ejecutar que `a2` vale 50. Después cambia cada línea por su número.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 20,
+              "a1": 30,
+              "a2": 50
+            }
+          }
+        ],
+        "maquina": "Esta línea está escrita en ensamblador. En este reto, cada orden va como número, con `.word` delante."
+      },
+      "exito": "Hiciste a mano el trabajo del ensamblador. Ya sabes qué hay debajo de cualquier programa, también de los de Python."
+    }
+  ]
+}

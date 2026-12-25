@@ -13,6 +13,7 @@ import (
 	"html/template"
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -22,11 +23,16 @@ var archivos embed.FS
 // Lenguajes que entiende el editor de Programación, en el orden en que se muestran.
 var Lenguajes = []Lenguaje{{ID: "py", Nombre: "Python"}, {ID: "js", Nombre: "JavaScript"}}
 
+// lenguajesConNiveles son los que no traducen los niveles del curso: traen los suyos (ver Curso.Para).
+var lenguajesConNiveles = []Lenguaje{{ID: "cob", Nombre: "COBOL"}, {ID: "asm", Nombre: "Ensamblador"}, {ID: "c", Nombre: "C"}}
+
 // Lenguaje es una opción del selector del aula.
 type Lenguaje struct{ ID, Nombre string }
 
+func todosLosLenguajes() []Lenguaje { return slices.Concat(Lenguajes, lenguajesConNiveles) }
+
 func lenguajePorID(id string) Lenguaje {
-	for _, l := range Lenguajes {
+	for _, l := range todosLosLenguajes() {
 		if l.ID == id {
 			return l
 		}
@@ -43,7 +49,7 @@ func (p *PorLenguaje) UnmarshalJSON(b []byte) error {
 	var uno string
 	if err := json.Unmarshal(b, &uno); err == nil {
 		*p = PorLenguaje{"": uno}
-		for _, l := range Lenguajes {
+		for _, l := range todosLosLenguajes() {
 			(*p)[l.ID] = uno
 		}
 		return nil
@@ -133,34 +139,76 @@ type Curso struct {
 	Niveles   []*Nivel
 	Partes    []*Parte
 	retos     map[string]*Reto
+
+	// variantes son los lenguajes con niveles propios: misma ruta y misma dirección, otros niveles y otros retos.
+	variantes []*Curso
 }
 
-// RequiereLenguaje indica si el curso obliga al alumno a escoger entre varios lenguajes.
-func (c *Curso) RequiereLenguaje() bool {
-	return c != nil && len(c.Lenguajes) > 1
+// Para devuelve el curso tal como lo ve quien aprende con ese lenguaje: el mismo curso o, si el lenguaje
+// tiene niveles propios, esos niveles.
+func (c *Curso) Para(lenguaje string) *Curso {
+	if v := c.Variante(lenguaje); v != nil {
+		return v
+	}
+	return c
 }
 
-// BuscarLenguaje devuelve el lenguaje del curso con ese ID, o nil si no pertenece al curso.
-func (c *Curso) BuscarLenguaje(id string) *Lenguaje {
+// Variante devuelve los niveles propios de un lenguaje, o nil si aprende con los niveles del curso.
+func (c *Curso) Variante(lenguaje string) *Curso {
 	if c == nil {
 		return nil
 	}
-	for i := range c.Lenguajes {
-		if c.Lenguajes[i].ID == id {
-			return &c.Lenguajes[i]
+	for _, v := range c.variantes {
+		if v.Lenguajes[0].ID == lenguaje {
+			return v
 		}
 	}
 	return nil
 }
 
-// OtroLenguaje devuelve otro lenguaje distinto de id dentro del curso, o nil si no hay otro.
-func (c *Curso) OtroLenguaje(id string) *Lenguaje {
-	if c == nil || len(c.Lenguajes) < 2 {
+// Variantes son los lenguajes con niveles propios que ofrece el curso.
+func (c *Curso) Variantes() []*Curso {
+	if c == nil {
 		return nil
 	}
-	for i := range c.Lenguajes {
-		if c.Lenguajes[i].ID != id {
-			return &c.Lenguajes[i]
+	return c.variantes
+}
+
+// Opciones son todos los lenguajes que el alumno puede escoger, en el orden en que se muestran.
+func (c *Curso) Opciones() []Lenguaje {
+	if c == nil {
+		return nil
+	}
+	out := slices.Clone(c.Lenguajes)
+	for _, v := range c.variantes {
+		out = append(out, v.Lenguajes[0])
+	}
+	return out
+}
+
+// BuscarReto busca un reto por su id en todos los lenguajes del curso.
+func (c *Curso) BuscarReto(id string) *Reto {
+	if r := c.Reto(id); r != nil {
+		return r
+	}
+	for _, v := range c.variantes {
+		if r := v.Reto(id); r != nil {
+			return r
+		}
+	}
+	return nil
+}
+
+// RequiereLenguaje indica si el curso obliga al alumno a escoger entre varios lenguajes.
+func (c *Curso) RequiereLenguaje() bool {
+	return len(c.Opciones()) > 1
+}
+
+// BuscarLenguaje devuelve el lenguaje del curso con ese ID, o nil si no pertenece al curso.
+func (c *Curso) BuscarLenguaje(id string) *Lenguaje {
+	for _, l := range c.Opciones() {
+		if l.ID == id {
+			return &l
 		}
 	}
 	return nil
@@ -184,17 +232,26 @@ type parteIndice struct {
 	Niveles []string `json:"niveles"`
 }
 
+type nivelIndice struct {
+	ID      string `json:"id"`
+	Nombre  string `json:"nombre"`
+	Resumen string `json:"resumen,omitempty"`
+}
+
 // indice describe el orden y nombre de los niveles; los que aún no tienen retos se muestran bloqueados.
 type indice struct {
 	Nombre    string        `json:"nombre"`
 	Entorno   string        `json:"entorno,omitempty"`
 	Lenguajes *[]string     `json:"lenguajes"`
 	Partes    []parteIndice `json:"partes,omitempty"`
-	Niveles   []struct {
-		ID      string `json:"id"`
-		Nombre  string `json:"nombre"`
-		Resumen string `json:"resumen,omitempty"`
-	} `json:"niveles"`
+	Niveles   []nivelIndice `json:"niveles"`
+
+	// Variantes: lenguajes que traen sus propios niveles en vez de traducir los del curso. Usan su mismo entorno.
+	Variantes []struct {
+		Lenguaje string        `json:"lenguaje"`
+		Partes   []parteIndice `json:"partes,omitempty"`
+		Niveles  []nivelIndice `json:"niveles"`
+	} `json:"variantes,omitempty"`
 }
 
 // Cargar lee todos los cursos. Falla si un archivo está mal: mejor al arrancar que delante de un alumno.
@@ -254,15 +311,37 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 		}
 	}
 
-	c := &Curso{
-		Slug:      slug,
-		Nombre:    idx.Nombre,
-		Entorno:   entorno,
-		Lenguajes: langs,
-		retos:     map[string]*Reto{},
+	c, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Entorno: entorno, Lenguajes: langs}, idx.Niveles, idx.Partes)
+	if err != nil {
+		return nil, err
 	}
-	porID := make(map[string]*Nivel, len(idx.Niveles))
-	for i, n := range idx.Niveles {
+	for _, vi := range idx.Variantes {
+		if strings.TrimSpace(vi.Lenguaje) == "" || c.BuscarLenguaje(vi.Lenguaje) != nil {
+			return nil, fmt.Errorf("%s/indice.json: lenguaje inválido o repetido %q", slug, vi.Lenguaje)
+		}
+		v, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Entorno: entorno, Lenguajes: []Lenguaje{lenguajePorID(vi.Lenguaje)}}, vi.Niveles, vi.Partes)
+		if err != nil {
+			return nil, err
+		}
+		if v.Primero() == nil {
+			return nil, fmt.Errorf("%s/indice.json: el lenguaje %q no tiene ningún reto", slug, vi.Lenguaje)
+		}
+		for id := range v.retos {
+			if c.BuscarReto(id) != nil {
+				return nil, fmt.Errorf("%s: reto repetido %s", slug, id)
+			}
+		}
+		c.variantes = append(c.variantes, v)
+	}
+	return c, nil
+}
+
+// cargarNiveles lee los niveles y las partes de un curso, o de un lenguaje con niveles propios.
+func cargarNiveles(fsys fs.FS, c *Curso, niveles []nivelIndice, partes []parteIndice) (*Curso, error) {
+	slug := c.Slug
+	c.retos = map[string]*Reto{}
+	porID := make(map[string]*Nivel, len(niveles))
+	for i, n := range niveles {
 		if porID[n.ID] != nil {
 			return nil, fmt.Errorf("%s/indice.json: nivel repetido %s", slug, n.ID)
 		}
@@ -294,10 +373,10 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 		porID[n.ID] = nivel
 		c.Niveles = append(c.Niveles, nivel)
 	}
-	if len(idx.Partes) > 0 {
+	if len(partes) > 0 {
 		asignados := make(map[string]bool, len(c.Niveles))
-		numeros := make(map[int]bool, len(idx.Partes))
-		for _, p := range idx.Partes {
+		numeros := make(map[int]bool, len(partes))
+		for _, p := range partes {
 			if p.Numero < 1 || strings.TrimSpace(p.Nombre) == "" {
 				return nil, fmt.Errorf("%s/indice.json: parte inválida (%d, %q)", slug, p.Numero, p.Nombre)
 			}

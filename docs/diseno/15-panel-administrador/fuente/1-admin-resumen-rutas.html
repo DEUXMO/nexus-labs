@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 15 · 1 — Panel admin: Resumen, rutas y salud (/admin)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --r-prog: #38bdf8; --r-web: #c084fc; --r-datos: #2dd4bf;
+      --r-git: #fb923c; --r-linux: #a3e635; --r-docker: #818cf8; --r-seg: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --r-prog: #0369a1; --r-web: #7e22ce; --r-datos: #0f766e;
+      --r-git: #c2410c; --r-linux: #4d7c0f; --r-docker: #4338ca; --r-seg: #be123c;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+
+    /* Barrita de control de maqueta (NO se renderiza en producción) */
+    .maqueta-bar {
+      min-height: 36px;
+      padding: 6px 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera fiel a layout.html */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-nav a {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--secundario);
+      padding: 6px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .cab-nav a:hover { color: var(--texto); }
+    .btn-tema, .pill-nav-admin {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+    }
+    .pill-nav-admin {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 13%, var(--superficie));
+      color: var(--senal);
+    }
+    .cab-usuario {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Contenedor principal */
+    .pagina {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 26px 24px 40px;
+      display: grid;
+      gap: 20px;
+    }
+    .admin-cabeza {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--senal);
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 2.8vw, 34px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .subnav-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--linea);
+    }
+    .tabs-panel {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-panel {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .tab-panel:hover { color: var(--texto); background: var(--superficie-elevada); }
+    .tab-panel[aria-current="page"] {
+      color: var(--senal);
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+    }
+    .badge-num {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      border: 1px solid var(--aviso-borde);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .btn-sec {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Alerta operativa */
+    .alerta {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+    .alerta-izq { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 320px; }
+    .alerta .btn-sec { flex-shrink: 0; }
+    .alerta-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--error-borde);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .kpi-etq { font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; color: var(--secundario); }
+    .txt-ok { color: var(--exito-texto); }
+    .txt-aviso { color: var(--aviso-texto); }
+    .txt-err { color: var(--error); }
+
+    /* Rejilla principal */
+    .rejilla {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .col { display: grid; gap: 18px; min-width: 0; }
+    .bloque {
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.015em; }
+    .bloque-sub { margin: 2px 0 0; font-size: 13px; color: var(--secundario); }
+
+    /* Lista de rutas */
+    .rutas-lista { display: grid; gap: 10px; }
+    .ruta-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: grid;
+      gap: 10px;
+    }
+    .ruta-card.oculta {
+      border-style: dashed;
+      background: color-mix(in srgb, var(--superficie-elevada) 55%, var(--fondo));
+    }
+    .ruta-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ruta-izq { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ruta-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .ruta-info { min-width: 0; }
+    .ruta-nom {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--texto);
+    }
+    .ruta-num { color: var(--secundario); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ruta-meta {
+      font-size: 12px;
+      color: var(--secundario);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip-cod {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      font-size: 11px;
+      color: var(--texto);
+    }
+    .ruta-der { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    /* Píldoras con alto contraste en ambos temas */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border-color: color-mix(in srgb, var(--exito) 45%, transparent); }
+    .pill-aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error); border-color: var(--error-borde); }
+    .pill-apagado { background: var(--superficie-elevada); color: var(--secundario); border-color: var(--borde-control); }
+    .pill-admin { background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--senal); border-color: var(--senal); }
+
+    /* Interruptor accesible */
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--texto);
+      transition: transform 0.18s ease;
+    }
+    .switch[aria-checked="true"] {
+      background: var(--exito);
+      border-color: var(--exito);
+    }
+    .switch[aria-checked="true"]::after {
+      transform: translateX(20px);
+      background: #ffffff;
+    }
+
+    /* Confirmación inline al ocultar */
+    .confirm-inline {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .confirm-acc { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* Resumen fuentes inferior */
+    .resumen-fuentes {
+      padding: 13px 15px;
+      border-radius: 11px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .resumen-fuentes.con-error {
+      border-color: var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+    }
+    .enlace-inline { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+    /* Salud técnica */
+    .salud-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+    .salud-lista li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--linea);
+      font-size: 13.5px;
+    }
+    .salud-lista li:last-child { border-bottom: 0; }
+    .salud-lista span { color: var(--secundario); }
+
+    /* Tabla de interruptores (FLAGS) */
+    details.flags-box {
+      border-top: 1px solid var(--linea);
+      padding-top: 12px;
+    }
+    details.flags-box summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--texto);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    details.flags-box summary::-webkit-details-marker { display: none; }
+    details.flags-box summary .sum-izq::before { content: "▸ "; color: var(--senal); }
+    details.flags-box[open] summary .sum-izq::before { content: "▾ "; }
+    .flags-nota { margin: 8px 0 10px; font-size: 12px; color: var(--secundario); }
+    .flags-scroll { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    .flags-tabla { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .flags-tabla th {
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--secundario);
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+    }
+    .flags-tabla td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--linea);
+      vertical-align: top;
+    }
+    .flags-tabla tr:last-child td { border-bottom: 0; }
+    .flag-desc { display: block; margin-top: 2px; font-size: 11px; color: var(--secundario); line-height: 1.35; }
+    .flag-fecha { white-space: nowrap; color: var(--secundario); font-variant-numeric: tabular-nums; }
+
+    /* Accesos rápidos laterales */
+    .rapidos-lista { display: grid; gap: 9px; }
+    .rapido-card {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rapido-card:hover { border-color: var(--senal); }
+    .rapido-tit { font-weight: 800; font-size: 13.5px; color: var(--texto); }
+    .rapido-sub { font-size: 12px; color: var(--secundario); }
+
+    @media (max-width: 1080px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rejilla { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 15 · 1/4 · Panel admin: Resumen, rutas y salud (/admin)</strong> — Maqueta visual (no se programa aún)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-normal" aria-pressed="true">1 · Normal (7/7 rutas)</button>
+      <button type="button" class="modo-btn" id="est-ocultar" aria-pressed="false">2 · Confirmar ocultar + FLAGS</button>
+      <button type="button" class="modo-btn" id="est-alerta" aria-pressed="false">3 · Alerta operativa</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#resumen">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="pill-nav-admin" href="#resumen" aria-current="page">Panel admin</a>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">A</span><span>Admin</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pagina" id="resumen">
+    <header class="admin-cabeza">
+      <div>
+        <p class="kicker">Panel de gobierno</p>
+        <h1>Estado general de la academia</h1>
+      </div>
+      <a class="btn-sec" href="#vista-estudiante">Ver como estudiante</a>
+    </header>
+
+    <nav class="subnav-fila" aria-label="Secciones del panel">
+      <div class="tabs-panel">
+        <a class="tab-panel" href="#resumen" aria-current="page">Resumen y rutas</a>
+        <a class="tab-panel" href="#fuentes">Fuentes oficiales <span class="badge-num" id="nav-badge-fuentes">3</span></a>
+        <a class="tab-panel" href="#cuentas">Cuentas y roles</a>
+        <a class="tab-panel" href="#actividad">Actividad</a>
+      </div>
+      <span class="mono" style="font-size:12px;color:var(--secundario);">13 interruptores · 2 roles</span>
+    </nav>
+
+    <div class="alerta" id="alerta-db" role="alert" hidden>
+      <div class="alerta-izq">
+        <span class="alerta-ico" aria-hidden="true">!</span>
+        <span><strong>PostgreSQL sin respuesta.</strong> La conexión falló al comprobar la salud de la base. Los cambios administrativos quedan pausados hasta recuperar conexión.</span>
+      </div>
+      <button type="button" class="btn-sec" id="btn-reintentar-db">Reintentar conexión</button>
+    </div>
+
+    <section class="kpis" aria-label="Resumen de estado">
+      <article class="kpi">
+        <span class="kpi-etq">Estudiantes</span>
+        <strong class="kpi-val">27</strong>
+        <span class="kpi-sub">+5 en los últimos 7 días</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Rutas publicadas</span>
+        <strong class="kpi-val" id="kpi-rutas-val">7 de 7</strong>
+        <span class="kpi-sub" id="kpi-rutas-sub">Todas abiertas</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Propuestas de fuentes</span>
+        <strong class="kpi-val txt-aviso" id="kpi-fuentes-val">3 pendientes</strong>
+        <span class="kpi-sub" id="kpi-fuentes-sub">Esperan tu decisión</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Salud del sistema</span>
+        <strong class="kpi-val txt-ok" id="kpi-salud-val">● Operativo</strong>
+        <span class="kpi-sub" id="kpi-salud-sub">PostgreSQL conectada</span>
+      </article>
+    </section>
+
+    <div class="rejilla">
+      <div class="col">
+        <section class="bloque" id="rutas" aria-labelledby="t-rutas">
+          <div>
+            <h2 id="t-rutas">Rutas de la academia</h2>
+            <p class="bloque-sub">Publica u oculta cada ruta al instante. Ocultar una ruta no borra el avance de los estudiantes: solo la muestra como «Próximamente» en el catálogo.</p>
+          </div>
+          <div class="rutas-lista" id="rutas-lista"></div>
+        </section>
+
+        <section class="bloque" id="fuentes" aria-labelledby="t-fuentes">
+          <div>
+            <h2 id="t-fuentes">Actualizaciones detectadas por ruta</h2>
+            <p class="bloque-sub">Revisión semanal automática de documentación oficial. Ningún cambio toca el aula sin tu aprobación.</p>
+          </div>
+          <div class="resumen-fuentes" id="resumen-fuentes">
+            <span id="resumen-fuentes-txt"><strong>3 propuestas pendientes:</strong> Python 3.13, PostgreSQL 17 y Compose v2.</span>
+            <a class="enlace-inline" href="#ir-fuentes">Revisar propuestas →</a>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="bloque" aria-labelledby="t-salud">
+          <div>
+            <h2 id="t-salud">Salud técnica y operación</h2>
+            <p class="bloque-sub">Estado real del servidor, base de datos y banderas de lanzamiento.</p>
+          </div>
+          <ul class="salud-lista">
+            <li><span>Servidor</span><strong class="txt-ok">Operativo</strong></li>
+            <li><span>Base de datos</span><strong class="txt-ok" id="salud-db">PostgreSQL conectada</strong></li>
+            <li><span>Rutas visibles</span><strong id="salud-rutas">7 de 7</strong></li>
+            <li><span>Interruptores encendidos</span><strong>12 de 13</strong></li>
+            <li><span>Revisión semanal de fuentes</span><strong class="txt-ok" id="salud-fuentes">Al día · Hoy 06:00</strong></li>
+          </ul>
+
+          <details class="flags-box" id="flags-details">
+            <summary><span class="sum-izq">Interruptores (<code>FLAGS</code>)</span><span class="pill pill-apagado">Solo lectura</span></summary>
+            <p class="flags-nota">Se encienden o apagan en las variables de entorno del servidor sin cambiar el código.</p>
+            <div class="flags-scroll">
+              <table class="flags-tabla">
+                <thead>
+                  <tr>
+                    <th>Interruptor</th>
+                    <th>Estado</th>
+                    <th>Revisar</th>
+                  </tr>
+                </thead>
+                <tbody id="flags-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="bloque" aria-labelledby="t-accesos">
+          <div>
+            <h2 id="t-accesos">Accesos de gestión</h2>
+            <p class="bloque-sub">Las secciones detalladas viven en sus propias vistas para mantener este resumen despejado.</p>
+          </div>
+          <div class="rapidos-lista">
+            <a class="rapido-card" href="#ir-cuentas">
+              <div>
+                <div class="rapido-tit">Cuentas y roles</div>
+                <div class="rapido-sub">27 estudiantes · 1 administrador · buscador y cambio seguro</div>
+              </div>
+              <span class="pill pill-admin">28</span>
+            </a>
+            <a class="rapido-card" href="#ir-fuentes">
+              <div>
+                <div class="rapido-tit">Fuentes oficiales</div>
+                <div class="rapido-sub">Comparar cambios propuestos y vigilar las 7 URLs</div>
+              </div>
+              <span class="pill pill-aviso" id="rapido-fuentes-pill">3 pendientes</span>
+            </a>
+            <a class="rapido-card" href="#ir-actividad">
+              <div>
+                <div class="rapido-tit">Registro de actividad</div>
+                <div class="rapido-sub">Últimas acciones de rutas, fuentes y cuentas</div>
+              </div>
+              <span class="pill pill-apagado">Hoy · 06:00</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const ICONOS = {
+        programacion: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+        web: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="20"/></svg>',
+        datos: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>',
+        git: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 8.5c0 4-3 5-6 5s-6 .5-6 2"/></svg>',
+        linux: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 10 10 12.5 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>',
+        docker: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>',
+        seguridad: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>'
+      };
+
+      const RUTAS = [
+        { slug: "programacion", num: "01", nombre: "Programación", niveles: 19, flag: "aula", color: "var(--r-prog)", abierta: true },
+        { slug: "web", num: "02", nombre: "Web: frontend y backend", niveles: 8, flag: "entorno-web", color: "var(--r-web)", abierta: true },
+        { slug: "datos", num: "03", nombre: "Bases de datos", niveles: 16, flag: "entorno-sql", color: "var(--r-datos)", abierta: true },
+        { slug: "git", num: "04", nombre: "Git", niveles: 9, flag: "entorno-git", color: "var(--r-git)", abierta: true },
+        { slug: "linux", num: "05", nombre: "Linux", niveles: 10, flag: "entorno-linux", color: "var(--r-linux)", abierta: true },
+        { slug: "docker", num: "06", nombre: "Docker", niveles: 8, flag: "entorno-docker", color: "var(--r-docker)", abierta: true },
+        { slug: "seguridad", num: "07", nombre: "Ciberseguridad", niveles: 16, flag: "entorno-seguridad", color: "var(--r-seg)", abierta: true }
+      ];
+
+      const FLAGS = [
+        { n: "aula", d: "Pantalla del reto con editor (fase 2)", on: true, r: "2027-03-31" },
+        { n: "entorno-api", d: "Cliente de API simulado en memoria (HTTP/JSON) para Backend", on: true, r: "2027-06-30" },
+        { n: "entorno-docker", d: "Entorno Docker simulado en navegador con retos DOCK-1..8", on: true, r: "2027-06-30" },
+        { n: "entorno-git", d: "Entorno Git simulado en memoria para versiones y ramas", on: true, r: "2027-06-30" },
+        { n: "entorno-linux", d: "Terminal Linux simulada en memoria para archivos y red", on: true, r: "2027-06-30" },
+        { n: "entorno-nosql", d: "Explorador NoSQL documental simulado en memoria", on: true, r: "2027-06-30" },
+        { n: "entorno-programacion", d: "Editor de Python y JavaScript dentro del aula", on: true, r: "2027-03-31" },
+        { n: "entorno-seguridad", d: "Laboratorio de Ciberseguridad aislado en memoria (SEG-1..16)", on: true, r: "2027-06-30" },
+        { n: "entorno-sql", d: "Consola SQL simulada en memoria para bases relacionales", on: true, r: "2027-06-30" },
+        { n: "entorno-web", d: "Entorno Web aislado (HTML, CSS y JS) para Frontend", on: true, r: "2027-06-30" },
+        { n: "prueba-sin-cuenta", d: "Nivel 1 de Programación sin cuenta y migración al registrarse", on: true, r: "2027-03-31" },
+        { n: "radar", d: "Radar de progreso (fase 4)", on: false, r: "2027-06-30" },
+        { n: "recuperar-clave", d: "Enlace por correo (Brevo) para crear nueva contraseña", on: true, r: "2027-03-31" }
+      ];
+
+      let confirmandoSlug = null;
+
+      function renderFlags() {
+        document.getElementById("flags-tbody").innerHTML = FLAGS.map((f) =>
+          '<tr>'
+          + '<td><code>' + f.n + '</code><span class="flag-desc">' + f.d + '</span></td>'
+          + '<td><span class="pill ' + (f.on ? 'pill-ok' : 'pill-apagado') + '">' + (f.on ? 'Encendido' : 'Apagado') + '</span></td>'
+          + '<td class="flag-fecha">' + f.r + '</td>'
+          + '</tr>'
+        ).join("");
+      }
+
+      function renderRutas() {
+        const abiertas = RUTAS.filter((r) => r.abierta).length;
+        document.getElementById("kpi-rutas-val").textContent = abiertas + " de 7";
+        document.getElementById("kpi-rutas-sub").textContent = abiertas === 7 ? "Todas abiertas" : (7 - abiertas) + " dice «Próximamente»";
+        document.getElementById("salud-rutas").textContent = abiertas + " de 7";
+
+        document.getElementById("rutas-lista").innerHTML = RUTAS.map((r) => {
+          const pill = r.abierta
+            ? '<span class="pill pill-ok">● Publicada</span>'
+            : '<span class="pill pill-apagado">○ En borrador</span>';
+          const conf = confirmandoSlug === r.slug
+            ? '<div class="confirm-inline">'
+              + '<span>Ocultar <strong>' + r.nombre + '</strong> no borra el avance de los estudiantes; solo la muestra como «Próximamente».</span>'
+              + '<div class="confirm-acc">'
+              + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+              + '<button type="button" class="btn-pri" data-confirmar="' + r.slug + '">Confirmar ocultar</button>'
+              + '</div></div>'
+            : '';
+          return '<div class="ruta-card' + (r.abierta ? '' : ' oculta') + '" data-ruta="' + r.slug + '">'
+            + '<div class="ruta-fila">'
+            + '<div class="ruta-izq">'
+            + '<span class="ruta-ico" style="color:' + r.color + ';" aria-hidden="true">' + ICONOS[r.slug] + '</span>'
+            + '<div class="ruta-info">'
+            + '<div class="ruta-nom"><span class="ruta-num">' + r.num + '</span><span>' + r.nombre + '</span></div>'
+            + '<div class="ruta-meta"><span>' + r.niveles + ' niveles</span><span>·</span><code class="chip-cod">' + r.flag + '</code></div>'
+            + '</div></div>'
+            + '<div class="ruta-der">' + pill
+            + '<button type="button" class="switch" role="switch" aria-checked="' + String(r.abierta) + '" aria-label="Publicar u ocultar ' + r.nombre + '" data-toggle="' + r.slug + '"></button>'
+            + '</div></div>' + conf + '</div>';
+        }).join("");
+
+        document.querySelectorAll("[data-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const slug = btn.dataset.toggle;
+            const rt = RUTAS.find((x) => x.slug === slug);
+            if (rt.abierta) {
+              confirmandoSlug = confirmandoSlug === slug ? null : slug;
+            } else {
+              rt.abierta = true;
+              confirmandoSlug = null;
+            }
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-cancelar]").forEach((btn) => {
+          btn.addEventListener("click", () => { confirmandoSlug = null; renderRutas(); });
+        });
+        document.querySelectorAll("[data-confirmar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rt = RUTAS.find((x) => x.slug === btn.dataset.confirmar);
+            if (rt) rt.abierta = false;
+            confirmandoSlug = null;
+            renderRutas();
+          });
+        });
+      }
+
+      const btnEstados = {
+        normal: document.getElementById("est-normal"),
+        ocultar: document.getElementById("est-ocultar"),
+        alerta: document.getElementById("est-alerta")
+      };
+
+      function aplicarEstado(est) {
+        Object.keys(btnEstados).forEach((k) => btnEstados[k].setAttribute("aria-pressed", String(k === est)));
+        const alertaDb = document.getElementById("alerta-db");
+        const kpiSaludVal = document.getElementById("kpi-salud-val");
+        const kpiSaludSub = document.getElementById("kpi-salud-sub");
+        const saludDb = document.getElementById("salud-db");
+        const saludFuentes = document.getElementById("salud-fuentes");
+        const resFuentes = document.getElementById("resumen-fuentes");
+        const resFuentesTxt = document.getElementById("resumen-fuentes-txt");
+        const flagsDetails = document.getElementById("flags-details");
+        const kpiFuentesVal = document.getElementById("kpi-fuentes-val");
+        const kpiFuentesSub = document.getElementById("kpi-fuentes-sub");
+        const rapidoPill = document.getElementById("rapido-fuentes-pill");
+
+        RUTAS.forEach((r) => { r.abierta = true; });
+        confirmandoSlug = null;
+        alertaDb.hidden = true;
+        flagsDetails.open = false;
+        kpiSaludVal.textContent = "● Operativo";
+        kpiSaludVal.className = "kpi-val txt-ok";
+        kpiSaludSub.textContent = "PostgreSQL conectada";
+        saludDb.textContent = "PostgreSQL conectada";
+        saludDb.className = "txt-ok";
+        saludFuentes.textContent = "Al día · Hoy 06:00";
+        saludFuentes.className = "txt-ok";
+        resFuentes.className = "resumen-fuentes";
+        resFuentesTxt.innerHTML = "<strong>3 propuestas pendientes:</strong> Python 3.13, PostgreSQL 17 y Compose v2.";
+        kpiFuentesVal.textContent = "3 pendientes";
+        kpiFuentesVal.className = "kpi-val txt-aviso";
+        kpiFuentesSub.textContent = "Esperan tu decisión";
+        rapidoPill.textContent = "3 pendientes";
+        rapidoPill.className = "pill pill-aviso";
+
+        if (est === "ocultar") {
+          confirmandoSlug = "docker";
+          flagsDetails.open = true;
+        } else if (est === "alerta") {
+          RUTAS.find((r) => r.slug === "docker").abierta = false;
+          alertaDb.hidden = false;
+          kpiSaludVal.textContent = "● Sin respuesta";
+          kpiSaludVal.className = "kpi-val txt-err";
+          kpiSaludSub.textContent = "Revisa la conexión a la base";
+          saludDb.textContent = "Sin respuesta";
+          saludDb.className = "txt-err";
+          saludFuentes.textContent = "1 sin respuesta (Linux)";
+          saludFuentes.className = "txt-err";
+          resFuentes.className = "resumen-fuentes con-error";
+          resFuentesTxt.innerHTML = "<strong>1 fuente sin respuesta:</strong> man7.org/linux/man-pages (05 · Linux) · 3 propuestas pendientes.";
+          kpiFuentesVal.textContent = "3 + 1 alerta";
+          kpiFuentesVal.className = "kpi-val txt-err";
+          kpiFuentesSub.textContent = "1 fuente sin conexión";
+          rapidoPill.textContent = "1 sin respuesta";
+          rapidoPill.className = "pill pill-err";
+        }
+        renderRutas();
+      }
+
+      Object.keys(btnEstados).forEach((k) => btnEstados[k].addEventListener("click", () => aplicarEstado(k)));
+      document.getElementById("btn-reintentar-db").addEventListener("click", () => aplicarEstado("normal"));
+
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      renderFlags();
+      aplicarEstado("normal");
+    })();
+  </script>
+</body>
+</html>

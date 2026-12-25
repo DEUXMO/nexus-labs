@@ -60,8 +60,9 @@ type formCuenta struct {
 
 // vistaPortada es lo que la portada enseña de la primera ruta.
 type vistaPortada struct {
-	Partes   []parteRuta
-	Abiertas int // cuántas rutas se pueden practicar hoy
+	Partes    []parteRuta
+	Abiertas  int              // cuántas rutas se pueden practicar hoy
+	Lenguajes []opcionLenguaje // con los que se puede aprender
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -79,6 +80,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	if c := s.cursos[rutas[0].Slug]; c != nil {
 		niveles, _ := calcularRuta(c, nil)
 		portada.Partes = calcularPartes(c, niveles, 0, "nuevo")
+		portada.Lenguajes = opcionesParaCurso(c)
 	}
 	s.render(w, http.StatusOK, "home", pageData{
 		Usuario:     u,

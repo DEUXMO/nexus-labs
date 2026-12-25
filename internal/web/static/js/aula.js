@@ -29,7 +29,6 @@
   var pestanas = { reto: document.getElementById('pestana-reto'), codigo: document.getElementById('pestana-codigo') };
   var raiz = document.documentElement;
 
-  var NOMBRES = { py: 'Python', js: 'JavaScript' };
   var datos = null;        // código inicial, escenario y comprobación, de /datos
   var entornoListo = false;
   var generacionCarga = 0;
@@ -438,7 +437,7 @@
     resultado.appendChild(nodo('p', null, mensaje));
     if (original) {
       var d = nodo('details', 'aula-original');
-      var nombreLang = NOMBRES[lenguaje] ? ' de ' + NOMBRES[lenguaje] : '';
+      var nombreLang = aula.dataset.lenguajeNombre ? ' de ' + aula.dataset.lenguajeNombre : '';
       d.appendChild(nodo('summary', null, 'Ver el mensaje original' + nombreLang));
       d.appendChild(nodo('pre', null, original));
       resultado.appendChild(d);

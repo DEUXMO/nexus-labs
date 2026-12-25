@@ -31,6 +31,8 @@ type vistaRuta struct {
 	// Lenguaje (solo con sesión, ruta abierta y curso multi-lenguaje).
 	Opciones []opcionLenguaje    // tarjetas para elegir; vacío si ya escogió
 	Lenguaje *contenido.Lenguaje // el escogido; nil si aún no escogió (se cambia en Mi cuenta)
+	Propios  *lenguajesPropios   // lenguajes que no comparten los niveles del curso
+	HayOtros bool                // con sesión: puede cambiar de lenguaje en Mi cuenta
 }
 
 // nivelRuta es la tarjeta de un nivel. Los niveles están libres: cualquiera se puede abrir.
@@ -171,6 +173,7 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		c := s.cursos[v.Ruta.Slug]
+		v.RequiereLenguaje, v.Propios = c.RequiereLenguaje(), propiosDe(c)
 		if p := s.enPrueba(r, c); u == nil && p != nil {
 			vp, hechos = s.vistaDePrueba(r), p.Hechos
 			v.Lenguaje = c.BuscarLenguaje(p.Lenguaje)
@@ -178,7 +181,22 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 				v.Opciones = opcionesParaCurso(c)
 			}
 		}
-		v.RequiereLenguaje = c.RequiereLenguaje()
+		if u != nil && v.RequiereLenguaje {
+			id, err := s.lenguajeActivo(r.Context(), u.ID, c)
+			if err != nil {
+				s.errorInterno(w, "leer lenguaje", err)
+				return
+			}
+			if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje == nil {
+				v.Opciones = opcionesParaCurso(c)
+			}
+			v.HayOtros = v.Lenguaje != nil && v.Propios != nil
+		}
+		if v.Lenguaje != nil && v.Opciones == nil {
+			// Desde aquí la página es la del lenguaje escogido: sus niveles y su avance.
+			c = c.Para(v.Lenguaje.ID)
+			v.Ruta.Niveles = len(c.Niveles)
+		}
 		v.Niveles, v.NivelesHechos = calcularRuta(c, hechos)
 		inicio := calcularInicio(c, hechos)
 		v.Estado, v.NivelActual, v.RetoActual = inicio.Estado, inicio.NivelNumero, inicio.RetoNumero
@@ -188,16 +206,6 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(c.Partes) > 0 {
 			v.Partes = calcularPartes(c, v.Niveles, v.NivelActual, v.Estado)
-		}
-		if u != nil && v.RequiereLenguaje {
-			id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
-			if err != nil {
-				s.errorInterno(w, "leer lenguaje", err)
-				return
-			}
-			if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje == nil {
-				v.Opciones = opcionesParaCurso(c)
-			}
 		}
 	}
 	if u != nil {

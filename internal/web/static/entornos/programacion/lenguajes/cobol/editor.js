@@ -1,0 +1,14 @@
+// COBOL en el editor de Programación: su nombre, sus colores y su sangría.
+// Su motor (motor.js y comprobar.js) lo carga el trabajador la primera vez que alguien lo usa.
+(function () {
+  'use strict';
+  (window.NexusLenguajes = window.NexusLenguajes || {}).cob = {
+    nombre: 'COBOL',
+    carpeta: 'cobol',
+    sangria: '    ',
+    tiempoMaximo: 5000,
+    // Grupos: 1 nota, 2 texto, 3 número, 4 palabra del lenguaje. El guion forma parte de las palabras de
+    // COBOL: la última opción se salta enteras las que no son del lenguaje.
+    colores: /(\*>.*$)|("(?:[^"\n]|"")*"?|'(?:[^'\n]|'')*'?)|(\d+(?:\.\d+)?(?![\w-]))|((?:IDENTIFICATION|DIVISION|PROGRAM-ID|DATA|WORKING-STORAGE|SECTION|PROCEDURE|PIC|PICTURE|VALUE|IS|DISPLAY|MOVE|TO|ADD|SUBTRACT|FROM|MULTIPLY|BY|DIVIDE|INTO|GIVING|COMPUTE|ROUNDED|IF|THEN|ELSE|END-IF|AND|OR|NOT|EQUAL|GREATER|LESS|THAN|ON|SIZE|ERROR|WITH|NO|ADVANCING|ZEROS?|SPACES?|CONTINUE|STOP|RUN|GOBACK|END-ADD|END-SUBTRACT|END-MULTIPLY|END-DIVIDE|END-COMPUTE|END-DISPLAY)(?![\w-]))|[\w-]+/gim
+  };
+})();

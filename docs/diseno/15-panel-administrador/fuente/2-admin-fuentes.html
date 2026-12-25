@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 15 · 2 — Panel admin: Fuentes oficiales (/admin/fuentes)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px;
+      padding: 6px 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab { height: 62px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: flex; align-items: center; }
+    .cont-cab { width: 100%; max-width: 1220px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-nav a { font-size: 14px; font-weight: 600; color: var(--secundario); padding: 6px 8px; border-radius: 8px; white-space: nowrap; }
+    .btn-tema, .pill-nav-admin {
+      height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--superficie); font-size: 13px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center;
+    }
+    .pill-nav-admin { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--senal); }
+    .cab-usuario { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+    .avatar-cab { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--borde-control); background: var(--superficie-elevada); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+
+    .pagina { max-width: 1220px; margin: 0 auto; padding: 26px 24px 40px; display: grid; gap: 20px; }
+    .admin-cabeza { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .kicker { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--senal); text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 2.8vw, 34px); font-weight: 800; line-height: 1.12; letter-spacing: -0.025em; }
+
+    .subnav-fila { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+    .tabs-panel { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tab-panel {
+      height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid transparent; background: transparent;
+      font-size: 13.5px; font-weight: 700; color: var(--secundario); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .tab-panel[aria-current="page"] { color: var(--senal); border-color: var(--senal); background: color-mix(in srgb, var(--senal) 12%, var(--superficie)); }
+    .badge-num { padding: 1px 7px; border-radius: 999px; background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); font-size: 11px; font-weight: 800; }
+
+    .btn-sec {
+      height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto); font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--senal);
+      background: var(--senal); color: var(--tinta-senal); font-size: 13px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-mini {
+      height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-mini:hover { border-color: var(--senal); }
+
+    /* Banners de estado */
+    .banner {
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+    .banner-err { border-color: var(--error-borde); background: var(--error-fondo); color: var(--error); }
+    .banner-ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .banner-izq { display: flex; align-items: flex-start; gap: 10px; min-width: 0; max-width: 860px; }
+    .banner-ico {
+      width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor;
+      display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0; margin-top: 1px;
+    }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .kpi { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie); display: grid; gap: 4px; min-width: 0; }
+    .kpi-etq { font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi-val { font-size: 23px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; color: var(--secundario); }
+    .txt-ok { color: var(--exito-texto); }
+    .txt-aviso { color: var(--aviso-texto); }
+    .txt-err { color: var(--error); }
+
+    .rejilla { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr); gap: 18px; align-items: start; }
+    .bloque { padding: 20px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie); display: grid; gap: 14px; min-width: 0; }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.015em; }
+    .bloque-sub { margin: 2px 0 0; font-size: 13px; color: var(--secundario); }
+
+    .filtros { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .filtro {
+      height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--fondo); color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .filtro[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border-color: color-mix(in srgb, var(--exito) 45%, transparent); }
+    .pill-aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error); border-color: var(--error-borde); }
+    .pill-apagado { background: var(--superficie-elevada); color: var(--secundario); border-color: var(--borde-control); }
+
+    /* Tarjetas de propuestas */
+    .prop-lista { display: grid; gap: 14px; }
+    .prop-card {
+      padding: 16px;
+      border-radius: 13px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: grid;
+      gap: 11px;
+    }
+    .prop-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .prop-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--secundario); }
+    .prop-ruta { font-weight: 800; color: var(--texto); }
+    .prop-fuente {
+      padding: 2px 7px; border-radius: 6px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); font-size: 11px; color: var(--texto);
+    }
+    .prop-tit { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .prop-desc { margin: 0; font-size: 13px; color: var(--secundario); }
+    .diff-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .diff-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+    .diff-box.propuesta {
+      border-color: color-mix(in srgb, var(--exito) 45%, var(--linea));
+      background: color-mix(in srgb, var(--exito) 6%, var(--superficie));
+    }
+    .diff-lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: var(--secundario); text-transform: uppercase; }
+    .diff-box.propuesta .diff-lbl { color: var(--exito-texto); }
+    .diff-box pre { margin: 0; font-size: 12px; line-height: 1.45; white-space: pre-wrap; color: var(--texto); }
+    .prop-acc { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .vacio {
+      padding: 28px 20px;
+      border-radius: 12px;
+      border: 1px dashed var(--borde-control);
+      background: var(--fondo);
+      text-align: center;
+      color: var(--secundario);
+      display: grid;
+      gap: 6px;
+    }
+    .vacio strong { color: var(--texto); font-size: 15px; }
+
+    /* Lista lateral de las 7 fuentes oficiales */
+    .fuentes-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .fuente-item {
+      padding: 12px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: grid;
+      gap: 4px;
+    }
+    .fuente-item.con-fallo {
+      border-color: var(--error-borde);
+      background: var(--error-fondo);
+    }
+    .fuente-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .fuente-nom { font-weight: 800; font-size: 13.5px; color: var(--texto); }
+    .fuente-url { font-size: 11.5px; color: var(--secundario); }
+    .fuente-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+    .fuente-fecha { font-size: 11.5px; color: var(--secundario); }
+    .fuente-item.con-fallo .fuente-fecha { color: var(--error); font-weight: 600; }
+
+    @media (max-width: 1080px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rejilla { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .diff-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 15 · 2/4 · Panel admin: Fuentes oficiales (/admin/fuentes)</strong> — Maqueta visual (no se programa aún)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-pendientes" aria-pressed="true">1 · Pendientes (3)</button>
+      <button type="button" class="modo-btn" id="est-fallo" aria-pressed="false">2 · Fuente sin respuesta</button>
+      <button type="button" class="modo-btn" id="est-aldia" aria-pressed="false">3 · Todo al día (0)</button>
+      <button type="button" class="modo-btn" id="est-integradas" aria-pressed="false">4 · Integradas + revisado</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#resumen">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="pill-nav-admin" href="#resumen" aria-current="page">Panel admin</a>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">A</span><span>Admin</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pagina">
+    <header class="admin-cabeza">
+      <div>
+        <p class="kicker">Panel de gobierno · Fuentes oficiales</p>
+        <h1>Revisión de actualizaciones</h1>
+      </div>
+      <button type="button" class="btn-sec" id="btn-revisar">↻ Revisar fuentes ahora</button>
+    </header>
+
+    <nav class="subnav-fila" aria-label="Secciones del panel">
+      <div class="tabs-panel">
+        <a class="tab-panel" href="#resumen">Resumen y rutas</a>
+        <a class="tab-panel" href="#fuentes" aria-current="page">Fuentes oficiales <span class="badge-num" id="nav-badge">3</span></a>
+        <a class="tab-panel" href="#cuentas">Cuentas y roles</a>
+        <a class="tab-panel" href="#actividad">Actividad</a>
+      </div>
+      <span style="font-size:12.5px;color:var(--secundario);">Revisión automática semanal · nunca publica sin tu revisión</span>
+    </nav>
+
+    <div class="banner banner-err" id="banner-fallo" role="alert" hidden>
+      <div class="banner-izq">
+        <span class="banner-ico" aria-hidden="true">!</span>
+        <span><strong>1 fuente oficial no respondió en la última revisión.</strong> <code class="mono">man7.org/linux/man-pages</code> (05 · Linux) agotó el tiempo de espera hace 12 min. El aula de Linux sigue funcionando con el contenido ya publicado y no se pierde ningún reto.</span>
+      </div>
+      <button type="button" class="btn-sec" id="btn-reintentar-banner">↻ Reintentar Linux</button>
+    </div>
+
+    <div class="banner banner-ok" id="banner-ok" role="status" hidden>
+      <div class="banner-izq">
+        <span class="banner-ico" aria-hidden="true">✓</span>
+        <span><strong>Revisión completada:</strong> las 7 fuentes oficiales respondieron correctamente.</span>
+      </div>
+    </div>
+
+    <section class="kpis" aria-label="Indicadores de fuentes">
+      <article class="kpi">
+        <span class="kpi-etq">Fuentes vigiladas</span>
+        <strong class="kpi-val">7 rutas</strong>
+        <span class="kpi-sub">Documentación oficial pública</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Propuestas pendientes</span>
+        <strong class="kpi-val txt-aviso" id="kpi-pend-val">3 pendientes</strong>
+        <span class="kpi-sub" id="kpi-pend-sub">Requieren decisión manual</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Última revisión</span>
+        <strong class="kpi-val">Hoy · 06:00</strong>
+        <span class="kpi-sub">Siguiente: en 7 días</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-etq">Estado de conexión</span>
+        <strong class="kpi-val txt-ok" id="kpi-conn-val">7 de 7 al día</strong>
+        <span class="kpi-sub" id="kpi-conn-sub">Sin fallos de lectura</span>
+      </article>
+    </section>
+
+    <div class="rejilla">
+      <section class="bloque" aria-labelledby="t-prop">
+        <div>
+          <h2 id="t-prop">Actualizaciones detectadas por ruta</h2>
+          <p class="bloque-sub">Ningún cambio toca el aula sin tu aprobación: primero pasa a borrador para revisar y probar.</p>
+        </div>
+
+        <div class="filtros" role="group" aria-label="Filtrar propuestas">
+          <button type="button" class="filtro" id="tab-pendientes" aria-pressed="true">Pendientes (3)</button>
+          <button type="button" class="filtro" id="tab-integradas" aria-pressed="false">Integradas (1)</button>
+          <button type="button" class="filtro" id="tab-descartadas" aria-pressed="false">Descartadas (0)</button>
+        </div>
+
+        <div class="prop-lista" id="prop-lista"></div>
+      </section>
+
+      <aside class="bloque" aria-labelledby="t-vig">
+        <div>
+          <h2 id="t-vig">Fuentes vigiladas (7 rutas)</h2>
+          <p class="bloque-sub">Documentación oficial consultada una vez por semana.</p>
+        </div>
+        <ul class="fuentes-lista" id="fuentes-lista"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const PROPUESTAS_BASE = [
+        {
+          id: "p1", estado: "pendientes", ruta: "01 · Programación", ubicacion: "Nivel 19 · Reto 2",
+          fuente: "docs.python.org · 3.13",
+          titulo: "Nuevo aviso de colores y errores mejorados en Python 3.13",
+          desc: "La guía oficial describe mensajes más claros cuando falta un paréntesis o una coma. Conviene actualizar la explicación para que coincida con lo que ve el estudiante.",
+          actual: "Python indica la línea aproximada\ndonde ocurrió el error de sintaxis.",
+          nueva: "Python 3.13 resalta el fragmento exacto\ny sugiere el símbolo que falta."
+        },
+        {
+          id: "p2", estado: "pendientes", ruta: "03 · Bases de datos", ubicacion: "Nivel 6 · Reto 2",
+          fuente: "postgresql.org/docs/17",
+          titulo: "Cláusula JSON_TABLE estable en PostgreSQL 17",
+          desc: "PostgreSQL 17 incorporó soporte nativo para transformar objetos JSON en filas. Se propone agregar una nota corta sin cambiar los retos actuales.",
+          actual: "Para leer JSON como tabla se usan\njsonb_array_elements() y alias.",
+          nueva: "PostgreSQL 17 añade JSON_TABLE(...)\ncomo alternativa estándar junto a jsonb."
+        },
+        {
+          id: "p3", estado: "pendientes", ruta: "06 · Docker", ubicacion: "Nivel 5 · Reto 1",
+          fuente: "docs.docker.com · Compose v2",
+          titulo: "El atributo version en compose.yaml ya quedó obsoleto",
+          desc: "En Compose v2 ya no se recomienda escribir la línea version: '3.9' al inicio del archivo porque el motor la ignora y muestra un aviso.",
+          actual: 'version: "3.9"\nservices:\n  web:\n    image: nginx:alpine',
+          nueva: "services:\n  web:\n    image: nginx:alpine"
+        },
+        {
+          id: "p4", estado: "integradas", ruta: "04 · Git", ubicacion: "Nivel 2 · Reto 3",
+          fuente: "git-scm.com/docs",
+          titulo: "Aclaración de git switch frente a git checkout",
+          desc: "Integrada en borrador y revisada por Admin el 24 dic · 18:10.",
+          actual: "Usa git checkout -b rama para crear\ny cambiar a una rama nueva.",
+          nueva: "Usa git switch -c rama para crear\ny cambiar a una rama nueva."
+        }
+      ];
+
+      let props = PROPUESTAS_BASE.map((p) => Object.assign({}, p));
+      let tabActiva = "pendientes";
+      let linuxCaido = false;
+      let mostrarOk = false;
+
+      const FUENTES = [
+        { slug: "programacion", nom: "01 · Programación", url: "docs.python.org", cambios: true },
+        { slug: "web", nom: "02 · Web: frontend y backend", url: "developer.mozilla.org", cambios: false },
+        { slug: "datos", nom: "03 · Bases de datos", url: "postgresql.org/docs", cambios: true },
+        { slug: "git", nom: "04 · Git", url: "git-scm.com/docs", cambios: false },
+        { slug: "linux", nom: "05 · Linux", url: "man7.org/linux/man-pages", cambios: false },
+        { slug: "docker", nom: "06 · Docker", url: "docs.docker.com", cambios: true },
+        { slug: "seguridad", nom: "07 · Ciberseguridad", url: "owasp.org/Top10", cambios: false }
+      ];
+
+      function render() {
+        const cnt = {
+          pendientes: props.filter((p) => p.estado === "pendientes").length,
+          integradas: props.filter((p) => p.estado === "integradas").length,
+          descartadas: props.filter((p) => p.estado === "descartadas").length
+        };
+
+        document.getElementById("tab-pendientes").textContent = "Pendientes (" + cnt.pendientes + ")";
+        document.getElementById("tab-integradas").textContent = "Integradas (" + cnt.integradas + ")";
+        document.getElementById("tab-descartadas").textContent = "Descartadas (" + cnt.descartadas + ")";
+        document.getElementById("tab-pendientes").setAttribute("aria-pressed", String(tabActiva === "pendientes"));
+        document.getElementById("tab-integradas").setAttribute("aria-pressed", String(tabActiva === "integradas"));
+        document.getElementById("tab-descartadas").setAttribute("aria-pressed", String(tabActiva === "descartadas"));
+
+        const badge = document.getElementById("nav-badge");
+        badge.textContent = String(cnt.pendientes);
+        badge.hidden = cnt.pendientes === 0;
+
+        const kpiPend = document.getElementById("kpi-pend-val");
+        kpiPend.textContent = cnt.pendientes === 0 ? "0 pendientes" : cnt.pendientes + " pendientes";
+        kpiPend.className = "kpi-val " + (cnt.pendientes === 0 ? "txt-ok" : "txt-aviso");
+        document.getElementById("kpi-pend-sub").textContent = cnt.pendientes === 0 ? "Sin cambios por revisar" : "Requieren decisión manual";
+
+        const kpiConn = document.getElementById("kpi-conn-val");
+        const kpiConnSub = document.getElementById("kpi-conn-sub");
+        if (linuxCaido) {
+          kpiConn.textContent = "6 de 7 · 1 sin respuesta";
+          kpiConn.className = "kpi-val txt-err";
+          kpiConnSub.textContent = "Fallo temporal en 05 · Linux";
+        } else {
+          kpiConn.textContent = "7 de 7 al día";
+          kpiConn.className = "kpi-val txt-ok";
+          kpiConnSub.textContent = "Sin fallos de lectura";
+        }
+
+        document.getElementById("banner-fallo").hidden = !linuxCaido;
+        document.getElementById("banner-ok").hidden = !mostrarOk;
+
+        const visibles = props.filter((p) => p.estado === tabActiva);
+        const cont = document.getElementById("prop-lista");
+        if (visibles.length === 0) {
+          cont.innerHTML = tabActiva === "pendientes"
+            ? '<div class="vacio"><strong>Al día: las 7 fuentes oficiales coinciden con el contenido publicado</strong><span>Cuando la revisión semanal detecte un cambio nuevo aparecerá aquí.</span></div>'
+            : '<div class="vacio"><strong>No hay propuestas en esta pestaña</strong><span>Las decisiones que tomes quedarán registradas aquí con fecha y responsable.</span></div>';
+        } else {
+          cont.innerHTML = visibles.map((p, idx) => {
+            const pill = p.estado === "pendientes"
+              ? '<span class="pill pill-aviso">Pendiente</span>'
+              : (p.estado === "integradas" ? '<span class="pill pill-ok">Integrada</span>' : '<span class="pill pill-apagado">Descartada</span>');
+            const acciones = p.estado === "pendientes"
+              ? '<div class="prop-acc">'
+                + '<button type="button" class="' + (idx === 0 ? 'btn-pri' : 'btn-sec') + '" data-accion="integrar" data-id="' + p.id + '">Integrar en borrador</button>'
+                + '<button type="button" class="btn-sec" data-accion="nota" data-id="' + p.id + '">Dejar como nota</button>'
+                + '<button type="button" class="btn-sec" data-accion="descartar" data-id="' + p.id + '">Descartar</button>'
+                + '</div>'
+              : '';
+            return '<article class="prop-card">'
+              + '<div class="prop-top">'
+              + '<div class="prop-meta"><span class="prop-ruta">' + p.ruta + '</span><span>·</span><span>' + p.ubicacion + '</span><span class="prop-fuente mono">' + p.fuente + '</span></div>'
+              + pill + '</div>'
+              + '<h3 class="prop-tit">' + p.titulo + '</h3>'
+              + '<p class="prop-desc">' + p.desc + '</p>'
+              + '<div class="diff-grid">'
+              + '<div class="diff-box"><span class="diff-lbl">Hoy en el aula</span><pre>' + p.actual + '</pre></div>'
+              + '<div class="diff-box propuesta"><span class="diff-lbl">Propuesta de la fuente oficial</span><pre>' + p.nueva + '</pre></div>'
+              + '</div>' + acciones + '</article>';
+          }).join("");
+
+          cont.querySelectorAll("[data-accion]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = props.find((x) => x.id === btn.dataset.id);
+              if (!p) return;
+              p.estado = btn.dataset.accion === "descartar" ? "descartadas" : "integradas";
+              render();
+            });
+          });
+        }
+
+        document.getElementById("fuentes-lista").innerHTML = FUENTES.map((f) => {
+          const fallo = linuxCaido && f.slug === "linux";
+          const tienePend = props.some((p) => p.estado === "pendientes" && p.ruta.startsWith(f.nom.slice(0, 2)));
+          let pill = '<span class="pill pill-ok">Al día</span>';
+          let pie = '<span class="fuente-fecha">Última revisión: Hoy · 06:00</span>';
+          if (fallo) {
+            pill = '<span class="pill pill-err">Sin respuesta</span>';
+            pie = '<span class="fuente-fecha">Tiempo agotado · Última exitosa: ayer · 06:00</span>'
+              + '<button type="button" class="btn-mini" id="btn-reintentar-linux">Reintentar</button>';
+          } else if (tienePend) {
+            pill = '<span class="pill pill-aviso">Con cambios</span>';
+          }
+          return '<li class="fuente-item' + (fallo ? ' con-fallo' : '') + '">'
+            + '<div class="fuente-fila"><span class="fuente-nom">' + f.nom + '</span>' + pill + '</div>'
+            + '<span class="fuente-url mono">' + f.url + '</span>'
+            + '<div class="fuente-pie">' + pie + '</div></li>';
+        }).join("");
+
+        const btnRL = document.getElementById("btn-reintentar-linux");
+        if (btnRL) {
+          btnRL.addEventListener("click", () => {
+            linuxCaido = false;
+            mostrarOk = true;
+            render();
+          });
+        }
+      }
+
+      const btnEstados = {
+        pendientes: document.getElementById("est-pendientes"),
+        fallo: document.getElementById("est-fallo"),
+        aldia: document.getElementById("est-aldia"),
+        integradas: document.getElementById("est-integradas")
+      };
+
+      function aplicarEstado(est) {
+        Object.keys(btnEstados).forEach((k) => btnEstados[k].setAttribute("aria-pressed", String(k === est)));
+        props = PROPUESTAS_BASE.map((p) => Object.assign({}, p));
+        linuxCaido = false;
+        mostrarOk = false;
+        if (est === "pendientes") {
+          tabActiva = "pendientes";
+        } else if (est === "fallo") {
+          tabActiva = "pendientes";
+          linuxCaido = true;
+        } else if (est === "aldia") {
+          props.forEach((p) => { if (p.estado === "pendientes") p.estado = "integradas"; });
+          tabActiva = "pendientes";
+        } else if (est === "integradas") {
+          tabActiva = "integradas";
+          mostrarOk = true;
+        }
+        render();
+      }
+
+      Object.keys(btnEstados).forEach((k) => btnEstados[k].addEventListener("click", () => aplicarEstado(k)));
+      document.getElementById("tab-pendientes").addEventListener("click", () => { tabActiva = "pendientes"; render(); });
+      document.getElementById("tab-integradas").addEventListener("click", () => { tabActiva = "integradas"; render(); });
+      document.getElementById("tab-descartadas").addEventListener("click", () => { tabActiva = "descartadas"; render(); });
+      document.getElementById("btn-revisar").addEventListener("click", () => { linuxCaido = false; mostrarOk = true; render(); });
+      document.getElementById("btn-reintentar-banner").addEventListener("click", () => { linuxCaido = false; mostrarOk = true; render(); });
+
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      aplicarEstado("pendientes");
+    })();
+  </script>
+</body>
+</html>

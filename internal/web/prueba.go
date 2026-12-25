@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -54,7 +55,10 @@ func (s *Server) cursoPrueba() *contenido.Curso {
 	return c
 }
 
-func nivelPrueba(c *contenido.Curso) *contenido.Nivel { return c.Primero().Nivel }
+// nivelPrueba es el nivel que se hace sin cuenta: el primero del lenguaje escogido.
+func nivelPrueba(c *contenido.Curso, lenguaje string) *contenido.Nivel {
+	return c.Para(lenguaje).Primero().Nivel
+}
 
 // leerPrueba interpreta la cookie («py.7»: lenguaje y retos hechos, un bit por reto en hexadecimal).
 // Lo que no se entiende se ignora.
@@ -70,7 +74,7 @@ func (s *Server) leerPrueba(r *http.Request, c *contenido.Curso) prueba {
 		return p
 	}
 	p.Lenguaje = lenguaje
-	for i, reto := range nivelPrueba(c).Retos {
+	for i, reto := range nivelPrueba(c, lenguaje).Retos {
 		if n&(1<<i) != 0 {
 			p.Hechos[reto.ID] = true
 		}
@@ -80,7 +84,7 @@ func (s *Server) leerPrueba(r *http.Request, c *contenido.Curso) prueba {
 
 func (s *Server) ponerPrueba(w http.ResponseWriter, c *contenido.Curso, p prueba) {
 	var n uint64
-	for i, reto := range nivelPrueba(c).Retos {
+	for i, reto := range nivelPrueba(c, p.Lenguaje).Retos {
 		if p.Hechos[reto.ID] {
 			n |= 1 << i
 		}
@@ -108,7 +112,7 @@ func (s *Server) enPrueba(r *http.Request, c *contenido.Curso) *prueba {
 // pruebaDelReto es enPrueba para las peticiones del aula: exige lenguaje escogido y un reto del nivel 1.
 func (s *Server) pruebaDelReto(r *http.Request, c *contenido.Curso, reto *contenido.Reto) *prueba {
 	p := s.enPrueba(r, c)
-	if p == nil || p.Lenguaje == "" || reto.Nivel != nivelPrueba(c) {
+	if p == nil || p.Lenguaje == "" || reto.Nivel != nivelPrueba(c, p.Lenguaje) {
 		return nil
 	}
 	return p
@@ -121,7 +125,7 @@ func (s *Server) vistaDePrueba(r *http.Request) *vistaPrueba {
 	if p == nil {
 		return nil
 	}
-	nivel := nivelPrueba(c)
+	nivel := nivelPrueba(c, p.Lenguaje)
 	v := &vistaPrueba{URL: "/aula/" + c.Slug, Ruta: c.Nombre, Nivel: nivel.Numero, Hechos: len(p.Hechos), Total: len(nivel.Retos)}
 	if l := c.BuscarLenguaje(p.Lenguaje); l != nil {
 		v.Lenguaje = l.Nombre
@@ -145,7 +149,7 @@ func (s *Server) seguirPrueba(w http.ResponseWriter, r *http.Request, c *conteni
 	if p.Lenguaje == "" {
 		destino = urlElegirPrueba(c)
 	} else {
-		for _, reto := range nivelPrueba(c).Retos {
+		for _, reto := range nivelPrueba(c, p.Lenguaje).Retos {
 			if !p.Hechos[reto.ID] {
 				destino = urlReto(c, reto)
 				break
@@ -159,7 +163,7 @@ func (s *Server) seguirPrueba(w http.ResponseWriter, r *http.Request, c *conteni
 // retoPrueba pinta un reto del nivel 1. Los demás niveles se abren con la cuenta.
 func (s *Server) retoPrueba(w http.ResponseWriter, r *http.Request, c *contenido.Curso, reto *contenido.Reto, p *prueba) {
 	w.Header().Set("Cache-Control", "private, no-store")
-	if reto.Nivel != nivelPrueba(c) {
+	if reto.Nivel != nivelPrueba(c, p.Lenguaje) {
 		http.Redirect(w, r, "/crear-cuenta", http.StatusSeeOther)
 		return
 	}
@@ -167,7 +171,9 @@ func (s *Server) retoPrueba(w http.ResponseWriter, r *http.Request, c *contenido
 		http.Redirect(w, r, urlElegirPrueba(c), http.StatusSeeOther)
 		return
 	}
-	v := s.construirVistaAula(c, reto, c.BuscarLenguaje(p.Lenguaje), p.Hechos)
+	lenguaje := c.BuscarLenguaje(p.Lenguaje)
+	c = c.Para(p.Lenguaje)
+	v := s.construirVistaAula(c, reto, lenguaje, p.Hechos)
 	if sig := c.Siguiente(reto); sig == nil || sig.Nivel != reto.Nivel {
 		v.Siguiente, v.SiguienteTexto = "/crear-cuenta", "Guardar mi avance"
 	}
@@ -231,7 +237,7 @@ func (s *Server) pasarPrueba(w http.ResponseWriter, r *http.Request, usuarioID s
 }
 
 func (s *Server) guardarPrueba(ctx context.Context, usuarioID string, c *contenido.Curso, p prueba) error {
-	actual, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug)
+	actual, err := s.lenguajeActivo(ctx, usuarioID, c)
 	if err != nil {
 		return err
 	}
@@ -242,14 +248,14 @@ func (s *Server) guardarPrueba(ctx context.Context, usuarioID string, c *conteni
 		if err != nil {
 			return err
 		}
-		cambiar = puedeCambiarLenguaje(c, hechos)
+		cambiar = puedeCambiarLenguaje(c, hechos) && !hizoAlguno(c.Variantes(), hechos)
 	}
 	if cambiar {
-		if err := s.progreso.GuardarLenguaje(ctx, usuarioID, c.Slug, p.Lenguaje); err != nil {
+		if err := s.guardarLenguaje(ctx, usuarioID, c, p.Lenguaje); err != nil {
 			return err
 		}
 	}
-	for _, reto := range nivelPrueba(c).Retos {
+	for _, reto := range nivelPrueba(c, p.Lenguaje).Retos {
 		if p.Hechos[reto.ID] {
 			if _, err := s.progreso.Completar(ctx, usuarioID, reto.ID); err != nil {
 				return err
@@ -257,4 +263,9 @@ func (s *Server) guardarPrueba(ctx context.Context, usuarioID string, c *conteni
 		}
 	}
 	return nil
+}
+
+// hizoAlguno dice si completó algún reto de esos cursos.
+func hizoAlguno(cursos []*contenido.Curso, hechos map[string]bool) bool {
+	return slices.ContainsFunc(cursos, func(c *contenido.Curso) bool { return !puedeCambiarLenguaje(c, hechos) })
 }

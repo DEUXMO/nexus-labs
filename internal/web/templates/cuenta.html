@@ -31,13 +31,18 @@
     <h2 id="titulo-lenguaje">Tu lenguaje en {{.Nombre}}</h2>
     {{if $.Cuenta.Lenguaje}}
     <p>Aprendes con <strong>{{$.Cuenta.Lenguaje.Nombre}}</strong>.</p>
-      {{if $.Cuenta.PuedeCambiar}}
+      {{if $.Cuenta.Propios}}
+    <p class="cuenta-detalle">{{$.Cuenta.Propios.Nombres}} {{$.Cuenta.Propios.Tienen}} sus propios niveles: puedes ir y volver, y el avance de cada lenguaje se guarda aparte.{{if $.Cuenta.PuedeCambiar}} Entre Python y JavaScript eliges antes del primer reto.{{else}} Entre Python y JavaScript ya elegiste al hacer tu primer reto.{{end}}</p>
+      {{else if $.Cuenta.PuedeCambiar}}
     <p class="cuenta-detalle">Puedes cambiarlo mientras no hayas hecho ningún reto. Después queda fijo.</p>
-    <form method="post" action="/rutas/{{.Slug}}/lenguaje">
-      <button class="boton boton-secundario" type="submit" name="lenguaje" value="{{$.Cuenta.Otro.ID}}">Cambiar a {{$.Cuenta.Otro.Nombre}}</button>
-    </form>
       {{else}}
     <p class="cuenta-detalle">Ya hiciste retos con este lenguaje, así que sigues con él en toda la ruta. Solo se puede cambiar antes del primer reto.</p>
+      {{end}}
+      {{if $.Cuenta.Otros}}
+    <form class="cuenta-lenguajes" method="post" action="/rutas/{{.Slug}}/lenguaje">
+      {{range $.Cuenta.Otros}}<button class="boton boton-secundario" type="submit" name="lenguaje" value="{{.ID}}">Cambiar a {{.Nombre}}</button>
+      {{end}}
+    </form>
       {{end}}
     {{else}}
     <p>Aún no has escogido con qué lenguaje aprender {{.Nombre}}.</p>

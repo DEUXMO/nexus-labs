@@ -4,6 +4,7 @@
 // Guarda capturas en tests/ui/capturas/ (o capturas/<navegador>/) para revisarlas a ojo.
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { createServer, request as pedirHTTP } from 'node:http';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
@@ -1208,6 +1209,124 @@ if (process.env.SEGURIDAD === '1') {
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }
+}
+
+// Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
+// hace su nivel y vuelve a donde estaba.
+const submodulos = [
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', archivo: 'main.cob', error: 3 },
+  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
+  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
+];
+for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
+  const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
+  const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
+  const { retos } = leer(`../../internal/contenido/programacion/${lenguaje.nivel}.json`);
+  for (const vista of vistas) {
+    const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const id = `${lenguaje.carpeta}-${vista.nombre}`;
+    const sinDesborde = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+    };
+    const resolver = async (codigo) => {
+      if (vista.viewport.width < 900) await page.click('#escribir');
+      await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+      await escribir(page.frameLocator('#entorno').locator('textarea'), codigo);
+      await page.click('#comprobar');
+    };
+    await ir(page, BASE + '/crear-cuenta');
+    await page.fill('#nombre', 'Ana');
+    await page.fill('#correo', `${lenguaje.carpeta}-${vista.nombre}-${Date.now()}@correo.com`);
+    await page.fill('#clave', 'una frase larga');
+    await page.click('button[type=submit]');
+    await esperarURL(page, '**/inicio**');
+    await ir(page, BASE + '/rutas/programacion');
+    ok(`${id}: se puede escoger entre todos los lenguajes`, (await page.locator('.lenguaje-nombre').allTextContents()).join() === ['Python', 'JavaScript', ...submodulos.map((l) => l.nombre)].join());
+    await page.check(`.lenguaje-opcion input[value=${lenguaje.id}]`);
+    ok(`${id}: el botón dice «Empezar con ${lenguaje.nombre}»`, (await page.innerText('.lenguaje-confirmar .boton')).replace(/\s+/g, ' ').includes(`Empezar con ${lenguaje.nombre}`));
+    await sinDesborde('la elección');
+    await page.screenshot({ path: `${OUT}${id}-elegir.png`, fullPage: true });
+    await page.check('.lenguaje-opcion input[value=js]');
+    await page.click('.lenguaje-confirmar .boton');
+    await esperarURL(page, '**/LOG-1.1.1');
+    await resolver('console.log("Hola, soy Ana");\n');
+    await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 });
+    await page.waitForFunction(() => document.getElementById('xp').textContent === '10');
+
+    await ir(page, BASE + '/cuenta');
+    await sinDesborde('Mi cuenta');
+    await page.locator('#lenguaje').screenshot({ path: `${OUT}${id}-cuenta.png` });
+    await page.click(`#lenguaje button[value=${lenguaje.id}]`);
+    await esperarURL(page, `**/${retos[0].id}`);
+    ok(`${id}: Mi cuenta lleva al primer reto de ${lenguaje.nombre}`, (await page.textContent('.ide-pestana')) === lenguaje.archivo);
+    await resolver(soluciones[retos[0].id].mal[lenguaje.error]);
+    await page.waitForSelector('.aula-resultado-error');
+    ok(`${id}: un error típico se explica`, (await page.innerText('#resultado')).trim().length > 40);
+    await sinDesborde('el aula');
+    await page.screenshot({ path: `${OUT}${id}-error.png` });
+    const fallan = [];
+    for (const reto of retos) {
+      await ir(page, `${BASE}/aula/programacion/${reto.id}`);
+      await resolver(soluciones[reto.id].solucion);
+      await page.waitForSelector('.aula-resultado-exito', { timeout: 10000 }).catch(() => fallan.push(reto.id));
+    }
+    ok(`${id}: los ${retos.length} retos aprueban con su solución`, fallan.length === 0, fallan.join());
+    await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});
+    await page.screenshot({ path: `${OUT}${id}-acierto.png` });
+    await ir(page, BASE + '/rutas/programacion');
+    ok(`${id}: la ruta muestra solo su nivel de ${lenguaje.nombre}, completo`, (await page.locator('.tarjeta-nivel').count()) === 1 &&
+      (await page.innerText('main')).includes(`Aprendes con ${lenguaje.nombre}`));
+    await sinDesborde('la ruta');
+    await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
+
+    await ir(page, BASE + '/cuenta');
+    ok(`${id}: con un reto de JavaScript hecho, vuelve a JavaScript y no a Python`, (await page.locator('#lenguaje button[value=js]').count()) === 1 &&
+      (await page.locator('#lenguaje button[value=py]').count()) === 0);
+    await page.click('#lenguaje button[value=js]');
+    await esperarURL(page, '**/LOG-1.1.2');
+    await ir(page, BASE + '/rutas/programacion');
+    ok(`${id}: su avance en JavaScript sigue igual`, (await page.innerText('main')).includes('1 de 228 retos') && (await page.locator('.tarjeta-nivel').count()) === 19);
+    ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
+// Con los archivos de los submódulos caídos, JavaScript sigue funcionando igual.
+if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
+  // Un servidor intermedio corta de verdad esos archivos. No se usa ctx.route: con el robot
+  // interceptando peticiones, en WebKit la comprobación no terminó en 30 s (CI); con los archivos cortados
+  // de verdad, WebKitGTK aprueba el reto.
+  let cortados = 0;
+  const intermedio = createServer((pide, da) => {
+    if (pide.url.includes('/lenguajes/')) { cortados++; da.socket.destroy(); return; }
+    const u = new URL(BASE);
+    const alServidor = pedirHTTP({ hostname: u.hostname, port: u.port, path: pide.url, method: pide.method, headers: pide.headers }, (r) => {
+      da.writeHead(r.statusCode, r.headers);
+      r.pipe(da);
+    });
+    alServidor.on('error', () => da.destroy());
+    pide.pipe(alServidor);
+  });
+  await new Promise((listo) => intermedio.listen(0, '127.0.0.1', listo));
+  const ctx = await browser.newContext(opciones(vistas[0]));
+  const page = await ctx.newPage();
+  await ir(page, `http://127.0.0.1:${intermedio.address().port}/rutas/programacion?probar=1`);
+  await page.check('.lenguaje-opcion input[value=js]');
+  await page.click('.lenguaje-confirmar .boton');
+  await esperarURL(page, '**/LOG-1.1.1');
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+  await escribir(page.frameLocator('#entorno').locator('textarea'), 'console.log("Hola, soy Ana");\n');
+  await page.click('#comprobar');
+  await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 }).catch(() => {});
+  ok('submódulos: si los demás fallan, JavaScript sigue funcionando', cortados > 0 && (await page.locator('.aula-resultado-exito').count()) === 1, `${cortados} archivos cortados`);
+  await ctx.close();
+  intermedio.close();
+  intermedio.closeAllConnections();
 }
 
 if (process.env.ADMIN === '1') {
