@@ -132,6 +132,7 @@ func TestDesactivarPythonConAvance(t *testing.T) {
 	n.escoger("py")
 	n.completar("LOG-1.1.1")
 	cambiarVisible(t, s, "lenguaje:programacion/py", false)
+	(&navegador{t: t, h: s.Handler()}).debe("/", []string{"main.js", `data-codigo="py" hidden`}, []string{"Python", "data-ver"})
 	n.debe("/rutas/programacion", []string{"Python está en pausa", `value="js"`}, []string{`value="py"`})
 	n.escoger("js")
 	n.debe("/rutas/programacion", []string{"Aprendes con JavaScript", "1 de 228 retos"}, nil)
@@ -182,7 +183,7 @@ func TestDesactivarElModulo(t *testing.T) {
 	admin.cambiar("lenguaje:programacion/js", "no", "error=modulo-pausa")
 
 	visita := &navegador{t: t, h: s.Handler()}
-	visita.debe("/", []string{"Ruta 1 · Próximamente"}, []string{"Elige con qué lenguaje aprender", "Empiezas por Programación"})
+	visita.debe("/", []string{`ruta-pronto">Próximamente`, "Puedes empezar por cualquiera"}, []string{"Elige con qué lenguaje aprender", "Empiezas por Programación"})
 	visita.debe("/rutas/programacion", []string{"Próximamente", "en pausa por ahora"}, []string{"tu avance está guardado"})
 	if res, _ := visita.get("/aula/programacion"); res.Header.Get("Location") != "/rutas/programacion" {
 		t.Errorf("el aula en pausa: %d %s", res.StatusCode, res.Header.Get("Location"))

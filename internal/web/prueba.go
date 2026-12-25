@@ -43,7 +43,16 @@ type vistaPrueba struct {
 	Lenguaje string
 	Hechos   int
 	Total    int
-	Pasos    [][]bool // un grupo por paso y un punto por reto (true: hecho)
+	XP       int
+	Completo bool // todos los retos del nivel hechos
+	Barra    []nodoBarra
+}
+
+// nodoBarra es una posición de la barra de avance pequeña: un reto del nivel.
+type nodoBarra struct {
+	Hecho bool
+	Parte bool // empieza una parte del nivel: se dibuja más grande
+	Aqui  bool // el marcador: el primer reto sin hacer
 }
 
 func (s *Server) nombreCookiePrueba() string {
@@ -156,11 +165,15 @@ func (s *Server) vistaDePrueba(r *http.Request) *vistaPrueba {
 	if l := c.BuscarLenguaje(p.Lenguaje); l != nil {
 		v.Lenguaje = l.Nombre
 	}
-	v.Pasos = make([][]bool, len(nivel.Pasos))
+	v.XP, v.Completo = v.Hechos*progreso.XPPorReto, v.Hechos == v.Total
+	paso, marcado := 0, false
 	for _, reto := range nivel.Retos {
-		if reto.Paso >= 1 && reto.Paso <= len(v.Pasos) {
-			v.Pasos[reto.Paso-1] = append(v.Pasos[reto.Paso-1], p.Hechos[reto.ID])
+		n := nodoBarra{Hecho: p.Hechos[reto.ID], Parte: reto.Paso != paso}
+		if !n.Hecho && !marcado {
+			n.Aqui, marcado = true, true
 		}
+		paso = reto.Paso
+		v.Barra = append(v.Barra, n)
 	}
 	return v
 }
@@ -202,10 +215,44 @@ func (s *Server) retoPrueba(w http.ResponseWriter, r *http.Request, c *contenido
 	v := s.construirVistaAula(c, reto, lenguaje, p.Hechos)
 	if sig := c.Siguiente(reto); sig == nil || sig.Nivel != reto.Nivel {
 		v.Siguiente, v.SiguienteTexto = "/crear-cuenta", "Guardar mi avance"
+		faltan := 0
+		for _, o := range reto.Nivel.Retos {
+			if o != reto && !p.Hechos[o.ID] {
+				faltan++
+			}
+		}
+		if faltan == 0 {
+			v.SiguienteTexto = "Guardar mis " + strconv.Itoa(len(reto.Nivel.Retos)) + " retos"
+		}
 	}
 	d := datosAula(c, reto, v)
 	d.Prueba = s.vistaDePrueba(r)
 	s.render(w, http.StatusOK, "aula", d)
+}
+
+// Direcciones cortas del acceso: llevan a la pantalla que toca según el interruptor y el avance.
+
+// GET /empezar: escoger lenguaje para probar o, sin prueba, crear la cuenta.
+func (s *Server) handleEmpezar(w http.ResponseWriter, r *http.Request) {
+	destino := "/crear-cuenta"
+	if u, _ := s.usuario(r); u != nil {
+		destino = "/inicio"
+	} else if c := s.cursoPrueba(); c != nil && s.enPrueba(r, c) != nil {
+		destino = urlElegirPrueba(c)
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.Redirect(w, r, destino, http.StatusSeeOther)
+}
+
+// GET /prueba: el aula sin cuenta, por el primer reto sin hacer.
+func (s *Server) handlePrueba(w http.ResponseWriter, r *http.Request) {
+	c := s.cursoPrueba()
+	if u, _ := s.usuario(r); u != nil || c == nil {
+		s.handleEmpezar(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.Redirect(w, r, "/aula/"+c.Slug, http.StatusSeeOther)
 }
 
 // completarPrueba anota el reto en la cookie. Los XP se suman de verdad al pasar a la cuenta.

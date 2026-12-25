@@ -513,7 +513,7 @@
       if (memoria) memoria.hidden = true; // ya lo escribió: no queda nada que recordar
     }
     var actual = aula.querySelector('.reto-actual');
-    if (actual) actual.classList.add('reto-hecho');
+    if (actual) actual.classList.add('reto-hecho', 'reto-avanza'); // el marcador se desliza al siguiente
     guardarCompletado(xp);
     ponerPanel('resultado');
   }

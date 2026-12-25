@@ -1,59 +1,52 @@
-{{define "form-crear"}}
+{{define "contenido"}}
+{{$prueba := and .Prueba .Prueba.Hechos}}
+{{$completo := and $prueba .Prueba.Completo}}
+<div class="contenedor entrar">
+  <p class="cuenta-volver">{{if and $prueba (not $completo)}}<a href="{{.Prueba.URL}}"><span aria-hidden="true">‹</span> Seguir con la prueba</a>{{else}}<a href="/"><span aria-hidden="true">‹</span> Volver a la portada</a>{{end}}</p>
+  <div class="entrar-cabeza">
+    <p class="cuenta-antetitulo">{{if $completo}}Nivel {{.Prueba.Nivel}} completado{{else if $prueba}}Guarda tu avance{{else}}Cuenta gratuita{{end}}</p>
+    <h1 id="titulo-cuenta">{{if $prueba}}Crea tu cuenta y guarda tu avance{{else}}Crea tu cuenta gratis{{end}}</h1>
+    <p>Es gratis. Tu cuenta guarda los retos que completas, tu racha y tus XP para seguir desde cualquier computador.</p>
+  </div>
+  <div class="entrar-avance">
+    {{if $prueba}}
+    {{template "tarjeta-avance" .Prueba}}
+    <p>El nivel 2 se abre cuando tienes cuenta.</p>
+    {{else}}
+    <section class="entrar-primera" aria-labelledby="titulo-incluye">
+      <h2 id="titulo-incluye">Qué incluye tu cuenta gratis</h2>
+      <ul class="lista-puntos">
+        <li>Las rutas desde cero, empezando por {{(index .Rutas 0).Name}}.</li>
+        <li>Tu avance guardado, para seguir desde cualquier computador.</li>
+        <li>Tu racha y tus XP mientras avanzas.</li>
+      </ul>
+    </section>
+    {{end}}
+  </div>
+  <section class="cuenta-tarjeta" aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos">Tus datos</h2>
+    <p class="cuenta-detalle">Solo tres datos{{if $prueba}} para guardar tu avance{{end}}.</p>
+    {{if .CorreoUsado}}<div class="aviso-error" role="alert" id="aviso"><span class="aviso-icono" aria-hidden="true">!</span><p>{{.Aviso}} Puedes <a href="/entrar">entrar</a>{{if .RecuperarDisponible}} o <a href="/recuperar">recuperar tu contraseña</a>{{end}}.</p></div>{{else}}{{template "aviso" .}}{{end}}
     <form method="post" action="/crear-cuenta" novalidate>
       <div class="campo">
-        <label for="nombre">Cómo te llamamos</label>
-        <input id="nombre" name="nombre" type="text" required maxlength="60" autocomplete="nickname" value="{{.Form.Nombre}}"
+        <label for="nombre">¿Cómo te llamamos?</label>
+        <input id="nombre" name="nombre" type="text" required maxlength="60" autocomplete="nickname" placeholder="Ana Ruiz" value="{{.Form.Nombre}}"
           {{- with (index .Errores "nombre")}} aria-invalid="true" aria-describedby="nombre-error" autofocus{{end}}>
         {{with (index .Errores "nombre")}}<p class="campo-ayuda campo-ayuda-error" id="nombre-error">{{.}}</p>{{end}}
       </div>
       <div class="campo">
         <label for="correo">Correo</label>
-        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" value="{{.Form.Correo}}"
-          {{- with (index .Errores "correo")}} aria-invalid="true" aria-describedby="correo-error"{{if not (index $.Errores "nombre")}} autofocus{{end}}{{end}}>
-        {{with (index .Errores "correo")}}<p class="campo-ayuda campo-ayuda-error" id="correo-error">{{.}}</p>{{end}}
+        <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" placeholder="ana@ejemplo.com" value="{{.Form.Correo}}"
+          {{- with (index .Errores "correo")}} aria-invalid="true" aria-describedby="{{if $.CorreoUsado}}aviso{{else}}correo-error{{end}}"{{if not (index $.Errores "nombre")}} autofocus{{end}}{{end}}>
+        {{if not .CorreoUsado}}{{with (index .Errores "correo")}}<p class="campo-ayuda campo-ayuda-error" id="correo-error">{{.}}</p>{{end}}{{end}}
       </div>
-      {{$ayuda := "Al menos 10 caracteres. Una frase fácil de recordar sirve."}}
-      {{with (index .Errores "clave")}}{{$ayuda = .}}{{end}}
-      {{template "campo-clave" (dict "Autocompletar" "new-password" "Minimo" true "Ayuda" $ayuda "Invalido" (ne (index .Errores "clave") "") "Foco" (and (ne (index .Errores "clave") "") (eq (index .Errores "nombre") "") (eq (index .Errores "correo") "")))}}
-      <button class="boton boton-principal boton-ancho" type="submit">Crear cuenta{{if and .Prueba .Prueba.Hechos}} y guardar mi avance{{end}}</button>
+      {{template "campo-clave" (dict "Autocompletar" "new-password" "Minimo" true "Ayuda" (index .Errores "clave") "Regla" true "Marcador" "Una frase fácil de recordar" "Invalido" (ne (index .Errores "clave") "") "Foco" (and (ne (index .Errores "clave") "") (eq (index .Errores "nombre") "") (eq (index .Errores "correo") "")))}}
+      <button class="boton boton-principal boton-ancho" type="submit">{{if $completo}}Crear cuenta y guardar mis {{.Prueba.Total}} retos{{else if $prueba}}Crear cuenta y guardar mi avance{{else}}Crear cuenta gratis{{end}} <span aria-hidden="true">→</span></button>
     </form>
-{{end}}
-
-{{define "contenido"}}
-{{if and .Prueba .Prueba.Hechos}}
-<div class="contenedor entrar">
-  <div class="entrar-cabeza">
-    <h1 id="titulo-cuenta">Crea tu cuenta y guarda tu avance</h1>
-    <p>Es gratis. Tu cuenta guarda los retos que completas, tu racha y tus XP, para que sigas desde cualquier computador.</p>
-  </div>
-  <div class="entrar-avance">
-    {{with .Prueba}}
-    <section class="avance-prueba" aria-labelledby="titulo-avance">
-      <p>Lo que hiciste en modo prueba</p>
-      <h2 id="titulo-avance">{{.Ruta}} · Nivel {{.Nivel}} · {{.Hechos}} de {{.Total}} retos</h2>
-      <div class="avance-puntos" aria-hidden="true">{{range .Pasos}}<span>{{range .}}<i{{if .}} class="hecho"{{end}}></i>{{end}}</span>{{end}}</div>
-      <p>Aprendes con {{.Lenguaje}}. Al crear la cuenta, estos retos pasan a ella.</p>
-    </section>
-    <p>El nivel 2 se abre cuando tienes cuenta.{{if lt .Hechos .Total}} <a href="{{.URL}}">Seguir con la prueba</a>{{end}}</p>
-    {{end}}
-  </div>
-  <section class="cuenta-tarjeta" aria-labelledby="titulo-datos">
-    <h2 id="titulo-datos">Tus datos</h2>
-    {{template "aviso" .}}
-    {{template "form-crear" .}}
-    <p class="cuenta-cambio">¿Ya tienes cuenta? <a href="/entrar">Entrar</a><small>Al entrar también se guarda lo que hiciste en la prueba.</small></p>
+    <div class="cuenta-pie">
+      <p>¿Ya tienes cuenta? <a href="/entrar">Entrar</a></p>
+      {{if $prueba}}<small>Al entrar también se guarda lo que hiciste en la prueba.</small>{{end}}
+    </div>
   </section>
 </div>
-{{else}}
-<div class="cuenta">
-  {{template "cuenta-lado" .}}
-  <section class="cuenta-formulario" aria-labelledby="titulo-cuenta">
-    <h1 id="titulo-cuenta">Crea tu cuenta</h1>
-    <p class="cuenta-entrada">Es gratis. Solo necesitas un correo.</p>
-    {{template "aviso" .}}
-    {{template "form-crear" .}}
-    <p class="cuenta-cambio">¿Ya tienes cuenta? <a href="/entrar">Entrar</a></p>
-  </section>
-</div>
-{{end}}
 {{end}}

@@ -1,36 +1,51 @@
 {{define "contenido"}}
 <section class="portada contenedor" aria-labelledby="titulo-portada">
   <div class="portada-texto">
-    <p class="portada-etiqueta">Academia de programación</p>
-    <h1 id="titulo-portada">Aprende a programar desde cero, escribiendo código desde el primer minuto</h1>
-    <p class="entrada">Cada reto te explica una idea, te muestra un ejemplo y te deja escribir tu propio programa. El programa se comprueba solo y sabes al momento si lo lograste.</p>
+    <p class="portada-etiqueta">Academia desde cero · Gratis</p>
+    <h1 id="titulo-portada">Aprende a programar escribiendo código desde el primer minuto</h1>
+    <p class="entrada">Cada reto te explica una idea en palabras simples, te muestra un ejemplo y te deja escribir tu propio programa en el navegador. Se comprueba solo al instante.</p>
     <div class="portada-acciones">
-      {{if .Usuario}}<a class="boton boton-principal" href="/inicio">Ir a tu inicio</a>{{else}}{{if .Prueba}}{{template "boton-prueba" .Prueba}}{{else}}<a class="boton boton-principal" href="/crear-cuenta">Crear cuenta y empezar</a>{{end}}{{end}}
-      <a class="portada-enlace" href="#como">Cómo funciona</a>
+      {{if .Usuario}}<a class="boton boton-principal" href="/inicio">Ir a tu inicio</a>{{else if .Prueba}}{{template "boton-prueba" .Prueba}}{{else}}<a class="boton boton-principal" href="/crear-cuenta">Crear cuenta gratis <span aria-hidden="true">→</span></a>{{end}}
+      <a class="portada-enlace" href="#como">Ver cómo funciona</a>
     </div>
-    {{if not .Usuario}}<p class="portada-nota">{{if .Prueba}}Sin cuenta y sin instalar nada: el nivel {{.Prueba.Nivel}} completo se hace aquí, en el navegador.{{else}}Gratis y sin instalar nada: escribes y pruebas tus programas aquí, en el navegador.{{end}}</p>{{end}}
+    {{if not .Usuario}}<p class="portada-nota">{{if .Prueba}}Sin cuenta y sin instalar nada: el nivel {{.Prueba.Nivel}} completo se hace aquí, en tu navegador.{{else}}Gratis y sin instalar nada: escribes y pruebas tus programas aquí, en tu navegador.{{end}}</p>{{end}}
   </div>
 
-  <figure class="muestra" aria-labelledby="muestra-pie">
-    <figcaption id="muestra-pie" class="solo-lectores">Así se ve un reto</figcaption>
-    <div class="muestra-tarea">
-      <p class="muestra-posicion">Nivel 1 · Reto 1 de 12</p>
-      <p class="muestra-titulo">Tu primer programa</p>
-      <p>Haz que el programa muestre un saludo que incluya la palabra Hola.</p>
+  {{/* Sin JavaScript se ve el ejemplo de Python ya superado; portada.js enciende los botones. */}}
+  <figure class="muestra" id="mini-aula" aria-label="Así se ve un reto">
+    <div class="muestra-cab">
+      <div>
+        <p class="muestra-posicion">{{.Primera.Name}} · Nivel 1 · Reto 1 de 12</p>
+        <p class="muestra-titulo">Tu primer programa</p>
+      </div>
+      {{if .Portada.PyJs}}<div class="muestra-lenguajes" role="group" aria-label="Ver el ejemplo en" hidden>
+        <button type="button" data-ver="py" aria-pressed="true">Python</button>
+        <button type="button" data-ver="js" aria-pressed="false">JavaScript</button>
+      </div>{{end}}
     </div>
-    <pre class="muestra-codigo"><span class="muestra-linea" aria-hidden="true">1</span><code><span class="muestra-funcion">print</span>(<span class="muestra-cadena">"Hola, mundo"</span>)</code></pre>
-    <p class="muestra-salida"><span>Lo que muestra tu programa</span><code>Hola, mundo</code></p>
-    <p class="muestra-logro"><span>¡Lo lograste! Reto superado.</span><strong>+10 XP</strong></p>
+    <div class="muestra-tarea">
+      <p>Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</p>
+      <div class="barra-mini barra-corta" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+    </div>
+    <pre class="muestra-codigo" data-codigo="py"{{if ne .Portada.Muestra "py"}} hidden{{end}}><span class="muestra-linea" aria-hidden="true">1
+2</span><code><span class="muestra-comentario"># Tu primer mensaje en pantalla</span>
+<span class="muestra-funcion">print</span>(<span class="muestra-cadena">"Hola, mundo"</span>)</code></pre>
+    <pre class="muestra-codigo" data-codigo="js"{{if ne .Portada.Muestra "js"}} hidden{{end}}><span class="muestra-linea" aria-hidden="true">1
+2</span><code><span class="muestra-comentario">// Tu primer mensaje en pantalla</span>
+<span class="muestra-funcion">console.log</span>(<span class="muestra-cadena">"Hola, mundo"</span>);</code></pre>
+    <div class="muestra-barra"><span id="muestra-archivo">main.{{.Portada.Muestra}}</span><button type="button" class="boton boton-secundario" id="muestra-probar" hidden><span aria-hidden="true">▶ </span>Probar aquí</button></div>
+    <p class="muestra-salida"><span>Lo que muestra tu programa</span><code id="muestra-salida" role="status">Hola, mundo</code></p>
+    <p class="muestra-logro" id="muestra-logro"><span><span aria-hidden="true">✓ </span>¡Reto superado!</span><strong>+10 XP</strong></p>
   </figure>
 </section>
 
 <section class="portada-bloque contenedor" id="como" aria-labelledby="titulo-como">
-  <h2 id="titulo-como">Cómo funciona un reto</h2>
-  <p class="rutas-ayuda">Los mismos tres pasos en todos los retos, de lo más fácil a lo más difícil.</p>
+  <h2 id="titulo-como">Cómo funciona cada reto</h2>
+  <p class="rutas-ayuda">Siempre los mismos tres bloques, de lo más fácil a lo más completo, sin dar nada por sabido.</p>
   <ol class="tarjetas tarjetas-3">
-    <li class="tarjeta"><span class="tarjeta-num" aria-hidden="true">1</span><h3>Aprende la idea</h3><p>Una explicación corta, en palabras sencillas, sin dar nada por sabido.</p></li>
-    <li class="tarjeta"><span class="tarjeta-num" aria-hidden="true">2</span><h3>Mira un ejemplo</h3><p>Un programa pequeño que hace algo parecido a lo que te toca.</p></li>
-    <li class="tarjeta"><span class="tarjeta-num" aria-hidden="true">3</span><h3>Escríbelo tú y comprueba</h3><p>Escribes tu programa, lo ejecutas y lo compruebas. Si falla, te explica por qué y te da una pista.</p></li>
+    <li class="tarjeta"><span class="tarjeta-num" aria-hidden="true">1</span><h3>Aprende la idea</h3><p>Una explicación corta en español sencillo, pensada para quien empieza desde cero.</p></li>
+    <li class="tarjeta"><span class="tarjeta-num" aria-hidden="true">2</span><h3>Mira un ejemplo</h3><p>Un programa pequeño que muestra cómo funciona la idea antes de que escribas el tuyo.</p></li>
+    <li class="tarjeta"><span class="tarjeta-num" aria-hidden="true">3</span><h3>Escríbelo y comprueba</h3><p>Escribes tu solución, la ejecutas y sabes al momento si quedó bien o qué te falta corregir.</p></li>
   </ol>
 </section>
 
@@ -38,27 +53,27 @@
 <section class="portada-bloque portada-lenguajes contenedor" aria-labelledby="titulo-lenguajes">
   <div>
     <h2 id="titulo-lenguajes">Elige con qué lenguaje aprender</h2>
-    <p class="rutas-ayuda">Lo eliges antes del primer reto y desde ahí todo se te enseña solo en ese lenguaje.</p>
+    <p class="rutas-ayuda">Lo eliges antes del primer reto y desde ahí toda la ruta se muestra solo en ese lenguaje.</p>
   </div>
   <ul class="tarjetas {{if gt (len .Portada.Lenguajes) 2}}tarjetas-3{{else}}tarjetas-2{{end}}">
-    {{range .Portada.Lenguajes}}<li class="tarjeta"><h3>{{.Nombre}}</h3><p>{{.Portada}}</p></li>
+    {{range .Portada.Lenguajes}}<li class="tarjeta"><span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span><h3>{{.Nombre}}</h3><p>{{.Portada}}</p></li>
     {{end}}
   </ul>
 </section>
 {{end}}
 
 <section class="portada-bloque contenedor" id="rutas" aria-labelledby="titulo-rutas">
-  <h2 id="titulo-rutas">Siete rutas, en orden</h2>
-  <p class="rutas-ayuda">{{if and .Portada.Abiertas (ne .Primera.Status "abierta")}}Puedes empezar por cualquiera de las que dicen «Disponible».{{else}}Empiezas por {{.Primera.Name}}, la base de todas.{{end}}{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cada ruta usa lo que aprendiste en la anterior.{{end}}</p>
+  <h2 id="titulo-rutas">Siete rutas, en orden recomendado</h2>
+  <p class="rutas-ayuda">{{if and .Portada.Abiertas (ne .Primera.Status "abierta")}}Puedes empezar por cualquiera de las que dicen «Disponible».{{else}}Empiezas por {{.Primera.Name}}, la base de todas.{{end}}{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cuando termines una ruta puedes continuar con la siguiente.{{end}}</p>
   {{range $i, $r := .Rutas}}
   {{if eq $i 0}}
   <ol class="rutas-portada">
     <li class="ruta ruta-primera" data-ruta="{{$r.Slug}}">
       <div>
-        <p class="ruta-orden">Ruta 1 · {{$r.StatusLabel}}</p>
+        <p class="ruta-orden">Ruta 01 <span class="ruta-pildora{{if ne $r.Status "abierta"}} ruta-pronto{{end}}">{{if eq $r.Status "abierta"}}Empieza aquí{{else}}{{$r.StatusLabel}}{{end}}</span></p>
         <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
-        <p class="ruta-resumen">{{$r.Niveles}} niveles en {{len $.Portada.Partes}} partes, con 12 retos cada nivel: variables, decisiones, ciclos, funciones, datos, algoritmos y objetos.</p>
-        {{if $.Prueba}}{{template "boton-prueba" $.Prueba}}{{else}}<span class="ruta-abrir" aria-hidden="true">Ver los niveles →</span>{{end}}
+        <p class="ruta-resumen">{{$r.Niveles}} niveles en {{len $.Portada.Partes}} partes, con 12 retos en cada nivel: variables, decisiones, ciclos, funciones, datos, algoritmos y objetos.</p>
+        <span class="boton boton-secundario" aria-hidden="true">Ver mapa de {{$r.Name}} →</span>
       </div>
       <ol class="ruta-partes">
         {{range $.Portada.Partes}}
@@ -67,15 +82,17 @@
       </ol>
     </li>
   </ol>
-  <div class="rutas-despues">
-    <p>{{if gt $.Portada.Abiertas 1}}Después{{else}}Próximamente{{end}}</p>
-    <ol start="2">
+  <ol class="rutas-seis" start="2">
   {{else}}
-      <li class="ruta ruta-pastilla" data-ruta="{{$r.Slug}}"><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{numeroRuta $i}} · {{$r.Name}}</a>{{if gt $.Portada.Abiertas 1}} <span class="ruta-estado">{{$r.StatusLabel}}</span>{{end}}</li>
+    <li class="ruta ruta-mini" data-ruta="{{$r.Slug}}">
+      <p class="ruta-mini-cab"><span>0{{numeroRuta $i}}</span><span class="ruta-pildora{{if ne $r.Status "abierta"}} ruta-pronto{{end}}">{{$r.StatusLabel}}</span></p>
+      <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
+      <p class="ruta-resumen">{{$r.Summary}}</p>
+      <p class="ruta-mini-pie">{{$r.Niveles}} niveles</p>
+    </li>
   {{end}}
   {{end}}
-    </ol>
-  </div>
+  </ol>
 </section>
 
 {{if not .Usuario}}
@@ -86,17 +103,18 @@
       <h2>Sin cuenta</h2>
       <ul>
         <li>Haces los {{.Prueba.Total}} retos del nivel {{.Prueba.Nivel}} de {{.Prueba.Ruta}}.</li>
-        <li>Tu avance queda en este navegador.</li>
+        <li>No necesitas correo ni instalar nada.</li>
+        <li>Tu avance se guarda solo en este navegador.</li>
       </ul>
     </li>
     <li class="tarjeta tarjeta-destacada">
       <h2 id="titulo-gratis">Con tu cuenta gratis</h2>
       <ul>
-        <li>Se abren los {{.Primera.Niveles}} niveles.</li>
+        <li>Se abren los {{.Primera.Niveles}} niveles de {{.Primera.Name}}{{if eq .Portada.Abiertas (len .Rutas)}} y las {{len .Rutas}} rutas completas{{end}}.</li>
         <li>Guardas tus retos, tu racha y tus XP, y sigues desde cualquier computador.</li>
-        <li>Lo que hiciste sin cuenta pasa a tu cuenta.</li>
+        <li>Lo que hiciste en la prueba pasa directo a tu cuenta.</li>
       </ul>
-      <a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>
+      <a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta gratis</a>
     </li>
   </ul>
   {{else}}
@@ -117,9 +135,9 @@
 <section class="portada-bloque contenedor" id="preguntas" aria-labelledby="titulo-preguntas">
   <h2 id="titulo-preguntas">Preguntas frecuentes</h2>
   <div class="preguntas">
-    <details><summary>¿Necesito saber algo antes de empezar?</summary><p>No. El nivel 1 empieza por mostrar un mensaje en pantalla.</p></details>
-    <details><summary>¿Tengo que instalar algo?</summary><p>No. Escribes y ejecutas tus programas aquí mismo, en el navegador de tu computador.</p></details>
-    <details><summary>¿Cuesta algo?</summary><p>Crear la cuenta es gratis.</p></details>
+    <details><summary>¿Necesito saber algo antes de empezar?</summary><p>No. {{.Primera.Name}} empieza desde tu primer mensaje en pantalla y explica cada idea sin dar nada por sentado.</p></details>
+    <details><summary>¿Tengo que instalar algo en mi computador?</summary><p>No. Todo se ejecuta dentro de tu navegador.</p></details>
+    <details><summary>¿Cuesta algo?</summary><p>No. Crear tu cuenta es gratis.</p></details>
     {{if .Portada.PyJs}}<details><summary>¿Python o JavaScript?</summary><p>Los {{.Primera.Niveles}} niveles enseñan lo mismo en los dos. Python suele ser más fácil para empezar; JavaScript, si te interesa la web.</p></details>{{end}}
   </div>
 </section>
@@ -129,9 +147,9 @@
   <div class="portada-cierre">
   <div>
     <h2 id="titulo-cierre">Tu primer programa está a un clic</h2>
-    <p>Elige tu lenguaje y escribe tu primera línea de código.</p>
+    <p>{{if .Prueba}}Elige tu lenguaje y escribe tu primera línea de código.{{else}}Crea tu cuenta gratis y guarda todo tu avance desde el primer reto.{{end}}</p>
   </div>
-  {{if .Prueba}}{{template "boton-prueba" .Prueba}}{{else}}<a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta</a>{{end}}
+  {{if .Prueba}}<a class="boton boton-secundario" href="{{.Prueba.URL}}">{{template "texto-prueba" .Prueba}}</a>{{else}}<a class="boton boton-secundario" href="/crear-cuenta">Crear cuenta gratis <span aria-hidden="true">→</span></a>{{end}}
   </div>
 </section>
 {{end}}

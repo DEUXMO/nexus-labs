@@ -107,7 +107,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	n := navegadorConFlags(t, "aula")
 	_, body := n.get("/")
 	if !strings.Contains(body, `<a class="marca" href="/"`) || !strings.Contains(body, `href="/rutas/programacion">Programación</a>`) ||
-		!strings.Contains(body, "Ruta 1 · Disponible") || strings.Count(body, "ruta-pastilla") != 6 || strings.Contains(body, "fase 2") {
+		!strings.Contains(body, "Empieza aquí") || strings.Count(body, `class="ruta ruta-mini"`) != 6 || strings.Contains(body, "fase 2") {
 		t.Error("portada sin sesión: logo a la portada, rutas enlazadas y Programación disponible")
 	}
 	n.entrarComoAna()
@@ -122,15 +122,15 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 
 	apagada := navegadorConFlags(t, "")
 	_, body = apagada.get("/")
-	if strings.Contains(body, "Disponible") || !strings.Contains(body, "Ruta 1 · Próximamente") || !strings.Contains(body, "<p>Próximamente</p>") {
+	if strings.Contains(body, "Disponible") || strings.Contains(body, "Empieza aquí") || strings.Count(body, `ruta-pronto">Próximamente</span>`) != 7 {
 		t.Error("con el aula apagada ninguna ruta está disponible")
 	}
 
 	// Con más rutas abiertas, cada una dice su estado.
 	varias := navegadorConFlags(t, "aula,entorno-docker")
 	_, body = varias.get("/")
-	if strings.Contains(body, "<p>Próximamente</p>") || strings.Count(body, `<span class="ruta-estado">Disponible</span>`) != 1 ||
-		strings.Count(body, `<span class="ruta-estado">Próximamente</span>`) != 5 {
+	if strings.Count(body, `<span class="ruta-pildora">Disponible</span>`) != 1 ||
+		strings.Count(body, `ruta-pronto">Próximamente</span>`) != 5 {
 		t.Error("con Docker abierto, la portada distingue las rutas disponibles de las que vienen")
 	}
 }
