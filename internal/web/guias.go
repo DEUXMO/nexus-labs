@@ -41,6 +41,18 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Decidir", `IF PUNTOS >= 10 DISPLAY "Bien" END-IF.`},
 		{"Escribir una nota que no se ejecuta", `*> esto es un comentario`},
 	}},
+	"asm": {"Ensamblador", []filaGuia{
+		{"Poner un número en un registro", `li a0, 5`},
+		{"Copiar un registro en otro", `mv a1, a0`},
+		{"Sumar dos registros", `add a2, a0, a1`},
+		{"Restar: el primero menos el segundo", `sub a2, a0, a1`},
+		{"Sumar un número", `addi a0, a0, 3`},
+		{"Restar un número", `addi a0, a0, -3`},
+		{"Un número en binario", `li a0, 0b1010`},
+		{"Un número en hexadecimal", `li a0, 0xff`},
+		{"Una orden en lenguaje máquina", `.word 0x00500513`},
+		{"Escribir una nota", `# esto no se ejecuta`},
+	}},
 	"web": {"HTML, CSS y JavaScript", []filaGuia{
 		{"Un título", `<h1>Mi página</h1>`},
 		{"Un párrafo", `<p>Hola</p>`},

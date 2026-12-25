@@ -26,6 +26,8 @@ type opcionLenguaje struct {
 	Orden    string // lo que se escribiría en una terminal de verdad para correr Archivo
 	Espacios int    // sangría habitual
 	Portada  string // su frase en la portada
+	Salida   string // lo que muestra Ejemplo, si no es el mismo programa que los demás
+	Pasos    string // título de su «Paso a paso», si lo tiene
 
 	Niveles int // cuántos niveles propios tiene publicados; 0 si comparte los del curso
 }
@@ -54,6 +56,7 @@ var opcionesLenguaje = []opcionLenguaje{
 		Puntos:      []string{"Menos símbolos al escribir: sin punto y coma ni llaves.", "Muy usado en datos, automatización, servidores e IA."},
 		Recomendado: true,
 		Version:     "Python 3",
+		Pasos:       "Qué guardó Python después de cada línea.",
 		Orden:       "python",
 		Espacios:    4,
 		Portada:     "Ideal para empezar desde cero, automatizar tareas y trabajar con datos.",
@@ -89,6 +92,24 @@ var opcionesLenguaje = []opcionLenguaje{
 		Orden:    "cobc -x -free -j",
 		Espacios: 4,
 		Portada:  "Un clásico que sigue moviendo bancos y seguros. Tiene sus propios niveles.",
+	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "asm", Nombre: "Ensamblador"},
+		Codigo:      "AS",
+		Detalle:     "RISC-V · y lenguaje máquina",
+		Descripcion: "Le hablas directo al procesador, sin nada en medio. Aprendes qué pasa por dentro cuando corre cualquier programa.",
+		Archivo:     "main.s",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">li</span> a0, 5`,
+			`<span class="muestra-funcion">addi</span> a0, a0, 3`,
+		},
+		Puntos:   []string{"Ves cada instrucción y el número en que se convierte.", "Muy usado en chips, aparatos y seguridad."},
+		Version:  "RISC-V",
+		Orden:    "as",
+		Espacios: 4,
+		Portada:  "Habla directo con el procesador, también en lenguaje máquina. Tiene sus propios niveles.",
+		Salida:   "a0 = 8",
+		Pasos:    "Cuánto vale cada registro después de cada línea.",
 	},
 }
 

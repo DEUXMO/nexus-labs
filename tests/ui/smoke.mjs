@@ -1210,18 +1210,23 @@ if (process.env.SEGURIDAD === '1') {
   }
 }
 
-// COBOL dentro de Programación: quien ya aprende JavaScript lo prueba, hace su nivel y vuelve a donde estaba.
-if (process.env.COBOL === '1') {
+// Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
+// hace su nivel y vuelve a donde estaba.
+const submodulos = [
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', archivo: 'main.cob', error: 3 },
+  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
+];
+for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
-  const soluciones = leer('../entornos/programacion/cobol/soluciones.json');
-  const { retos } = leer('../../internal/contenido/programacion/COB-1.json');
+  const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
+  const { retos } = leer(`../../internal/contenido/programacion/${lenguaje.nivel}.json`);
   for (const vista of vistas) {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
     const page = await ctx.newPage();
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const id = `cobol-${vista.nombre}`;
+    const id = `${lenguaje.carpeta}-${vista.nombre}`;
     const sinDesborde = async (donde) => {
       const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
@@ -1234,14 +1239,14 @@ if (process.env.COBOL === '1') {
     };
     await ir(page, BASE + '/crear-cuenta');
     await page.fill('#nombre', 'Ana');
-    await page.fill('#correo', `cobol-${vista.nombre}-${Date.now()}@correo.com`);
+    await page.fill('#correo', `${lenguaje.carpeta}-${vista.nombre}-${Date.now()}@correo.com`);
     await page.fill('#clave', 'una frase larga');
     await page.click('button[type=submit]');
     await esperarURL(page, '**/inicio**');
     await ir(page, BASE + '/rutas/programacion');
-    ok(`${id}: se puede escoger entre Python, JavaScript y COBOL`, (await page.locator('.lenguaje-nombre').allTextContents()).join() === 'Python,JavaScript,COBOL');
-    await page.check('.lenguaje-opcion input[value=cob]');
-    ok(`${id}: el botón dice «Empezar con COBOL»`, (await page.innerText('.lenguaje-confirmar .boton')).replace(/\s+/g, ' ').includes('Empezar con COBOL'));
+    ok(`${id}: se puede escoger entre todos los lenguajes`, (await page.locator('.lenguaje-nombre').allTextContents()).join() === ['Python', 'JavaScript', ...submodulos.map((l) => l.nombre)].join());
+    await page.check(`.lenguaje-opcion input[value=${lenguaje.id}]`);
+    ok(`${id}: el botón dice «Empezar con ${lenguaje.nombre}»`, (await page.innerText('.lenguaje-confirmar .boton')).replace(/\s+/g, ' ').includes(`Empezar con ${lenguaje.nombre}`));
     await sinDesborde('la elección');
     await page.screenshot({ path: `${OUT}${id}-elegir.png`, fullPage: true });
     await page.check('.lenguaje-opcion input[value=js]');
@@ -1254,10 +1259,10 @@ if (process.env.COBOL === '1') {
     await ir(page, BASE + '/cuenta');
     await sinDesborde('Mi cuenta');
     await page.locator('#lenguaje').screenshot({ path: `${OUT}${id}-cuenta.png` });
-    await page.click('#lenguaje button[value=cob]');
-    await esperarURL(page, '**/COB-1.1.1');
-    ok(`${id}: Mi cuenta lleva al primer reto de COBOL`, (await page.textContent('.ide-pestana')) === 'main.cob');
-    await resolver(soluciones['COB-1.1.1'].mal[3]);
+    await page.click(`#lenguaje button[value=${lenguaje.id}]`);
+    await esperarURL(page, `**/${retos[0].id}`);
+    ok(`${id}: Mi cuenta lleva al primer reto de ${lenguaje.nombre}`, (await page.textContent('.ide-pestana')) === lenguaje.archivo);
+    await resolver(soluciones[retos[0].id].mal[lenguaje.error]);
     await page.waitForSelector('.aula-resultado-error');
     ok(`${id}: un error típico se explica`, (await page.innerText('#resultado')).trim().length > 40);
     await sinDesborde('el aula');
@@ -1272,13 +1277,14 @@ if (process.env.COBOL === '1') {
     await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});
     await page.screenshot({ path: `${OUT}${id}-acierto.png` });
     await ir(page, BASE + '/rutas/programacion');
-    ok(`${id}: la ruta muestra solo su nivel de COBOL, completo`, (await page.locator('.tarjeta-nivel').count()) === 1 &&
-      (await page.innerText('main')).includes('Aprendes con COBOL'));
+    ok(`${id}: la ruta muestra solo su nivel de ${lenguaje.nombre}, completo`, (await page.locator('.tarjeta-nivel').count()) === 1 &&
+      (await page.innerText('main')).includes(`Aprendes con ${lenguaje.nombre}`));
     await sinDesborde('la ruta');
     await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
 
     await ir(page, BASE + '/cuenta');
-    ok(`${id}: con un reto de JavaScript hecho, vuelve solo a JavaScript`, (await page.locator('#lenguaje button').allTextContents()).join() === 'Cambiar a JavaScript');
+    ok(`${id}: con un reto de JavaScript hecho, vuelve a JavaScript y no a Python`, (await page.locator('#lenguaje button[value=js]').count()) === 1 &&
+      (await page.locator('#lenguaje button[value=py]').count()) === 0);
     await page.click('#lenguaje button[value=js]');
     await esperarURL(page, '**/LOG-1.1.2');
     await ir(page, BASE + '/rutas/programacion');
@@ -1288,10 +1294,10 @@ if (process.env.COBOL === '1') {
   }
 }
 
-// Cada lenguaje es un submódulo: con los archivos de COBOL caídos, JavaScript sigue funcionando igual.
-if (process.env.COBOL === '1' && process.env.PRUEBA === '1') {
+// Con los archivos de los submódulos caídos, JavaScript sigue funcionando igual.
+if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   const ctx = await browser.newContext(opciones(vistas[0]));
-  await ctx.route('**/lenguajes/cobol/**', (r) => r.abort());
+  await ctx.route('**/lenguajes/**', (r) => r.abort());
   const page = await ctx.newPage();
   await ir(page, BASE + '/rutas/programacion?probar=1');
   await page.check('.lenguaje-opcion input[value=js]');
@@ -1301,7 +1307,7 @@ if (process.env.COBOL === '1' && process.env.PRUEBA === '1') {
   await escribir(page.frameLocator('#entorno').locator('textarea'), 'console.log("Hola, soy Ana");\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 }).catch(() => {});
-  ok('submódulos: si COBOL falla, JavaScript sigue funcionando', (await page.locator('.aula-resultado-exito').count()) === 1);
+  ok('submódulos: si los demás fallan, JavaScript sigue funcionando', (await page.locator('.aula-resultado-exito').count()) === 1);
   await ctx.close();
 }
 

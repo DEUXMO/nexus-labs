@@ -16,15 +16,15 @@
 | Python | `py` | 19, compartidos con JavaScript | en el curso |
 | JavaScript | `js` | 19, compartidos con Python | en el curso |
 | COBOL | `cob` | 1 propio (`COB-1`) | en el curso |
-| Ensamblador con lenguaje máquina | por definir | propios | en preparación |
+| Ensamblador con lenguaje máquina | `asm` | 1 propio (`ASM-1`) | en el curso |
 | C | por definir | propios | después |
 | Lua | por definir | propios | después |
 
-La maqueta tiene que verse bien con 3 lenguajes y también con 6.
+La maqueta tiene que verse bien con 4 lenguajes y también con 6.
 
 ## Qué debe mostrar la maqueta
 
-1. **Módulo cerrado:** la fila de Programación como hoy, más cuántos lenguajes están activos («3 de 3 lenguajes activos»).
+1. **Módulo cerrado:** la fila de Programación como hoy, más cuántos lenguajes están activos («4 de 4 lenguajes activos»).
 2. **Módulo abierto:** un interruptor para todo el módulo y, debajo, una fila por lenguaje con su nombre, sus niveles y su interruptor.
 3. **Confirmar antes de desactivar** un lenguaje o el módulo, en la misma fila, como ya se hace al ocultar una ruta.
 4. **Módulo desactivado:** sus lenguajes se ven, pero en pausa. Al volver a activarlo, cada uno recupera su estado.

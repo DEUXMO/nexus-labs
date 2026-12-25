@@ -51,6 +51,19 @@
     REGLAS[id] = l.colores;
   });
 
+  // Columna de la derecha, solo en los lenguajes que tienen algo que enseñar junto a cada línea.
+  var lateral = document.getElementById('lateral');
+  var pedidoLateral = 0;
+  function pintarLateral() {
+    var l = SUBMODULOS[lenguaje];
+    lateral.hidden = !(l && l.lateral);
+    if (lateral.hidden) return;
+    var pedido = ++pedidoLateral;
+    pedir({ tipo: 'lateral', lang: lenguaje, carpeta: l.carpeta, codigo: texto.value }).then(function (lineas) {
+      if (pedido === pedidoLateral) lateral.textContent = lineas.join('\n') + '\n';
+    }, function () { lateral.textContent = ''; });
+  }
+
   function escapar(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -177,6 +190,7 @@
   function alCambiar() {
     if (lineaError) { lineaError = null; }
     pintar();
+    pintarLateral();
     clearTimeout(esperaCambio);
     esperaCambio = setTimeout(function () { avisar('cambio', { codigo: texto.value }); }, 300);
   }
@@ -375,6 +389,7 @@
         quitarAviso();
         mostrarSimbolos();
         pintar();
+        pintarLateral();
         // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando
         // el alumno escribe o pulsa Ejecutar/Comprobar. Así leer el reto no gasta datos del móvil.
         estado.textContent = '';

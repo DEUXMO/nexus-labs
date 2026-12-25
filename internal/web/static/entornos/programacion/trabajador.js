@@ -52,7 +52,7 @@ function completar(r, m) {
 
 // Los demás lenguajes son submódulos con motor propio, en lenguajes/<carpeta>/. Solo se cargan si el alumno
 // los usa, y no comparten nada con el de Python y JavaScript. Cada uno deja en NexusMotores[lang] sus
-// funciones ejecutar(codigo, reglas) y comprobar(reglas, codigo).
+// funciones ejecutar(codigo, reglas) y comprobar(reglas, codigo), y lateral(codigo) si enseña algo junto a cada línea.
 function motor(lang, carpeta) {
   if (!self.NexusMotores || !NexusMotores[lang]) {
     var base = self.BASE + 'lenguajes/' + carpeta + '/';
@@ -76,7 +76,9 @@ self.onmessage = function (e) {
   if (m.lang !== 'py' && m.lang !== 'js') {
     try {
       var suyo = motor(m.lang, m.carpeta);
-      responder(m.tipo === 'comprobar' ? suyo.comprobar(m.comprobar || {}, m.codigo) : suyo.ejecutar(m.codigo, m.comprobar || {}));
+      if (m.tipo === 'comprobar') responder(suyo.comprobar(m.comprobar || {}, m.codigo));
+      else if (m.tipo === 'lateral') responder(suyo.lateral(m.codigo));
+      else responder(suyo.ejecutar(m.codigo, m.comprobar || {}));
     } catch (err) { fallar(err); }
     return;
   }
