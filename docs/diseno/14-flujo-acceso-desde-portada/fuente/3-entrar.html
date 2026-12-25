@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parte 5 de 5 · Iniciar sesión (/entrar)</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+
+    /* Barrita discreta de control de maqueta */
+    .maqueta-bar {
+      height: 36px;
+      padding: 0 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .modo-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--linea);
+      margin: 0 4px;
+    }
+    .modo-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera pública */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--texto);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 10px; }
+    .btn-tema {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-tema:hover { border-color: var(--senal); }
+    .enlace-entrar {
+      color: var(--texto);
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .enlace-entrar.is-activo {
+      color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, transparent);
+    }
+    .btn-sec {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 11px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-pri:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-pri:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+      background: var(--superficie-elevada);
+      border-color: var(--borde-control);
+      color: var(--secundario);
+    }
+
+    /* Contenido principal en 2 columnas equilibradas */
+    .principal {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 36px 28px 36px;
+    }
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 24px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--secundario);
+      text-decoration: none;
+    }
+    .volver:hover { color: var(--texto); }
+
+    .grid-acceso {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+      gap: 52px;
+      align-items: start;
+    }
+
+    .col-izq { padding-top: 8px; }
+    .kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--senal);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(36px, 3.6vw, 44px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.028em;
+    }
+    .subtitulo {
+      margin: 0 0 26px;
+      font-size: 16.5px;
+      line-height: 1.5;
+      color: var(--secundario);
+      max-width: 440px;
+    }
+
+    /* Tarjetas de contexto izquierda */
+    .tarjeta-ctx {
+      padding: 20px 22px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      max-width: 450px;
+      margin-bottom: 20px;
+    }
+    .ctx-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--secundario);
+      margin-bottom: 6px;
+    }
+    .ctx-titulo {
+      margin: 0 0 8px;
+      font-size: 16.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--texto);
+    }
+    .ctx-texto {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--secundario);
+    }
+    .tarjeta-ctx p:last-child { margin-bottom: 0; }
+
+    /* 4 grupos de 3 puntos sin nombre de capa (glosario) */
+    .grupos-puntos {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 12px 0 14px;
+    }
+    .grupo-3 {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pt {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid var(--borde-control);
+      background: transparent;
+    }
+    .pt-lleno {
+      border-color: var(--senal);
+      background: var(--senal);
+    }
+
+    .lista-confianza {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      max-width: 450px;
+    }
+    .lista-confianza li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--secundario);
+    }
+    .conf-ico {
+      color: var(--senal);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Tarjeta de formulario derecha */
+    .tarjeta-form {
+      padding: 26px 28px;
+      border-radius: 18px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      box-shadow: 0 18px 40px rgba(3, 8, 18, 0.24);
+    }
+    [data-theme="claro"] .tarjeta-form {
+      box-shadow: 0 14px 32px rgba(15, 26, 42, 0.08);
+    }
+    .form-cab { margin-bottom: 18px; }
+    .form-cab h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .form-cab p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--secundario);
+    }
+
+    /* Alertas de error y bloqueo */
+    .alerta {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      line-height: 1.45;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .alerta-error {
+      background: var(--error-fondo);
+      border-color: var(--error-borde);
+      color: var(--error);
+    }
+    .alerta-bloqueo {
+      background: var(--aviso-fondo);
+      border-color: var(--aviso-borde);
+      color: var(--aviso-texto);
+    }
+
+    .campo { margin-bottom: 16px; }
+    .campo-cab {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--texto);
+      margin-bottom: 6px;
+    }
+    .campo-cab label { margin-bottom: 0; }
+    .enlace-olvide {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--senal);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+    .entrada {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--fondo-codigo);
+      color: var(--texto);
+      font-size: 14.5px;
+    }
+    .entrada::placeholder { color: var(--secundario); opacity: 0.72; }
+    .entrada.campo-error { border-color: var(--error-borde); }
+    .entrada:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .campo-clave {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .campo-clave .entrada { padding-right: 84px; }
+    .btn-ver-clave {
+      position: absolute;
+      right: 8px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-ver-clave:hover { border-color: var(--senal); }
+    .btn-ver-clave:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .accion-bloqueo {
+      width: 100%;
+      height: 42px;
+      margin-top: 10px;
+    }
+
+    .pie-form {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--linea);
+      display: grid;
+      gap: 6px;
+    }
+    .pie-linea {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--secundario);
+    }
+    .pie-linea a {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .nota-seguridad {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--secundario);
+    }
+
+    /* Toast flotante (no altera altura inicial) */
+    .aviso-demo {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--senal);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(3, 8, 18, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    .aviso-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--senal);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Inicio de sesión (/entrar)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-normal" aria-pressed="true">Normal</button>
+      <button type="button" class="modo-btn" id="est-error" aria-pressed="false">Error de acceso</button>
+      <button type="button" class="modo-btn" id="est-bloqueo" aria-pressed="false">Bloqueo 15 min</button>
+      <span class="modo-sep" aria-hidden="true"></span>
+      <button type="button" class="modo-btn" id="toggle-prueba" aria-pressed="false">Con avance de prueba</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <a class="marca" href="#inicio">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="enlace-entrar is-activo" aria-current="page" href="#inicio">Entrar</a>
+        <a class="btn-sec" href="#crear-cuenta">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="principal" id="inicio">
+    <a class="volver" href="#portada">‹ Volver a la portada</a>
+
+    <div class="grid-acceso">
+      <section class="col-izq" aria-label="Resumen de acceso">
+        <div class="kicker">Acceso a tu cuenta</div>
+        <h1>Entrar</h1>
+        <p class="subtitulo">Sigue donde lo dejaste: tu reto actual, tu racha y tus XP te esperan.</p>
+
+        <div class="tarjeta-ctx" id="ctx-nuevo">
+          <h2 class="ctx-titulo">¿Primera vez en NEXUS LABS?</h2>
+          <p class="ctx-texto">Puedes probar el Nivel 1 de Programación gratis y sin cuenta antes de registrarte.</p>
+          <a class="btn-sec" href="#empezar">Probar el primer reto →</a>
+        </div>
+
+        <div class="tarjeta-ctx" id="ctx-prueba" hidden>
+          <div class="ctx-kicker">Lo que hiciste en modo prueba</div>
+          <h2 class="ctx-titulo">Programación · Nivel 1 · 3 de 12 retos</h2>
+          <div class="grupos-puntos" role="img" aria-label="3 de 12 retos completados">
+            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+          </div>
+          <p class="ctx-texto">Aprendes con Python. Al entrar, estos retos se suman automáticamente a tu cuenta.</p>
+        </div>
+
+        <ul class="lista-confianza">
+          <li><span class="conf-ico" aria-hidden="true">•</span><span>Tu avance se guarda en la nube para continuar desde cualquier computador.</span></li>
+          <li><span class="conf-ico" aria-hidden="true">•</span><span>Si olvidaste tu contraseña, puedes recuperar el acceso por correo en minutos.</span></li>
+        </ul>
+      </section>
+
+      <section class="tarjeta-form" aria-label="Formulario de inicio de sesión">
+        <div class="form-cab">
+          <h2>Ingresa con tu correo</h2>
+          <p>Usa el correo y contraseña de tu cuenta.</p>
+        </div>
+
+        <div class="alerta alerta-error" id="alerta-error" role="alert" hidden>
+          El correo o la contraseña no coinciden. Revisa los dos datos y vuelve a intentarlo.
+        </div>
+
+        <div class="alerta alerta-bloqueo" id="alerta-bloqueo" role="alert" hidden>
+          Demasiados intentos seguidos. Por seguridad, espera 15 minutos o recupera tu contraseña ahora.
+        </div>
+
+        <form id="form-entrar" novalidate>
+          <div class="campo">
+            <label for="correo">Correo</label>
+            <input class="entrada" id="correo" name="correo" type="email" autocomplete="email" placeholder="ana@ejemplo.com">
+          </div>
+
+          <div class="campo">
+            <div class="campo-cab">
+              <label for="clave">Contraseña</label>
+              <a class="enlace-olvide" href="#recuperar">¿Olvidaste tu contraseña?</a>
+            </div>
+            <div class="campo-clave">
+              <input class="entrada" id="clave" name="clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+              <button type="button" class="btn-ver-clave" id="btn-ver-clave" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-pri" id="btn-entrar">Entrar →</button>
+          <a class="btn-sec accion-bloqueo" id="btn-ir-recuperar" href="#recuperar" hidden>Recuperar mi contraseña →</a>
+        </form>
+
+        <div class="pie-form">
+          <p class="pie-linea">¿No tienes cuenta? <a href="#crear-cuenta">Crear cuenta</a></p>
+          <p class="nota-seguridad">Por tu seguridad, tras 5 intentos fallidos hay que esperar 15 minutos.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="aviso-demo" id="aviso-demo" role="status" aria-live="polite" hidden>
+    <span class="aviso-dot" aria-hidden="true"></span>
+    <span id="aviso-texto"></span>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      const btnNormal = document.getElementById("est-normal");
+      const btnError = document.getElementById("est-error");
+      const btnBloqueo = document.getElementById("est-bloqueo");
+      const btnPrueba = document.getElementById("toggle-prueba");
+      const ctxNuevo = document.getElementById("ctx-nuevo");
+      const ctxPrueba = document.getElementById("ctx-prueba");
+      const alertaError = document.getElementById("alerta-error");
+      const alertaBloqueo = document.getElementById("alerta-bloqueo");
+      const inputCorreo = document.getElementById("correo");
+      const inputClave = document.getElementById("clave");
+      const btnVerClave = document.getElementById("btn-ver-clave");
+      const btnEntrar = document.getElementById("btn-entrar");
+      const btnIrRecuperar = document.getElementById("btn-ir-recuperar");
+      const form = document.getElementById("form-entrar");
+      const aviso = document.getElementById("aviso-demo");
+      const avisoTexto = document.getElementById("aviso-texto");
+
+      let estado = "normal";
+      let conPrueba = false;
+      let timerAviso = null;
+
+      function mostrarToast(msg) {
+        avisoTexto.textContent = msg;
+        aviso.hidden = false;
+        clearTimeout(timerAviso);
+        timerAviso = setTimeout(() => { aviso.hidden = true; }, 4000);
+      }
+
+      function aplicarEstado() {
+        btnNormal.setAttribute("aria-pressed", String(estado === "normal"));
+        btnError.setAttribute("aria-pressed", String(estado === "error"));
+        btnBloqueo.setAttribute("aria-pressed", String(estado === "bloqueo"));
+
+        alertaError.hidden = estado !== "error";
+        alertaBloqueo.hidden = estado !== "bloqueo";
+        btnIrRecuperar.hidden = estado !== "bloqueo";
+
+        inputCorreo.classList.toggle("campo-error", estado === "error");
+        inputClave.classList.toggle("campo-error", estado === "error");
+
+        const bloqueado = estado === "bloqueo";
+        inputCorreo.disabled = bloqueado;
+        inputClave.disabled = bloqueado;
+        btnVerClave.disabled = bloqueado;
+        btnEntrar.disabled = bloqueado;
+        btnEntrar.textContent = bloqueado ? "Espera 15 minutos" : "Entrar →";
+
+        if (estado === "error" || estado === "bloqueo") {
+          inputCorreo.value = "ana@ejemplo.com";
+          inputClave.value = "";
+        }
+      }
+
+      function aplicarPrueba() {
+        btnPrueba.setAttribute("aria-pressed", String(conPrueba));
+        ctxNuevo.hidden = conPrueba;
+        ctxPrueba.hidden = !conPrueba;
+      }
+
+      btnNormal.addEventListener("click", () => { estado = "normal"; aplicarEstado(); });
+      btnError.addEventListener("click", () => { estado = "error"; aplicarEstado(); });
+      btnBloqueo.addEventListener("click", () => { estado = "bloqueo"; aplicarEstado(); });
+
+      btnPrueba.addEventListener("click", () => {
+        conPrueba = !conPrueba;
+        aplicarPrueba();
+      });
+
+      btnVerClave.addEventListener("click", () => {
+        const visible = inputClave.type === "text";
+        inputClave.type = visible ? "password" : "text";
+        btnVerClave.textContent = visible ? "Mostrar" : "Ocultar";
+        btnVerClave.setAttribute("aria-pressed", String(!visible));
+        btnVerClave.setAttribute("aria-label", visible ? "Mostrar contraseña" : "Ocultar contraseña");
+      });
+
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      form.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        if (estado === "bloqueo") return;
+        const correo = (inputCorreo.value || "").trim() || "ana@ejemplo.com";
+        if (estado === "error") {
+          mostrarToast("Demo: corrige los datos o pulsa Normal en la barra superior.");
+          return;
+        }
+        mostrarToast("Demo: entrando con " + correo + " hacia tu Inicio.");
+      });
+
+      aplicarEstado();
+      aplicarPrueba();
+    })();
+  </script>
+</body>
+</html>

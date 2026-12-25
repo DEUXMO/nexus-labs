@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 13 · Propuesta 4 — Versión móvil (390 px) de la Etapa 12</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-datos: #2dd4bf;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-datos: #0f766e;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.48;
+      min-height: 100vh;
+    }
+    code, pre, textarea { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, textarea:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    /* Barra de control superior */
+    .vista-bar {
+      position: sticky; top: 0; z-index: 10;
+      padding: 12px 28px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .vista-tit { display: grid; }
+    .vista-tit strong { font-size: 15px; font-weight: 800; }
+    .vista-tit span { font-size: 12px; color: var(--secundario); }
+    .vista-ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-btn {
+      height: 32px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+    }
+
+    /* Galería de 3 teléfonos reales de 390px */
+    .galeria {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 26px 24px 40px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .tel-wrap { display: grid; gap: 10px; justify-items: center; }
+    .tel-wrap[hidden] { display: none; }
+    .tel-etq {
+      font-size: 12px; font-weight: 800; color: var(--secundario); letter-spacing: 0.03em;
+    }
+    .tel {
+      width: 390px;
+      height: 760px;
+      border-radius: 28px;
+      border: 6px solid var(--linea);
+      background: var(--fondo);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 14px 36px rgba(4, 12, 26, 0.14);
+    }
+    .tel-screen {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Cabecera interna de teléfono */
+    .m-cab {
+      min-height: 50px;
+      padding: 0 14px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
+    }
+    .m-marca { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; }
+    .m-iso { width: 22px; height: 22px; }
+    .m-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+    .m-pad { padding: 14px; display: grid; gap: 13px; }
+    .m-btn-pri {
+      width: 100%; min-height: 44px; border-radius: 10px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-weight: 800; font-size: 13.5px;
+    }
+    .m-btn-sec {
+      min-height: 40px; padding: 0 13px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-weight: 700; font-size: 13px;
+    }
+
+    /* Teléfono 1: Inicio */
+    .m-hero {
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-top: 3px solid var(--ruta-programacion);
+      border-radius: 14px;
+      padding: 15px;
+      display: grid; gap: 10px;
+    }
+    .m-kicker { font-size: 11.5px; font-weight: 700; color: var(--senal); }
+    .m-h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    .m-sub { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .m-metricas {
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-radius: 999px;
+      padding: 8px 12px;
+      display: flex; justify-content: space-around; align-items: center;
+      font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    .m-metricas strong { color: var(--texto); }
+    .m-xp { color: var(--logro); font-weight: 800; }
+    .m-sec-tit { margin: 2px 0 0; font-size: 15px; font-weight: 800; }
+    .m-ruta-card {
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-left: 4px solid var(--color-r);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid; gap: 6px;
+    }
+    .m-ruta-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .m-ruta-nom { font-size: 14.5px; font-weight: 800; }
+    .m-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario);
+      white-space: nowrap;
+    }
+    .m-pill-act {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--senal);
+    }
+    .m-prog {
+      width: 100%; height: 6px; border-radius: 999px; background: var(--linea); overflow: hidden;
+    }
+    .m-prog > div { height: 100%; background: var(--ruta-programacion); border-radius: 999px; }
+    .m-ruta-pie { display: flex; justify-content: space-between; font-size: 12px; color: var(--secundario); }
+
+    /* Teléfono 2: Ruta */
+    .m-miga { font-size: 12px; color: var(--secundario); }
+    .m-miga strong { color: var(--texto); }
+    .partes-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .parte-chip {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      text-align: left;
+      display: grid; gap: 1px;
+      min-width: 132px;
+    }
+    .parte-chip[aria-pressed="true"] {
+      border-color: var(--ruta-programacion);
+      background: color-mix(in srgb, var(--ruta-programacion) 10%, var(--superficie));
+    }
+    .parte-chip span { font-size: 11px; font-weight: 700; color: var(--senal); }
+    .parte-chip strong { font-size: 12.5px; white-space: nowrap; }
+    .nivel-card {
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid; gap: 6px;
+    }
+    .nivel-card.actual { border-color: var(--ruta-programacion); }
+    .nivel-num {
+      display: inline-grid; place-items: center;
+      min-width: 28px; height: 22px; padding: 0 7px; border-radius: 6px;
+      background: var(--superficie-elevada); font-size: 11px; font-weight: 800;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+    .nivel-pie {
+      padding-top: 6px; border-top: 1px solid var(--linea);
+      display: flex; justify-content: space-between; font-size: 11.5px; color: var(--secundario);
+    }
+
+    /* Teléfono 3: Aula */
+    .m-aula-meta { display: grid; gap: 1px; min-width: 0; }
+    .m-aula-meta strong { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-aula-meta span { font-size: 11px; color: var(--secundario); }
+    .m-tabs {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+      flex-shrink: 0;
+    }
+    .m-tab {
+      height: 40px; border: 0; border-bottom: 2.5px solid transparent;
+      background: transparent; font-size: 12.5px; font-weight: 700; color: var(--secundario);
+    }
+    .m-tab[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--senal); }
+    .m-aula-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+    .m-pane { padding: 14px; display: grid; gap: 12px; align-content: start; }
+    .m-pane[hidden] { display: none; }
+    .m-file-bar {
+      display: flex; gap: 6px; align-items: center;
+      padding: 8px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    .m-file-chip {
+      height: 28px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid var(--linea); background: var(--superficie);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; font-weight: 700;
+    }
+    .m-file-chip[aria-pressed="true"] { border-color: var(--senal); color: var(--senal); }
+    .m-editor-wrap { padding: 0; flex: 1; display: flex; flex-direction: column; }
+    .m-editor {
+      flex: 1; width: 100%; min-height: 260px; padding: 12px;
+      border: 0; background: var(--fondo-codigo); color: var(--texto);
+      font-size: 12.5px; line-height: 1.6; resize: none;
+    }
+    .simbolos {
+      display: flex; gap: 5px; overflow-x: auto; padding: 8px 10px;
+      background: var(--superficie-elevada); border-top: 1px solid var(--linea);
+      flex-shrink: 0;
+    }
+    .simb {
+      min-width: 34px; height: 32px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .m-aula-foot {
+      padding: 10px 12px;
+      background: var(--superficie);
+      border-top: 1px solid var(--linea);
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px;
+      flex-shrink: 0;
+    }
+    .m-box {
+      border: 1px solid var(--linea); border-radius: 10px; padding: 11px;
+      background: var(--superficie); font-size: 12.5px;
+    }
+    .m-code {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 9px;
+      padding: 10px; margin: 0; font-size: 11.5px; overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="vista-bar">
+    <div class="vista-tit">
+      <strong>Etapa 13 · Propuesta 4 — Versión móvil (390 px) de la Etapa 12</strong>
+      <span>Tres pantallas reales de 390 px de ancho. Cambia de tema o prueba las pestañas dentro de cada teléfono.</span>
+    </div>
+    <div class="vista-ctrl">
+      <button type="button" class="pill-btn" data-vista="todas" aria-pressed="true">Ver 3 pantallas</button>
+      <button type="button" class="pill-btn" data-vista="inicio" aria-pressed="false">Solo Inicio</button>
+      <button type="button" class="pill-btn" data-vista="ruta" aria-pressed="false">Solo Ruta</button>
+      <button type="button" class="pill-btn" data-vista="aula" aria-pressed="false">Solo Aula</button>
+      <button type="button" class="pill-btn" id="btn-tema">Tema oscuro</button>
+    </div>
+  </header>
+
+  <main class="galeria">
+    <!-- Teléfono 1: Inicio -->
+    <div class="tel-wrap" data-tel="inicio">
+      <span class="tel-etq">1 · Inicio (/inicio) · 390 px</span>
+      <div class="tel">
+        <div class="tel-screen" id="scr-inicio">
+          <div class="m-cab">
+            <div class="m-marca">
+              <svg class="m-iso" viewBox="0 0 100 100" aria-hidden="true">
+                <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+                <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+              </svg>
+              <span>NEXUS LABS</span>
+            </div>
+            <span class="m-avatar">AR</span>
+          </div>
+
+          <div class="m-pad">
+            <section class="m-hero">
+              <span class="m-kicker">Sigue donde lo dejaste</span>
+              <h1 class="m-h1">Programación · Nivel 5</h1>
+              <p class="m-sub">Ciclos · Reto 1 de 12 · Aprendes con Python</p>
+              <button type="button" class="m-btn-pri">Continuar en el aula →</button>
+            </section>
+
+            <div class="m-metricas">
+              <span><strong>4 días</strong> racha</span>
+              <span class="m-xp">30 XP</span>
+              <span><strong>3</strong> retos</span>
+            </div>
+
+            <h2 class="m-sec-tit">Rutas</h2>
+
+            <article class="m-ruta-card" style="--color-r:var(--ruta-programacion)">
+              <div class="m-ruta-top">
+                <span class="m-ruta-nom">01 · Programación</span>
+                <span class="m-pill m-pill-act">Estás aquí</span>
+              </div>
+              <p class="m-sub">Variables, decisiones, ciclos y funciones con Python.</p>
+              <div class="m-prog" aria-label="Avance en Programación"><div style="width:12%"></div></div>
+              <div class="m-ruta-pie"><span>18 niveles</span><strong>Entrar →</strong></div>
+            </article>
+
+            <article class="m-ruta-card" style="--color-r:var(--ruta-web)">
+              <div class="m-ruta-top">
+                <span class="m-ruta-nom">02 · Web: frontend y backend</span>
+                <span class="m-pill">Sin empezar</span>
+              </div>
+              <p class="m-sub">Construye páginas y el servidor que les responde.</p>
+              <div class="m-ruta-pie"><span>8 niveles</span><strong>Entrar →</strong></div>
+            </article>
+
+            <article class="m-ruta-card" style="--color-r:var(--ruta-datos)">
+              <div class="m-ruta-top">
+                <span class="m-ruta-nom">03 · Bases de datos</span>
+                <span class="m-pill">Sin empezar</span>
+              </div>
+              <p class="m-sub">Guarda y consulta datos con SQL y NoSQL.</p>
+              <div class="m-ruta-pie"><span>16 niveles</span><strong>Entrar →</strong></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teléfono 2: Ruta -->
+    <div class="tel-wrap" data-tel="ruta">
+      <span class="tel-etq">2 · Ruta (/rutas/programacion) · 390 px</span>
+      <div class="tel">
+        <div class="tel-screen" id="scr-ruta">
+          <div class="m-cab">
+            <div class="m-marca">
+              <svg class="m-iso" viewBox="0 0 100 100" aria-hidden="true">
+                <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+                <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+              </svg>
+              <span>NEXUS LABS</span>
+            </div>
+            <span class="m-avatar">AR</span>
+          </div>
+
+          <div class="m-pad">
+            <div class="m-miga">Inicio › <strong>Programación</strong></div>
+
+            <section class="m-hero">
+              <span class="m-kicker">Ruta 01 · 6 partes · 18 niveles</span>
+              <h2 class="m-h1">Programación</h2>
+              <p class="m-sub">Aprendes con Python · 3 de 216 retos</p>
+              <button type="button" class="m-btn-pri">Continuar en el aula →</button>
+            </section>
+
+            <h3 class="m-sec-tit">Partes</h3>
+            <div class="partes-strip" id="partes-strip" role="group" aria-label="Partes de la ruta"></div>
+
+            <h3 class="m-sec-tit" id="parte-tit">Parte 1 · Lógica de programación</h3>
+            <div id="niveles-lista" style="display:grid;gap:10px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teléfono 3: Aula -->
+    <div class="tel-wrap" data-tel="aula">
+      <span class="tel-etq">3 · Aula (/aula/programacion) · 390 px</span>
+      <div class="tel">
+        <div class="tel-screen" id="scr-aula">
+          <div class="m-cab">
+            <div class="m-aula-meta">
+              <strong>Nivel 15 · Reto 1 de 12</strong>
+              <span>Archivos e importaciones · Python</span>
+            </div>
+            <button type="button" class="m-btn-sec" style="min-height:30px;padding:0 10px;font-size:12px;">Guía</button>
+          </div>
+
+          <div class="m-tabs" role="tablist" aria-label="Vistas del aula">
+            <button type="button" class="m-tab" data-mtab="explicacion" role="tab" aria-selected="false">Explicación</button>
+            <button type="button" class="m-tab" data-mtab="codigo" role="tab" aria-selected="true">Código</button>
+            <button type="button" class="m-tab" data-mtab="salida" role="tab" aria-selected="false">Salida</button>
+          </div>
+
+          <div class="m-aula-body">
+            <div class="m-pane" id="pane-explicacion" hidden>
+              <div class="m-box">
+                <strong>1 · Aprende</strong>
+                <p style="margin:6px 0 0;">Separa tus funciones en otro archivo <code>.py</code> y tráelas con <code>from precios import calcular_total</code>.</p>
+              </div>
+              <pre class="m-code"><code>from saludos import saludar
+print(saludar("Ana"))</code></pre>
+              <div class="m-box" style="border-color:var(--senal);">
+                <strong>3 · Tu tarea</strong>
+                <p style="margin:6px 0 0;">En <code>precios.py</code> suma <code>subtotal + envio</code> y muéstralo desde <code>main.py</code>.</p>
+              </div>
+            </div>
+
+            <div class="m-pane m-editor-wrap" id="pane-codigo">
+              <div class="m-file-bar">
+                <button type="button" class="m-file-chip" data-mfile="main.py" aria-pressed="true">main.py</button>
+                <button type="button" class="m-file-chip" data-mfile="precios.py" aria-pressed="false">precios.py</button>
+              </div>
+              <textarea class="m-editor" id="m-editor" spellcheck="false" aria-label="Editor de código móvil"></textarea>
+              <div class="simbolos" aria-label="Símbolos rápidos">
+                <button type="button" class="simb">(</button>
+                <button type="button" class="simb">)</button>
+                <button type="button" class="simb">"</button>
+                <button type="button" class="simb">:</button>
+                <button type="button" class="simb">=</button>
+                <button type="button" class="simb">_</button>
+                <button type="button" class="simb">[</button>
+                <button type="button" class="simb">]</button>
+                <button type="button" class="simb">#</button>
+              </div>
+            </div>
+
+            <div class="m-pane" id="pane-salida" hidden>
+              <div class="m-box" id="m-salida-box">
+                <strong>Salida de tu programa</strong>
+                <p style="margin:6px 0 0;color:var(--secundario);">Pulsa «Ejecutar» abajo para ver el resultado aquí.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="m-aula-foot">
+            <button type="button" class="m-btn-sec" id="m-ejecutar">Ejecutar</button>
+            <button type="button" class="m-btn-pri" id="m-comprobar" style="min-height:40px;">Comprobar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = htmlEl.getAttribute("data-theme") === "claro";
+        htmlEl.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      document.querySelectorAll("[data-vista]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.getAttribute("data-vista");
+          document.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          document.querySelectorAll("[data-tel]").forEach((tel) => {
+            tel.hidden = v !== "todas" && tel.getAttribute("data-tel") !== v;
+          });
+        });
+      });
+
+      // Partes interactivas en Teléfono 2
+      const partes = [
+        { id: 1, nom: "Lógica de programación", niveles: [
+          { num: "01", tit: "Salida y variables", desc: "Mostrar mensajes y guardar datos con nombre.", est: "Estás aquí", act: true, hechos: 3 },
+          { num: "02", tit: "Lógica booleana", desc: "Comparar con verdadero y falso.", est: "Pendiente", act: false, hechos: 0 },
+          { num: "03", tit: "Del enunciado al algoritmo", desc: "Ordenar ideas antes de escribir código.", est: "Pendiente", act: false, hechos: 0 }
+        ]},
+        { id: 2, nom: "Programación estructurada", niveles: [
+          { num: "06", tit: "Funciones", desc: "Reutilizar instrucciones con nombre propio.", est: "Pendiente", act: false, hechos: 0 },
+          { num: "07", tit: "Parámetros y retorno", desc: "Entregar datos y recibir un resultado.", est: "Pendiente", act: false, hechos: 0 }
+        ]},
+        { id: 3, nom: "Estructuras de datos", niveles: [
+          { num: "09", tit: "Listas", desc: "Guardar varios valores en orden.", est: "Pendiente", act: false, hechos: 0 }
+        ]},
+        { id: 4, nom: "Algoritmos", niveles: [
+          { num: "12", tit: "Búsqueda", desc: "Encontrar un dato dentro de una lista.", est: "Pendiente", act: false, hechos: 0 }
+        ]},
+        { id: 5, nom: "Objetos", niveles: [
+          { num: "15", tit: "Archivos e importaciones", desc: "Separar tu programa en varios archivos.", est: "Pendiente", act: false, hechos: 0 }
+        ]},
+        { id: 6, nom: "Calidad del código", niveles: [
+          { num: "17", tit: "Pruebas básicas", desc: "Comprobar que tu código sigue funcionando.", est: "Pendiente", act: false, hechos: 0 }
+        ]}
+      ];
+      let parteActiva = 1;
+
+      function renderPartes() {
+        const strip = document.getElementById("partes-strip");
+        strip.innerHTML = partes.map((p) => (
+          '<button type="button" class="parte-chip" data-parte="' + p.id + '" aria-pressed="' + (p.id === parteActiva) + '">'
+          + '<span>Parte ' + p.id + '</span><strong>' + p.nom + '</strong></button>'
+        )).join("");
+        const p = partes.find((x) => x.id === parteActiva);
+        document.getElementById("parte-tit").textContent = "Parte " + p.id + " · " + p.nom;
+        document.getElementById("niveles-lista").innerHTML = p.niveles.map((n) => (
+          '<article class="nivel-card' + (n.act ? ' actual' : '') + '">'
+          + '<div class="m-ruta-top"><span class="nivel-num">' + n.num + '</span><span class="m-pill' + (n.act ? ' m-pill-act' : '') + '">' + n.est + '</span></div>'
+          + '<strong style="font-size:14.5px;">' + n.tit + '</strong>'
+          + '<p class="m-sub">' + n.desc + '</p>'
+          + '<div class="nivel-pie"><span>Retos ' + n.hechos + ' de 12</span><span>Premio +120 XP</span></div></article>'
+        )).join("");
+        strip.querySelectorAll("[data-parte]").forEach((b) => {
+          b.addEventListener("click", () => {
+            parteActiva = Number(b.getAttribute("data-parte"));
+            renderPartes();
+          });
+        });
+      }
+      renderPartes();
+
+      // Aula móvil interactiva (Teléfono 3)
+      const files = {
+        "main.py": 'from precios import calcular_total\n\nsubtotal = 28000\nenvio = 4500\nprint(calcular_total(subtotal, envio))\n',
+        "precios.py": 'def calcular_total(subtotal, envio):\n    return subtotal + envio\n'
+      };
+      let mFile = "main.py";
+      const mEditor = document.getElementById("m-editor");
+      mEditor.value = files[mFile];
+      mEditor.addEventListener("input", () => { files[mFile] = mEditor.value; });
+
+      document.querySelectorAll("[data-mfile]").forEach((b) => {
+        b.addEventListener("click", () => {
+          mFile = b.getAttribute("data-mfile");
+          document.querySelectorAll("[data-mfile]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          mEditor.value = files[mFile];
+        });
+      });
+
+      document.querySelectorAll(".simb").forEach((s) => {
+        s.addEventListener("click", () => {
+          const start = mEditor.selectionStart || 0;
+          const end = mEditor.selectionEnd || 0;
+          const ch = s.textContent;
+          mEditor.value = mEditor.value.slice(0, start) + ch + mEditor.value.slice(end);
+          files[mFile] = mEditor.value;
+          mEditor.selectionStart = mEditor.selectionEnd = start + ch.length;
+          mEditor.focus();
+        });
+      });
+
+      function abrirMTab(tab) {
+        document.querySelectorAll("[data-mtab]").forEach((b) => {
+          b.setAttribute("aria-selected", String(b.getAttribute("data-mtab") === tab));
+        });
+        ["explicacion", "codigo", "salida"].forEach((id) => {
+          document.getElementById("pane-" + id).hidden = id !== tab;
+        });
+      }
+      document.querySelectorAll("[data-mtab]").forEach((b) => {
+        b.addEventListener("click", () => abrirMTab(b.getAttribute("data-mtab")));
+      });
+      document.getElementById("m-ejecutar").addEventListener("click", () => {
+        document.getElementById("m-salida-box").innerHTML = '<strong>Salida de tu programa</strong><pre class="m-code" style="margin-top:8px;">32500</pre>';
+        abrirMTab("salida");
+      });
+      document.getElementById("m-comprobar").addEventListener("click", () => {
+        document.getElementById("m-salida-box").innerHTML = '<div style="color:var(--exito-texto);font-weight:800;">✓ Reto aprobado (+10 XP)</div><p style="margin:6px 0 0;">Conectaste <code>main.py</code> y <code>precios.py</code> correctamente.</p>';
+        abrirMTab("salida");
+      });
+    })();
+  </script>
+</body>
+</html>
