@@ -69,6 +69,8 @@ func alumno(t *testing.T, s *Server) *navegador {
 
 // Un lenguaje nuevo llega desactivado; los que ya se veían siguen activos.
 func TestLoNuevoLlegaDesactivado(t *testing.T) {
+	delete(lenguajesDeSiempre, "pro") // como si Prolog acabara de llegar
+	t.Cleanup(func() { lenguajesDeSiempre["pro"] = true })
 	s, admin := servidorConPanel(t)
 	visita := &navegador{t: t, h: s.Handler()}
 	visita.debe("/", []string{"<h3>COBOL</h3>", "<h3>Lua</h3>", "<h3>Python</h3>"}, []string{"<h3>Prolog</h3>"})
@@ -149,7 +151,7 @@ func TestDesactivarPythonConAvance(t *testing.T) {
 // Sin Python ni JavaScript, la ruta enseña los niveles de los que quedan y nada menciona a los otros dos.
 func TestSinPythonNiJavaScript(t *testing.T) {
 	s, admin := servidorConPanel(t)
-	for _, l := range []string{"py", "js", "asm", "lua"} {
+	for _, l := range []string{"py", "js", "asm", "lua", "pro"} {
 		cambiarVisible(t, s, claveLenguaje("programacion", l), false)
 	}
 	visita := &navegador{t: t, h: s.Handler()}
@@ -179,7 +181,7 @@ func TestDesactivarElModulo(t *testing.T) {
 	admin.cambiar("lenguaje:programacion/cob", "no", "aviso=visibilidad")
 	admin.debe("/admin?confirmar=ruta:programacion", []string{`admin-modulo" open`, "Desactivar todo el módulo <strong>Programación</strong>"}, nil)
 	admin.cambiar("ruta:programacion", "no", "abrir=programacion&aviso=visibilidad")
-	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "5 guardados activos", fmt.Sprintf("%d en pausa (5 guardados)", totalLenguajes(s)), "1 de 7", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
+	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "6 guardados activos", fmt.Sprintf("%d en pausa (6 guardados)", totalLenguajes(s)), "1 de 7", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
 	admin.cambiar("lenguaje:programacion/js", "no", "error=modulo-pausa")
 
 	visita := &navegador{t: t, h: s.Handler()}

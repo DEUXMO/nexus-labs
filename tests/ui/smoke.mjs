@@ -1282,7 +1282,7 @@ if (process.env.ADMIN === '1') {
     ok(`${id}: Programación llega plegada, sin interruptor a la vista`, !(await page.locator('.admin-lenguajes').isVisible()));
     await pasos('cerrado');
     await page.click('.admin-modulo > summary');
-    ok(`${id}: al abrirla salen sus lenguajes`, (await page.locator('.admin-codigo').count()) >= 6 && (await page.locator('#lenguaje-cob').isVisible()));
+    ok(`${id}: al abrirla salen sus lenguajes`, (await page.locator('.admin-codigo').count()) >= 7 && (await page.locator('#lenguaje-cob').isVisible()));
     await pasos('abierto');
 
     // Los que llegan desactivados se activan con un toque.

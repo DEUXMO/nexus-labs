@@ -19,7 +19,7 @@
 | Ensamblador con lenguaje máquina | `asm` | 1 propio (`ASM-1`) | en el curso |
 | C | `c` | 1 propio (`C-1`) | en el curso |
 | Lua | `lua` | 1 propio (`LUA-1`) | en el curso |
-| Prolog | `pro` | 1 propio (`PRO-1`) | en el curso, desactivado hasta que lo actives |
+| Prolog | `pro` | 1 propio (`PRO-1`) | en el curso |
 | Forth, Fortran y TypeScript | por definir | propios | en preparación |
 
 La maqueta tiene que verse bien con 7 lenguajes y también con 10.
@@ -48,7 +48,7 @@ Las demás rutas siguen con un solo interruptor.
 Programado a partir de la [Etapa 17](../diseno/17-panel-modulos-y-lenguajes/). Los ajustes viven en la tabla `site_visibility` y el registro en `admin_activity` (migración 0007, `internal/ajustes`). Las reglas están en `internal/web/visibles.go`.
 
 - Se ve lo que está publicado en `FLAGS` **y** activo en el panel. Lo apagado en `FLAGS` no se puede abrir desde aquí.
-- Al estrenar el panel no cambia nada de lo que ya se veía: los seis lenguajes ya publicados siguen activos. **Prolog y los siguientes llegan desactivados.**
+- Al estrenar el panel no cambia nada de lo que ya se veía: los siete lenguajes ya publicados siguen activos, Prolog incluido. **Los siguientes llegan desactivados.**
 - Quien tenía abierto un reto de un lenguaje recién desactivado puede terminarlo y se guarda.
 - Si se desactiva Python a quien ya hizo retos, sigue con JavaScript mientras tanto y vuelve a Python cuando se reactiva. Igual al revés.
 - Un cambio se ve al momento; con dos copias del servidor a la vez (durante un despliegue), en unos 15 segundos.

@@ -16,7 +16,7 @@ import (
 
 // lenguajesDeSiempre ya estaban publicados cuando llegaron los interruptores del panel: siguen activos mientras el
 // administrador no los toque. Cualquier otro lenguaje llega desactivado. No añadas aquí los nuevos.
-var lenguajesDeSiempre = map[string]bool{"py": true, "js": true, "cob": true, "asm": true, "c": true, "lua": true}
+var lenguajesDeSiempre = map[string]bool{"py": true, "js": true, "cob": true, "asm": true, "c": true, "lua": true, "pro": true}
 
 func claveRuta(slug string) string               { return "ruta:" + slug }
 func claveLenguaje(slug, lenguaje string) string { return "lenguaje:" + slug + "/" + lenguaje }
