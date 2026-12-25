@@ -469,7 +469,8 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio**');
   ok(`${id}: el reto pasa a su cuenta`, (await page.textContent('h1')) === 'Sigue donde lo dejaste' && (await page.textContent('.paso-cuenta')).includes('Reto 2 de 12') && (await page.textContent('.marcador-xp dd')) === '10');
   ok(`${id}: la cookie de la prueba se borra`, !(await ctx.cookies()).some((c) => c.name.endsWith('prueba')));
-  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  // Igual que en el aula con cuenta: Firefox anota como error la descarga que cancela al cambiar de página.
+  ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
   await ctx.close();
 }
 
