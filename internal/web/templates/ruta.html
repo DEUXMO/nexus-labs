@@ -32,7 +32,9 @@
       {{$actual := ""}}{{with .Lenguaje}}{{$actual = .ID}}{{end}}
       <fieldset class="lenguaje-opciones">
         <legend class="solo-lectores">Elige tu lenguaje</legend>
+        {{$grupo := ""}}
         {{range $i, $o := .Opciones}}
+        {{if $.Ruta.Propios}}{{if .Niveles}}{{if ne $grupo "propios"}}{{$grupo = "propios"}}<p class="lenguaje-grupo">Con sus propios niveles</p>{{end}}{{else if ne $grupo "base"}}{{$grupo = "base"}}<p class="lenguaje-grupo">Empieza desde cero · {{len $.Ruta.Niveles}} niveles{{if $.Ruta.PyJs}} compartidos{{end}}</p>{{end}}{{end}}
         <label class="lenguaje-opcion">
           <input type="radio" name="lenguaje" value="{{.ID}}" aria-labelledby="lenguaje-{{.ID}}" aria-describedby="lenguaje-{{.ID}}-detalle"{{if or (eq .ID $actual) (and (eq $actual "") (eq $i 0))}} checked{{end}}>
           <span class="lenguaje-cab"><span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{if .Recomendado}}<span class="lenguaje-pildora">Recomendado{{if not $.Ruta.Propios}} desde cero{{end}}</span>{{end}}<span class="lenguaje-marca" aria-hidden="true"></span></span>

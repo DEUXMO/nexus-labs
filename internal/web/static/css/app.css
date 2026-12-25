@@ -711,6 +711,7 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
 .lenguaje-form:has([value="c"]:checked) [data-lenguaje="c"],
 .lenguaje-form:has([value="lua"]:checked) [data-lenguaje="lua"],
 .lenguaje-form:has([value="pro"]:checked) [data-lenguaje="pro"] { display: inline; }
+.lenguaje-grupo, .lenguaje-niveles { display: none; } /* solo en el teléfono */
 .lenguaje-pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .lenguaje-pie a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; text-underline-offset: 3px; }
 @media (max-width: 640px) {
@@ -730,6 +731,11 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
 .cabecera-nombre, .boton-tema { white-space: nowrap; }
 @media (max-width: 480px) {
   .cabecera-fila .marca-nombre { display: none; }
+  /* Sin cuenta solo están el tema y Entrar: ahí sí cabe el nombre. */
+  .cabecera-fila:has(> .cabecera-acciones > .cabecera-enlace) .marca-nombre { display: inline; font-size: 0.875rem; }
+}
+@media (max-width: 350px) {
+  .cabecera-fila:has(> .cabecera-acciones > .cabecera-enlace) .marca-nombre { display: none; }
 }
 @media (max-width: 350px) {
   .cabecera-fila { padding-inline: 1rem; }
@@ -782,7 +788,7 @@ body:has(.inicio) .contenedor { max-width: 82.5rem; }
 .entrar .cuenta-tarjeta > .cuenta-detalle { margin-block: 0.25rem 1.125rem; }
 .cuenta-tarjeta { padding: 2rem; border: 1px solid var(--linea); border-radius: var(--radio-panel); background: var(--superficie); }
 .entrar .cuenta-tarjeta { grid-area: tarjeta; box-shadow: 0 18px 40px var(--sombra); }
-.cuenta-tarjeta form { display: grid; gap: 1.25rem; }
+.cuenta-tarjeta form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .cuenta-sola { max-width: 34rem; padding-block: 2rem 4rem; }
 .cuenta-sola h1 { font-size: var(--t-25); }
 .cuenta-sola h1 + .cuenta-detalle { margin-block: 0.625rem 1.25rem; }
@@ -1249,6 +1255,75 @@ h3.admin-ruta-titulo { display: block; }
 @media (max-width: 640px) {
   .ruta-partes, .tarjeta-cuenta, .rutas-seis { grid-template-columns: minmax(0, 1fr); }
   .ruta-primera, .tarjeta-cuenta, .portada-cierre { padding: 1.25rem; }
+}
+
+/* Acceso en el teléfono (Etapa 18): todo más compacto, listas en vez de tarjetas grandes y lenguajes en acordeón. */
+@media (max-width: 640px) {
+  .portada { gap: 1.5rem; padding-block: 1.5rem 1rem; }
+  .portada-texto { gap: 0.875rem; }
+  .portada-texto h1, .elegir-pagina h1 { font-size: 1.75rem; line-height: 1.15; }
+  .portada-etiqueta { padding: 0.1875rem 0.6875rem; border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea)); border-radius: 999px; font-size: 0.75rem; letter-spacing: 0.02em; text-transform: none; }
+  .portada .entrada, .elegir-pagina .entrada { font-size: 0.9375rem; line-height: 1.5; }
+  .portada-acciones { width: 100%; gap: 0.25rem; margin-top: 0; justify-content: center; }
+  .portada-acciones .boton { width: 100%; }
+  .portada-nota { font-size: var(--t-13); }
+  .portada-bloque { padding-block: 1.125rem; }
+  .portada-bloque h2 { font-size: var(--t-20); }
+  .portada .tarjetas, .portada-bloque .tarjetas, .rutas-portada, .preguntas { gap: 0.625rem; margin-top: 0.875rem; }
+
+  #como .tarjeta { grid-template-columns: auto minmax(0, 1fr); gap: 0.125rem 0.75rem; padding: 0.875rem 1rem; }
+  #como .tarjeta-num { grid-row: 1 / 3; margin: 0; }
+  #como .tarjeta h3, .portada-lenguajes .tarjeta h3 { font-size: 0.9375rem; }
+  #como .tarjeta p, .portada-lenguajes .tarjeta p { font-size: var(--t-13); line-height: 1.45; }
+
+  .portada-lenguajes, .portada-lenguajes:has(.tarjetas-3) { gap: 0.875rem; }
+  .portada-lenguajes .tarjetas { margin: 0; gap: 0.5rem; }
+  .portada-lenguajes .tarjeta { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.125rem 0.75rem; padding: 0.625rem 0.875rem; border-radius: var(--radio-bloque); }
+  .portada-lenguajes .lenguaje-codigo { grid-row: 1 / 3; width: 2.25rem; height: 2.25rem; margin: 0; }
+  .portada-lenguajes .tarjeta p { grid-column: 2 / 4; grid-row: 2; }
+  .portada-lenguajes .lenguaje-niveles { display: inline; grid-column: 3; grid-row: 1; padding: 0.0625rem 0.5rem; border: 1px solid var(--linea); border-radius: 999px; color: var(--secundario); font-size: 0.75rem; font-weight: 700; }
+
+  .ruta-primera, .ruta-mini, .ruta-mini + .ruta-mini { padding: 0.75rem 0.875rem; border-top: 1px solid var(--linea); border-left: 3px solid var(--color-ruta); border-radius: var(--radio-bloque); }
+  .ruta-primera > div { gap: 0.25rem; }
+  .ruta-primera h3, .ruta-mini h3 { font-size: 1rem; }
+  .ruta-primera .ruta-resumen, .ruta-mini .ruta-resumen { font-size: var(--t-13); }
+  .ruta-primera .boton, .ruta-partes, .portada-cierre { display: none; } /* la tarjeta entera ya lleva a la ruta */
+  .ruta-orden { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .elegir-pagina .ruta-orden { display: block; }
+  .ruta-mini, .ruta-mini + .ruta-mini { gap: 0.125rem; }
+  .ruta-mini-pie { padding-top: 0; border: 0; }
+  .rutas-seis { gap: 0.5rem; margin-top: 0.5rem; }
+  .portada-bloque .tarjetas-2 > .tarjeta { padding: 1rem; }
+  .preguntas summary { padding: 0.8125rem 1rem; font-size: 0.9375rem; }
+  .preguntas p { padding: 0 1rem 1rem; font-size: 0.875rem; }
+
+  /* Elegir lenguaje: solo el marcado se despliega. */
+  .elegir-pagina { gap: 0.25rem; padding-top: 0.5rem; }
+  .ruta-lenguaje, .lenguaje-form { gap: 0.625rem; }
+  .lenguaje-opciones { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .lenguaje-grupo { display: block; margin: 0.5rem 0 0; color: var(--secundario); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
+  .lenguaje-opcion { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; padding: 0.6875rem 0.875rem; border-radius: var(--radio-bloque); }
+  .lenguaje-opcion > * { grid-column: 1 / -1; }
+  .lenguaje-cab { display: contents; }
+  .lenguaje-codigo { grid-area: 1 / 1 / 3 / 2; width: 2.375rem; height: 2.375rem; }
+  .lenguaje-nombre { grid-area: 1 / 2 / 2 / 3; font-size: 1rem; }
+  .lenguaje-pildora { grid-area: 1 / 3 / 2 / 4; justify-self: start; padding: 0 0.5rem; font-size: 0.75rem; }
+  .lenguaje-detalle { grid-area: 2 / 2 / 3 / 4; }
+  .lenguaje-marca { grid-area: 1 / 4 / 3 / 5; }
+  .lenguaje-descripcion { margin-block: 0.625rem; font-size: 0.875rem; }
+  .lenguaje-opcion:not(:has(:checked)) :is(.lenguaje-descripcion, .lenguaje-muestra, .lenguaje-punto) { display: none; }
+  .lenguaje-confirmar { padding: 0; border: 0; background: none; }
+
+  /* Crear cuenta y Entrar: con avance de la prueba, el resumen va antes del formulario. */
+  .entrar { gap: 0.875rem; }
+  .entrar-cabeza h1 { font-size: 1.75rem; }
+  .entrar-cabeza h1 + p { margin-top: 0.375rem; font-size: 0.9375rem; }
+  .cuenta-tarjeta form { gap: 1rem; }
+  .entrar-con-avance { grid-template-areas: "volver" "cabeza" "lado" "tarjeta"; }
+  .entrar-con-avance .entrar-cabeza h1 + p, .entrar-con-avance .entrar-avance > :not(.avance-prueba) { display: none; }
+  .entrar-con-avance .avance-prueba { gap: 0.375rem; padding: 0.875rem 1rem; border-color: color-mix(in srgb, var(--senal) 50%, var(--linea)); }
+  .entrar-con-avance .avance-prueba h2 { font-size: 0.9375rem; }
+  .entrar-con-avance .avance-prueba > p { font-size: var(--t-13); }
 }
 
 /* Contraste forzado (Windows High Contrast): conserva bordes, foco y estados de nodos. */
