@@ -1,0 +1,569 @@
+{
+  "id": "ASM-2",
+  "nombre": "Trabajar con los bits",
+  "pasos": [
+    "Mover bits",
+    "Encender y apagar",
+    "Números con signo",
+    "Empaquetar datos"
+  ],
+  "retos": [
+    {
+      "id": "ASM-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Mover los bits a la izquierda",
+      "explicacion": "En decimal, añadir un cero a la derecha multiplica por 10. En binario, multiplica por **2**: `101` es 5 y `1010` es 10.\n\n`slli` mueve todos los bits hacia la izquierda y rellena con ceros. El último número dice cuántos lugares: con 1 se multiplica por 2, con 2 por 4, con 3 por 8…",
+      "ejemplo": "li a3, 5\nslli a4, a3, 1\nslli a5, a3, 3\n",
+      "despues": "`a4` vale 10, que es 5 por 2. `a5` vale 40, que es 5 por 8.",
+      "tarea": "Un kilobyte son 1024 bytes, y 1024 es 2 multiplicado diez veces. En `a0` hay una cantidad de kilobytes. Deja en `a1` cuántos bytes son, con una sola orden.",
+      "pista": "Cada lugar multiplica por 2. ¿Cuántos lugares hacen falta?",
+      "inicial": "# a0 trae los kilobytes\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 3
+            },
+            "registros": {
+              "a1": 3072
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a1": 1024
+            }
+          },
+          {
+            "entradas": {
+              "a0": 64
+            },
+            "registros": {
+              "a1": 65536
+            }
+          }
+        ]
+      },
+      "exito": "Multiplicaste por 1024 sin multiplicar. Para el procesador, esto es de lo más rápido que hay."
+    },
+    {
+      "id": "ASM-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La mitad que se pierde",
+      "explicacion": "`srli` mueve los bits a la derecha, y así divide entre 2, 4, 8… Los bits que salen por el borde **se pierden**. Por eso la división queda sin decimales: la mitad de 7 es 3.\n\nSi divides varias veces, pierdes un poco en cada una. Lo mejor es hacer todas las sumas primero y dividir **una sola vez, al final**.",
+      "ejemplo": "li a3, 7\nsrli a4, a3, 1\n",
+      "despues": "`a4` vale 3. En binario, `111` pasa a ser `011`: el último 1 se fue.",
+      "tarea": "Este programa saca el promedio de `a0` y `a1` y lo deja en `a2`. Con 5 y 7 da 5, y tendría que dar 6. Arréglalo.",
+      "pista": "Suma primero los dos números y divide después.",
+      "inicial": "srli a2, a0, 1\nsrli a3, a1, 1\nadd a2, a2, a3\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 5,
+              "a1": 7
+            },
+            "registros": {
+              "a2": 6
+            }
+          },
+          {
+            "entradas": {
+              "a0": 3,
+              "a1": 3
+            },
+            "registros": {
+              "a2": 3
+            }
+          },
+          {
+            "entradas": {
+              "a0": 10,
+              "a1": 21
+            },
+            "registros": {
+              "a2": 15
+            }
+          }
+        ]
+      },
+      "exito": "Una sola división, al final. Vale para cualquier lenguaje que trabaje con enteros."
+    },
+    {
+      "id": "ASM-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Diez veces, sin multiplicar",
+      "explicacion": "Mover bits solo multiplica por 2, 4, 8, 16… Para los demás números se combina con sumas.\n\nPor ejemplo, 5 veces un número es 4 veces el número, más una vez el número.",
+      "ejemplo": "li a3, 6\nslli a4, a3, 2\nadd a4, a4, a3\n",
+      "despues": "`a4` pasa por 24, que es 6 por 4, y termina en 30.",
+      "tarea": "Una rifa vende cada boleta a **10** pesos. En `a0` está cuántas se vendieron. Escribe desde cero el programa que deja en `a1` el dinero recogido.\n\nHazlo moviendo bits y sumando, sin `mul`.",
+      "pista": "10 es 8 más 2. Calcula 8 veces en un registro y 2 veces en otro.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 7
+            },
+            "registros": {
+              "a1": 70
+            }
+          },
+          {
+            "entradas": {
+              "a0": 25
+            },
+            "registros": {
+              "a1": 250
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a1": 0
+            }
+          }
+        ],
+        "usa": [
+          {
+            "texto": "slli",
+            "mensaje": "El resultado es correcto, pero aquí se practica `slli`. Úsalo para tener 8 veces y 2 veces el número."
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "mul",
+            "mensaje": "El resultado es correcto, pero este reto se hace sin `mul`."
+          }
+        ]
+      },
+      "exito": "Así multiplicaban los procesadores que no sabían multiplicar."
+    },
+    {
+      "id": "ASM-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Quedarse con unos bits",
+      "explicacion": "`andi` compara dos números bit a bit y deja un 1 solo donde **los dos** tienen un 1. Sirve para quedarse con unos bits y borrar el resto.\n\nEl número con el que comparas se llama **máscara**: lleva unos en los bits que quieres conservar y ceros en los demás.",
+      "ejemplo": "li a3, 0b10110110\nandi a4, a3, 0b1111\n",
+      "despues": "La máscara `1111` conserva los cuatro bits de la derecha: queda `0110`, que es 6.",
+      "tarea": "El último bit de un número dice si es par o impar: 0 si es par y 1 si es impar. Deja en `a1` el último bit de `a0`.",
+      "pista": "La máscara tiene un solo 1, en el bit de la derecha.",
+      "inicial": "# a0 trae el número\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 7
+            },
+            "registros": {
+              "a1": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 10
+            },
+            "registros": {
+              "a1": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 2025
+            },
+            "registros": {
+              "a1": 1
+            }
+          }
+        ]
+      },
+      "exito": "Par o impar en una sola orden, sin dividir."
+    },
+    {
+      "id": "ASM-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Encender lo que ya estaba encendido",
+      "explicacion": "Cada bit de `a0` es una luz. La tercera, contando desde la derecha, vale 4. Sumar 4 parece una buena manera de encenderla, y funciona si estaba apagada.\n\nPero si ya estaba encendida, la suma **pasa al bit siguiente**: apaga esa luz y enciende otra.\n\nPara encender un bit se usa `ori`, que deja un 1 donde **alguno** de los dos lo tiene. Y `xori` le da la vuelta: lo encendido se apaga y lo apagado se enciende.",
+      "ejemplo": "li a3, 0b0101\nori a4, a3, 0b0001\nxori a5, a3, 0b0001\n",
+      "despues": "`a4` sigue siendo 5, porque esa luz ya estaba encendida. `a5` vale 4, porque `xori` la apagó.",
+      "tarea": "Este programa enciende la tercera luz, pero falla cuando ya está encendida. Arréglalo sin tocar las otras.",
+      "pista": "Cambia la orden, no el número.",
+      "inicial": "# enciende la tercera luz\naddi a0, a0, 4\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a0": 5
+            }
+          },
+          {
+            "entradas": {
+              "a0": 5
+            },
+            "registros": {
+              "a0": 5
+            }
+          },
+          {
+            "entradas": {
+              "a0": 15
+            },
+            "registros": {
+              "a0": 15
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a0": 4
+            }
+          }
+        ]
+      },
+      "exito": "`ori` se puede repetir cien veces y el resultado es el mismo."
+    },
+    {
+      "id": "ASM-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Los permisos de un archivo",
+      "explicacion": "Los sistemas como Linux guardan los permisos de un archivo en tres bits: **4** es leer, **2** es escribir y **1** es ejecutar. Un 6 es leer y escribir.\n\nCon lo que sabes puedes hacer las tres cosas que hacen falta:\n\nencender un bit, con `ori`\n\napagarlo, con `andi` y una máscara que tenga un 0 en ese sitio\n\npreguntar por él, moviéndolo hasta la derecha con `srli` y quedándote con el último bit",
+      "ejemplo": "li a3, 0b111\nandi a3, a3, 0b011\nsrli a4, a3, 1\nandi a4, a4, 1\n",
+      "despues": "El `andi` apaga el bit de leer: queda 3. `a4` termina en 1, porque el bit de escribir está encendido.",
+      "tarea": "En `a0` están los permisos de un archivo, de 0 a 7. Escribe desde cero un programa que encienda el de **escribir** y apague el de **ejecutar**, en el mismo `a0`.\n\nDeja en `a1` un 1 si se puede **leer** y un 0 si no.",
+      "pista": "Para apagar el último bit, la máscara es `0b110`. El bit de leer está dos lugares a la izquierda.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 5
+            },
+            "registros": {
+              "a0": 6,
+              "a1": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a0": 2,
+              "a1": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 7
+            },
+            "registros": {
+              "a0": 6,
+              "a1": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a0": 2,
+              "a1": 0
+            }
+          }
+        ]
+      },
+      "exito": "Tres permisos en un solo número. Es lo que hace `chmod` por dentro."
+    },
+    {
+      "id": "ASM-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Cómo se guarda un número negativo",
+      "explicacion": "Un registro solo tiene ceros y unos: no hay sitio para escribir un signo menos. Para cambiarle el signo a un número, el procesador hace dos cosas: **le da la vuelta a todos los bits y suma 1**. A esa forma de guardar los negativos se le llama **complemento a dos**.\n\n`not` da la vuelta a todos los bits.\n\nEl bit de la izquierda queda en 1 en todos los negativos, y por eso se le llama el bit del signo.",
+      "ejemplo": "li a3, 1\nnot a4, a3\n",
+      "despues": "`a4` vale -2. Si ahora le sumaras 1, tendrías -1, que es 1 con el signo cambiado.",
+      "tarea": "Deja en `a1` el número de `a0` con el signo cambiado. Hazlo como el procesador: con `not` y una suma, sin `neg` ni `sub`.",
+      "pista": "Son dos órdenes: dar la vuelta y sumar 1.",
+      "inicial": "# a0 trae el número\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 5
+            },
+            "registros": {
+              "a1": -5
+            }
+          },
+          {
+            "entradas": {
+              "a0": -8
+            },
+            "registros": {
+              "a1": 8
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a1": 0
+            }
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "neg",
+            "mensaje": "`neg` hace esto mismo de una vez. Aquí se trata de ver cómo: usa `not` y una suma."
+          },
+          {
+            "texto": "sub",
+            "mensaje": "Restar funciona, pero aquí se trata de ver cómo se guarda un negativo: usa `not` y una suma."
+          }
+        ]
+      },
+      "exito": "Dar la vuelta y sumar uno. Y si lo haces dos veces, vuelves al número del principio."
+    },
+    {
+      "id": "ASM-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La mitad de ocho bajo cero",
+      "explicacion": "`srli` rellena con **ceros** por la izquierda. En un número negativo eso borra el bit del signo, y sale un número positivo enorme.\n\nPara los números con signo está `srai`: rellena con copias del bit del signo, así que los negativos siguen siendo negativos.\n\nLa regla es sencilla: `srai` para números que pueden ser negativos y `srli` para bits sueltos.",
+      "ejemplo": "li a3, -20\nsrai a4, a3, 2\nsrli a5, a3, 28\n",
+      "despues": "`a4` vale -5, que es -20 entre 4. `a5` vale 15: los cuatro bits de la izquierda, sueltos.",
+      "tarea": "Este programa deja en `a1` la mitad de la temperatura de `a0`. Con 8 grados bajo cero da 2147483644. Arréglalo.",
+      "pista": "Cambia una letra.",
+      "inicial": "srli a1, a0, 1\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": -8
+            },
+            "registros": {
+              "a1": -4
+            }
+          },
+          {
+            "entradas": {
+              "a0": 20
+            },
+            "registros": {
+              "a1": 10
+            }
+          },
+          {
+            "entradas": {
+              "a0": -40
+            },
+            "registros": {
+              "a1": -20
+            }
+          }
+        ]
+      },
+      "exito": "Una letra, y el frío vuelve a ser frío."
+    },
+    {
+      "id": "ASM-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El termómetro de un byte",
+      "explicacion": "Muchos sensores mandan la temperatura en **un byte**, que son 8 bits. Con 8 bits, -8 se escribe `11111000`. En un registro de 32 bits eso no parece un negativo: parece un 248, porque delante hay ceros.\n\nEl arreglo es un clásico: se mueve el byte hasta el borde izquierdo, para que su bit del signo quede en el sitio del signo, y se vuelve a traer con `srai`.",
+      "ejemplo": "li a3, 0b1110\nslli a3, a3, 28\nsrai a3, a3, 28\n",
+      "despues": "`1110` es -2 en un número de 4 bits. Con 32 bits, se mueve 28 lugares y se trae de vuelta: `a3` vale -2.",
+      "tarea": "El sensor deja su byte en los 8 bits de la derecha de `a0`. Los demás bits pueden traer basura. Escribe desde cero el programa que deja en `a1` la temperatura, con su signo.",
+      "pista": "El registro tiene 32 bits y el byte 8. ¿Cuántos lugares hay que moverlo?",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 248
+            },
+            "registros": {
+              "a1": -8
+            }
+          },
+          {
+            "entradas": {
+              "a0": 25
+            },
+            "registros": {
+              "a1": 25
+            }
+          },
+          {
+            "entradas": {
+              "a0": 511
+            },
+            "registros": {
+              "a1": -1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 896
+            },
+            "registros": {
+              "a1": -128
+            }
+          }
+        ]
+      },
+      "exito": "De un byte a 32 bits sin perder el signo, y de paso limpiaste la basura."
+    },
+    {
+      "id": "ASM-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Un color en un solo número",
+      "explicacion": "Un color de pantalla son tres números de 0 a 255: rojo, verde y azul. Cada uno cabe en 8 bits, así que los tres caben juntos en un registro. Es lo que ves en los colores de una página web: `#ff8000` son `ff`, `80` y `00`.\n\nPara **empaquetar** se mueve cada parte a su sitio y se juntan con `or`, que trabaja con dos registros.",
+      "ejemplo": "li a3, 0x12\nli a4, 0x34\nslli a3, a3, 8\nor a5, a3, a4\n",
+      "despues": "El primero se mueve 8 lugares y deja libre el sitio del segundo: `a5` vale `0x1234`, que es 4660.",
+      "tarea": "En `a0` está el rojo, en `a1` el verde y en `a2` el azul. Junta los tres en `a3`: el azul en los 8 bits de la derecha, el verde en los 8 siguientes y el rojo en los 8 siguientes.",
+      "pista": "El azul no se mueve. El verde se mueve 8 lugares y el rojo, 16.",
+      "inicial": "# a0: rojo   a1: verde   a2: azul\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 255,
+              "a1": 128,
+              "a2": 0
+            },
+            "registros": {
+              "a3": 16744448
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1,
+              "a1": 2,
+              "a2": 3
+            },
+            "registros": {
+              "a3": 66051
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0,
+              "a1": 0,
+              "a2": 255
+            },
+            "registros": {
+              "a3": 255
+            }
+          }
+        ]
+      },
+      "exito": "16744448, o `ff8000`: el naranja. Cada punto de tu pantalla es un número así."
+    },
+    {
+      "id": "ASM-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El verde que trae algo de rojo",
+      "explicacion": "Para **sacar** una parte se hace el camino contrario: se mueve a la derecha hasta el borde. Pero con ella vienen también las partes que estaban a su izquierda.\n\nPor eso son siempre dos pasos: **mover y limpiar**. La máscara de 8 bits es 255, que en binario son ocho unos.",
+      "ejemplo": "li a3, 0x123456\nsrli a4, a3, 16\nandi a5, a3, 255\n",
+      "despues": "`a4` vale `0x12`: a su izquierda no había nada. `a5` vale `0x56`: ya estaba en el borde y solo hubo que limpiar.",
+      "tarea": "Este programa debería dejar en `a1` el verde del color `a0`. Con el naranja `0xff8000` tiene que dar 128, y da un número enorme. Arréglalo.",
+      "pista": "Falta el segundo paso.",
+      "inicial": "srli a1, a0, 8\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 16744448
+            },
+            "registros": {
+              "a1": 128
+            }
+          },
+          {
+            "entradas": {
+              "a0": 66051
+            },
+            "registros": {
+              "a1": 2
+            }
+          },
+          {
+            "entradas": {
+              "a0": 65280
+            },
+            "registros": {
+              "a1": 255
+            }
+          }
+        ]
+      },
+      "exito": "Mover y limpiar. Con ese par de órdenes sacas cualquier parte de cualquier número."
+    },
+    {
+      "id": "ASM-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La fecha escondida en una memoria USB",
+      "explicacion": "Las memorias USB guardan la fecha de cada archivo en 16 bits. El **día** ocupa los 5 de la derecha, el **mes** los 4 siguientes y el **año** los demás. Para ahorrar sitio, el año se cuenta desde 1980: un 46 es 2026.\n\nCon 5 bits llegas hasta 31 y con 4 hasta 15. Justo lo que piden los días y los meses.",
+      "ejemplo": "li a3, 0b1011100\nandi a4, a3, 0b111\nsrli a5, a3, 3\n",
+      "despues": "Los 3 bits de la derecha son 4, y los demás son 11.",
+      "tarea": "En `a0` hay una fecha empaquetada así. Escribe desde cero el programa que deja el día en `a1`, el mes en `a2` y el año completo en `a3`.",
+      "pista": "El mes se mueve 5 lugares y se limpia con 4 unos. El año se mueve 9, y se le suma 1980.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 23961
+            },
+            "registros": {
+              "a1": 25,
+              "a2": 12,
+              "a3": 2026
+            }
+          },
+          {
+            "entradas": {
+              "a0": 10273
+            },
+            "registros": {
+              "a1": 1,
+              "a2": 1,
+              "a3": 2000
+            }
+          },
+          {
+            "entradas": {
+              "a0": 415
+            },
+            "registros": {
+              "a1": 31,
+              "a2": 12,
+              "a3": 1980
+            }
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 2. Has leído una fecha tal como está grabada en una memoria de verdad."
+    }
+  ]
+}

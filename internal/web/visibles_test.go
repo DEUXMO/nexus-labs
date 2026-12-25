@@ -124,7 +124,7 @@ func TestReactivarDevuelveAlLenguaje(t *testing.T) {
 	cambiarVisible(t, s, "lenguaje:programacion/asm", false)
 	n.debe("/rutas/programacion", []string{"Ensamblador está en pausa"}, nil)
 	cambiarVisible(t, s, "lenguaje:programacion/asm", true)
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "1 de 72 retos"}, nil)
 }
 
 // Python y JavaScript comparten niveles: si se desactiva el suyo sigue con el otro y, al volver, recupera el suyo.
