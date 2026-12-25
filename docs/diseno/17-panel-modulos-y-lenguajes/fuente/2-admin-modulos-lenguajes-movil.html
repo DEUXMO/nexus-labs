@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel admin · Módulos y lenguajes (Móvil 390 px) — NEXUS LABS</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --r-prog: #38bdf8; --r-web: #c084fc; --r-datos: #2dd4bf;
+      --r-git: #fb923c; --r-linux: #a3e635; --r-docker: #818cf8; --r-seg: #fb7185;
+      --l-py: #38bdf8; --l-js: #fbbf24; --l-cob: #c084fc;
+      --l-asm: #a3e635; --l-c: #2dd4bf; --l-lua: #818cf8;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --r-prog: #0369a1; --r-web: #7e22ce; --r-datos: #0f766e;
+      --r-git: #c2410c; --r-linux: #4d7c0f; --r-docker: #4338ca; --r-seg: #be123c;
+      --l-py: #0369a1; --l-js: #b45309; --l-cob: #7e22ce;
+      --l-asm: #4d7c0f; --l-c: #0f766e; --l-lua: #4338ca;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    /* Barrita de control de maqueta (no se renderiza en producción) */
+    .maqueta-bar {
+      padding: 7px 12px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: grid;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera compacta móvil */
+    .cab {
+      min-height: 56px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 13.5px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn-tema, .pill-nav-admin {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+    }
+    .pill-nav-admin {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 13%, var(--superficie));
+      color: var(--senal);
+    }
+
+    /* Contenido móvil */
+    .vista-movil {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      padding: 16px 14px 32px;
+      display: grid;
+      gap: 14px;
+    }
+    .kicker {
+      margin: 0 0 2px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--senal);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .tabs-mov {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--linea);
+    }
+    .tab-mov {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--secundario);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .tab-mov[aria-current="page"] {
+      border-color: var(--senal);
+      color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 13%, var(--superficie));
+    }
+
+    .btn-sec {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .btn-pri {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .btn-lleno { width: 100%; }
+
+    /* Alerta operativa */
+    .alerta {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      display: grid;
+      gap: 9px;
+      font-size: 12.5px;
+      line-height: 1.42;
+    }
+    .alerta-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+    .alerta-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--error-borde);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 11px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* KPIs 2x2 */
+    .kpis-mov { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi-mov {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    .kpi-mov span { font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .kpi-mov strong { font-size: 18px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi-sub-mov { font-size: 11px; color: var(--secundario); }
+    .txt-ok { color: var(--exito-texto); }
+    .txt-aviso { color: var(--aviso-texto); }
+    .txt-err { color: var(--error); }
+
+    /* Bloque principal */
+    .bloque-mov {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 11px;
+      min-width: 0;
+    }
+    .bloque-mov h2 { margin: 0; font-size: 16px; font-weight: 800; }
+    .bloque-sub { margin: 0; font-size: 12px; color: var(--secundario); line-height: 1.42; }
+
+    .nota-db-bloqueo {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.38;
+    }
+
+    /* Rutas */
+    .rutas-lista { display: grid; gap: 9px; }
+    .ruta-mov {
+      padding: 11px;
+      border-radius: 11px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      display: grid;
+      gap: 9px;
+      min-width: 0;
+    }
+    .ruta-mov.modulo-abierto {
+      border-color: color-mix(in srgb, var(--senal) 55%, var(--linea));
+      background: color-mix(in srgb, var(--superficie) 55%, var(--fondo));
+    }
+    .ruta-mov.oculta {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 52%, var(--fondo));
+    }
+    .ruta-mov-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ruta-mov-izq { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+    .ruta-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .ico-prog { color: var(--r-prog); }
+    .ico-web { color: var(--r-web); }
+    .ico-datos { color: var(--r-datos); }
+    .ico-git { color: var(--r-git); }
+    .ico-linux { color: var(--r-linux); }
+    .ico-docker { color: var(--r-docker); }
+    .ico-seguridad { color: var(--r-seg); }
+    .ruta-info { min-width: 0; flex: 1; display: grid; gap: 3px; }
+    .ruta-nom {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+    .ruta-num { color: var(--secundario); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ruta-meta { font-size: 11.5px; color: var(--secundario); line-height: 1.38; }
+    .mod-acciones {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-desplegar {
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn-desplegar[aria-expanded="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+    }
+
+    /* Panel desplegado en móvil */
+    .panel-lenguajes {
+      border-top: 1px solid var(--linea);
+      padding-top: 10px;
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+    }
+    .modulo-control {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+    .modulo-control.en-pausa {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 62%, var(--superficie));
+    }
+    .mod-ctrl-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .mod-ctrl-info { min-width: 0; flex: 1; display: grid; gap: 3px; }
+    .mod-ctrl-tit { font-size: 13px; font-weight: 800; color: var(--texto); }
+    .mod-ctrl-desc { font-size: 11.5px; color: var(--secundario); line-height: 1.38; }
+
+    .nota-pausa {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .langs-cabeza {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--secundario);
+    }
+    .langs-lista { display: grid; gap: 8px; min-width: 0; }
+    .lang-mov {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+    .lang-mov.desactivado {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 45%, var(--superficie));
+    }
+    .lang-mov.en-pausa {
+      border-style: dashed;
+      border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 58%, var(--fondo));
+    }
+    .lang-mov.ultimo-activo { border-color: var(--aviso-borde); }
+    .lang-mov-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .lang-mov-izq { display: flex; align-items: flex-start; gap: 9px; min-width: 0; flex: 1; }
+    .lang-cod {
+      width: 34px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      border-left: 3px solid var(--lang-acento, var(--senal));
+      color: var(--texto);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .acento-py { --lang-acento: var(--l-py); }
+    .acento-js { --lang-acento: var(--l-js); }
+    .acento-cob { --lang-acento: var(--l-cob); }
+    .acento-asm { --lang-acento: var(--l-asm); }
+    .acento-c { --lang-acento: var(--l-c); }
+    .acento-lua { --lang-acento: var(--l-lua); }
+    .lang-mov-body { min-width: 0; flex: 1; display: grid; gap: 4px; }
+    .lang-nom-linea {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.28;
+      overflow-wrap: break-word;
+    }
+    .lang-niveles { font-size: 11.5px; color: var(--secundario); line-height: 1.35; }
+    .lang-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 1px; }
+    .chip-cod {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      font-size: 10.5px;
+      color: var(--texto);
+      white-space: nowrap;
+    }
+
+    .nota-ultimo {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.38;
+    }
+
+    /* Píldoras */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border-color: color-mix(in srgb, var(--exito) 45%, transparent); }
+    .pill-aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error); border-color: var(--error-borde); }
+    .pill-apagado { background: var(--superficie-elevada); color: var(--secundario); border-color: var(--borde-control); }
+    .pill-modulo {
+      height: 19px;
+      padding: 0 6px;
+      font-size: 10px;
+      border-color: color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 11%, var(--superficie));
+      color: var(--senal);
+    }
+    .pill-nuevo {
+      height: 19px;
+      padding: 0 6px;
+      font-size: 10px;
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      border-color: var(--aviso-borde);
+    }
+
+    /* Interruptor táctil */
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      padding: 0;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--texto);
+      transition: transform 0.18s ease;
+    }
+    .switch[aria-checked="true"] { background: var(--exito); border-color: var(--exito); }
+    .switch[aria-checked="true"]::after { transform: translateX(20px); background: #ffffff; }
+    .switch:disabled, .switch[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
+
+    /* Confirmación inline móvil */
+    .confirm-inline {
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .confirm-acc { display: flex; gap: 8px; }
+    .confirm-acc button { flex: 1; padding: 0 8px; min-height: 36px; }
+
+    /* Actividad reciente móvil */
+    .act-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .act-mov {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--linea);
+      background: var(--fondo);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .act-mov small { display: block; margin-top: 3px; color: var(--secundario); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Panel admin · Módulos y lenguajes (390 px)</strong> — Propuesta visual</span>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" id="est-m-cerrado-5" aria-pressed="true">1 · Cerrado (5/5)</button>
+      <button type="button" class="modo-btn" id="est-m-abierto-6" aria-pressed="false">2 · Abierto (6 con Lua)</button>
+      <button type="button" class="modo-btn" id="est-m-conf-lang" aria-pressed="false">3 · Confirmar COBOL</button>
+      <button type="button" class="modo-btn" id="est-m-pausa" aria-pressed="false">4 · Módulo en pausa</button>
+      <button type="button" class="modo-btn" id="est-m-ultimo" aria-pressed="false">5 · Último activo</button>
+      <button type="button" class="modo-btn" id="est-m-db" aria-pressed="false">6 · BD sin respuesta</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <a class="marca" href="#resumen">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="pill-nav-admin" href="#resumen" aria-current="page">Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="vista-movil" id="resumen">
+    <div>
+      <p class="kicker">Panel de gobierno</p>
+      <h1>Estado general</h1>
+    </div>
+
+    <nav class="tabs-mov" aria-label="Secciones del panel">
+      <a class="tab-mov" href="#resumen" aria-current="page">Resumen</a>
+      <a class="tab-mov" href="#fuentes">Fuentes (3)</a>
+      <a class="tab-mov" href="#cuentas">Cuentas</a>
+      <a class="tab-mov" href="#actividad">Actividad</a>
+    </nav>
+
+    <div class="alerta" id="alerta-db" role="alert" hidden>
+      <div class="alerta-top">
+        <span class="alerta-ico" aria-hidden="true">!</span>
+        <span><strong>PostgreSQL sin respuesta.</strong> Los cambios administrativos quedan pausados hasta recuperar conexión.</span>
+      </div>
+      <button type="button" class="btn-sec btn-lleno" id="btn-reintentar-db">Reintentar conexión</button>
+    </div>
+
+    <section class="kpis-mov" aria-label="Resumen">
+      <div class="kpi-mov"><span>Estudiantes</span><strong>27</strong><small class="kpi-sub-mov">+5 últimos 7 días</small></div>
+      <div class="kpi-mov"><span>Rutas visibles</span><strong id="kpi-rutas-val">7 de 7</strong><small class="kpi-sub-mov" id="kpi-rutas-sub">Todas abiertas</small></div>
+      <div class="kpi-mov"><span>Programación</span><strong id="kpi-langs-val">5 de 5</strong><small class="kpi-sub-mov" id="kpi-langs-sub">Lenguajes activos</small></div>
+      <div class="kpi-mov"><span>Sistema</span><strong class="txt-ok" id="kpi-salud-val">Operativo</strong><small class="kpi-sub-mov" id="kpi-salud-sub">BD conectada</small></div>
+    </section>
+
+    <section class="bloque-mov" aria-labelledby="t-rutas-mov">
+      <div>
+        <h2 id="t-rutas-mov">Rutas de la academia</h2>
+        <p class="bloque-sub">En Programación puedes gestionar el módulo completo y cada lenguaje por separado sin borrar el avance.</p>
+      </div>
+      <div class="nota-db-bloqueo" id="nota-db-rutas" role="status" hidden>
+        <span aria-hidden="true">!</span>
+        <span>Interruptores bloqueados mientras no haya conexión con PostgreSQL.</span>
+      </div>
+      <div class="rutas-lista" id="rutas-lista"></div>
+    </section>
+
+    <section class="bloque-mov" id="actividad" aria-labelledby="t-act-mov">
+      <h2>Actividad reciente</h2>
+      <ul class="act-lista" id="act-lista"></ul>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const ICONOS = {
+        programacion: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+        web: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="20"/></svg>',
+        datos: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>',
+        git: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M18 8.5c0 4-3 5-6 5s-6 .5-6 2"/></svg>',
+        linux: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 10 10 12.5 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>',
+        docker: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>',
+        seguridad: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>'
+      };
+
+      const BASE_LANGS = [
+        { id: "py", cod: "PY", nombre: "Python", nivelesTxt: "19 niveles · compartidos con JavaScript", propio: false, activo: true, nuevo: false, acento: "acento-py" },
+        { id: "js", cod: "JS", nombre: "JavaScript", nivelesTxt: "19 niveles · compartidos con Python", propio: false, activo: true, nuevo: false, acento: "acento-js" },
+        { id: "cob", cod: "CB", nombre: "COBOL", nivelesTxt: "1 nivel propio · COB-1", propio: true, activo: true, nuevo: false, acento: "acento-cob" },
+        { id: "asm", cod: "AS", nombre: "Ensamblador con lenguaje máquina", nivelesTxt: "1 nivel propio · ASM-1", propio: true, activo: true, nuevo: false, acento: "acento-asm" },
+        { id: "c", cod: "C", nombre: "C", nivelesTxt: "1 nivel propio · C-1", propio: true, activo: true, nuevo: false, acento: "acento-c" }
+      ];
+      const LUA_LANG = {
+        id: "lua",
+        cod: "LU",
+        nombre: "Lua",
+        nivelesTxt: "Niveles propios · llega desactivado",
+        propio: true,
+        activo: false,
+        nuevo: true,
+        acento: "acento-lua"
+      };
+
+      const RUTAS_BASE = [
+        { slug: "programacion", num: "01", nombre: "Programación", niveles: 19, flag: "aula", icoCls: "ico-prog", abierta: true, esModulo: true },
+        { slug: "web", num: "02", nombre: "Web: frontend y backend", niveles: 8, flag: "entorno-web", icoCls: "ico-web", abierta: true },
+        { slug: "datos", num: "03", nombre: "Bases de datos", niveles: 16, flag: "entorno-sql", icoCls: "ico-datos", abierta: true },
+        { slug: "git", num: "04", nombre: "Git", niveles: 9, flag: "entorno-git", icoCls: "ico-git", abierta: true },
+        { slug: "linux", num: "05", nombre: "Linux", niveles: 10, flag: "entorno-linux", icoCls: "ico-linux", abierta: true },
+        { slug: "docker", num: "06", nombre: "Docker", niveles: 8, flag: "entorno-docker", icoCls: "ico-docker", abierta: true },
+        { slug: "seguridad", num: "07", nombre: "Ciberseguridad", niveles: 16, flag: "entorno-seguridad", icoCls: "ico-seguridad", abierta: true }
+      ];
+
+      const ACT_INICIAL = [
+        { html: 'Admin activó <strong>C</strong> (<code class="chip-cod">c</code>) en 01 Programación.', meta: 'Hoy · 11:34 · Lenguajes' },
+        { html: 'Admin activó <strong>Ensamblador</strong> (<code class="chip-cod">asm</code>) en 01 Programación.', meta: 'Hoy · 11:20 · Lenguajes' },
+        { html: 'Sistema revisó fuentes oficiales (3 pendientes).', meta: 'Hoy · 06:00 · Fuentes' }
+      ];
+
+      let rutas = [];
+      let langs = [];
+      let moduloAbierto = false;
+      let moduloActivo = true;
+      let dbCaida = false;
+      let confirmandoTipo = null;
+      let confirmandoId = null;
+      let actividad = [];
+
+      function clonarBase(incluirLua) {
+        rutas = RUTAS_BASE.map((r) => ({ ...r }));
+        langs = BASE_LANGS.map((l) => ({ ...l }));
+        if (incluirLua) langs.push({ ...LUA_LANG });
+        actividad = ACT_INICIAL.map((a) => ({ ...a }));
+      }
+
+      function agregarActividad(html, cat) {
+        actividad.unshift({ html, meta: "Ahora mismo · " + cat });
+        if (actividad.length > 5) actividad.pop();
+        renderActividad();
+      }
+
+      function renderActividad() {
+        document.getElementById("act-lista").innerHTML = actividad.map((a) =>
+          '<li class="act-mov">' + a.html + '<small>' + a.meta + '</small></li>'
+        ).join("");
+      }
+
+      function renderResumen() {
+        const abiertas = rutas.filter((r) => r.esModulo ? moduloActivo : r.abierta).length;
+        const total = langs.length;
+        const activos = langs.filter((l) => l.activo).length;
+
+        document.getElementById("kpi-rutas-val").textContent = abiertas + " de 7";
+        document.getElementById("kpi-rutas-sub").textContent = abiertas === 7 ? "Todas abiertas" : (7 - abiertas) + " en pausa";
+        document.getElementById("kpi-langs-val").textContent = moduloActivo ? activos + " de " + total : "En pausa";
+        document.getElementById("kpi-langs-sub").textContent = moduloActivo ? "Lenguajes activos" : total + " guardados";
+
+        document.getElementById("alerta-db").hidden = !dbCaida;
+        document.getElementById("nota-db-rutas").hidden = !dbCaida;
+        const saludVal = document.getElementById("kpi-salud-val");
+        const saludSub = document.getElementById("kpi-salud-sub");
+        if (dbCaida) {
+          saludVal.textContent = "Sin BD";
+          saludVal.className = "txt-err";
+          saludSub.textContent = "Reintentar";
+        } else {
+          saludVal.textContent = "Operativo";
+          saludVal.className = "txt-ok";
+          saludSub.textContent = "BD conectada";
+        }
+      }
+
+      function renderModulo(r) {
+        const total = langs.length;
+        const activos = langs.filter((l) => l.activo).length;
+        const propios = langs.filter((l) => l.propio).length;
+
+        const metaTxt = moduloActivo
+          ? activos + " de " + total + " lenguajes activos · 19 base + " + propios + " propios"
+          : "Módulo desactivado · " + total + " lenguajes en pausa";
+        const modPill = moduloActivo
+          ? '<span class="pill pill-ok">● Publicada</span>'
+          : '<span class="pill pill-apagado">○ Desactivado</span>';
+        const btnLabel = moduloAbierto ? "Ocultar lenguajes ▴" : "Ver lenguajes ▾";
+
+        let panelHtml = "";
+        if (moduloAbierto) {
+          const ctrlPill = moduloActivo
+            ? '<span class="pill pill-ok">● Activo</span>'
+            : '<span class="pill pill-apagado">○ Desactivado</span>';
+          const ctrlDesc = moduloActivo
+            ? "Visible con los lenguajes activos de abajo."
+            : "Oculto («Próximamente»). Al reactivarlo, cada lenguaje recupera su estado.";
+
+          const confMod = (confirmandoTipo === "modulo" && confirmandoId === r.slug)
+            ? '<div class="confirm-inline">'
+              + '<span>Desactivar <strong>Programación</strong> deja sus lenguajes en pausa. <strong>Nadie pierde su avance.</strong></span>'
+              + '<div class="confirm-acc">'
+              + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+              + '<button type="button" class="btn-pri" data-confirmar-modulo="1">Confirmar</button>'
+              + '</div></div>'
+            : "";
+
+          const notaPausa = !moduloActivo
+            ? '<div class="nota-pausa" role="status">Módulo en pausa: ningún estudiante ve Programación ahora. Los lenguajes conservan su estado para cuando vuelvas a activarlo.</div>'
+            : "";
+
+          const filasLangs = langs.map((l) => {
+            const esUltimo = moduloActivo && l.activo && activos === 1;
+            const swDisabled = dbCaida || !moduloActivo || esUltimo;
+            const rowCls = "lang-mov"
+              + (!moduloActivo ? " en-pausa" : (!l.activo ? " desactivado" : ""))
+              + (esUltimo ? " ultimo-activo" : "");
+
+            let pillHtml = "";
+            if (!moduloActivo) {
+              pillHtml = l.activo
+                ? '<span class="pill pill-apagado">◌ En pausa (activo)</span>'
+                : '<span class="pill pill-apagado">○ Desactivado</span>';
+            } else if (esUltimo) {
+              pillHtml = '<span class="pill pill-aviso">Último activo</span>';
+            } else if (l.activo) {
+              pillHtml = '<span class="pill pill-ok">● Activo</span>';
+            } else {
+              pillHtml = '<span class="pill pill-apagado">○ Desactivado</span>';
+            }
+
+            const badgeNuevo = l.nuevo ? '<span class="pill pill-nuevo">Recién agregado</span>' : "";
+            const notaUltimo = esUltimo
+              ? '<div class="nota-ultimo">Es el último lenguaje activo. Para ocultar Programación, usa el interruptor de <strong>Módulo completo</strong> arriba.</div>'
+              : "";
+            const confLang = (confirmandoTipo === "lang" && confirmandoId === l.id)
+              ? '<div class="confirm-inline">'
+                + '<span>Desactivar <strong>' + l.nombre + '</strong> lo oculta a nuevos estudiantes. <strong>Nadie pierde su avance</strong> y vuelve donde iba al reactivarlo.</span>'
+                + '<div class="confirm-acc">'
+                + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+                + '<button type="button" class="btn-pri" data-confirmar-lang="' + l.id + '">Confirmar</button>'
+                + '</div></div>'
+              : "";
+
+            return '<div class="' + rowCls + '" data-lang="' + l.id + '">'
+              + '<div class="lang-mov-top">'
+              + '<div class="lang-mov-izq">'
+              + '<span class="lang-cod ' + l.acento + '" aria-hidden="true">' + l.cod + '</span>'
+              + '<div class="lang-mov-body">'
+              + '<div class="lang-nom-linea"><span>' + l.nombre + '</span><code class="chip-cod">' + l.id + '</code></div>'
+              + '<div class="lang-niveles">' + l.nivelesTxt + '</div>'
+              + '<div class="lang-pills">' + pillHtml + badgeNuevo + '</div>'
+              + '</div></div>'
+              + '<button type="button" class="switch" role="switch" aria-checked="' + String(l.activo) + '"'
+              + (swDisabled ? ' disabled aria-disabled="true"' : '')
+              + ' aria-label="Activar o desactivar ' + l.nombre + '" data-toggle-lang="' + l.id + '"></button>'
+              + '</div>' + notaUltimo + confLang + '</div>';
+          }).join("");
+
+          panelHtml = '<div class="panel-lenguajes" id="panel-lenguajes-prog">'
+            + '<div class="modulo-control' + (!moduloActivo ? ' en-pausa' : '') + '">'
+            + '<div class="mod-ctrl-top">'
+            + '<div class="mod-ctrl-info">'
+            + '<div class="mod-ctrl-tit">Módulo completo</div>'
+            + '<div class="mod-ctrl-desc">' + ctrlDesc + '</div>'
+            + '<div class="lang-pills">' + ctrlPill + '</div>'
+            + '</div>'
+            + '<button type="button" class="switch" role="switch" id="switch-modulo" aria-checked="' + String(moduloActivo) + '"'
+            + (dbCaida ? ' disabled aria-disabled="true"' : '')
+            + ' aria-label="Activar o desactivar módulo completo Programación"></button>'
+            + '</div>' + confMod + '</div>'
+            + notaPausa
+            + '<div class="langs-cabeza"><span>Lenguajes</span><span>' + (moduloActivo ? activos + ' de ' + total + ' activos' : 'En pausa') + '</span></div>'
+            + '<div class="langs-lista">' + filasLangs + '</div>'
+            + '</div>';
+        }
+
+        return '<div class="ruta-mov' + (!moduloActivo ? ' oculta' : '') + (moduloAbierto ? ' modulo-abierto' : '') + '" data-ruta="' + r.slug + '">'
+          + '<div class="ruta-mov-top">'
+          + '<div class="ruta-mov-izq">'
+          + '<span class="ruta-ico ' + r.icoCls + '" aria-hidden="true">' + ICONOS[r.slug] + '</span>'
+          + '<div class="ruta-info">'
+          + '<div class="ruta-nom"><span class="ruta-num">' + r.num + '</span><span>' + r.nombre + '</span><span class="pill pill-modulo">Módulo</span></div>'
+          + '<div class="ruta-meta">' + metaTxt + '</div>'
+          + '</div></div></div>'
+          + '<div class="mod-acciones">' + modPill
+          + '<button type="button" class="btn-desplegar" id="btn-toggle-prog" aria-expanded="' + String(moduloAbierto) + '" aria-controls="panel-lenguajes-prog">' + btnLabel + '</button>'
+          + '</div>' + panelHtml + '</div>';
+      }
+
+      function renderRutaSimple(r) {
+        const pill = r.abierta
+          ? '<span class="pill pill-ok">● Publicada</span>'
+          : '<span class="pill pill-apagado">○ En borrador</span>';
+        const conf = (confirmandoTipo === "ruta" && confirmandoId === r.slug)
+          ? '<div class="confirm-inline">'
+            + '<span>Ocultar <strong>' + r.nombre + '</strong> no borra el avance; la muestra como «Próximamente».</span>'
+            + '<div class="confirm-acc">'
+            + '<button type="button" class="btn-sec" data-cancelar="1">Cancelar</button>'
+            + '<button type="button" class="btn-pri" data-confirmar-ruta="' + r.slug + '">Confirmar</button>'
+            + '</div></div>'
+          : "";
+
+        return '<div class="ruta-mov' + (r.abierta ? '' : ' oculta') + '" data-ruta="' + r.slug + '">'
+          + '<div class="ruta-mov-top">'
+          + '<div class="ruta-mov-izq">'
+          + '<span class="ruta-ico ' + r.icoCls + '" aria-hidden="true">' + ICONOS[r.slug] + '</span>'
+          + '<div class="ruta-info">'
+          + '<div class="ruta-nom"><span class="ruta-num">' + r.num + '</span><span>' + r.nombre + '</span></div>'
+          + '<div class="ruta-meta">' + r.niveles + ' niveles · <code class="chip-cod">' + r.flag + '</code></div>'
+          + '<div class="lang-pills">' + pill + '</div>'
+          + '</div></div>'
+          + '<button type="button" class="switch" role="switch" aria-checked="' + String(r.abierta) + '"'
+          + (dbCaida ? ' disabled aria-disabled="true"' : '')
+          + ' aria-label="Publicar u ocultar ' + r.nombre + '" data-toggle-ruta="' + r.slug + '"></button>'
+          + '</div>' + conf + '</div>';
+      }
+
+      function renderRutas() {
+        renderResumen();
+        document.getElementById("rutas-lista").innerHTML = rutas.map((r) =>
+          r.esModulo ? renderModulo(r) : renderRutaSimple(r)
+        ).join("");
+
+        const btnProg = document.getElementById("btn-toggle-prog");
+        if (btnProg) {
+          btnProg.addEventListener("click", () => {
+            moduloAbierto = !moduloAbierto;
+            if (!moduloAbierto && (confirmandoTipo === "lang" || confirmandoTipo === "modulo")) {
+              confirmandoTipo = null;
+              confirmandoId = null;
+            }
+            renderRutas();
+          });
+        }
+
+        const swMod = document.getElementById("switch-modulo");
+        if (swMod) {
+          swMod.addEventListener("click", () => {
+            if (dbCaida) return;
+            if (moduloActivo) {
+              confirmandoTipo = (confirmandoTipo === "modulo") ? null : "modulo";
+              confirmandoId = confirmandoTipo ? "programacion" : null;
+            } else {
+              moduloActivo = true;
+              confirmandoTipo = null;
+              confirmandoId = null;
+              agregarActividad('Admin reactivó el módulo <strong>Programación</strong>.', 'Módulo');
+            }
+            renderRutas();
+          });
+        }
+
+        document.querySelectorAll("[data-toggle-lang]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (dbCaida || !moduloActivo || btn.disabled) return;
+            const id = btn.dataset.toggleLang;
+            const l = langs.find((x) => x.id === id);
+            if (!l) return;
+            if (l.activo) {
+              confirmandoTipo = (confirmandoTipo === "lang" && confirmandoId === id) ? null : "lang";
+              confirmandoId = confirmandoTipo ? id : null;
+            } else {
+              l.activo = true;
+              confirmandoTipo = null;
+              confirmandoId = null;
+              agregarActividad('Admin activó <strong>' + l.nombre + '</strong> (<code class="chip-cod">' + l.id + '</code>).', 'Lenguajes');
+            }
+            renderRutas();
+          });
+        });
+
+        document.querySelectorAll("[data-toggle-ruta]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (dbCaida) return;
+            const slug = btn.dataset.toggleRuta;
+            const rt = rutas.find((x) => x.slug === slug);
+            if (!rt) return;
+            if (rt.abierta) {
+              confirmandoTipo = (confirmandoTipo === "ruta" && confirmandoId === slug) ? null : "ruta";
+              confirmandoId = confirmandoTipo ? slug : null;
+            } else {
+              rt.abierta = true;
+              confirmandoTipo = null;
+              confirmandoId = null;
+              agregarActividad('Admin publicó <strong>' + rt.num + ' ' + rt.nombre + '</strong>.', 'Rutas');
+            }
+            renderRutas();
+          });
+        });
+
+        document.querySelectorAll("[data-cancelar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            confirmandoTipo = null;
+            confirmandoId = null;
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-confirmar-modulo]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            moduloActivo = false;
+            confirmandoTipo = null;
+            confirmandoId = null;
+            agregarActividad('Admin desactivó el módulo <strong>Programación</strong>.', 'Módulo');
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-confirmar-lang]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const l = langs.find((x) => x.id === btn.dataset.confirmarLang);
+            if (l) {
+              l.activo = false;
+              agregarActividad('Admin desactivó <strong>' + l.nombre + '</strong> (<code class="chip-cod">' + l.id + '</code>).', 'Lenguajes');
+            }
+            confirmandoTipo = null;
+            confirmandoId = null;
+            renderRutas();
+          });
+        });
+        document.querySelectorAll("[data-confirmar-ruta]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rt = rutas.find((x) => x.slug === btn.dataset.confirmarRuta);
+            if (rt) {
+              rt.abierta = false;
+              agregarActividad('Admin ocultó <strong>' + rt.num + ' ' + rt.nombre + '</strong>.', 'Rutas');
+            }
+            confirmandoTipo = null;
+            confirmandoId = null;
+            renderRutas();
+          });
+        });
+      }
+
+      const btnEstados = {
+        "cerrado-5": document.getElementById("est-m-cerrado-5"),
+        "abierto-6": document.getElementById("est-m-abierto-6"),
+        "conf-lang": document.getElementById("est-m-conf-lang"),
+        "pausa": document.getElementById("est-m-pausa"),
+        "ultimo": document.getElementById("est-m-ultimo"),
+        "db": document.getElementById("est-m-db")
+      };
+
+      function aplicarEstado(est) {
+        Object.keys(btnEstados).forEach((k) => btnEstados[k].setAttribute("aria-pressed", String(k === est)));
+        clonarBase(est === "abierto-6");
+        moduloActivo = true;
+        moduloAbierto = est !== "cerrado-5";
+        dbCaida = false;
+        confirmandoTipo = null;
+        confirmandoId = null;
+
+        if (est === "conf-lang") {
+          confirmandoTipo = "lang";
+          confirmandoId = "cob";
+        } else if (est === "pausa") {
+          moduloActivo = false;
+          langs.find((l) => l.id === "cob").activo = false;
+        } else if (est === "ultimo") {
+          langs.forEach((l) => { l.activo = (l.id === "py"); });
+        } else if (est === "db") {
+          dbCaida = true;
+        }
+        renderActividad();
+        renderRutas();
+      }
+
+      Object.keys(btnEstados).forEach((k) => btnEstados[k].addEventListener("click", () => aplicarEstado(k)));
+      document.getElementById("btn-reintentar-db").addEventListener("click", () => {
+        dbCaida = false;
+        btnEstados["db"].setAttribute("aria-pressed", "false");
+        renderRutas();
+      });
+
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      aplicarEstado("cerrado-5");
+    })();
+  </script>
+</body>
+</html>
