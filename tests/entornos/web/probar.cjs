@@ -15,7 +15,7 @@ assert.strictEqual(global.WebComprobar.contar(), 12, 'Se esperaban 12 validadore
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
-let totalTrampas = 0;
+let totalCasos = 0;
 
 for (let n = 1; n <= 3; n++) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `WEB-${n}.json`), 'utf8'));
@@ -26,20 +26,17 @@ for (let n = 1; n <= 3; n++) {
     const sol = soluciones[reto.id];
     assert(sol, `Falta solución para ${reto.id}`);
 
-    const resInit = global.WebComprobar.validar(reto.id, reto.inicial || {});
-    assert.strictEqual(resInit.ok, false, `${reto.id}: estado inicial aprobó (${resInit.msg})`);
-
-    const merged = Object.assign({}, reto.inicial || {}, sol.files || {});
-    const resSol = global.WebComprobar.validar(reto.id, merged);
-    assert.strictEqual(resSol.ok, true, `${reto.id}: solución oficial falló (${resSol.msg})`);
-
-    for (const trampa of sol.bad || []) {
-      totalTrampas++;
-      const badFiles = Object.assign({}, reto.inicial || {}, trampa);
-      const resBad = global.WebComprobar.validar(reto.id, badFiles);
-      assert.strictEqual(resBad.ok, false, `${reto.id}: trampa aprobó (${JSON.stringify(trampa)})`);
+    // La corrección abre la página en un navegador, así que se prueba en tests/ui/smoke.mjs (WEB=1).
+    // Aquí se revisa que cada reto tenga su solución y sus trampas, con archivos que existen.
+    assert(Array.isArray(sol.bad) && sol.bad.length > 0, `${reto.id}: falta al menos una trampa`);
+    for (const archivos of [sol.files, ...(sol.otras || []), ...sol.bad]) {
+      totalCasos++;
+      for (const [nombre, texto] of Object.entries(archivos)) {
+        assert(['index.html', 'styles.css', 'app.js'].includes(nombre), `${reto.id}: archivo desconocido ${nombre}`);
+        assert.notStrictEqual(texto, reto.inicial[nombre], `${reto.id}: el caso es igual al código inicial`);
+      }
     }
   }
 }
 
-console.log(`Web OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas).`);
+console.log(`Web OK: ${totalRetos} retos con ${totalCasos} casos listos para la prueba en navegador.`);

@@ -77,7 +77,7 @@
     avisar('barra', { texto: archivoActivo });
   }
 
-  function construirDocumentoPrevio(cssDataUrl, jsDataUrl) {
+  function construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, jsDataUrl) {
     var html = String(archivos['index.html'] || '');
     var csp = "default-src 'none'; script-src data:; style-src data:; img-src data:;";
     return [
@@ -87,6 +87,7 @@
       '<meta charset="utf-8">',
       '<meta http-equiv="Content-Security-Policy" content="' + csp + '">',
       cssDataUrl ? '<link rel="stylesheet" href="' + cssDataUrl + '">' : '',
+      '<script src="' + ayudasDataUrl + '"></script>',
       '</head>',
       '<body>',
       html,
@@ -116,8 +117,24 @@
       '  document.body.appendChild(p);',
       '}'
     ].join('\n');
+    // Sin esto, una llave sin cerrar dejaba la vista previa en blanco y sin ninguna explicación.
+    var ayudas = [
+      'addEventListener("error", function (e) {',
+      '  if (!document.body) return;',
+      '  var p = document.createElement("pre");',
+      '  p.className = "nexus-preview-error";',
+      '  p.textContent = "Error JS: " + String(e.message || "revisa app.js").replace(/^Uncaught /, "");',
+      '  document.body.appendChild(p);',
+      '});',
+      'window.fetch = function (url, op) {',
+      '  var crear = op && String(op.method).toUpperCase() === "POST";',
+      '  return Promise.resolve({ ok: true, status: crear ? 201 : 200, json: function () {',
+      '    return Promise.resolve({ ok: true, data: crear ? { id: 4 } : [{ id: 1, nombre: "Teclado Mecánico", precio: 95 }] }); } });',
+      '};'
+    ].join('\n');
+    var ayudasDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(ayudas);
     var jsDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(jsCodigo);
-    var doc = construirDocumentoPrevio(cssDataUrl, jsDataUrl);
+    var doc = construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, jsDataUrl);
     visorPrevio.srcdoc = doc;
     previoEstado.textContent = 'Actualizada';
   }
@@ -190,7 +207,12 @@
     else archivoActivo = 'index.html';
 
     renderPestanas();
-    actualizarVistaPrevia();
+    // Un borrador guardado con un bucle sin fin bloquearía la página cada vez que se abre: espera al botón.
+    if (/\b(while|for|do)\b/.test(archivos['app.js']) && archivos['app.js'] !== iniciales['app.js']) {
+      previoEstado.textContent = 'Pulsa Actualizar';
+    } else {
+      actualizarVistaPrevia();
+    }
     mostrarVistaMovil('codigo', false);
     avisar('listo', { capacidades: CAPACIDADES });
   }
@@ -224,13 +246,16 @@
           avisar('resultado', { aprobado: false, mensaje: 'La práctica todavía no está lista.', salida: [], linea: null, original: '' });
           break;
         }
-        var res = root.WebComprobar.validar(id, copiarArchivosPlano());
-        avisar('resultado', {
-          aprobado: !!(res && res.ok),
-          mensaje: (res && res.msg) || '',
-          salida: [],
-          linea: null,
-          original: ''
+        var genRevision = generacionActual;
+        root.WebComprobar.validar(id, copiarArchivosPlano()).then(function (res) {
+          if (genRevision !== generacionActual) return; // ya se abrió otro reto
+          avisar('resultado', {
+            aprobado: !!(res && res.ok),
+            mensaje: (res && res.msg) || '',
+            salida: [],
+            linea: null,
+            original: ''
+          });
         });
         break;
       case 'enfocar':

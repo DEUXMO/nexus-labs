@@ -3,7 +3,7 @@
 // NAVEGADOR=firefox o NAVEGADOR=webkit (el motor de Safari) para probar en otro navegador; por defecto, chromium.
 // Guarda capturas en tests/ui/capturas/ (o capturas/<navegador>/) para revisarlas a ojo.
 import { chromium, firefox, webkit } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
@@ -804,6 +804,20 @@ if (process.env.WEB === '1') {
     const sandboxPrevio = await marcoWeb.locator('#visor-previo').getAttribute('sandbox');
     ok(`${id}: vista previa usa srcdoc en caja aislada`,
       typeof srcdocPrevio === 'string' && srcdocPrevio.includes('Panel Nexus') && sandboxPrevio === 'allow-scripts');
+
+    // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
+    const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
+    const casosWeb = leer('../entornos/web/soluciones.json');
+    const lotesWeb = [1, 2, 3].flatMap((n) => leer(`../../internal/contenido/web/WEB-${n}.json`).retos).flatMap((r) => {
+      const c = casosWeb[r.id];
+      const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
+      return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
+    });
+    const malosWeb = await marcoWeb.locator('html').evaluate(async (_, lotes) => {
+      const res = await Promise.all(lotes.map((l) => globalThis.WebComprobar.validar(l.id, l.archivos)));
+      return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
+    }, lotesWeb);
+    ok(`${id}: ${lotesWeb.length} respuestas de Web se corrigen bien usando la página de verdad`, malosWeb.length === 0, malosWeb.join(' | '));
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });

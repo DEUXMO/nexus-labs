@@ -60,4 +60,19 @@ simProto.send({
 });
 assert.strictEqual(({}).polluted, undefined, 'parsearJSONSeguro no debe contaminar Object.prototype');
 
+// Un servidor que se comporta como uno real, no solo con las rutas exactas de cada reto
+const probar = (reqs) => { const x = global.ApiSim.create({}); return reqs.map(([method, url, auth, body]) => x.send({ method, url, auth, body })); };
+const ADMIN = 'Bearer token-admin-2026';
+for (const [reqs, espera] of [
+  [[['GET', '/api/v1/productos', 'Bearer cualquier-cosa']], [401]],
+  [[['GET', '/api/v1/admin/audit', 'Bearer soy-admin-de-verdad']], [401]],
+  [[['DELETE', '/api/v1/health', '']], [405]],
+  [[['GET', '/api/v1/productos/?orden=precio', ADMIN]], [200]],
+  [[['DELETE', '/api/v1/productos/1', ADMIN], ['GET', '/api/v1/productos/1', ADMIN]], [200, 404]],
+  [[['POST', '/api/v1/pagos', ADMIN, '{"monto":50,"idempotencyKey":"a"}'], ['POST', '/api/v1/pagos', ADMIN, '{"monto":50,"idempotencyKey":"a"}'], ['POST', '/api/v1/pagos', ADMIN, '{"monto":9,"idempotencyKey":"a"}']], [201, 200, 422]],
+  [[['POST', '/api/v1/productos', ADMIN, "{'nombre':'x'}"]], [400]],
+]) {
+  assert.deepStrictEqual(probar(reqs).map((r) => r.status), espera, JSON.stringify(reqs));
+}
+
 console.log(`API OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, prototipos seguros).`);
