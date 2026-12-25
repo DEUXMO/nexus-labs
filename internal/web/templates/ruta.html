@@ -1,15 +1,19 @@
-{{define "filas-nivel"}}
-<ol class="lista-niveles">
+{{define "tarjetas-nivel"}}
+<ol class="tarjetas-nivel">
   {{range .Niveles}}
   {{$aqui := and $.Con (eq .Numero $.Ruta.NivelActual) (ne $.Ruta.Estado "terminado")}}
-  <li class="fila-nivel fila-nivel-{{.Estado}}{{if $aqui}} fila-nivel-aqui{{end}}"{{if $aqui}} aria-current="step"{{end}}>
-    <span class="nodo" aria-hidden="true"></span>
-    <span class="fila-nivel-texto">
-      {{if $aqui}}<span class="fila-nivel-marca">{{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}</span>{{end}}
-      <span class="fila-nivel-titulo"><span class="fila-nivel-numero">Nivel {{.Numero}} ·</span> {{if and $.Con .URL}}<a class="fila-nivel-enlace" href="{{.URL}}">{{.Nombre}}</a>{{else}}<span class="fila-nivel-nombre">{{.Nombre}}</span>{{end}}</span>
-      {{with .Resumen}}<span class="fila-nivel-resumen">{{.}}</span>{{end}}
-    </span>
-    <span class="fila-nivel-estado">{{if eq .Estado "hecho"}}Completado{{else if eq .Estado "en-curso"}}{{.Hechos}} de {{.Retos}} retos{{else if eq .Estado "pronto"}}Próximamente{{else}}{{.Retos}} retos{{end}}</span>
+  <li class="tarjeta-nivel tarjeta-nivel-{{.Estado}}{{if $aqui}} tarjeta-nivel-aqui{{end}}"{{if $aqui}} aria-current="step"{{end}}>
+    <p class="tarjeta-nivel-cab"><span class="tarjeta-nivel-num" aria-hidden="true">{{printf "%02d" .Numero}}</span><span class="tarjeta-nivel-estado">{{if eq .Estado "hecho"}}<span aria-hidden="true">✓</span> Completado{{else if eq .Estado "pronto"}}Próximamente{{else if $aqui}}<span aria-hidden="true">◉</span> {{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}{{else if eq .Estado "en-curso"}}<span aria-hidden="true">◉</span> En curso{{else}}<span aria-hidden="true">○</span> Pendiente{{end}}</span></p>
+    <p class="tarjeta-nivel-numero">Nivel {{.Numero}}</p>
+    <h4>{{.Nombre}}</h4>
+    {{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}
+    {{if .Retos}}
+    <dl class="tarjeta-nivel-datos">
+      <div><dt>Retos</dt><dd>{{if $.Con}}{{.Hechos}} de {{end}}{{.Retos}}</dd></div>
+      <div><dt>Premio</dt><dd>+{{.XP}} XP</dd></div>
+    </dl>
+    {{end}}
+    {{if and $.Con .URL}}<a class="tarjeta-nivel-enlace" href="{{.URL}}">{{if eq .Estado "hecho"}}Repasar{{else if eq .Estado "en-curso"}}Continuar <span aria-hidden="true">→</span>{{else}}Entrar <span aria-hidden="true">→</span>{{end}}<span class="solo-lectores"> en el nivel {{.Numero}}, {{.Nombre}}</span></a>{{end}}
   </li>
   {{end}}
 </ol>
@@ -44,21 +48,25 @@
   </nav>
 
   <section class="ruta-cabeza" aria-labelledby="titulo-ruta">
-    <p class="ruta-orden">Ruta {{.Numero}} de {{.Total}}{{if .Partes}} · {{len .Partes}} partes{{end}} · {{.Ruta.Niveles}} niveles</p>
-    <h1 id="titulo-ruta">{{.Ruta.Name}}</h1>
-    <p class="entrada">{{.Ruta.Summary}}</p>
-    {{with .Lenguaje}}<p class="ruta-lenguaje-actual">Aprendes con <strong>{{.Nombre}}</strong>.{{if and $.Prueba (not $.Prueba.Hechos)}} <a href="/rutas/{{$.Ruta.Ruta.Slug}}?probar=1">Cambiar de lenguaje</a>{{end}}</p>{{end}}
+    <div class="ruta-cabeza-texto">
+      <span class="ruta-icono">{{template "icono-ruta" .Ruta.Slug}}</span>
+      <div>
+        <p class="ruta-orden">Ruta {{printf "%02d" .Numero}}{{if .Partes}} · {{len .Partes}} partes{{end}} · {{.Ruta.Niveles}} niveles{{with .Lenguaje}} · <span class="ruta-lenguaje-actual">Aprendes con {{.Nombre}}</span>{{if and $.Prueba (not $.Prueba.Hechos)}} · <a href="/rutas/{{$.Ruta.Ruta.Slug}}?probar=1">Cambiar de lenguaje</a>{{end}}{{end}}</p>
+        <h1 id="titulo-ruta">{{.Ruta.Name}}</h1>
+        <p class="entrada">{{.Ruta.Summary}}</p>
+      </div>
+    </div>
     {{if .Abierta}}
     <div class="ruta-accion">
       {{if $.Usuario}}
         {{if eq .Estado "en-curso"}}
-      <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Continuar reto {{.RetoActual}} del nivel {{.NivelActual}}</a>
+      <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Continuar en el aula <span aria-hidden="true">→</span></a>
         {{else if eq .Estado "terminado"}}
       <a class="boton boton-principal" href="{{(index .Niveles 0).URL}}">Repasar desde el nivel 1</a>
         {{else}}
       <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Empezar nivel 1</a>
         {{end}}
-      <p>{{.NivelesHechos}} de {{len .Niveles}} niveles · {{.RetosHechos}} de {{.RetosTotal}} retos</p>
+      <p>{{if eq .Estado "en-curso"}}Sigues en el reto {{.RetoActual}} del nivel {{.NivelActual}}<br>{{end}}{{.NivelesHechos}} de {{len .Niveles}} niveles · {{.RetosHechos}} de {{.RetosTotal}} retos</p>
       {{else if $.Prueba}}
       {{template "boton-prueba" $.Prueba}}
       <p>El nivel {{$.Prueba.Nivel}} se hace sin cuenta. <a href="/entrar">Ya tengo cuenta</a></p>
@@ -74,24 +82,35 @@
   <section class="ruta-niveles-lista" aria-labelledby="titulo-niveles-ruta">
     <h2 id="titulo-niveles-ruta">{{if .Partes}}Partes y niveles{{else}}Niveles{{end}}</h2>
     <p class="rutas-ayuda">{{if $.Usuario}}Puedes abrir cualquier nivel. Si nunca has programado, ve en orden: cada nivel usa lo del anterior.{{else if $.Prueba}}Sin cuenta puedes hacer el nivel {{$.Prueba.Nivel}}. Los demás se abren con tu cuenta.{{else}}Entra en tu cuenta para abrir los niveles.{{end}}</p>
+    {{$con := ne $.Usuario nil}}
     {{if .Partes}}
+    {{/* Las tarjetas son opciones (radio): al elegir una, el CSS enseña los niveles de esa parte. Funciona sin JavaScript. */}}
     <div class="partes">
+      <fieldset class="partes-elegir">
+        <legend>Partes de la ruta · elige una</legend>
+        <div class="partes-tarjetas">
+          {{range .Partes}}
+          <label class="parte-tarjeta parte-tarjeta-{{.Estado}}">
+            <input type="radio" name="parte" value="{{.Numero}}" id="ver-parte-{{.Numero}}" autocomplete="off"{{if .Actual}} checked{{end}}>
+            <span class="parte-tarjeta-cab"><span>Parte {{.Numero}}</span> <span class="parte-meta">{{if eq .Estado "pronto"}}Próximamente{{else if .NivelesHechos}}{{.NivelesHechos}} de {{len .Niveles}} niveles{{else}}{{len .Niveles}} {{if eq (len .Niveles) 1}}nivel{{else}}niveles{{end}}{{end}}</span></span>
+            <strong>{{.Nombre}}</strong>
+          </label>
+          {{end}}
+        </div>
+      </fieldset>
       {{range .Partes}}
-      <details class="parte-bloque parte-bloque-{{.Estado}}" id="parte-{{.Numero}}"{{if .Actual}} open{{end}}>
-        <summary>
-          <span class="parte-texto">
-            <span class="parte-titulo">Parte {{.Numero}} · {{.Nombre}}</span>
-            {{with .Resumen}}<span class="parte-resumen">{{.}}</span>{{end}}
-          </span>
-          <span class="parte-meta">{{template "rango-niveles" .}} · {{if eq .Estado "pronto"}}Próximamente{{else}}{{.RetosHechos}} de {{.RetosTotal}} retos{{end}}</span>
-          <svg class="parte-flecha" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </summary>
-        {{template "filas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" (ne $.Usuario nil))}}
-      </details>
+      <section class="parte-niveles" id="parte-{{.Numero}}" aria-labelledby="titulo-parte-{{.Numero}}">
+        <div class="parte-niveles-cab">
+          <h3 id="titulo-parte-{{.Numero}}">Parte {{.Numero}} · {{.Nombre}}</h3>
+          <p class="parte-meta">{{template "rango-niveles" .}}{{if and $con (ne .Estado "pronto")}} · {{.NivelesHechos}} {{if eq .NivelesHechos 1}}completado{{else}}completados{{end}}{{end}}</p>
+          {{with .Resumen}}<p class="parte-resumen">{{.}}</p>{{end}}
+        </div>
+        {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
+      </section>
       {{end}}
     </div>
     {{else}}
-    {{template "filas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" (ne $.Usuario nil))}}
+    {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
     {{end}}
   </section>
   {{else}}

@@ -4,42 +4,20 @@
   var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var editorEl = document.getElementById('editor-linux');
-  var btnEjecutar = document.getElementById('btn-ejecutar');
-  var btnReset = document.getElementById('btn-reset');
   var rutaActualEl = document.getElementById('ruta-actual');
   var listaArchivosEl = document.getElementById('lista-archivos');
   var resEstadoEl = document.getElementById('res-estado');
-  var resMetaEl = document.getElementById('res-meta');
-  var resSalidaEl = document.getElementById('res-salida');
-  var estadoRutaEl = document.getElementById('estado-ruta');
+  var promptEl = document.getElementById('prompt');
 
   var sim = null;
   var comprobacion = null;
   var generacionActual = 0;
-  var esperaBorrador = null;
 
   function avisar(tipo, datos) {
     var m = datos || {};
     m.tipo = tipo;
     parent.postMessage(m, '*');
   }
-
-  function programarBorrador() {
-    var gen = generacionActual;
-    clearTimeout(esperaBorrador);
-    esperaBorrador = setTimeout(function () {
-      esperaBorrador = null;
-      avisar('cambio', { codigo: editorEl.value, generacion: gen });
-    }, 250);
-  }
-
-  editorEl.addEventListener('input', programarBorrador);
-  editorEl.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      ejecutarComandos();
-    }
-  });
 
   function rutaCorta(cwd) {
     if (cwd === '/home/alumno') return '~';
@@ -49,7 +27,8 @@
 
   function renderEstado(st) {
     rutaActualEl.textContent = st.cwd || '/home/alumno';
-    estadoRutaEl.textContent = 'alumno@' + (st.hostname || 'nexus-srv') + ':' + rutaCorta(st.cwd || '/home/alumno');
+    promptEl.textContent = 'alumno@' + (st.hostname || 'nexus-srv') + ':' + rutaCorta(st.cwd || '/home/alumno') + '$';
+    avisar('barra', { texto: rutaCorta(st.cwd || '/home/alumno') + ' · ' + st.comandos.length + (st.comandos.length === 1 ? ' comando' : ' comandos') });
     listaArchivosEl.textContent = '';
     var items = st.home || [];
     items.forEach(function (it) {
@@ -68,34 +47,24 @@
     });
   }
 
-  function ejecutarComandos() {
-    if (!sim) return null;
-    sim.reiniciar();
-    var r = sim.ejecutar(editorEl.value);
-    renderEstado(r.estado);
-    resEstadoEl.textContent = r.ok ? 'OK' : 'Aviso';
-    resEstadoEl.setAttribute('data-nivel', r.ok ? 'ok' : 'error');
-    resMetaEl.textContent = r.ok ? (r.estado.comandos.length + ' comando(s) ejecutados.') : 'Revisa tus comandos.';
-    resSalidaEl.textContent = r.salida;
-    return r;
-  }
-
-  btnEjecutar.addEventListener('click', ejecutarComandos);
-  if (btnReset) {
-    btnReset.addEventListener('click', function () {
-      if (!sim) return;
+  var terminal = root.NexusTerminal.crear({
+    entrada: editorEl,
+    salida: document.getElementById('res-salida'),
+    boton: document.getElementById('btn-ejecutar'),
+    max: 40,
+    vacio: 'Escribe tu primer comando abajo y pulsa Enter. La flecha ↑ recupera el anterior.',
+    correr: function (texto) {
       sim.reiniciar();
-      renderEstado(sim.estado());
-      resEstadoEl.textContent = 'Listo';
-      resEstadoEl.setAttribute('data-nivel', 'neutro');
-      resMetaEl.textContent = 'Sistema restaurado al estado inicial.';
-      resSalidaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Linux.';
-    });
-  }
+      var r = texto ? sim.ejecutar(texto) : { ok: true, salida: '', estado: sim.estado() };
+      renderEstado(r.estado);
+      resEstadoEl.textContent = !texto ? 'Lista' : r.ultimoOk ? 'OK' : 'Aviso';
+      resEstadoEl.setAttribute('data-nivel', !texto ? 'neutro' : r.ultimoOk ? 'ok' : 'error');
+      return r;
+    },
+    alCambiar: function (texto) { avisar('cambio', { codigo: texto, generacion: generacionActual }); }
+  });
 
   function cargarReto(m) {
-    clearTimeout(esperaBorrador);
-    esperaBorrador = null;
     generacionActual = (m && Number.isFinite(m.generacion)) ? m.generacion : 0;
     comprobacion = (m && m.comprobar) || null;
     sim = root.LinuxSim.create();
@@ -105,13 +74,7 @@
     else if (m && m.archivos && typeof m.archivos === 'object' && Object.prototype.hasOwnProperty.call(m.archivos, 'comandos.sh') && typeof m.archivos['comandos.sh'] === 'string') {
       inicial = m.archivos['comandos.sh'];
     }
-    editorEl.value = inicial;
-
-    renderEstado(sim.estado());
-    resEstadoEl.textContent = 'Listo';
-    resEstadoEl.setAttribute('data-nivel', 'neutro');
-    resMetaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Linux.';
-    resSalidaEl.textContent = 'Aquí aparecerá la salida de la terminal Linux.';
+    terminal.cargar(inicial);
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -125,7 +88,7 @@
     switch (m.tipo) {
       case 'cargar': cargarReto(m); break;
       case 'ejecutar':
-        var r = ejecutarComandos();
+        var r = sim && terminal.enviar();
         avisar('salida', {
           texto: r ? r.salida : '',
           error: (r && !r.ok) ? { linea: null, mensaje: r.salida || 'Revisa tus comandos.', original: '' } : null
@@ -137,8 +100,8 @@
           avisar('resultado', { aprobado: false, mensaje: 'La terminal Linux todavía no está lista.', salida: [], linea: null, original: '' });
           break;
         }
-        var rC = ejecutarComandos();
-        var res = root.LinuxComprobar.validar(id, editorEl.value, sim, rC);
+        var rC = terminal.enviar();
+        var res = root.LinuxComprobar.validar(id, terminal.texto(), sim, rC);
         avisar('resultado', { aprobado: !!(res && res.ok), mensaje: (res && res.msg) || '', salida: [], linea: null, original: '' });
         break;
       case 'enfocar': editorEl.focus(); break;

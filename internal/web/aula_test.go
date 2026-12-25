@@ -89,7 +89,7 @@ func TestRecorridoAula(t *testing.T) {
 		}
 	}
 	// Base y Caso del nivel 1 se escriben desde cero; Trampa sigue trayendo su código con el error.
-	desdeCero := []string{`data-editor-vacio="si"`, "Vaciar editor", `id="ver-ejemplo"`, `id="tras-aprobar"`, `id="recuperar-codigo"`}
+	desdeCero := []string{`data-editor-vacio="si"`, "Vaciar editor", `id="ver-ejemplo"`, `id="recuperar-codigo"`}
 	for _, want := range desdeCero {
 		if !strings.Contains(body, want) {
 			t.Errorf("al reto desde cero le falta %q", want)
@@ -99,7 +99,7 @@ func TestRecorridoAula(t *testing.T) {
 		t.Error("un reto desde cero no avisa de que el editor está vacío")
 	}
 	if _, trampa := n.get("/aula/programacion/LOG-1.1.2"); !strings.Contains(trampa, "Código inicial") ||
-		!strings.Contains(trampa, "El editor está vacío") || strings.Contains(trampa, `data-editor-vacio`) || strings.Contains(trampa, `id="tras-aprobar"`) {
+		!strings.Contains(trampa, "El editor está vacío") || strings.Contains(trampa, `data-editor-vacio`) {
 		t.Error("un reto Trampa conserva su código inicial y la forma de recuperarlo")
 	}
 	// Solo se ve el lenguaje escogido: ni textos ni botón del otro.

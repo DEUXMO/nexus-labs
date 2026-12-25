@@ -34,18 +34,15 @@
           {{end}}
         </ol>
       </nav>
-      {{if not $.Prueba}}<button type="button" class="ide-boton" id="ver-explicacion" aria-controls="aula-leccion" aria-expanded="true" hidden>Ocultar la explicación</button>{{end}}
     </div>
 
     <div class="taller-cuerpo">
       <div class="docente">
-        {{if $.Prueba}}
         <div class="docente-cab">
           <p class="ide-rotulo">Explicación</p>
           <button type="button" class="ide-mini" id="abrir-guia" aria-haspopup="dialog" hidden>Guía rápida</button>
           <button type="button" class="ide-mini" id="ver-explicacion" aria-controls="aula-leccion" aria-expanded="true" aria-label="Ocultar la explicación" hidden>‹</button>
         </div>
-        {{end}}
         <section class="guia aula-leccion" id="aula-leccion" aria-label="Explicación del reto">
           <div class="guia-parte">
             <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">1</span>Aprende</h2>
@@ -93,12 +90,12 @@
         </div>
       </details>
 
-      {{if $.Prueba}}<div class="divisor" id="divisor" role="separator" aria-orientation="vertical" aria-valuenow="340" aria-valuemin="280" aria-valuemax="560" aria-label="Ancho de la explicación: arrastra o usa las flechas" tabindex="0"></div>{{end}}
+      <div class="divisor" id="divisor" role="separator" aria-orientation="vertical" aria-valuenow="340" aria-valuemin="280" aria-valuemax="560" aria-label="Ancho de la explicación: arrastra o usa las flechas" tabindex="0"></div>
 
       <div class="practica-marco">
         <div class="ide-ventana">
           <section class="aula-practica ide-cuerpo" id="aula-practica" aria-label="{{if .PanelPropio}}{{.NombreTaller}}{{else}}Escribe y prueba tu código{{end}}">
-            {{if $.Prueba}}
+            {{if not .PanelPropio}}
             <div class="ide-actividad" role="group" aria-label="Herramientas del editor">
               <button type="button" data-lateral="explorador" aria-controls="lateral-explorador" aria-pressed="true" aria-label="Explorador" title="Explorador"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
               <button type="button" data-lateral="buscar" aria-controls="lateral-buscar" aria-pressed="false" aria-label="Buscar en el código" title="Buscar en el código"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
@@ -120,13 +117,10 @@
             {{end}}
             <div class="ide-principal">
               <div class="ide-pestanas">
-                <span class="ide-pestana">{{if .PanelPropio}}Entrega del reto{{else}}{{.Archivo}}{{end}}</span>
-                {{if not $.Prueba}}
-                <p class="guardado" id="estado-guardado">{{if not .PanelPropio}}Tu código se guarda solo{{end}}</p>
-                <button type="button" class="ide-boton" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}>{{.EtiquetaReiniciar}}</button>
-                {{end}}
+                <span class="ide-pestana">{{if .PanelPropio}}{{.NombreTaller}}{{else}}{{.Archivo}}{{end}}</span>
+                {{if .PanelPropio}}<button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
               </div>
-              {{if $.Prueba}}
+              {{if not .PanelPropio}}
               <div class="ide-camino"><p>nivel-{{.Nivel.Numero}} › {{.Archivo}}</p><button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button></div>
               {{end}}
 
@@ -161,7 +155,7 @@
               {{end}}
 
               <div class="ide-salida">
-              {{if $.Prueba}}
+              {{if not .PanelPropio}}
               <div class="salida-pestanas" role="group" aria-label="Panel de abajo">
                 <button type="button" data-panel="terminal" aria-pressed="true">Terminal</button>
                 <button type="button" data-panel="resultado" aria-pressed="false">Resultado</button>
@@ -178,16 +172,17 @@
               </div>
 
               {{if .PanelPropio}}
+              <p class="aviso-comprobar vaciado" id="aviso-vaciado" role="status" hidden>Volviste al inicio del reto. <button type="button" class="ide-boton" id="recuperar-codigo">Recuperar lo que tenía</button></p>
               <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
               {{else}}
               <section class="consola ide-panel" aria-labelledby="titulo-consola">
                 <h2 id="titulo-consola">Lo que muestra tu programa</h2>
-                {{if $.Prueba}}<p class="consola-orden" aria-hidden="true"><span>nexus@aula</span>:<span>~/nivel-{{.Nivel.Numero}}</span>$ {{if eq $l "py"}}python{{else}}node{{end}} {{.Archivo}}</p>{{end}}
+                <p class="consola-orden" aria-hidden="true"><span>nexus@aula</span>:<span>~/nivel-{{.Nivel.Numero}}</span>$ {{if eq $l "py"}}python{{else}}node{{end}} {{.Archivo}}</p>
                 <pre id="consola" class="consola-salida" tabindex="0"></pre>
                 {{if .EditorVacio}}<p class="aviso-comprobar vaciado" id="aviso-vaciado" role="status" hidden>Vaciaste el editor. <button type="button" class="ide-boton" id="recuperar-codigo">Recuperar mi código</button></p>{{end}}
                 <p class="aviso-comprobar" id="aviso-comprobar" role="status" hidden>¿Ya cumple la tarea? Pulsa «Comprobar» para ganar tus XP.</p>
               </section>
-              {{if or .EditorVacio (and $.Prueba (eq $l "py"))}}
+              {{if or .EditorVacio (eq $l "py")}}
               <div class="tras-aprobar" id="tras-aprobar" hidden>
                 <section id="paso-a-paso" aria-labelledby="titulo-pasos">
                   <h2 id="titulo-pasos">Paso a paso</h2>
@@ -213,21 +208,19 @@
                 <span class="ide-version">{{.Version}} · se ejecuta en tu navegador</span>
                 <div class="aula-acciones">
                   <button type="button" class="boton boton-principal boton-escribir" id="escribir">{{if .PanelPropio}}Abrir la práctica{{else}}Escribir el código{{end}}</button>
-                  <button type="button" class="boton boton-secundario" id="ejecutar" disabled>{{if $.Prueba}}<span aria-hidden="true">▶ </span>{{end}}Ejecutar</button>
+                  <button type="button" class="boton boton-secundario" id="ejecutar" disabled><span aria-hidden="true">▶ </span>Ejecutar</button>
                   <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
                   {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>{{.SiguienteTexto}}</a>{{end}}
                 </div>
               </div>
             </div>
           </section>
-          {{if $.Prueba}}
-          <div class="ide-estado"><p class="guardado" id="estado-guardado">Tu código se guarda solo</p><span id="cursor">Ln 1, Col 1</span><span>Espacios: {{if eq $l "py"}}4{{else}}2{{end}}</span><span>UTF-8</span><span>{{.Version}}</span></div>
-          {{end}}
+          <div class="ide-estado"><p class="guardado" id="estado-guardado">{{if .PanelPropio}}Tu avance se guarda solo{{else}}Tu código se guarda solo{{end}}</p>{{if .PanelPropio}}<span id="barra-entorno"></span>{{else}}<span id="cursor">Ln 1, Col 1</span><span>Espacios: {{if eq $l "py"}}4{{else}}2{{end}}</span><span>UTF-8</span>{{end}}<span>{{.Version}}</span></div>
         </div>
       </div>
     </div>
   </div>
-  {{if $.Prueba}}{{template "guia-rapida" $l}}{{end}}
+  {{template "guia-rapida" .Guia}}
 </div>
 {{end}}
 {{end}}

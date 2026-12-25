@@ -4,20 +4,15 @@
   var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
 
   var editorEl = document.getElementById('editor-git');
-  var btnEjecutar = document.getElementById('btn-ejecutar');
-  var btnReset = document.getElementById('btn-reset');
   var infoRamasEl = document.getElementById('info-ramas');
   var listaCommitsEl = document.getElementById('lista-commits');
+  var grafoEl = document.getElementById('grafo');
   var resEstadoEl = document.getElementById('res-estado');
-  var resMetaEl = document.getElementById('res-meta');
-  var resSalidaEl = document.getElementById('res-salida');
-  var estadoRamaEl = document.getElementById('estado-rama');
 
   var sim = null;
   var escenarioActual = {};
   var comprobacion = null;
   var generacionActual = 0;
-  var esperaBorrador = null;
 
   function avisar(tipo, datos) {
     var m = datos || {};
@@ -25,87 +20,116 @@
     parent.postMessage(m, '*');
   }
 
-  function programarBorrador() {
-    var gen = generacionActual;
-    clearTimeout(esperaBorrador);
-    esperaBorrador = setTimeout(function () {
-      esperaBorrador = null;
-      avisar('cambio', { codigo: editorEl.value, generacion: gen });
-    }, 250);
+  function nodo(etiqueta, clase, texto) {
+    var n = document.createElement(etiqueta);
+    if (clase) n.className = clase;
+    if (texto) n.textContent = texto;
+    return n;
   }
 
-  editorEl.addEventListener('input', programarBorrador);
-  editorEl.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      ejecutarComandos();
+  function pintarCambios(lista, archivos, letraDe, conBoton) {
+    lista.textContent = '';
+    archivos.forEach(function (f) {
+      var li = nodo('li');
+      li.appendChild(nodo('span', 'cambio-letra', letraDe(f)));
+      li.appendChild(nodo('span', 'cambio-nombre', f));
+      if (conBoton) {
+        var b = nodo('button', null, '+ Preparar');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Preparar ' + f);
+        b.addEventListener('click', function () { terminal.agregar('git add ' + f); editorEl.focus(); });
+        li.appendChild(b);
+      }
+      lista.appendChild(li);
+    });
+  }
+
+  // Un punto por commit, del más nuevo al más viejo, y una columna por rama.
+  var ALTO = 28;
+  var ANCHO = 16;
+  function pintarGrafo(st) {
+    var commits = (st.commits || []).slice().reverse();
+    var columnas = [];
+    var lugar = Object.create(null);
+    (st.commits || []).forEach(function (c) { if (columnas.indexOf(c.branch) < 0) columnas.push(c.branch); });
+    commits.forEach(function (c, i) {
+      lugar[c.id] = { x: 12 + columnas.indexOf(c.branch) * ANCHO, y: i * ALTO + ALTO / 2 };
+    });
+    var margen = 12 + Math.max(1, columnas.length) * ANCHO;
+    grafoEl.textContent = '';
+    listaCommitsEl.textContent = '';
+    grafoEl.setAttribute('width', margen);
+    grafoEl.setAttribute('height', commits.length * ALTO);
+    function svg(tipo, datos) {
+      var n = document.createElementNS('http://www.w3.org/2000/svg', tipo);
+      Object.keys(datos).forEach(function (k) { n.setAttribute(k, datos[k]); });
+      grafoEl.appendChild(n);
     }
-  });
+    commits.forEach(function (c) {
+      [c.parent, c.parent2].forEach(function (p) {
+        if (p && lugar[p]) svg('line', { x1: lugar[c.id].x, y1: lugar[c.id].y, x2: lugar[p].x, y2: lugar[p].y });
+      });
+    });
+    commits.forEach(function (c) {
+      var actual = st.branches[st.head] === c.id;
+      svg('circle', { cx: lugar[c.id].x, cy: lugar[c.id].y, r: 5, 'class': actual ? 'commit-actual' : '' });
+      var li = nodo('li');
+      li.style.paddingLeft = margen + 'px';
+      li.title = c.id + ' ' + c.msg;
+      li.appendChild(nodo('span', 'commit-id', c.id));
+      li.appendChild(nodo('span', 'commit-msg', c.msg));
+      Object.keys(st.branches).forEach(function (r) {
+        if (st.branches[r] === c.id) li.appendChild(nodo('span', 'commit-rama', r));
+      });
+      listaCommitsEl.appendChild(li);
+    });
+    document.getElementById('sin-commits').hidden = commits.length > 0;
+  }
 
   function renderEstado(st) {
     infoRamasEl.textContent = '';
-    listaCommitsEl.textContent = '';
+    document.getElementById('sin-repo').hidden = st.initialized;
+    document.getElementById('con-repo').hidden = !st.initialized;
+    pintarGrafo(st);
     if (!st.initialized) {
-      var aviso = document.createElement('span');
-      aviso.className = 'chip-rama';
-      aviso.textContent = 'sin .git';
-      infoRamasEl.appendChild(aviso);
-      estadoRamaEl.textContent = 'Sin inicializar';
+      infoRamasEl.appendChild(nodo('span', 'chip-rama', 'sin repositorio'));
+      avisar('barra', { texto: 'Sin repositorio' });
       return;
     }
-    var ramas = Object.keys(st.branches || {});
-    ramas.forEach(function (r) {
-      var s = document.createElement('span');
-      s.className = 'chip-rama';
+    Object.keys(st.branches || {}).forEach(function (r) {
+      var s = nodo('span', 'chip-rama', (r === st.head ? '⎇ ' : '') + r);
       s.setAttribute('data-activa', r === st.head ? 'si' : 'no');
-      s.textContent = (r === st.head ? '* ' : '') + r;
       infoRamasEl.appendChild(s);
     });
-    var commits = (st.commits || []).slice().reverse();
-    commits.forEach(function (c) {
-      var li = document.createElement('li');
-      li.className = 'item-commit';
-      var cid = document.createElement('span');
-      cid.className = 'commit-id';
-      cid.textContent = c.id;
-      var msg = document.createElement('span');
-      msg.className = 'commit-msg';
-      msg.textContent = c.msg;
-      li.appendChild(cid);
-      li.appendChild(msg);
-      listaCommitsEl.appendChild(li);
-    });
-    estadoRamaEl.textContent = 'rama: ' + st.head + ' · ' + commits.length + (commits.length === 1 ? ' commit' : ' commits');
+    var nuevos = st.sinSeguimiento;
+    var sin = st.conflicts.concat(st.dirty, nuevos).filter(function (f, i, t) { return t.indexOf(f) === i; });
+    function letra(f) { return st.conflicts.indexOf(f) >= 0 ? '!' : st.nuevos.indexOf(f) >= 0 ? 'N' : 'M'; }
+    pintarCambios(document.getElementById('lista-sin'), sin, letra, true);
+    pintarCambios(document.getElementById('lista-prep'), st.staged, letra, false);
+    document.getElementById('n-sin').textContent = sin.length;
+    document.getElementById('n-prep').textContent = st.staged.length;
+    var n = st.commits.length;
+    avisar('barra', { texto: '⎇ ' + st.head + ' · ' + n + (n === 1 ? ' commit' : ' commits') + ' · ' + sin.length + ' sin preparar' });
   }
 
-  function ejecutarComandos() {
-    if (!sim) return null;
-    sim.reiniciar(escenarioActual);
-    var r = sim.ejecutar(editorEl.value);
-    renderEstado(r.estado);
-    resEstadoEl.textContent = r.ok ? 'OK' : 'Aviso';
-    resEstadoEl.setAttribute('data-nivel', r.ok ? 'ok' : 'error');
-    resMetaEl.textContent = r.ok ? (r.estado.comandos.length + ' comando(s) ejecutados.') : 'Revisa tus comandos.';
-    resSalidaEl.textContent = r.salida;
-    return r;
-  }
-
-  btnEjecutar.addEventListener('click', ejecutarComandos);
-  if (btnReset) {
-    btnReset.addEventListener('click', function () {
-      if (!sim) return;
+  var terminal = root.NexusTerminal.crear({
+    entrada: editorEl,
+    salida: document.getElementById('res-salida'),
+    boton: document.getElementById('btn-ejecutar'),
+    max: 40,
+    vacio: 'Escribe tu primer comando abajo y pulsa Enter. La flecha ↑ recupera el anterior.',
+    correr: function (texto) {
       sim.reiniciar(escenarioActual);
-      renderEstado(sim.estado());
-      resEstadoEl.textContent = 'Listo';
-      resEstadoEl.setAttribute('data-nivel', 'neutro');
-      resMetaEl.textContent = 'Repositorio restaurado al estado del reto.';
-      resSalidaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Git.';
-    });
-  }
+      var r = texto ? sim.ejecutar(texto) : { ok: true, salida: '', estado: sim.estado() };
+      renderEstado(r.estado);
+      resEstadoEl.textContent = !texto ? 'Lista' : r.ultimoOk ? 'OK' : 'Aviso';
+      resEstadoEl.setAttribute('data-nivel', !texto ? 'neutro' : r.ultimoOk ? 'ok' : 'error');
+      return r;
+    },
+    alCambiar: function (texto) { avisar('cambio', { codigo: texto, generacion: generacionActual }); }
+  });
 
   function cargarReto(m) {
-    clearTimeout(esperaBorrador);
-    esperaBorrador = null;
     generacionActual = (m && Number.isFinite(m.generacion)) ? m.generacion : 0;
     comprobacion = (m && m.comprobar) || null;
     escenarioActual = (m && m.escenario) || {};
@@ -116,13 +140,7 @@
     else if (m && m.archivos && typeof m.archivos === 'object' && Object.prototype.hasOwnProperty.call(m.archivos, 'comandos.sh') && typeof m.archivos['comandos.sh'] === 'string') {
       inicial = m.archivos['comandos.sh'];
     }
-    editorEl.value = inicial;
-
-    renderEstado(sim.estado());
-    resEstadoEl.textContent = 'Listo';
-    resEstadoEl.setAttribute('data-nivel', 'neutro');
-    resMetaEl.textContent = 'Pulsa «Ejecutar» para correr tus comandos Git.';
-    resSalidaEl.textContent = 'Aquí aparecerá la salida de tus comandos Git.';
+    terminal.cargar(inicial);
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -136,7 +154,7 @@
     switch (m.tipo) {
       case 'cargar': cargarReto(m); break;
       case 'ejecutar':
-        var r = ejecutarComandos();
+        var r = sim && terminal.enviar();
         avisar('salida', {
           texto: r ? r.salida : '',
           error: (r && !r.ok) ? { linea: null, mensaje: r.salida || 'Revisa tus comandos.', original: '' } : null
@@ -148,10 +166,10 @@
           avisar('resultado', { aprobado: false, mensaje: 'La práctica de Git todavía no está lista.', salida: [], linea: null, original: '' });
           break;
         }
-        var rC = ejecutarComandos();
+        var rC = terminal.enviar();
         var res = root.GitComprobar.validarConResultado
-          ? root.GitComprobar.validarConResultado(id, editorEl.value, rC)
-          : root.GitComprobar.validar(id, editorEl.value, escenarioActual);
+          ? root.GitComprobar.validarConResultado(id, terminal.texto(), rC)
+          : root.GitComprobar.validar(id, terminal.texto(), escenarioActual);
         avisar('resultado', { aprobado: !!(res && res.ok), mensaje: (res && res.msg) || '', salida: [], linea: null, original: '' });
         break;
       case 'enfocar': editorEl.focus(); break;

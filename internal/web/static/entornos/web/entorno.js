@@ -12,7 +12,6 @@
   var editorEl = document.getElementById('editor-codigo');
   var visorPrevio = document.getElementById('visor-previo');
   var previoEstado = document.getElementById('previo-estado');
-  var estadoArchivo = document.getElementById('estado-archivo');
 
   var archivos = Object.create(null);
   var archivoActivo = 'index.html';
@@ -75,7 +74,7 @@
       pestanasEl.appendChild(b);
     });
     editorEl.value = Object.prototype.hasOwnProperty.call(archivos, archivoActivo) ? archivos[archivoActivo] : '';
-    estadoArchivo.textContent = archivoActivo;
+    avisar('barra', { texto: archivoActivo });
   }
 
   function construirDocumentoPrevio(cssDataUrl, jsDataUrl) {

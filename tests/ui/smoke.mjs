@@ -373,7 +373,7 @@ for (const vista of vistas) {
   }
   await page.click('.aviso-prueba a');
   await esperarURL(page, '**/crear-cuenta');
-  ok(`${id}: crear cuenta muestra lo que hizo`, (await page.textContent('.avance-prueba')).includes('1 de 12 retos'));
+  ok(`${id}: crear cuenta muestra lo que hizo`, (await page.textContent('.avance-prueba')).includes('1 de 12'));
   await sinDesborde('crear cuenta');
   await page.screenshot({ path: `${OUT}${id}-guardar.png`, fullPage: true });
   await page.fill('#nombre', 'Ana');
@@ -410,7 +410,7 @@ for (const vista of vistas) {
   // Sin lenguaje escogido, el aula manda a escogerlo en la página del curso (como en la app anterior).
   ok(`${id}: primero pide escoger el lenguaje`, page.url().includes('/rutas/programacion') &&
     (await page.textContent('#titulo-lenguaje')).includes('¿Con qué lenguaje'), page.url());
-  ok(`${id}: sin lenguaje, los niveles aún no se abren`, (await page.locator('.fila-nivel-enlace').count()) === 0);
+  ok(`${id}: sin lenguaje, los niveles aún no se abren`, (await page.locator('.tarjeta-nivel-enlace').count()) === 0);
   const desbordeElegir = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: la elección sin scroll horizontal`, desbordeElegir <= 0, `${desbordeElegir}px`);
   await page.screenshot({ path: `${OUT}${id}-elegir.png`, fullPage: true });
@@ -431,6 +431,8 @@ for (const vista of vistas) {
   }
   ok(`${id}: 12 puntos, uno por reto, y uno marca dónde está`, (await page.locator('.reto-nodo').count()) === 12 && (await page.locator('.reto-actual').count()) === 1);
   if (!vista.isMobile) {
+    ok(`${id}: con cuenta, el mismo marco que en la prueba`, await page.isVisible('.ide-actividad') && await page.isVisible('#lateral-explorador') &&
+      await page.isVisible('.salida-pestanas') && await page.isVisible('#cursor') && await page.isVisible('#abrir-guia'));
     const pie = await page.locator('#comprobar').boundingBox();
     ok(`${id}: «Comprobar» se ve sin bajar la pantalla`, pie && pie.y + pie.height <= vista.viewport.height, pie && `${Math.round(pie.y + pie.height)}px`);
   }
@@ -536,12 +538,12 @@ for (const vista of vistas) {
   await fila.click({ position: { x: caja.width - 12, y: caja.height / 2 } });
   await esperarURL(page, '**/rutas/programacion');
   ok(`${id}: la fila de la ruta lleva a su página`, true);
-  ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.fila-nivel').count()) === 18);
-  ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.fila-nivel >> nth=0')).includes('1 de 12 retos'));
+  ok(`${id}: la ruta muestra sus 18 niveles`, (await page.locator('.tarjeta-nivel').count()) === 18);
+  ok(`${id}: el nivel 1 muestra su avance`, (await page.textContent('.tarjeta-nivel >> nth=0')).includes('1 de 12'));
   ok(`${id}: con un reto hecho, el lenguaje queda fijo`, (await page.textContent('.ruta-lenguaje-actual')).includes('JavaScript') &&
     !(await page.textContent('main')).includes('Python'));
-  ok(`${id}: seis partes y solo la actual abierta`, (await page.locator('.parte-bloque').count()) === 6 &&
-    (await page.locator('.parte-bloque[open]').count()) === 1 && (await page.locator('#parte-1[open]').count()) === 1);
+  ok(`${id}: seis partes en tarjetas y solo se ven los niveles de la actual`, (await page.locator('.parte-tarjeta').count()) === 6 &&
+    (await page.locator('.parte-niveles:visible').count()) === 1 && await page.isVisible('#parte-1'));
   const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: ruta sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
   await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
@@ -549,8 +551,8 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio');
   ok(`${id}: con sesión, el logo lleva al inicio`, true);
   await ir(page, BASE + '/rutas/programacion');
-  await page.click('#parte-6 > summary');
-  const fila18 = page.locator('.fila-nivel >> nth=17');
+  await page.check('#ver-parte-6');
+  const fila18 = page.locator('.tarjeta-nivel >> nth=17');
   const caja18 = await fila18.boundingBox();
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
@@ -617,6 +619,7 @@ if (process.env.AULA === '1') {
     });
     ok(`${id}: muestra las variables línea por línea`, (await page.locator('#pasos-tabla tbody tr').count()) === 4 &&
       (await page.textContent('#pasos-tabla tbody tr >> nth=2')) === '3254100');
+    if (!vista.isMobile) await page.click('.salida-pestanas [data-panel="variables"]');
     await page.click('#paso-siguiente');
     await page.click('#paso-siguiente');
     ok(`${id}: se avanza paso a paso`, (await page.textContent('#paso-posicion')) === 'Paso 3 de 4' &&
@@ -654,8 +657,8 @@ if (process.env.DOCKER) {
 
     await ir(page, BASE + '/rutas/docker');
     ok(`${id}: /rutas/docker muestra 3 partes y 8 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-bloque').count()) === 3 &&
-      (await page.locator('.fila-nivel').count()) === 8 &&
+      (await page.locator('.parte-tarjeta').count()) === 3 &&
+      (await page.locator('.tarjeta-nivel').count()) === 8 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/docker sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -776,8 +779,8 @@ if (process.env.WEB === '1') {
 
     await ir(page, BASE + '/rutas/web');
     ok(`${id}: /rutas/web muestra 2 partes y 8 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-bloque').count()) === 2 &&
-      (await page.locator('.fila-nivel').count()) === 8 &&
+      (await page.locator('.parte-tarjeta').count()) === 2 &&
+      (await page.locator('.tarjeta-nivel').count()) === 8 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/web sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -795,6 +798,7 @@ if (process.env.WEB === '1') {
     const editorWeb = marcoWeb.locator('#editor-codigo');
     await editorWeb.waitFor({ state: 'visible' });
     await escribir(editorWeb, '<main class="card">\n  <h1>Panel Nexus</h1>\n  <button type="button">Abrir</button>\n</main>\n');
+    if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
     await marcoWeb.locator('#btn-actualizar').click();
     const srcdocPrevio = await marcoWeb.locator('#visor-previo').getAttribute('srcdoc');
     const sandboxPrevio = await marcoWeb.locator('#visor-previo').getAttribute('sandbox');
@@ -861,8 +865,8 @@ if (process.env.DATOS === '1') {
 
     await ir(page, BASE + '/rutas/datos');
     ok(`${id}: /rutas/datos muestra 2 partes y 16 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-bloque').count()) === 2 &&
-      (await page.locator('.fila-nivel').count()) === 16 &&
+      (await page.locator('.parte-tarjeta').count()) === 2 &&
+      (await page.locator('.tarjeta-nivel').count()) === 16 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/datos sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -951,8 +955,8 @@ if (process.env.GITLINUX === '1') {
     // 1) /rutas/git y Taller Git (GIT-1.1.1)
     await ir(page, BASE + '/rutas/git');
     ok(`${id}: /rutas/git muestra 3 partes y 9 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-bloque').count()) === 3 &&
-      (await page.locator('.fila-nivel').count()) === 9 &&
+      (await page.locator('.parte-tarjeta').count()) === 3 &&
+      (await page.locator('.tarjeta-nivel').count()) === 9 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaG = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/git sin scroll horizontal`, dRutaG <= 0, `${dRutaG}px`);
@@ -969,19 +973,35 @@ if (process.env.GITLINUX === '1') {
     const editorGit = marcoGit.locator('#editor-git');
     await editorGit.waitFor({ state: 'visible' });
     await escribir(editorGit, 'git <img src=x onerror=window.__xss=1>');
-    await marcoGit.locator('#btn-ejecutar').click();
+    await editorGit.press('Enter');
     await marcoGit.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
     ok(`${id}: Taller Git escapa HTML sin XSS y avisa en comandos inválidos`,
       (await marcoGit.locator('#res-salida img').count()) === 0 &&
       (await marcoGit.locator(':root').evaluate(() => window.__xss)) === undefined);
 
     await escribir(editorGit, 'git init');
-    await marcoGit.locator('#btn-ejecutar').click();
+    await editorGit.press('Enter');
     await marcoGit.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
     const salidaGit = await marcoGit.locator('#res-salida').textContent();
     ok(`${id}: git init inicializa el repositorio en memoria`, salidaGit.toLowerCase().includes('repositorio'));
     const altoGit = await marcoGit.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: salida Git visible con altura cómoda`, altoGit >= 120, `${Math.round(altoGit)}px`);
+
+    if (!vista.isMobile) {
+      const antes = await marcoGit.locator('#lista-sin li').count();
+      await marcoGit.locator('#lista-sin button >> nth=0').click();
+      ok(`${id}: «+ Preparar» hace git add`, antes > 0 && (await marcoGit.locator('#lista-sin li').count()) === antes - 1 &&
+        (await marcoGit.locator('#lista-prep li').count()) === 1 && (await marcoGit.locator('#res-salida').textContent()).includes('git add'));
+      ok(`${id}: la barra de estado del aula dice la rama`, (await page.textContent('#barra-entorno')).includes('main'));
+      await editorGit.press('ArrowUp');
+      ok(`${id}: la flecha recupera el último comando`, (await editorGit.inputValue()).startsWith('git add'));
+      await editorGit.fill('');
+      await page.click('#reiniciar');
+      await marcoGit.locator('#sin-repo').waitFor();
+      await page.click('#recuperar-codigo');
+      await marcoGit.locator('#con-repo').waitFor();
+      ok(`${id}: «Reiniciar» se puede deshacer`, (await marcoGit.locator('#res-salida').textContent()).includes('git init'));
+    }
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
@@ -997,8 +1017,8 @@ if (process.env.GITLINUX === '1') {
     // 2) /rutas/linux y Terminal Linux (LIN-1.1.1)
     await ir(page, BASE + '/rutas/linux');
     ok(`${id}: /rutas/linux muestra 3 partes y 10 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-bloque').count()) === 3 &&
-      (await page.locator('.fila-nivel').count()) === 10 &&
+      (await page.locator('.parte-tarjeta').count()) === 3 &&
+      (await page.locator('.tarjeta-nivel').count()) === 10 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/linux sin scroll horizontal`, dRutaL <= 0, `${dRutaL}px`);
@@ -1014,7 +1034,7 @@ if (process.env.GITLINUX === '1') {
     const editorLin = marcoLin.locator('#editor-linux');
     await editorLin.waitFor({ state: 'visible' });
     await escribir(editorLin, 'echo <img src=x onerror=window.__xss=1>');
-    await marcoLin.locator('#btn-ejecutar').click();
+    await editorLin.press('Enter');
     await marcoLin.locator('#res-salida', { hasText: 'onerror=window.__xss=1' }).waitFor({ timeout: 5000 });
     ok(`${id}: Terminal Linux escapa HTML sin XSS`,
       (await marcoLin.locator('#res-salida img').count()) === 0 &&
@@ -1022,13 +1042,13 @@ if (process.env.GITLINUX === '1') {
 
     ok(`${id}: botón Ejecutar exterior oculto en panel propio`, !(await page.isVisible('#ejecutar')));
     await escribir(editorLin, 'orden_invalida_xyz');
-    await marcoLin.locator('#btn-ejecutar').click();
+    await editorLin.press('Enter');
     await marcoLin.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
     const txtErrLin = ((await marcoLin.locator('#res-salida').textContent()) || '').trim();
     ok(`${id}: error en Terminal Linux muestra mensaje no vacío`, txtErrLin.length > 0 && txtErrLin.includes('orden no soportada'), txtErrLin);
 
     await escribir(editorLin, 'pwd');
-    await marcoLin.locator('#btn-ejecutar').click();
+    await editorLin.press('Enter');
     await marcoLin.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
     const salidaLin = await marcoLin.locator('#res-salida').textContent();
     ok(`${id}: pwd muestra /home/alumno`, salidaLin.includes('/home/alumno'));
@@ -1067,8 +1087,8 @@ if (process.env.SEGURIDAD === '1') {
 
     await ir(page, BASE + '/rutas/seguridad');
     ok(`${id}: /rutas/seguridad muestra 4 partes y 16 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-bloque').count()) === 4 &&
-      (await page.locator('.fila-nivel').count()) === 16 &&
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 16 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/seguridad sin scroll horizontal`, dRutaS <= 0, `${dRutaS}px`);
@@ -1083,13 +1103,13 @@ if (process.env.SEGURIDAD === '1') {
     const marcoSeg = await tallerDibujado(page);
     const editorSeg = marcoSeg.locator('#editor-seguridad');
     await editorSeg.waitFor({ state: 'visible' });
-    ok(`${id}: controles Pista, Guía y Reiniciar visibles`,
-      await marcoSeg.locator('#btn-pista').isVisible() &&
-      await marcoSeg.locator('#btn-guia').isVisible() &&
-      await marcoSeg.locator('#btn-reset').isVisible());
+    ok(`${id}: una sola pista y un solo reinicio, los del aula`, (await marcoSeg.locator('#btn-pista, #btn-guia, #btn-reset').count()) === 0);
+    await marcoSeg.locator('#guia-paso summary').click();
+    ok(`${id}: «Concepto y comandos de este paso» se abre`, await marcoSeg.locator('#guia-comandos').isVisible());
+    await marcoSeg.locator('#guia-paso summary').click();
 
     await escribir(editorSeg, 'cat <img src=x onerror=window.__xss=1>');
-    await marcoSeg.locator('#btn-ejecutar').click();
+    await editorSeg.press('Enter');
     await marcoSeg.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
     ok(`${id}: Laboratorio de Seguridad escapa HTML sin XSS`,
       (await marcoSeg.locator('#res-salida img').count()) === 0 &&
@@ -1097,21 +1117,25 @@ if (process.env.SEGURIDAD === '1') {
 
     ok(`${id}: botón Ejecutar exterior oculto en panel propio`, !(await page.isVisible('#ejecutar')));
     await escribir(editorSeg, 'nmap 8.8.8.8');
-    await marcoSeg.locator('#btn-ejecutar').click();
+    await editorSeg.press('Enter');
     await marcoSeg.locator('#res-estado', { hasText: 'Aviso' }).waitFor({ timeout: 5000 });
     const txtErrSeg = ((await marcoSeg.locator('#res-salida').textContent()) || '').trim();
     ok(`${id}: bloqueo RoE fuera de alcance muestra mensaje claro`,
       txtErrSeg.toLowerCase().includes('bloqueado') && txtErrSeg.toLowerCase().includes('rango autorizado'), txtErrSeg);
 
+    await page.click('#comprobar');
+    await page.locator('#resultado', { hasText: 'Pulsa «Reiniciar»' }).waitFor({ timeout: 10000 });
+    if (vista.isMobile) await page.click('.tarea-plegable summary');
+    await page.click(vista.isMobile ? '.tarea-reiniciar' : '#reiniciar');
+    if (vista.isMobile) await page.click('.tarea-plegable summary');
+    await marcoSeg.locator('#res-estado', { hasText: 'Lista' }).waitFor({ timeout: 5000 });
+    ok(`${id}: tras salirse del alcance, «Reiniciar» deja empezar de nuevo`, !(await marcoSeg.locator('#res-salida').textContent()).includes('8.8.8.8'));
+
     await escribir(editorSeg, 'cat scope.txt');
-    await marcoSeg.locator('#btn-ejecutar').click();
+    await editorSeg.press('Enter');
     await marcoSeg.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
     const altoSeg = await marcoSeg.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: salida de Laboratorio de Seguridad visible con altura cómoda`, altoSeg >= 120, `${Math.round(altoSeg)}px`);
-
-    await marcoSeg.locator('#btn-pista').click();
-    const txtPista = await marcoSeg.locator('#pista-caja').textContent();
-    ok(`${id}: botón Pista muestra ayuda progresiva 1/2`, txtPista.includes('Pista 1 de 2'));
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
@@ -1157,7 +1181,7 @@ if (process.env.ADMIN === '1') {
       });
     }
     await ir(page, BASE + '/admin');
-    ok(`${id}: /admin carga con módulos e interruptores`, (await page.textContent('h1')).includes('Panel de la academia'));
+    ok(`${id}: /admin carga con el estado de la academia`, (await page.textContent('h1')).includes('Estado general de la academia'));
     const dAdmin = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /admin sin scroll horizontal`, dAdmin <= 0, `${dAdmin}px`);
     await page.screenshot({ path: `${OUT}admin-${vista.nombre}.png`, fullPage: true });

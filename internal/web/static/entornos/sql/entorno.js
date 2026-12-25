@@ -5,7 +5,6 @@
 
   var editorEl = document.getElementById('editor-sql');
   var btnEjecutar = document.getElementById('btn-ejecutar');
-  var btnReset = document.getElementById('btn-reset-db');
   var listaTablasEl = document.getElementById('lista-tablas');
   var resEstadoEl = document.getElementById('res-estado');
   var resMensajeEl = document.getElementById('res-mensaje');
@@ -13,7 +12,6 @@
   var resTheadEl = document.getElementById('res-thead');
   var resTbodyEl = document.getElementById('res-tbody');
   var resVacioEl = document.getElementById('res-vacio');
-  var estadoTablasEl = document.getElementById('estado-tablas');
 
   var sim = null;
   var comprobacion = null;
@@ -72,7 +70,7 @@
       listaTablasEl.appendChild(li);
     });
     var numIdx = (indices || []).length;
-    estadoTablasEl.textContent = lista.length + (lista.length === 1 ? ' tabla' : ' tablas') + ' · ' + numIdx + (numIdx === 1 ? ' índice' : ' índices');
+    avisar('barra', { texto: lista.length + (lista.length === 1 ? ' tabla' : ' tablas') + ' · ' + numIdx + (numIdx === 1 ? ' índice' : ' índices') });
   }
 
   function renderResultado(res) {
@@ -131,18 +129,6 @@
   }
 
   btnEjecutar.addEventListener('click', ejecutarConsulta);
-  btnReset.addEventListener('click', function () {
-    if (!sim) return;
-    sim.reiniciar();
-    var st = sim.estado();
-    renderEsquema(st.esquema, st.indices);
-    resEstadoEl.textContent = 'Listo';
-    resEstadoEl.setAttribute('data-nivel', 'neutro');
-    resMensajeEl.textContent = 'Base de datos restaurada a su estado inicial.';
-    resTablaEl.hidden = true;
-    resVacioEl.hidden = false;
-    resVacioEl.textContent = 'Base restaurada. Pulsa «Ejecutar SQL» para probar tu consulta.';
-  });
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);
