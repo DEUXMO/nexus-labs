@@ -78,6 +78,10 @@ func run() error {
 		return nil
 	}
 
+	if cfg.AdminDirectoCorreo != "" {
+		darAdminDirecto(ctx, log, servicio, cfg)
+	}
+
 	// Correos: Brevo si hay clave; si no, fuera de producción, un buzón de prueba en memoria.
 	var enviador correo.Enviador
 	var buzon *correo.Buzon
@@ -140,4 +144,26 @@ func run() error {
 		return srv.Shutdown(shutdownCtx)
 	}
 	return nil
+}
+
+// darAdminDirecto aplica ADMIN_DIRECTO_CORREO. Nada de esto impide arrancar: si no se puede dar el rol,
+// queda un aviso. El correo no se escribe en los registros.
+func darAdminDirecto(ctx context.Context, log *slog.Logger, s *cuentas.Servicio, cfg config.Config) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	cambio, err := s.DarAdminDirecto(ctx, cfg.AdminDirectoCorreo, cfg.AdminDirectoAntesDe)
+	switch {
+	case errors.Is(err, cuentas.ErrUsuarioNoExiste):
+		log.Warn("ADMIN_DIRECTO_CORREO: no hay ninguna cuenta con ese correo; no se dio el rol")
+	case errors.Is(err, cuentas.ErrCuentaPosterior):
+		log.Warn("ADMIN_DIRECTO_CORREO: la cuenta se creó después de ADMIN_DIRECTO_ANTES_DE; no se dio el rol")
+	case errors.Is(err, cuentas.ErrLimiteFuturo):
+		log.Warn("ADMIN_DIRECTO_ANTES_DE todavía no ha pasado; no se dio el rol. Usa una fecha y hora ya pasadas")
+	case err != nil:
+		log.Error("ADMIN_DIRECTO_CORREO: no se pudo dar el rol", "err", err)
+	case cambio:
+		log.Info("ADMIN_DIRECTO_CORREO: la cuenta ya es administradora; puedes quitar las dos variables")
+	default:
+		log.Info("ADMIN_DIRECTO_CORREO: la cuenta ya era administradora; no hubo cambios")
+	}
 }

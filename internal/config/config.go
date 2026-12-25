@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config reúne los valores que el servidor necesita para arrancar.
@@ -37,6 +38,11 @@ type Config struct {
 	// AdminEmails lista los correos (separados por comas en ADMIN_EMAILS) que pueden ser administradores.
 	// El rol se recibe al usar el enlace de «¿Olvidaste tu contraseña?», que demuestra que el correo es suyo.
 	AdminEmails []string
+	// AdminDirectoCorreo y AdminDirectoAntesDe dan el rol al arrancar a UNA cuenta que ya existía antes
+	// de esa fecha, sin pasar por el correo. Van siempre juntas: la fecha evita que quien se registre
+	// después con ese correo reciba el rol.
+	AdminDirectoCorreo  string
+	AdminDirectoAntesDe time.Time
 }
 
 // Load lee las variables de entorno y valida lo mínimo.
@@ -79,6 +85,9 @@ func Load() (Config, error) {
 			return c, fmt.Errorf("SITIO_URL inválida %q: debe ser solo la dirección, por ejemplo https://mi-sitio.onrender.com", c.SitioURL)
 		}
 	}
+	if err := c.leerAdminDirecto(os.Getenv("ADMIN_DIRECTO_CORREO"), os.Getenv("ADMIN_DIRECTO_ANTES_DE")); err != nil {
+		return c, err
+	}
 	// Brevo necesita las tres cosas a la vez; con una sola a medias el error se ve al arrancar.
 	if c.BrevoClave != "" {
 		switch {
@@ -89,6 +98,27 @@ func Load() (Config, error) {
 		}
 	}
 	return c, nil
+}
+
+// leerAdminDirecto valida la pareja ADMIN_DIRECTO_CORREO + ADMIN_DIRECTO_ANTES_DE.
+// Los errores no repiten el correo: quedan en los registros del servidor.
+func (c *Config) leerAdminDirecto(correo, antesDe string) error {
+	correo, antesDe = strings.ToLower(strings.TrimSpace(correo)), strings.TrimSpace(antesDe)
+	if correo == "" && antesDe == "" {
+		return nil
+	}
+	if correo == "" || antesDe == "" {
+		return fmt.Errorf("ADMIN_DIRECTO_CORREO y ADMIN_DIRECTO_ANTES_DE van juntas: falta una de las dos")
+	}
+	if !strings.Contains(correo, "@") || strings.ContainsAny(correo, " ,;<>\r\n") {
+		return fmt.Errorf("ADMIN_DIRECTO_CORREO debe ser un solo correo")
+	}
+	fecha, err := time.Parse(time.RFC3339, antesDe)
+	if err != nil {
+		return fmt.Errorf("ADMIN_DIRECTO_ANTES_DE inválida %q: usa fecha, hora y zona, por ejemplo 2026-12-25T02:15:00Z", antesDe)
+	}
+	c.AdminDirectoCorreo, c.AdminDirectoAntesDe = correo, fecha
+	return nil
 }
 
 // version devuelve el commit publicado, solo si tiene forma de commit (hexadecimal, hasta 40),

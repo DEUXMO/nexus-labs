@@ -477,6 +477,7 @@ func probarRoles(t *testing.T, a Almacen) {
 func TestServicioEnMemoria(t *testing.T) {
 	probarAlmacen(t, NuevaMemoria())
 	probarRoles(t, NuevaMemoria())
+	probarAdminDirecto(t, NuevaMemoria())
 }
 
 func TestServicioEnPostgres(t *testing.T) {
@@ -498,12 +499,14 @@ func TestServicioEnPostgres(t *testing.T) {
 	probarAlmacen(t, Postgres{Pool: pool})
 	limpiar(t, pool)
 	probarRoles(t, Postgres{Pool: pool})
+	limpiar(t, pool)
+	probarAdminDirecto(t, Postgres{Pool: pool})
 }
 
 func limpiar(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(),
-		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com', 'estudiante-rol@correo.com', 'admin-rol@correo.com', 'otro-rol@correo.com')`); err != nil {
+		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com', 'estudiante-rol@correo.com', 'admin-rol@correo.com', 'otro-rol@correo.com', 'directo@correo.com')`); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -592,5 +595,50 @@ func TestRecuperacionConBaseCaida(t *testing.T) {
 	}
 	if u, _, err := s.PedirRecuperacion(ctx, "no es un correo"); u != nil || err != nil {
 		t.Errorf("correo inválido: %v %v", u, err)
+	}
+}
+
+// probarAdminDirecto: el rol al arrancar solo llega a una cuenta creada antes de un límite ya pasado.
+func probarAdminDirecto(t *testing.T, a Almacen) {
+	ctx := context.Background()
+	s := NuevoServicio(a)
+	const correo = "directo@correo.com"
+	esAdmin := func() bool {
+		t.Helper()
+		u, _, err := a.UsuarioPorCorreo(ctx, correo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u.EsAdmin()
+	}
+
+	if cambio, err := s.DarAdminDirecto(ctx, correo, time.Now()); cambio || !errors.Is(err, ErrUsuarioNoExiste) {
+		t.Fatalf("sin cuenta no pasa nada: %v %v", cambio, err)
+	}
+	u, tok, err := s.Registrar(ctx, Registro{Nombre: "Directo", Correo: correo, Clave: "una frase larga"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Límite anterior o igual a la creación: es quien se registró después, no recibe el rol.
+	for _, limite := range []time.Time{u.CreadoEn.Add(-time.Hour), u.CreadoEn} {
+		if cambio, err := s.DarAdminDirecto(ctx, correo, limite); cambio || !errors.Is(err, ErrCuentaPosterior) || esAdmin() {
+			t.Fatalf("cuenta posterior al límite: %v %v", cambio, err)
+		}
+	}
+	// Límite futuro: se rechaza aunque la cuenta exista.
+	if cambio, err := s.DarAdminDirecto(ctx, correo, time.Now().Add(time.Hour)); cambio || !errors.Is(err, ErrLimiteFuturo) || esAdmin() {
+		t.Fatalf("límite futuro: %v %v", cambio, err)
+	}
+
+	s.Ahora = func() time.Time { return time.Now().Add(time.Hour) }
+	limite := u.CreadoEn.Add(time.Minute)
+	if cambio, err := s.DarAdminDirecto(ctx, " Directo@Correo.com ", limite); !cambio || err != nil || !esAdmin() {
+		t.Fatalf("cuenta anterior al límite: %v %v", cambio, err)
+	}
+	if ses, err := s.Sesion(ctx, tok); err != nil || !ses.EsAdmin() {
+		t.Fatalf("la sesión abierta ya refleja el rol: %+v %v", ses, err)
+	}
+	if cambio, err := s.DarAdminDirecto(ctx, correo, limite); cambio || err != nil || !esAdmin() {
+		t.Fatalf("repetirlo no cambia nada: %v %v", cambio, err)
 	}
 }
