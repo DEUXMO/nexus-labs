@@ -1,3 +1,10 @@
+{{define "tarjeta-lenguaje"}}
+<li>{{if or .Actual .Fijo}}<div class="cuenta-lenguaje{{if .Actual}} cuenta-lenguaje-actual{{else}} cuenta-lenguaje-fijo{{end}}"{{if .Actual}} aria-current="true"{{end}}>{{else}}<button class="cuenta-lenguaje" type="submit" name="lenguaje" value="{{.ID}}">{{end}}
+  <span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>
+  <span><strong>{{if not (or .Actual .Fijo)}}<span class="solo-lectores">Cambiar a </span>{{end}}{{.Nombre}}</strong><small>{{if .Actual}}Actual{{else if .Fijo}}Fijo tras tu primer reto{{else if .Guardar}}Tu base guardada{{else if .Niveles}}{{.Niveles}} {{if eq .Niveles 1}}nivel{{else}}niveles{{end}}{{else}}Mismos niveles{{end}}</small></span>
+{{if or .Actual .Fijo}}</div>{{else}}</button>{{end}}</li>
+{{end}}
+
 {{define "contenido"}}
 {{with .Cuenta}}
 <div class="contenedor cuenta-pagina">
@@ -29,9 +36,16 @@
   {{with .Curso}}
   <section class="cuenta-bloque" id="lenguaje" aria-labelledby="titulo-lenguaje">
     <h2 id="titulo-lenguaje">Tu lenguaje en {{.Nombre}}</h2>
+    {{with $.Cuenta.EnPausa}}<p class="cuenta-pausa"><strong>{{.Nombre}} no está disponible por ahora.</strong> {{.Nombre}} está en pausa{{if $.Cuenta.Lenguaje}}. Cuando vuelva, seguirás en él donde ibas.{{else}} y tu avance está guardado. Escoge otro lenguaje mientras tanto.{{end}}</p>{{end}}
+    <div class="cuenta-actual">
+      {{with $.Cuenta.Ficha}}<span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{end}}
+      <div>
+        <p>{{with $.Cuenta.Lenguaje}}Aprendes con <strong>{{.Nombre}}</strong>{{else}}{{with $.Cuenta.EnPausa}}Tu último lenguaje fue <strong>{{.Nombre}}</strong>{{else}}Aún no has escogido con qué lenguaje aprender {{$.Cuenta.Curso.Nombre}}{{end}}{{end}}.</p>
+        {{with $.Cuenta.Ficha}}<p class="cuenta-detalle">{{.Detalle}}</p>{{end}}
+      </div>
+      <a href="/rutas/{{.Slug}}">Ir a la ruta de {{.Nombre}}</a>
+    </div>
     {{if $.Cuenta.Lenguaje}}
-    <p>Aprendes con <strong>{{$.Cuenta.Lenguaje.Nombre}}</strong>.</p>
-      {{with $.Cuenta.EnPausa}}<p class="cuenta-detalle">{{.Nombre}} está en pausa. Cuando vuelva, seguirás en él donde ibas.</p>{{end}}
       {{if $.Cuenta.Propios}}
     <p class="cuenta-detalle">{{$.Cuenta.Propios.Nombres}} {{$.Cuenta.Propios.Tienen}} sus propios niveles: puedes ir y volver, y el avance de cada lenguaje se guarda aparte.{{if $.Cuenta.PyJs}}{{if $.Cuenta.PuedeCambiar}} Entre Python y JavaScript eliges antes del primer reto.{{else}} Entre Python y JavaScript ya elegiste al hacer tu primer reto.{{end}}{{end}}</p>
       {{else if $.Cuenta.PuedeCambiar}}
@@ -39,16 +53,19 @@
       {{else}}
     <p class="cuenta-detalle">Ya hiciste retos con este lenguaje, así que sigues con él en toda la ruta. Solo se puede cambiar antes del primer reto.</p>
       {{end}}
-      {{if $.Cuenta.Otros}}
+    {{end}}
+    {{if or $.Cuenta.Base $.Cuenta.Propias}}
     <form class="cuenta-lenguajes" method="post" action="/rutas/{{.Slug}}/lenguaje">
-      {{range $.Cuenta.Otros}}<button class="boton boton-secundario" type="submit" name="lenguaje" value="{{.ID}}">Cambiar a {{.Nombre}}</button>
+      {{with $.Cuenta.Base}}
+      <p class="lenguaje-grupo" id="grupo-base">Base compartida · {{len $.Cuenta.Curso.Niveles}} niveles</p>
+      <ul class="cuenta-tarjetas" aria-labelledby="grupo-base">{{range .}}{{template "tarjeta-lenguaje" .}}{{end}}</ul>
+      {{end}}
+      {{with $.Cuenta.Propias}}
+      <p class="lenguaje-grupo" id="grupo-propios">Con sus propios niveles · avance aparte</p>
+      <ul class="cuenta-tarjetas cuenta-propias" aria-labelledby="grupo-propios">{{range .}}{{template "tarjeta-lenguaje" .}}{{end}}</ul>
       {{end}}
     </form>
-      {{end}}
-    {{else}}
-    <p>{{with $.Cuenta.EnPausa}}{{.Nombre}} está en pausa y tu avance está guardado. Escoge otro lenguaje mientras tanto.{{else}}Aún no has escogido con qué lenguaje aprender {{.Nombre}}.{{end}}</p>
     {{end}}
-    <p><a href="/rutas/{{.Slug}}">Ir a la ruta de {{.Nombre}}</a></p>
   </section>
   {{end}}
 
