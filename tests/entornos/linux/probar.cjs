@@ -65,7 +65,7 @@ const rBomb = simBomb.ejecutar(
 assert.strictEqual(rBomb.ok, false, 'Debe frenar amplificación exponencial con cat + >');
 
 const simMv = global.LinuxSim.create();
-assert.strictEqual(simMv.ejecutar('mv notas.txt .').ok, true, 'mv archivo . no debe fallar');
+assert.strictEqual(simMv.ejecutar('mv notas.txt .').ok, false, 'mv archivo . avisa de que es el mismo archivo');
 assert.strictEqual(simMv.existe('/home/alumno/notas.txt'), 'file', 'mv archivo . no debe borrar el archivo');
 assert.strictEqual(simMv.ejecutar('mv proyectos proyectos/sub').ok, false, 'Debe rechazar mv autorreferente');
 

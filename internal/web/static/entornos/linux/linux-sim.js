@@ -1,6 +1,9 @@
 (function (root) {
   'use strict';
 
+  // Una terminal pequeña que se comporta como bash con las herramientas de siempre.
+  // Lo que no está simulado responde con un error claro: nunca se ignora en silencio.
+
   var MAX_INPUT = 65536;
   var MAX_CMDS = 40;
   var MAX_DEPTH = 32;
@@ -9,95 +12,122 @@
   var MAX_OUTPUT = 65536;
   var BLOQUEADAS = new Set(['__proto__', 'constructor', 'prototype']);
 
-  function crearDir(mode) {
-    return { tipo: 'dir', mode: mode || '755', hijos: Object.create(null) };
+  function crearDir(mode) { return { tipo: 'dir', mode: mode || '755', hijos: Object.create(null) }; }
+  function crearArchivo(contenido, mode) { return { tipo: 'file', mode: mode || '644', contenido: String(contenido || '') }; }
+  function fallo(msg) { var e = new Error(msg); e.shell = true; return e; }
+
+  function modoATexto(nodo) {
+    return (nodo.tipo === 'dir' ? 'd' : '-') + nodo.mode.split('').map(function (c) {
+      return (c & 4 ? 'r' : '-') + (c & 2 ? 'w' : '-') + (c & 1 ? 'x' : '-');
+    }).join('');
   }
 
-  function crearArchivo(contenido, mode) {
-    return { tipo: 'file', mode: mode || '644', contenido: String(contenido || '') };
-  }
+  function puede(nodo, bit) { return (Number(nodo.mode[0]) & bit) === bit; }
 
-  function modoATexto(tipo, mode) {
-    var m = String(mode || (tipo === 'dir' ? '755' : '644'));
-    if (m.length !== 3) m = tipo === 'dir' ? '755' : '644';
-    var out = tipo === 'dir' ? 'd' : '-';
-    for (var i = 0; i < 3; i++) {
-      var d = parseInt(m.charAt(i), 10);
-      if (isNaN(d)) d = 0;
-      out += (d & 4) ? 'r' : '-';
-      out += (d & 2) ? 'w' : '-';
-      out += (d & 1) ? 'x' : '-';
+  // Separa una línea en palabras y operadores. Cada palabra guarda qué letras iban entre comillas,
+  // porque «*.txt» con comillas no se expande.
+  function leerLinea(linea, env) {
+    var fichas = [];
+    var txt = null;
+    var com = '';
+    function pon(ch, citada) { if (txt === null) { txt = ''; com = ''; } txt += ch; com += citada ? '1' : '0'; }
+    function cierra() { if (txt !== null) fichas.push({ v: txt, com: com }); txt = null; }
+    function variable(i, citada) {
+      var m = /^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)|(\?))/.exec(linea.slice(i));
+      if (!m) {
+        if (/^\$[({]/.test(linea.slice(i))) throw fallo('bash: «' + linea.slice(i, i + 2) + '» no está disponible en esta práctica.');
+        pon('$', true);
+        return i;
+      }
+      var k = m[1] || m[2] || m[3];
+      var valor = Object.prototype.hasOwnProperty.call(env, k) ? env[k] : '';
+      valor.split('').forEach(function (c) {
+        if (!citada && /\s/.test(c)) cierra(); else pon(c, citada || !/[*?\[\]]/.test(c));
+      });
+      return i + m[0].length - 1;
     }
-    return out;
-  }
-
-  function tieneSegmentoBloqueado(ruta) {
-    var partes = String(ruta || '').split('/');
-    for (var i = 0; i < partes.length; i++) {
-      if (BLOQUEADAS.has(partes[i])) return true;
-    }
-    return false;
-  }
-
-  function dividirPartes(linea) {
-    var tokens = [];
-    var actual = '';
-    var enComillas = null;
-    var iniciado = false;
     for (var i = 0; i < linea.length; i++) {
-      var ch = linea.charAt(i);
-      if (enComillas) {
-        if (ch === enComillas) {
-          enComillas = null;
-        } else if (ch === '\\' && enComillas === '"' && i + 1 < linea.length) {
-          i++;
-          actual += linea.charAt(i);
-        } else {
-          actual += ch;
+      var ch = linea[i];
+      if (ch === "'") {
+        var fin = linea.indexOf("'", i + 1);
+        if (fin < 0) throw fallo("bash: falta cerrar una comilla (').");
+        if (txt === null) { txt = ''; com = ''; }
+        for (i++; i < fin; i++) pon(linea[i], true);
+      } else if (ch === '"') {
+        if (txt === null) { txt = ''; com = ''; }
+        for (i++; i < linea.length && linea[i] !== '"'; i++) {
+          if (linea[i] === '\\' && /["\\$`]/.test(linea[i + 1] || '')) pon(linea[++i], true);
+          else if (linea[i] === '$') i = variable(i, true);
+          else if (linea[i] === '`') throw fallo('bash: las comillas invertidas no están disponibles en esta práctica.');
+          else pon(linea[i], true);
         }
-        continue;
-      }
-      if (ch === '"' || ch === "'") {
-        enComillas = ch;
-        iniciado = true;
-        continue;
-      }
-      if (ch === ' ' || ch === '\t') {
-        if (iniciado || actual.length > 0) {
-          tokens.push(actual);
-          actual = '';
-          iniciado = false;
-        }
-        continue;
-      }
-      if (ch === '|') {
-        if (iniciado || actual.length > 0) {
-          tokens.push(actual);
-          actual = '';
-          iniciado = false;
-        }
-        tokens.push('|');
-        continue;
-      }
-      if (ch === '>') {
-        if (iniciado || actual.length > 0) {
-          tokens.push(actual);
-          actual = '';
-          iniciado = false;
-        }
-        if (linea.charAt(i + 1) === '>') {
-          tokens.push('>>');
-          i++;
-        } else {
-          tokens.push('>');
-        }
-        continue;
-      }
-      actual += ch;
-      iniciado = true;
+        if (i >= linea.length) throw fallo('bash: falta cerrar una comilla (").');
+      } else if (ch === '\\') {
+        if (i + 1 < linea.length) pon(linea[++i], true);
+      } else if (ch === '$') i = variable(i, false);
+      else if (/\s/.test(ch)) cierra();
+      else if (ch === '#' && txt === null) break;
+      else if (/[|&;<>()`]/.test(ch)) {
+        if (ch === '>' && txt === '2' && com === '0') { txt = null; ch = '2>'; }
+        cierra();
+        var sig = linea[i + 1];
+        if (ch === '|' || ch === '&') {
+          if (sig === ch) { i++; ch += ch; }
+          else if (ch === '&') throw fallo('bash: ejecutar en segundo plano con & no está disponible en esta práctica.');
+        } else if (ch === '>' || ch === '2>') {
+          if (sig === '>') { i++; ch += '>'; }
+          else if (ch === '2>' && linea.slice(i + 1, i + 3) === '&1') { i += 2; ch = '2>&1'; }
+        } else if (ch !== ';' && !(ch === '<' && sig !== '<')) throw fallo('bash: «' + ch + '» no está disponible en esta práctica.');
+        fichas.push({ op: ch, fin: i + 1 });
+      } else pon(ch, false);
     }
-    if (iniciado || actual.length > 0) tokens.push(actual);
-    return tokens;
+    cierra();
+    return fichas;
+  }
+
+  // Patrón de nombres: * cualquier texto, ? una letra, [abc] una de esas.
+  function aRegex(patron, com) {
+    var re = '';
+    for (var i = 0; i < patron.length; i++) {
+      var ch = patron[i];
+      var libre = !com || com[i] === '0';
+      var m = libre && ch === '[' ? /^\[([!^]?)([^\]\/]+)\]/.exec(patron.slice(i)) : null;
+      if (m) { re += '[' + (m[1] ? '^' : '') + m[2].replace(/[\\\[\]^]/g, '\\$&') + ']'; i += m[0].length - 1; }
+      else if (libre && ch === '*') { if (!/\*$/.test(re)) re += '[^/]*'; }
+      else re += libre && ch === '?' ? '[^/]' : ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    try { return new RegExp('^' + re + '$', 'u'); } catch (e) { return /^(?!)/; }
+  }
+
+  function aLineas(t) {
+    if (!t) return [];
+    var l = t.split('\n');
+    if (l[l.length - 1] === '') l.pop();
+    return l;
+  }
+  function deLineas(l) { return l.length ? l.join('\n') + '\n' : ''; }
+
+  // Opciones de un comando: «-la» son -l y -a. «conValor» son las que llevan algo detrás.
+  function opciones(cmd, args, validas, conValor) {
+    var r = { op: Object.create(null), pos: [] };
+    var fin = false;
+    for (var i = 0; i < args.length; i++) {
+      var a = args[i];
+      if (fin || a[0] !== '-' || a === '-') { r.pos.push(a); continue; }
+      if (a === '--') { fin = true; continue; }
+      if (a.slice(0, 2) === '--') throw fallo(cmd + ': la opción «' + a + '» no está en esta práctica.');
+      for (var j = 1; j < a.length; j++) {
+        if ((conValor || '').indexOf(a[j]) >= 0) {
+          var v = a.slice(j + 1) || args[++i];
+          if (v === undefined) throw fallo(cmd + ': la opción -' + a[j] + ' necesita un valor.');
+          r.op[a[j]] = v;
+          break;
+        }
+        if (validas.indexOf(a[j]) < 0) throw fallo(cmd + ': la opción «-' + a[j] + '» no está en esta práctica.');
+        r.op[a[j]] = true;
+      }
+    }
+    return r;
   }
 
   function crearSemilla() {
@@ -161,7 +191,12 @@
     return {
       raiz: raiz,
       cwd: '/home/alumno',
+      anterior: null,
+      codigo: 0,
+      ordenes: [],
       env: env,
+      exportadas: { USER: true, HOME: true, PATH: true, APP_ENV: true },
+      dentro: 0,
       procesos: procesos,
       puertos: puertos,
       hostname: 'nexus-srv',
@@ -172,699 +207,774 @@
   function create() {
     var st = crearSemilla();
 
-    function reiniciar() {
-      st = crearSemilla();
-    }
+    // ---------- Rutas ----------
 
     function normalizar(ruta) {
-      var r = String(ruta || '').trim();
-      if (!r || r === '.') return st.cwd;
-      if (r === '~') return st.env.HOME || '/home/alumno';
-      if (r.indexOf('~/') === 0) r = (st.env.HOME || '/home/alumno') + r.slice(1);
-      if (r.charAt(0) !== '/') r = st.cwd + '/' + r;
-      var crudos = r.split('/');
+      var r = String(ruta || '');
+      if (r[0] !== '/') r = st.cwd + '/' + r;
       var limpios = [];
-      for (var i = 0; i < crudos.length; i++) {
-        var seg = crudos[i];
+      var partes = r.split('/');
+      for (var i = 0; i < partes.length; i++) {
+        var seg = partes[i];
         if (!seg || seg === '.') continue;
         if (BLOQUEADAS.has(seg)) return null;
-        if (seg === '..') {
-          limpios.pop();
-        } else {
-          limpios.push(seg);
-        }
+        if (seg === '..') limpios.pop(); else limpios.push(seg);
         if (limpios.length > MAX_DEPTH) return null;
       }
       return '/' + limpios.join('/');
     }
 
-    function resolverNodo(rutaAbs) {
-      if (rutaAbs === null) return null;
-      if (rutaAbs === '/') return st.raiz;
-      var partes = rutaAbs.slice(1).split('/');
-      if (partes.length > MAX_DEPTH) return null;
-      var actual = st.raiz;
+    function nodoEn(abs) {
+      if (abs === null) return null;
+      var n = st.raiz;
+      var partes = abs.split('/').filter(Boolean);
       for (var i = 0; i < partes.length; i++) {
-        var seg = partes[i];
-        if (!seg || BLOQUEADAS.has(seg) || !actual || actual.tipo !== 'dir') return null;
-        if (!Object.prototype.hasOwnProperty.call(actual.hijos, seg)) return null;
-        actual = actual.hijos[seg];
+        if (n.tipo !== 'dir' || !Object.prototype.hasOwnProperty.call(n.hijos, partes[i])) return null;
+        n = n.hijos[partes[i]];
       }
-      return actual;
+      return n;
     }
 
-    function resolverPadre(rutaAbs) {
-      if (!rutaAbs || rutaAbs === '/') return null;
-      var idx = rutaAbs.lastIndexOf('/');
-      var dirPath = idx === 0 ? '/' : rutaAbs.slice(0, idx);
-      var nombre = rutaAbs.slice(idx + 1);
-      if (!nombre || BLOQUEADAS.has(nombre)) return null;
-      var padre = resolverNodo(dirPath);
-      if (!padre || padre.tipo !== 'dir') return null;
-      return { padre: padre, nombre: nombre, dirPath: dirPath };
+    // «archivo/» no es un archivo: la barra final pide una carpeta.
+    function buscar(ruta) {
+      if (ruta === '') return null;
+      var n = nodoEn(normalizar(ruta));
+      return n && n.tipo === 'file' && /\/$/.test(ruta) ? null : n;
     }
 
-    function clonarNodo(nodo, prof) {
-      if (prof > MAX_DEPTH) return null;
-      if (nodo.tipo === 'file') return crearArchivo(nodo.contenido, nodo.mode);
-      var copia = crearDir(nodo.mode);
-      var claves = Object.keys(nodo.hijos);
-      for (var i = 0; i < claves.length; i++) {
-        var k = claves[i];
-        if (BLOQUEADAS.has(k)) continue;
-        var hijo = clonarNodo(nodo.hijos[k], prof + 1);
-        if (hijo) copia.hijos[k] = hijo;
-      }
-      return copia;
+    function padreDe(ruta) {
+      var abs = normalizar(ruta);
+      if (!ruta || !abs || abs === '/') return null;
+      var corte = abs.lastIndexOf('/');
+      var padre = nodoEn(abs.slice(0, corte) || '/');
+      return padre && padre.tipo === 'dir' ? { padre: padre, nombre: abs.slice(corte + 1), abs: abs } : null;
     }
 
-    function contarNodos(nodo, prof) {
-      if (!nodo || prof > MAX_DEPTH) return 0;
-      if (nodo.tipo === 'file') return 1;
-      var total = 1;
-      var claves = Object.keys(nodo.hijos);
-      for (var i = 0; i < claves.length; i++) {
-        if (BLOQUEADAS.has(claves[i])) continue;
-        total += contarNodos(nodo.hijos[claves[i]], prof + 1);
-        if (total > MAX_NODES) return total;
-      }
-      return total;
+    function contar(n) {
+      return n.tipo === 'file' ? 1 : Object.keys(n.hijos).reduce(function (t, k) { return t + contar(n.hijos[k]); }, 1);
+    }
+    function hondura(n) {
+      return n.tipo === 'file' ? 1 : 1 + Object.keys(n.hijos).reduce(function (m, k) { return Math.max(m, hondura(n.hijos[k])); }, 0);
+    }
+    function clonar(n) {
+      if (n.tipo === 'file') return crearArchivo(n.contenido, n.mode);
+      var d = crearDir(n.mode);
+      Object.keys(n.hijos).forEach(function (k) { d.hijos[k] = clonar(n.hijos[k]); });
+      return d;
     }
 
-    function tamanoNodo(nodo, prof) {
-      if (!nodo || prof > MAX_DEPTH) return 0;
-      if (nodo.tipo === 'file') return Math.max(4, Math.ceil(nodo.contenido.length / 256) * 4);
-      var total = 4;
-      var claves = Object.keys(nodo.hijos);
-      for (var i = 0; i < claves.length; i++) {
-        total += tamanoNodo(nodo.hijos[claves[i]], prof + 1);
-      }
-      return total;
+    // Único sitio donde se añaden archivos o carpetas: respeta permisos y límites.
+    function colocar(cmd, lugar, nodo) {
+      if (!puede(lugar.padre, 2)) throw fallo(cmd + ': no se puede escribir en esa carpeta: Permiso denegado');
+      if (contar(st.raiz) + contar(nodo) > MAX_NODES) throw fallo(cmd + ': límite de archivos de la práctica alcanzado (' + MAX_NODES + ').');
+      if (lugar.abs.split('/').length - 2 + hondura(nodo) > MAX_DEPTH) throw fallo(cmd + ': la ruta es demasiado profunda.');
+      lugar.padre.hijos[lugar.nombre] = nodo;
     }
 
-    function buscarRecursivo(nodo, prefijo, nombreBuscado, resultados, prof) {
-      if (!nodo || nodo.tipo !== 'dir' || prof > MAX_DEPTH) return;
-      var claves = Object.keys(nodo.hijos).sort();
-      for (var i = 0; i < claves.length; i++) {
-        var k = claves[i];
-        if (BLOQUEADAS.has(k)) continue;
-        var ruta = prefijo === '.' ? ('./' + k) : (prefijo + '/' + k);
-        if (!nombreBuscado || k === nombreBuscado) {
-          resultados.push(ruta);
-        }
-        var hijo = nodo.hijos[k];
-        if (hijo.tipo === 'dir') {
-          buscarRecursivo(hijo, ruta, nombreBuscado, resultados, prof + 1);
-        }
-      }
+    function leerPara(cmd, ruta) {
+      var n = buscar(ruta);
+      if (!n) throw fallo(cmd + ': ' + ruta + ': No existe el archivo o el directorio');
+      if (n.tipo === 'dir') throw fallo(cmd + ': ' + ruta + ': Es un directorio');
+      if (!puede(n, 4)) throw fallo(cmd + ': ' + ruta + ': Permiso denegado');
+      return n.contenido;
     }
 
-    function ejecutarSimple(tokens, stdin) {
-      var cmd = tokens[0];
-      var args = tokens.slice(1);
-      if (!cmd) return { ok: true, out: '' };
+    function escribir(ruta, texto, agregar) {
+      var abs = normalizar(ruta);
+      if (abs === '/dev/null') return;
+      var n = nodoEn(abs);
+      if (n && n.tipo === 'dir') throw fallo('bash: ' + ruta + ': Es un directorio');
+      if (n && !puede(n, 2)) throw fallo('bash: ' + ruta + ': Permiso denegado');
+      var nuevo = (n && agregar ? n.contenido : '') + texto;
+      if (nuevo.length > MAX_FILE_SIZE) throw fallo('bash: límite de tamaño de archivo excedido (64 KB).');
+      if (n) { n.contenido = nuevo; return; }
+      var lugar = padreDe(ruta);
+      if (!lugar || /\/$/.test(ruta)) throw fallo('bash: ' + ruta + ': No existe el archivo o el directorio');
+      colocar('bash', lugar, crearArchivo(nuevo));
+    }
 
-      if (cmd === 'pwd') {
-        return { ok: true, out: st.cwd + '\n' };
-      }
-
-      if (cmd === 'ls') {
-        var flagL = false;
-        var flagA = false;
-        var rutaArg = '.';
-        for (var i = 0; i < args.length; i++) {
-          if (args[i].charAt(0) === '-' && args[i].length > 1) {
-            if (args[i].indexOf('l') !== -1) flagL = true;
-            if (args[i].indexOf('a') !== -1) flagA = true;
-          } else {
-            rutaArg = args[i];
-          }
-        }
-        var abs = normalizar(rutaArg);
-        var nodo = resolverNodo(abs);
-        if (!nodo) return { ok: false, out: 'ls: no se puede acceder a ' + rutaArg + ': No existe el archivo o el directorio\n' };
-        if (nodo.tipo === 'file') {
-          var nom = abs.slice(abs.lastIndexOf('/') + 1);
-          return {
-            ok: true,
-            out: flagL ? (modoATexto('file', nodo.mode) + ' 1 alumno alumno ' + nodo.contenido.length + ' ' + nom + '\n') : (nom + '\n')
-          };
-        }
-        var nombres = Object.keys(nodo.hijos).sort();
-        if (!flagA) nombres = nombres.filter(function (n) { return n.charAt(0) !== '.'; });
-        else nombres = ['.', '..'].concat(nombres);
-        if (!flagL) {
-          return { ok: true, out: nombres.join('  ') + (nombres.length ? '\n' : '') };
-        }
-        var lineas = ['total ' + (nombres.length * 4)];
-        for (var j = 0; j < nombres.length; j++) {
-          var nm = nombres[j];
-          if (nm === '.' || nm === '..') {
-            lineas.push('drwxr-xr-x 2 alumno alumno 4096 ' + nm);
-            continue;
-          }
-          var h = nodo.hijos[nm];
-          var peso = h.tipo === 'dir' ? 4096 : h.contenido.length;
-          lineas.push(modoATexto(h.tipo, h.mode) + ' 1 alumno alumno ' + peso + ' ' + nm);
-        }
-        return { ok: true, out: lineas.join('\n') + '\n' };
-      }
-
-      if (cmd === 'cd') {
-        var dest = args[0] || st.env.HOME || '/home/alumno';
-        var destAbs = normalizar(dest);
-        var destNodo = resolverNodo(destAbs);
-        if (!destNodo || destNodo.tipo !== 'dir') {
-          return { ok: false, out: 'cd: ' + dest + ': No existe el directorio\n' };
-        }
-        st.cwd = destAbs;
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'mkdir') {
-        var crearPadres = false;
-        var rutasMk = [];
-        for (var im = 0; im < args.length; im++) {
-          if (args[im] === '-p') crearPadres = true;
-          else rutasMk.push(args[im]);
-        }
-        if (!rutasMk.length) return { ok: false, out: 'mkdir: falta un operando\n' };
-        for (var rm = 0; rm < rutasMk.length; rm++) {
-          var targetMk = normalizar(rutasMk[rm]);
-          if (!targetMk || targetMk === '/') return { ok: false, out: 'mkdir: ruta inválida\n' };
-          if (resolverNodo(targetMk)) return { ok: false, out: 'mkdir: no se puede crear ' + rutasMk[rm] + ': El archivo ya existe\n' };
-          if (crearPadres) {
-            var segs = targetMk.slice(1).split('/');
-            var cur = st.raiz;
-            for (var s = 0; s < segs.length; s++) {
-              if (BLOQUEADAS.has(segs[s])) return { ok: false, out: 'mkdir: nombre bloqueado\n' };
-              if (!Object.prototype.hasOwnProperty.call(cur.hijos, segs[s])) {
-                if (contarNodos(st.raiz, 0) + 1 > MAX_NODES) {
-                  return { ok: false, out: 'mkdir: límite máximo de nodos alcanzado (' + MAX_NODES + ').\n' };
-                }
-                cur.hijos[segs[s]] = crearDir('755');
-              }
-              cur = cur.hijos[segs[s]];
-              if (cur.tipo !== 'dir') return { ok: false, out: 'mkdir: no es un directorio\n' };
-            }
-          } else {
-            var pMk = resolverPadre(targetMk);
-            if (!pMk) return { ok: false, out: 'mkdir: no se puede crear ' + rutasMk[rm] + ': No existe el directorio padre\n' };
-            if (contarNodos(st.raiz, 0) + 1 > MAX_NODES) {
-              return { ok: false, out: 'mkdir: límite máximo de nodos alcanzado (' + MAX_NODES + ').\n' };
-            }
-            pMk.padre.hijos[pMk.nombre] = crearDir('755');
-          }
-        }
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'touch') {
-        if (!args.length) return { ok: false, out: 'touch: falta un operando de archivo\n' };
-        for (var it = 0; it < args.length; it++) {
-          var targetT = normalizar(args[it]);
-          if (!targetT) return { ok: false, out: 'touch: ruta inválida\n' };
-          if (resolverNodo(targetT)) continue;
-          var pT = resolverPadre(targetT);
-          if (!pT) return { ok: false, out: 'touch: no se puede crear ' + args[it] + '\n' };
-          if (contarNodos(st.raiz, 0) + 1 > MAX_NODES) {
-            return { ok: false, out: 'touch: límite máximo de nodos alcanzado (' + MAX_NODES + ').\n' };
-          }
-          pT.padre.hijos[pT.nombre] = crearArchivo('', '644');
-        }
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'cp') {
-        if (args.length < 2) return { ok: false, out: 'cp: faltan operandos origen y destino\n' };
-        var srcCp = normalizar(args[0]);
-        var dstCp = normalizar(args[1]);
-        if (!srcCp || srcCp === '/') return { ok: false, out: 'cp: no se puede copiar la raíz /\n' };
-        if (!dstCp) return { ok: false, out: 'cp: destino inválido ' + args[1] + '\n' };
-        var nSrcCp = resolverNodo(srcCp);
-        if (!nSrcCp) return { ok: false, out: 'cp: no existe ' + args[0] + '\n' };
-        if (nSrcCp.tipo === 'dir' && (dstCp === srcCp || dstCp.indexOf(srcCp + '/') === 0)) {
-          return { ok: false, out: 'cp: no se puede copiar un directorio dentro de sí mismo\n' };
-        }
-        var nodosTotal = contarNodos(st.raiz, 0);
-        var nodosCopia = contarNodos(nSrcCp, 0);
-        if (nodosTotal + nodosCopia > MAX_NODES) {
-          return { ok: false, out: 'cp: límite máximo de nodos alcanzado (' + MAX_NODES + ').\n' };
-        }
-        var nDstCp = resolverNodo(dstCp);
-        if (nDstCp && nDstCp.tipo === 'dir') {
-          var nomBase = srcCp.slice(srcCp.lastIndexOf('/') + 1);
-          if (!nomBase || BLOQUEADAS.has(nomBase)) return { ok: false, out: 'cp: nombre inválido\n' };
-          nDstCp.hijos[nomBase] = clonarNodo(nSrcCp, 0);
-          return { ok: true, out: '' };
-        }
-        var pDstCp = resolverPadre(dstCp);
-        if (!pDstCp) return { ok: false, out: 'cp: destino inválido ' + args[1] + '\n' };
-        pDstCp.padre.hijos[pDstCp.nombre] = clonarNodo(nSrcCp, 0);
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'mv') {
-        if (args.length < 2) return { ok: false, out: 'mv: faltan operandos origen y destino\n' };
-        var srcMv = normalizar(args[0]);
-        var dstMv = normalizar(args[1]);
-        if (!srcMv || srcMv === '/') return { ok: false, out: 'mv: no se puede mover la raíz /\n' };
-        if (!dstMv) return { ok: false, out: 'mv: destino inválido ' + args[1] + '\n' };
-        var pSrcMv = resolverPadre(srcMv);
-        if (!pSrcMv || !Object.prototype.hasOwnProperty.call(pSrcMv.padre.hijos, pSrcMv.nombre)) {
-          return { ok: false, out: 'mv: no existe ' + args[0] + '\n' };
-        }
-        var nodoMv = pSrcMv.padre.hijos[pSrcMv.nombre];
-        if (nodoMv.tipo === 'dir' && (dstMv === srcMv || dstMv.indexOf(srcMv + '/') === 0)) {
-          return { ok: false, out: 'mv: no se puede mover un directorio dentro de sí mismo\n' };
-        }
-        var nDstMv = resolverNodo(dstMv);
-        if (nDstMv && nDstMv.tipo === 'dir') {
-          if (nDstMv === pSrcMv.padre) return { ok: true, out: '' };
-          nDstMv.hijos[pSrcMv.nombre] = nodoMv;
-          delete pSrcMv.padre.hijos[pSrcMv.nombre];
-          return { ok: true, out: '' };
-        }
-        var pDstMv = resolverPadre(dstMv);
-        if (!pDstMv) return { ok: false, out: 'mv: destino inválido ' + args[1] + '\n' };
-        if (pDstMv.padre === pSrcMv.padre && pDstMv.nombre === pSrcMv.nombre) return { ok: true, out: '' };
-        pDstMv.padre.hijos[pDstMv.nombre] = nodoMv;
-        delete pSrcMv.padre.hijos[pSrcMv.nombre];
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'rm') {
-        var recursivo = false;
-        var objetivos = [];
-        for (var ir = 0; ir < args.length; ir++) {
-          if (args[ir].charAt(0) === '-' && args[ir].length > 1) {
-            if (args[ir].indexOf('r') !== -1 || args[ir].indexOf('R') !== -1) recursivo = true;
-          } else {
-            objetivos.push(args[ir]);
-          }
-        }
-        if (!objetivos.length) return { ok: false, out: 'rm: falta un operando\n' };
-        for (var ro = 0; ro < objetivos.length; ro++) {
-          var tRm = normalizar(objetivos[ro]);
-          if (!tRm || tRm === '/') return { ok: false, out: 'rm: ruta protegida o inválida\n' };
-          var pRm = resolverPadre(tRm);
-          if (!pRm || !Object.prototype.hasOwnProperty.call(pRm.padre.hijos, pRm.nombre)) {
-            return { ok: false, out: 'rm: no se puede borrar ' + objetivos[ro] + ': No existe el archivo o el directorio\n' };
-          }
-          var obj = pRm.padre.hijos[pRm.nombre];
-          if (obj.tipo === 'dir' && !recursivo) {
-            return { ok: false, out: 'rm: no se puede borrar ' + objetivos[ro] + ': Es un directorio (usa -r)\n' };
-          }
-          delete pRm.padre.hijos[pRm.nombre];
-        }
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'cat') {
-        if (!args.length) {
-          var sCat = String(stdin || '');
-          if (sCat.length > MAX_OUTPUT) return { ok: false, out: 'cat: salida máxima excedida (64 KB).\n' };
-          return { ok: true, out: sCat };
-        }
-        var catOut = '';
-        for (var ic = 0; ic < args.length; ic++) {
-          var nCat = resolverNodo(normalizar(args[ic]));
-          if (!nCat) return { ok: false, out: 'cat: ' + args[ic] + ': No existe el archivo\n' };
-          if (nCat.tipo === 'dir') return { ok: false, out: 'cat: ' + args[ic] + ': Es un directorio\n' };
-          if (catOut.length + nCat.contenido.length > MAX_OUTPUT) {
-            return { ok: false, out: 'cat: salida máxima excedida (64 KB).\n' };
-          }
-          catOut += nCat.contenido;
-        }
-        return { ok: true, out: catOut };
-      }
-
-      if (cmd === 'head' || cmd === 'tail') {
-        var nLines = 10;
-        var fArg = null;
-        for (var ih = 0; ih < args.length; ih++) {
-          if (args[ih] === '-n' && args[ih + 1] !== undefined) {
-            var parsed = parseInt(args[ih + 1], 10);
-            nLines = isNaN(parsed) ? 10 : Math.max(0, parsed);
-            ih++;
-          } else {
-            fArg = args[ih];
-          }
-        }
-        var contenidoHT = String(stdin || '');
-        if (fArg) {
-          var nHT = resolverNodo(normalizar(fArg));
-          if (!nHT || nHT.tipo !== 'file') return { ok: false, out: cmd + ': ' + fArg + ': No existe el archivo\n' };
-          contenidoHT = nHT.contenido;
-        }
-        var arrHT = contenidoHT.split('\n');
-        if (arrHT.length && arrHT[arrHT.length - 1] === '') arrHT.pop();
-        var sliceHT = nLines === 0 ? [] : (cmd === 'head' ? arrHT.slice(0, nLines) : arrHT.slice(Math.max(0, arrHT.length - nLines)));
-        return { ok: true, out: sliceHT.join('\n') + (sliceHT.length ? '\n' : '') };
-      }
-
-      if (cmd === 'wc') {
-        var fWc = null;
-        for (var iw = 0; iw < args.length; iw++) {
-          if (args[iw].charAt(0) !== '-') fWc = args[iw];
-        }
-        var txtWc = String(stdin || '');
-        if (fWc) {
-          var nWc = resolverNodo(normalizar(fWc));
-          if (!nWc || nWc.tipo !== 'file') return { ok: false, out: 'wc: ' + fWc + ': No existe el archivo\n' };
-          txtWc = nWc.contenido;
-        }
-        var partesWc = txtWc.split('\n');
-        var totalLineas = txtWc.length === 0 ? 0 : (partesWc[partesWc.length - 1] === '' ? partesWc.length - 1 : partesWc.length);
-        return { ok: true, out: fWc ? (totalLineas + ' ' + fWc + '\n') : (totalLineas + '\n') };
-      }
-
-      if (cmd === 'grep') {
-        var ignoreCase = false;
-        var showNum = false;
-        var posArgs = [];
-        for (var ig = 0; ig < args.length; ig++) {
-          if (args[ig].charAt(0) === '-' && args[ig].length > 1) {
-            if (args[ig].indexOf('i') !== -1) ignoreCase = true;
-            if (args[ig].indexOf('n') !== -1) showNum = true;
-          } else {
-            posArgs.push(args[ig]);
-          }
-        }
-        if (!posArgs.length) return { ok: false, out: 'grep: falta el patrón de búsqueda\n' };
-        var patron = String(posArgs[0]);
-        var patronCmp = ignoreCase ? patron.toLowerCase() : patron;
-        var srcTxt = String(stdin || '');
-        if (posArgs[1]) {
-          var nG = resolverNodo(normalizar(posArgs[1]));
-          if (!nG || nG.tipo !== 'file') return { ok: false, out: 'grep: ' + posArgs[1] + ': No existe el archivo\n' };
-          srcTxt = nG.contenido;
-        }
-        var lsG = srcTxt.split('\n');
-        if (lsG.length && lsG[lsG.length - 1] === '') lsG.pop();
-        var resG = [];
-        for (var lg = 0; lg < lsG.length; lg++) {
-          var lineaCmp = ignoreCase ? lsG[lg].toLowerCase() : lsG[lg];
-          if (lineaCmp.indexOf(patronCmp) !== -1) {
-            resG.push(showNum ? ((lg + 1) + ':' + lsG[lg]) : lsG[lg]);
-          }
-        }
-        return { ok: true, out: resG.join('\n') + (resG.length ? '\n' : '') };
-      }
-
-      if (cmd === 'find') {
-        var inicio = args[0] && args[0].charAt(0) !== '-' ? args[0] : '.';
-        var nombreBusq = null;
-        for (var ifd = 0; ifd < args.length; ifd++) {
-          if (args[ifd] === '-name' && args[ifd + 1]) {
-            nombreBusq = args[ifd + 1];
-            ifd++;
-          }
-        }
-        var nBase = resolverNodo(normalizar(inicio));
-        if (!nBase || nBase.tipo !== 'dir') return { ok: false, out: 'find: ' + inicio + ': No existe el directorio\n' };
-        var hallados = [];
-        buscarRecursivo(nBase, inicio === './' ? '.' : inicio.replace(/\/$/, ''), nombreBusq, hallados, 0);
-        return { ok: true, out: hallados.join('\n') + (hallados.length ? '\n' : '') };
-      }
-
-      if (cmd === 'echo') {
-        var outEcho = args.join(' ') + '\n';
-        if (outEcho.length > MAX_OUTPUT) return { ok: false, out: 'echo: salida máxima excedida (64 KB).\n' };
-        return { ok: true, out: outEcho };
-      }
-
-      if (cmd === 'chmod') {
-        if (args.length < 2) return { ok: false, out: 'chmod: faltan operandos modo y archivo\n' };
-        var modoArg = args[0];
-        var tCh = normalizar(args[1]);
-        var nCh = resolverNodo(tCh);
-        if (!nCh) return { ok: false, out: 'chmod: no existe ' + args[1] + '\n' };
-        if (/^[0-7]{3}$/.test(modoArg)) {
-          nCh.mode = modoArg;
-          return { ok: true, out: '' };
-        }
-        if (modoArg === '+x' || modoArg === 'u+x' || modoArg === 'a+x') {
-          var dig = nCh.mode.split('').map(function (c) { return parseInt(c, 10) || 0; });
-          dig[0] = dig[0] | 1;
-          if (modoArg === '+x' || modoArg === 'a+x') {
-            dig[1] = dig[1] | 1;
-            dig[2] = dig[2] | 1;
-          }
-          nCh.mode = dig.join('');
-          return { ok: true, out: '' };
-        }
-        return { ok: false, out: 'chmod: modo no soportado en el simulador: ' + modoArg + '\n' };
-      }
-
-      if (cmd === 'whoami') {
-        return { ok: true, out: (st.env.USER || 'alumno') + '\n' };
-      }
-
-      if (cmd === 'id') {
-        return { ok: true, out: 'uid=1000(alumno) gid=1000(alumno) groups=1000(alumno),27(sudo)\n' };
-      }
-
-      if (cmd === 'env') {
-        var ks = Object.keys(st.env).sort();
-        var envOut = ks.map(function (k) { return k + '=' + st.env[k]; }).join('\n');
-        return { ok: true, out: envOut + '\n' };
-      }
-
-      if (cmd === 'export') {
-        if (!args.length) return ejecutarSimple(['env'], '');
-        for (var ie = 0; ie < args.length; ie++) {
-          var par = args[ie];
-          var eq = par.indexOf('=');
-          if (eq <= 0) return { ok: false, out: 'export: formato inválido (usa CLAVE=valor)\n' };
-          var k = par.slice(0, eq).trim();
-          var v = par.slice(eq + 1);
-          if (BLOQUEADAS.has(k) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) {
-            return { ok: false, out: 'export: nombre de variable inválido\n' };
-          }
-          st.env[k] = v;
-        }
-        return { ok: true, out: '' };
-      }
-
-      if (cmd === 'ps') {
-        var detallado = args.join('').indexOf('aux') !== -1 || args.indexOf('a') !== -1;
-        if (!detallado) {
-          var sPs = ['  PID TTY          TIME CMD'];
-          st.procesos.forEach(function (p) {
-            sPs.push('  ' + p.pid + ' pts/0    00:00:01 ' + p.cmd.split(' ')[0]);
+    function expandir(f) {
+      var v = f.v;
+      if (v[0] === '~' && f.com[0] === '0' && (v.length === 1 || v[1] === '/')) { v = st.env.HOME + v.slice(1); return [v]; }
+      var libre = v.split('').some(function (c, i) { return /[*?\[]/.test(c) && f.com[i] === '0'; });
+      if (!libre) return [v];
+      var bases = [v[0] === '/' ? '/' : ''];
+      var pos = 0;
+      v.split('/').forEach(function (parte, i, todas) {
+        var com = f.com.slice(pos, pos + parte.length);
+        pos += parte.length + 1;
+        if (!parte) { if (i === todas.length - 1 && i > 0) bases = bases.map(function (b) { return b.slice(-1) === '/' ? b : b + '/'; }); return; }
+        var ultimo = i === todas.length - 1;
+        var con = parte.split('').some(function (c, k) { return /[*?\[]/.test(c) && com[k] === '0'; });
+        var re = con && aRegex(parte, com);
+        var sig = [];
+        bases.forEach(function (b) {
+          var dir = b ? buscar(b) : nodoEn(st.cwd);
+          if (!dir || dir.tipo !== 'dir') return;
+          (con ? Object.keys(dir.hijos).sort().filter(function (n) { return (n[0] !== '.' || parte[0] === '.') && re.test(n); }) : [parte]).forEach(function (n) {
+            var h = n === '.' || n === '..' ? dir : dir.hijos[n];
+            if (h && (ultimo || h.tipo === 'dir')) sig.push(b + n + (ultimo ? '' : '/'));
           });
-          return { ok: true, out: sPs.join('\n') + '\n' };
-        }
-        var dPs = ['USER       PID %CPU %MEM COMMAND'];
-        st.procesos.forEach(function (p) {
-          dPs.push(p.user + '  ' + p.pid + '  ' + p.cpu + '  ' + p.mem + ' ' + p.cmd);
         });
-        return { ok: true, out: dPs.join('\n') + '\n' };
-      }
+        bases = sig;
+      });
+      return bases.length ? bases : [v];
+    }
 
-      if (cmd === 'df') {
-        return {
-          ok: true,
-          out: 'S.ficheros     Tamaño Usados  Disp Uso% Montado en\n/dev/sda1         40G   8.2G   30G  22% /\ntmpfs            2.0G   120M  1.9G   6% /tmp\n'
-        };
-      }
+    // ---------- Comandos: (args, entrada, alaPantalla) → texto. Los errores se lanzan o se anotan en «e». ----------
 
-      if (cmd === 'du') {
-        var objDu = args.filter(function (a) { return a.charAt(0) !== '-'; })[0] || '.';
-        var nDu = resolverNodo(normalizar(objDu));
-        if (!nDu) return { ok: false, out: 'du: no existe ' + objDu + '\n' };
-        return { ok: true, out: tamanoNodo(nDu, 0) + 'K\t' + objDu + '\n' };
-      }
+    // Repite una acción por cada ruta: un fallo no impide seguir con las demás.
+    function porCada(rutas, e, accion) {
+      return rutas.map(function (r) {
+        try { return accion(r) || ''; } catch (x) { if (!x.shell) throw x; e.push(x.message); return ''; }
+      });
+    }
 
-      if (cmd === 'hostname') {
-        return { ok: true, out: st.hostname + '\n' };
-      }
+    function pedir(cmd, pos, n, que) { if (pos.length < n) throw fallo(cmd + ': falta ' + que + '.'); }
+    function sinArgs(cmd, args) { if (args.length) throw fallo(cmd + ': aquí se usa sin nada detrás.'); }
 
-      if (cmd === 'ping') {
-        var host = args.filter(function (a) { return a.charAt(0) !== '-' && !/^\d+$/.test(a); })[0] || 'localhost';
-        return {
-          ok: true,
-          out: 'PING ' + host + ' (127.0.0.1): 56 data bytes\n' +
-               '64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.04 ms\n' +
-               '64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.03 ms\n' +
-               '--- ' + host + ' ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss\n'
-        };
-      }
+    function filaLarga(n, nombre, ancho) {
+      var peso = String(n.tipo === 'dir' ? 4096 : bytes(n.contenido));
+      return modoATexto(n) + ' ' + (n.tipo === 'dir' ? 2 : 1) + ' alumno alumno ' + peso.padStart(ancho) + ' dic 21 09:00 ' + nombre;
+    }
 
-      if (cmd === 'curl') {
-        var url = args.filter(function (a) { return a.charAt(0) !== '-'; })[0] || '';
-        if (!url) return { ok: false, out: 'curl: falta la URL\n' };
-        if (url.indexOf('localhost:3000/salud') !== -1 || url.indexOf('127.0.0.1:3000/salud') !== -1) {
-          return { ok: true, out: '{"ok":true,"servicio":"nexus-labs","estado":"activo"}\n' };
+    function bytes(t) { return unescape(encodeURIComponent(t.replace(/[\ud800-\udfff]/g, 'xx'))).length; }
+    function bloques(n) { return n.tipo === 'dir' ? 4 : Math.ceil(bytes(n.contenido) / 4096) * 4; }
+    function pesoKB(n) { return bloques(n) + (n.tipo === 'dir' ? Object.keys(n.hijos).reduce(function (t, k) { return t + pesoKB(n.hijos[k]); }, 0) : 0); }
+
+    // Copiar y mover comparten todo menos lo que pasa con el original.
+    function llevar(cmd, args, e) {
+      var a = opciones(cmd, args, cmd === 'cp' ? 'rRafv' : 'fv');
+      var recursivo = a.op.r || a.op.R || a.op.a;
+      pedir(cmd, a.pos, 1, 'el archivo de origen');
+      pedir(cmd, a.pos, 2, 'el destino después de «' + a.pos[0] + '»');
+      var destino = a.pos.pop();
+      var nd = buscar(destino);
+      if (a.pos.length > 1 && (!nd || nd.tipo !== 'dir')) throw fallo(cmd + ': el destino «' + destino + '» no es una carpeta.');
+      porCada(a.pos, e, function (origen) {
+        var no = buscar(origen);
+        if (!no) throw fallo(cmd + ': no se puede ' + (cmd === 'cp' ? 'copiar' : 'mover') + ' «' + origen + '»: No existe el archivo o el directorio');
+        if (cmd === 'cp' && no.tipo === 'dir' && !recursivo) throw fallo('cp: «' + origen + '» es una carpeta: usa cp -r para copiarla con lo que tiene dentro.');
+        if (cmd === 'cp' && no.tipo === 'file' && !puede(no, 4)) throw fallo('cp: «' + origen + '»: Permiso denegado');
+        var absO = normalizar(origen);
+        if (absO === '/') throw fallo(cmd + ': la carpeta raíz / está protegida.');
+        var nombre = absO.slice(absO.lastIndexOf('/') + 1);
+        var dentro = nd && nd.tipo === 'dir';
+        var ruta = dentro ? destino.replace(/\/*$/, '') + '/' + nombre : destino;
+        var lugar = padreDe(ruta);
+        if (!lugar || (!dentro && /\/$/.test(destino) && (cmd === 'cp' || no.tipo === 'file') && no.tipo === 'file')) throw fallo(cmd + ': no existe la carpeta de destino «' + destino + '».');
+        if (lugar.abs === absO) throw fallo(cmd + ': «' + origen + '» y «' + ruta + '» son el mismo archivo');
+        if (no.tipo === 'dir' && lugar.abs.indexOf(absO + '/') === 0) throw fallo(cmd + ': no se puede ' + (cmd === 'cp' ? 'copiar' : 'mover') + ' «' + origen + '» dentro de sí misma.');
+        if (absO.indexOf(lugar.abs + '/') === 0) throw fallo(cmd + ': «' + ruta + '» contiene a «' + origen + '»: no se puede reemplazar.');
+        var ya = lugar.padre.hijos[lugar.nombre];
+        if (ya && ya.tipo !== no.tipo) throw fallo(cmd + ': no se puede reemplazar «' + ruta + '»: uno es carpeta y el otro archivo.');
+        if (cmd === 'mv') {
+          if (ya && ya.tipo === 'dir' && Object.keys(ya.hijos).length) throw fallo('mv: no se puede mover a «' + ruta + '»: La carpeta no está vacía');
+          if (st.cwd === absO || st.cwd.indexOf(absO + '/') === 0) throw fallo('mv: estás dentro de «' + origen + '»: sal con cd antes de moverla.');
+          var po = padreDe(origen);
+          if (!puede(po.padre, 2)) throw fallo('mv: «' + origen + '»: Permiso denegado');
+          delete po.padre.hijos[po.nombre];
+          try { colocar('mv', lugar, no); } catch (x) { po.padre.hijos[po.nombre] = no; throw x; }
+        } else if (ya) {
+          if (ya.tipo === 'file') { if (!puede(ya, 2)) throw fallo('cp: «' + ruta + '»: Permiso denegado'); ya.contenido = no.contenido; } else mezclar(no, ya);
+        } else colocar('cp', lugar, clonar(no));
+      });
+      return '';
+    }
+
+    function mezclar(de, a) {
+      Object.keys(de.hijos).forEach(function (k) {
+        var x = a.hijos[k];
+        if (!x) { if (contar(st.raiz) + contar(de.hijos[k]) > MAX_NODES) throw fallo('cp: límite de archivos de la práctica alcanzado (' + MAX_NODES + ').'); a.hijos[k] = clonar(de.hijos[k]); }
+        else if (x.tipo !== de.hijos[k].tipo) throw fallo('cp: no se puede reemplazar «' + k + '»: uno es carpeta y el otro archivo.');
+        else if (x.tipo === 'file') x.contenido = de.hijos[k].contenido;
+        else mezclar(de.hijos[k], x);
+      });
+    }
+
+    // Texto de los archivos nombrados o, si no hay ninguno, de la tubería.
+    function entradas(cmd, rutas, entrada, e) {
+      if (!rutas.length) {
+        if (entrada === null) throw fallo(cmd + ': falta el nombre de un archivo.');
+        return [{ n: null, t: entrada }];
+      }
+      return rutas.map(function (r) {
+        try { return { n: r, t: r === '-' ? entrada || '' : leerPara(cmd, r) }; } catch (x) { if (!x.shell) throw x; e.push(x.message); return cmd === 'wc' && buscar(r) ? { n: r, t: '' } : null; }
+      }).filter(Boolean);
+    }
+
+    function extremo(cmd) {
+      return function (args, entrada, pantalla, e) {
+        var a = opciones(cmd, args.map(function (x) { return /^-\d+$/.test(x) ? '-n' + x.slice(1) : x; }), '', 'n');
+        var desde = cmd === 'tail' && /^\+\d+$/.test(a.op.n || '');
+        if (a.op.n !== undefined && !/^\+?\d+$/.test(a.op.n)) throw fallo(cmd + ': «' + a.op.n + '» no es un número de líneas.');
+        var n = a.op.n === undefined ? 10 : Number(a.op.n);
+        var l = entradas(cmd, a.pos, entrada, e);
+        return l.map(function (x, i) {
+          var ls = aLineas(x.t);
+          var sel = cmd === 'head' ? ls.slice(0, n) : desde ? ls.slice(Math.max(0, n - 1)) : n ? ls.slice(-n) : [];
+          return (a.pos.length > 1 ? (i ? '\n' : '') + '==> ' + x.n + ' <==\n' : '') + deLineas(sel);
+        }).join('');
+      };
+    }
+
+    // Expresiones de grep: las sencillas (^ $ . * [ ]) y, con -E, también + ? | ( ) { }.
+    function patronGrep(p, op) {
+      var src = op.F ? p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : op.E ? p : p.replace(/\\([+?|(){}])|([+?|(){}])/g, function (m, escapado, suelto) { return escapado || '\\' + suelto; });
+      // Sin repeticiones de grupos ni muchas seguidas: así ningún patrón puede bloquear la página.
+      if (/\)[+*?{]/.test(src) || (src.replace(/\\./g, '').match(/[+*{]/g) || []).length > 4) throw fallo('grep: ese patrón es demasiado complicado para esta práctica.');
+      if (op.w) src = '(?<!\\w)(?:' + src + ')(?!\\w)';
+      try { return new RegExp(src, op.i ? 'i' : ''); } catch (x) { throw fallo('grep: el patrón «' + p + '» no es válido.'); }
+    }
+
+    var COMANDOS = {
+      pwd: function () { return st.cwd + '\n'; },
+
+      ls: function (args, entrada, pantalla, e) {
+        var a = opciones('ls', args, 'laAh1dRtrF');
+        var rutas = a.pos.length ? a.pos : ['.'];
+        function lista(items) {
+          if (a.op.r) items.reverse();
+          if (!a.op.l) return items.length ? items.map(function (x) { return x[0]; }).join(pantalla && !a.op['1'] ? '  ' : '\n') + '\n' : '';
+          var ancho = Math.max.apply(null, [1].concat(items.map(function (x) { return String(x[1].tipo === 'dir' ? 4096 : bytes(x[1].contenido)).length; })));
+          return deLineas(items.map(function (x) { return filaLarga(x[1], x[0], ancho); }));
         }
-        return { ok: true, out: JSON.stringify({ ok: true, simulado: true, url: url }) + '\n' };
-      }
-
-      if (cmd === 'ss') {
-        var lSs = ['Netid State   Local Address:Port   Process'];
-        st.puertos.forEach(function (pt) {
-          lSs.push(pt.proto + '   ' + pt.state + '  ' + pt.local + '   ' + pt.proc);
+        var sueltos = [];
+        var carpetas = [];
+        porCada(rutas.slice().sort(), e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo('ls: no se puede acceder a «' + r + '»: No existe el archivo o el directorio');
+          if (n.tipo === 'file' || a.op.d) sueltos.push([r, n]);
+          else if (!puede(n, 4)) throw fallo('ls: no se puede abrir la carpeta «' + r + '»: Permiso denegado');
+          else carpetas.push([r, n]);
         });
-        return { ok: true, out: lSs.join('\n') + '\n' };
-      }
+        if (a.op.R) {
+          for (var i = 0; i < carpetas.length; i++) {
+            var sub = Object.keys(carpetas[i][1].hijos).sort().filter(function (k) { return carpetas[i][1].hijos[k].tipo === 'dir' && (a.op.a || a.op.A || k[0] !== '.'); });
+            carpetas.splice.apply(carpetas, [i + 1, 0].concat(sub.map(function (k) { return [carpetas[i][0].replace(/\/$/, '') + '/' + k, carpetas[i][1].hijos[k]]; })));
+          }
+        }
+        var partes = sueltos.length ? [lista(sueltos)] : [];
+        carpetas.forEach(function (c) {
+          var hijos = c[1].hijos;
+          var nombres = Object.keys(hijos).sort().filter(function (n) { return a.op.a || a.op.A || n[0] !== '.'; }).map(function (n) { return [n, hijos[n]]; });
+          if (a.op.a) nombres = [['.', c[1]], ['..', crearDir()]].concat(nombres);
+          var total = a.op.l ? 'total ' + nombres.reduce(function (t, x) { return t + bloques(x[1]); }, 0) + '\n' : '';
+          partes.push((rutas.length > 1 || a.op.R ? c[0] + ':\n' : '') + total + lista(nombres));
+        });
+        return partes.join('\n');
+      },
 
-      return { ok: false, out: 'bash: ' + cmd + ': orden no soportada en el simulador\n' };
+      cd: function (args) {
+        if (args.length > 1) throw fallo('cd: demasiadas carpetas: indica solo una.');
+        var d = args[0] === undefined ? st.env.HOME : args[0];
+        if (d === '-') { if (!st.anterior) throw fallo('cd: todavía no hay una carpeta anterior.'); d = st.anterior; }
+        var n = d === '' ? nodoEn(st.cwd) : buscar(d);
+        if (!n) throw fallo('cd: ' + d + ': No existe el archivo o el directorio');
+        if (n.tipo !== 'dir') throw fallo('cd: ' + d + ': No es un directorio');
+        if (!puede(n, 1)) throw fallo('cd: ' + d + ': Permiso denegado');
+        st.anterior = st.cwd;
+        st.cwd = d === '' ? st.cwd : normalizar(d);
+        return args[0] === '-' ? st.cwd + '\n' : '';
+      },
+
+      mkdir: function (args, entrada, pantalla, e) {
+        var a = opciones('mkdir', args, 'pv');
+        pedir('mkdir', a.pos, 1, 'el nombre de la carpeta');
+        porCada(a.pos, e, function (r) {
+          var abs = normalizar(r);
+          if (!abs) throw fallo('mkdir: «' + r + '» no es un nombre permitido o es demasiado profundo.');
+          if (!a.op.p) {
+            if (nodoEn(abs)) throw fallo('mkdir: no se puede crear «' + r + '»: El archivo ya existe');
+            var l = padreDe(r);
+            if (!l) throw fallo('mkdir: no se puede crear «' + r + '»: No existe la carpeta anterior. Con mkdir -p se crean todas.');
+            return colocar('mkdir', l, crearDir());
+          }
+          var ruta = '';
+          abs.split('/').filter(Boolean).forEach(function (seg) {
+            ruta += '/' + seg;
+            var n = nodoEn(ruta);
+            if (n && n.tipo !== 'dir') throw fallo('mkdir: no se puede crear «' + r + '»: «' + seg + '» es un archivo');
+            if (!n) colocar('mkdir', padreDe(ruta), crearDir());
+          });
+        });
+        return '';
+      },
+
+      rmdir: function (args, entrada, pantalla, e) {
+        var a = opciones('rmdir', args, '');
+        pedir('rmdir', a.pos, 1, 'el nombre de la carpeta');
+        porCada(a.pos, e, function (r) {
+          var n = buscar(r);
+          var l = padreDe(r);
+          if (!n || !l) throw fallo('rmdir: «' + r + '»: No existe el archivo o el directorio');
+          if (n.tipo !== 'dir') throw fallo('rmdir: «' + r + '»: No es un directorio');
+          if (Object.keys(n.hijos).length) throw fallo('rmdir: «' + r + '»: La carpeta no está vacía');
+          if (l.abs === st.cwd) throw fallo('rmdir: estás dentro de «' + r + '»: sal con cd antes de borrarla.');
+          delete l.padre.hijos[l.nombre];
+        });
+        return '';
+      },
+
+      touch: function (args, entrada, pantalla, e) {
+        var a = opciones('touch', args, '');
+        pedir('touch', a.pos, 1, 'el nombre del archivo');
+        porCada(a.pos, e, function (r) {
+          if (nodoEn(normalizar(r))) { if (buscar(r)) return; throw fallo('touch: «' + r + '»: No es un directorio'); }
+          var l = padreDe(r);
+          if (!l || /\/$/.test(r)) throw fallo('touch: no se puede crear «' + r + '»: No existe la carpeta o el nombre no está permitido');
+          colocar('touch', l, crearArchivo(''));
+        });
+        return '';
+      },
+
+      cp: function (args, entrada, pantalla, e) { return llevar('cp', args, e); },
+      mv: function (args, entrada, pantalla, e) { return llevar('mv', args, e); },
+
+      rm: function (args, entrada, pantalla, e) {
+        var a = opciones('rm', args, 'rRfv');
+        if (!a.op.f) pedir('rm', a.pos, 1, 'el nombre de lo que quieres borrar');
+        porCada(a.pos, e, function (r) {
+          var n = buscar(r);
+          if (!n) { if (a.op.f && !nodoEn(normalizar(r))) return; throw fallo('rm: no se puede borrar «' + r + '»: No existe el archivo o el directorio'); }
+          if (/(^|\/)\.\.?\/*$/.test(r)) throw fallo('rm: no se puede borrar «.» ni «..».');
+          var l = padreDe(r);
+          if (!l) throw fallo('rm: la carpeta raíz / está protegida.');
+          if (n.tipo === 'dir' && !a.op.r && !a.op.R) throw fallo('rm: no se puede borrar «' + r + '»: Es un directorio (usa rm -r)');
+          if (st.cwd === l.abs || st.cwd.indexOf(l.abs + '/') === 0) throw fallo('rm: estás dentro de «' + r + '»: sal con cd antes de borrarla.');
+          if (!puede(l.padre, 2)) throw fallo('rm: no se puede borrar «' + r + '»: Permiso denegado');
+          delete l.padre.hijos[l.nombre];
+        });
+        return '';
+      },
+
+      cat: function (args, entrada, pantalla, e) {
+        var a = opciones('cat', args, 'n');
+        var t = entradas('cat', a.pos, entrada, e).map(function (x) { return x.t; }).join('');
+        return a.op.n ? deLineas(aLineas(t).map(function (l, i) { return String(i + 1).padStart(6) + '\t' + l; })) : t;
+      },
+
+      head: extremo('head'),
+      tail: extremo('tail'),
+
+      wc: function (args, entrada, pantalla, e) {
+        var a = opciones('wc', args, 'lwcm');
+        var claves = ['l', 'w', 'm', 'c'].filter(function (k) { return a.op[k]; });
+        if (!claves.length) claves = ['l', 'w', 'c'];
+        var filas = entradas('wc', a.pos, entrada, e).map(function (x) {
+          return { n: x.n, l: x.t.split('\n').length - 1, w: (x.t.match(/\S+/g) || []).length, m: Array.from(x.t).length, c: bytes(x.t) };
+        });
+        if (a.pos.length > 1) filas.push(filas.reduce(function (t, f) { ['l', 'w', 'm', 'c'].forEach(function (k) { t[k] += f[k]; }); return t; }, { n: 'total', l: 0, w: 0, m: 0, c: 0 }));
+        var ancho = claves.length === 1 && filas.length === 1 ? 0 : !a.pos.length || a.pos.some(function (f) { return (buscar(f) || {}).tipo === 'dir'; }) ? 7 : Math.max.apply(null, [0].concat(filas.map(function (f) { return String(Math.max(f.l, f.w, f.m, f.c)).length; })));
+        return deLineas(filas.map(function (f) { return claves.map(function (k) { return String(f[k]).padStart(ancho); }).join(' ') + (f.n ? ' ' + f.n : ''); }));
+      },
+
+      grep: function (args, entrada, pantalla, e) {
+        var a = opciones('grep', args, 'invcrRlwEFhH', 'e');
+        var patron = a.op.e !== undefined ? a.op.e : a.pos.shift();
+        if (patron === undefined) throw fallo('grep: falta el texto que quieres buscar: grep TEXTO archivo.');
+        var re = patronGrep(patron, a.op);
+        var rec = a.op.r || a.op.R;
+        var archivos = a.pos;
+        if (rec) {
+          archivos = [];
+          (a.pos.length ? a.pos : ['.']).forEach(function (r) {
+            var n = buscar(r);
+            if (n && n.tipo === 'dir') recorrer(n, a.pos.length ? r.replace(/\/$/, '') : '', function (ruta, h) { if (h.tipo === 'file') archivos.push(ruta); });
+            else archivos.push(r);
+          });
+        }
+        var conNombre = a.op.H || (!a.op.h && (archivos.length > 1 || (rec && (a.pos.length !== 1 || (buscar(a.pos[0]) || {}).tipo === 'dir'))));
+        var hubo = false;
+        var out = (rec && !archivos.length ? [] : entradas('grep', archivos, entrada, e)).map(function (x) {
+          var pre = conNombre && x.n ? x.n + ':' : '';
+          var res = [];
+          aLineas(x.t).forEach(function (l, i) { if (re.test(l) !== !!a.op.v) res.push(pre + (a.op.n ? (i + 1) + ':' : '') + l); });
+          if (res.length) hubo = true;
+          if (a.op.l) return res.length ? (x.n || '(entrada)') + '\n' : '';
+          return a.op.c ? pre + res.length + '\n' : deLineas(res);
+        }).join('');
+        if (!hubo) e.codigo = 1; // como grep: sin coincidencias no hay mensaje, pero tampoco éxito
+        return out;
+      },
+
+      find: function (args, entrada, pantalla, e) {
+        var rutas = [];
+        while (args.length && args[0][0] !== '-') rutas.push(args.shift());
+        var pruebas = [];
+        for (var i = 0; i < args.length; i += 2) {
+          var v = args[i + 1];
+          if (['-name', '-iname', '-type', '-maxdepth'].indexOf(args[i]) < 0) throw fallo('find: «' + args[i] + '» no está en esta práctica. Usa -name, -iname, -type o -maxdepth.');
+          if (v === undefined) throw fallo('find: falta un valor después de ' + args[i] + '.');
+          if (args[i] === '-type' && v !== 'f' && v !== 'd') throw fallo('find: -type admite f (archivos) o d (carpetas).');
+          if (args[i] === '-maxdepth' && !/^\d+$/.test(v)) throw fallo('find: -maxdepth necesita un número.');
+          pruebas.push([args[i], args[i] === '-name' ? aRegex(v) : args[i] === '-iname' ? new RegExp(aRegex(v).source, 'iu') : v]);
+        }
+        var out = [];
+        porCada(rutas.length ? rutas : ['.'], e, function (r) {
+          var base = buscar(r);
+          if (!base) throw fallo('find: «' + r + '»: No existe el archivo o el directorio');
+          function mira(ruta, n, nivel) {
+            var nombre = ruta === '/' ? '/' : ruta.replace(/\/+$/, '').split('/').pop();
+            if (pruebas.every(function (p) { return p[0] === '-type' ? (p[1] === 'd') === (n.tipo === 'dir') : p[0] === '-maxdepth' ? nivel <= Number(p[1]) : p[1].test(nombre); })) out.push(ruta);
+          }
+          mira(r, base, 0);
+          recorrer(base, r.replace(/\/$/, ''), mira, 1);
+        });
+        return deLineas(out);
+      },
+
+      sort: function (args, entrada, pantalla, e) {
+        var a = opciones('sort', args, 'rnu');
+        var l = [].concat.apply([], entradas('sort', a.pos, entrada, e).map(function (x) { return aLineas(x.t); }));
+        l.sort(function (x, y) { return (a.op.n ? (parseFloat(x) || 0) - (parseFloat(y) || 0) : 0) || (x < y ? -1 : x > y ? 1 : 0); });
+        if (a.op.u) l = l.filter(function (x, i) { return !i || x !== l[i - 1]; });
+        return deLineas(a.op.r ? l.reverse() : l);
+      },
+
+      uniq: function (args, entrada, pantalla, e) {
+        var a = opciones('uniq', args, 'c');
+        var out = [];
+        aLineas(entradas('uniq', a.pos.slice(0, 1), entrada, e).map(function (x) { return x.t; }).join('')).forEach(function (l) {
+          if (out.length && out[out.length - 1][1] === l) out[out.length - 1][0]++; else out.push([1, l]);
+        });
+        return deLineas(out.map(function (x) { return a.op.c ? String(x[0]).padStart(7) + ' ' + x[1] : x[1]; }));
+      },
+
+      echo: function (args) {
+        var sin = args[0] === '-n';
+        return (sin ? args.slice(1) : args).join(' ') + (sin ? '' : '\n');
+      },
+
+      chmod: function (args, entrada, pantalla, e) {
+        var rec = args[0] === '-R';
+        if (rec) args.shift();
+        pedir('chmod', args, 1, 'el permiso, por ejemplo 644 o +x');
+        pedir('chmod', args, 2, 'el archivo después de «' + args[0] + '»');
+        var modo = args.shift();
+        if (!/^[0-7]{1,3}$/.test(modo) && !/^[ugoa]*[-+=][rwx]*(,[ugoa]*[-+=][rwx]*)*$/.test(modo)) throw fallo('chmod: «' + modo + '» no es un permiso válido. Usa números (644, 755) o letras (+x, u+w, go-r).');
+        function cambia(n) {
+          if (/^\d/.test(modo)) n.mode = modo.padStart(3, '0');
+          else modo.split(',').forEach(function (parte) {
+            var m = /^([ugoa]*)([-+=])([rwx]*)$/.exec(parte);
+            var bits = (/r/.test(m[3]) ? 4 : 0) | (/w/.test(m[3]) ? 2 : 0) | (/x/.test(m[3]) ? 1 : 0);
+            n.mode = n.mode.split('').map(function (d, i) {
+              // Sin letra delante (+w), la máscara habitual (022) no da escritura a grupo ni a otros.
+              var suyo = !m[1] || /a/.test(m[1]) || m[1].indexOf('ugo'[i]) >= 0;
+              var b = !m[1] && i > 0 ? bits & 5 : bits;
+              return !suyo ? d : m[2] === '+' ? d | b : m[2] === '-' ? d & ~b : b;
+            }).join('');
+          });
+          if (rec && n.tipo === 'dir') Object.keys(n.hijos).forEach(function (k) { cambia(n.hijos[k]); });
+        }
+        porCada(args, e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo('chmod: no se puede acceder a «' + r + '»: No existe el archivo o el directorio');
+          cambia(n);
+        });
+        return '';
+      },
+
+      whoami: function (args) { sinArgs('whoami', args); return 'alumno\n'; },
+      id: function (args) { sinArgs('id', args); return 'uid=1000(alumno) gid=1000(alumno) groups=1000(alumno),27(sudo)\n'; },
+      hostname: function (args) { sinArgs('hostname', args); return st.hostname + '\n'; },
+      env: function (args) { sinArgs('env', args); return deLineas(Object.keys(st.exportadas).sort().map(function (k) { return k + '=' + st.env[k]; })); },
+      printenv: function (args) {
+        if (!args.length) return COMANDOS.env([]);
+        return deLineas(args.filter(function (k) { return st.exportadas[k]; }).map(function (k) { return st.env[k]; }));
+      },
+
+      'export': function (args) {
+        if (!args.length) return COMANDOS.env([]);
+        args.forEach(function (a) {
+          var eq = a.indexOf('=');
+          var k = eq < 0 ? a : a.slice(0, eq);
+          if (BLOQUEADAS.has(k) || !/^[A-Za-z_]\w*$/.test(k)) throw fallo('export: «' + a + '» no es válido. Se escribe NOMBRE=valor, sin espacios alrededor del igual.');
+          if (eq >= 0) st.env[k] = a.slice(eq + 1);
+          if (st.env[k] !== undefined) st.exportadas[k] = true;
+        });
+        return '';
+      },
+      unset: function (args) { args.forEach(function (k) { delete st.env[k]; delete st.exportadas[k]; }); return ''; },
+
+      ps: function (args) {
+        var o = args.join('').replace(/-/g, '');
+        if (o && !/^(aux|ax|au|a|x|u|e|ef|f)$/.test(o)) throw fallo('ps: esa opción no está en esta práctica. Usa ps o ps aux.');
+        if (!/[axe]/.test(o)) return '    PID TTY          TIME CMD\n    410 pts/0    00:00:00 bash\n    498 pts/0    00:00:00 ps\n';
+        return 'USER         PID %CPU %MEM COMMAND\n' + st.procesos.concat([
+          { pid: 410, user: 'alumno', cpu: '0.0', mem: '0.1', cmd: '-bash' },
+          { pid: 498, user: 'alumno', cpu: '0.0', mem: '0.0', cmd: 'ps ' + args.join(' ') }
+        ]).map(function (p) { return p.user.padEnd(8) + ' ' + String(p.pid).padStart(7) + ' ' + p.cpu.padStart(4) + ' ' + p.mem.padStart(4) + ' ' + p.cmd + '\n'; }).join('');
+      },
+
+      df: function (args) {
+        var a = opciones('df', args, 'hT');
+        return a.op.h
+          ? 'S.ficheros     Tamaño Usados  Disp Uso% Montado en\n/dev/sda1         40G   8.2G   30G  22% /\ntmpfs            2.0G   120M  1.9G   6% /tmp\n'
+          : 'S.ficheros     bloques de 1K  Usados Disponibles Uso% Montado en\n/dev/sda1           41943040 8598323    31457280  22% /\ntmpfs                2097152  122880     1974272   6% /tmp\n';
+      },
+
+      du: function (args, entrada, pantalla, e) {
+        var a = opciones('du', args, 'sha');
+        function peso(n) { var k = pesoKB(n); return a.op.h ? (!k ? '0' : k < 10 ? k + '.0K' : k + 'K') : String(k); }
+        return porCada(a.pos.length ? a.pos : ['.'], e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo('du: no se puede acceder a «' + r + '»: No existe el archivo o el directorio');
+          var l = [];
+          (function baja(x, ruta, arriba) {
+            if (x.tipo === 'dir') Object.keys(x.hijos).sort().forEach(function (k) { baja(x.hijos[k], ruta.replace(/\/$/, '') + '/' + k, false); });
+            if (arriba || (!a.op.s && (x.tipo === 'dir' || a.op.a))) l.push(peso(x) + '\t' + ruta);
+          })(n, r, true);
+          return deLineas(l);
+        }).join('');
+      },
+
+      ping: function (args) {
+        var a = opciones('ping', args, '', 'ciW');
+        pedir('ping', a.pos, 1, 'el equipo, por ejemplo localhost');
+        var h = a.pos[0];
+        if (['localhost', '127.0.0.1', st.hostname].indexOf(h) < 0) throw fallo('ping: ' + h + ': esta práctica no tiene salida a internet. Prueba con localhost.');
+        var n = a.op.c === undefined ? 4 : Number(a.op.c);
+        if (!(n >= 1 && n <= 20) || n % 1) throw fallo('ping: -c necesita un número de paquetes entre 1 y 20.');
+        var l = ['PING ' + h + ' (127.0.0.1) 56(84) bytes of data.'];
+        for (var i = 1; i <= n; i++) l.push('64 bytes from ' + h + ' (127.0.0.1): icmp_seq=' + i + ' ttl=64 time=0.0' + (3 + i % 3) + ' ms');
+        if (a.op.c === undefined) l.push('^C (sin -c, ping no para solo: aquí se detiene tras 4 paquetes)');
+        return deLineas(l.concat(['', '--- ' + h + ' ping statistics ---', n + ' packets transmitted, ' + n + ' received, 0% packet loss']));
+      },
+
+      curl: function (args) {
+        var a = opciones('curl', args, 'siILfS', 'XHd');
+        pedir('curl', a.pos, 1, 'la dirección');
+        var m = /^(?:https?:\/\/)?([^\/:?#]+)(?::(\d+))?([^#]*)/.exec(a.pos[0]);
+        if (!m) throw fallo('curl: «' + a.pos[0] + '» no es una dirección válida.');
+        var puerto = m[2] || (/^https/.test(a.pos[0]) ? '443' : '80');
+        var codigo = '200 OK';
+        var cuerpo;
+        if (m[1] === 'localhost' || m[1] === '127.0.0.1') {
+          if (puerto === '3000') {
+            var salud = /^\/salud\/?(\?|$)/.test(m[3]);
+            if (!salud) codigo = '404 Not Found';
+            cuerpo = salud ? '{"ok":true,"servicio":"nexus-labs","estado":"activo"}' : '{"ok":false,"error":"no encontrado"}';
+          } else if (puerto === '80') cuerpo = '<h1>Bienvenido a nginx</h1>';
+          else throw fallo('curl: (7) No se pudo conectar con localhost en el puerto ' + puerto + ': Conexión rehusada');
+        } else cuerpo = JSON.stringify({ ok: true, simulado: true, url: a.pos[0] });
+        var cab = a.op.i || a.op.I ? 'HTTP/1.1 ' + codigo + '\nContent-Type: ' + (cuerpo[0] === '{' ? 'application/json' : 'text/html') + '\n\n' : '';
+        return cab + (a.op.I ? '' : cuerpo + '\n');
+      },
+
+      ss: function (args) {
+        var a = opciones('ss', args, 'tulnpa');
+        var filas = a.op.u && !a.op.t ? [] : st.puertos;
+        return deLineas(['Netid  State   Local Address:Port' + (a.op.p ? '   Process' : '')].concat(a.op.l || a.op.a ? filas.map(function (p) {
+          return p.proto.padEnd(6) + ' ' + p.state.padEnd(7) + ' ' + (a.op.p ? p.local.padEnd(20) + ' ' + p.proc : p.local);
+        }) : []));
+      },
+
+      date: function () { return 'lun 21 dic 2026 09:05:00 -05\n'; },
+      uname: function (args) { return opciones('uname', args, 'asrn').op.a ? 'Linux nexus-srv 6.1.0 x86_64 GNU/Linux\n' : 'Linux\n'; },
+      history: function () { return deLineas(st.comandos.map(function (c, i) { return String(i + 1).padStart(5) + '  ' + c; })); },
+      'true': function () { return ''; },
+      'false': function (args, entrada, pantalla, e) { e.codigo = 1; return ''; },
+      clear: function () { return ''; },
+      sudo: function () { throw fallo('sudo: en esta práctica no hace falta ser administrador: escribe el comando sin sudo.'); },
+      man: function (args) { throw fallo('man: el manual no está en esta práctica. Mira el ejemplo del reto' + (args[0] ? ' para «' + args[0] + '»' : '') + '.'); },
+      bash: function (args, entrada, pantalla, e) { return correrGuion('bash', args, 4, e); },
+      sh: function (args, entrada, pantalla, e) { return correrGuion('sh', args, 4, e); }
+    };
+
+    function recorrer(n, ruta, accion, nivel) {
+      if (n.tipo !== 'dir') return;
+      Object.keys(n.hijos).sort().forEach(function (k) {
+        var r = ruta ? ruta + '/' + k : ruta + k;
+        accion(r, n.hijos[k], nivel);
+        recorrer(n.hijos[k], r, accion, (nivel || 0) + 1);
+      });
+    }
+
+    // Un script corre aparte: sus cd y sus variables no cambian tu terminal.
+    function correrGuion(cmd, args, bit, e) {
+      if (!args.length) throw fallo(cmd + ': indica el script, por ejemplo ' + cmd + ' scripts/backup.sh.');
+      var texto = leerPara(cmd, args[0]);
+      if (!puede(buscar(args[0]), bit)) throw fallo('bash: ' + args[0] + ': Permiso denegado. Dale permiso con chmod +x ' + args[0] + '.');
+      if (st.dentro >= 3) throw fallo('bash: demasiados scripts dentro de otros.');
+      var lineas = texto.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== '#'; });
+      if (lineas.length > MAX_CMDS) throw fallo('bash: el script tiene demasiadas líneas para esta práctica.');
+      var antes = { cwd: st.cwd, anterior: st.anterior, env: Object.assign(Object.create(null), st.env), exportadas: Object.assign(Object.create(null), st.exportadas), codigo: st.codigo };
+      st.dentro = (st.dentro || 0) + 1;
+      try {
+        var out = lineas.map(function (l) { return ejecutarLinea(l).out; }).join('');
+        e.codigo = st.codigo;
+        return out;
+      } finally {
+        st.dentro--;
+        Object.assign(st, antes);
+      }
+    }
+
+    // ---------- Línea → órdenes, tuberías y redirecciones ----------
+
+    function ejecutarEtapa(fichas, entrada, pantalla) {
+      var palabras = [];
+      var salida = null;
+      var errores = null;
+      for (var i = 0; i < fichas.length; i++) {
+        var f = fichas[i];
+        if (f.op === '2>&1') { errores = 'salida'; continue; }
+        if (f.op) {
+          var d = fichas[++i];
+          if (!d || d.op) throw fallo('bash: falta el nombre del archivo después de «' + f.op + '».');
+          var rutas = expandir(d);
+          if (rutas.length > 1) throw fallo('bash: ' + d.v + ': redirección ambigua: coincide con varios archivos.');
+          var ruta = rutas[0];
+          if (f.op === '<') entrada = leerPara('bash', ruta);
+          else if (f.op[0] === '2') errores = { ruta: ruta, mas: f.op === '2>>' };
+          else { if (salida) escribir(salida.ruta, '', salida.mas); salida = { ruta: ruta, mas: f.op === '>>' }; }
+        } else palabras.push(f);
+      }
+      // La redirección se prepara antes de ejecutar: «cat a > a» vacía el archivo, como en bash.
+      if (salida) escribir(salida.ruta, '', salida.mas);
+      var argv = [].concat.apply([], palabras.map(function (f, k) {
+        var asigna = k === 0 && /^[A-Za-z_]\w*=/.test(f.v);
+        return asigna ? [f.v] : expandir(f);
+      }));
+      var e = [];
+      var out = '';
+      if (argv.length) {
+        try {
+          if (palabras.length === 1 && /^[A-Za-z_]\w*=/.test(argv[0])) {
+            var eq = argv[0].indexOf('=');
+            if (BLOQUEADAS.has(argv[0].slice(0, eq))) throw fallo('bash: nombre de variable no permitido.');
+            st.env[argv[0].slice(0, eq)] = argv[0].slice(eq + 1);
+          } else if (argv[0].indexOf('/') >= 0) {
+            var n = buscar(argv[0]);
+            if (!n) throw fallo('bash: ' + argv[0] + ': No existe el archivo o el directorio');
+            if (n.tipo === 'dir') throw fallo('bash: ' + argv[0] + ': Es un directorio');
+            out = correrGuion('bash', argv, 5, e);
+          } else if (Object.prototype.hasOwnProperty.call(COMANDOS, argv[0])) {
+            out = COMANDOS[argv[0]](argv.slice(1), entrada, pantalla && !salida, e);
+          } else {
+            throw fallo('bash: ' + argv[0] + ': orden no encontrada en esta práctica.' + (argv[0] !== argv[0].toLowerCase() && COMANDOS[argv[0].toLowerCase()] ? ' En Linux las mayúsculas importan: prueba ' + argv[0].toLowerCase() + '.' : ''));
+          }
+        } catch (x) {
+          if (!x.shell) throw x;
+          e.push(x.message);
+        }
+      }
+      if (out.length > MAX_OUTPUT) { out = ''; e = ['bash: salida máxima excedida (64 KB).']; }
+      var err = deLineas(e);
+      if (errores === 'salida') { out = err + out; err = ''; }
+      else if (errores) { escribir(errores.ruta, err, errores.mas); err = ''; }
+      if (salida) { escribir(salida.ruta, out, true); out = ''; }
+      return { argv: argv, out: out, err: err, codigo: e.length ? 1 : e.codigo || 0 };
     }
 
     function ejecutarLinea(linea) {
-      var cruda = String(linea || '').trim();
-      if (!cruda || cruda.charAt(0) === '#') return { ok: true, out: '' };
-      if (tieneSegmentoBloqueado(cruda)) {
-        return { ok: false, out: 'Error de seguridad: nombre de propiedad bloqueado.\n' };
+      var fichas;
+      var res = { ok: true, out: '' };
+      function leer(trozo) { return leerLinea(trozo, Object.assign(Object.create(null), st.env, { '?': String(st.codigo) })); }
+      try {
+        fichas = leer(linea);
+      } catch (x) {
+        if (!x.shell) throw x;
+        st.codigo = 2;
+        return { ok: false, out: x.message + '\n' };
       }
-      var tokens = dividirPartes(cruda);
-      if (!tokens.length) return { ok: true, out: '' };
-
-      // Separar redirección final (> o >>)
-      var redirTipo = null;
-      var redirArchivo = null;
-      if (tokens.length >= 2 && (tokens[tokens.length - 2] === '>' || tokens[tokens.length - 2] === '>>')) {
-        redirTipo = tokens[tokens.length - 2];
-        redirArchivo = tokens[tokens.length - 1];
-        tokens = tokens.slice(0, tokens.length - 2);
+      // Divide en órdenes unidas por ; && || y cada una en etapas unidas por |.
+      var ordenes = [{ con: ';', ini: 0, etapas: [[]] }];
+      for (var i = 0; i < fichas.length; i++) {
+        var op = fichas[i].op;
+        var o = ordenes[ordenes.length - 1];
+        var etapa = o.etapas[o.etapas.length - 1];
+        if (op === '|' || op === '&&' || op === '||' || op === ';') {
+          if (!etapa.length) { st.codigo = 2; return { ok: false, out: 'bash: error de sintaxis cerca de «' + op + '»: falta un comando antes.\n' }; }
+          if (op === '|') o.etapas.push([]); else { o.fin = fichas[i].fin - op.length; ordenes.push({ con: op, ini: fichas[i].fin, etapas: [[]] }); }
+        } else etapa.push(fichas[i]);
       }
-
-      // Separar tuberías (|)
-      var etapas = [];
-      var actual = [];
-      for (var i = 0; i < tokens.length; i++) {
-        if (tokens[i] === '|') {
-          if (actual.length) etapas.push(actual);
-          actual = [];
-        } else {
-          actual.push(tokens[i]);
-        }
+      var ult = ordenes[ordenes.length - 1];
+      if (!ult.etapas[ult.etapas.length - 1].length) {
+        if (ult.etapas.length > 1 || ult.con !== ';') { st.codigo = 2; return { ok: false, out: 'bash: falta un comando al final de la línea.\n' }; }
+        ordenes.pop();
       }
-      if (actual.length) etapas.push(actual);
-
-      st.comandos.push(cruda);
-      var pipeBuf = '';
-      var ultimo = { ok: true, out: '' };
-      for (var e = 0; e < etapas.length; e++) {
-        ultimo = ejecutarSimple(etapas[e], pipeBuf);
-        if (!ultimo.ok) return ultimo;
-        pipeBuf = ultimo.out;
-      }
-
-      if (redirTipo && redirArchivo) {
-        var absRedir = normalizar(redirArchivo);
-        if (!absRedir || absRedir === '/') return { ok: false, out: 'bash: ruta de redirección inválida\n' };
-        var existente = resolverNodo(absRedir);
-        if (existente && existente.tipo === 'dir') {
-          return { ok: false, out: 'bash: ' + redirArchivo + ': Es un directorio\n' };
-        }
-        var nuevoContenido = (existente && redirTipo === '>>') ? (existente.contenido + ultimo.out) : ultimo.out;
-        if (nuevoContenido.length > MAX_FILE_SIZE) {
-          return { ok: false, out: 'bash: límite de tamaño de archivo excedido (64 KB).\n' };
-        }
-        if (existente) {
-          existente.contenido = nuevoContenido;
-        } else {
-          var pR = resolverPadre(absRedir);
-          if (!pR) return { ok: false, out: 'bash: ' + redirArchivo + ': No existe el directorio padre\n' };
-          if (contarNodos(st.raiz, 0) + 1 > MAX_NODES) {
-            return { ok: false, out: 'bash: límite máximo de nodos alcanzado (' + MAX_NODES + ').\n' };
+      ordenes.forEach(function (o) {
+        if ((o.con === '&&' && st.codigo) || (o.con === '||' && !st.codigo)) return;
+        var paso = null;
+        var argvs = [];
+        // Se lee de nuevo justo antes de ejecutar: en «A=1; echo $A» la variable ya tiene su valor.
+        var etapas = [[]];
+        leer(linea.slice(o.ini, o.fin)).forEach(function (f) { if (f.op === '|') etapas.push([]); else etapas[etapas.length - 1].push(f); });
+        etapas.forEach(function (etapa, k) {
+          var r;
+          try {
+            r = ejecutarEtapa(etapa, paso, k === etapas.length - 1);
+          } catch (x) {
+            if (!x.shell) throw x;
+            r = { argv: [], out: '', err: x.message + '\n', codigo: 1 };
           }
-          pR.padre.hijos[pR.nombre] = crearArchivo(nuevoContenido, '644');
-        }
-        return { ok: true, out: '' };
-      }
-
-      return ultimo;
+          argvs.push(r.argv);
+          res.out += r.err;
+          paso = r.out;
+          st.codigo = r.codigo;
+        });
+        res.out += paso;
+        if (!st.dentro) st.ordenes.push({ ok: !st.codigo, etapas: argvs, out: paso });
+      });
+      res.ok = !st.codigo;
+      return res;
     }
 
     function ejecutar(texto) {
       var crudo = String(texto || '');
-      if (crudo.length > MAX_INPUT) {
-        return { ok: false, salida: 'Entrada demasiado larga (máximo ' + MAX_INPUT + ' caracteres).', estado: snapshot() };
-      }
-      var lineas = crudo.replace(/\r\n/g, '\n').split('\n');
+      if (crudo.length > MAX_INPUT) return { ok: false, salida: 'Entrada demasiado larga (máximo ' + MAX_INPUT + ' caracteres).', estado: snapshot() };
+      var lineas = crudo.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== '#'; });
+      if (!lineas.length) return { ok: false, salida: 'Escribe al menos un comando Linux (por ejemplo: pwd).', estado: snapshot() };
       var salidas = [];
-      var salidaTotal = 0;
+      var total = 0;
       var todoOk = true;
       var ultimoOk = true; // el estado de la terminal es el del último comando
-      var ejecutadas = 0;
       for (var i = 0; i < lineas.length; i++) {
-        var l = lineas[i].trim();
-        if (!l || l.charAt(0) === '#') continue;
-        ejecutadas++;
-        if (ejecutadas > MAX_CMDS) {
+        if (i >= MAX_CMDS) {
           salidas.push('Límite alcanzado: máximo ' + MAX_CMDS + ' comandos por ejecución.');
           todoOk = false;
           break;
         }
-        var r;
-        try {
-          r = ejecutarLinea(l);
-        } catch (err) {
-          r = { ok: false, out: 'Error interno al ejecutar el comando.\n' };
-        }
-        var trozo = '$ ' + l + (r.out ? ('\n' + r.out.replace(/\n$/, '')) : '');
-        if (salidaTotal + trozo.length > MAX_OUTPUT) {
+        st.comandos.push(lineas[i]);
+        var r = ejecutarLinea(lineas[i]);
+        var trozo = '$ ' + lineas[i] + (r.out ? '\n' + r.out.replace(/\n$/, '') : '');
+        if (total + trozo.length > MAX_OUTPUT) {
           salidas.push('Salida truncada: límite máximo alcanzado (64 KB).');
           todoOk = false;
           break;
         }
         salidas.push(trozo);
-        salidaTotal += trozo.length + 1;
+        total += trozo.length + 1;
         if (!r.ok) todoOk = false;
         ultimoOk = r.ok;
-      }
-      if (!ejecutadas) {
-        return { ok: false, salida: 'Escribe al menos un comando Linux (por ejemplo: pwd).', estado: snapshot() };
       }
       return { ok: todoOk, ultimoOk: ultimoOk, salida: salidas.join('\n'), estado: snapshot() };
     }
 
-    function listarHome() {
-      var home = resolverNodo('/home/alumno');
-      if (!home || home.tipo !== 'dir') return [];
-      var nombres = Object.keys(home.hijos).sort();
-      return nombres.filter(function (n) { return n.charAt(0) !== '.'; }).map(function (n) {
-        var h = home.hijos[n];
-        return { nombre: n, tipo: h.tipo, mode: h.mode };
-      });
-    }
-
     function snapshot() {
+      var home = nodoEn('/home/alumno');
       return {
         cwd: st.cwd,
         env: Object.assign(Object.create(null), st.env),
+        exportadas: Object.keys(st.exportadas),
         comandos: st.comandos.slice(),
-        home: listarHome(),
+        ordenes: st.ordenes.slice(),
+        home: home && home.tipo === 'dir' ? Object.keys(home.hijos).sort().filter(function (n) { return n[0] !== '.'; }).map(function (n) {
+          return { nombre: n, tipo: home.hijos[n].tipo, mode: home.hijos[n].mode };
+        }) : [],
         hostname: st.hostname
       };
     }
 
-    function leerArchivo(ruta) {
-      var n = resolverNodo(normalizar(ruta));
-      if (!n || n.tipo !== 'file') return null;
-      return { contenido: n.contenido, mode: n.mode };
-    }
-
-    function existe(ruta) {
-      var n = resolverNodo(normalizar(ruta));
-      return n ? n.tipo : null;
-    }
-
-    function leerModo(ruta) {
-      var n = resolverNodo(normalizar(ruta));
-      return n ? n.mode : null;
-    }
-
     return {
       ejecutar: ejecutar,
-      reiniciar: reiniciar,
+      reiniciar: function () { st = crearSemilla(); },
       estado: snapshot,
-      leerArchivo: leerArchivo,
-      existe: existe,
-      leerModo: leerModo
+      leerArchivo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'file' ? { contenido: n.contenido, mode: n.mode } : null; },
+      existe: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.tipo : null; },
+      leerModo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.mode : null; }
     };
   }
 
