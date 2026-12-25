@@ -158,24 +158,22 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		s.errorInterno(w, "resumen", err)
 		return
 	}
-	hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
+	historial, err := s.progreso.Historial(r.Context(), u.ID)
 	if err != nil {
-		s.errorInterno(w, "completados", err)
+		s.errorInterno(w, "historial", err)
 		return
 	}
-	var inicio vistaInicio
-	if c := s.cursos[Rutas[0].Slug]; c != nil {
-		inicio = calcularInicio(c, hechos)
-		id, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
-		if err != nil {
-			s.errorInterno(w, "leer lenguaje", err)
-			return
-		}
-		if l := c.BuscarLenguaje(id); l != nil {
-			inicio.Lenguaje = l.Nombre
-		}
+	hechos := make(map[string]bool, len(historial))
+	for _, h := range historial {
+		hechos[h.Reto] = true
 	}
-	inicio.RetosHechosTotal = len(hechos)
+	ruta := s.rutaDondeSigue(historial, hechos)
+	var inicio vistaInicio
+	if c := s.cursos[ruta.Slug]; c != nil {
+		inicio = calcularInicio(c, hechos)
+	}
+	inicio.Meta = calcularMeta(historial, ritmoElegido(r), s.progreso.Ahora())
+	inicio.ponerActividad(historial, s.cursos, s.progreso.Ahora())
 	inicio.ponerRutas(s.rutas(), s.cursos, hechos)
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "inicio", pageData{
@@ -187,7 +185,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		Resumen:      res,
 		PruebaPasada: r.URL.Query().Get("prueba"),
 		Inicio:       inicio,
-		Primera:      Rutas[0],
+		Primera:      ruta,
 		AulaAbierta:  s.flags.On("aula"),
 	})
 }

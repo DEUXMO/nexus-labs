@@ -71,7 +71,11 @@ self.onmessage = function (e) {
           linea: r.error.linea,
           original: original(r.error)
         } : null;
-        responder({ salida: r.salida, error: error });
+        var salida = { salida: r.salida, error: error };
+        if (m.pasos && m.lang === 'py' && !error) {
+          try { salida.pasos = pedirAyudas().pasos(m.codigo); } catch (e) { /* las variables son un extra */ }
+        }
+        responder(salida);
       });
     }
     if (m.tipo === 'revisar') {

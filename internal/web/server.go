@@ -171,6 +171,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /nueva-clave", s.handleNuevaClave)
 	mux.HandleFunc("GET /pruebas/ultimo-correo", s.handleUltimoCorreo)
 	mux.HandleFunc("GET /inicio", s.handleInicio)
+	mux.HandleFunc("POST /inicio/ritmo", s.handleRitmo)
 	mux.HandleFunc("GET /rutas/{ruta}", s.handleRuta)
 	mux.HandleFunc("POST /rutas/{ruta}/lenguaje", s.handleElegirLenguaje)
 	mux.HandleFunc("GET /aula/{curso}", s.handleAulaCurso)

@@ -11,14 +11,15 @@ El aula y los entornos **no se tocan por dentro**. Solo se hablan con mensajes f
 ```
 Aula (código principal)                      Entorno (caja aislada)
   ── cargar {reto, entorno, lenguaje?, codigo?, archivos?, escenario?, comprobar, desdeCero?, tema} ─▶
-  ── ejecutar ─────────────────────────────▶
-  ◀──────────────── salida {texto, error} ─
+  ── ejecutar {pasos?} ────────────────────▶
+  ◀──────── salida {texto, error, pasos?} ─
   ── comprobar ────────────────────────────▶
   ◀── resultado {aprobado, mensaje, detalle, salida, linea, original} ─
   ◀──────────────── cambio {codigo} ───────   (para guardar el borrador del alumno)
+  ◀──────────────── cursor {linea, columna}   (barra de estado del aula de prueba)
   ◀──────────────── listo {lenguaje?, capacidades?} / estado {fase, mensaje} / error ─
   ── tema {tema} ──────────────────────────▶   (claro u oscuro: la caja no puede leer el del aula)
-  ── enfocar ──────────────────────────────▶   (pasa el foco al editor, p. ej. en móvil)
+  ── enfocar {linea?} ─────────────────────▶   (pasa el foco al editor y, si hay línea, la selecciona)
 ```
 
 `capacidades` (por ejemplo `{ejecutar, comprobar, consola}`) permite que cada entorno muestre u oculte controles del aula, y `estado` (`cargando`, `listo`, `error`) alimenta los avisos de carga y recuperación sin saltos visuales ni perder el código escrito. Los cursos de herramienta única (`lenguajes: []`) no obligan a escoger lenguaje y pueden incluir `escenario` y múltiples `archivos` en `inicial`.

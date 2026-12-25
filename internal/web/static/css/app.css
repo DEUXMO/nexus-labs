@@ -464,102 +464,108 @@ a { color: var(--senal); }
 }
 .aviso-icono { font-weight: 800; }
 
-/* Inicio personal */
-.inicio {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "cabeza marcador" "panel panel" "rutas rutas";
-  column-gap: 2rem;
-  padding-block: 3rem 3.5rem;
-}
-.inicio-cabeza { grid-area: cabeza; display: grid; gap: 0.5rem; }
-.inicio-saludo, .inicio-detalle { color: var(--secundario); }
-.inicio-detalle { font-size: 1.0625rem; }
+/* Inicio personal: saludo y datos, siguiente paso, y debajo rutas en tarjetas + semana */
+body:has(.inicio) .contenedor { max-width: 82.5rem; }
+.inicio { display: grid; gap: 1.75rem; padding-block: 2rem 2.5rem; }
+.inicio-cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
+.inicio-cabeza h1 { margin: 0.125rem 0 0.25rem; font-size: 2.125rem; }
+.inicio-saludo { color: var(--secundario); font-size: var(--t-13); font-weight: 700; }
+.inicio-detalle, .inicio-nota { color: var(--secundario); font-size: 0.9375rem; }
+.marcador { display: flex; margin: 0; padding-block: 0.875rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio-panel); }
+.marcador > div { padding-inline: 1rem; }
+.marcador > div + div { border-left: 1px solid var(--linea); }
+.marcador dt { color: var(--secundario); font-size: var(--t-13); }
+.marcador dd { margin: 0; font-size: 1.125rem; font-weight: 800; }
+.marcador-racha dd, .marcador-xp dd { color: var(--logro); }
+.marcador-avance dd { color: var(--senal); }
 
-.marcador {
-  grid-area: marcador;
-  align-self: end;
-  display: flex;
-  gap: 1.75rem;
-  margin: 0;
-  background: var(--superficie);
-  border: 1px solid var(--linea);
-  border-radius: 14px;
-  padding: 0.75rem 1.375rem;
-}
-.marcador-dato dt { color: var(--secundario); font-size: var(--t-13); }
-.marcador-dato dd { margin: 0; font-size: var(--t-25); font-weight: 800; line-height: 1.1; }
-.marcador-xp dd { color: var(--logro); }
-
-.niveles-panel {
-  grid-area: panel;
-  margin-top: 1.5rem;
-  background: var(--superficie);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-panel);
-  padding: 1.75rem;
-}
-.niveles-panel-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-.niveles-panel-cab h2 { font-size: 1.125rem; }
-.niveles-panel-cab p { color: var(--secundario); font-size: 0.875rem; }
-.niveles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
-.nivel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.625rem;
-  text-align: center;
-  color: var(--secundario);
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  padding-inline: 0.5rem;
-}
-.nivel:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 0.6875rem;
-  left: calc(50% + 1.5rem);
-  right: calc(-50% + 1.5rem);
-  height: 2px;
-  background: var(--linea);
-}
-.nivel .nodo { border-width: 2px; border-color: var(--borde-control); }
-.nivel-actual { color: var(--texto); font-weight: 700; }
-.nivel-actual .nodo {
-  border-color: var(--senal);
-  background: radial-gradient(circle, var(--senal) 0 36%, var(--fondo) 42%);
-}
-/* Niveles completados: nodo relleno y la línea que sale de ellos en el color de señal. */
-.nivel-hecho .nodo { border-color: var(--senal); background: var(--senal); }
-.nivel-hecho:not(:last-child)::after { background: var(--senal); }
-.nivel-movil { display: none; }
-.nivel-accion { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.75rem; }
+.paso { padding: 1.5rem 1.5rem 1.25rem; border: 1px solid var(--linea); border-radius: var(--radio-panel); background: linear-gradient(135deg, color-mix(in oklab, var(--senal) 8%, var(--superficie)), var(--superficie) 60%); }
+.paso-cabeza { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+.paso-texto { flex: 1 1 20rem; min-width: 0; }
+.paso-ruta { color: var(--secundario); font-size: var(--t-13); font-weight: 700; }
+.paso-estado, .meta-porciento, .cabecera-rol { padding: 0.125rem 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--senal) 14%, var(--superficie)); color: var(--senal); font-size: var(--t-13); font-weight: 700; }
+.paso-estado { margin-right: 0.375rem; }
+.paso h2 { margin-block: 0.375rem 0.25rem; font-size: 1.375rem; }
+.paso-resumen { max-width: 38rem; color: var(--secundario); font-size: 0.875rem; }
+.paso-cuenta { display: grid; justify-items: end; font-size: var(--t-13); }
+.paso-cuenta span, .inicio-fila > p { color: var(--secundario); font-size: var(--t-13); }
+.niveles { list-style: none; margin: 1.375rem 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.nivel { position: relative; display: grid; gap: 0.5rem; align-content: start; padding-right: 0.75rem; color: var(--secundario); font-size: var(--t-13); line-height: 1.35; }
+.nivel:not(:last-child)::after { content: ""; position: absolute; top: 0.5rem; left: 1.625rem; right: 0.5rem; height: 2px; background: var(--linea); }
+.paso .nodo { width: 1.125rem; height: 1.125rem; border: 2px solid var(--borde-control); }
+.paso .nivel-actual .nodo { border-color: var(--senal); background: radial-gradient(circle, var(--senal) 0 36%, var(--fondo) 42%); }
+.paso .nivel-hecho .nodo { border-color: var(--exito); background: var(--exito); }
+.paso .nivel-hecho .nodo { display: grid; place-items: center; }
+.niveles .nivel-hecho .nodo::after { content: "✓"; color: var(--fondo); font-size: 0.6875rem; font-weight: 800; line-height: 1; }
+.nivel.nivel-actual { color: var(--texto); font-weight: 700; }
+.nivel-hecho:not(:last-child)::after { background: var(--exito); }
+.nivel-accion { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.25rem; }
 .nivel-accion p { color: var(--secundario); font-size: 0.9375rem; }
+.paso-leyenda { list-style: none; display: flex; gap: 1rem; margin: 0 0 0 auto; padding: 0; color: var(--secundario); font-size: var(--t-13); }
+.paso-leyenda li { display: flex; align-items: center; gap: 0.375rem; }
+.paso .paso-leyenda .nodo { width: 0.75rem; height: 0.75rem; }
 
-.inicio-rutas { grid-area: rutas; padding-top: 3rem; }
-.rutas-marcha { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
-.ruta-marcha {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 0.75rem 2rem;
-  padding: 1.5rem 1.75rem;
-  border: 1px solid var(--linea);
-  border-top: 3px solid var(--color-ruta);
-  border-radius: var(--radio-panel);
-  background: var(--superficie);
+.inicio-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.5rem; align-items: start; }
+.inicio-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.inicio-fila h2 { font-size: 1.1875rem; }
+.inicio-rutas > .inicio-nota { font-size: 0.875rem; }
+.rutas-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.875rem; }
+.rutas-filtros[hidden] { display: none; }
+.rutas-filtros > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ruta-filtro, .ritmos button { min-height: 2.25rem; border: 1px solid var(--borde-control); background: transparent; color: var(--texto); font: inherit; font-weight: 700; cursor: pointer; }
+.ruta-filtro { padding: 0.25rem 0.875rem; border-radius: 999px; font-size: 0.875rem; }
+.ruta-filtro:hover, .ritmos button:hover { border-color: var(--senal); }
+.ruta-filtro[aria-pressed="true"], .ritmos [aria-pressed="true"] { border-color: var(--senal); background: color-mix(in oklab, var(--senal) 14%, var(--superficie)); }
+.ruta-filtro[aria-pressed="true"] { color: var(--senal); }
+.rutas-filtros input { min-height: 2.5rem; width: 15rem; max-width: 100%; padding: 0.375rem 0.75rem; border: 1px solid var(--borde-control); border-radius: var(--radio-boton); background: transparent; color: var(--texto); font: inherit; font-size: 0.875rem; }
+.rutas-filtros input::placeholder { color: var(--secundario); opacity: 1; }
+.rutas-tarjetas { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.875rem; margin: 0.875rem 0 0; padding: 0; }
+.ruta-tarjeta, .ruta-tarjeta + .ruta-tarjeta { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 1.125rem 1.125rem 0.875rem; border: 1px solid var(--linea); border-left: 4px solid var(--color-ruta); border-radius: var(--radio-panel); background: var(--superficie); }
+.ruta-tarjeta[hidden], .ruta-mas[hidden] { display: none; }
+.ruta-mas { padding: 1.125rem; border: 1px dashed var(--borde-control); border-radius: var(--radio-panel); }
+.ruta-tarjeta-cab { display: flex; align-items: center; gap: 0.75rem; }
+.ruta-tarjeta .ruta-icono, .paso .ruta-icono { color: var(--color-ruta); }
+.ruta-mas .ruta-icono { border-style: dashed; background: transparent; color: var(--secundario); font-size: 1.25rem; }
+.ruta-tarjeta-estado { margin-left: auto; color: var(--secundario); font-size: var(--t-13); font-weight: 700; }
+.ruta-tarjeta-estado::before { content: ""; display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: 0.375rem; border: 2px solid currentColor; border-radius: 50%; }
+[data-estado="En curso"] .ruta-tarjeta-estado { color: var(--senal); }
+[data-estado="Completada"] .ruta-tarjeta-estado { color: var(--exito-texto); }
+[data-estado="En curso"] .ruta-tarjeta-estado::before, [data-estado="Completada"] .ruta-tarjeta-estado::before { background: currentColor; }
+.ruta-tarjeta h3, .ruta-mas h3 { margin-block: 0.875rem 0.25rem; font-size: 1rem; }
+.ruta-tarjeta-resumen { color: var(--secundario); font-size: var(--t-13); line-height: 1.5; }
+.ruta-tarjeta-avance { margin-top: 0.75rem; }
+.ruta-tarjeta-avance p, .ruta-tarjeta-pie { display: flex; justify-content: space-between; gap: 1rem; color: var(--secundario); font-size: var(--t-13); }
+.ruta-tarjeta-avance strong { color: var(--color-ruta); }
+.ruta-tarjeta-pie { margin-top: auto; padding-top: 1.375rem; }
+.nivel-accion .boton { gap: 0.5rem; }
+.ruta-tarjeta-pie::before { content: ""; position: absolute; left: 1.125rem; right: 1.125rem; margin-top: -0.5rem; border-top: 1px solid var(--linea); }
+.ruta-abrir { color: var(--texto); font-weight: 700; white-space: nowrap; }
+.rutas-vacio { margin-top: 1rem; color: var(--secundario); }
+
+.inicio-lado { display: grid; gap: 1.125rem; }
+.inicio-caja { padding: 1.125rem; border: 1px solid var(--linea); border-radius: var(--radio-panel); background: var(--superficie); }
+.inicio-caja h2 { font-size: 1rem; }
+.inicio-caja .inicio-nota { font-size: 0.875rem; }
+.inicio-caja .ruta-progreso { margin-top: 0.75rem; }
+.meta-dias { list-style: none; display: flex; justify-content: space-between; margin: 1rem 0; padding: 0; }
+.meta-dias li { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border: 2px solid transparent; border-radius: 50%; background: var(--superficie-elevada); color: var(--secundario); font-size: 0.75rem; font-weight: 700; }
+.meta-dias .dia-hoy { border-color: var(--senal); background: transparent; color: var(--texto); }
+.meta-dias .dia-hecho { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+.meta-dias .dia-hecho.dia-hoy { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--senal); }
+.ritmos { display: flex; gap: 0.375rem; margin-top: 0.375rem; }
+.ritmos button { flex: 1; padding: 0.375rem 0.25rem; border-radius: var(--radio-boton); font-size: var(--t-13); }
+.actividad { list-style: none; margin: 0.625rem 0 0; padding: 0; font-size: 0.875rem; }
+.actividad li { position: relative; display: grid; padding: 0.5rem 0 0.5rem 1.25rem; }
+.actividad li + li { border-top: 1px solid var(--linea); }
+.actividad li::before { content: ""; position: absolute; left: 0; top: 0.875rem; width: 0.5625rem; height: 0.5625rem; border: 2px solid var(--borde-control); border-radius: 50%; }
+.actividad .actividad-hecha::before { border-color: var(--exito); background: var(--exito); }
+.actividad .actividad-sigue::before { border-color: var(--senal); }
+.actividad span { color: var(--secundario); font-size: var(--t-13); }
+
+@media (max-width: 1100px) {
+  .inicio-columnas { grid-template-columns: minmax(0, 1fr); }
+  .paso-leyenda, .cabecera-rol { display: none; }
 }
-.ruta-marcha + .ruta-marcha { border-top: 3px solid var(--color-ruta); }
-.ruta-marcha h3 { font-size: 1.375rem; }
-.ruta-marcha-estado { color: var(--color-ruta); font-size: var(--t-13); font-weight: 700; }
-.ruta-marcha-avance { margin-top: 0.5rem; color: var(--secundario); font-size: 0.875rem; }
-.ruta-abrir { color: var(--senal); font-weight: 700; white-space: nowrap; }
 
 @media (max-width: 760px) {
   .cuenta { grid-template-columns: 1fr; min-height: 0; }
@@ -571,23 +577,15 @@ a { color: var(--senal); }
   .cabecera-nombre .nombre-corto { display: inline; }
   .cabecera-acciones { gap: 0.5rem; }
 
-  .inicio {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "cabeza" "panel" "marcador" "rutas";
-    padding-block: 2rem 1rem;
-  }
-  .niveles-panel { padding: 1.25rem; }
-  .nivel { padding-inline: 0; }
-  .ruta-marcha { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
-  .nivel:not(:last-child)::after { left: calc(50% + 1rem); right: calc(-50% + 1rem); }
-  .nivel-nombre {
-    position: absolute; width: 1px; height: 1px; margin: -1px;
-    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-  .nivel-movil { display: block; font-weight: 700; font-size: 0.9375rem; margin-top: 1.25rem; }
-  .nivel-accion { flex-direction: column; align-items: stretch; gap: 0.75rem; margin-top: 1rem; }
-  .nivel-accion p { font-size: var(--t-13); }
-  .marcador { margin-top: 1.5rem; justify-self: start; }
+  .inicio { padding-block: 1.5rem 1rem; }
+  .marcador { flex-wrap: wrap; row-gap: 0.75rem; }
+  .paso { padding: 1.25rem; }
+  .paso-cuenta { justify-items: start; }
+  .nivel { padding-right: 0; }
+  .nivel:not(.nivel-actual) .nivel-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nivel-actual .nivel-nombre { white-space: nowrap; }
+  .nivel-accion { flex-direction: column; align-items: stretch; }
+  .rutas-tarjetas { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {
@@ -873,6 +871,10 @@ a { color: var(--senal); }
 .cabecera-admin:hover { border-color: var(--senal); }
 .cabecera-admin[aria-current="page"] { border-color: var(--senal); background: color-mix(in oklab, var(--senal) 14%, var(--superficie)); }
 
+.cabecera-marca { display: flex; align-items: center; gap: 0.875rem; }
+.cabecera-marca + .cabecera-nav { margin-left: auto; }
+.cabecera-marca + .cabecera-nav a[aria-current] { color: var(--senal); background: color-mix(in oklab, var(--senal) 14%, var(--superficie)); border-color: transparent; }
+
 .cabecera-crear { min-height: 2.75rem; padding-inline: 1.125rem; }
 
 /* Enlace secundario del panel actual en /inicio */
@@ -1124,7 +1126,9 @@ a { color: var(--senal); }
   .boton-secundario,
   .boton-tema,
   .cabecera-admin,
-  .ruta-marcha,
+  .ruta-tarjeta,
+  .paso,
+  .inicio-caja,
   .cuenta-tarjeta,
   .entrar-primera,
   .admin-pill,

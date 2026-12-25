@@ -2,20 +2,25 @@ package web
 
 import (
 	"fmt"
+	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
-// vistaInicio es lo que el inicio personal muestra según el avance del alumno en la primera ruta.
+// vistaInicio es lo que el inicio personal muestra según el avance del alumno en la ruta donde sigue.
 type vistaInicio struct {
 	Estado string // "nuevo" (sin retos hechos), "en-curso" o "terminado"
 
 	// Nivel donde sigue (en-curso): número visible, nombre y el reto que le falta.
-	NivelNumero int
-	NivelNombre string
-	RetoNumero  int // posición del reto pendiente dentro de su nivel, desde 1
-	RetosNivel  int
-	URL         string // en-curso: el reto pendiente; terminado: el primer reto, para repasar
+	NivelNumero  int
+	NivelNombre  string
+	NivelResumen string
+	RetoNumero   int // posición del reto pendiente dentro de su nivel, desde 1
+	RetosNivel   int
+	URL          string // en-curso: el reto pendiente; terminado: el primer reto, para repasar
 
 	RetosHechosNivel int
 
@@ -24,13 +29,13 @@ type vistaInicio struct {
 	NivelesHechos int
 	TotalNiveles  int
 
-	RetosHechosTotal int
-	Lenguaje         string // «Python» o «JavaScript»; vacío si aún no escogió
+	NivelesHechosParte int
+	Avance             int // por ciento de los retos de la ruta donde sigue
 
-	TotalRutas  int
-	EnMarcha    []rutaInicio // la primera ruta y las que ya empezó
-	Disponibles []rutaInicio // abiertas y sin empezar
-	Pronto      []rutaInicio // todavía sin curso
+	Meta      metaSemanal
+	Actividad []actividadInicio // lo último que completó
+
+	Rutas []rutaInicio
 }
 
 type nivelInicio struct {
@@ -47,7 +52,37 @@ type rutaInicio struct {
 	TotalNiveles  int
 	RetosHechos   int
 	TotalRetos    int
+	TotalPartes   int
 	EstadoTexto   string
+}
+
+// metaSemanal cuenta los retos completados desde el lunes. Los días van en UTC, como la racha.
+type metaSemanal struct {
+	Hechos  int
+	Meta    int
+	Avance  int // por ciento, 100 como máximo
+	Dias    []diaSemana
+	Ritmos  []ritmo
+	Resumen string // para lectores de pantalla
+}
+
+type diaSemana struct {
+	Letra string
+	Hecho bool
+	Hoy   bool
+}
+
+type ritmo struct {
+	Nombre string
+	Retos  int
+	Actual bool
+}
+
+type actividadInicio struct {
+	Titulo string
+	Ruta   string
+	Dia    string // «Hoy», «Ayer» o la fecha; inicio.js añade la hora del alumno
+	Cuando time.Time
 }
 
 // calcularInicio resume el avance en un curso a partir de los retos completados (de cualquier curso).
@@ -57,19 +92,22 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 		return v
 	}
 	algunoHecho, todosHechos := false, true
+	total, completados := 0, 0
 	actual := -1
 	hechoNivel := make([]bool, len(c.Niveles))
 	for i, n := range c.Niveles {
 		completo := len(n.Retos) > 0
+		total += len(n.Retos)
 		for _, r := range n.Retos {
 			if hechos[r.ID] {
 				algunoHecho = true
+				completados++
 			} else {
 				completo = false
 				todosHechos = false
 				if actual < 0 {
 					actual = i
-					v.NivelNumero, v.NivelNombre = n.Numero, n.Nombre
+					v.NivelNumero, v.NivelNombre, v.NivelResumen = n.Numero, n.Nombre, n.Resumen
 					v.RetoNumero, v.RetosNivel = r.Indice+1, len(n.Retos)
 					v.URL = urlReto(c, r)
 				}
@@ -80,6 +118,7 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 			v.NivelesHechos++
 		}
 	}
+	v.Avance = completados * 100 / total
 	switch {
 	case !algunoHecho:
 		v.Estado = "nuevo"
@@ -102,7 +141,8 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 	}
 	if v.Estado == "nuevo" {
 		// Sin avance, el primer nivel con retos es el «actual», como antes.
-		v.NivelNumero, v.NivelNombre = c.Niveles[actual].Numero, c.Niveles[actual].Nombre
+		n := c.Niveles[actual]
+		v.NivelNumero, v.NivelNombre, v.NivelResumen = n.Numero, n.Nombre, n.Resumen
 	}
 
 	// Se muestran los niveles de la parte donde sigue (todos, si el curso no tiene partes).
@@ -119,6 +159,9 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 		for i := range c.Niveles {
 			if c.Niveles[i].Numero == n.Numero {
 				fila.Hecho = hechoNivel[i]
+				if fila.Hecho {
+					v.NivelesHechosParte++
+				}
 			}
 		}
 		v.Niveles = append(v.Niveles, fila)
@@ -126,36 +169,145 @@ func calcularInicio(c *contenido.Curso, hechos map[string]bool) vistaInicio {
 	return v
 }
 
-// ponerRutas reparte las rutas del inicio: la primera y las empezadas, las que se pueden abrir y las
-// que aún no tienen curso.
+// ponerRutas prepara una tarjeta por ruta, en el orden recomendado.
 func (v *vistaInicio) ponerRutas(rutas []Route, cursos map[string]*contenido.Curso, hechos map[string]bool) {
-	v.TotalRutas = len(rutas)
 	for i, r := range rutas {
 		item := rutaInicio{Route: r, Numero: i + 1, TotalNiveles: r.Niveles}
 		if c := cursos[r.Slug]; c != nil {
 			var niveles []nivelRuta
 			niveles, item.NivelesHechos = calcularRuta(c, hechos)
-			item.TotalNiveles = len(niveles)
+			item.TotalNiveles, item.TotalPartes = len(niveles), len(c.Partes)
 			for _, n := range niveles {
 				item.RetosHechos += n.Hechos
 				item.TotalRetos += n.Retos
 			}
 		}
 		switch {
+		case r.Status != "abierta":
+			item.EstadoTexto = "Próximamente"
 		case item.TotalRetos > 0 && item.RetosHechos == item.TotalRetos:
 			item.EstadoTexto = "Completada"
 		case item.RetosHechos > 0:
 			item.EstadoTexto = "En curso"
 		default:
-			item.EstadoTexto = "Empiezas aquí"
+			item.EstadoTexto = "Sin empezar"
 		}
-		switch {
-		case i == 0 || (r.Status == "abierta" && item.RetosHechos > 0):
-			v.EnMarcha = append(v.EnMarcha, item)
-		case r.Status == "abierta":
-			v.Disponibles = append(v.Disponibles, item)
-		default:
-			v.Pronto = append(v.Pronto, item)
+		v.Rutas = append(v.Rutas, item)
+	}
+}
+
+// rutaDondeSigue es la ruta del último reto que completó, si aún le queda algo por hacer en ella.
+// Si no, la primera.
+func (s *Server) rutaDondeSigue(historial []progreso.Hecho, hechos map[string]bool) Route {
+	visto := map[string]bool{}
+	for _, h := range historial {
+		for _, r := range Rutas {
+			c := s.cursos[r.Slug]
+			if visto[r.Slug] || c == nil || c.Reto(h.Reto) == nil {
+				continue
+			}
+			visto[r.Slug] = true
+			if s.rutaAbierta(r.Slug) && calcularInicio(c, hechos).Estado == "en-curso" {
+				return r
+			}
+		}
+	}
+	return Rutas[0]
+}
+
+const cookieRitmo = "ritmo"
+
+func ritmos() []ritmo {
+	return []ritmo{{Nombre: "Suave", Retos: 3}, {Nombre: "Normal", Retos: 5}, {Nombre: "Intenso", Retos: 8}}
+}
+
+// ritmoElegido lee la meta semanal que el alumno escogió en este navegador; 5 retos si no hay ninguna válida.
+func ritmoElegido(r *http.Request) int {
+	if k, err := r.Cookie(cookieRitmo); err == nil {
+		for _, o := range ritmos() {
+			if k.Value == strconv.Itoa(o.Retos) {
+				return o.Retos
+			}
+		}
+	}
+	return 5
+}
+
+// POST /inicio/ritmo: guarda la meta semanal en este navegador (no es un dato de la cuenta).
+func (s *Server) handleRitmo(w http.ResponseWriter, r *http.Request) {
+	if u, _ := s.usuario(r); u == nil {
+		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	for _, o := range ritmos() {
+		if r.FormValue("ritmo") == strconv.Itoa(o.Retos) {
+			http.SetCookie(w, &http.Cookie{Name: cookieRitmo, Value: strconv.Itoa(o.Retos), Path: "/inicio", MaxAge: 365 * 24 * 60 * 60, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode})
+		}
+	}
+	http.Redirect(w, r, "/inicio#meta", http.StatusSeeOther)
+}
+
+func calcularMeta(historial []progreso.Hecho, meta int, ahora time.Time) metaSemanal {
+	hoy := ahora.UTC().Truncate(24 * time.Hour)
+	indiceHoy := (int(hoy.Weekday()) + 6) % 7
+	lunes := hoy.AddDate(0, 0, -indiceHoy)
+	m := metaSemanal{Meta: meta, Ritmos: ritmos()}
+	for i := range m.Ritmos {
+		m.Ritmos[i].Actual = m.Ritmos[i].Retos == meta
+	}
+	for i, l := range []string{"L", "M", "X", "J", "V", "S", "D"} {
+		m.Dias = append(m.Dias, diaSemana{Letra: l, Hoy: i == indiceHoy})
+	}
+	for _, h := range historial {
+		if d := int(h.Cuando.UTC().Sub(lunes) / (24 * time.Hour)); !h.Cuando.Before(lunes) && d < 7 {
+			m.Hechos++
+			m.Dias[d].Hecho = true
+		}
+	}
+	m.Avance = min(100, m.Hechos*100/meta)
+	nombres := []string{"lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"}
+	m.Resumen = "Días con retos:"
+	conRetos := false
+	for i, d := range m.Dias {
+		if d.Hecho {
+			if conRetos {
+				m.Resumen += ","
+			}
+			m.Resumen += " " + nombres[i]
+			conRetos = true
+		}
+	}
+	if !conRetos {
+		m.Resumen += " ninguno todavía"
+	}
+	m.Resumen += "; hoy es " + nombres[indiceHoy]
+	return m
+}
+
+// ponerActividad muestra los dos últimos retos completados que siguen publicados.
+func (v *vistaInicio) ponerActividad(historial []progreso.Hecho, cursos map[string]*contenido.Curso, ahora time.Time) {
+	hoy := ahora.UTC().Format(time.DateOnly)
+	ayer := ahora.UTC().AddDate(0, 0, -1).Format(time.DateOnly)
+	for _, h := range historial {
+		for _, r := range Rutas {
+			c := cursos[r.Slug]
+			if c == nil || c.Reto(h.Reto) == nil {
+				continue
+			}
+			dia := h.Cuando.UTC().Format(time.DateOnly)
+			switch dia {
+			case hoy:
+				dia = "Hoy"
+			case ayer:
+				dia = "Ayer"
+			default:
+				dia = h.Cuando.UTC().Format("02/01/2006")
+			}
+			v.Actividad = append(v.Actividad, actividadInicio{Titulo: c.Reto(h.Reto).Titulo, Ruta: r.Name, Dia: dia, Cuando: h.Cuando.UTC()})
+			break
+		}
+		if len(v.Actividad) == 2 {
+			return
 		}
 	}
 }

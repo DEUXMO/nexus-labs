@@ -58,6 +58,118 @@
     return '';
   }
 
+  // ---------- Marco del modo prueba: panel lateral, paneles de abajo, guía y ancho ----------
+
+  var esPrueba = aula.getAttribute('data-prueba') === 'si';
+  var ejecutarLateral = document.getElementById('ejecutar-lateral');
+  var cursor = document.getElementById('cursor');
+  var codigoActual = '';
+
+  function ponerPanel(nombre) {
+    if (!esPrueba) return;
+    aula.setAttribute('data-panel', nombre);
+    Array.prototype.forEach.call(aula.querySelectorAll('.salida-pestanas button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-panel') === nombre ? 'true' : 'false');
+    });
+  }
+
+  // nombre: 'explorador', 'buscar' o '' (plegado)
+  function ponerLateral(nombre) {
+    document.getElementById('ide-lateral').hidden = !nombre;
+    Array.prototype.forEach.call(aula.querySelectorAll('[data-lateral]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-lateral') === nombre ? 'true' : 'false');
+    });
+    if (!nombre) return;
+    document.getElementById('lateral-titulo').textContent = nombre === 'buscar' ? 'Buscar' : 'Explorador';
+    document.getElementById('lateral-explorador').hidden = nombre !== 'explorador';
+    document.getElementById('lateral-buscar').hidden = nombre !== 'buscar';
+    if (nombre === 'buscar') {
+      buscarEnCodigo();
+      document.getElementById('buscar-codigo').focus();
+    }
+  }
+
+  function buscarEnCodigo() {
+    var campo = document.getElementById('buscar-codigo');
+    if (!campo) return;
+    var buscado = campo.value.trim().toLowerCase();
+    var lista = document.getElementById('buscar-lista');
+    var hallados = 0;
+    lista.replaceChildren();
+    if (buscado) {
+      codigoActual.split('\n').forEach(function (linea, i) {
+        if (linea.toLowerCase().indexOf(buscado) < 0) return;
+        hallados += 1;
+        var b = nodo('button', null, (i + 1) + ': ' + linea.trim());
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          marco.focus();
+          enviar('enfocar', { linea: i + 1 });
+        });
+        var li = nodo('li');
+        li.appendChild(b);
+        lista.appendChild(li);
+      });
+    }
+    document.getElementById('buscar-estado').textContent = !buscado ? '' :
+      hallados === 0 ? 'No está en tu código.' : hallados === 1 ? '1 línea' : hallados + ' líneas';
+  }
+
+  function prepararPrueba() {
+    ponerPanel('terminal');
+    Array.prototype.forEach.call(aula.querySelectorAll('.salida-pestanas button'), function (b) {
+      b.addEventListener('click', function () { ponerPanel(b.getAttribute('data-panel')); });
+    });
+    Array.prototype.forEach.call(aula.querySelectorAll('[data-lateral]'), function (b) {
+      b.addEventListener('click', function () {
+        ponerLateral(b.getAttribute('aria-pressed') === 'true' ? '' : b.getAttribute('data-lateral'));
+      });
+    });
+    document.getElementById('plegar-lateral').addEventListener('click', function () {
+      var abierto = aula.querySelector('[data-lateral][aria-pressed="true"]');
+      ponerLateral('');
+      if (abierto) abierto.focus();
+    });
+    if (window.innerWidth < 1280) ponerLateral(''); // en pantallas justas, primero el código
+    document.getElementById('buscar-codigo').addEventListener('input', buscarEnCodigo);
+    ejecutarLateral.addEventListener('click', function () { botonEjecutar.click(); });
+
+    var guia = document.getElementById('guia-rapida');
+    var abrirGuia = document.getElementById('abrir-guia');
+    if (guia.showModal) {
+      abrirGuia.hidden = false;
+      abrirGuia.addEventListener('click', function () { guia.showModal(); });
+    }
+
+    var divisor = document.getElementById('divisor');
+    function ponerAncho(px) {
+      var ancho = Math.round(Math.max(280, Math.min(560, px)));
+      aula.style.setProperty('--ancho-explicacion', ancho + 'px');
+      divisor.setAttribute('aria-valuenow', ancho);
+      guardar('nexus-ancho-explicacion', String(ancho));
+    }
+    function anchoActual() { return Number(divisor.getAttribute('aria-valuenow')); }
+    ponerAncho(Number(leer('nexus-ancho-explicacion')) || 340);
+    divisor.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      ponerAncho(anchoActual() + (e.key === 'ArrowRight' ? 20 : -20));
+    });
+    divisor.addEventListener('pointerdown', function (e) {
+      var x = e.clientX;
+      var inicio = anchoActual();
+      // La captura mantiene el arrastre aunque el ratón pase por encima del editor (otra página).
+      divisor.setPointerCapture(e.pointerId);
+      function mover(ev) { ponerAncho(inicio + ev.clientX - x); }
+      function soltar() {
+        divisor.removeEventListener('pointermove', mover);
+        divisor.removeEventListener('lostpointercapture', soltar);
+      }
+      divisor.addEventListener('pointermove', mover);
+      divisor.addEventListener('lostpointercapture', soltar);
+    });
+  }
+
   // ---------- Retos que se escriben desde cero (editor vacío) ----------
 
   var desdeCero = aula.getAttribute('data-editor-vacio') === 'si';
@@ -285,12 +397,15 @@
       tema: raiz.getAttribute('data-theme'),
       generacion: generacionCarga
     });
+    codigoActual = codigo;
+    buscarEnCodigo();
     actualizarVacio(codigo, archivos);
     taparEjemplo(codigo);
   }
 
   function ocupado(si) {
     botonEjecutar.disabled = si;
+    if (ejecutarLateral) ejecutarLateral.disabled = si;
     botonComprobar.disabled = si;
   }
 
@@ -325,6 +440,7 @@
       resultado.appendChild(d);
     }
     resultado.hidden = false;
+    ponerPanel('resultado');
     resultado.scrollIntoView({ block: 'nearest' });
   }
 
@@ -387,7 +503,7 @@
       botonComprobar.hidden = true;
     }
     if (trasAprobar) {
-      pintarPasos(r.pasos);
+      if (r.pasos || !esPrueba) pintarPasos(r.pasos);
       pintarRevision(r.revision);
       trasAprobar.hidden = document.getElementById('paso-a-paso').hidden && document.getElementById('revision').hidden;
       ponerEjemplo(true);
@@ -396,6 +512,7 @@
     var actual = aula.querySelector('.reto-actual');
     if (actual) actual.classList.add('reto-hecho');
     guardarCompletado(xp);
+    ponerPanel('resultado');
   }
 
   window.addEventListener('message', function (e) {
@@ -435,6 +552,8 @@
             estadoGuardado.textContent = okGuardado ? '✓ Guardado en este equipo' : 'Solo en esta pestaña';
             estadoGuardado.classList.toggle('guardado-ok', okGuardado);
           }
+          codigoActual = m.codigo;
+          buscarEnCodigo();
           actualizarVacio(m.codigo, m.archivos);
           taparEjemplo(m.codigo);
           if (m.codigo) ocultarVaciado();
@@ -442,9 +561,18 @@
           actualizarVacio('', m.archivos);
         }
         break;
+      case 'cursor':
+        if (cursor) cursor.textContent = 'Ln ' + Number(m.linea) + ', Col ' + Number(m.columna);
+        break;
       case 'salida':
         ocupado(false);
         limpiarResultado();
+        ponerPanel('terminal');
+        if (esPrueba && trasAprobar) {
+          pintarPasos(m.pasos);
+          pintarRevision([]);
+          trasAprobar.hidden = document.getElementById('paso-a-paso').hidden;
+        }
         mostrarSalida(m.texto, m.error && m.error.original);
         if (m.error) mostrarError(tituloError(m.error.linea), m.error.mensaje, m.error.original);
         else if (avisoComprobar && aula.getAttribute('data-completado') !== 'si') avisoComprobar.hidden = false;
@@ -466,7 +594,7 @@
   botonEjecutar.addEventListener('click', function () {
     ocupado(true);
     if (consola) consola.textContent = 'Ejecutando…';
-    enviar('ejecutar');
+    enviar('ejecutar', { pasos: esPrueba });
   });
   botonComprobar.addEventListener('click', function () {
     ocupado(true);
@@ -502,7 +630,14 @@
   function ponerExplicacion(abierta) {
     aula.setAttribute('data-explicacion', abierta ? 'abierta' : 'cerrada');
     botonExplicacion.setAttribute('aria-expanded', abierta ? 'true' : 'false');
-    botonExplicacion.textContent = abierta ? 'Ocultar la explicación' : 'Ver la explicación';
+    var texto = abierta ? 'Ocultar la explicación' : 'Ver la explicación';
+    if (esPrueba) {
+      botonExplicacion.setAttribute('aria-label', texto);
+      botonExplicacion.title = texto;
+      botonExplicacion.textContent = abierta ? '‹' : '›';
+    } else {
+      botonExplicacion.textContent = texto;
+    }
   }
   if (botonExplicacion) {
     ponerExplicacion(leer('nexus-explicacion') !== 'cerrada');
@@ -544,6 +679,7 @@
   }
 
   aula.classList.add('aula-con-js');
+  if (esPrueba) prepararPrueba();
   if (!marco) return;
   marco.addEventListener('load', function () {
     if (!entornoListo) enviar('ping');
