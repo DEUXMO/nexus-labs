@@ -1,0 +1,454 @@
+{
+  "id": "COB-7",
+  "nombre": "Tablas",
+  "pasos": [
+    "Casillas con número",
+    "Recorrer",
+    "Buscar",
+    "Tablas de fichas"
+  ],
+  "retos": [
+    {
+      "id": "COB-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Muchas casillas, un solo nombre",
+      "explicacion": "Para guardar 30 notas no hacen falta 30 nombres. Una **tabla** es un dato que se repite:\n\n`05 NOTA PIC 9(3) OCCURS 3 TIMES.`\n\n`OCCURS` (*aparece*) dice cuántas casillas hay. Cada una se elige con su número entre paréntesis: `NOTA(1)`, `NOTA(2)`, `NOTA(3)`. La primera es la **1**, no la 0.\n\n`OCCURS` va dentro de un grupo, en un nivel `05`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PISOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EDIFICIO.\n    05 VECINOS PIC 99 OCCURS 2 TIMES.\n\nPROCEDURE DIVISION.\n    MOVE 4 TO VECINOS(1).\n    MOVE 7 TO VECINOS(2).\n    ADD 1 TO VECINOS(2).\n    DISPLAY \"Piso 2: \" VECINOS(2).\n    STOP RUN.\n",
+      "despues": "Muestra `Piso 2: 08`. Cada casilla se usa como un dato cualquiera.",
+      "tarea": "La tabla `NOTA` ya tiene 3 casillas. Guarda en ellas `80`, `65` y `92`, en ese orden, y muestra `Primera: 080` y `Tercera: 092`.",
+      "pista": "Tres `MOVE … TO NOTA(…)`, uno por casilla, y dos `DISPLAY`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CLASE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NOTAS.\n    05 NOTA PIC 9(3) OCCURS 3 TIMES.\n\nPROCEDURE DIVISION.\n    *> Llena la tabla y muestra dos notas\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "NOTA": [
+                80,
+                65,
+                92
+              ]
+            },
+            "salida": [
+              "Primera: 080",
+              "Tercera: 092"
+            ]
+          }
+        ]
+      },
+      "exito": "Tres datos con un solo nombre. Con 300 se escribiría igual."
+    },
+    {
+      "id": "COB-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La casilla que no existe",
+      "explicacion": "Si la tabla tiene 5 casillas, `VENTA(6)` no existe. Aquí el editor te avisa y te dice hasta dónde llega.\n\nEn un COBOL de verdad es peor: muchas veces **no avisa**, y escribe encima del dato que venga detrás en la memoria. Ese dato cambia solo, y nadie sabe por qué.\n\nAl crear la tabla, cuenta bien cuántas casillas hacen falta.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TRIMESTRE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 TRIMESTRE.\n    05 MES PIC 9(4) OCCURS 3 TIMES.\n\nPROCEDURE DIVISION.\n    MOVE 1500 TO MES(1).\n    MOVE 1700 TO MES(2).\n    MOVE 1650 TO MES(3).\n    DISPLAY \"Ultimo: \" MES(3).\n    STOP RUN.\n",
+      "despues": "Tres meses y tres casillas: muestra `Ultimo: 1650`.",
+      "tarea": "La tienda ahora también abre los sábados, y el programa falla. Arréglalo sin tocar las instrucciones, para que muestre `Sabado: 260`.",
+      "pista": "¿Cuántas casillas usa el programa y cuántas tiene la tabla?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VENTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SEMANA.\n    05 VENTA PIC 9(3) OCCURS 5 TIMES.\n\nPROCEDURE DIVISION.\n    MOVE 100 TO VENTA(1).\n    MOVE 120 TO VENTA(2).\n    MOVE 90 TO VENTA(3).\n    MOVE 150 TO VENTA(4).\n    MOVE 200 TO VENTA(5).\n    MOVE 260 TO VENTA(6).\n    DISPLAY \"Sabado: \" VENTA(6).\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "VENTA": [
+                100,
+                120,
+                90,
+                150,
+                200,
+                260
+              ]
+            },
+            "salida": [
+              "Sabado: 260"
+            ]
+          }
+        ]
+      },
+      "exito": "Una casilla más, y el sábado tiene su sitio."
+    },
+    {
+      "id": "COB-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Los días de la semana",
+      "explicacion": "Llenar una tabla con un `MOVE` por casilla cansa. El truco clásico es escribir todos los valores **seguidos** en un texto y mirarlo como una tabla, con `REDEFINES`:\n\n`01 TEXTO PIC X(9) VALUE \"EneFebMar\".`\n\n`01 MESES REDEFINES TEXTO.`\n\n`    05 MES PIC X(3) OCCURS 3 TIMES.`\n\nLos dos nombres miran **los mismos sitios**. `MES(2)` son las letras 4, 5 y 6: `Feb`.\n\nEntre los paréntesis también puede ir un dato: `MES(N)`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PALOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LETRAS PIC X(4) VALUE \"ORCB\".\n01 CARTAS REDEFINES LETRAS.\n    05 PALO PIC X OCCURS 4 TIMES.\n01 N PIC 9 VALUE 3.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Palo: \" PALO(N).\n    STOP RUN.\n",
+      "despues": "Muestra `Palo: C`, la tercera letra.",
+      "tarea": "Escribe el programa desde cero. Crea `TEXTO-DIAS`, de 21 letras, con `LunMarMieJueVieSabDom`. Redefínelo como el grupo `SEMANA`, con la tabla `DIA`, de 3 letras y 7 casillas. Crea `N`, de 1 cifra, con `5`.\n\nMuestra `Hoy es ` y el día que diga `N`: `Hoy es Vie`.",
+      "pista": "`SEMANA` va justo debajo de `TEXTO-DIAS`: `01 SEMANA REDEFINES TEXTO-DIAS.` Con el número en `N`, es una sola instrucción.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Hoy es Vie"
+            ]
+          },
+          {
+            "entradas": {
+              "N": 1
+            },
+            "salida": [
+              "Hoy es Lun"
+            ]
+          },
+          {
+            "entradas": {
+              "N": 7
+            },
+            "salida": [
+              "Hoy es Dom"
+            ]
+          }
+        ]
+      },
+      "exito": "Sin ningún IF. El número elige la casilla, y la casilla tiene la respuesta."
+    },
+    {
+      "id": "COB-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Recorrer la tabla",
+      "explicacion": "Aquí se juntan dos ideas: el ciclo que cuenta y la tabla. Si el contador va de 1 a 5, `VENTA(I)` va pasando por todas las casillas.\n\n`PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5`\n\nA eso se le llama **recorrer** la tabla. Es lo que más vas a hacer con ella.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LISTAR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(6) VALUE \"142007\".\n01 TABLA REDEFINES DATOS.\n    05 EDAD PIC 99 OCCURS 3 TIMES.\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        DISPLAY \"Edad \" I \": \" EDAD(I)\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "Muestra `Edad 1: 14`, `Edad 2: 20` y `Edad 3: 07`.",
+      "tarea": "La tabla `VENTA` tiene las ventas de 5 días. Súmalas en `TOTAL` con un ciclo y muestra `Total: 00600`.",
+      "pista": "Dentro del ciclo solo hace falta `ADD VENTA(I) TO TOTAL`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUMAR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(15) VALUE \"120080200150050\".\n01 TABLA REDEFINES DATOS.\n    05 VENTA PIC 9(3) OCCURS 5 TIMES.\n01 I PIC 9.\n01 TOTAL PIC 9(5) VALUE 0.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el ciclo\n\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 600
+            },
+            "salida": [
+              "Total: 00600"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "999999001000001"
+            },
+            "salida": [
+              "Total: 02000"
+            ]
+          }
+        ]
+      },
+      "exito": "Tres líneas suman 5 casillas. Con 5.000, las mismas tres."
+    },
+    {
+      "id": "COB-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Una vuelta de más",
+      "explicacion": "El límite del ciclo y el tamaño de la tabla tienen que ser **el mismo número**. Si la tabla tiene 4 casillas y el ciclo llega a 5, en la última vuelta pide una que no existe.\n\nEste fallo es tan común que tiene nombre: **error por uno**. Cuando cambies el tamaño de una tabla, busca todos los ciclos que la recorren.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REMO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EQUIPO.\n    05 REMERO PIC X(4) VALUE \"remo\" OCCURS 3 TIMES.\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        DISPLAY I \" \" REMERO(I)\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "`OCCURS 3` y `UNTIL I > 3`: tres casillas, tres vueltas.",
+      "tarea": "Este programa suma la lluvia de 4 semanas y falla en la última vuelta. Arréglalo para que muestre `Total: 067`.",
+      "pista": "¿En qué valor de `I` tiene que parar?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LLUVIAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(8) VALUE \"12093115\".\n01 TABLA REDEFINES DATOS.\n    05 LITROS PIC 99 OCCURS 4 TIMES.\n01 I PIC 9.\n01 TOTAL PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5\n        ADD LITROS(I) TO TOTAL\n    END-PERFORM.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 67
+            },
+            "salida": [
+              "Total: 067"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "99999999"
+            },
+            "salida": [
+              "Total: 396"
+            ]
+          }
+        ]
+      },
+      "exito": "El ciclo y la tabla vuelven a medir lo mismo."
+    },
+    {
+      "id": "COB-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La temperatura de la semana",
+      "explicacion": "El promedio se saca en dos pasos. **Dentro** del ciclo se suma todo. **Fuera**, una sola vez, se divide entre la cantidad de casillas.\n\nEl resultado casi nunca es entero, así que su dato necesita decimales, y `ROUNDED`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NOTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(6) VALUE \"708095\".\n01 TABLA REDEFINES DATOS.\n    05 NOTA PIC 99 OCCURS 3 TIMES.\n01 I PIC 9.\n01 SUMA PIC 9(3) VALUE 0.\n01 MEDIA PIC 99V9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        ADD NOTA(I) TO SUMA\n    END-PERFORM.\n    COMPUTE MEDIA ROUNDED = SUMA / 3.\n    DISPLAY \"Media: \" MEDIA.\n    STOP RUN.\n",
+      "despues": "Muestra `Media: 81.7`: 245 entre 3 es 81.666…",
+      "tarea": "Escribe el programa desde cero. Crea `DATOS`, de 14 letras, con `18202422191721`, y redefínelo como `TABLA`, con `GRADOS`, de 2 cifras y 7 casillas. Crea `I`, de 1 cifra; `TOTAL`, de 4, con `0`; y `PROMEDIO`, con 2 cifras y 1 decimal.\n\nCalcula el promedio, redondeado, y muestra `Promedio: 20.1`.",
+      "pista": "El ciclo suma los 7 días. Después: `COMPUTE PROMEDIO ROUNDED = TOTAL / 7.`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 141
+            },
+            "salida": [
+              "Promedio: 20.1"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "30303030303131"
+            },
+            "salida": [
+              "Promedio: 30.3"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "10101010101015"
+            },
+            "salida": [
+              "Promedio: 10.7"
+            ]
+          }
+        ]
+      },
+      "exito": "Sumar dentro, dividir fuera. Ese promedio lo calcula cada noche el servicio del clima."
+    },
+    {
+      "id": "COB-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Encontrar el mayor",
+      "explicacion": "Para encontrar el número más alto haces lo mismo que con una lista en papel: recuerdas el mejor **hasta ahora** y lo comparas con el siguiente. Si el nuevo es mayor, pasa a ser el mejor.\n\n`IF PUNTOS(I) > MAYOR MOVE PUNTOS(I) TO MAYOR END-IF`\n\nAl terminar el recorrido, `MAYOR` tiene la respuesta.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ALTURA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(9) VALUE \"165180172\".\n01 TABLA REDEFINES DATOS.\n    05 ALTURA PIC 9(3) OCCURS 3 TIMES.\n01 I PIC 9.\n01 MAXIMA PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        IF ALTURA(I) > MAXIMA\n            MOVE ALTURA(I) TO MAXIMA\n        END-IF\n        DISPLAY \"Hasta ahora: \" MAXIMA\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "Muestra `165`, `180` y `180`. En la tercera vuelta 172 no gana.",
+      "tarea": "Encuentra el puntaje más alto de la tabla `PUNTOS` y déjalo en `MAYOR`. Muestra `Record: 230`.",
+      "pista": "Es el ciclo de siempre, con un `IF` dentro. Todo lo de dentro va sin puntos.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PUNTAJES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(15) VALUE \"045120098230077\".\n01 TABLA REDEFINES DATOS.\n    05 PUNTOS PIC 9(3) OCCURS 5 TIMES.\n01 I PIC 9.\n01 MAYOR PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    *> Recorre la tabla y busca el mayor\n\n    DISPLAY \"Record: \" MAYOR.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "MAYOR": 230
+            },
+            "salida": [
+              "Record: 230"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "900120098230077"
+            },
+            "salida": [
+              "Record: 900"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "001002003004005"
+            },
+            "salida": [
+              "Record: 005"
+            ]
+          }
+        ]
+      },
+      "exito": "Comparar, recordar y seguir. Así se buscan los récords."
+    },
+    {
+      "id": "COB-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El precio que siempre es cero",
+      "explicacion": "Para buscar el **mayor**, empezar en 0 funciona. Para buscar el **menor**, no: ningún precio es menor que 0, así que nadie le gana y la respuesta es siempre 0.\n\nLo seguro es empezar con un valor **de la propia tabla**: la primera casilla. Sirve para el mayor y para el menor.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. FRIO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(6) VALUE \"120715\".\n01 TABLA REDEFINES DATOS.\n    05 GRADOS PIC 99 OCCURS 3 TIMES.\n01 I PIC 9.\n01 MINIMA PIC 99.\n\nPROCEDURE DIVISION.\n    MOVE GRADOS(1) TO MINIMA.\n    PERFORM VARYING I FROM 2 BY 1 UNTIL I > 3\n        IF GRADOS(I) < MINIMA\n            MOVE GRADOS(I) TO MINIMA\n        END-IF\n    END-PERFORM.\n    DISPLAY \"Minima: \" MINIMA.\n    STOP RUN.\n",
+      "despues": "Muestra `Minima: 07`. Empieza en la casilla 1 y compara desde la 2.",
+      "tarea": "Este programa busca el precio más bajo y muestra `Mas barato: 000`. Arréglalo para que muestre `Mas barato: 275`.",
+      "pista": "Antes del ciclo, pon en `MENOR` el primer precio de la tabla.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BARATO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(12) VALUE \"350290410275\".\n01 TABLA REDEFINES DATOS.\n    05 PRECIO PIC 9(3) OCCURS 4 TIMES.\n01 I PIC 9.\n01 MENOR PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 4\n        IF PRECIO(I) < MENOR\n            MOVE PRECIO(I) TO MENOR\n        END-IF\n    END-PERFORM.\n    DISPLAY \"Mas barato: \" MENOR.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "MENOR": 275
+            },
+            "salida": [
+              "Mas barato: 275"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "100290410275"
+            },
+            "salida": [
+              "Mas barato: 100"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "999998999999"
+            },
+            "salida": [
+              "Mas barato: 998"
+            ]
+          }
+        ]
+      },
+      "exito": "Empezar por un valor real de la tabla. Con eso no te engaña ningún cero."
+    },
+    {
+      "id": "COB-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Buscar un código",
+      "explicacion": "Para **buscar** no hace falta recorrer toda la tabla: se para en cuanto aparece. La condición tiene dos salidas, unidas con `OR`:\n\n`UNTIL I > 5 OR CODIGO(I) = BUSCADO`\n\nEl orden importa: primero `I > 5`. Cuando se cumple, COBOL ya no mira `CODIGO(6)`, que no existe.\n\nDentro del ciclo no hay nada que hacer, y eso se escribe `CONTINUE`. Al salir, `I` dice qué pasó: si vale más de 5, no estaba.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LETRA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(4) VALUE \"MESA\".\n01 TABLA REDEFINES DATOS.\n    05 LETRA PIC X OCCURS 4 TIMES.\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1\n            UNTIL I > 4 OR LETRA(I) = \"S\"\n        CONTINUE\n    END-PERFORM.\n    DISPLAY \"Esta en la \" I.\n    STOP RUN.\n",
+      "despues": "Muestra `Esta en la 3`. El ciclo no llega a mirar la A.",
+      "tarea": "Escribe el programa desde cero. Crea `DATOS`, de 20 letras, con `10011025110711902040`, y redefínelo como `TABLA`, con `CODIGO`, de 4 cifras y 5 casillas. Crea `I`, de 1 cifra, y `BUSCADO`, de 4, con `1107`.\n\nBusca el código. Si está, muestra `Casilla: 3`; si no, `No existe`.",
+      "pista": "El ciclo es el del ejemplo, con `CODIGO(I) = BUSCADO`. Después, `IF I > 5`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Casilla: 3"
+            ]
+          },
+          {
+            "entradas": {
+              "BUSCADO": 1001
+            },
+            "salida": [
+              "Casilla: 1"
+            ]
+          },
+          {
+            "entradas": {
+              "BUSCADO": 2040
+            },
+            "salida": [
+              "Casilla: 5"
+            ]
+          },
+          {
+            "entradas": {
+              "BUSCADO": 9999
+            },
+            "salida": [
+              "No existe"
+            ]
+          }
+        ]
+      },
+      "exito": "Encontrar un cliente entre miles es esto mismo. Los cajeros lo hacen con tu tarjeta."
+    },
+    {
+      "id": "COB-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una tabla de fichas",
+      "explicacion": "Una casilla puede ser un **grupo**. Entonces la tabla es una lista de fichas, cada una con sus datos:\n\n`05 ARTICULO OCCURS 3 TIMES.`\n\n`    10 NOMBRE PIC X(6).`\n\n`    10 PRECIO PIC 9(3).`\n\nEl `OCCURS` va en el grupo, y los de dentro llevan un número mayor: `10`. El número de casilla se escribe en el dato: `NOMBRE(2)` es el nombre del segundo artículo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. EQUIPO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(10) VALUE \"Ana 1Luis2\".\n01 TABLA REDEFINES DATOS.\n    05 JUGADOR OCCURS 2 TIMES.\n        10 NOMBRE PIC X(4).\n        10 CAMISA PIC 9.\n\nPROCEDURE DIVISION.\n    DISPLAY NOMBRE(2) \" lleva la \" CAMISA(2).\n    STOP RUN.\n",
+      "despues": "Muestra `Luis lleva la 2`. Cada ficha ocupa 5: 4 del nombre y 1 de la camisa.",
+      "tarea": "La tabla ya tiene tres artículos. Recórrela y muestra una línea por artículo, con el nombre, un espacio y el precio. La primera es `Pan    120`.",
+      "pista": "Dentro del ciclo va `DISPLAY NOMBRE(I) \" \" PRECIO(I)`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CARTA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(27) VALUE \"Pan   120Leche 250Cafe  900\".\n01 TABLA REDEFINES DATOS.\n    05 ARTICULO OCCURS 3 TIMES.\n        10 NOMBRE PIC X(6).\n        10 PRECIO PIC 9(3).\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    *> Recorre la tabla y muestra cada artículo\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pan    120",
+              "Leche  250",
+              "Cafe   900"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "Te    080Jugo  300Agua  100"
+            },
+            "salida": [
+              "Te     080",
+              "Jugo   300",
+              "Agua   100"
+            ]
+          }
+        ]
+      },
+      "exito": "Una lista de fichas: así se guarda casi todo en un banco."
+    },
+    {
+      "id": "COB-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Las fichas mal medidas",
+      "explicacion": "Con `REDEFINES`, las casillas se cortan **por tamaño**. Si dices que el nombre mide 5 y en el texto mide 6, la primera ficha empieza bien, pero el precio cae una letra antes. Y cada ficha arrastra el error de la anterior.\n\nPara revisarlo, cuenta: tamaño de una ficha por número de fichas tiene que dar el tamaño del texto. Aquí, 27 letras entre 3 fichas son 9 por ficha.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. SALAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(12) VALUE \"Azul40Roja25\".\n01 TABLA REDEFINES DATOS.\n    05 SALA OCCURS 2 TIMES.\n        10 COLOR-S PIC X(4).\n        10 SILLAS PIC 99.\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2\n        DISPLAY COLOR-S(I) \": \" SILLAS(I)\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "4 más 2 son 6 por ficha, y 6 por 2 son 12: las cuentas salen.",
+      "tarea": "Este programa se detiene porque un precio no es un número. Arregla el tamaño de una casilla para que muestre los tres artículos con su precio.",
+      "pista": "Cada ficha tiene que medir 9, y ahora mide 8.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PRECIOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(27) VALUE \"Pan   120Leche 250Cafe  900\".\n01 TABLA REDEFINES DATOS.\n    05 ARTICULO OCCURS 3 TIMES.\n        10 NOMBRE PIC X(5).\n        10 PRECIO PIC 9(3).\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        DISPLAY NOMBRE(I) \" \" PRECIO(I)\n    END-PERFORM.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pan    120",
+              "Leche  250",
+              "Cafe   900"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "Te    080Jugo  300Agua  100"
+            },
+            "salida": [
+              "Te     080",
+              "Jugo   300",
+              "Agua   100"
+            ]
+          }
+        ]
+      },
+      "exito": "Las medidas cuadran y cada precio vuelve con su artículo."
+    },
+    {
+      "id": "COB-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El inventario",
+      "explicacion": "El último programa de este nivel junta la tabla de fichas, el párrafo que procesa **una**, la línea con columnas y el total.\n\nFíjate en la casilla `PRECIO PIC 9(2)V99`: en el texto, `0015` son 15 centavos. La `V` dice dónde va el punto, y no ocupa sitio.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. GASTOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(16) VALUE \"Luz 0850Agua1230\".\n01 TABLA REDEFINES DATOS.\n    05 GASTO OCCURS 2 TIMES.\n        10 NOMBRE PIC X(4).\n        10 MONTO PIC 9(2)V99.\n01 I PIC 9.\n01 TOTAL PIC 9(3)V99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM SUMAR VARYING I FROM 1 BY 1 UNTIL I > 2.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n\nSUMAR.\n    ADD MONTO(I) TO TOTAL.\n    DISPLAY NOMBRE(I) \" \" MONTO(I).\n",
+      "despues": "Muestra `Luz  08.50`, `Agua 12.30` y `Total: 020.80`.",
+      "tarea": "Las partes de datos ya están escritas; el resto es tuyo.\n\nRecorre los 3 artículos con un párrafo `REVISAR`. Para cada uno, calcula `VALOR` (existencias por precio), súmalo a `TOTAL` y muestra `LINEA` con el nombre y el valor. Si hay menos de 10 existencias, pon ` REPONER` en `L-AVISO`, con un espacio delante.\n\nAl final, muestra otra línea con `TOTAL` y el total: `87.75`.",
+      "pista": "Limpia `LINEA` con `MOVE SPACES` al empezar cada una. La llamada es `PERFORM REVISAR VARYING I FROM 1 BY 1 UNTIL I > 3.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. INVENTARIO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DATOS PIC X(51) VALUE \"Tornillos 0450015Martillos 0061250Clavos    1200005\".\n01 TABLA REDEFINES DATOS.\n    05 ARTICULO OCCURS 3 TIMES.\n        10 NOMBRE PIC X(10).\n        10 EXISTENCIAS PIC 9(3).\n        10 PRECIO PIC 9(2)V99.\n01 I PIC 9.\n01 VALOR PIC 9(5)V99.\n01 TOTAL PIC 9(6)V99 VALUE 0.\n01 LINEA.\n    05 L-NOMBRE PIC X(12).\n    05 L-VALOR PIC ZZ,ZZ9.99.\n    05 L-AVISO PIC X(9).\n\nPROCEDURE DIVISION.\n    *> Escribe aquí la parte principal\n\n    STOP RUN.\n\n*> Y aquí el párrafo REVISAR\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 87.75
+            },
+            "salida": [
+              "Tornillos        6.75",
+              "Martillos       75.00 REPONER",
+              "Clavos           6.00",
+              "TOTAL           87.75"
+            ]
+          },
+          {
+            "entradas": {
+              "DATOS": "Sierras   0093000Lijas     0100125Pintura   2004590"
+            },
+            "salida": [
+              "Sierras        270.00 REPONER",
+              "Lijas           12.50",
+              "Pintura      9,180.00",
+              "TOTAL        9,462.50"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 7. Tienes un inventario que se revisa solo y avisa de lo que falta."
+    }
+  ]
+}

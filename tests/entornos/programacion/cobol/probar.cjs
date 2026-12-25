@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('assert');
-const { correr, evaluar, leer, masEstricto, niveles, programas, simular, soluciones, texto } = require('./cargar.cjs');
+const { correr, disco, evaluar, leer, masEstricto, niveles, programas, simular, soluciones, texto } = require('./cargar.cjs');
 
 let retos = 0;
 let errores = 0;
@@ -41,6 +41,11 @@ for (const l of lineas.filter((x) => !x.startsWith('01 ')).concat('CONTINUE.')) 
   assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
 }
 
+// Los archivos de ejemplo no cambian de un programa a otro, aunque uno los reescriba.
+const antes = JSON.stringify(disco());
+correr(soluciones['COB-8.3.1'].solucion.replace('lista.txt', 'ventas.txt'), {}, disco());
+assert.strictEqual(JSON.stringify(disco()), antes, 'un programa cambió los archivos de ejemplo');
+
 // Lo que el simulador aún no sabe se dice; un ciclo sin final o un programa enorme se corta y se explica.
 const programa = (cuerpo, datos = '') => `IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n${datos && `DATA DIVISION.\nWORKING-STORAGE SECTION.\n${datos}\n`}PROCEDURE DIVISION.\n${cuerpo}\n`;
 for (const [nombre, codigo] of [
@@ -51,6 +56,8 @@ for (const [nombre, codigo] of [
   ['ciclos anidados', programa('    PERFORM 99999 TIMES PERFORM 99999 TIMES ADD 1 TO N END-PERFORM END-PERFORM.\n    STOP RUN.', '01 N PIC 9(9).')],
   ['párrafo que se repite sin parar', programa('    PERFORM A UNTIL 1 = 2.\n    STOP RUN.\nA.\n    CONTINUE.')],
   ['párrafos que se llaman en círculo', programa('    PERFORM A.\n    STOP RUN.\nA.\n    PERFORM B.\nB.\n    PERFORM A.')],
+  ['archivo que crece sin parar', programa('    OPEN OUTPUT A.\n    PERFORM UNTIL 1 = 2 WRITE R END-PERFORM.\n    STOP RUN.', 'DATOS').replace('DATA DIVISION.\nWORKING-STORAGE SECTION.\nDATOS\n', 'ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT A ASSIGN TO "a.txt"\n    ORGANIZATION IS LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 R PIC X(9).\n')],
+  ['tabla enorme', programa('    DISPLAY "a".\n    STOP RUN.', '01 T.\n    05 A OCCURS 5000 TIMES.\n        10 B OCCURS 5000 TIMES.\n            15 C PIC X(200).')],
   ['texto enorme', programa(`    DISPLAY "${'a'.repeat(300000)}".\n    STOP RUN.`)],
 ]) {
   const t0 = Date.now();

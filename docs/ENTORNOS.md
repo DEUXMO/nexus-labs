@@ -59,7 +59,7 @@ Aula (código principal)                      Entorno (caja aislada)
 
 | Entorno | Curso | Estado |
 |---|---|---|
-| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 48 `COB`, 12 `ASM`, 12 `C`, 12 `LUA`, 12 `PRO`, 12 `FOR`, 12 `FTN` y 12 `TS`) |
+| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 96 `COB`, 12 `ASM`, 12 `C`, 12 `LUA`, 12 `PRO`, 12 `FOR`, 12 `FTN` y 12 `TS`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
 | Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend y `WEB-9`, primer servidor) | P3 Ola 2 · `entorno-web` (16 retos `WEB-1…3` y `WEB-9`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
