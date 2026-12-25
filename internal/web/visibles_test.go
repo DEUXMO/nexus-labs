@@ -112,7 +112,7 @@ func TestDesactivarUnLenguajeNoPierdeElAvance(t *testing.T) {
 	n.debe("/rutas/programacion", []string{"Aprendes con Python", "1 de 228 retos"}, []string{"COBOL"})
 	admin.cambiar("lenguaje:programacion/cob", "si", "aviso=visibilidad")
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "2 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "2 de 24 retos"}, nil)
 }
 
 // Quien no llega a escoger otro vuelve solo a su lenguaje cuando se reactiva.
@@ -296,7 +296,7 @@ func TestPruebaSinCuentaConLenguajeDesactivado(t *testing.T) {
 	otro.debe("/rutas/programacion", []string{"COBOL está en pausa"}, nil)
 
 	cambiarVisible(t, s, "lenguaje:programacion/cob", true)
-	otro.debe("/rutas/programacion", []string{"Aprendes con COBOL", "1 de 12 retos"}, nil)
+	otro.debe("/rutas/programacion", []string{"Aprendes con COBOL", "1 de 24 retos"}, nil)
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"2 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"2 de 24 retos"}, nil)
 }

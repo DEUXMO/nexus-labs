@@ -32,11 +32,11 @@
       var debe = caso.datos[n];
       var d = r.datos[n];
       if (!d) return 'Falta el dato `' + n + '`. Créalo con ese nombre exacto en `WORKING-STORAGE SECTION`.';
-      if (d.tipo !== (typeof debe === 'number' ? 'numero' : 'texto')) {
+      if ((d.tipo === 'numero') !== (typeof debe === 'number')) {
         return '`' + n + '` tiene que guardar ' + (typeof debe === 'number' ? 'un número: usa `PIC 9`.' : 'un texto: usa `PIC X`.');
       }
       if (d.valor !== debe) {
-        return caso.mensaje || mayuscula(antes + 'al final `' + n + '` vale ' + ver(d.valor) + ' y debería valer ' + ver(debe) + '.');
+        return caso.mensaje || mayuscula(antes + 'al final `' + n + '` vale ' + ver(d.valor) + ' y debería valer ' + ver(debe) + '.' + (debe < 0 && d.valor === -debe ? ' Las cifras están bien, pero se perdió el signo.' : ''));
       }
     }
     var salida = r.salida.map(function (l) { return l.replace(/\s+$/, ''); });
@@ -50,7 +50,7 @@
     var norma = function (s) { return caso.mayusculas_da_igual ? s.toLowerCase() : s; };
     for (i = 0; i < (caso.muestra || []).length; i++) {
       if (norma(todo).indexOf(norma(caso.muestra[i])) < 0) {
-        return caso.mensaje || mayuscula(antes + 'el programa debería mostrar «' + caso.muestra[i] + '».');
+        return caso.mensaje || mayuscula(antes + 'el programa debería mostrar «' + caso.muestra[i] + '», y muestra ' + (todo ? resumen(salida) : 'nada') + '.');
       }
     }
     for (i = 0; i < (caso.no_muestra || []).length; i++) {

@@ -160,11 +160,15 @@
           continue;
         }
         if ((c === ',' || c === ';')) {
+          if (c === ',' && /\d/.test(linea[i - 1] || '') && /\d/.test(linea[i + 1] || '')) {
+            fallar(l, 'En COBOL los decimales van con punto (`12.50`), y los miles se escriben sin separar (`1500`).');
+          }
           if (i + 1 < linea.length && !/\s/.test(linea[i + 1])) fallar(l, 'Deja un espacio después de `' + c + '`.');
           i++; // la coma y el punto y coma solo separan
           continue;
         }
         m = resto.match(/^(\*\*|>=|<=|<>|[.()+\-*/=<>])/);
+        if (c === '%') fallar(l, 'COBOL no usa el signo `%`. Un porcentaje se calcula multiplicando y dividiendo entre 100: `PRECIO * 19 / 100`.');
         if (!m) fallar(l, 'COBOL no entiende el signo `' + c + '` aquí.');
         fichas.push({ t: 'signo', v: m[1], l: l, pegado: i + m[1].length < linea.length && !/\s/.test(linea[i + m[1].length]) });
         i += m[1].length;
@@ -179,11 +183,9 @@
 
   function leerPic(f) {
     var v = f.v;
-    var malos = v.replace(/\((\d+)\)/g, '').match(/[^9XAVS]/);
-    if (malos) {
-      if (/^[9XAVSZ.,$*+\-B0/]+$/.test(v.replace(/\((\d+)\)/g, ''))) {
-        fallar(f.l, 'La imagen `' + v + '` sirve para dar formato y se aprende más adelante. En este nivel usa `9` (números) o `X` (texto).');
-      }
+    var sinVeces = v.replace(/\(\d+\)/g, '');
+    if (/[Z.,$*+\-B/]/.test(sinVeces) && !/[^9ZVSXA.,$*+\-B/CRD0]/.test(sinVeces)) return leerFormato(f);
+    if (/[^9XAVS]/.test(sinVeces)) {
       fallar(f.l, 'No entiendo la imagen `' + v + '`. Usa `9(3)` para un número de 3 cifras o `X(10)` para un texto de 10 letras.');
     }
     var larga = '';
@@ -207,6 +209,87 @@
     if (!m || !cifras) fallar(f.l, 'La imagen `' + v + '` mezcla cosas que no van juntas. Para números usa `9`; para texto, `X`.');
     if (cifras > MAX_DIGITOS) fallar(f.l, 'Aquí un número puede tener como máximo ' + MAX_DIGITOS + ' cifras.');
     return { tipo: 'numero', signo: !!m[1], enteros: m[2].length, decimales: (m[3] || '').length };
+  }
+
+  // La imagen de un dato para mostrar: ZZ9.99, $$$,$$9.99, ZZ9.99-, 99/99/9999…
+  // Se guarda ya abierta, signo a signo, y cada uno dice qué hace: ver editar().
+  function leerFormato(f) {
+    var v = f.v;
+    function no(porque) { fallar(f.l, 'No entiendo la imagen `' + v + '`. ' + porque); }
+    if (/[XA]/.test(v)) no('Mezcla letras (`X`) con formato de números. Deja una de las dos cosas.');
+    if (/S/.test(v)) no('Para enseñar el signo no se usa `S`: pon un `-` delante o al final, como en `ZZ9.99-`.');
+    if (/V/.test(v)) no('En un dato para mostrar, los decimales van con un punto: `ZZ9.99`. La `V` es para los datos con los que se hacen cuentas.');
+    if (/0/.test(v.replace(/\(\d+\)/g, ''))) no('Usa `Z` o `9` para cada cifra.');
+    var larga = v.replace(/([9Z*$+\-B])\((\d+)\)/g, function (_, c, n) {
+      if (+n < 1 || +n > MAX_DIGITOS) fallar(f.l, 'El tamaño de `' + v + '` tiene que estar entre 1 y ' + MAX_DIGITOS + '.');
+      return c.repeat(+n);
+    });
+    if (/[()]/.test(larga)) no('Los paréntesis van detrás de `9` o de `Z`, como en `Z(4)9`.');
+    if ((larga.match(/\./g) || []).length > 1) no('Solo puede llevar un punto, el de los decimales. Los miles se separan con coma.');
+    var delante = (larga.match(/^([+-](?![+\-])|\$(?!\$))/) || [''])[0];
+    var detras = (larga.match(/(CR|DB|[+-])$/) || [''])[0];
+    if (/^(\+[+,.]+|-[-,.]+)$/.test(larga)) detras = ''; // «----»: es un solo signo que se mueve
+    var cuerpo = larga.slice(delante.length, larga.length - detras.length);
+    if (/^\$[+-]|^[+-]\$/.test(larga)) no('El signo y el `$` no van juntos delante. Pon el signo al final: `$ZZ9.99-`.');
+    var partes = cuerpo.split('.');
+    // Antes del punto: cifras que se borran si son ceros (Z, * o un $, + o - que se mueve) y luego nueves.
+    var ent = partes[0].match(/^(Z[Z,B]*|\*[*,]*|\$[$,]+|\+[+,]+|-[-,]+)?((?:9[9,B/]*)?)$/);
+    if (!ent || !(ent[1] || ent[2])) no('Las `Z` van delante y los `9` detrás, como en `ZZ9.99`.');
+    var tapa = ent[1] ? ent[1][0] : '';
+    var movil = /[$+\-]/.test(tapa);
+    if ((/[+-]/.test(delante) && detras) || (movil && (delante || (tapa !== '$' && detras)))) no('Lleva dos signos que hacen lo mismo. Deja uno.');
+    if (/[,B/]$/.test(partes[0]) || /[,B/]{2}/.test(partes[0])) no('La coma, el espacio (`B`) y la barra van entre dos cifras.');
+    if (partes.length > 1) {
+      if (!partes[1]) no('Detrás del punto faltan los decimales: `ZZ9.99`.');
+      var iguales = tapa && !movil && !ent[2] && partes[1].split('').every(function (c) { return c === tapa; });
+      if (!/^9+$/.test(partes[1]) && !iguales) no('Los decimales se escriben con `9`: `ZZ9.99`.');
+    }
+    if (movil && detras && cuerpo.indexOf('9') < 0) no('Termina la imagen con un `9`: `$$9-`.');
+    var signos = (delante + cuerpo).split('');
+    if (detras) signos.push(detras);
+    var enteros = partes[0].replace(/[,B/]/g, '').length - (movil ? 1 : 0);
+    var decimales = (partes[1] || '').length;
+    if (enteros + decimales > MAX_DIGITOS) fallar(f.l, 'Aquí un número puede tener como máximo ' + MAX_DIGITOS + ' cifras.');
+    return { tipo: 'formato', signos: signos, tapa: tapa, movil: movil, fijo: delante, detras: detras, enteros: enteros, decimales: decimales };
+  }
+
+  // Escribe unas cifras con su formato: 0001234 en ZZ,ZZ9.99 es « 12.34».
+  // Igual que GnuCOBOL: el signo o el $ de delante ocupa el sitio de una cifra, y si ahí caía una que no
+  // cabe («antes»), los ceros que siguen sí se ven. El + o - del final mira la cifra que va detrás («luego»).
+  function editar(pic, cifras, negativo, antes, luego) {
+    var sobra = (pic.fijo || pic.movil) && antes;
+    var cero = !sobra && /^0*$/.test(cifras) && !(/[+-]/.test(pic.detras) && luego);
+    var relleno = pic.tapa === '*' ? '*' : ' ';
+    function signo(c) {
+      if (c === 'CR' || c === 'DB') return menos ? c : '  ';
+      return menos ? '-' : c === '+' ? '+' : ' ';
+    }
+    // Sin ningún 9, el cero no se escribe.
+    if (cero && pic.signos.indexOf('9') < 0) {
+      return pic.signos.map(function (c) { return c === '.' && relleno === '*' ? c : relleno.repeat(c.length); }).join('');
+    }
+    var menos = negativo && !cero;
+    var tapando = !sobra;
+    var usadas = 0;
+    var primera = -1; // dónde empieza a verse el número: ahí se pega el signo que se mueve
+    var sale = pic.signos.map(function (c, i) {
+      var t;
+      if (i === 0 && pic.fijo) return c === '$' ? c : signo(c);
+      if (i === pic.signos.length - 1 && pic.detras) return signo(c);
+      if (i === 0 && pic.movil) return relleno;
+      if (c === '.') { tapando = false; t = c; } else if (c === ',') t = tapando ? relleno : c;
+      else if (c === 'B') return ' ';
+      else if (c === '/') t = c;
+      else {
+        t = cifras[usadas++];
+        if (c === '9' || t !== '0') tapando = false;
+        if (tapando) t = relleno;
+      }
+      if (!tapando && primera < 0) primera = i;
+      return t;
+    });
+    if (pic.movil) sale[primera - 1] = pic.tapa === '$' ? '$' : signo(pic.tapa);
+    return sale.join('');
   }
 
   // ---------- Números exactos: { v: BigInt, e: decimales } ----------
@@ -346,6 +429,12 @@
       tomar();
       if (!d.pic) fallar(n.l, 'Al dato `' + n.original + '` le falta decir qué guarda, con `PIC`: `PIC 9(3)` para números o `PIC X(10)` para texto.');
       if (d.valor) {
+        if (d.pic.tipo === 'formato') {
+          fallar(n.l, '`' + n.original + '` es un dato para mostrar (`PIC ' + d.imagen + '`), así que aquí no lleva `VALUE`. Su valor se le copia después con `MOVE`. Si es para hacer cuentas, el punto se escribe con `V`: `9(3)V99`.');
+        }
+        if (d.pic.tipo === 'numero' && !d.pic.signo && d.valor.t === 'numero' && d.valor.v[0] === '-') {
+          fallar(n.l, '`' + n.original + '` no guarda el signo (`PIC ' + d.imagen + '`), y su valor es negativo. Pon una `S` delante: `PIC S' + d.imagen + '`.');
+        }
         if (d.pic.tipo === 'texto' && d.valor.t === 'numero') {
           fallar(n.l, '`' + n.original + '` guarda texto (`PIC ' + d.imagen + '`), así que su valor va entre comillas: `VALUE "' + d.valor.v + '"`.');
         }
@@ -410,6 +499,7 @@
         if (es('=')) fallar(f.l, 'Para guardar un resultado en `' + f.original + '` se escribe `COMPUTE ' + f.v + ' = …`, o `MOVE` para copiar un valor.');
         fallar(f.l, '`' + f.original + '` es un dato, no una instrucción. ¿Qué quieres hacer con él: `DISPLAY`, `MOVE`, `ADD`…?');
       }
+      if (f.v === 'ROUNDED') fallar(f.l, '`ROUNDED` va detrás del dato que recibe el resultado: `COMPUTE TOTAL ROUNDED = …`.');
       if (f.v === 'PRINT') fallar(f.l, '`PRINT` es de otros lenguajes. En COBOL se escribe `DISPLAY`.');
       var idea = parecida(f.v, VERBOS);
       fallar(f.l, 'No conozco la instrucción `' + (f.original || f.v) + '`.' + (idea ? ' ¿Querías escribir `' + idea + '`?' : ' Si es un texto, va entre comillas.'));
@@ -440,7 +530,11 @@
       exigirNumero(v, verbo);
       return v;
     }
-    function exigirNumero(v, verbo) {
+    function exigirNumero(v, verbo, seGuarda) {
+      if (v.t === 'dato' && datos[v.v].pic.tipo === 'formato') {
+        if (seGuarda) return;
+        fallar(v.l, '`' + v.v + '` es un dato para mostrar (`PIC ' + datos[v.v].imagen + '`), y con él no se hacen cuentas. Haz la cuenta con un dato `PIC 9` y copia el resultado con `MOVE`.');
+      }
       if (v.t === 'texto') fallar(v.l, '`' + verbo + '` trabaja con números, y "' + v.v + '" es un texto. Escribe el número sin comillas.');
       if (v.t === 'figura' && v.v === 'SPACE') fallar(v.l, '`' + verbo + '` trabaja con números, y `SPACE` es un texto.');
       if (v.t === 'dato' && datos[v.v].pic.tipo === 'texto') {
@@ -450,9 +544,10 @@
     function destinoNumero(verbo) {
       var f = ver();
       var v = valor();
+      if (!v && es('ROUNDED')) fallar(f.l, '`ROUNDED` va detrás del dato que recibe el resultado: `COMPUTE TOTAL ROUNDED = …`.');
       if (!v) fallar(anterior().l, 'Falta decir en qué dato se guarda el resultado de `' + verbo + '`, detrás de ' + nombrar(anterior()) + '.');
       if (v.t !== 'dato') fallar(f.l, 'El resultado de `' + verbo + '` se guarda en un dato, no en ' + nombrar(f) + '.');
-      exigirNumero(v, verbo);
+      exigirNumero(v, verbo, true);
       v.redondear = si('ROUNDED');
       return v;
     }
@@ -588,6 +683,9 @@
       }
       var b = expresion();
       var ta = tipoDe(a), tb = tipoDe(b);
+      [a, b].forEach(function (x) {
+        if (tipoDe(x) === 'formato') fallar(l, '`' + x.v + '` es un dato para mostrar (`PIC ' + datos[x.v].imagen + '`). Para comparar usa el dato `PIC 9` de donde salió.');
+      });
       if (ta !== tb && ta !== 'cero' && tb !== 'cero') {
         fallar(l, 'Estás comparando un texto con un número. Los números van sin comillas y los textos con comillas.');
       }
@@ -722,8 +820,11 @@
     function revisarMove(de, d) {
       var p = datos[d.v].pic;
       var q = de.t === 'dato' ? datos[de.v].pic : null;
+      if (q && q.tipo === 'formato' && p.tipo !== 'texto') {
+        fallar(de.l, '`' + de.v + '` es un dato para mostrar (`PIC ' + datos[de.v].imagen + '`). Copia el número desde el dato `PIC 9` de donde salió.');
+      }
       var deTextoV = de.t === 'texto' || (de.t === 'figura' && de.v === 'SPACE') || (q && q.tipo === 'texto');
-      if (p.tipo === 'numero' && deTextoV) {
+      if (p.tipo !== 'texto' && deTextoV) {
         fallar(de.l, '`' + d.v + '` guarda números (`PIC ' + datos[d.v].imagen + '`), y ' + (de.t === 'dato' ? '`' + de.v + '` es un texto' : 'le estás dando un texto') + '. Los números van sin comillas.');
       }
       if (p.tipo === 'texto' && ((q && q.tipo === 'numero' && q.decimales) || (de.t === 'numero' && /\./.test(de.v)))) {
@@ -813,22 +914,37 @@
     // Las cifras que no caben por la izquierda se pierden, igual que en COBOL.
     function poner(n, v) {
       var pic = p.datos[n].pic;
-      var abs = (v < CERO ? -v : v) % maximo(pic);
+      var entero = v < CERO ? -v : v;
+      var abs = entero % maximo(pic);
+      if (pic.tipo === 'formato') { guardados[n] = { v: abs, neg: v < CERO, antes: false, luego: false }; return; }
       guardados[n] = { v: abs, neg: pic.signo && v < CERO && abs > CERO };
     }
     function cifras(n) {
       var pic = p.datos[n].pic;
       return guardados[n].v.toString().padStart(pic.enteros + pic.decimales, '0');
     }
+    function conFormato(n) { return aBytes(editar(p.datos[n].pic, cifras(n), guardados[n].neg, guardados[n].antes, guardados[n].luego)); }
     function bytesDe(x, largo) {
       if (x.t === 'texto') return aBytes(x.v);
       if (x.t === 'figura') return aBytes((x.v === 'ZERO' ? '0' : ' ').repeat(largo));
       if (x.t === 'numero') return aBytes(x.v.replace(/^[+-]/, ''));
-      return p.datos[x.v].pic.tipo === 'texto' ? guardados[x.v].slice() : aBytes(cifras(x.v));
+      var tipo = p.datos[x.v].pic.tipo;
+      return tipo === 'texto' ? guardados[x.v].slice() : tipo === 'formato' ? conFormato(x.v) : aBytes(cifras(x.v));
     }
     function guardar(n, x) {
       var pic = p.datos[n].pic;
-      if (pic.tipo === 'numero') { poner(n, recortar(numero(x), pic.decimales, false)); return; }
+      if (pic.tipo !== 'texto') {
+        var entra = numero(x);
+        poner(n, recortar(entra, pic.decimales, false));
+        if (pic.tipo === 'formato') {
+          var g = guardados[n];
+          g.neg = entra.v < CERO;
+          var todo = recortar({ v: g.neg ? -entra.v : entra.v, e: entra.e }, pic.decimales + 1, false);
+          g.antes = todo / DIEZ / maximo(pic) % DIEZ > CERO;
+          g.luego = todo % DIEZ > CERO;
+        }
+        return;
+      }
       var b = bytesDe(x, pic.largo).slice(0, pic.largo);
       while (b.length < pic.largo) b.push(32);
       guardados[n] = b;
@@ -839,6 +955,7 @@
       if (x.t === 'figura') return aBytes(x.v === 'ZERO' ? '0' : ' ');
       var pic = p.datos[x.v].pic;
       if (pic.tipo === 'texto') return guardados[x.v];
+      if (pic.tipo === 'formato') return conFormato(x.v);
       var c = cifras(x.v);
       var t = pic.decimales ? c.slice(0, pic.enteros) + '.' + c.slice(pic.enteros) : c;
       return aBytes((pic.signo ? (guardados[x.v].neg ? '-' : '+') : '') + t);
@@ -939,6 +1056,10 @@
     if (r.salida[r.salida.length - 1] === '') r.salida.pop();
     p.orden.forEach(function (n) {
       var d = p.datos[n];
+      if (d.pic.tipo === 'formato') {
+        r.datos[n] = { tipo: 'formato', valor: deBytes(conFormato(n)), imagen: d.imagen, conValor: false };
+        return;
+      }
       r.datos[n] = d.pic.tipo === 'texto'
         ? { tipo: 'texto', valor: deBytes(guardados[n]).replace(/ +$/, ''), largo: d.pic.largo, imagen: d.imagen, conValor: !!d.valor }
         : { tipo: 'numero', valor: Number((guardados[n].neg ? '-' : '') + (cifras(n).slice(0, d.pic.enteros) || '0') + '.' + (cifras(n).slice(d.pic.enteros) || '0')), cifras: d.pic.enteros, imagen: d.imagen, conValor: !!d.valor };

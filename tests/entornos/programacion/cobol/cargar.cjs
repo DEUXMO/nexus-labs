@@ -33,7 +33,11 @@ for (const nivel of niveles) {
 }
 // Aquí el simulador es más estricto a propósito: cobc solo avisa de que se guarda un texto en un número y
 // sigue, y a quien empieza le sirve más que se lo digan.
-const masEstricto = new Set(['COB-1.2.1 error 2']);
+// En COB-2 también: a un dato para mostrar no se le da VALUE, no se copia de vuelta a un número ni se compara,
+// y el punto se escribe con V solo en los datos de las cuentas. cobc lo acepta y el resultado confunde.
+// La última pone «-$» delante, y GnuCOBOL 3.1.2 lo escribe mal.
+const masEstricto = new Set(['COB-1.2.1 error 2', 'COB-2.1.1 error 3', 'COB-2.3.1 error 2', 'COB-2.3.1 error 5',
+  'COB-2.3.1 error 7', 'COB-2.4.3 error 3', 'COB-2.4.3 error 5']);
 
 module.exports = {
   masEstricto,

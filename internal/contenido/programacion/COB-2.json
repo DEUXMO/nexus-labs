@@ -1,0 +1,478 @@
+{
+  "id": "COB-2",
+  "nombre": "Dinero y formato",
+  "pasos": [
+    "Guardar decimales",
+    "Redondear",
+    "Dar formato",
+    "Mostrar el signo"
+  ],
+  "retos": [
+    {
+      "id": "COB-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "El dinero lleva centavos",
+      "explicacion": "Hasta ahora tus números eran enteros. El dinero necesita decimales, y en COBOL su sitio también se reserva en `PIC`:\n\n`01 PRECIO PIC 9(3)V99 VALUE 12.50.`\n\nLa `V` dice **dónde va el punto**. Aquí hay 3 cifras antes y 2 después: caben desde `0.00` hasta `999.99`.\n\nEl valor se escribe con punto, `12.50`, y no con coma.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PRECIOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRECIO PIC 9(3)V99 VALUE 12.50.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Precio: \" PRECIO.\n    STOP RUN.\n",
+      "despues": "Muestra `Precio: 012.50`. Salen todas las cifras de la caja, también el cero de delante. Más adelante aprenderás a quitarlo.",
+      "tarea": "Crea el dato `PASAJE`, con 3 cifras antes del punto y 2 después, y el valor `2.75`. Muestra `Pasaje: ` y el dato. Debe salir `Pasaje: 002.75`.",
+      "pista": "Copia la línea de `PRECIO` y cambia el nombre y el valor. La imagen es la misma: `9(3)V99`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. AUTOBUS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n*> Crea aquí el dato PASAJE\n\nPROCEDURE DIVISION.\n    *> Muestra aquí el pasaje\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PASAJE": 2.75
+            },
+            "salida": [
+              "Pasaje: 002.75"
+            ]
+          },
+          {
+            "entradas": {
+              "PASAJE": 10.5
+            },
+            "salida": [
+              "Pasaje: 010.50"
+            ]
+          }
+        ]
+      },
+      "exito": "Ya guardas dinero con sus centavos. La V marca el punto sin gastar sitio."
+    },
+    {
+      "id": "COB-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Los centavos que desaparecen",
+      "explicacion": "Un dato solo guarda los decimales para los que tiene sitio. Si copias `7.95` en un dato `PIC 9(3)`, quedan `007`: los centavos se pierden, y COBOL **no avisa**.\n\nPasa igual con el resultado de una cuenta. No basta con que los números que sumas tengan decimales: el dato donde guardas el **resultado** también los necesita.\n\n`GIVING` significa «dejando el resultado en»: `ADD A B GIVING C` suma `A` y `B`, y lo guarda en `C`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PARTES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LARGO PIC 9(3)V99 VALUE 7.95.\n01 ENTERO PIC 9(3).\n\nPROCEDURE DIVISION.\n    MOVE LARGO TO ENTERO.\n    DISPLAY \"Entero: \" ENTERO.\n    STOP RUN.\n",
+      "despues": "Muestra `Entero: 007`. No redondea a 8: corta.",
+      "tarea": "Una comida cuesta 18.75 y la propina es 2.50. El programa muestra `Total: 021`, y le faltan 25 centavos. Arréglalo para que muestre `Total: 021.25`, sin tocar las instrucciones.",
+      "pista": "Mira el `PIC` de los tres datos. ¿Cuál no tiene sitio para los centavos?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. RESTAURANTE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 COMIDA PIC 9(3)V99 VALUE 18.75.\n01 PROPINA PIC 9(3)V99 VALUE 2.50.\n01 TOTAL PIC 9(3).\n\nPROCEDURE DIVISION.\n    ADD COMIDA PROPINA GIVING TOTAL.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 21.25
+            },
+            "salida": [
+              "Total: 021.25"
+            ]
+          },
+          {
+            "entradas": {
+              "COMIDA": 30.1,
+              "PROPINA": 3.05
+            },
+            "salida": [
+              "Total: 033.15"
+            ]
+          }
+        ]
+      },
+      "exito": "El error no estaba en la cuenta, sino en el sitio donde caía. Es de los más comunes al trabajar con dinero."
+    },
+    {
+      "id": "COB-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La gasolinera",
+      "explicacion": "Con `COMPUTE` las cuentas con decimales se escriben igual que con enteros. COBOL coloca el punto solo.\n\nAntes de crear el dato del resultado, piensa en el número más grande que puede salir. Al multiplicar, el resultado suele necesitar **más cifras** que los números de partida.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TELA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 METROS PIC 9(2)V99 VALUE 2.50.\n01 PRECIO PIC 9(2)V99 VALUE 8.20.\n01 TOTAL PIC 9(4)V99.\n\nPROCEDURE DIVISION.\n    COMPUTE TOTAL = METROS * PRECIO.\n    DISPLAY \"Tela: \" TOTAL.\n    STOP RUN.\n",
+      "despues": "Muestra `Tela: 0020.50`.",
+      "tarea": "Escribe el programa desde cero. Crea `LITROS` con `32.50` y `PRECIO` con `1.40`, los dos con 3 cifras y 2 decimales, y `TOTAL`, con 4 cifras y 2 decimales, sin valor.\n\nMultiplica los litros por el precio, guárdalo en `TOTAL` y muestra `Total: 0045.50`.",
+      "pista": "Son tres líneas `01`. Las dos primeras usan `PIC 9(3)V99`, y la del total, `PIC 9(4)V99`. Después van `COMPUTE`, `DISPLAY` y `STOP RUN`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 45.5
+            },
+            "salida": [
+              "Total: 0045.50"
+            ]
+          },
+          {
+            "entradas": {
+              "LITROS": 60,
+              "PRECIO": 25.5
+            },
+            "datos": {
+              "TOTAL": 1530
+            },
+            "salida": [
+              "Total: 1530.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Un surtidor de verdad hace esta misma cuenta. Lo siguiente es qué hacer cuando sobran decimales."
+    },
+    {
+      "id": "COB-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Redondear al centavo",
+      "explicacion": "Al dividir suelen salir muchos decimales: 20 entre 3 es 6.6666… Si el dato tiene sitio para 2, COBOL guarda `6.66`: **corta** lo que sobra.\n\nEl centavo más cercano es `6.67`. Para guardarlo, escribe `ROUNDED` (redondeado) detrás del dato que recibe el resultado:\n\n`COMPUTE PARTE ROUNDED = CUENTA / PERSONAS.`\n\nSi lo que sobra es la mitad de un centavo o más, sube. Si es menos, se queda igual.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REPARTO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PREMIO PIC 9(3)V99 VALUE 20.\n01 CORTADO PIC 9(3)V99.\n01 REDONDO PIC 9(3)V99.\n\nPROCEDURE DIVISION.\n    COMPUTE CORTADO = PREMIO / 3.\n    COMPUTE REDONDO ROUNDED = PREMIO / 3.\n    DISPLAY \"Cortado: \" CORTADO.\n    DISPLAY \"Redondeado: \" REDONDO.\n    STOP RUN.\n",
+      "despues": "Muestra `Cortado: 006.66` y `Redondeado: 006.67`.",
+      "tarea": "Seis amigos dividen una cuenta de 40. Calcula lo que paga cada persona en `PARTE`, **redondeado** al centavo. Debe salir `Cada persona paga: 006.67`.",
+      "pista": "Escribe el `COMPUTE` en el hueco. La palabra `ROUNDED` va justo detrás de `PARTE`, antes del signo `=`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. AMIGOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUENTA PIC 9(3)V99 VALUE 40.\n01 PERSONAS PIC 99 VALUE 6.\n01 PARTE PIC 9(3)V99.\n\nPROCEDURE DIVISION.\n    *> Calcula aquí PARTE\n\n    DISPLAY \"Cada persona paga: \" PARTE.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PARTE": 6.67
+            },
+            "salida": [
+              "Cada persona paga: 006.67"
+            ]
+          },
+          {
+            "entradas": {
+              "CUENTA": 10,
+              "PERSONAS": 3
+            },
+            "salida": [
+              "Cada persona paga: 003.33"
+            ]
+          }
+        ]
+      },
+      "exito": "ROUNDED decide el último centavo. En una factura siempre conviene pensar si hay que cortar o redondear."
+    },
+    {
+      "id": "COB-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El redondeo que se acumula",
+      "explicacion": "Redondear pierde un poquito. Si redondeas a mitad de la cuenta y después multiplicas, ese poquito **también se multiplica**.\n\nLa regla es sencilla: haz toda la cuenta de una vez y redondea **solo al final**. Conviene multiplicar primero y dividir después.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TERCIOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PARTE PIC 9(3)V99.\n01 MAL PIC 9(3)V99.\n01 BIEN PIC 9(3)V99.\n\nPROCEDURE DIVISION.\n    COMPUTE PARTE ROUNDED = 100 / 3.\n    COMPUTE MAL = PARTE * 3.\n    COMPUTE BIEN ROUNDED = 100 * 3 / 3.\n    DISPLAY \"Por partes: \" MAL.\n    DISPLAY \"De una vez: \" BIEN.\n    STOP RUN.\n",
+      "despues": "Muestra `Por partes: 099.99` y `De una vez: 100.00`. En el primero se perdió un centavo por el camino.",
+      "tarea": "Una caja de 12 latas cuesta 10. El programa cobra 30 latas y muestra `Total: 00024.90`, pero son `Total: 00025.00`. Arréglalo haciendo la cuenta de una vez, con el redondeo al final.",
+      "pista": "Con un solo `COMPUTE` basta: `CAJA * LATAS / 12`, guardado en `TOTAL` con `ROUNDED`. El dato `UNIDAD` ya no hace falta.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LATAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CAJA PIC 9(3)V99 VALUE 10.\n01 LATAS PIC 9(3) VALUE 30.\n01 UNIDAD PIC 9(3)V99.\n01 TOTAL PIC 9(5)V99.\n\nPROCEDURE DIVISION.\n    COMPUTE UNIDAD ROUNDED = CAJA / 12.\n    COMPUTE TOTAL = UNIDAD * LATAS.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 25
+            },
+            "salida": [
+              "Total: 00025.00"
+            ]
+          },
+          {
+            "entradas": {
+              "LATAS": 18
+            },
+            "salida": [
+              "Total: 00015.00"
+            ]
+          },
+          {
+            "entradas": {
+              "LATAS": 5
+            },
+            "salida": [
+              "Total: 00004.17"
+            ],
+            "mensaje": "Con 5 latas el total es 4.1666…, y al centavo más cercano queda en 4.17. Falta ROUNDED en el resultado final."
+          }
+        ]
+      },
+      "exito": "Diez centavos en una venta parecen poco. En un banco, con millones de cuentas al día, son una fortuna."
+    },
+    {
+      "id": "COB-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El impuesto de la factura",
+      "explicacion": "Un porcentaje es una multiplicación y una división: el 19 % de una compra es `COMPRA * 19 / 100`.\n\nEn una factura se calcula el impuesto, se **redondea al centavo** y ese mismo impuesto, ya redondeado, se suma a la compra. Así las líneas del papel cuadran entre ellas.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. DESCUENTO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRECIO PIC 9(5)V99 VALUE 59.90.\n01 REBAJA PIC 9(5)V99.\n01 FINAL-PRECIO PIC 9(5)V99.\n\nPROCEDURE DIVISION.\n    COMPUTE REBAJA ROUNDED = PRECIO * 15 / 100.\n    COMPUTE FINAL-PRECIO = PRECIO - REBAJA.\n    DISPLAY \"Rebaja: \" REBAJA.\n    DISPLAY \"Final: \" FINAL-PRECIO.\n    STOP RUN.\n",
+      "despues": "Muestra `Rebaja: 00008.99` y `Final: 00050.91`. El 15 % exacto era 8.985.",
+      "tarea": "Escribe el programa desde cero. Crea `COMPRA` con `84.50`, `TASA` con `19`, de 2 cifras, `IMPUESTO` y `TOTAL`. Los tres de dinero llevan 5 cifras y 2 decimales.\n\nCalcula el impuesto, redondeado, y el total. Muestra dos líneas: `Impuesto: 00016.06` y `Total: 00100.56`.",
+      "pista": "Dos cuentas: `COMPUTE IMPUESTO ROUNDED = COMPRA * TASA / 100.` y después `COMPUTE TOTAL = COMPRA + IMPUESTO.`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "IMPUESTO": 16.06,
+              "TOTAL": 100.56
+            },
+            "salida": [
+              "Impuesto: 00016.06",
+              "Total: 00100.56"
+            ]
+          },
+          {
+            "entradas": {
+              "COMPRA": 9.99,
+              "TASA": 8
+            },
+            "salida": [
+              "Impuesto: 00000.80",
+              "Total: 00010.79"
+            ]
+          }
+        ]
+      },
+      "exito": "El impuesto exacto era 16.055. COBOL guarda los decimales tal cual y lo redondea bien; muchos lenguajes, con sus números normales, no aciertan ese centavo."
+    },
+    {
+      "id": "COB-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Quitar los ceros de delante",
+      "explicacion": "`0045.50` es correcto, pero nadie lo escribe así en un recibo. En COBOL se crea **otro dato, solo para mostrar**, con una imagen que dice cómo se ve el número:\n\n`01 VER-PRECIO PIC ZZ9.99.`\n\n`Z` es una cifra que se cambia por un espacio si es un cero de delante. `9` es una cifra que sale siempre. El punto, aquí sí, se escribe.\n\nPrimero se hace la cuenta con el dato normal. Al final se copia con `MOVE` y se muestra el otro.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ETIQUETA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRECIO PIC 9(3)V99 VALUE 7.50.\n01 VER-PRECIO PIC ZZ9.99.\n\nPROCEDURE DIVISION.\n    MOVE PRECIO TO VER-PRECIO.\n    DISPLAY \"Precio:\" VER-PRECIO.\n    STOP RUN.\n",
+      "despues": "Muestra `7.50` con dos espacios delante, en el sitio de los ceros. Así, en una lista, los precios quedan alineados.",
+      "tarea": "Crea el dato `VER-SALDO` con la imagen `ZZZ9.99`. Copia en él `SALDO` y muestra `Saldo:` y `VER-SALDO`. Debe salir `45.50`, sin ceros delante.",
+      "pista": "La línea del dato es `01 VER-SALDO PIC ZZZ9.99.` y no lleva `VALUE`. En las instrucciones van un `MOVE … TO …` y un `DISPLAY`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUENTA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SALDO PIC 9(4)V99 VALUE 45.50.\n*> Crea aquí VER-SALDO\n\nPROCEDURE DIVISION.\n    *> Copia el saldo y muéstralo\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "VER-SALDO": "  45.50"
+            },
+            "muestra": [
+              "Saldo:",
+              "  45.50"
+            ],
+            "no_muestra": [
+              "0045.50"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 1200
+            },
+            "muestra": [
+              "1200.00"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 0.75
+            },
+            "muestra": [
+              "   0.75"
+            ],
+            "mensaje": "Con un saldo de 0.75 tiene que verse el cero: 0.75. La última cifra antes del punto se escribe con 9, no con Z."
+          }
+        ]
+      },
+      "exito": "Un dato para las cuentas y otro para enseñarlas: así trabajan casi todos los programas COBOL."
+    },
+    {
+      "id": "COB-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El número que ya no suma",
+      "explicacion": "Un dato con `Z` o con el punto escrito ya no es un número para COBOL: es un número **vestido** para mostrarse. Se puede enseñar, pero no se puede sumar ni comparar.\n\nPor eso el orden importa. Primero, todas las cuentas con el dato `PIC 9`. Después, el `MOVE` al dato para mostrar. Al final, `DISPLAY`.\n\nSi copias demasiado pronto, el dato que se ve se queda con el valor antiguo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ENTRADA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 VALOR PIC 9(4)V99 VALUE 15.\n01 VER-VALOR PIC ZZZ9.99.\n\nPROCEDURE DIVISION.\n    SUBTRACT 3 FROM VALOR.\n    MOVE VALOR TO VER-VALOR.\n    DISPLAY \"Entrada:\" VER-VALOR.\n    STOP RUN.\n",
+      "despues": "Muestra `12.00`: la resta se hizo antes de copiar.",
+      "tarea": "El envío cuesta 5 más. Este programa no funciona, porque suma en el dato equivocado. Arréglalo para que muestre un precio final de `25.00`.",
+      "pista": "El `ADD` tiene que ir sobre `PRECIO`, y antes del `MOVE`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ENVIO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRECIO PIC 9(4)V99 VALUE 20.\n01 VER-PRECIO PIC ZZZ9.99.\n\nPROCEDURE DIVISION.\n    MOVE PRECIO TO VER-PRECIO.\n    ADD 5 TO VER-PRECIO.\n    DISPLAY \"Precio con envio:\" VER-PRECIO.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PRECIO": 25,
+              "VER-PRECIO": "  25.00"
+            },
+            "muestra": [
+              "  25.00"
+            ]
+          },
+          {
+            "entradas": {
+              "PRECIO": 995.5
+            },
+            "muestra": [
+              "1000.50"
+            ]
+          }
+        ]
+      },
+      "exito": "Cuentas primero, formato al final. Con ese orden no te vuelve a pasar."
+    },
+    {
+      "id": "COB-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El recibo de sueldo",
+      "explicacion": "Dos signos más para la imagen de un dato que se muestra:\n\nLa **coma** separa los miles: `ZZ,ZZ9.99`. Si no hay miles, la coma no sale.\n\nVarios `$` seguidos funcionan como la `Z`, pero dejan un solo `$` **pegado al número**: `$$$,$$9.99`. El primero guarda el sitio del signo, así que aquí caben 5 cifras antes del punto.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VENTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 VENTA PIC 9(5)V99 VALUE 3480.\n01 VER-A PIC ZZ,ZZ9.99.\n01 VER-B PIC $$$,$$9.99.\n\nPROCEDURE DIVISION.\n    MOVE VENTA TO VER-A VER-B.\n    DISPLAY VER-A.\n    DISPLAY VER-B.\n    STOP RUN.\n",
+      "despues": "Muestra `3,480.00` y `$3,480.00`. Un solo `MOVE` puede copiar a dos datos.",
+      "tarea": "Escribe el programa desde cero. Crea `SUELDO` con `1850`, `BONO` con `325.50` y `TOTAL`, los tres con 5 cifras y 2 decimales. Crea también `VER-TOTAL` con la imagen `$$$,$$9.99`.\n\nSuma sueldo y bono, y muestra `Total a pagar:` con el total: `$2,175.50`.",
+      "pista": "Cuatro líneas `01` y tres pasos: la suma en `TOTAL`, `MOVE TOTAL TO VER-TOTAL.` y el `DISPLAY` de `VER-TOTAL`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 2175.5
+            },
+            "muestra": [
+              "Total a pagar:",
+              "$2,175.50"
+            ]
+          },
+          {
+            "entradas": {
+              "SUELDO": 45000
+            },
+            "muestra": [
+              "$45,325.50"
+            ]
+          },
+          {
+            "entradas": {
+              "SUELDO": 0,
+              "BONO": 80
+            },
+            "muestra": [
+              " $80.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Ese recibo ya se puede entregar. Las nóminas de medio mundo se han impreso con imágenes como la tuya."
+    },
+    {
+      "id": "COB-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Números bajo cero",
+      "explicacion": "Un dato `PIC 9` solo guarda números positivos. Para que quepa un signo menos, la imagen empieza por `S`, de *sign* (signo): `PIC S99` va de -99 a 99.\n\nPara mostrarlo, el dato que se ve lleva `-`. Varios `-` seguidos hacen lo mismo que los `$`: quitan los ceros y dejan **un solo signo pegado al número**, y solo si es negativo.\n\n`S` es para las cuentas, `-` es para mostrar.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ASCENSOR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PISO PIC S99 VALUE 2.\n01 VER-PISO PIC --9.\n\nPROCEDURE DIVISION.\n    SUBTRACT 4 FROM PISO.\n    MOVE PISO TO VER-PISO.\n    DISPLAY \"Piso:\" VER-PISO.\n    STOP RUN.\n",
+      "despues": "Muestra `-2`. Con el piso 2 mostraría `2`, sin signo.",
+      "tarea": "Hay 5 grados y la temperatura baja 12. Resta 12 a `GRADOS`, cópialo en `VER-GRADOS` y muestra `Grados:` con el resultado, `-7`.",
+      "pista": "Son tres instrucciones, en el mismo orden del ejemplo: `SUBTRACT … FROM …`, `MOVE … TO …` y `DISPLAY`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TERMOMETRO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GRADOS PIC S99 VALUE 5.\n01 VER-GRADOS PIC --9.\n\nPROCEDURE DIVISION.\n    *> Resta 12, copia y muestra\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "GRADOS": -7,
+              "VER-GRADOS": " -7"
+            },
+            "muestra": [
+              "Grados:",
+              "-7"
+            ]
+          },
+          {
+            "entradas": {
+              "GRADOS": 30
+            },
+            "muestra": [
+              "18"
+            ],
+            "no_muestra": [
+              "-"
+            ]
+          }
+        ]
+      },
+      "exito": "Con S y con el signo menos ya puedes trabajar por debajo de cero."
+    },
+    {
+      "id": "COB-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La deuda que parece ahorro",
+      "explicacion": "Si guardas un número negativo en un dato **sin** `S`, COBOL pierde el signo y se queda con las cifras: `-50` pasa a ser `50`. Tampoco avisa.\n\nEs de los fallos más peligrosos con dinero, porque el resultado parece bueno: quien debe 50 aparece con 50 a favor.\n\nPoner `-` en el dato que se muestra no lo arregla. Cuando llega allí, el signo ya se perdió.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PUNTOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PUNTOS PIC 99 VALUE 3.\n01 VER-PUNTOS PIC --9.\n\nPROCEDURE DIVISION.\n    SUBTRACT 8 FROM PUNTOS.\n    MOVE PUNTOS TO VER-PUNTOS.\n    DISPLAY \"Puntos:\" VER-PUNTOS.\n    STOP RUN.\n",
+      "despues": "Muestra `5`, y deberían ser `-5`.",
+      "tarea": "Una cuenta con 100 paga 150. El programa dice que quedan `50.00` a favor, y son 50 de deuda. Arréglalo para que muestre `-50.00`, sin tocar las instrucciones.",
+      "pista": "¿Qué dato guarda el resultado de la resta? A su imagen le falta la letra del signo.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. DEUDA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SALDO PIC 9(4)V99 VALUE 100.\n01 VER-SALDO PIC ----9.99.\n\nPROCEDURE DIVISION.\n    SUBTRACT 150 FROM SALDO.\n    MOVE SALDO TO VER-SALDO.\n    DISPLAY \"Saldo:\" VER-SALDO.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": -50
+            },
+            "muestra": [
+              " -50.00"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 400
+            },
+            "muestra": [
+              "250.00"
+            ],
+            "no_muestra": [
+              "-"
+            ]
+          }
+        ]
+      },
+      "exito": "Una sola letra separaba una deuda de un ahorro. Ya sabes mirar la S antes de restar."
+    },
+    {
+      "id": "COB-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El extracto del banco",
+      "explicacion": "En los papeles de un banco el signo menos suele ir **al final**, para que las cifras queden alineadas: `150.75-`. Se consigue con un `-` detrás de la imagen: `ZZ,ZZ9.99-`. Si el número es positivo, ahí queda un espacio.\n\nPara decidir, compara siempre el dato de las cuentas, el que lleva `S`: `IF SALDO < 0`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BALANCE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GANANCIA PIC S9(5)V99 VALUE -1200.5.\n01 VER-GANANCIA PIC ZZ,ZZ9.99-.\n\nPROCEDURE DIVISION.\n    IF GANANCIA < 0\n        DISPLAY \"Hubo perdidas\"\n    END-IF.\n    MOVE GANANCIA TO VER-GANANCIA.\n    DISPLAY \"Balance:\" VER-GANANCIA.\n    STOP RUN.\n",
+      "despues": "Muestra `Hubo perdidas` y después `1,200.50-`.",
+      "tarea": "Escribe el programa desde cero. Crea `SALDO`, con signo, con `200`, y `CARGO`, con `350.75`, los dos con 5 cifras y 2 decimales. Crea también `VER-SALDO` con la imagen `ZZ,ZZ9.99-`.\n\nResta el cargo del saldo. Si el saldo queda por debajo de cero, muestra `Cuenta en rojo`. Si no, `Cuenta al dia`. Después, en los dos casos, muestra `Saldo:` con el saldo: `150.75-`.",
+      "pista": "El orden es: `SUBTRACT`, el `IF` con su `ELSE` y su `END-IF.`, el `MOVE` y el último `DISPLAY`. Recuerda la `S` en la imagen de `SALDO`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": -150.75
+            },
+            "muestra": [
+              "Cuenta en rojo",
+              "150.75-"
+            ],
+            "no_muestra": [
+              "Cuenta al dia"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 1500
+            },
+            "muestra": [
+              "Cuenta al dia",
+              "1,149.25"
+            ],
+            "no_muestra": [
+              "Cuenta en rojo",
+              "1,149.25-"
+            ]
+          },
+          {
+            "entradas": {
+              "SALDO": 350.75
+            },
+            "muestra": [
+              "Cuenta al dia",
+              " 0.00"
+            ],
+            "mensaje": "Con el saldo justo para pagar, la cuenta queda en 0.00, y eso todavía es «Cuenta al dia». Compara con < 0."
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 2: centavos, redondeo, formato y signo. Con esto ya se escribe un extracto de verdad."
+    }
+  ]
+}
