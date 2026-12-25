@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parte 4 de 5 · Crear cuenta (/crear-cuenta)</title>
   <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
     :root, [data-theme="oscuro"] {
       --fondo: #0b1220;
       --superficie: #121b2c;
@@ -300,29 +302,32 @@
       color: var(--secundario);
     }
 
-    /* 4 grupos de 3 puntos sin nombre de capa (glosario) */
-    .grupos-puntos {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin: 12px 0 14px;
-    }
-    .grupo-3 {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .pt {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      border: 1.5px solid var(--borde-control);
-      background: transparent;
-    }
-    .pt-lleno {
-      border-color: var(--senal);
-      background: var(--senal);
-    }
+    /* Barra de avance compacta (sin nombres ni enlaces): data-avance = retos superados (0 a 12). */
+    .avance { flex: 1; max-width: 860px; padding: 0 11px; }
+    .avance-mini { margin: 12px 0 14px; padding: 0 11px; }
+    .av-linea { position: relative; height: 22px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .av-linea::before, .av-lleno { content: ""; position: absolute; left: 0; top: 10px; height: 2px; border-radius: 2px; }
+    .av-linea::before { right: 0; background: var(--linea); }
+    .av-lleno { width: calc(var(--p) / 12 * 100%); background: var(--senal); transition: width 0.7s ease; }
+    .av-reto { position: relative; justify-self: start; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 2px solid var(--borde-control); background: var(--superficie); transition: background 0.3s ease 0.3s, border-color 0.3s ease 0.3s; }
+    .av-parte { width: 18px; height: 18px; margin-left: -9px; }
+    .av-reto.hecho { border-color: var(--senal); background: var(--senal); }
+    .av-marca { position: absolute; left: calc(var(--p) / 12 * 100%); top: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 3px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 38%, var(--superficie) 44%); transition: left 0.7s ease; pointer-events: none; }
+    .tarjeta-ctx-ok .av-marca { background: radial-gradient(circle, var(--senal) 0 38%, color-mix(in srgb, var(--exito) 6%, var(--superficie)) 44%); }
+    .avance[data-avance="0"] { --p: 0; }
+    .avance[data-avance="1"] { --p: 1; }
+    .avance[data-avance="2"] { --p: 2; }
+    .avance[data-avance="3"] { --p: 3; }
+    .avance[data-avance="4"] { --p: 4; }
+    .avance[data-avance="5"] { --p: 5; }
+    .avance[data-avance="6"] { --p: 6; }
+    .avance[data-avance="7"] { --p: 7; }
+    .avance[data-avance="8"] { --p: 8; }
+    .avance[data-avance="9"] { --p: 9; }
+    .avance[data-avance="10"] { --p: 10; }
+    .avance[data-avance="11"] { --p: 11; }
+    .avance[data-avance="12"] { --p: 12; }
+    @media (prefers-reduced-motion: reduce) { .av-lleno, .av-marca, .av-reto { transition: none; } }
 
     .lista-beneficios {
       margin: 10px 0 0;
@@ -548,11 +553,23 @@
             <span class="pill-xp">+30 XP</span>
           </div>
           <h2 class="ctx-titulo">Programación · Nivel 1 · 3 de 12 retos</h2>
-          <div class="grupos-puntos" role="img" aria-label="3 de 12 retos completados">
-            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
-            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
-            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
-            <span class="grupo-3"><span class="pt"></span><span class="pt"></span><span class="pt"></span></span>
+          <div class="avance avance-mini" data-avance="3" role="img" aria-label="3 de 12 retos superados">
+            <div class="av-linea">
+              <span class="av-lleno"></span>
+              <span class="av-reto av-parte hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto av-parte"></span>
+              <span class="av-reto"></span>
+              <span class="av-reto"></span>
+              <span class="av-reto av-parte"></span>
+              <span class="av-reto"></span>
+              <span class="av-reto"></span>
+              <span class="av-reto av-parte"></span>
+              <span class="av-reto"></span>
+              <span class="av-reto"></span>
+              <span class="av-marca" aria-hidden="true"></span>
+            </div>
           </div>
           <p class="ctx-texto">Aprendes con Python. Al crear tu cuenta, estos 3 retos se suman automáticamente.</p>
         </div>
@@ -563,11 +580,23 @@
             <span class="pill-xp">+120 XP</span>
           </div>
           <h2 class="ctx-titulo">Programación · Nivel 1 · 12 de 12 retos</h2>
-          <div class="grupos-puntos" role="img" aria-label="12 de 12 retos completados">
-            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
-            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
-            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
-            <span class="grupo-3"><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span><span class="pt pt-lleno"></span></span>
+          <div class="avance avance-mini" data-avance="12" role="img" aria-label="12 de 12 retos superados">
+            <div class="av-linea">
+              <span class="av-lleno"></span>
+              <span class="av-reto av-parte hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto av-parte hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto av-parte hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto av-parte hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-reto hecho"></span>
+              <span class="av-marca" aria-hidden="true"></span>
+            </div>
           </div>
           <p class="ctx-texto">Aprendes con Python. Al crear tu cuenta guardas tus 12 retos y abres el Nivel&nbsp;2 al instante.</p>
         </div>

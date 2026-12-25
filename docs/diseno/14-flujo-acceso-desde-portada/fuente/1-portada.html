@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parte 1 de 5 · Primera ventana (Portada /)</title>
   <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
     :root, [data-theme="oscuro"] {
       --fondo: #0b1220;
       --superficie: #121b2c;
@@ -236,9 +238,19 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       font-size: 13px; color: var(--secundario);
     }
-    .ma-puntos { display: inline-flex; gap: 6px; flex-shrink: 0; }
-    .ma-pt { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--borde-control); }
-    .ma-pt-act { background: var(--senal); border-color: var(--senal); }
+    /* Barra corta de avance (3 posiciones): data-avance = retos superados (0 a 2). */
+    .ma-avance { flex-shrink: 0; width: 96px; padding: 0 9px; }
+    .ma-avance .av-linea { position: relative; height: 18px; display: flex; align-items: center; justify-content: space-between; }
+    .ma-avance .av-linea::before, .ma-avance .av-lleno { content: ""; position: absolute; left: 0; top: 8px; height: 2px; border-radius: 2px; }
+    .ma-avance .av-linea::before { right: 0; background: var(--linea); }
+    .ma-avance .av-lleno { width: calc(var(--p) / 2 * 100%); background: var(--senal); transition: width 0.7s ease; }
+    .ma-avance .av-reto { position: relative; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--borde-control); background: var(--superficie); transition: background 0.3s ease 0.3s, border-color 0.3s ease 0.3s; }
+    .ma-avance .av-reto.hecho { border-color: var(--senal); background: var(--senal); }
+    .ma-avance .av-marca { position: absolute; left: calc(var(--p) / 2 * 100%); top: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 3px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 36%, var(--superficie) 44%); transition: left 0.7s ease; pointer-events: none; }
+    .ma-avance[data-avance="0"] { --p: 0; }
+    .ma-avance[data-avance="1"] { --p: 1; }
+    .ma-avance[data-avance="2"] { --p: 2; }
+    @media (prefers-reduced-motion: reduce) { .ma-avance .av-lleno, .ma-avance .av-marca, .ma-avance .av-reto { transition: none; } }
     .ma-editor {
       background: var(--fondo-codigo);
       padding: 18px 18px 16px;
@@ -462,7 +474,15 @@
 
           <div class="ma-enunciado">
             <span>Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</span>
-            <span class="ma-puntos" aria-hidden="true"><span class="ma-pt ma-pt-act"></span><span class="ma-pt"></span><span class="ma-pt"></span></span>
+            <div class="ma-avance" id="ma-avance" data-avance="0" aria-hidden="true">
+              <div class="av-linea">
+                <span class="av-lleno"></span>
+                <span class="av-reto"></span>
+                <span class="av-reto"></span>
+                <span class="av-reto"></span>
+                <span class="av-marca"></span>
+              </div>
+            </div>
           </div>
 
           <div class="ma-editor mono">
@@ -485,7 +505,7 @@
           </div>
 
           <div class="ma-logro" id="ma-logro">
-            <span>✓ ¡Lo lograste! Reto superado.</span>
+            <span>✓ ¡Reto superado!</span>
             <span class="ma-xp">+10 XP</span>
           </div>
         </figure>
@@ -702,6 +722,13 @@
       };
 
       let langActual = "py";
+      function setAvanceMini(pasos) {
+        const bar = document.getElementById("ma-avance");
+        bar.dataset.avance = String(pasos);
+        bar.querySelectorAll(".av-reto").forEach((r, i) => r.classList.toggle("hecho", i < pasos));
+      }
+      setAvanceMini(0);
+
       document.querySelectorAll("[data-lang]").forEach((btn) => {
         btn.addEventListener("click", () => {
           langActual = btn.getAttribute("data-lang");
@@ -710,12 +737,14 @@
           document.getElementById("ma-archivo").textContent = ejemplos[langActual].archivo;
           document.getElementById("ma-salida-val").textContent = "Pulsa «Probar aquí» para ejecutar";
           document.getElementById("ma-logro").hidden = true;
+          setAvanceMini(0);
         });
       });
 
       document.getElementById("btn-probar-mini").addEventListener("click", () => {
         document.getElementById("ma-salida-val").textContent = ejemplos[langActual].salida;
         document.getElementById("ma-logro").hidden = false;
+        setAvanceMini(1);
       });
 
       // Conmutador del modo del interruptor prueba-sin-cuenta
