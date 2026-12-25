@@ -44,7 +44,7 @@ func TestAprenderConCobol(t *testing.T) {
 	n := navegadorConFlags(t, flagsCobol)
 	n.debe("/", []string{"<h3>COBOL</h3>"}, nil)
 	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL tiene los suyos"}, []string{"en ambos lenguajes"})
+	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL y Ensamblador tienen los suyos"}, []string{"en ambos lenguajes"})
 	n.escoger("cob")
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.1" {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
@@ -167,10 +167,26 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 
 func TestPropiosDe(t *testing.T) {
 	c := cursoProgramacion(t)
-	if p := propiosDe(c); p == nil || p.Nombres != "COBOL" || p.Tienen != "tiene" {
+	if p := propiosDe(c); p == nil || p.Nombres != "COBOL y Ensamblador" || p.Tienen != "tienen" {
 		t.Errorf("propios: %+v", p)
 	}
 	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
 		t.Errorf("sin variantes: %+v", p)
 	}
+}
+
+// Ensamblador entra igual que COBOL: su nivel, su editor con lenguaje máquina y su avance aparte.
+func TestAprenderConEnsamblador(t *testing.T) {
+	n := navegadorConFlags(t, flagsCobol)
+	n.debe("/", []string{"<h3>Ensamblador</h3>"}, nil)
+	n.entrarComoAna()
+	n.debe("/rutas/programacion", []string{`value="asm"`, "Suma 5 y 3", "a0 = 8"}, nil)
+	n.escoger("asm")
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/aula/programacion/ASM-1.1.2", []string{`data-lenguaje-activo="asm"`, `data-entorno="programacion"`, "main.s", "RISC-V", "Cuánto vale cada registro"}, []string{"Python"})
+	n.completar("ASM-1.1.1")
+	n.escoger("cob")
+	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 12 retos"}, nil)
+	n.escoger("asm")
+	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }

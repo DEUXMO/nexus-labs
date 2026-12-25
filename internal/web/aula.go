@@ -21,6 +21,7 @@ type vistaAula struct {
 	Version           string     // lo que dice la barra de estado: «Python 3» o «JavaScript»
 	Orden             string     // cómo se correría Archivo en una terminal de verdad
 	Espacios          int        // sangría habitual del lenguaje
+	PasoAPaso         string     // qué enseña la tabla «Paso a paso»; "" si el lenguaje no la tiene
 	NumeroReto        int        // posición en el nivel, desde 1
 	TotalRetos        int
 	RetoEnPaso        int
@@ -186,7 +187,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.Siguiente, v.SiguienteTexto = urlReto(c, sig), "Siguiente reto"
 	}
 	if l := fichaLenguaje(langID); l != nil {
-		v.Archivo, v.Version, v.Orden, v.Espacios = l.Archivo, l.Version, l.Orden, l.Espacios
+		v.Archivo, v.Version, v.Orden, v.Espacios, v.PasoAPaso = l.Archivo, l.Version, l.Orden, l.Espacios, l.Pasos
 	} else {
 		if strings.TrimSpace(reto.Inicial[""]) == "" && len(reto.Inicial) > 0 {
 			claves := make([]string, 0, len(reto.Inicial))

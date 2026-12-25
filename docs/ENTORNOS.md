@@ -59,7 +59,7 @@ Aula (código principal)                      Entorno (caja aislada)
 
 | Entorno | Curso | Estado |
 |---|---|---|
-| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG` y 12 `COB`) |
+| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL y ensamblador) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 12 `COB` y 12 `ASM`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
 | Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
@@ -73,10 +73,10 @@ Aula (código principal)                      Entorno (caja aislada)
 
 Todos los lenguajes de Programación comparten el entorno `programacion`: la misma pantalla y el mismo editor. Python y JavaScript comparten además los 19 niveles. Cada lenguaje nuevo es un **submódulo independiente** dentro del entorno, con su motor y sus propios niveles, y sale en la misma pantalla de elección. No lleva interruptor propio: va con `entorno-programacion`.
 
-1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores y sangría), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos). Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
+1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores, sangría y, si hace falta, la columna `lateral` junto a cada línea), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos). Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
 2. **Niveles:** `internal/contenido/programacion/<PREFIJO>-1.json` y su entrada en `variantes` de `indice.json`.
 3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `guias.go` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo.
-4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. En COBOL, `comparar.cjs` contrasta el motor con GnuCOBOL de verdad y guarda `referencia.json`, que `probar.cjs` usa en la CI.
+4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
 
 No hace falta otra migración. El avance de cada lenguaje va aparte: el lenguaje activo se guarda en `course_languages` con la clave `programacion:ahora`, y la elección entre Python y JavaScript queda intacta en `programacion`.
 

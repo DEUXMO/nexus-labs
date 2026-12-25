@@ -445,12 +445,12 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	for _, l := range c.Opciones() {
 		ids = append(ids, l.ID)
 	}
-	if got := strings.Join(ids, ","); got != "py,js,cob" {
+	if got := strings.Join(ids, ","); got != "py,js,cob,asm" {
 		t.Errorf("opciones de Programación: %s", got)
 	}
 	v := c.Variante("cob")
 	if v == nil || c.Para("cob") != v || c.Para("py") != c || c.Para("") != c || c.Variante("js") != nil {
-		t.Fatal("solo COBOL tiene niveles propios")
+		t.Fatal("COBOL tiene niveles propios; Python y JavaScript comparten los del curso")
 	}
 	if v.Slug != c.Slug || v.Entorno != c.Entorno || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
 		t.Errorf("COBOL: slug %q, entorno %q, lenguajes %v", v.Slug, v.Entorno, v.Lenguajes)
