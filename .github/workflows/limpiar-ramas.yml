@@ -1,0 +1,40 @@
+name: Limpiar ramas
+
+# Pedido del dueño (2026-12-25): las ramas ya unidas se borran solas. Corre al unir un PR y una vez al
+# día, porque los PR que une «Unir solo» no avisan a otras automatizaciones. Reglas: scripts/limpiar-ramas.sh.
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop, main]
+  schedule:
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: limpiar-ramas
+  cancel-in-progress: false
+
+jobs:
+  limpiar:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write      # borrar la rama
+      pull-requests: read  # comprobar que se unió
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # El código ya unido, nunca el de la rama.
+          ref: ${{ github.event.pull_request.base.ref || 'main' }}
+          persist-credentials: false
+      - name: Borrar las ramas ya unidas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: scripts/limpiar-ramas.sh
