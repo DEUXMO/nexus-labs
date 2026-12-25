@@ -20,7 +20,9 @@
 | C | `c` | 1 propio (`C-1`) | en el curso |
 | Lua | `lua` | 1 propio (`LUA-1`) | en el curso |
 | Prolog | `pro` | 1 propio (`PRO-1`) | en el curso |
-| Forth, Fortran y TypeScript | por definir | propios | en preparación |
+| Forth | `for` | 1 propio (`FOR-1`) | en el curso, desactivado hasta que lo actives |
+| Fortran | `ftn` | 1 propio (`FTN-1`) | en el curso, desactivado hasta que lo actives |
+| TypeScript | `ts` | 1 propio (`TS-1`) | en el curso, desactivado hasta que lo actives |
 
 La maqueta tiene que verse bien con 7 lenguajes y también con 10.
 

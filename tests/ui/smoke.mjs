@@ -1045,9 +1045,9 @@ if (process.env.GITLINUX === '1') {
 
     // 1) /rutas/git y Taller Git (GIT-1.1.1)
     await ir(page, BASE + '/rutas/git');
-    ok(`${id}: /rutas/git muestra 3 partes y 9 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 3 &&
-      (await page.locator('.tarjeta-nivel').count()) === 9 &&
+    ok(`${id}: /rutas/git muestra 4 partes y 10 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 10 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaG = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/git sin scroll horizontal`, dRutaG <= 0, `${dRutaG}px`);
@@ -1107,9 +1107,9 @@ if (process.env.GITLINUX === '1') {
 
     // 2) /rutas/linux y Terminal Linux (LIN-1.1.1)
     await ir(page, BASE + '/rutas/linux');
-    ok(`${id}: /rutas/linux muestra 3 partes y 10 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 3 &&
-      (await page.locator('.tarjeta-nivel').count()) === 10 &&
+    ok(`${id}: /rutas/linux muestra 4 partes y 11 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 11 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/linux sin scroll horizontal`, dRutaL <= 0, `${dRutaL}px`);
@@ -1350,6 +1350,31 @@ if (process.env.ADMIN === '1') {
     await ir(page, BASE + '/admin?abrir=programacion&confirmar=lenguaje:programacion/cob');
     await pasos('claro');
     ok(`${id}: la actividad dice la hora`, /(Hoy|Ayer), \d{1,2}:\d{2}/.test(await page.textContent('.admin-actividad time')));
+
+    // Cuentas: buscar, pedir confirmación, cambiar el rol y verlo en el registro.
+    const otro = await browser.newContext();
+    const suCorreo = `rol-${Date.now()}-${vista.nombre}@ejemplo.com`;
+    await otro.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Leo Paz', correo: suCorreo, clave: datos.clave }, maxRedirects: 0 });
+    await otro.close();
+    await ir(page, BASE + '/admin/cuentas');
+    await pasos('cuentas');
+    await page.fill('#buscar-cuenta', suCorreo);
+    await page.press('#buscar-cuenta', 'Enter');
+    await page.waitForFunction(() => document.querySelectorAll('.admin-usuario-fila').length === 1);
+    ok(`${id}: el buscador encuentra la cuenta`, (await page.textContent('.admin-usuario-fila')).includes(suCorreo));
+    await page.click('.admin-usuario-fila a.boton');
+    await page.waitForSelector('.admin-confirmar');
+    await pasos('confirmar rol');
+    await page.click('.admin-confirmar button');
+    await page.waitForSelector('.aviso-listo');
+    ok(`${id}: el cambio de rol queda anotado`, (await page.textContent('.admin-actividad li')).includes('hizo administrador a Leo Paz'));
+    // Se le quita el rol: el servidor de prueba queda como estaba.
+    await ir(page, `${BASE}/admin/cuentas?buscar=${encodeURIComponent(suCorreo)}`);
+    await page.click('.admin-usuario-fila a.boton');
+    await page.waitForSelector('.admin-confirmar');
+    await page.click('.admin-confirmar button');
+    await page.waitForSelector('.aviso-listo');
+    ok(`${id}: quitar el rol también`, (await page.textContent('.admin-actividad li')).includes('quitó el rol de administrador a Leo Paz'));
     ok(`${id}: consola sin errores en /admin`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }
@@ -1363,6 +1388,9 @@ const submodulos = [
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
   { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
+  { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
+  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
+  { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },
 ];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
@@ -1420,6 +1448,10 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
       await ir(page, `${BASE}/aula/programacion/${reto.id}`);
       await resolver(soluciones[reto.id].solucion);
       await page.waitForSelector('.aula-resultado-exito', { timeout: 10000 }).catch(() => fallan.push(reto.id));
+      if (lenguaje.lateral && lenguaje.lateral[0] === reto.id) {
+        const columna = (await page.frameLocator('#entorno').locator('#lateral').textContent()).trim();
+        ok(`${id}: al lado de cada línea sale lo que deja`, columna === lenguaje.lateral[1], JSON.stringify(columna));
+      }
     }
     ok(`${id}: los ${retos.length} retos aprueban con su solución`, fallan.length === 0, fallan.join());
     await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});

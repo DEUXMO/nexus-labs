@@ -214,7 +214,7 @@ func TestOcultarUnaRuta(t *testing.T) {
 	admin.cambiar("ruta:git", "si", "aviso=visibilidad")
 	admin.debe("/admin", []string{"Jefa publicó <strong>04 Git</strong>."}, nil)
 	admin.cambiar("ruta:git", "si", "aviso=visibilidad") // ya estaba: no se anota dos veces
-	if h, _ := s.ajustes.Actividad(context.Background(), 10); len(h) != 2 {
+	if h, _ := s.ajustes.Actividad(context.Background(), "", 10); len(h) != 2 {
 		t.Errorf("registro: %+v", h)
 	}
 	visita.debe("/rutas/web", []string{"Esta ruta está en preparación"}, nil)
@@ -247,7 +247,10 @@ type ajustesRotos struct{ *ajustes.Memoria }
 func (ajustesRotos) Cambiar(context.Context, ajustes.Cambio, func(ajustes.Estado) error) error {
 	return errBase
 }
-func (ajustesRotos) Actividad(context.Context, int) ([]ajustes.Cambio, error) { return nil, errBase }
+func (ajustesRotos) Actividad(context.Context, string, int) ([]ajustes.Cambio, error) {
+	return nil, errBase
+}
+func (ajustesRotos) Anotar(context.Context, ajustes.Cambio) error { return errBase }
 
 // Si la base no responde, el panel lo dice, bloquea los interruptores y no cambia nada.
 func TestPanelSinBase(t *testing.T) {

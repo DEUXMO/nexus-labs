@@ -4,10 +4,11 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Postgres guarda los ajustes en site_visibility y el registro en admin_activity (migración 0007).
+// Postgres guarda los ajustes en site_visibility y el registro en admin_activity (migraciones 0007 y 0008).
 type Postgres struct{ Pool *pgxpool.Pool }
 
 type consultas interface {
@@ -51,17 +52,27 @@ func (p Postgres) Cambiar(ctx context.Context, c Cambio, permitir func(Estado) e
 			c.Clave, c.Activo, c.Cuando); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx,
-			`INSERT INTO admin_activity (happened_at, user_id, user_name, key, enabled) VALUES ($1, $2::uuid, $3, $4, $5)`,
-			c.Cuando, c.QuienID, c.Quien, c.Clave, c.Activo)
-		return err
+		return anotar(ctx, tx, c)
 	})
 }
 
-func (p Postgres) Actividad(ctx context.Context, cuantos int) ([]Cambio, error) {
+type ejecutor interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func anotar(ctx context.Context, q ejecutor, c Cambio) error {
+	_, err := q.Exec(ctx,
+		`INSERT INTO admin_activity (happened_at, user_id, user_name, key, enabled, subject) VALUES ($1, $2::uuid, $3, $4, $5, $6)`,
+		c.Cuando, c.QuienID, c.Quien, c.Clave, c.Activo, c.Sobre)
+	return err
+}
+
+func (p Postgres) Anotar(ctx context.Context, c Cambio) error { return anotar(ctx, p.Pool, c) }
+
+func (p Postgres) Actividad(ctx context.Context, prefijo string, cuantos int) ([]Cambio, error) {
 	rows, err := p.Pool.Query(ctx,
-		`SELECT happened_at, coalesce(user_id::text, ''), user_name, key, enabled FROM admin_activity
-		  ORDER BY happened_at DESC, id DESC LIMIT $1`, cuantos)
+		`SELECT happened_at, coalesce(user_id::text, ''), user_name, key, enabled, subject FROM admin_activity
+		  WHERE starts_with(key, $1) ORDER BY happened_at DESC, id DESC LIMIT $2`, prefijo, cuantos)
 	if err != nil {
 		return nil, err
 	}

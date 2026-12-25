@@ -59,24 +59,24 @@ Aula (código principal)                      Entorno (caja aislada)
 
 | Entorno | Curso | Estado |
 |---|---|---|
-| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua y Prolog) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 12 `COB`, 12 `ASM`, 12 `C`, 12 `LUA` y 12 `PRO`) |
+| Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 12 `COB`, 12 `ASM`, 12 `C`, 12 `LUA`, 12 `PRO`, 12 `FOR`, 12 `FTN` y 12 `TS`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
 | Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend y `WEB-9`, primer servidor) | P3 Ola 2 · `entorno-web` (16 retos `WEB-1…3` y `WEB-9`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | Consola SQL (`sql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (SQL) | P3 Ola 3 · `entorno-sql` (32 retos `SQL-1…8`, `tests/entornos/sql/probar.cjs`) |
 | Explorador NoSQL (`nosql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (NoSQL) | P3 Ola 3 · `entorno-nosql` (32 retos `NOSQL-1…8`, `tests/entornos/nosql/probar.cjs`) |
-| Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
-| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
+| Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (48 retos `GIT-1…10`; `GIT-10` es el proyecto final, `tests/entornos/git/probar.cjs`) |
+| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (52 retos `LIN-1…11`; `LIN-11` es el proyecto final, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`) |
 
 ## Añadir un lenguaje a Programación
 
 Todos los lenguajes de Programación comparten el entorno `programacion`: la misma pantalla y el mismo editor. Python y JavaScript comparten además los 19 niveles. Cada lenguaje nuevo es un **submódulo independiente** dentro del entorno, con su motor y sus propios niveles, y sale en la misma pantalla de elección. No lleva `FLAGS` propio: va con `entorno-programacion`. Llega **desactivado** y el dueño lo activa en `/admin`, donde aparece solo.
 
-1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores, sangría y, si hace falta, la columna `lateral` junto a cada línea), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos); sus funciones pueden devolver una promesa, como en Lua. Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
+1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores, sangría y, si hace falta, la columna `lateral` junto a cada línea), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos); sus funciones pueden devolver una promesa, como en Lua. Si el motor pesa, `preparar: true` en `editor.js` lo descarga antes de contar el tiempo del programa, como en TypeScript. Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
 2. **Niveles:** `internal/contenido/programacion/<PREFIJO>-1.json` y su entrada en `variantes` de `indice.json`.
 3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `guias.go` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo. No lo añadas a `lenguajesDeSiempre` (`visibles.go`).
-4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador; gcc en C; lua5.4 en Lua; SWI-Prolog en Prolog) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
+4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador; gcc en C; lua5.4 en Lua; SWI-Prolog en Prolog; gforth en Forth; gfortran en Fortran; el TypeScript de npm en TypeScript) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
 
 No hace falta otra migración. El avance de cada lenguaje va aparte: el lenguaje activo se guarda en `course_languages` con la clave `programacion:ahora`, y la elección entre Python y JavaScript queda intacta en `programacion`.
 

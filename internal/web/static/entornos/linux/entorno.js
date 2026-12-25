@@ -67,7 +67,7 @@
   function cargarReto(m) {
     generacionActual = (m && Number.isFinite(m.generacion)) ? m.generacion : 0;
     comprobacion = (m && m.comprobar) || null;
-    sim = root.LinuxSim.create();
+    sim = root.LinuxSim.create(m && m.escenario);
 
     var inicial = '';
     if (m && typeof m.codigo === 'string' && m.codigo.length > 0) inicial = m.codigo;

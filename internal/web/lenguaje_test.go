@@ -38,7 +38,7 @@ func TestElegirLenguaje(t *testing.T) {
 		t.Errorf("sin sesión manda a Entrar: %d", res.StatusCode)
 	}
 	n.entrarComoAna()
-	for _, malo := range []string{"", "ts", "<script>"} {
+	for _, malo := range []string{"", "zz", "<script>"} {
 		if res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {malo}}); res.StatusCode != http.StatusBadRequest {
 			t.Errorf("lenguaje %q: %d", malo, res.StatusCode)
 		}
@@ -93,8 +93,8 @@ func TestElegirLenguajeEnCursoSinLenguajes(t *testing.T) {
 	if ops := opcionesParaCurso(docker); ops != nil {
 		t.Errorf("curso sin lenguajes no tiene opciones: %+v", ops)
 	}
-	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 7 {
-		t.Errorf("programación debe tener 7 opciones: %+v", ops)
+	if ops := opcionesParaCurso(cursoProgramacion(t)); len(ops) != 10 {
+		t.Errorf("programación debe tener 10 opciones: %+v", ops)
 	}
 
 	n := &navegador{t: t, h: s.Handler()}

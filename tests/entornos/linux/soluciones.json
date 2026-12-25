@@ -198,5 +198,127 @@
     "inicial": "curl http://localhost:3000/salud\n",
     "solucion": "ss -tuln",
     "trampa": "ps"
+  },
+  "LIN-11.1.1": {
+    "inicial": "ls\n",
+    "solucion": "mkdir incidente\ncp logs/app.log incidente/",
+    "trampa": "cp logs/app.log incidente",
+    "trampas": [
+      "cp logs/app.log incidente",
+      "mkdir incidente",
+      "mkdir incidente\nmv logs/app.log incidente/"
+    ]
+  },
+  "LIN-11.1.2": {
+    "inicial": "ls incidente\n",
+    "solucion": "cp -r logs incidente/",
+    "trampa": "cp logs incidente/",
+    "trampas": [
+      "cp logs incidente/",
+      "cp logs/app.log incidente/"
+    ]
+  },
+  "LIN-11.1.3": {
+    "inicial": "ps aux\n",
+    "solucion": "ps aux > incidente/estado.txt\nss -tuln >> incidente/estado.txt",
+    "trampa": "ps aux > incidente/estado.txt\nss -tuln > incidente/estado.txt",
+    "trampas": [
+      "ps aux > incidente/estado.txt\nss -tuln > incidente/estado.txt",
+      "ps aux\nss -tuln",
+      "ss -tuln > incidente/estado.txt"
+    ]
+  },
+  "LIN-11.2.1": {
+    "inicial": "cat logs/app.log\n",
+    "solucion": "grep ERROR logs/app.log | wc -l",
+    "trampa": "grep ERROR logs/app.log",
+    "trampas": [
+      "grep ERROR logs/app.log",
+      "wc -l logs/app.log",
+      "grep error logs/app.log | wc -l"
+    ]
+  },
+  "LIN-11.2.2": {
+    "inicial": "grep ERROR logs/app.log | wc -l\n",
+    "solucion": "grep -i error logs/app.log | wc -l",
+    "trampa": "grep ERROR logs/app.log | wc -l",
+    "trampas": [
+      "grep ERROR logs/app.log | wc -l",
+      "grep error logs/app.log | wc -l",
+      "grep -i error logs/app.log"
+    ]
+  },
+  "LIN-11.2.3": {
+    "inicial": "grep -i error logs/app.log\n",
+    "solucion": "grep -i error logs/app.log | head -n 1 > incidente/causa.txt",
+    "trampa": "grep -i error logs/app.log > incidente/causa.txt",
+    "trampas": [
+      "grep -i error logs/app.log > incidente/causa.txt",
+      "grep -i error logs/app.log | tail -n 1 > incidente/causa.txt",
+      "grep -i error logs/app.log | head -n 1"
+    ]
+  },
+  "LIN-11.3.1": {
+    "inicial": "ls -l config\n",
+    "solucion": "chmod 600 config/app.conf",
+    "trampa": "chmod 777 config/app.conf",
+    "trampas": [
+      "chmod 777 config/app.conf",
+      "chmod 644 config/app.conf",
+      "cat config/app.conf"
+    ]
+  },
+  "LIN-11.3.2": {
+    "inicial": "ls tmp\n",
+    "solucion": "rm tmp/*.tmp",
+    "trampa": "rm tmp/*",
+    "trampas": [
+      "rm tmp/*",
+      "rm -r tmp",
+      "rm tmp/cache.tmp"
+    ]
+  },
+  "LIN-11.3.3": {
+    "inicial": "sh scripts/arrancar.sh\n",
+    "solucion": "chmod 600 config/app.conf\nsh scripts/arrancar.sh",
+    "trampa": "sh scripts/arrancar.sh",
+    "trampas": [
+      "sh scripts/arrancar.sh",
+      "chmod 777 config/app.conf\nsh scripts/arrancar.sh",
+      "nexus-server --port 3000",
+      "chmod 600 config/app.conf"
+    ]
+  },
+  "LIN-11.4.1": {
+    "inicial": "ps aux\n",
+    "solucion": "curl -i http://localhost:3000/salud",
+    "trampa": "curl http://localhost:3000/salud",
+    "trampas": [
+      "curl http://localhost:3000/salud",
+      "ss -tuln",
+      "curl -i http://localhost/salud"
+    ]
+  },
+  "LIN-11.4.2": {
+    "inicial": "curl http://localhost/salud\n",
+    "solucion": "curl http://localhost:3000/salud\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud",
+    "trampa": "curl http://localhost/salud",
+    "trampas": [
+      "curl http://localhost/salud",
+      "curl -i http://localhost/salud",
+      "sh scripts/arrancar.sh"
+    ]
+  },
+  "LIN-11.4.3": {
+    "inicial": "ls\n",
+    "solucion": "mkdir incidente\ncp logs/app.log incidente/\ngrep -i error logs/app.log | head -n 1 > incidente/informe.txt\nchmod 600 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud >> incidente/informe.txt",
+    "trampa": "mkdir incidente\ncp logs/app.log incidente/\ngrep -i error logs/app.log | head -n 1 > incidente/informe.txt\nchmod 777 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud >> incidente/informe.txt",
+    "trampas": [
+      "mkdir incidente\ncp logs/app.log incidente/\ngrep -i error logs/app.log | head -n 1 > incidente/informe.txt\nchmod 777 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud >> incidente/informe.txt",
+      "mkdir incidente\ncp logs/app.log incidente/\ngrep -i error logs/app.log | head -n 1 > incidente/informe.txt\nchmod 600 config/app.conf\nrm tmp/*\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud >> incidente/informe.txt",
+      "mkdir incidente\ncp logs/app.log incidente/\ngrep -i error logs/app.log | head -n 1 > incidente/informe.txt\nchmod 600 config/app.conf\nrm tmp/*.tmp\ncurl http://localhost:3000/salud >> incidente/informe.txt\nsh scripts/arrancar.sh",
+      "mkdir incidente\nmv logs/app.log incidente/\nchmod 600 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh",
+      "chmod 600 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud"
+    ]
   }
 }
