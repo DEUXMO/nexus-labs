@@ -469,7 +469,8 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio**');
   ok(`${id}: el reto pasa a su cuenta`, (await page.textContent('h1')) === 'Sigue donde lo dejaste' && (await page.textContent('.paso-cuenta')).includes('Reto 2 de 12') && (await page.textContent('.marcador-xp dd')) === '10');
   ok(`${id}: la cookie de la prueba se borra`, !(await ctx.cookies()).some((c) => c.name.endsWith('prueba')));
-  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  // Igual que en el aula con cuenta: Firefox anota como error la descarga que cancela al cambiar de página.
+  ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
   await ctx.close();
 }
 
@@ -1431,7 +1432,7 @@ if (process.env.ADMIN === '1') {
 // Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
 // hace su nivel y vuelve a donde estaba.
 const submodulos = [
-  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', archivo: 'main.cob', error: 3 },
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4'], archivo: 'main.cob', error: 3 },
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
@@ -1443,7 +1444,8 @@ const submodulos = [
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
-  const { retos } = leer(`../../internal/contenido/programacion/${lenguaje.nivel}.json`);
+  const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
+  const retos = niveles.flatMap((n) => leer(`../../internal/contenido/programacion/${n}.json`).retos);
   for (const vista of vistas) {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
     const page = await ctx.newPage();
@@ -1502,10 +1504,10 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
       }
     }
     ok(`${id}: los ${retos.length} retos aprueban con su solución`, fallan.length === 0, fallan.join());
-    await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction((n) => document.getElementById('xp').textContent === n, String(retos.length * 10 + 10), { timeout: 5000 }).catch(() => {});
     await page.screenshot({ path: `${OUT}${id}-acierto.png` });
     await ir(page, BASE + '/rutas/programacion');
-    ok(`${id}: la ruta muestra solo su nivel de ${lenguaje.nombre}, completo`, (await page.locator('.tarjeta-nivel').count()) === 1 &&
+    ok(`${id}: la ruta muestra solo lo suyo de ${lenguaje.nombre}`, (await page.locator('.tarjeta-nivel').count()) === niveles.length &&
       (await page.innerText('main')).includes(`Aprendes con ${lenguaje.nombre}`));
     await sinDesborde('la ruta');
     await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });

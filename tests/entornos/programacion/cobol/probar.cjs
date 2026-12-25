@@ -37,20 +37,26 @@ const lineas = [...guia.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
 assert(lineas.length >= 6, 'guía rápida de COBOL demasiado corta');
 const datos = lineas.filter((l) => l.startsWith('01 '));
 for (const l of lineas.filter((x) => !x.startsWith('01 ')).concat('CONTINUE.')) {
-  const r = correr(['IDENTIFICATION DIVISION.', 'PROGRAM-ID. GUIA.', 'DATA DIVISION.', 'WORKING-STORAGE SECTION.', ...datos, 'PROCEDURE DIVISION.', `    ${l}`, '    STOP RUN.', ''].join('\n'));
+  const r = correr(['IDENTIFICATION DIVISION.', 'PROGRAM-ID. GUIA.', 'DATA DIVISION.', 'WORKING-STORAGE SECTION.', ...datos, 'PROCEDURE DIVISION.', `    ${l}`, '    STOP RUN.', 'SALUDAR.', '    DISPLAY "Hola".', ''].join('\n'));
   assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
 }
 
-// En este nivel no hay ciclos: lo que el simulador aún no sabe se dice, y un programa enorme se rechaza.
-const programa = (cuerpo) => `IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n${cuerpo}\n`;
+// Lo que el simulador aún no sabe se dice; un ciclo sin final o un programa enorme se corta y se explica.
+const programa = (cuerpo, datos = '') => `IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n${datos && `DATA DIVISION.\nWORKING-STORAGE SECTION.\n${datos}\n`}PROCEDURE DIVISION.\n${cuerpo}\n`;
 for (const [nombre, codigo] of [
   ['salto', programa('INICIO.\n    GO TO INICIO.')],
-  ['ciclo', programa('    PERFORM UNTIL 1 = 2 CONTINUE END-PERFORM.\n    STOP RUN.')],
+  ['ciclo vacío', programa('    PERFORM UNTIL 1 = 2 CONTINUE END-PERFORM.\n    STOP RUN.')],
+  ['ciclo que muestra sin parar', programa('    PERFORM UNTIL 1 = 2 DISPLAY "a" END-PERFORM.\n    STOP RUN.')],
+  ['línea que crece sin parar', programa('    PERFORM UNTIL 1 = 2 DISPLAY "abcdefghij" WITH NO ADVANCING END-PERFORM.\n    STOP RUN.')],
+  ['ciclos anidados', programa('    PERFORM 99999 TIMES PERFORM 99999 TIMES ADD 1 TO N END-PERFORM END-PERFORM.\n    STOP RUN.', '01 N PIC 9(9).')],
+  ['párrafo que se repite sin parar', programa('    PERFORM A UNTIL 1 = 2.\n    STOP RUN.\nA.\n    CONTINUE.')],
+  ['párrafos que se llaman en círculo', programa('    PERFORM A.\n    STOP RUN.\nA.\n    PERFORM B.\nB.\n    PERFORM A.')],
   ['texto enorme', programa(`    DISPLAY "${'a'.repeat(300000)}".\n    STOP RUN.`)],
 ]) {
   const t0 = Date.now();
   const r = correr(codigo);
   assert(r.error && r.error.mensaje, `${nombre}: debería explicar el problema`);
+  assert(r.salida.length <= 31, `${nombre}: muestra demasiado`);
   assert(Date.now() - t0 < 2000, `${nombre}: tarda demasiado en responder`);
 }
 for (const nombre of ['__PROTO__', 'CONSTRUCTOR', 'TOSTRING']) {
