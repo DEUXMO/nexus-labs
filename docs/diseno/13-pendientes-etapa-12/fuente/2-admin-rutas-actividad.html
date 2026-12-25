@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 13 · Propuesta 2 — Panel admin: Rutas y Registro de actividad</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c;
+      --ruta-linux: #a3e635;
+      --ruta-docker: #818cf8;
+      --ruta-seguridad: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-datos: #0f766e;
+      --ruta-git: #c2410c;
+      --ruta-linux: #4d7c0f;
+      --ruta-docker: #4338ca;
+      --ruta-seguridad: #be123c;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .cab {
+      height: 58px;
+      padding: 0 36px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .cab-inner {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .marca { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; }
+    .iso { width: 26px; height: 26px; }
+    .nav { display: flex; gap: 22px; font-weight: 600; font-size: 13.5px; }
+    .nav a { color: var(--texto); text-decoration: none; }
+    .cab-der { display: flex; align-items: center; gap: 10px; }
+    .btn-pill {
+      height: 32px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-pill-activo {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+    }
+    .avatar-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    .contenedor { max-width: 1220px; margin: 0 auto; padding: 28px 36px 40px; }
+    .cabeza {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px;
+    }
+    .kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.07em; color: var(--senal); text-transform: uppercase; margin-bottom: 4px; }
+    h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .cabeza-der { display: flex; align-items: center; gap: 16px; }
+    .anclas { display: flex; gap: 14px; font-size: 13px; font-weight: 700; }
+    .anclas a { color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+    .btn-sec {
+      height: 36px; padding: 0 14px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-pri {
+      height: 34px; padding: 0 14px; border-radius: 8px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; padding: 16px 18px;
+      display: grid; gap: 4px;
+    }
+    .kpi-etq { font-size: 12px; color: var(--secundario); font-weight: 600; }
+    .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi-ok { color: var(--exito-texto); }
+    .kpi-aviso { color: var(--aviso-texto); }
+    .kpi-sub { font-size: 12px; color: var(--secundario); }
+
+    .rejilla {
+      display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 18px; align-items: start;
+    }
+    .col { display: grid; gap: 16px; }
+    .bloque {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; padding: 20px;
+      display: grid; gap: 14px;
+    }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .bloque-sub { margin: 2px 0 0; font-size: 13px; color: var(--secundario); }
+
+    /* Lista de rutas con switch accesible */
+    .rutas-lista { display: grid; gap: 9px; }
+    .ruta-fila {
+      border: 1px solid var(--linea);
+      border-radius: 12px;
+      background: var(--fondo);
+      padding: 11px 13px;
+      display: grid;
+      gap: 10px;
+    }
+    .ruta-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .ruta-izq { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .ruta-ico {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: grid; place-items: center; flex-shrink: 0;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      color: var(--color-r);
+    }
+    .ruta-nom { font-weight: 800; font-size: 14px; display: flex; align-items: baseline; gap: 6px; }
+    .ruta-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--secundario); }
+    .ruta-meta { font-size: 12px; color: var(--secundario); display: flex; align-items: center; gap: 6px; }
+    .chip-flag {
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      padding: 0 6px; border-radius: 5px;
+    }
+    .ruta-der { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .pill-estado {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      border: 1px solid var(--exito); background: var(--exito-fondo); color: var(--exito-texto);
+    }
+    .pill-oculta {
+      border-color: var(--borde-control); background: var(--superficie-elevada); color: var(--secundario);
+    }
+    .switch {
+      width: 42px; height: 24px; border-radius: 999px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--superficie-elevada);
+      position: relative;
+      padding: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 17px; height: 17px; border-radius: 50%;
+      background: var(--texto);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .switch[aria-checked="true"] {
+      background: var(--exito);
+      border-color: var(--exito);
+    }
+    .switch[aria-checked="true"]::after {
+      transform: translateX(18px);
+      background: #ffffff;
+    }
+    .confirm-inline {
+      border-top: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+    .confirm-acc { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* Salud */
+    .salud-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+    .salud-lista li {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--linea); font-size: 13px;
+    }
+    .salud-lista li:last-child { border-bottom: 0; padding-bottom: 0; }
+    .salud-lista span { color: var(--secundario); }
+
+    /* Registro de actividad */
+    .filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filtro {
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700;
+    }
+    .filtro[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      border-color: var(--senal);
+    }
+    .actividad-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .act-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 11px;
+      border: 1px solid var(--linea); border-radius: 10px;
+      background: var(--fondo);
+      font-size: 12.5px;
+    }
+    .act-item.nuevo {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 7%, var(--fondo));
+    }
+    .act-ico {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: grid; place-items: center; font-size: 10px; font-weight: 800; flex-shrink: 0;
+    }
+    .act-meta { font-size: 11.5px; color: var(--secundario); margin-top: 2px; }
+    .act-cat {
+      font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario);
+      margin-left: 6px;
+    }
+
+    /* Cuentas */
+    .cuenta-fila {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--linea); border-radius: 11px; background: var(--fondo);
+    }
+    .cuenta-izq { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rol-pill {
+      font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+    }
+    .rol-admin { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); }
+
+    .fuentes-aviso {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto);
+      font-size: 13px;
+    }
+    .fuentes-aviso > strong { white-space: nowrap; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <header class="cab">
+    <div class="cab-inner">
+      <div class="marca">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </div>
+      <nav class="nav" aria-label="Principal">
+        <a href="#rutas">Inicio</a>
+        <a href="#rutas">Rutas</a>
+      </nav>
+      <div class="cab-der">
+        <button type="button" class="btn-pill" id="btn-tema">Tema oscuro</button>
+        <button type="button" class="btn-pill btn-pill-activo">Panel admin</button>
+        <div class="avatar-wrap"><span class="avatar">A</span><span>Admin</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="cabeza">
+      <div>
+        <div class="kicker">Panel de gobierno</div>
+        <h1>Estado general de la academia</h1>
+      </div>
+      <div class="cabeza-der">
+        <nav class="anclas" aria-label="Secciones del panel">
+          <a href="#rutas">Rutas</a>
+          <a href="#actividad">Actividad</a>
+          <a href="#cuentas">Cuentas</a>
+        </nav>
+        <button type="button" class="btn-sec">Ver como estudiante</button>
+      </div>
+    </section>
+
+    <section class="kpis" aria-label="Indicadores principales">
+      <div class="kpi">
+        <span class="kpi-etq">Estudiantes</span>
+        <strong class="kpi-val">27</strong>
+        <span class="kpi-sub">+27 en los últimos 7 días</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etq">Rutas publicadas</span>
+        <strong class="kpi-val" id="kpi-rutas">7 de 7</strong>
+        <span class="kpi-sub" id="kpi-rutas-sub">Todas abiertas</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etq">Propuestas de fuentes</span>
+        <strong class="kpi-val kpi-aviso">3 pendientes</strong>
+        <span class="kpi-sub">Ver Propuesta 3 para revisar</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etq">Salud del sistema</span>
+        <strong class="kpi-val kpi-ok">● Operativo</strong>
+        <span class="kpi-sub">Base principal respondiendo normal</span>
+      </div>
+    </section>
+
+    <div class="rejilla">
+      <div class="col">
+        <section class="bloque" id="rutas">
+          <div>
+            <h2>Rutas de la academia</h2>
+            <p class="bloque-sub">Publica u oculta cada ruta al instante. Ocultar una ruta no borra el avance de los estudiantes.</p>
+          </div>
+          <div class="rutas-lista" id="rutas-lista"></div>
+        </section>
+
+        <section class="bloque">
+          <div>
+            <h2>Actualizaciones detectadas por ruta</h2>
+            <p class="bloque-sub">Propuestas detectadas en documentación oficial listas para revisar.</p>
+          </div>
+          <div class="fuentes-aviso">
+            <span><strong>3 propuestas pendientes:</strong> Python 3.13, PostgreSQL 17 y Compose v2.</span>
+            <strong>Ir a Propuesta 3 →</strong>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="bloque">
+          <h2>Salud técnica y operación</h2>
+          <ul class="salud-lista">
+            <li><span>Servidor</span><strong class="kpi-ok">Operativo</strong></li>
+            <li><span>Base de datos</span><strong class="kpi-ok">PostgreSQL conectada</strong></li>
+            <li><span>Rutas visibles</span><strong id="salud-rutas">7 de 7</strong></li>
+            <li><span>Interruptores de servidor</span><strong>12 de 13</strong></li>
+          </ul>
+        </section>
+
+        <section class="bloque" id="actividad">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <h2>Registro de actividad</h2>
+              <p class="bloque-sub">Últimas acciones administrativas con fecha y responsable.</p>
+            </div>
+          </div>
+          <div class="filtros" role="group" aria-label="Filtrar registro de actividad">
+            <button type="button" class="filtro" data-filtro="todo" aria-pressed="true">Todo</button>
+            <button type="button" class="filtro" data-filtro="rutas" aria-pressed="false">Rutas</button>
+            <button type="button" class="filtro" data-filtro="fuentes" aria-pressed="false">Fuentes</button>
+            <button type="button" class="filtro" data-filtro="cuentas" aria-pressed="false">Cuentas</button>
+          </div>
+          <ul class="actividad-lista" id="actividad-lista"></ul>
+        </section>
+
+        <section class="bloque" id="cuentas">
+          <div>
+            <h2>Cuentas y roles</h2>
+            <p class="bloque-sub">27 estudiantes · 1 administrador. Siempre queda al menos un administrador.</p>
+          </div>
+          <div class="cuenta-fila">
+            <div class="cuenta-izq">
+              <span class="avatar">LP</span>
+              <div>
+                <div style="font-weight:800;">Leo Paz <span class="rol-pill">Estudiante</span></div>
+                <div style="font-size:12px;color:var(--secundario);">leo@ejemplo.com</div>
+              </div>
+            </div>
+            <button type="button" class="btn-sec">Hacer administrador</button>
+          </div>
+          <div class="cuenta-fila">
+            <div class="cuenta-izq">
+              <span class="avatar">A</span>
+              <div>
+                <div style="font-weight:800;">Admin <span class="rol-pill rol-admin">Administrador</span></div>
+                <div style="font-size:12px;color:var(--secundario);">admin@academia.local</div>
+              </div>
+            </div>
+            <button type="button" class="btn-sec" disabled style="opacity:0.55;cursor:not-allowed;">Último admin</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const claro = htmlEl.getAttribute("data-theme") === "claro";
+        htmlEl.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      const rutas = [
+        { num: "01", nombre: "Programación", niveles: 18, flag: "aula", color: "var(--ruta-programacion)", pub: true, ico: "&lt;/&gt;" },
+        { num: "02", nombre: "Web: frontend y backend", niveles: 8, flag: "entorno-web", color: "var(--ruta-web)", pub: true, ico: "▢" },
+        { num: "03", nombre: "Bases de datos", niveles: 16, flag: "entorno-sql", color: "var(--ruta-datos)", pub: true, ico: "▤" },
+        { num: "04", nombre: "Git", niveles: 9, flag: "entorno-git", color: "var(--ruta-git)", pub: true, ico: "⑂" },
+        { num: "05", nombre: "Linux", niveles: 10, flag: "entorno-linux", color: "var(--ruta-linux)", pub: true, ico: "&gt;_" },
+        { num: "06", nombre: "Docker", niveles: 8, flag: "entorno-docker", color: "var(--ruta-docker)", pub: true, ico: "⬡" },
+        { num: "07", nombre: "Ciberseguridad", niveles: 16, flag: "entorno-seguridad", color: "var(--ruta-seguridad)", pub: true, ico: "◈" }
+      ];
+
+      let pendienteOcultar = null;
+      let filtroActual = "todo";
+      const eventos = [
+        { cat: "fuentes", ini: "SF", texto: "Se detectaron <strong>3 cambios</strong> en fuentes oficiales (Python, PostgreSQL y Docker).", cuando: "Hoy · 06:00", nuevo: false },
+        { cat: "rutas", ini: "A", texto: "Admin confirmó que <strong>03 Bases de datos</strong> queda publicada en el catálogo.", cuando: "Ayer · 18:24", nuevo: false },
+        { cat: "cuentas", ini: "A", texto: "Admin verificó el acceso de administrador para <strong>admin@academia.local</strong>.", cuando: "24 dic · 11:10", nuevo: false },
+        { cat: "rutas", ini: "A", texto: "Se activó el marco común en las <strong>7 rutas</strong> de la academia.", cuando: "24 dic · 09:45", nuevo: false }
+      ];
+
+      const rutasLista = document.getElementById("rutas-lista");
+      const actLista = document.getElementById("actividad-lista");
+
+      function renderKPIs() {
+        const n = rutas.filter((r) => r.pub).length;
+        document.getElementById("kpi-rutas").textContent = n + " de 7";
+        document.getElementById("salud-rutas").textContent = n + " de 7";
+        document.getElementById("kpi-rutas-sub").textContent = n === 7 ? "Todas abiertas" : (7 - n) + " oculta(s) del catálogo";
+      }
+
+      function renderRutas() {
+        rutasLista.innerHTML = rutas.map((r, i) => {
+          const confirm = pendienteOcultar === i
+            ? '<div class="confirm-inline"><span>Ocultar <strong>' + r.nombre + '</strong> no borra el avance de los estudiantes; solo la quita del catálogo.</span><div class="confirm-acc"><button type="button" class="btn-sec" data-cancelar="' + i + '" style="height:32px;">Cancelar</button><button type="button" class="btn-pri" data-confirmar="' + i + '">Confirmar ocultar</button></div></div>'
+            : "";
+          return '<div class="ruta-fila" data-ruta-idx="' + i + '">'
+            + '<div class="ruta-top">'
+            + '<div class="ruta-izq">'
+            + '<span class="ruta-ico" style="--color-r:' + r.color + '"><span style="font-weight:800;font-size:12px;">' + r.ico + '</span></span>'
+            + '<div><div class="ruta-nom"><span class="ruta-num">' + r.num + '</span><span>' + r.nombre + '</span></div>'
+            + '<div class="ruta-meta"><span>' + r.niveles + ' niveles</span><span>·</span><code class="chip-flag">' + r.flag + '</code></div></div>'
+            + '</div>'
+            + '<div class="ruta-der">'
+            + '<span class="pill-estado' + (r.pub ? '' : ' pill-oculta') + '">' + (r.pub ? '● Publicada' : '○ Oculta') + '</span>'
+            + '<button type="button" class="switch" role="switch" aria-checked="' + r.pub + '" aria-label="Publicar u ocultar ' + r.nombre + '" data-toggle="' + i + '"></button>'
+            + '</div></div>' + confirm + '</div>';
+        }).join("");
+
+        rutasLista.querySelectorAll("[data-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-toggle"));
+            if (rutas[idx].pub) {
+              pendienteOcultar = pendienteOcultar === idx ? null : idx;
+            } else {
+              rutas[idx].pub = true;
+              pendienteOcultar = null;
+              eventos.unshift({ cat: "rutas", ini: "A", texto: "Admin volvió a publicar <strong>" + rutas[idx].num + " " + rutas[idx].nombre + "</strong>.", cuando: "Ahora mismo", nuevo: true });
+            }
+            renderKPIs();
+            renderRutas();
+            renderActividad();
+          });
+        });
+        rutasLista.querySelectorAll("[data-cancelar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            pendienteOcultar = null;
+            renderRutas();
+          });
+        });
+        rutasLista.querySelectorAll("[data-confirmar]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-confirmar"));
+            rutas[idx].pub = false;
+            pendienteOcultar = null;
+            eventos.unshift({ cat: "rutas", ini: "A", texto: "Admin ocultó <strong>" + rutas[idx].num + " " + rutas[idx].nombre + "</strong> del catálogo (avance conservado).", cuando: "Ahora mismo", nuevo: true });
+            renderKPIs();
+            renderRutas();
+            renderActividad();
+          });
+        });
+      }
+
+      function renderActividad() {
+        const visibles = eventos.filter((e) => filtroActual === "todo" || e.cat === filtroActual);
+        const nombres = { rutas: "Rutas", fuentes: "Fuentes", cuentas: "Cuentas" };
+        actLista.innerHTML = visibles.map((e) => (
+          '<li class="act-item' + (e.nuevo ? ' nuevo' : '') + '">'
+          + '<span class="act-ico">' + e.ini + '</span>'
+          + '<div><div>' + e.texto + '<span class="act-cat">' + nombres[e.cat] + '</span></div>'
+          + '<div class="act-meta">' + e.cuando + '</div></div></li>'
+        )).join("");
+      }
+
+      document.querySelectorAll("[data-filtro]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          filtroActual = btn.getAttribute("data-filtro");
+          document.querySelectorAll("[data-filtro]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          renderActividad();
+        });
+      });
+
+      renderKPIs();
+      renderRutas();
+      renderActividad();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parte 5 de 5 · Recuperar contraseña (/recuperar)</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+
+    /* Barrita discreta de control de maqueta */
+    .maqueta-bar {
+      height: 36px;
+      padding: 0 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; }
+    .modo-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera pública */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--texto);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 10px; }
+    .btn-tema {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-tema:hover { border-color: var(--senal); }
+    .enlace-entrar {
+      color: var(--texto);
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+    .enlace-entrar:hover { color: var(--senal); }
+    .btn-sec {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 11px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Columna única enfocada */
+    .principal {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 36px 24px 36px;
+    }
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 22px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--secundario);
+      text-decoration: none;
+    }
+    .volver:hover { color: var(--texto); }
+
+    /* Progreso silencioso de 3 tramos (sin palabra prohibida) */
+    .progreso-rec {
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .tramo { display: grid; gap: 7px; }
+    .tramo-barra {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--linea);
+    }
+    .tramo.is-activo .tramo-barra,
+    .tramo.is-hecho .tramo-barra {
+      background: var(--senal);
+    }
+    .tramo-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .tramo.is-activo .tramo-lbl {
+      color: var(--texto);
+      font-weight: 800;
+    }
+
+    /* Tarjeta única centrada */
+    .tarjeta-rec {
+      padding: 30px 32px;
+      border-radius: 18px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      box-shadow: 0 18px 40px rgba(3, 8, 18, 0.24);
+    }
+    [data-theme="claro"] .tarjeta-rec {
+      box-shadow: 0 14px 32px rgba(15, 26, 42, 0.08);
+    }
+    .kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--senal);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .sub {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--secundario);
+    }
+
+    .insignia {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+    .insignia-exito {
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      border: 1px solid var(--exito);
+    }
+    .insignia-aviso {
+      background: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      border: 1px solid var(--aviso-borde);
+    }
+
+    .caja-exito {
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--exito);
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      font-size: 13.5px;
+      line-height: 1.45;
+      font-weight: 600;
+      display: grid;
+      gap: 2px;
+      margin-bottom: 16px;
+    }
+    .caja-exito-meta {
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+    .nota-suave {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--secundario);
+    }
+    .nota-pie {
+      margin: 16px 0 0;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--secundario);
+    }
+
+    .campo { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--texto);
+      margin-bottom: 6px;
+    }
+    .entrada {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--borde-control);
+      background: var(--fondo-codigo);
+      color: var(--texto);
+      font-size: 14.5px;
+    }
+    .entrada::placeholder { color: var(--secundario); opacity: 0.72; }
+    .entrada.campo-error { border-color: var(--error-borde); }
+
+    .err-inline {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--error);
+    }
+
+    .campo-clave {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .campo-clave .entrada { padding-right: 84px; }
+    .btn-ver-clave {
+      position: absolute;
+      right: 8px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-ver-clave:hover { border-color: var(--senal); }
+
+    /* Lista de reglas en vivo */
+    .reglas-clave {
+      margin: 2px 0 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      background: var(--fondo-codigo);
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--secundario);
+    }
+    .reglas-clave li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .reglas-clave li.is-ok {
+      color: var(--exito-texto);
+    }
+    .regla-ico {
+      width: 16px;
+      text-align: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .btn-ancho { width: 100%; height: 44px; }
+    .pie-enlaces {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .pie-centrado {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 13.5px;
+    }
+    .pie-enlaces a, .pie-centrado a {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+    .btn-simular {
+      border: 0;
+      background: transparent;
+      color: var(--senal);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 0;
+      white-space: nowrap;
+    }
+
+    /* Toast flotante */
+    .aviso-demo {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--senal);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(3, 8, 18, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    .aviso-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--senal);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Recuperar contraseña (/recuperar)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Vista:</span>
+      <button type="button" class="modo-btn" id="v-solicitar" aria-pressed="true">1 · Pedir enlace</button>
+      <button type="button" class="modo-btn" id="v-enviado" aria-pressed="false">2 · Enlace enviado</button>
+      <button type="button" class="modo-btn" id="v-nueva" aria-pressed="false">3 · Nueva contraseña</button>
+      <button type="button" class="modo-btn" id="v-expirado" aria-pressed="false">Enlace vencido</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <a class="marca" href="#inicio">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="enlace-entrar" href="#entrar">Entrar</a>
+        <a class="btn-sec" href="#crear-cuenta">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="principal" id="inicio">
+    <a class="volver" href="#entrar">‹ Volver a Entrar</a>
+
+    <div class="progreso-rec" id="progreso-rec" aria-label="Progreso de recuperación">
+      <div class="tramo is-activo" id="tramo-1">
+        <span class="tramo-barra" aria-hidden="true"></span>
+        <span class="tramo-lbl">1 · Tu correo</span>
+      </div>
+      <div class="tramo" id="tramo-2">
+        <span class="tramo-barra" aria-hidden="true"></span>
+        <span class="tramo-lbl">2 · Revisa tu correo</span>
+      </div>
+      <div class="tramo" id="tramo-3">
+        <span class="tramo-barra" aria-hidden="true"></span>
+        <span class="tramo-lbl">3 · Nueva contraseña</span>
+      </div>
+    </div>
+
+    <section class="tarjeta-rec" aria-live="polite">
+      <!-- Panel 1: Pedir enlace -->
+      <div id="panel-solicitar">
+        <div class="kicker">Recuperación de acceso</div>
+        <h1>¿Con qué correo entras?</h1>
+        <p class="sub">Te enviaremos un enlace seguro para crear una contraseña nueva.</p>
+
+        <form id="form-solicitar" novalidate>
+          <div class="campo">
+            <label for="rec-correo">Correo</label>
+            <input class="entrada" id="rec-correo" type="email" autocomplete="email" placeholder="ana@ejemplo.com">
+            <p class="err-inline" id="err-rec-correo" hidden>Escribe un correo válido, por ejemplo ana@ejemplo.com.</p>
+          </div>
+          <button type="submit" class="btn-pri" id="btn-enviar-enlace">Enviar enlace →</button>
+        </form>
+
+        <p class="nota-pie">Si existe una cuenta con ese correo, el enlace llega en menos de un minuto.</p>
+      </div>
+
+      <!-- Panel 2: Enlace enviado -->
+      <div id="panel-enviado" hidden>
+        <div class="insignia insignia-exito" aria-hidden="true">✓</div>
+        <h1>Revisa tu correo</h1>
+        <p class="sub">Si hay una cuenta con ese correo, ya te enviamos el enlace de recuperación.</p>
+
+        <div class="caja-exito">
+          <span>Enviado a <strong id="correo-oculto">a•••@ejemplo.com</strong></span>
+          <span class="caja-exito-meta">Válido durante 30 minutos</span>
+        </div>
+
+        <p class="nota-suave">Si no lo ves en tu bandeja, revisa la carpeta de correo no deseado.</p>
+        <button type="button" class="btn-sec btn-ancho" id="btn-reenviar">Enviar otro enlace</button>
+
+        <div class="pie-enlaces">
+          <a href="#entrar">Volver a Entrar</a>
+          <button type="button" class="btn-simular" id="btn-simular-clic">Simular apertura del enlace del correo →</button>
+        </div>
+      </div>
+
+      <!-- Panel 3: Nueva contraseña -->
+      <div id="panel-nueva" hidden>
+        <div class="kicker">Último ajuste</div>
+        <h1>Crea tu contraseña nueva</h1>
+        <p class="sub">Elige una frase fácil de recordar para ti y difícil de adivinar.</p>
+
+        <form id="form-nueva" novalidate>
+          <div class="campo">
+            <label for="nueva-clave">Contraseña nueva</label>
+            <div class="campo-clave">
+              <input class="entrada" id="nueva-clave" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres">
+              <button type="button" class="btn-ver-clave" data-target="nueva-clave" aria-pressed="false" aria-label="Mostrar contraseña nueva">Mostrar</button>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="nueva-clave-2">Repite la contraseña</label>
+            <div class="campo-clave">
+              <input class="entrada" id="nueva-clave-2" type="password" autocomplete="new-password" placeholder="Escríbela otra vez">
+              <button type="button" class="btn-ver-clave" data-target="nueva-clave-2" aria-pressed="false" aria-label="Mostrar confirmación de contraseña">Mostrar</button>
+            </div>
+          </div>
+
+          <ul class="reglas-clave" aria-label="Requisitos de la contraseña">
+            <li id="regla-len"><span class="regla-ico" aria-hidden="true">○</span><span>Al menos 10 caracteres</span></li>
+            <li id="regla-match"><span class="regla-ico" aria-hidden="true">○</span><span>Las dos contraseñas coinciden</span></li>
+          </ul>
+
+          <p class="nota-suave">Al guardarla se cerrará tu sesión en los demás equipos por seguridad.</p>
+          <button type="submit" class="btn-pri" id="btn-guardar-clave">Guardar y entrar →</button>
+        </form>
+      </div>
+
+      <!-- Panel 4: Enlace vencido -->
+      <div id="panel-expirado" hidden>
+        <div class="insignia insignia-aviso" aria-hidden="true">!</div>
+        <h1>Este enlace ya venció</h1>
+        <p class="sub">Por seguridad, los enlaces de recuperación duran 30 minutos y solo se pueden usar una vez.</p>
+
+        <button type="button" class="btn-pri" id="btn-pedir-nuevo">Pedir un enlace nuevo →</button>
+        <div class="pie-centrado">
+          <a href="#entrar">Volver a Entrar</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="aviso-demo" id="aviso-demo" role="status" aria-live="polite" hidden>
+    <span class="aviso-dot" aria-hidden="true"></span>
+    <span id="aviso-texto"></span>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      const btnsVista = {
+        solicitar: document.getElementById("v-solicitar"),
+        enviado: document.getElementById("v-enviado"),
+        nueva: document.getElementById("v-nueva"),
+        expirado: document.getElementById("v-expirado"),
+      };
+      const paneles = {
+        solicitar: document.getElementById("panel-solicitar"),
+        enviado: document.getElementById("panel-enviado"),
+        nueva: document.getElementById("panel-nueva"),
+        expirado: document.getElementById("panel-expirado"),
+      };
+      const progreso = document.getElementById("progreso-rec");
+      const tramo1 = document.getElementById("tramo-1");
+      const tramo2 = document.getElementById("tramo-2");
+      const tramo3 = document.getElementById("tramo-3");
+
+      const recCorreo = document.getElementById("rec-correo");
+      const errRecCorreo = document.getElementById("err-rec-correo");
+      const correoOculto = document.getElementById("correo-oculto");
+      const nuevaClave = document.getElementById("nueva-clave");
+      const nuevaClave2 = document.getElementById("nueva-clave-2");
+      const reglaLen = document.getElementById("regla-len");
+      const reglaMatch = document.getElementById("regla-match");
+      const aviso = document.getElementById("aviso-demo");
+      const avisoTexto = document.getElementById("aviso-texto");
+
+      let timerAviso = null;
+
+      function mostrarToast(msg) {
+        avisoTexto.textContent = msg;
+        aviso.hidden = false;
+        clearTimeout(timerAviso);
+        timerAviso = setTimeout(() => { aviso.hidden = true; }, 4000);
+      }
+
+      function enmascararCorreo(correo) {
+        const limpio = (correo || "ana@ejemplo.com").trim();
+        const partes = limpio.split("@");
+        if (partes.length !== 2 || !partes[0]) return "a•••@ejemplo.com";
+        return partes[0][0] + "•••@" + partes[1];
+      }
+
+      function actualizarVista(vista) {
+        Object.keys(btnsVista).forEach((k) => {
+          btnsVista[k].setAttribute("aria-pressed", String(k === vista));
+          paneles[k].hidden = k !== vista;
+        });
+
+        progreso.hidden = vista === "expirado";
+        tramo1.className = "tramo";
+        tramo2.className = "tramo";
+        tramo3.className = "tramo";
+
+        if (vista === "solicitar") {
+          tramo1.classList.add("is-activo");
+        } else if (vista === "enviado") {
+          tramo1.classList.add("is-hecho");
+          tramo2.classList.add("is-activo");
+        } else if (vista === "nueva") {
+          tramo1.classList.add("is-hecho");
+          tramo2.classList.add("is-hecho");
+          tramo3.classList.add("is-activo");
+        }
+      }
+
+      function validarReglas() {
+        const v1 = nuevaClave.value;
+        const v2 = nuevaClave2.value;
+        const okLen = v1.length >= 10;
+        const okMatch = v1.length > 0 && v1 === v2;
+
+        reglaLen.classList.toggle("is-ok", okLen);
+        reglaLen.querySelector(".regla-ico").textContent = okLen ? "✓" : "○";
+        reglaMatch.classList.toggle("is-ok", okMatch);
+        reglaMatch.querySelector(".regla-ico").textContent = okMatch ? "✓" : "○";
+        return okLen && okMatch;
+      }
+
+      Object.keys(btnsVista).forEach((k) => {
+        btnsVista[k].addEventListener("click", () => {
+          errRecCorreo.hidden = true;
+          recCorreo.classList.remove("campo-error");
+          aviso.hidden = true;
+          actualizarVista(k);
+        });
+      });
+
+      document.getElementById("form-solicitar").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const valor = recCorreo.value.trim() || "ana@ejemplo.com";
+        if (!valor.includes("@") || !valor.includes(".")) {
+          errRecCorreo.hidden = false;
+          recCorreo.classList.add("campo-error");
+          return;
+        }
+        errRecCorreo.hidden = true;
+        recCorreo.classList.remove("campo-error");
+        correoOculto.textContent = enmascararCorreo(valor);
+        actualizarVista("enviado");
+      });
+
+      document.getElementById("btn-reenviar").addEventListener("click", () => {
+        mostrarToast("Nuevo enlace enviado a " + correoOculto.textContent);
+      });
+
+      document.getElementById("btn-simular-clic").addEventListener("click", () => {
+        actualizarVista("nueva");
+      });
+
+      document.getElementById("btn-pedir-nuevo").addEventListener("click", () => {
+        actualizarVista("solicitar");
+      });
+
+      nuevaClave.addEventListener("input", validarReglas);
+      nuevaClave2.addEventListener("input", validarReglas);
+
+      document.querySelectorAll(".btn-ver-clave").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById(btn.dataset.target);
+          const visible = inp.type === "text";
+          inp.type = visible ? "password" : "text";
+          btn.textContent = visible ? "Mostrar" : "Ocultar";
+          btn.setAttribute("aria-pressed", String(!visible));
+        });
+      });
+
+      document.getElementById("form-nueva").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        if (!validarReglas()) {
+          mostrarToast("Completa las dos comprobaciones para guardar tu contraseña.");
+          return;
+        }
+        mostrarToast("Demo: contraseña actualizada. Entrando a tu Inicio.");
+      });
+
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      actualizarVista("solicitar");
+      validarReglas();
+    })();
+  </script>
+</body>
+</html>

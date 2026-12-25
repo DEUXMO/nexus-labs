@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parte 1 de 5 · Primera ventana (Portada /)</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --c-linea: #7e90aa;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c;
+      --ruta-linux: #a3e635;
+      --ruta-docker: #818cf8;
+      --ruta-seguridad: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --c-linea: #4a5a70;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-datos: #0f766e;
+      --ruta-git: #c2410c;
+      --ruta-linux: #4d7c0f;
+      --ruta-docker: #4338ca;
+      --ruta-seguridad: #be123c;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    /* Barrita discreta de control de maqueta */
+    .maqueta-bar {
+      height: 36px;
+      padding: 0 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera pública */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont {
+      width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 28px;
+    }
+    .cab-fila { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .cab-izq { display: flex; align-items: center; gap: 32px; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 9px;
+      color: var(--texto); text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .nav { display: flex; gap: 22px; font-size: 14px; font-weight: 600; }
+    .nav a { color: var(--secundario); text-decoration: none; white-space: nowrap; }
+    .nav a:hover { color: var(--texto); }
+    .cab-der { display: flex; align-items: center; gap: 10px; }
+    .btn-tema {
+      height: 36px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .btn-tema:hover { border-color: var(--senal); }
+    .enlace-entrar {
+      color: var(--texto); font-weight: 700; font-size: 14px; text-decoration: none;
+      padding: 0 10px; white-space: nowrap;
+    }
+    .enlace-entrar:hover { color: var(--senal); }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 38px; padding: 0 16px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 48px; padding: 0 24px; border-radius: 11px;
+      border: 1px solid var(--senal); background: var(--senal);
+      color: var(--tinta-senal); font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Hero: diseñado para caber completo en 1440×900 */
+    .hero {
+      padding: 58px 0 64px;
+      border-bottom: 1px solid var(--linea);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 44px;
+      align-items: center;
+    }
+    .kicker {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--senal); text-transform: uppercase; margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(36px, 3.8vw, 48px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.028em;
+      text-wrap: balance;
+    }
+    .hero-sub {
+      margin: 0 0 26px;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--secundario);
+      max-width: 520px;
+    }
+    .hero-acc {
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .enlace-como {
+      font-size: 14.5px; font-weight: 700; color: var(--senal);
+      text-decoration: underline; text-underline-offset: 4px;
+    }
+    .hero-nota {
+      margin: 0; font-size: 13px; color: var(--secundario);
+    }
+
+    /* Ventana mini-aula interactiva (sin semáforo cliché) */
+    .mini-aula {
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(3, 8, 18, 0.28);
+    }
+    [data-theme="claro"] .mini-aula {
+      box-shadow: 0 16px 36px rgba(15, 26, 42, 0.1);
+    }
+    .ma-cab {
+      padding: 13px 18px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .ma-meta { display: grid; gap: 2px; min-width: 0; }
+    .ma-kicker { font-size: 11.5px; font-weight: 700; color: var(--senal); white-space: nowrap; }
+    .ma-tit { font-size: 14.5px; font-weight: 800; }
+    .ma-lang {
+      display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+      background: var(--fondo); border: 1px solid var(--linea);
+    }
+    .lang-btn {
+      height: 26px; padding: 0 10px; border-radius: 999px; border: 0;
+      background: transparent; font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: var(--superficie-elevada); color: var(--texto);
+    }
+    .ma-enunciado {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 13px; color: var(--secundario);
+    }
+    .ma-puntos { display: inline-flex; gap: 6px; flex-shrink: 0; }
+    .ma-pt { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--borde-control); }
+    .ma-pt-act { background: var(--senal); border-color: var(--senal); }
+    .ma-editor {
+      background: var(--fondo-codigo);
+      padding: 18px 18px 16px;
+      display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px;
+      border-bottom: 1px solid var(--linea);
+      font-size: 13.5px; line-height: 1.65;
+    }
+    .ma-nums { color: var(--c-linea); text-align: right; user-select: none; white-space: pre; }
+    .ma-code { margin: 0; white-space: pre; overflow-x: auto; color: var(--texto); }
+    .tok-k { color: var(--c-clave); font-weight: 600; }
+    .tok-s { color: var(--c-cadena); }
+    .tok-c { color: var(--c-comentario); font-style: italic; }
+    .ma-barra {
+      padding: 11px 18px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; color: var(--secundario);
+    }
+    .ma-salida {
+      padding: 14px 18px;
+      background: var(--fondo-codigo);
+      display: grid; gap: 4px;
+    }
+    .ma-salida-lbl { font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .ma-salida-val { font-size: 14px; font-weight: 600; color: var(--texto); }
+    .ma-logro {
+      padding: 11px 18px;
+      background: var(--exito-fondo);
+      border-top: 1px solid var(--exito);
+      color: var(--exito-texto);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 13px; font-weight: 800;
+    }
+    .ma-xp { color: var(--logro); font-variant-numeric: tabular-nums; }
+
+    /* Secciones inferiores */
+    .seccion { padding: 62px 0; }
+    .sec-cab { margin-bottom: 26px; }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.18;
+    }
+    .sec-sub { margin: 0; font-size: 15.5px; color: var(--secundario); max-width: 680px; }
+
+    /* 3 bloques: Cómo funciona cada reto */
+    .tres-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .bloque-card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; padding: 22px;
+      display: grid; gap: 10px; align-content: start;
+    }
+    .num-circ {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 2px solid var(--senal); color: var(--senal);
+      display: grid; place-items: center; font-size: 13.5px; font-weight: 800;
+    }
+    .num-lleno { background: var(--senal); color: var(--tinta-senal); }
+    .bloque-card h3 { margin: 2px 0 0; font-size: 17px; font-weight: 800; }
+    .bloque-card p { margin: 0; font-size: 14px; color: var(--secundario); line-height: 1.5; }
+
+    /* Siete rutas reales */
+    .ruta-destacada {
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-top: 3px solid var(--ruta-programacion);
+      border-radius: 18px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .rd-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 800; color: var(--ruta-programacion); margin-bottom: 6px;
+    }
+    .pill-disp {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      border: 1px solid var(--exito); background: var(--exito-fondo); color: var(--exito-texto);
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .ruta-destacada h3 { margin: 0 0 8px; font-size: 24px; font-weight: 800; }
+    .ruta-destacada p { margin: 0 0 18px; font-size: 14.5px; color: var(--secundario); }
+    .partes-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pm-item {
+      border: 1px solid var(--linea); border-radius: 11px; background: var(--fondo);
+      padding: 11px 13px; display: grid; gap: 2px;
+    }
+    .pm-item span { font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .pm-item strong { font-size: 13.5px; }
+
+    .rutas-6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .ruta-mini {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-top: 3px solid var(--color-r);
+      border-radius: 14px; padding: 16px 18px;
+      display: grid; gap: 8px;
+    }
+    .rm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .rm-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .ruta-mini h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+    .ruta-mini p { margin: 0; font-size: 13px; color: var(--secundario); line-height: 1.45; }
+    .rm-pie { font-size: 12px; color: var(--secundario); font-weight: 600; padding-top: 6px; border-top: 1px solid var(--linea); }
+
+    /* Lenguajes */
+    .dos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .leng-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr); gap: 28px; align-items: center; }
+    .leng-card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; padding: 20px;
+      display: grid; gap: 6px;
+    }
+    .leng-badge {
+      display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .leng-card h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .leng-card p { margin: 0; font-size: 13.5px; color: var(--secundario); }
+
+    /* Sin cuenta vs Con cuenta */
+    .comp-card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; padding: 24px;
+      display: grid; gap: 12px; align-content: start;
+    }
+    .comp-card.dest { border-color: color-mix(in srgb, var(--senal) 50%, var(--linea)); }
+    .comp-card h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .comp-card ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14px; color: var(--secundario); }
+
+    /* FAQ */
+    .faq { display: grid; gap: 9px; }
+    .faq details {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 14px 18px;
+    }
+    .faq summary { font-weight: 700; font-size: 15px; cursor: pointer; }
+    .faq p { margin: 10px 0 0; font-size: 14px; color: var(--secundario); }
+
+    /* Cierre y pie */
+    .cierre {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 18px;
+      padding: 28px 32px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      margin: 12px 0 42px;
+    }
+    .cierre h2 { margin: 0 0 4px; font-size: 22px; }
+    .cierre p { margin: 0; font-size: 14.5px; color: var(--secundario); }
+    .pie {
+      border-top: 1px solid var(--linea); padding: 22px 0;
+      font-size: 13px; color: var(--secundario);
+    }
+    .pie-fila { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .pie-enlaces { display: flex; gap: 18px; }
+    .pie-enlaces a { color: var(--secundario); text-decoration: none; font-weight: 600; }
+    .pie-enlaces a:hover { color: var(--texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Parte 1 de 5 · Primera ventana (/)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Modo portada:</span>
+      <button type="button" class="modo-btn" id="modo-prueba" aria-pressed="true">Prueba sin cuenta</button>
+      <button type="button" class="modo-btn" id="modo-registro" aria-pressed="false">Registro directo</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont cab-fila">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <nav class="nav" aria-label="Navegación de portada">
+          <a href="#como">Cómo funciona</a>
+          <a href="#rutas">Rutas</a>
+          <a href="#preguntas">Preguntas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="enlace-entrar" href="#cuentas">Entrar</a>
+        <a class="btn-sec" href="#cuentas">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Primera ventana (lo que se ve sin hacer scroll en 1440×900) -->
+    <section class="hero">
+      <div class="cont hero-grid">
+        <div>
+          <div class="kicker">Academia desde cero · Gratis</div>
+          <h1>Aprende a programar escribiendo código desde el primer minuto</h1>
+          <p class="hero-sub">Cada reto te explica una idea en palabras simples, te muestra un ejemplo y te deja escribir tu propio programa en el navegador. Se comprueba solo al instante.</p>
+          <div class="hero-acc">
+            <a class="btn-pri" href="#rutas" id="cta-hero">Probar el primer reto →</a>
+            <a class="enlace-como" href="#como">Ver cómo funciona</a>
+          </div>
+          <p class="hero-nota" id="hero-nota">Sin cuenta y sin instalar nada: el Nivel 1 completo se hace aquí, en tu navegador.</p>
+        </div>
+
+        <figure class="mini-aula" aria-label="Vista previa del primer reto">
+          <div class="ma-cab">
+            <div class="ma-meta">
+              <span class="ma-kicker">Programación · Nivel 1 · Reto 1 de 12</span>
+              <strong class="ma-tit">Tu primer programa</strong>
+            </div>
+            <div class="ma-lang" role="group" aria-label="Previsualizar lenguaje">
+              <button type="button" class="lang-btn" data-lang="py" aria-pressed="true">Python</button>
+              <button type="button" class="lang-btn" data-lang="js" aria-pressed="false">JavaScript</button>
+            </div>
+          </div>
+
+          <div class="ma-enunciado">
+            <span>Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</span>
+            <span class="ma-puntos" aria-hidden="true"><span class="ma-pt ma-pt-act"></span><span class="ma-pt"></span><span class="ma-pt"></span></span>
+          </div>
+
+          <div class="ma-editor mono">
+            <div class="ma-nums" aria-hidden="true">1
+2
+3</div>
+            <pre class="ma-code" id="ma-code"><span class="tok-c"># Tu primer mensaje en pantalla</span>
+<span class="tok-k">print</span>(<span class="tok-s">"Hola, mundo"</span>)
+</pre>
+          </div>
+
+          <div class="ma-barra">
+            <span id="ma-archivo" class="mono">main.py · en el navegador</span>
+            <button type="button" class="btn-sec" id="btn-probar-mini" style="height:30px;padding:0 12px;font-size:12px;">▶ Probar aquí</button>
+          </div>
+
+          <div class="ma-salida mono">
+            <span class="ma-salida-lbl">Lo que muestra tu programa</span>
+            <span class="ma-salida-val" id="ma-salida-val">Hola, mundo</span>
+          </div>
+
+          <div class="ma-logro" id="ma-logro">
+            <span>✓ ¡Lo lograste! Reto superado.</span>
+            <span class="ma-xp">+10 XP</span>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Cómo funciona -->
+    <section class="seccion" id="como">
+      <div class="cont">
+        <div class="sec-cab">
+          <h2>Cómo funciona cada reto</h2>
+          <p class="sec-sub">Siempre los mismos tres bloques, de lo más fácil a lo más completo, sin dar nada por sabido.</p>
+        </div>
+        <div class="tres-grid">
+          <article class="bloque-card">
+            <span class="num-circ">1</span>
+            <h3>Aprende la idea</h3>
+            <p>Una explicación corta en español sencillo, pensada para quien empieza desde cero absoluto.</p>
+          </article>
+          <article class="bloque-card">
+            <span class="num-circ">2</span>
+            <h3>Mira un ejemplo</h3>
+            <p>Un programa pequeño que muestra cómo funciona la idea antes de que escribas el tuyo.</p>
+          </article>
+          <article class="bloque-card">
+            <span class="num-circ num-lleno">3</span>
+            <h3>Escríbelo y comprueba</h3>
+            <p>Escribes tu solución, la ejecutas y sabes al momento si quedó bien o qué te falta corregir.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lenguajes -->
+    <section class="seccion" style="padding-top:16px;">
+      <div class="cont leng-grid">
+        <div>
+          <h2>Elige con qué lenguaje aprender</h2>
+          <p class="sec-sub">Lo eliges antes del primer reto y desde ahí toda la ruta se muestra solo en ese lenguaje.</p>
+        </div>
+        <div class="dos-grid">
+          <article class="leng-card">
+            <span class="leng-badge">PY</span>
+            <h3>Python</h3>
+            <p>Ideal para empezar desde cero, automatizar tareas y trabajar con datos.</p>
+          </article>
+          <article class="leng-card">
+            <span class="leng-badge">JS</span>
+            <h3>JavaScript</h3>
+            <p>El lenguaje de la web: da vida a las páginas y también funciona en el servidor.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 rutas reales -->
+    <section class="seccion" id="rutas">
+      <div class="cont">
+        <div class="sec-cab">
+          <h2>Siete rutas reales, en orden recomendado</h2>
+          <p class="sec-sub">Empiezas por Programación, la base de todas. Cuando termines una ruta puedes continuar con la siguiente.</p>
+        </div>
+
+        <article class="ruta-destacada">
+          <div>
+            <div class="rd-kicker"><span>Ruta 01</span><span class="pill-disp">● Empieza aquí</span></div>
+            <h3>Programación</h3>
+            <p>18 niveles en 6 partes, con 12 retos en cada nivel: variables, decisiones, ciclos, funciones, datos, algoritmos y objetos.</p>
+            <a class="btn-sec" href="#cuentas">Ver mapa de Programación →</a>
+          </div>
+          <div class="partes-mini">
+            <div class="pm-item"><span>Parte 1 · Niveles 1 a 5</span><strong>Lógica de programación</strong></div>
+            <div class="pm-item"><span>Parte 2 · Niveles 6 a 8</span><strong>Programación estructurada</strong></div>
+            <div class="pm-item"><span>Parte 3 · Niveles 9 a 11</span><strong>Estructuras de datos</strong></div>
+            <div class="pm-item"><span>Parte 4 · Niveles 12 a 14</span><strong>Algoritmos</strong></div>
+            <div class="pm-item"><span>Parte 5 · Niveles 15 y 16</span><strong>Objetos</strong></div>
+            <div class="pm-item"><span>Parte 6 · Niveles 17 y 18</span><strong>Calidad del código</strong></div>
+          </div>
+        </article>
+
+        <div class="rutas-6">
+          <article class="ruta-mini" style="--color-r:var(--ruta-web)">
+            <div class="rm-top"><span class="rm-num">02</span><span class="pill-disp">Disponible</span></div>
+            <h3>Web: frontend y backend</h3>
+            <p>Construye una página y el servidor HTTP que le responde.</p>
+            <div class="rm-pie">8 niveles</div>
+          </article>
+          <article class="ruta-mini" style="--color-r:var(--ruta-datos)">
+            <div class="rm-top"><span class="rm-num">03</span><span class="pill-disp">Disponible</span></div>
+            <h3>Bases de datos</h3>
+            <p>Guarda y consulta información con SQL y NoSQL.</p>
+            <div class="rm-pie">16 niveles</div>
+          </article>
+          <article class="ruta-mini" style="--color-r:var(--ruta-git)">
+            <div class="rm-top"><span class="rm-num">04</span><span class="pill-disp">Disponible</span></div>
+            <h3>Git</h3>
+            <p>Guarda versiones de tu trabajo y colabora sin perder nada.</p>
+            <div class="rm-pie">9 niveles</div>
+          </article>
+          <article class="ruta-mini" style="--color-r:var(--ruta-linux)">
+            <div class="rm-top"><span class="rm-num">05</span><span class="pill-disp">Disponible</span></div>
+            <h3>Linux</h3>
+            <p>Muévete por la terminal y entiende cómo funciona un servidor.</p>
+            <div class="rm-pie">10 niveles</div>
+          </article>
+          <article class="ruta-mini" style="--color-r:var(--ruta-docker)">
+            <div class="rm-top"><span class="rm-num">06</span><span class="pill-disp">Disponible</span></div>
+            <h3>Docker</h3>
+            <p>Empaqueta una aplicación para que funcione igual en cualquier máquina.</p>
+            <div class="rm-pie">8 niveles</div>
+          </article>
+          <article class="ruta-mini" style="--color-r:var(--ruta-seguridad)">
+            <div class="rm-top"><span class="rm-num">07</span><span class="pill-disp">Disponible</span></div>
+            <h3>Ciberseguridad</h3>
+            <p>Aprende cómo se ataca un sistema aislado para saber defenderlo.</p>
+            <div class="rm-pie">16 niveles</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sin cuenta vs Con cuenta -->
+    <section class="seccion" id="cuentas" style="padding-top:10px;">
+      <div class="cont dos-grid">
+        <article class="comp-card">
+          <h3>Sin cuenta</h3>
+          <ul>
+            <li>Haces los 12 retos del Nivel 1 de Programación.</li>
+            <li>No necesitas correo ni instalar nada.</li>
+            <li>Tu avance se guarda solo en este navegador.</li>
+          </ul>
+        </article>
+        <article class="comp-card dest">
+          <h3>Con tu cuenta gratis</h3>
+          <ul>
+            <li>Se abren los 18 niveles y las 7 rutas completas.</li>
+            <li>Guardas tus retos, tu racha y tus XP en cualquier computador.</li>
+            <li>Lo que hiciste en la prueba pasa directo a tu cuenta.</li>
+          </ul>
+          <div><a class="btn-sec" href="#inicio">Crear cuenta gratis</a></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    <section class="seccion" id="preguntas" style="padding-top:10px;">
+      <div class="cont">
+        <div class="sec-cab">
+          <h2>Preguntas frecuentes</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>¿Necesito saber algo antes de empezar?</summary>
+            <p>No. La ruta de Programación empieza desde tu primer mensaje en pantalla y explica cada idea sin dar nada por sentado.</p>
+          </details>
+          <details>
+            <summary>¿Tengo que instalar algo en mi computador?</summary>
+            <p>No. Todo se ejecuta de forma segura dentro de tu navegador.</p>
+          </details>
+          <details>
+            <summary>¿Cuesta algo?</summary>
+            <p>No. Crear tu cuenta y acceder a las 7 rutas es completamente gratis.</p>
+          </details>
+          <details>
+            <summary>¿Python o JavaScript?</summary>
+            <p>Si buscas empezar con la sintaxis más simple, elige Python. Si te atrae crear páginas web interactivas desde el inicio, elige JavaScript. Los 18 niveles enseñan la misma lógica.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <div class="cont">
+      <div class="cierre">
+        <div>
+          <h2>Tu primer programa está a un clic</h2>
+          <p id="cierre-sub">Elige tu lenguaje y escribe tu primera línea de código.</p>
+        </div>
+        <a class="btn-sec" href="#inicio" id="cta-cierre" style="height:44px;padding:0 20px;">Probar el primer reto →</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="cont pie-fila">
+      <span>NEXUS LABS es una academia para aprender programación desde cero.</span>
+      <div class="pie-enlaces">
+        <a href="#cuentas">Entrar</a>
+        <a href="#cuentas">Crear cuenta</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      btnTema.addEventListener("click", () => {
+        const oscuro = htmlEl.getAttribute("data-theme") === "oscuro";
+        htmlEl.setAttribute("data-theme", oscuro ? "claro" : "oscuro");
+        btnTema.textContent = oscuro ? "Tema oscuro" : "Tema claro";
+      });
+
+      const ejemplos = {
+        py: {
+          archivo: "main.py · en el navegador",
+          code: '<span class="tok-c"># Tu primer mensaje en pantalla</span>\n<span class="tok-k">print</span>(<span class="tok-s">"Hola, mundo"</span>)\n',
+          salida: "Hola, mundo"
+        },
+        js: {
+          archivo: "main.js · en el navegador",
+          code: '<span class="tok-c">// Tu primer mensaje en pantalla</span>\n<span class="tok-k">console.log</span>(<span class="tok-s">"Hola, mundo"</span>);\n',
+          salida: "Hola, mundo"
+        }
+      };
+
+      let langActual = "py";
+      document.querySelectorAll("[data-lang]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          langActual = btn.getAttribute("data-lang");
+          document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          document.getElementById("ma-code").innerHTML = ejemplos[langActual].code;
+          document.getElementById("ma-archivo").textContent = ejemplos[langActual].archivo;
+          document.getElementById("ma-salida-val").textContent = "Pulsa «Probar aquí» para ejecutar";
+          document.getElementById("ma-logro").hidden = true;
+        });
+      });
+
+      document.getElementById("btn-probar-mini").addEventListener("click", () => {
+        document.getElementById("ma-salida-val").textContent = ejemplos[langActual].salida;
+        document.getElementById("ma-logro").hidden = false;
+      });
+
+      // Conmutador del modo del interruptor prueba-sin-cuenta
+      const mPrueba = document.getElementById("modo-prueba");
+      const mReg = document.getElementById("modo-registro");
+      function setModo(prueba) {
+        mPrueba.setAttribute("aria-pressed", String(prueba));
+        mReg.setAttribute("aria-pressed", String(!prueba));
+        document.getElementById("cta-hero").textContent = prueba ? "Probar el primer reto →" : "Crear cuenta gratis →";
+        document.getElementById("cta-cierre").textContent = prueba ? "Probar el primer reto →" : "Crear cuenta gratis →";
+        document.getElementById("hero-nota").textContent = prueba
+          ? "Sin cuenta y sin instalar nada: el Nivel 1 completo se hace aquí, en tu navegador."
+          : "Gratis y sin instalar nada: crea tu cuenta en 30 segundos y abre las 7 rutas.";
+        document.getElementById("cierre-sub").textContent = prueba
+          ? "Elige tu lenguaje y escribe tu primera línea de código."
+          : "Crea tu cuenta gratis y guarda todo tu avance desde el primer reto.";
+      }
+      mPrueba.addEventListener("click", () => setModo(true));
+      mReg.addEventListener("click", () => setModo(false));
+    })();
+  </script>
+</body>
+</html>
