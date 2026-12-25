@@ -34,6 +34,7 @@
   </ol>
 </section>
 
+{{if .Portada.Lenguajes}}
 <section class="portada-bloque portada-lenguajes contenedor" aria-labelledby="titulo-lenguajes">
   <div>
     <h2 id="titulo-lenguajes">Elige con qué lenguaje aprender</h2>
@@ -44,10 +45,11 @@
     {{end}}
   </ul>
 </section>
+{{end}}
 
 <section class="portada-bloque contenedor" id="rutas" aria-labelledby="titulo-rutas">
   <h2 id="titulo-rutas">Siete rutas, en orden</h2>
-  <p class="rutas-ayuda">Empiezas por {{.Primera.Name}}, la base de todas.{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cada ruta usa lo que aprendiste en la anterior.{{end}}</p>
+  <p class="rutas-ayuda">{{if and .Portada.Abiertas (ne .Primera.Status "abierta")}}Puedes empezar por cualquiera de las que dicen «Disponible».{{else}}Empiezas por {{.Primera.Name}}, la base de todas.{{end}}{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cada ruta usa lo que aprendiste en la anterior.{{end}}</p>
   {{range $i, $r := .Rutas}}
   {{if eq $i 0}}
   <ol class="rutas-portada">
@@ -102,7 +104,7 @@
     <div>
       <h2 id="titulo-gratis">Con tu cuenta gratis</h2>
       <ul>
-        <li>Se abren los {{.Primera.Niveles}} niveles de {{.Primera.Name}}.</li>
+        {{if or (eq .Primera.Status "abierta") (not .Portada.Abiertas)}}<li>Se abren los {{.Primera.Niveles}} niveles de {{.Primera.Name}}.</li>{{else}}<li>Se abren todas las rutas disponibles.</li>{{end}}
         <li>Guardas tus retos, tu racha y tus XP, y sigues desde cualquier computador.</li>
       </ul>
     </div>
@@ -118,7 +120,7 @@
     <details><summary>¿Necesito saber algo antes de empezar?</summary><p>No. El nivel 1 empieza por mostrar un mensaje en pantalla.</p></details>
     <details><summary>¿Tengo que instalar algo?</summary><p>No. Escribes y ejecutas tus programas aquí mismo, en el navegador de tu computador.</p></details>
     <details><summary>¿Cuesta algo?</summary><p>Crear la cuenta es gratis.</p></details>
-    <details><summary>¿Python o JavaScript?</summary><p>Los {{.Primera.Niveles}} niveles enseñan lo mismo en los dos. Python suele ser más fácil para empezar; JavaScript, si te interesa la web.</p></details>
+    {{if .Portada.PyJs}}<details><summary>¿Python o JavaScript?</summary><p>Los {{.Primera.Niveles}} niveles enseñan lo mismo en los dos. Python suele ser más fácil para empezar; JavaScript, si te interesa la web.</p></details>{{end}}
   </div>
 </section>
 

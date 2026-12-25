@@ -191,7 +191,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		PruebaPasada: r.URL.Query().Get("prueba"),
 		Inicio:       inicio,
 		Primera:      ruta,
-		AulaAbierta:  s.flags.On("aula"),
+		AulaAbierta:  ruta.Status == "abierta",
 	})
 }
 

@@ -98,28 +98,24 @@ func TestCobolNoTocaElAvanceDePython(t *testing.T) {
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
 
-// Si se vuelve a una versión sin COBOL, cada alumno sigue donde estaba antes de probarlo.
-func TestVolverAtrasDevuelveAlLenguajeDeAntes(t *testing.T) {
+// Al escoger otro lenguaje no se borra el que comparte niveles: así se puede volver a él, también con una
+// versión anterior de la academia que no conozca los demás.
+func TestEscogerOtroConservaElCompartido(t *testing.T) {
 	s, err := New(Options{Flags: flags.Parse(flagsCobol)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, c := context.Background(), s.cursos["programacion"]
-	const uno, dos = "alumno-1", "alumno-2"
-	for _, paso := range []struct{ usuario, lenguaje string }{{uno, "js"}, {uno, "cob"}, {dos, "cob"}} {
-		if err := s.guardarLenguaje(ctx, paso.usuario, c, paso.lenguaje); err != nil {
+	for _, id := range []string{"js", "cob"} {
+		if err := s.guardarLenguaje(ctx, "alumno-1", c, id); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if l, _ := s.lenguajeActivo(ctx, uno, c); l != "cob" {
+	if l, _ := s.lenguajeActivo(ctx, "alumno-1", c); l != "cob" {
 		t.Errorf("aprendiendo COBOL: %q", l)
 	}
-	sinCobol := &contenido.Curso{Slug: c.Slug, Lenguajes: c.Lenguajes}
-	if l, _ := s.lenguajeActivo(ctx, uno, sinCobol); l != "js" {
-		t.Errorf("quien venía de JavaScript vuelve a JavaScript, no a %q", l)
-	}
-	if l, _ := s.lenguajeActivo(ctx, dos, sinCobol); l != "" {
-		t.Errorf("quien solo escogió COBOL vuelve a escoger, no %q", l)
+	if l, _ := s.progreso.Lenguaje(ctx, "alumno-1", c.Slug); l != "js" {
+		t.Errorf("su lenguaje de los niveles compartidos: %q", l)
 	}
 }
 

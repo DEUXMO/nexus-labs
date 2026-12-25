@@ -63,6 +63,7 @@ type vistaPortada struct {
 	Partes    []parteRuta
 	Abiertas  int              // cuántas rutas se pueden practicar hoy
 	Lenguajes []opcionLenguaje // con los que se puede aprender
+	PyJs      bool             // se ofrecen Python y JavaScript, que comparten niveles
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -77,10 +78,13 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 			portada.Abiertas++
 		}
 	}
-	if c := s.cursos[rutas[0].Slug]; c != nil {
+	if c := s.curso(rutas[0].Slug); c != nil {
 		niveles, _ := calcularRuta(c, nil)
 		portada.Partes = calcularPartes(c, niveles, 0, "nuevo")
-		portada.Lenguajes = opcionesParaCurso(c)
+		if rutaActivaEn(s.ajustes.Estado(), c.Slug) {
+			portada.Lenguajes = opcionesParaCurso(c)
+			portada.PyJs = c.BuscarLenguaje("py") != nil && c.BuscarLenguaje("js") != nil
+		}
 	}
 	s.render(w, http.StatusOK, "home", pageData{
 		Usuario:     u,
