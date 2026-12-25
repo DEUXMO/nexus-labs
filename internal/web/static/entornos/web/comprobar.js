@@ -46,6 +46,25 @@
     }
     function fallo(e) { falta('Tu función se detuvo con un error: ' + (e && e.message ? e.message : e)); }
 
+    var LISTA = '/api/v1/productos';
+    function pedir(metodo, ruta, cuerpo) {
+      return llamar('responder', [{ metodo: metodo, ruta: ruta, cuerpo: cuerpo }]).catch(fallo).then(function (r) {
+        if (!r || typeof r !== 'object') falta('Tu servidor no respondió a ' + metodo + ' ' + ruta + ': devuelve algo con return { estado: ..., cuerpo: ... }.');
+        return r;
+      });
+    }
+    function estadoEs(r, n, que) {
+      if (typeof r.estado === 'string') falta('El estado debe ser un número, sin comillas: ' + n + '.');
+      if (r.estado !== n) falta('Para ' + que + ' esperaba estado ' + n + ' y tu servidor respondió ' + (r.estado === undefined ? 'sin estado' : r.estado) + '.');
+    }
+    function listaDe(r) {
+      if (!Array.isArray(r.cuerpo) || !r.cuerpo.length || !r.cuerpo[0].nombre) falta('En el cuerpo debe ir la lista productos, sin comillas.');
+      return r.cuerpo;
+    }
+    function conError(r, que) {
+      if (!r.cuerpo || typeof r.cuerpo.error !== 'string' || !r.cuerpo.error.trim()) falta('Explica qué pasó con ' + que + ': agrega un mensaje en cuerpo: { error: "..." }.');
+    }
+
     var RETOS = {
       'WEB-1.1.1': function () {
         var h1 = $('main h1');
@@ -167,6 +186,74 @@
           if (c.textContent !== prueba) falta('La tarjeta no muestra el nombre recibido: asigna el.textContent = nombre.');
           return '¡Excelente! Muestras texto externo con textContent sin usar innerHTML.';
         });
+      },
+      'WEB-9.1.1': function () {
+        return pedir('GET', LISTA).then(function (r) {
+          estadoEs(r, 200, 'GET ' + LISTA);
+          listaDe(r);
+          return llamar('responder', [{ metodo: 'GET', ruta: '/api/v1/clientes' }]).catch(fallo);
+        }).then(function (r) {
+          if (r && r.estado === 200) falta('Tu servidor también entrega los productos cuando piden /api/v1/clientes: revisa peticion.ruta en la condición.');
+          return '¡Tu servidor ya responde! Devolvió la lista con estado 200.';
+        });
+      },
+      'WEB-9.2.1': function () {
+        function noExiste(ruta) {
+          return pedir('GET', ruta).then(function (r) { estadoEs(r, 404, 'GET ' + ruta); conError(r, 'GET ' + ruta); });
+        }
+        return pedir('GET', LISTA).then(function (r) {
+          estadoEs(r, 200, 'GET ' + LISTA);
+          listaDe(r);
+          return noExiste('/api/v1/clientes');
+        }).then(function () { return noExiste('/api/v1/pedidos'); }).then(function () {
+          return '¡Bien! Entregas los productos en su ruta y respondes 404 en las demás.';
+        });
+      },
+      'WEB-9.3.1': function () {
+        function rechaza(cuerpo, que) {
+          return pedir('POST', LISTA, cuerpo).then(function (r) { estadoEs(r, 400, 'un producto ' + que); conError(r, 'un producto ' + que); });
+        }
+        return pedir('POST', LISTA, { nombre: 'Monitor', precio: 500 }).then(function (r) {
+          estadoEs(r, 201, 'un producto correcto');
+          return rechaza({ precio: 500 }, 'sin nombre');
+        }).then(function () { return rechaza({ nombre: 'Monitor', precio: -10 }, 'con precio negativo'); })
+          .then(function () { return rechaza({ nombre: 'Monitor', precio: 0 }, 'con precio 0'); })
+          .then(function () { return rechaza({ nombre: 'Monitor' }, 'sin precio'); })
+          .then(function () { return '¡Datos protegidos! Aceptas lo correcto y rechazas lo demás con 400.'; });
+      },
+      'WEB-9.4.1': function () {
+        var antes, uno;
+        function crear(nombre) {
+          return pedir('POST', LISTA, { nombre: nombre, precio: 500 }).then(function (r) {
+            estadoEs(r, 201, 'un producto correcto');
+            var c = r.cuerpo;
+            if (!c || c.nombre !== nombre || c.precio !== 500) falta('Devuelve en el cuerpo el producto que acabas de crear, con su nombre y su precio.');
+            if (c.id === undefined || c.id === null) falta('Al producto nuevo le falta el id: agrégalo al crearlo.');
+            return c;
+          });
+        }
+        return pedir('GET', LISTA).then(function (r) {
+          antes = listaDe(r).map(function (x) { return x.id; });
+          return crear('Monitor');
+        }).then(function (c) {
+          uno = c.id;
+          if (antes.indexOf(uno) >= 0) falta('El id ' + uno + ' ya lo tenía otro producto: cada uno necesita un id distinto.');
+          return crear('Cable');
+        }).then(function (c) {
+          if (c.id === uno) falta('Creé dos productos y los dos recibieron el id ' + uno + ': cada uno necesita un id distinto.');
+          return pedir('POST', LISTA, { precio: 500 });
+        }).then(function (r) {
+          estadoEs(r, 400, 'un producto sin nombre');
+          return pedir('GET', LISTA);
+        }).then(function (r) {
+          var ahora = listaDe(r);
+          var tiene = function (n) { return ahora.some(function (x) { return x.nombre === n; }); };
+          if (!tiene('Monitor') || !tiene('Cable')) falta('Respondiste 201, pero al pedir la lista el producto nuevo no está: agrégalo con productos.push(nuevo).');
+          var ids = ahora.map(function (x) { return x.id; });
+          if (ids.some(function (x, i) { return ids.indexOf(x) !== i; })) falta('Hay dos productos con el mismo id en la lista: el siguiente id es productos.length + 1.');
+          if (ahora.length !== antes.length + 2) falta('Creé dos productos y la lista creció en ' + (ahora.length - antes.length) + ': agrega cada producto una vez y nunca guardes los rechazados.');
+          return '¡Nivel completado! Tu servidor muestra, rechaza y crea productos.';
+        });
       }
     };
 
@@ -175,7 +262,7 @@
       if (window.__nexusBucle) { ok = false; msg = 'Tu código se quedó dando vueltas: un bucle no termina nunca. Revisa que la condición del while o del for llegue a ser falsa.'; }
       parent.postMessage({ tipo: 'revision', ok: ok, msg: msg }, '*');
     }
-    if (/^WEB-[23]/.test(id) && !cargado) {
+    if (/^WEB-[239]/.test(id) && !cargado) {
       responder(false, 'app.js no se puede leer. ' + (N.error || 'Revisa que cada llave, paréntesis y comilla esté cerrada.'));
       return;
     }
@@ -192,8 +279,8 @@
   }
 
   var IDS = [];
-  [1, 2, 3].forEach(function (n) { [1, 2, 3, 4].forEach(function (p) { IDS.push('WEB-' + n + '.' + p + '.1'); }); });
-  var NOMBRES = ['tareas', 'cargarProductos', 'consultar', 'enviarProducto', 'pintarSeguro'];
+  [1, 2, 3, 9].forEach(function (n) { [1, 2, 3, 4].forEach(function (p) { IDS.push('WEB-' + n + '.' + p + '.1'); }); });
+  var NOMBRES = ['tareas', 'cargarProductos', 'consultar', 'enviarProducto', 'pintarSeguro', 'responder'];
   var ESPERA = 6000;
 
   function dato(tipo, texto) { return 'data:' + tipo + ';charset=utf-8,' + encodeURIComponent(texto); }

@@ -1,0 +1,96 @@
+{
+  "id": "WEB-9",
+  "nombre": "Tu primer servidor: rutas, validación y creación",
+  "pasos": [
+    "Responder a una ruta",
+    "Avisar que no existe",
+    "Revisar los datos",
+    "Guardar lo nuevo"
+  ],
+  "retos": [
+    {
+      "id": "WEB-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primera respuesta: GET y 200",
+      "entorno": "web",
+      "explicacion": "Hasta ahora enviabas peticiones. Ahora estás del otro lado: tu código es el servidor, recibe la petición y decide qué responder.\n\nLa petición trae un método, como GET, y una ruta, como /api/v1/productos. Tu respuesta lleva dos partes: el estado, que es el número que dice cómo salió todo, y el cuerpo, que son los datos.",
+      "ejemplo": "function responder(peticion) {\n  if (peticion.metodo === \"GET\" && peticion.ruta === \"/api/v1/saludo\") {\n    return { estado: 200, cuerpo: { mensaje: \"Hola\" } };\n  }\n}",
+      "despues": "Aquí el servidor es una función que corre en tu navegador, para practicar sin instalar nada. Un servidor real está encendido en otro computador y recibe las peticiones por la red, pero la decisión que escribes es la misma.",
+      "tarea": "En app.js, completa responder(peticion): cuando el método sea GET y la ruta sea /api/v1/productos, devuelve estado 200 y la lista productos en el cuerpo.",
+      "pista": "Escribe if (peticion.metodo === \"GET\" && peticion.ruta === \"/api/v1/productos\") { return { estado: 200, cuerpo: productos }; } dentro de responder.",
+      "inicial": {
+        "index.html": "<h1>Mi servidor</h1>\n<p>Respuesta a la petición de prueba:</p>\n<pre id=\"out\"></pre>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\npre { color: #7dd3fc; white-space: pre-wrap; }\n",
+        "app.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  // Si piden GET /api/v1/productos, devuelve { estado: 200, cuerpo: productos }\n}\n\n// Petición de prueba: cámbiala y mira la respuesta en la vista previa.\nconst prueba = responder({ metodo: \"GET\", ruta: \"/api/v1/productos\" });\ndocument.getElementById(\"out\").textContent = JSON.stringify(prueba, null, 2) || \"Tu servidor todavía no responde.\";\n"
+      },
+      "exito": "¡Tu servidor ya responde! Recibió una petición y devolvió la lista con estado 200.",
+      "comprobar": {
+        "validador": "WEB-9.1.1"
+      }
+    },
+    {
+      "id": "WEB-9.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La ruta que no existe: 404",
+      "entorno": "web",
+      "explicacion": "Este servidor tiene un error: mira el método, pero no la ruta. Si alguien pide los clientes, le entrega los productos y además dice 200, como si todo estuviera bien.\n\nUn servidor debe avisar cuando no tiene lo que le piden. Para eso existe el estado 404, que significa «no encontrado».",
+      "ejemplo": "if (peticion.ruta === \"/api/v1/saludo\") {\n  return { estado: 200, cuerpo: { mensaje: \"Hola\" } };\n}\nreturn { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };",
+      "despues": "El return del final funciona como una red: atrapa todo lo que ninguna condición atendió. Los servidores reales distinguen un caso más: si la ruta existe pero no acepta ese método, responden 405.",
+      "tarea": "En app.js, corrige la condición para que también revise la ruta /api/v1/productos. Para cualquier otra ruta, devuelve estado 404 y un cuerpo con un mensaje en error.",
+      "pista": "Agrega && peticion.ruta === \"/api/v1/productos\" dentro del if. Después de cerrar el if escribe return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };",
+      "inicial": {
+        "index.html": "<h1>Mi servidor</h1>\n<p>Respuesta a la petición de prueba:</p>\n<pre id=\"out\"></pre>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\npre { color: #7dd3fc; white-space: pre-wrap; }\n",
+        "app.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  if (peticion.metodo === \"GET\") {\n    return { estado: 200, cuerpo: productos };\n  }\n}\n\n// Petición de prueba: cámbiala y mira la respuesta en la vista previa.\nconst prueba = responder({ metodo: \"GET\", ruta: \"/api/v1/clientes\" });\ndocument.getElementById(\"out\").textContent = JSON.stringify(prueba, null, 2) || \"Tu servidor todavía no responde.\";\n"
+      },
+      "exito": "¡Bien! Tu servidor entrega los productos solo en su ruta y responde 404 en las demás.",
+      "comprobar": {
+        "validador": "WEB-9.2.1"
+      }
+    },
+    {
+      "id": "WEB-9.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "No confíes en lo que llega: 400",
+      "entorno": "web",
+      "explicacion": "Con POST, la petición trae datos en peticion.cuerpo. Este servidor acepta todo y responde 201, aunque el producto venga sin nombre o con un precio negativo.\n\nLa página puede revisar los datos antes de enviarlos, pero cualquiera puede llamar al servidor sin pasar por la página. Por eso el servidor siempre revisa, y si algo está mal responde 400 y explica qué falta.",
+      "ejemplo": "const datos = peticion.cuerpo;\nif (!datos.correo) {\n  return { estado: 400, cuerpo: { error: \"Escribe un correo\" } };\n}",
+      "despues": "La revisión va antes de aceptar. Un mensaje claro en error le permite a quien envió los datos corregirlos sin adivinar.",
+      "tarea": "En app.js, antes de responder 201, revisa datos: si falta el nombre, o si el precio falta o no es mayor que 0, devuelve estado 400 y un cuerpo con un mensaje en error.",
+      "pista": "Antes del return con 201 escribe if (!datos.nombre || !(datos.precio > 0)) { return { estado: 400, cuerpo: { error: \"Escribe un nombre y un precio mayor que 0\" } }; }",
+      "inicial": {
+        "index.html": "<h1>Mi servidor</h1>\n<p>Respuesta a la petición de prueba:</p>\n<pre id=\"out\"></pre>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\npre { color: #7dd3fc; white-space: pre-wrap; }\n",
+        "app.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  if (peticion.metodo === \"GET\" && peticion.ruta === \"/api/v1/productos\") {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === \"/api/v1/productos\") {\n    const datos = peticion.cuerpo;\n    return { estado: 201, cuerpo: datos };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n\n// Petición de prueba: cámbiala y mira la respuesta en la vista previa.\nconst prueba = responder({\n  metodo: \"POST\",\n  ruta: \"/api/v1/productos\",\n  cuerpo: { nombre: \"\", precio: -10 }\n});\ndocument.getElementById(\"out\").textContent = JSON.stringify(prueba, null, 2) || \"Tu servidor todavía no responde.\";\n"
+      },
+      "exito": "¡Datos protegidos! Tu servidor acepta los productos correctos y rechaza los demás con 400.",
+      "comprobar": {
+        "validador": "WEB-9.3.1"
+      }
+    },
+    {
+      "id": "WEB-9.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Guarda el producto nuevo: 201",
+      "entorno": "web",
+      "explicacion": "Responder 201 significa «creado». Este servidor lo dice, pero no guarda nada: si después pides la lista, el producto nuevo no está.\n\nPara crearlo de verdad faltan dos cosas: darle un id que no se repita y agregarlo a la lista. El id lo pone el servidor, porque es quien conoce los que ya existen.",
+      "ejemplo": "const nuevo = { id: clientes.length + 1, nombre: datos.nombre };\nclientes.push(nuevo);\nreturn { estado: 201, cuerpo: nuevo };",
+      "despues": "Contar los elementos para sacar el id sirve aquí porque nunca se borra nada. En un servidor real, la base de datos crea el id y guarda la lista, para que no se pierda al apagar el servidor.",
+      "tarea": "En app.js, crea el producto nuevo con id, nombre y precio, agrégalo a productos con push y devuélvelo con estado 201.",
+      "pista": "Después de la revisión escribe const nuevo = { id: productos.length + 1, nombre: datos.nombre, precio: datos.precio }; luego productos.push(nuevo); y devuelve nuevo en el cuerpo.",
+      "inicial": {
+        "index.html": "<h1>Mi servidor</h1>\n<p>Respuesta a la petición de prueba:</p>\n<pre id=\"out\"></pre>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; background: #0c1424; color: #f8fafc; padding: 20px; }\npre { color: #7dd3fc; white-space: pre-wrap; }\n",
+        "app.js": "const productos = [\n  { id: 1, nombre: \"Teclado\", precio: 90 },\n  { id: 2, nombre: \"Mouse\", precio: 40 }\n];\n\nfunction responder(peticion) {\n  if (peticion.metodo === \"GET\" && peticion.ruta === \"/api/v1/productos\") {\n    return { estado: 200, cuerpo: productos };\n  }\n  if (peticion.metodo === \"POST\" && peticion.ruta === \"/api/v1/productos\") {\n    const datos = peticion.cuerpo;\n    if (!datos.nombre || !(datos.precio > 0)) {\n      return { estado: 400, cuerpo: { error: \"Escribe un nombre y un precio mayor que 0\" } };\n    }\n    // Crea el producto con id, agrégalo a la lista y devuélvelo\n    return { estado: 201, cuerpo: datos };\n  }\n  return { estado: 404, cuerpo: { error: \"Ruta no encontrada\" } };\n}\n\n// Petición de prueba: cámbiala y mira la respuesta en la vista previa.\nconst prueba = responder({\n  metodo: \"POST\",\n  ruta: \"/api/v1/productos\",\n  cuerpo: { nombre: \"Monitor\", precio: 500 }\n});\ndocument.getElementById(\"out\").textContent = JSON.stringify(prueba, null, 2) || \"Tu servidor todavía no responde.\";\n"
+      },
+      "exito": "¡Nivel completado! Escribiste un servidor que muestra, rechaza y crea productos.",
+      "comprobar": {
+        "validador": "WEB-9.4.1"
+      }
+    }
+  ]
+}
