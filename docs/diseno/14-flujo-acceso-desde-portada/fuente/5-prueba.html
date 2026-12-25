@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parte 3 de 5 · Primera prueba en el aula sin cuenta (/prueba)</title>
   <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
     :root, [data-theme="oscuro"] {
       --fondo: #0b1220;
       --superficie: #121b2c;
@@ -238,15 +240,16 @@
       white-space: nowrap;
     }
 
-    /* Subcabecera de reto + 4 grupos de 3 nodos */
+    /* Subcabecera de reto + barra de avance completa */
     .subcab {
       flex-shrink: 0;
-      padding: 11px 20px 10px;
+      padding: 8px 20px 8px;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 28px;
     }
+    .subcab > div:first-child { flex-shrink: 0; }
     .subcab-kicker {
       font-size: 11.5px;
       font-weight: 800;
@@ -256,43 +259,39 @@
     }
     h1 {
       margin: 0;
-      font-size: 24px;
+      font-size: 23px;
       font-weight: 800;
       line-height: 1.15;
       letter-spacing: -0.02em;
     }
-    .grupos-puntos {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      padding-bottom: 4px;
-      flex-shrink: 0;
-    }
-    .grupo-3 { display: inline-flex; align-items: center; gap: 5px; }
-    .pt {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 1.5px solid var(--borde-control);
-      background: transparent;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .pt.is-lleno { border-color: var(--senal); background: var(--senal); }
-    .pt.is-actual {
-      width: 15px;
-      height: 15px;
-      border-color: var(--senal);
-      background: var(--fondo);
-    }
-    .pt.is-actual::after {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--senal);
-    }
+    /* Barra de avance: 4 partes con nombre, 3 retos en cada una. data-avance = retos superados (0 a 12). */
+    .avance { flex: 1; max-width: 890px; min-width: 0; padding: 0 11px; }
+    .av-linea { position: relative; height: 22px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .av-linea::before, .av-lleno { content: ""; position: absolute; left: 0; top: 10px; height: 2px; border-radius: 2px; }
+    .av-linea::before { right: 0; background: var(--linea); }
+    .av-lleno { width: calc(var(--p) / 12 * 100%); background: var(--senal); transition: width 0.7s ease; }
+    .av-reto { position: relative; justify-self: start; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 2px solid var(--borde-control); background: var(--fondo); transition: background 0.3s ease 0.3s, border-color 0.3s ease 0.3s; }
+    .av-reto::after { content: ""; position: absolute; inset: -10px; }
+    .av-parte { width: 18px; height: 18px; margin-left: -9px; }
+    .av-reto.hecho { border-color: var(--senal); background: var(--senal); }
+    .av-marca { position: absolute; left: calc(var(--p) / 12 * 100%); top: 0; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 3px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 38%, var(--fondo) 44%); transition: left 0.7s ease; pointer-events: none; }
+    .av-nombres { list-style: none; margin: 3px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 11.2px; line-height: 1.25; color: var(--secundario); }
+    .av-nombres li { margin-left: -9px; padding-right: 18px; }
+    .av-nombres .actual { color: var(--texto); font-weight: 700; }
+    .avance[data-avance="0"] { --p: 0; }
+    .avance[data-avance="1"] { --p: 1; }
+    .avance[data-avance="2"] { --p: 2; }
+    .avance[data-avance="3"] { --p: 3; }
+    .avance[data-avance="4"] { --p: 4; }
+    .avance[data-avance="5"] { --p: 5; }
+    .avance[data-avance="6"] { --p: 6; }
+    .avance[data-avance="7"] { --p: 7; }
+    .avance[data-avance="8"] { --p: 8; }
+    .avance[data-avance="9"] { --p: 9; }
+    .avance[data-avance="10"] { --p: 10; }
+    .avance[data-avance="11"] { --p: 11; }
+    .avance[data-avance="12"] { --p: 12; }
+    @media (prefers-reduced-motion: reduce) { .av-lleno, .av-marca, .av-reto { transition: none; } }
 
     /* Rejilla principal exacta dentro de 1440×900 */
     .aula-grid {
@@ -500,6 +499,8 @@
       background: var(--superficie);
       overflow: hidden;
     }
+    .marco-ide.exp-oculto { grid-template-columns: 42px minmax(0, 1fr); }
+    .marco-ide.exp-oculto .explorador { display: none; }
     .riela {
       background: var(--superficie-elevada);
       border-right: 1px solid var(--linea);
@@ -520,9 +521,10 @@
       align-items: center;
       justify-content: center;
     }
-    .riela-btn.is-act {
-      border-color: var(--linea);
+    .riela-btn:hover { border-color: var(--senal); color: var(--texto); }
+    .riela-btn.activo {
       background: var(--superficie);
+      border-color: var(--borde-control);
       color: var(--texto);
     }
 
@@ -579,6 +581,10 @@
       color: var(--logro);
       font-size: 10px;
       font-weight: 800;
+    }
+    [data-theme="claro"] .ico-py {
+      background: color-mix(in srgb, #9a3412 12%, var(--superficie));
+      color: #9a3412;
     }
     .tag-prin {
       font-size: 10px;
@@ -923,9 +929,32 @@
   <div class="subcab">
     <div>
       <div class="subcab-kicker" id="reto-kicker">Reto 3 de 12</div>
-      <h1>Un mensaje de bienvenida</h1>
+      <h1 id="reto-titulo">Un mensaje de bienvenida</h1>
     </div>
-    <div class="grupos-puntos" id="grupos-puntos" role="img" aria-label="2 de 12 retos completados"></div>
+    <nav class="avance" id="avance" data-avance="2" aria-label="Avance del nivel 1">
+      <div class="av-linea">
+        <span class="av-lleno"></span>
+        <a href="#reto-1" class="av-reto av-parte" aria-label="Reto 1 de 12"></a>
+        <a href="#reto-2" class="av-reto" aria-label="Reto 2 de 12"></a>
+        <a href="#reto-3" class="av-reto" aria-label="Reto 3 de 12"></a>
+        <a href="#reto-4" class="av-reto av-parte" aria-label="Reto 4 de 12"></a>
+        <a href="#reto-5" class="av-reto" aria-label="Reto 5 de 12"></a>
+        <a href="#reto-6" class="av-reto" aria-label="Reto 6 de 12"></a>
+        <a href="#reto-7" class="av-reto av-parte" aria-label="Reto 7 de 12"></a>
+        <a href="#reto-8" class="av-reto" aria-label="Reto 8 de 12"></a>
+        <a href="#reto-9" class="av-reto" aria-label="Reto 9 de 12"></a>
+        <a href="#reto-10" class="av-reto av-parte" aria-label="Reto 10 de 12"></a>
+        <a href="#reto-11" class="av-reto" aria-label="Reto 11 de 12"></a>
+        <a href="#reto-12" class="av-reto" aria-label="Reto 12 de 12"></a>
+        <span class="av-marca" aria-hidden="true"></span>
+      </div>
+      <ol class="av-nombres">
+        <li>Mostrar mensajes y guardar datos</li>
+        <li>Hacer cuentas</li>
+        <li>Tipos de datos</li>
+        <li>Tu primera decisión</li>
+      </ol>
+    </nav>
   </div>
 
   <main class="aula-grid" id="aula-grid">
@@ -942,14 +971,12 @@
       <div class="exp-cuerpo">
         <div class="bloque-exp">
           <div class="bloque-tit"><span class="num-b">1</span><span>Aprende</span></div>
-          <p class="exp-txt">Muchas apps saludan con tu nombre: «Hola Ana, llevas 3 días aprendiendo». Ese mensaje se arma <strong>juntando texto fijo y variables</strong>.</p>
-          <p class="exp-txt">En Python se hace poniendo <code>f</code> antes de las comillas. Lo que escribas entre llaves <code>{ }</code> se cambia por el valor de la variable.</p>
+          <div id="aprende-contenido" style="display:grid;gap:5px;"></div>
         </div>
 
         <div class="bloque-exp">
           <div class="bloque-tit"><span class="num-b">2</span><span>Mira el ejemplo</span></div>
-          <pre class="ejemplo-code mono" id="ejemplo-code"><span class="tok-k">ciudad</span> = <span class="tok-s">"Lima"</span>
-<span class="tok-k">print</span>(<span class="tok-s">f"Vives en {ciudad}"</span>)</pre>
+          <pre class="ejemplo-code mono" id="ejemplo-code"></pre>
           <div class="ejemplo-tapado" id="ejemplo-tapado" hidden>
             <p>Ejemplo oculto mientras escribes para que practiques solo.</p>
             <button type="button" class="btn-mini" id="btn-mostrar-ejemplo" style="justify-self:start;">Mostrar ejemplo</button>
@@ -958,32 +985,25 @@
 
         <div class="caja-tarea">
           <div class="bloque-tit"><span class="num-b num-b-lleno">3</span><span>Tu tarea</span></div>
-          <p class="exp-txt">Escribe el programa completo:</p>
-          <ol class="lista-tarea">
-            <li>Crea la variable <code>nombre</code> con el texto <code class="str">"Ana"</code>.</li>
-            <li>Crea <code>ruta</code> con el texto <code class="str">"Programación"</code>.</li>
-            <li>Crea <code>dias</code> con el número <code>3</code>.</li>
-            <li>Crea <code>mensaje</code> con el texto <strong>Hola Ana, llevas 3 días en Programación</strong> usando las tres variables entre llaves.</li>
-            <li>Muestra <code>mensaje</code>.</li>
-          </ol>
+          <div id="tarea-contenido" style="display:grid;gap:6px;"></div>
           <details class="pista" id="det-pista">
             <summary>Ver una pista</summary>
-            <p class="pista-txt">Pon <strong>f</strong> antes de las comillas:<br><code class="mono">f"Hola {nombre}, llevas {dias} días en {ruta}"</code></p>
+            <p class="pista-txt" id="pista-contenido"></p>
           </details>
         </div>
       </div>
     </section>
 
     <!-- Panel derecho: marco IDE unificado -->
-    <section class="marco-ide" aria-label="Editor de Python en el navegador">
-      <div class="riela" aria-hidden="true">
-        <button type="button" class="riela-btn is-act" tabindex="-1">
+    <section class="marco-ide" id="marco-ide" aria-label="Editor de Python en el navegador">
+      <div class="riela" aria-label="Vistas del editor">
+        <button type="button" class="riela-btn activo" id="btn-riela-exp" title="Explorador" aria-label="Explorador" aria-pressed="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
         </button>
-        <button type="button" class="riela-btn" tabindex="-1">
+        <button type="button" class="riela-btn" id="btn-riela-buscar" title="Buscar en main.py" aria-label="Buscar en main.py">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         </button>
-        <button type="button" class="riela-btn" tabindex="-1">
+        <button type="button" class="riela-btn" id="btn-riela-run" title="Ejecutar main.py" aria-label="Ejecutar main.py">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
       </div>
@@ -991,7 +1011,7 @@
       <aside class="explorador" aria-label="Explorador de archivos">
         <div class="exp-ide-cab">
           <span>EXPLORADOR</span>
-          <span aria-hidden="true">‹</span>
+          <button type="button" class="btn-mini" id="btn-plegar-exp" aria-label="Plegar el explorador">‹</button>
         </div>
         <div class="exp-arbol">
           <div class="carpeta">▾ nivel-1</div>
@@ -1067,12 +1087,76 @@
       const CODIGO_ESCRIBIENDO = 'nombre = "Ana"\nruta = "Programación"\ndias = 3\nmensaje = f"Hola {nombre}';
       const CODIGO_ERROR = 'nombre = "Ana"\nruta = "Programación"\ndias = 3\nmensaje = "Hola {nombre}, llevas {dias} días en {ruta}"\nprint(mensaje)';
       const CODIGO_OK = 'nombre = "Ana"\nruta = "Programación"\ndias = 3\nmensaje = f"Hola {nombre}, llevas {dias} días en {ruta}"\nprint(mensaje)';
+      const CODIGO_RETO_12 = 'nota = 85\n\nif nota < 0 or nota > 100:\n    print("Nota no válida")\nelif nota >= 90:\n    print("Excelente")\nelif nota >= 70:\n    print("Aprobado")\nelse:\n    print("Reprobado")';
+
+      const RETOS = {
+        reto3: {
+          titulo: "Un mensaje de bienvenida",
+          aprende:
+            '<p class="exp-txt">Muchas apps saludan con tu nombre: «Hola Ana, llevas 3 días aprendiendo». Ese mensaje se arma <strong>juntando texto fijo y variables</strong>.</p>'
+            + '<p class="exp-txt">En Python se hace poniendo <code>f</code> antes de las comillas. Lo que escribas entre llaves <code>{ }</code> se cambia por el valor de la variable.</p>',
+          ejemplo:
+            '<span class="tok-k">ciudad</span> = <span class="tok-s">"Lima"</span>\n'
+            + '<span class="tok-k">print</span>(<span class="tok-s">f"Vives en {ciudad}"</span>)',
+          tarea:
+            '<p class="exp-txt">Escribe el programa completo:</p>'
+            + '<ol class="lista-tarea">'
+            + '<li>Crea la variable <code>nombre</code> con el texto <code class="str">"Ana"</code>.</li>'
+            + '<li>Crea <code>ruta</code> con el texto <code class="str">"Programación"</code>.</li>'
+            + '<li>Crea <code>dias</code> con el número <code>3</code>.</li>'
+            + '<li>Crea <code>mensaje</code> con el texto <strong>Hola Ana, llevas 3 días en Programación</strong> usando las tres variables entre llaves.</li>'
+            + '<li>Muestra <code>mensaje</code>.</li>'
+            + '</ol>',
+          pista:
+            'Pon <strong>f</strong> antes de las comillas:<br><code class="mono">f"Hola {nombre}, llevas {dias} días en {ruta}"</code>',
+          guiaTitulo: "Guía rápida · Texto con variables",
+          guiaTxt: 'Cuando pones <code>f</code> antes de las comillas, Python reemplaza lo que esté entre llaves por el valor de la variable:',
+          guiaEjemplo:
+            '<span class="tok-k">nombre</span> = <span class="tok-s">"Ana"</span>\n'
+            + '<span class="tok-k">edad</span> = <span class="tok-n">20</span>\n'
+            + '<span class="tok-k">print</span>(<span class="tok-s">f"{nombre} tiene {edad} años"</span>)'
+        },
+        reto12: {
+          titulo: "Calificaciones del colegio",
+          aprende:
+            '<p class="exp-txt">Cuando hay más de dos caminos, se encadenan condiciones con <code>elif</code> («si no, si...»). Python las revisa <strong>en orden, de arriba abajo</strong>, y se queda con <strong>la primera que se cumple</strong>; las demás ya no se miran. Al final, <code>else</code> recoge todo lo que no cumplió ninguna.</p>'
+            + '<p class="exp-txt">Por eso el orden importa: los casos especiales van primero.</p>',
+          ejemplo:
+            'hora = <span class="tok-n">15</span>\n'
+            + '<span class="tok-k">if</span> hora &lt; <span class="tok-n">12</span>:\n'
+            + '    <span class="tok-k">print</span>(<span class="tok-s">"Buenos días"</span>)\n'
+            + '<span class="tok-k">elif</span> hora &lt; <span class="tok-n">20</span>:\n'
+            + '    <span class="tok-k">print</span>(<span class="tok-s">"Buenas tardes"</span>)\n'
+            + '<span class="tok-k">else</span>:\n'
+            + '    <span class="tok-k">print</span>(<span class="tok-s">"Buenas noches"</span>)',
+          tarea:
+            '<p class="exp-txt">Escribe un programa que ponga la calificación de una nota de 0 a 100:</p>'
+            + '<ol class="lista-tarea">'
+            + '<li>Crea la variable <code>nota</code> con el valor <code>85</code>.</li>'
+            + '<li>Si es menor que 0 o mayor que 100, muestra <code class="str">Nota no válida</code>.</li>'
+            + '<li>Desde 90, muestra <code class="str">Excelente</code>.</li>'
+            + '<li>De 70 a 89, muestra <code class="str">Aprobado</code>.</li>'
+            + '<li>Por debajo de 70, muestra <code class="str">Reprobado</code>.</li>'
+            + '</ol>',
+          pista:
+            'Empieza con <code>if nota &lt; 0 or nota &gt; 100:</code>; después <code>elif nota &gt;= 90:</code>, <code>elif nota &gt;= 70:</code> y por último <code>else:</code>.',
+          guiaTitulo: "Guía rápida · Decisiones con elif",
+          guiaTxt: 'Python evalúa cada condición de arriba abajo y ejecuta solo el primer bloque verdadero:',
+          guiaEjemplo:
+            '<span class="tok-k">if</span> nota &lt; <span class="tok-n">0</span> <span class="tok-k">or</span> nota &gt; <span class="tok-n">100</span>:\n'
+            + '    <span class="tok-k">print</span>(<span class="tok-s">"Nota no válida"</span>)\n'
+            + '<span class="tok-k">elif</span> nota &gt;= <span class="tok-n">90</span>:\n'
+            + '    <span class="tok-k">print</span>(<span class="tok-s">"Excelente"</span>)'
+        }
+      };
 
       const ESTADOS = {
         vacio: {
+          reto: "reto3",
           kicker: "Reto 3 de 12",
-          llenos: 2, actual: 2,
+          avance: 2,
           codigo: "",
+          ejecutado: false,
           taparEjemplo: false,
           abrirPista: false,
           lineaError: false,
@@ -1083,9 +1167,11 @@
           guardado: "Tu código se guarda solo en este navegador"
         },
         escribiendo: {
+          reto: "reto3",
           kicker: "Reto 3 de 12",
-          llenos: 2, actual: 2,
+          avance: 2,
           codigo: CODIGO_ESCRIBIENDO,
+          ejecutado: false,
           taparEjemplo: true,
           abrirPista: false,
           lineaError: false,
@@ -1096,9 +1182,11 @@
           guardado: "Guardado en este navegador"
         },
         error: {
+          reto: "reto3",
           kicker: "Reto 3 de 12",
-          llenos: 2, actual: 2,
+          avance: 2,
           codigo: CODIGO_ERROR,
+          ejecutado: true,
           taparEjemplo: true,
           abrirPista: true,
           lineaError: true,
@@ -1109,9 +1197,11 @@
           guardado: "Guardado en este navegador"
         },
         aprobado: {
+          reto: "reto3",
           kicker: "Reto 3 de 12",
-          llenos: 3, actual: -1,
+          avance: 3,
           codigo: CODIGO_OK,
+          ejecutado: true,
           taparEjemplo: false,
           abrirPista: false,
           lineaError: false,
@@ -1122,9 +1212,11 @@
           guardado: "Reto 3 guardado en este navegador"
         },
         completo: {
-          kicker: "Nivel 1 · 12 de 12 retos",
-          llenos: 12, actual: -1,
-          codigo: CODIGO_OK,
+          reto: "reto12",
+          kicker: "Reto 12 de 12",
+          avance: 12,
+          codigo: CODIGO_RETO_12,
+          ejecutado: true,
           taparEjemplo: false,
           abrirPista: false,
           lineaError: false,
@@ -1146,7 +1238,10 @@
         completo: document.getElementById("est-completo"),
       };
       const retoKicker = document.getElementById("reto-kicker");
-      const gruposPuntos = document.getElementById("grupos-puntos");
+      const retoTitulo = document.getElementById("reto-titulo");
+      const aprendeContenido = document.getElementById("aprende-contenido");
+      const tareaContenido = document.getElementById("tarea-contenido");
+      const pistaContenido = document.getElementById("pista-contenido");
       const franjaTexto = document.getElementById("franja-texto");
       const franjaEnlace = document.getElementById("franja-enlace");
       const ejemploCode = document.getElementById("ejemplo-code");
@@ -1160,9 +1255,11 @@
       const estadoGuardado = document.getElementById("estado-guardado");
       const estadoCursor = document.getElementById("estado-cursor");
       const infCuerpo = document.getElementById("inf-cuerpo");
+      const dlg = document.getElementById("dlg-guia");
 
       let estadoActual = "vacio";
       let panelActivo = "terminal";
+      let ejecutado = false;
 
       function escapar(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1171,30 +1268,37 @@
       function resaltarPython(codigo) {
         if (!codigo) return "";
         return codigo.split("\n").map((ln) => {
-          let out = escapar(ln);
-          out = out.replace(/(f?&quot;[^&]*&quot;|f?"[^"]*")/g, '<span class="tok-s">$1</span>');
-          out = out.replace(/\b(print)\b/g, '<span class="tok-k">$1</span>');
-          out = out.replace(/(?<![\w"])(\d+)(?![\w"])/g, '<span class="tok-n">$1</span>');
-          return out;
+          const esc = escapar(ln);
+          return esc.replace(/(f?"[^"]*"|#.*$|\b(?:if|elif|else|or|and|not|print)\b|(?<![\w"])\d+(?![\w"]))/g, (tok) => {
+            if (tok.startsWith("#")) return '<span class="tok-c">' + tok + '</span>';
+            if (tok.startsWith('"') || tok.startsWith('f"')) return '<span class="tok-s">' + tok + '</span>';
+            if (/^\d+$/.test(tok)) return '<span class="tok-n">' + tok + '</span>';
+            return '<span class="tok-k">' + tok + '</span>';
+          });
         }).join("\n");
       }
 
-      function renderPuntos(llenos, actual) {
-        let out = "";
-        for (let g = 0; g < 4; g++) {
-          out += '<span class="grupo-3">';
-          for (let i = 0; i < 3; i++) {
-            const idx = g * 3 + i;
-            let cls = "pt";
-            if (idx < llenos) cls += " is-lleno";
-            else if (idx === actual) cls += " is-actual";
-            out += '<span class="' + cls + '"></span>';
-          }
-          out += "</span>";
-        }
-        gruposPuntos.innerHTML = out;
-        gruposPuntos.setAttribute("aria-label", llenos + " de 12 retos completados");
+      function avanzar(superados) {
+        const av = document.getElementById("avance");
+        av.dataset.avance = superados;
+        av.setAttribute("aria-label", "Avance del nivel 1: " + superados + " de 12 retos superados");
+        document.querySelectorAll(".av-reto").forEach((r, i) => r.classList.toggle("hecho", i < superados));
+        const parte = Math.min(3, Math.floor(superados / 3));
+        document.querySelectorAll(".av-nombres li").forEach((n, i) => n.classList.toggle("actual", i === parte));
       }
+
+      function plegarExplorador() {
+        const oculto = document.getElementById("marco-ide").classList.toggle("exp-oculto");
+        const boton = document.getElementById("btn-riela-exp");
+        boton.classList.toggle("activo", !oculto);
+        boton.setAttribute("aria-pressed", String(!oculto));
+      }
+      document.getElementById("btn-plegar-exp").addEventListener("click", plegarExplorador);
+      document.getElementById("btn-riela-exp").addEventListener("click", plegarExplorador);
+      document.getElementById("btn-riela-buscar").addEventListener("click", () => {
+        editorInput.focus();
+        editorInput.select();
+      });
 
       function renderEditor(codigo, conLineaError) {
         editorInput.value = codigo;
@@ -1217,8 +1321,12 @@
           let salida = '<div class="term-nota">Pulsa «Ejecutar» para ver aquí lo que muestra tu programa.</div>';
           if (estadoActual === "error") {
             salida = '<div class="term-out">Hola {nombre}, llevas {dias} días en {ruta}</div>';
-          } else if (estadoActual === "aprobado" || estadoActual === "completo") {
+          } else if (estadoActual === "aprobado") {
             salida = '<div class="term-out">Hola Ana, llevas 3 días en Programación</div>';
+          } else if (estadoActual === "completo") {
+            salida = '<div class="term-out">Aprobado</div>';
+          } else if (ejecutado) {
+            salida = '<div class="term-out">Ejecución pendiente: revisa el código antes de comprobar.</div>';
           }
           infCuerpo.innerHTML = '<div class="mono"><span class="prompt">nexus@aula</span>:<span class="prompt-ruta">~/nivel-1</span>$ python main.py</div><div class="mono">' + salida + '</div>';
         } else if (panelActivo === "resultado") {
@@ -1234,7 +1342,7 @@
               + '</div>';
           } else if (estadoActual === "aprobado") {
             infCuerpo.innerHTML =
-              '<div class="banner-ok"><strong>✓ ¡Lo lograste! Reto 3 de 12 superado · +10 XP</strong></div>'
+              '<div class="banner-ok"><strong>✓ ¡Reto superado! +10 XP</strong></div>'
               + '<div class="ok-det">'
               + '<span>• Creaste <code>nombre</code>, <code>ruta</code> y <code>dias</code> con los valores pedidos.</span>'
               + '<span>• Mostraste <strong>Hola Ana, llevas 3 días en Programación</strong>. Guardado en este navegador.</span>'
@@ -1243,7 +1351,7 @@
             infCuerpo.innerHTML =
               '<div class="banner-completo">'
               + '<div><strong>✓ ¡Terminaste el Nivel 1! (12 de 12 retos · 120 XP)</strong>'
-              + '<p>Tu avance está en este navegador. Crea tu cuenta gratis para guardarlo y abrir el Nivel&nbsp;2.</p></div>'
+              + '<p>Terminaste el nivel 1: ya sabes mostrar mensajes, guardar datos, hacer cuentas y tomar decisiones. Crea tu cuenta gratis para guardar tu avance y abrir el Nivel&nbsp;2.</p></div>'
               + '<button type="button" class="btn-sec" id="btn-repasar">Repasar este reto</button>'
               + '</div>';
             document.getElementById("btn-repasar").addEventListener("click", () => aplicarEstado("aprobado"));
@@ -1251,14 +1359,12 @@
             infCuerpo.innerHTML = '<div style="color:var(--secundario);">Cuando pulses «Comprobar» verás aquí qué revisó la academia en tu programa.</div>';
           }
         } else {
-          if (estadoActual === "vacio") {
-            infCuerpo.innerHTML = '<div style="color:var(--secundario);">Aún no hay variables. Escribe tu programa y pulsa «Ejecutar» para ver cómo cambian.</div>';
-          } else if (estadoActual === "escribiendo") {
+          if (!ejecutado) {
+            infCuerpo.innerHTML = '<div style="color:var(--secundario);">Pulsa «Ejecutar» para ver aquí el valor de cada variable.</div>';
+          } else if (estadoActual === "completo") {
             infCuerpo.innerHTML =
               '<table class="vars-tabla mono"><thead><tr><th>Variable</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>'
-              + '<tr><td>nombre</td><td>texto</td><td>"Ana"</td></tr>'
-              + '<tr><td>ruta</td><td>texto</td><td>"Programación"</td></tr>'
-              + '<tr><td>dias</td><td>número</td><td>3</td></tr>'
+              + '<tr><td>nota</td><td>número</td><td>85</td></tr>'
               + '</tbody></table>';
           } else {
             const msgVal = estadoActual === "error"
@@ -1275,13 +1381,27 @@
         }
       }
 
+      function renderReto(clave) {
+        const r = RETOS[clave];
+        retoTitulo.textContent = r.titulo;
+        aprendeContenido.innerHTML = r.aprende;
+        ejemploCode.innerHTML = r.ejemplo;
+        tareaContenido.innerHTML = r.tarea;
+        pistaContenido.innerHTML = r.pista;
+        dlg.querySelector("h3").textContent = r.guiaTitulo;
+        dlg.querySelector("p").innerHTML = r.guiaTxt;
+        dlg.querySelector("pre").innerHTML = r.guiaEjemplo;
+      }
+
       function aplicarEstado(nombre) {
         estadoActual = nombre;
         const cfg = ESTADOS[nombre];
+        ejecutado = cfg.ejecutado;
         Object.keys(btnEstados).forEach((k) => {
           btnEstados[k].setAttribute("aria-pressed", String(k === nombre));
         });
         retoKicker.textContent = cfg.kicker;
+        renderReto(cfg.reto);
         franjaTexto.textContent = cfg.franja;
         franjaEnlace.textContent = cfg.franjaEnlace;
         estadoGuardado.textContent = cfg.guardado;
@@ -1290,7 +1410,7 @@
         ejemploTapado.hidden = !cfg.taparEjemplo;
         detPista.open = cfg.abrirPista;
         panelActivo = cfg.panel;
-        renderPuntos(cfg.llenos, cfg.actual);
+        avanzar(cfg.avance);
         renderEditor(cfg.codigo, cfg.lineaError);
         renderPanel();
       }
@@ -1305,11 +1425,14 @@
       });
 
       document.getElementById("btn-vaciar").addEventListener("click", () => {
+        ejecutado = false;
         renderEditor("", false);
         estadoGuardado.textContent = "Editor vacío";
+        renderPanel();
       });
 
       editorInput.addEventListener("input", () => {
+        ejecutado = false;
         codigoVista.innerHTML = resaltarPython(editorInput.value);
         const lns = editorInput.value.split("\n");
         numerosLinea.textContent = Array.from({ length: Math.max(1, lns.length) }, (_, i) => i + 1).join("\n");
@@ -1324,10 +1447,13 @@
         });
       });
 
-      document.getElementById("btn-ejecutar").addEventListener("click", () => {
+      function ejecutarPrograma() {
+        ejecutado = true;
         panelActivo = "terminal";
         renderPanel();
-      });
+      }
+      document.getElementById("btn-ejecutar").addEventListener("click", ejecutarPrograma);
+      document.getElementById("btn-riela-run").addEventListener("click", ejecutarPrograma);
 
       btnAccionPri.addEventListener("click", () => {
         if (estadoActual === "vacio" || estadoActual === "escribiendo") aplicarEstado("error");
@@ -1341,7 +1467,6 @@
         e.currentTarget.textContent = g.classList.contains("guia-oculta") ? "›" : "‹";
       });
 
-      const dlg = document.getElementById("dlg-guia");
       document.getElementById("btn-guia-rapida").addEventListener("click", () => dlg.showModal());
       document.getElementById("btn-cerrar-guia").addEventListener("click", () => dlg.close());
 
