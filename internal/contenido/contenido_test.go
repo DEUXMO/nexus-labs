@@ -76,9 +76,6 @@ func TestCargarProgramacion(t *testing.T) {
 	if l := c.BuscarLenguaje("py"); l == nil || l.Nombre != "Python" {
 		t.Errorf("BuscarLenguaje(py): %+v", l)
 	}
-	if otro := c.OtroLenguaje("py"); otro == nil || otro.ID != "js" {
-		t.Errorf("OtroLenguaje(py): %+v", otro)
-	}
 	// Las 6 partes suman 5+3+4+3+2+2=19 niveles y cada nivel lleva resumen y parte asignada.
 	esperadosPorParte := []struct {
 		numero  int
@@ -399,6 +396,15 @@ func TestContenidoMalFormadoFalla(t *testing.T) {
 		"p/indice.json": `{"nombre":"P","lenguajes":[],"niveles":[{"id":"LOG-1","nombre":"Uno"}]}`,
 		"p/LOG-1.json":  `{"id":"LOG-1","nombre":"Uno","pasos":["a"],"retos":[{"id":"LOG-1.1.1","paso":1,"titulo":"T","explicacion":"","tarea":"t","pista":"p","inicial":"x","comprobar":{"ok":true}}]}`,
 	}
+	conVariante := func(v string) string {
+		return `{"nombre":"P","niveles":[{"id":"LOG-1","nombre":"Uno"}],"variantes":[` + v + `]}`
+	}
+	uno := nivel("LOG-1", "Uno", reto("LOG-1.1.1", 1, ""))
+	casos["variante sin lenguaje"] = map[string]string{"p/indice.json": conVariante(`{"entorno":"e","niveles":[]}`), "p/LOG-1.json": uno}
+	casos["variante repite lenguaje"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"py","entorno":"e","niveles":[]}`), "p/LOG-1.json": uno}
+	casos["variante sin entorno"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","niveles":[]}`), "p/LOG-1.json": uno}
+	casos["variante sin retos"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","entorno":"e","niveles":[{"id":"COB-1","nombre":"Uno"}]}`), "p/LOG-1.json": uno}
+	casos["variante repite reto"] = map[string]string{"p/indice.json": conVariante(`{"lenguaje":"cob","entorno":"e","niveles":[{"id":"LOG-1","nombre":"Uno"}]}`), "p/LOG-1.json": strings.Replace(uno, `{"py":"x","js":"x"}`, `"x"`, 1)}
 	for nombre, archivos := range casos {
 		fsys := fstest.MapFS{}
 		for k, v := range archivos {
@@ -426,6 +432,51 @@ func TestContenidoMalFormadoFalla(t *testing.T) {
 	}
 	if (&Curso{}).Primero() != nil {
 		t.Error("un curso sin retos no tiene primero")
+	}
+}
+
+// COBOL se escoge en Programación, pero trae sus propios niveles: los de Python y JavaScript no cambian.
+func TestLenguajeConNivelesPropios(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["programacion"]
+	var ids []string
+	for _, l := range c.Opciones() {
+		ids = append(ids, l.ID)
+	}
+	if got := strings.Join(ids, ","); got != "py,js,cob" {
+		t.Errorf("opciones de Programación: %s", got)
+	}
+	v := c.Variante("cob")
+	if v == nil || c.Para("cob") != v || c.Para("py") != c || c.Para("") != c || c.Variante("js") != nil {
+		t.Fatal("solo COBOL tiene niveles propios")
+	}
+	if v.Slug != c.Slug || v.Entorno != "cobol" || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
+		t.Errorf("COBOL: slug %q, entorno %q, lenguajes %v", v.Slug, v.Entorno, v.Lenguajes)
+	}
+	if len(v.Niveles) != 1 || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
+		t.Errorf("COB-1 debe tener 12 retos en 4 pasos")
+	}
+	for i, r := range v.Niveles[0].Retos {
+		want := "COB-1." + strconv.Itoa(i/3+1) + "." + strconv.Itoa(i%3+1)
+		if r.ID != want || r.Tipo != []string{"base", "trampa", "caso"}[i%3] || v.EntornoDe(r) != "cobol" {
+			t.Errorf("reto %d: %s (%s, %s), esperaba %s", i+1, r.ID, r.Tipo, v.EntornoDe(r), want)
+		}
+	}
+	if !v.Reto("COB-1.1.1").Inicial.Vacio("cob") || v.Reto("COB-1.1.2").Inicial.Vacio("cob") {
+		t.Error("COB-1.1.1 empieza con el editor vacío y COB-1.1.2 con código")
+	}
+	if c.Reto("COB-1.1.1") != nil || v.Reto("LOG-1.1.1") != nil || c.BuscarReto("COB-1.1.1") == nil || c.BuscarReto("LOG-1.1.1") == nil || c.BuscarReto("COB-9.9.9") != nil {
+		t.Error("cada lenguaje tiene sus retos, y BuscarReto los encuentra todos")
+	}
+	c.QuitarVariantes(func(v *Curso) bool { return v.Entorno == "cobol" })
+	if c.BuscarLenguaje("cob") != nil || c.BuscarReto("COB-1.1.1") != nil || len(c.Niveles) != 19 {
+		t.Error("sin COBOL quedan Python y JavaScript con sus 19 niveles")
+	}
+	if n := (*Curso)(nil); n.RequiereLenguaje() || n.BuscarLenguaje("py") != nil || n.Variantes() != nil {
+		t.Error("un curso nulo no ofrece lenguajes")
 	}
 }
 
@@ -470,7 +521,7 @@ func TestCursoSinLenguajesYPorLenguajeTexto(t *testing.T) {
 	if c.Entorno != "docker" || c.RequiereLenguaje() || len(c.Lenguajes) != 0 {
 		t.Errorf("curso sin lenguajes: entorno=%q requiere=%v lenguajes=%v", c.Entorno, c.RequiereLenguaje(), c.Lenguajes)
 	}
-	if c.OtroLenguaje("") != nil || c.BuscarLenguaje("py") != nil {
+	if len(c.Opciones()) != 0 || c.BuscarLenguaje("py") != nil {
 		t.Error("curso sin lenguajes no debe devolver opciones")
 	}
 	r := c.Reto("DOCK-1.1.1")
@@ -542,7 +593,7 @@ func TestCursoSinLenguajesYPorLenguajeTexto(t *testing.T) {
 
 	// Receptores nil y PorLenguaje.TieneContenido en casos vacíos/espacios/con texto.
 	var nilCurso *Curso
-	if nilCurso.BuscarLenguaje("py") != nil || nilCurso.OtroLenguaje("py") != nil || nilCurso.EntornoDe(nil) != "" {
+	if nilCurso.BuscarLenguaje("py") != nil || len(nilCurso.Opciones()) != 0 || nilCurso.EntornoDe(nil) != "" {
 		t.Error("métodos sobre *Curso nil deben devolver nil / vacío")
 	}
 	if (PorLenguaje{}).TieneContenido() || (PorLenguaje{"a": "  \t\n "}).TieneContenido() || !(PorLenguaje{"a": "ok"}).TieneContenido() {

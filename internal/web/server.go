@@ -112,6 +112,13 @@ func New(o Options) (*Server, error) {
 	if s.flags == nil {
 		s.flags = flags.Set{}
 	}
+	// Un lenguaje con niveles propios solo se ofrece con el interruptor de su entorno encendido.
+	for _, c := range s.cursos {
+		c.QuitarVariantes(func(v *contenido.Curso) bool {
+			_, encendido := s.entornoURL(v.Entorno)
+			return !encendido
+		})
+	}
 	funcs := template.FuncMap{
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el
 		// navegador descarga la versión nueva sin tener que subir números a mano.

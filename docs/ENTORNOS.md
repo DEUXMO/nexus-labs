@@ -60,6 +60,7 @@ Aula (código principal)                      Entorno (caja aislada)
 | Entorno | Curso | Estado |
 |---|---|---|
 | Editor (Python y JavaScript) | Programación | Fase 2 · `entorno-programacion` (228 retos) |
+| Editor de COBOL (`cobol-sim.js` + `comprobar.js`, CSP `estricto`) | Programación, lenguaje con niveles propios | `entorno-cobol` (12 retos `COB-1`, `tests/entornos/cobol/probar.cjs`; `comparar.cjs` lo contrasta con GnuCOBOL de verdad y guarda `referencia.json`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
 | Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend) | P3 Ola 2 · `entorno-web` (12 retos `WEB-1…3`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
@@ -68,6 +69,18 @@ Aula (código principal)                      Entorno (caja aislada)
 | Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (36 retos `GIT-1…9`, `tests/entornos/git/probar.cjs`) |
 | Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (40 retos `LIN-1…10`, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`) |
+
+## Añadir un lenguaje con niveles propios
+
+Python y JavaScript comparten los 19 niveles de Programación. Los demás lenguajes traen los suyos y salen en la misma pantalla de elección. Para añadir uno:
+
+1. **Niveles:** `internal/contenido/programacion/<PREFIJO>-1.json` y su entrada en `variantes` de `indice.json` (lenguaje, entorno y niveles).
+2. **Nombre:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`).
+3. **Pantallas:** su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `guias.go` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo.
+4. **Entorno e interruptor:** su carpeta en `static/entornos/` con `ficha.json`, y su interruptor en `internal/flags`. Con el interruptor apagado, el lenguaje no aparece.
+5. **Pruebas:** `tests/entornos/<nombre>/probar.cjs`, comparado con la herramienta de verdad.
+
+No hace falta otra migración. El avance de cada lenguaje va aparte: el lenguaje activo se guarda en `course_languages` con la clave `programacion:ahora`, y la elección entre Python y JavaScript queda intacta en `programacion`.
 
 ## Límite conocido
 

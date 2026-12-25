@@ -1210,6 +1210,84 @@ if (process.env.SEGURIDAD === '1') {
   }
 }
 
+// COBOL dentro de Programación: quien ya aprende JavaScript lo prueba, hace su nivel y vuelve a donde estaba.
+if (process.env.COBOL === '1') {
+  const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
+  const soluciones = leer('../entornos/cobol/soluciones.json');
+  const { retos } = leer('../../internal/contenido/programacion/COB-1.json');
+  for (const vista of vistas) {
+    const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const id = `cobol-${vista.nombre}`;
+    const sinDesborde = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+    };
+    const resolver = async (codigo) => {
+      if (vista.viewport.width < 900) await page.click('#escribir');
+      await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+      await escribir(page.frameLocator('#entorno').locator('textarea'), codigo);
+      await page.click('#comprobar');
+    };
+    await ir(page, BASE + '/crear-cuenta');
+    await page.fill('#nombre', 'Ana');
+    await page.fill('#correo', `cobol-${vista.nombre}-${Date.now()}@correo.com`);
+    await page.fill('#clave', 'una frase larga');
+    await page.click('button[type=submit]');
+    await esperarURL(page, '**/inicio**');
+    await ir(page, BASE + '/rutas/programacion');
+    ok(`${id}: se puede escoger entre Python, JavaScript y COBOL`, (await page.locator('.lenguaje-nombre').allTextContents()).join() === 'Python,JavaScript,COBOL');
+    await page.check('.lenguaje-opcion input[value=cob]');
+    ok(`${id}: el botón dice «Empezar con COBOL»`, (await page.innerText('.lenguaje-confirmar .boton')).replace(/\s+/g, ' ').includes('Empezar con COBOL'));
+    await sinDesborde('la elección');
+    await page.screenshot({ path: `${OUT}${id}-elegir.png`, fullPage: true });
+    await page.check('.lenguaje-opcion input[value=js]');
+    await page.click('.lenguaje-confirmar .boton');
+    await esperarURL(page, '**/LOG-1.1.1');
+    await resolver('console.log("Hola, soy Ana");\n');
+    await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 });
+    await page.waitForFunction(() => document.getElementById('xp').textContent === '10');
+
+    await ir(page, BASE + '/cuenta');
+    await sinDesborde('Mi cuenta');
+    await page.locator('#lenguaje').screenshot({ path: `${OUT}${id}-cuenta.png` });
+    await page.click('#lenguaje button[value=cob]');
+    await esperarURL(page, '**/COB-1.1.1');
+    ok(`${id}: Mi cuenta lleva al primer reto de COBOL`, (await page.textContent('.ide-pestana')) === 'main.cob');
+    await resolver(soluciones['COB-1.1.1'].mal[3]);
+    await page.waitForSelector('.aula-resultado-error');
+    ok(`${id}: un error típico se explica`, (await page.innerText('#resultado')).trim().length > 40);
+    await sinDesborde('el aula');
+    await page.screenshot({ path: `${OUT}${id}-error.png` });
+    const fallan = [];
+    for (const reto of retos) {
+      await ir(page, `${BASE}/aula/programacion/${reto.id}`);
+      await resolver(soluciones[reto.id].solucion);
+      await page.waitForSelector('.aula-resultado-exito', { timeout: 10000 }).catch(() => fallan.push(reto.id));
+    }
+    ok(`${id}: los ${retos.length} retos aprueban con su solución`, fallan.length === 0, fallan.join());
+    await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});
+    await page.screenshot({ path: `${OUT}${id}-acierto.png` });
+    await ir(page, BASE + '/rutas/programacion');
+    ok(`${id}: la ruta muestra solo su nivel de COBOL, completo`, (await page.locator('.tarjeta-nivel').count()) === 1 &&
+      (await page.innerText('main')).includes('Aprendes con COBOL'));
+    await sinDesborde('la ruta');
+    await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
+
+    await ir(page, BASE + '/cuenta');
+    ok(`${id}: con un reto de JavaScript hecho, vuelve solo a JavaScript`, (await page.locator('#lenguaje button').allTextContents()).join() === 'Cambiar a JavaScript');
+    await page.click('#lenguaje button[value=js]');
+    await esperarURL(page, '**/LOG-1.1.2');
+    await ir(page, BASE + '/rutas/programacion');
+    ok(`${id}: su avance en JavaScript sigue igual`, (await page.innerText('main')).includes('1 de 228 retos') && (await page.locator('.tarjeta-nivel').count()) === 19);
+    ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  }
+}
+
 if (process.env.ADMIN === '1') {
   const adminCorreo = process.env.ADMIN_TEST_EMAIL || 'admin@academia.local';
   for (const vista of vistas) {
