@@ -1365,6 +1365,7 @@ const submodulos = [
   { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
   { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
   { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
+  { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },
 ];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
