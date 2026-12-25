@@ -24,7 +24,7 @@ var archivos embed.FS
 var Lenguajes = []Lenguaje{{ID: "py", Nombre: "Python"}, {ID: "js", Nombre: "JavaScript"}}
 
 // lenguajesConNiveles son los que no traducen los niveles del curso: traen los suyos (ver Curso.Para).
-var lenguajesConNiveles = []Lenguaje{{ID: "cob", Nombre: "COBOL"}, {ID: "asm", Nombre: "Ensamblador"}, {ID: "c", Nombre: "C"}, {ID: "lua", Nombre: "Lua"}}
+var lenguajesConNiveles = []Lenguaje{{ID: "cob", Nombre: "COBOL"}, {ID: "asm", Nombre: "Ensamblador"}, {ID: "c", Nombre: "C"}, {ID: "lua", Nombre: "Lua"}, {ID: "pro", Nombre: "Prolog"}}
 
 // Lenguaje es una opción del selector del aula.
 type Lenguaje struct{ ID, Nombre string }

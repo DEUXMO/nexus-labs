@@ -44,7 +44,7 @@ func TestAprenderConCobol(t *testing.T) {
 	n := navegadorConFlags(t, flagsCobol)
 	n.debe("/", []string{"<h3>COBOL</h3>"}, nil)
 	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador, C y Lua tienen los suyos"}, []string{"en ambos lenguajes"})
+	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador, C, Lua y Prolog tienen los suyos"}, []string{"en ambos lenguajes"})
 	n.escoger("cob")
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.1" {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
@@ -167,7 +167,7 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 
 func TestPropiosDe(t *testing.T) {
 	c := cursoProgramacion(t)
-	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C y Lua" || p.Tienen != "tienen" {
+	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C, Lua y Prolog" || p.Tienen != "tienen" {
 		t.Errorf("propios: %+v", p)
 	}
 	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
@@ -220,5 +220,21 @@ func TestAprenderConLua(t *testing.T) {
 	n.escoger("c")
 	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 12 retos"}, nil)
 	n.escoger("lua")
+	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+}
+
+// Prolog entra igual: su nivel, su editor y su avance aparte.
+func TestAprenderConProlog(t *testing.T) {
+	n := navegadorConFlags(t, flagsCobol)
+	n.debe("/", []string{"<h3>Prolog</h3>"}, nil)
+	n.entrarComoAna()
+	n.debe("/rutas/programacion", []string{`value="pro"`, "Pregunta un nombre", "Quien = ana"}, nil)
+	n.escoger("pro")
+	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "Pregúntale a Prolog", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/aula/programacion/PRO-1.1.2", []string{`data-lenguaje-activo="pro"`, `data-entorno="programacion"`, "main.pl", "Prolog"}, []string{"Paso a paso"})
+	n.completar("PRO-1.1.1")
+	n.escoger("lua")
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 12 retos"}, nil)
+	n.escoger("pro")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
