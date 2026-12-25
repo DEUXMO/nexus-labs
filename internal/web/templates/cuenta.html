@@ -15,7 +15,7 @@
       <summary class="boton boton-secundario">Cambiar el nombre</summary>
       <form method="post" action="/cuenta/nombre" novalidate>
         <div class="campo">
-          <label for="nombre">Cómo te llamamos</label>
+          <label for="nombre">¿Cómo te llamamos?</label>
           <input id="nombre" name="nombre" type="text" required maxlength="60" autocomplete="nickname" value="{{.NombreEscrito}}"
             {{- with index $.Errores "nombre"}} aria-invalid="true" aria-describedby="nombre-error" autofocus{{end}}>
           {{with index $.Errores "nombre"}}<p class="campo-ayuda campo-ayuda-error" id="nombre-error">{{.}}</p>{{end}}
@@ -31,8 +31,9 @@
     <h2 id="titulo-lenguaje">Tu lenguaje en {{.Nombre}}</h2>
     {{if $.Cuenta.Lenguaje}}
     <p>Aprendes con <strong>{{$.Cuenta.Lenguaje.Nombre}}</strong>.</p>
+      {{with $.Cuenta.EnPausa}}<p class="cuenta-detalle">{{.Nombre}} está en pausa. Cuando vuelva, seguirás en él donde ibas.</p>{{end}}
       {{if $.Cuenta.Propios}}
-    <p class="cuenta-detalle">{{$.Cuenta.Propios.Nombres}} {{$.Cuenta.Propios.Tienen}} sus propios niveles: puedes ir y volver, y el avance de cada lenguaje se guarda aparte.{{if $.Cuenta.PuedeCambiar}} Entre Python y JavaScript eliges antes del primer reto.{{else}} Entre Python y JavaScript ya elegiste al hacer tu primer reto.{{end}}</p>
+    <p class="cuenta-detalle">{{$.Cuenta.Propios.Nombres}} {{$.Cuenta.Propios.Tienen}} sus propios niveles: puedes ir y volver, y el avance de cada lenguaje se guarda aparte.{{if $.Cuenta.PyJs}}{{if $.Cuenta.PuedeCambiar}} Entre Python y JavaScript eliges antes del primer reto.{{else}} Entre Python y JavaScript ya elegiste al hacer tu primer reto.{{end}}{{end}}</p>
       {{else if $.Cuenta.PuedeCambiar}}
     <p class="cuenta-detalle">Puedes cambiarlo mientras no hayas hecho ningún reto. Después queda fijo.</p>
       {{else}}
@@ -45,7 +46,7 @@
     </form>
       {{end}}
     {{else}}
-    <p>Aún no has escogido con qué lenguaje aprender {{.Nombre}}.</p>
+    <p>{{with $.Cuenta.EnPausa}}{{.Nombre}} está en pausa y tu avance está guardado. Escoge otro lenguaje mientras tanto.{{else}}Aún no has escogido con qué lenguaje aprender {{.Nombre}}.{{end}}</p>
     {{end}}
     <p><a href="/rutas/{{.Slug}}">Ir a la ruta de {{.Nombre}}</a></p>
   </section>
@@ -65,7 +66,7 @@
         </div>
         {{with index $.Errores "clave-actual"}}<p class="campo-ayuda campo-ayuda-error" id="clave-actual-ayuda">{{.}}</p>{{end}}
       </div>
-      {{template "campo-clave" (dict "Etiqueta" "Contraseña nueva" "Autocompletar" "new-password" "Minimo" true "Ayuda" (or (index $.Errores "clave") "Al menos 10 caracteres. Una frase fácil de recordar sirve.") "Invalido" (ne (index $.Errores "clave") "") "Foco" (ne (index $.Errores "clave") ""))}}
+      {{template "campo-clave" (dict "Etiqueta" "Contraseña nueva" "Autocompletar" "new-password" "Minimo" true "Regla" true "Ayuda" (index $.Errores "clave") "Invalido" (ne (index $.Errores "clave") "") "Foco" (ne (index $.Errores "clave") ""))}}
       <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
       <button class="boton boton-principal" type="submit"{{if $.Bloqueado}} disabled{{end}}>Guardar contraseña</button>
     </form>

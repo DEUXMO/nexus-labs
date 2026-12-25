@@ -1,3 +1,24 @@
+{{define "pildora-ruta"}}<span class="admin-pill {{if and .Publicada .Activa}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if not .Publicada}}<span aria-hidden="true">○ </span>Sin publicar{{else if .Activa}}<span aria-hidden="true">● </span>Publicada{{else if .EsModulo}}<span aria-hidden="true">○ </span>Desactivado{{else}}<span aria-hidden="true">○ </span>En borrador{{end}}</span>{{end}}
+
+{{/* Encender se guarda al pulsar. Apagar pide confirmación en la misma fila (vuelve a esta página con ?confirmar=). Sin JavaScript. */}}
+{{define "interruptor"}}
+{{if .Activo}}<form class="admin-rol-form" method="get" action="/admin#{{.Ancla}}">
+  {{with .Abrir}}<input type="hidden" name="abrir" value="{{.}}">{{end}}
+  <button class="admin-interruptor" type="submit" role="switch" aria-checked="true" name="confirmar" value="{{.Clave}}" aria-label="{{.Nombre}}"{{if .Bloqueado}} disabled{{end}}></button>
+</form>{{else}}<form class="admin-rol-form" method="post" action="/admin/visibilidad">
+  <input type="hidden" name="clave" value="{{.Clave}}">
+  <button class="admin-interruptor" type="submit" role="switch" aria-checked="false" name="activo" value="si" aria-label="{{.Nombre}}"{{if .Bloqueado}} disabled{{end}}></button>
+</form>{{end}}
+{{end}}
+
+{{define "confirmar"}}
+<form class="admin-confirmar-botones" method="post" action="/admin/visibilidad">
+  <input type="hidden" name="clave" value="{{.Clave}}">
+  <a class="boton boton-secundario admin-btn-mini" href="/admin{{with .Abrir}}?abrir={{.}}{{end}}#{{.Ancla}}" autofocus>Cancelar</a>
+  <button class="boton boton-principal admin-btn-mini" type="submit" name="activo" value="no">{{.Texto}}</button>
+</form>
+{{end}}
+
 {{define "contenido"}}
 {{with .Admin}}
 <div class="contenedor admin-pagina">
@@ -10,12 +31,20 @@
       <a href="#rutas-academia">Rutas</a>
       <a href="#fuentes">Fuentes</a>
       <a href="#cuentas">Cuentas</a>
+      <a href="#actividad">Actividad</a>
       <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
     </nav>
   </header>
 
   {{if .Aviso}}<p class="aviso-listo" role="status">{{.Aviso}}</p>{{end}}
   {{if .Error}}<p class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><span>{{.Error}}</span></p>{{end}}
+
+  {{if .SinBase}}
+  <div class="admin-alerta" role="alert">
+    <p><span aria-hidden="true">! </span><strong>PostgreSQL sin respuesta.</strong> La conexión falló al comprobar la salud de la base. Los cambios administrativos quedan pausados hasta recuperar conexión.</p>
+    <a class="boton boton-secundario admin-btn-mini" href="/admin">Reintentar conexión</a>
+  </div>
+  {{end}}
 
   <section class="admin-kpis" aria-label="Resumen de estado">
     <article class="admin-kpi">
@@ -45,20 +74,92 @@
       <section class="admin-bloque" id="rutas-academia" aria-labelledby="titulo-rutas">
         <div class="admin-bloque-cab">
           <h2 id="titulo-rutas">Rutas de la academia</h2>
-          <p>Por ahora se publican desde la configuración del servidor. Encenderlas y apagarlas aquí está en preparación.</p>
+          <p>En Programación se gestionan el módulo y cada lenguaje por separado. Ocultar un lenguaje o una ruta no borra el avance de los estudiantes.</p>
         </div>
+        {{if .SinBase}}<p class="admin-nota admin-nota-error" role="status"><span aria-hidden="true">! </span>Interruptores bloqueados mientras no haya conexión con PostgreSQL.</p>{{end}}
         <ul class="admin-rutas-lista">
           {{range $i, $m := .Rutas}}
-          <li class="admin-ruta-fila" data-ruta="{{$m.Slug}}">
-            <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" $m.Slug}}</span>
-            <div class="admin-ruta-info">
-              <div class="admin-ruta-titulo">
-                <span class="ruta-num">{{numeroModulo $i}}</span>
-                <a href="/rutas/{{$m.Slug}}">{{$m.Name}}</a>
+          <li class="admin-ruta-fila{{if not (and .Publicada .Activa)}} admin-oculta{{end}}" data-ruta="{{.Slug}}" id="ruta-{{.Slug}}">
+            {{if .EsModulo}}
+            <details class="admin-modulo"{{if .Abierto}} open{{end}}>
+              <summary class="admin-fila">
+                <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" .Slug}}</span>
+                <span class="admin-ruta-info">
+                  <span class="admin-ruta-titulo"><span class="ruta-num">{{numeroModulo $i}}</span> <strong>{{.Name}}</strong> <span class="admin-pill admin-pill-mini admin-pill-admin">Módulo</span></span>
+                  <span class="admin-ruta-meta">{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} lenguajes activos · {{.Base}} base + {{.Propios}} {{if eq .Propios 1}}propio{{else}}propios{{end}}{{else}}Módulo desactivado · {{len .Lenguajes}} lenguajes en pausa{{end}} · <code>{{or .Flag "aula"}}</code></span>
+                </span>
+                <span class="admin-fila-fin">
+                  {{template "pildora-ruta" .}}
+                  <span class="admin-desplegar"><span class="admin-si-cerrado">Ver lenguajes <span aria-hidden="true">▾</span></span><span class="admin-si-abierto">Ocultar lenguajes <span aria-hidden="true">▴</span></span></span>
+                </span>
+              </summary>
+              <div class="admin-lenguajes">
+                <div class="admin-lenguaje{{if not .Activa}} admin-oculta{{end}}" id="modulo-{{.Slug}}">
+                  <div class="admin-fila">
+                    <div class="admin-ruta-info">
+                      <h3>Módulo completo<span class="admin-solo-pc"> · {{.Name}}</span></h3>
+                      <p class="admin-ruta-meta">{{if .Activa}}Visible para los estudiantes con los lenguajes activos de abajo.{{else}}Oculto para los estudiantes («Próximamente»). Al reactivarlo, cada lenguaje recupera su estado.{{end}}</p>
+                    </div>
+                    <div class="admin-fila-fin">
+                      <span class="admin-pill {{if .Activa}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Activa}}<span aria-hidden="true">● </span>Activo{{else}}<span aria-hidden="true">○ </span>Desactivado{{end}}</span>
+                      {{template "interruptor" (dict "Clave" .Clave "Activo" .Activa "Bloqueado" $.Admin.SinBase "Nombre" (printf "Módulo completo %s" .Name) "Abrir" .Slug "Ancla" (printf "modulo-%s" .Slug))}}
+                    </div>
+                  </div>
+                  {{if .Confirmar}}
+                  <div class="admin-confirmar" role="group" aria-label="Confirmar">
+                    <p>Desactivar todo el módulo <strong>{{.Name}}</strong> lo oculta a los estudiantes como «Próximamente» y deja sus lenguajes en pausa. <strong>Nadie pierde su avance</strong> y, al reactivarlo, cada uno recupera su estado.</p>
+                    {{template "confirmar" (dict "Clave" .Clave "Abrir" .Slug "Ancla" (printf "modulo-%s" .Slug) "Texto" "Confirmar desactivar")}}
+                  </div>
+                  {{end}}
+                </div>
+                {{if not .Activa}}<p class="admin-nota">Módulo en pausa: ningún estudiante ve {{.Name}} ahora. Los lenguajes de abajo conservan su configuración y se reactivan igual cuando enciendas el módulo.</p>{{end}}
+                <div class="admin-lenguajes-cab"><h3 id="lenguajes-{{.Slug}}">Lenguajes<span class="admin-solo-pc"> dentro de {{.Name}}</span></h3><span>{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} activos{{else}}En pausa · {{.Activos}} {{if eq .Activos 1}}guardado activo{{else}}guardados activos{{end}}{{end}}</span></div>
+                <ul class="admin-rutas-lista" aria-labelledby="lenguajes-{{.Slug}}">
+                  {{range .Lenguajes}}
+                  <li class="admin-lenguaje{{if or (not $m.Activa) (not .Activo)}} admin-oculta{{else if .Ultimo}} admin-ultimo{{end}}" id="lenguaje-{{.ID}}">
+                    <div class="admin-fila">
+                      <span class="admin-codigo" data-codigo="{{.ID}}" aria-hidden="true">{{.Codigo}}</span>
+                      <div class="admin-ruta-info">
+                        <h4>{{or .NombrePanel .Nombre}} <code>{{.ID}}</code>{{if .Nuevo}} <span class="admin-pill admin-pill-mini admin-pill-pend">Recién agregado</span>{{end}}</h4>
+                        <p class="admin-ruta-meta">{{.Detalle}}{{if .Nuevo}} · llega desactivado hasta activarlo{{end}}</p>
+                      </div>
+                      <div class="admin-fila-fin">
+                        <span class="admin-pill {{if and $m.Activa .Ultimo}}admin-pill-pend{{else if and $m.Activa .Activo}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if not .Activo}}<span aria-hidden="true">○ </span>Desactivado{{else if not $m.Activa}}<span aria-hidden="true">◌ </span>En pausa (activo){{else if .Ultimo}}Último activo{{else}}<span aria-hidden="true">● </span>Activo{{end}}</span>
+                        {{template "interruptor" (dict "Clave" .Clave "Activo" .Activo "Bloqueado" (or $.Admin.SinBase (not $m.Activa) .Ultimo) "Nombre" .Nombre "Abrir" $m.Slug "Ancla" (printf "lenguaje-%s" .ID))}}
+                      </div>
+                    </div>
+                    {{if .Ultimo}}<p class="admin-nota">Es el último lenguaje activo y no se puede desactivar solo. Para ocultar {{$m.Name}} a los estudiantes, usa el interruptor de <strong>Módulo completo</strong> arriba.</p>{{end}}
+                    {{if .Confirmar}}
+                    <div class="admin-confirmar" role="group" aria-label="Confirmar">
+                      <p>Desactivar <strong>{{.Nombre}}</strong> lo quita de la portada, «¿Con qué lenguaje quieres aprender?» y Mi cuenta. <strong>Nadie pierde su avance:</strong> quien estaba en {{.Nombre}} escoge otro mientras tanto y retoma donde iba si vuelves a activarlo.</p>
+                      {{template "confirmar" (dict "Clave" .Clave "Abrir" $m.Slug "Ancla" (printf "lenguaje-%s" .ID) "Texto" "Confirmar desactivar")}}
+                    </div>
+                    {{end}}
+                  </li>
+                  {{end}}
+                </ul>
               </div>
-              <p class="admin-ruta-meta">{{$m.Niveles}} niveles · <code>{{if $m.Flag}}{{$m.Flag}}{{else}}aula{{end}}</code></p>
+            </details>
+            {{else}}
+            <div class="admin-fila">
+              <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" .Slug}}</span>
+              <div class="admin-ruta-info">
+                <h3 class="admin-ruta-titulo"><span class="ruta-num">{{numeroModulo $i}}</span> <a href="/rutas/{{.Slug}}">{{.Name}}</a></h3>
+                <p class="admin-ruta-meta">{{.Niveles}} niveles · <code>{{or .Flag "aula"}}</code></p>
+              </div>
+              <div class="admin-fila-fin">
+                {{template "pildora-ruta" .}}
+                {{template "interruptor" (dict "Clave" .Clave "Activo" .Activa "Bloqueado" (or $.Admin.SinBase (not .Publicada)) "Nombre" .Name "Abrir" "" "Ancla" (printf "ruta-%s" .Slug))}}
+              </div>
             </div>
-            <span class="admin-pill {{if eq $m.Status "abierta"}}admin-pill-ok{{else}}admin-pill-pend{{end}}">{{if eq $m.Status "abierta"}}<span aria-hidden="true">● </span>Publicada{{else}}<span aria-hidden="true">○ </span>En borrador{{end}}</span>
+            {{if .Confirmar}}
+            <div class="admin-confirmar" role="group" aria-label="Confirmar">
+              <p>Ocultar <strong>{{.Name}}</strong> no borra el avance de los estudiantes; solo la muestra como «Próximamente».</p>
+              {{template "confirmar" (dict "Clave" .Clave "Abrir" "" "Ancla" (printf "ruta-%s" .Slug) "Texto" "Confirmar ocultar")}}
+            </div>
+            {{end}}
+            {{end}}
+            {{if not .Publicada}}<p class="admin-nota">Apagada en el servidor: enciende <code>{{or .Flag "aula"}}</code> en <code>FLAGS</code> para poder mostrarla.</p>{{end}}
           </li>
           {{end}}
         </ul>
@@ -80,9 +181,10 @@
         <ul class="admin-salud-lista">
           <li><span>Servidor</span><strong class="admin-ok">Operativo</strong></li>
           <li><span>Base de datos</span><strong class="{{if .BaseActiva}}admin-ok{{end}}">{{.EstadoBase}}</strong></li>
+          <li><span>Rutas visibles</span><strong>{{.RutasAbiertas}} de {{.TotalRutas}}</strong></li>
+          {{range .Rutas}}{{if .EsModulo}}<li><span>Lenguajes en {{.Name}}</span><strong>{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} activos{{else}}{{len .Lenguajes}} en pausa ({{.Activos}} {{if eq .Activos 1}}guardado{{else}}guardados{{end}}){{end}}</strong></li>{{end}}{{end}}
           <li><span>Interruptores encendidos</span><strong>{{.FlagsActivos}} de {{.TotalFlags}}</strong></li>
           <li><span>Revisión semanal de fuentes</span><strong class="admin-pendiente">En preparación</strong></li>
-          <li><span>Registro de actividad</span><strong class="admin-pendiente">En preparación</strong></li>
         </ul>
 
         <details class="admin-flags-detalles">
@@ -109,6 +211,20 @@
             </table>
           </div>
         </details>
+      </section>
+
+      <section class="admin-bloque" id="actividad" aria-labelledby="titulo-actividad">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-actividad">Registro de actividad</h2>
+          <p>Quién, qué y cuándo en módulos, lenguajes y rutas.</p>
+        </div>
+        <ul class="admin-rutas-lista admin-actividad">
+          {{range .Actividad}}
+          <li>{{.Quien}} {{.Hizo}} <strong>{{.Nombre}}</strong>{{with .ID}} (<code>{{.}}</code>){{end}}{{with .Donde}} en {{.}}{{end}}.<span class="admin-tenue"><time datetime="{{.Cuando.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dia}}</time> · {{.Tipo}}</span></li>
+          {{else}}
+          <li>Todavía no hay cambios.<span class="admin-tenue">Aquí saldrá cada ruta o lenguaje que actives o desactives.</span></li>
+          {{end}}
+        </ul>
       </section>
 
       <section class="admin-bloque" id="cuentas" aria-labelledby="titulo-usuarios">

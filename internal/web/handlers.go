@@ -45,6 +45,9 @@ type pageData struct {
 	// Mi cuenta
 	Cuenta *vistaCuenta
 
+	// Página de error 500
+	Fallo *vistaFallo
+
 	// Panel de administración
 	Admin *vistaAdmin
 
@@ -65,6 +68,8 @@ type vistaPortada struct {
 	Partes    []parteRuta
 	Abiertas  int              // cuántas rutas se pueden practicar hoy
 	Lenguajes []opcionLenguaje // con los que se puede aprender
+	PyJs      bool             // se ofrecen Python y JavaScript, que comparten niveles
+	Muestra   string           // en cuál está el ejemplo de arriba: py o js
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -73,16 +78,23 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 	}
 	rutas := s.rutas()
-	portada := &vistaPortada{}
+	portada := &vistaPortada{Muestra: "py"}
 	for _, r := range rutas {
 		if r.Status == "abierta" {
 			portada.Abiertas++
 		}
 	}
-	if c := s.cursos[rutas[0].Slug]; c != nil {
+	if c := s.curso(rutas[0].Slug); c != nil {
 		niveles, _ := calcularRuta(c, nil)
 		portada.Partes = calcularPartes(c, niveles, 0, "nuevo")
-		portada.Lenguajes = opcionesParaCurso(c)
+		if rutaActivaEn(s.ajustes.Estado(), c.Slug) {
+			portada.Lenguajes = opcionesParaCurso(c)
+			py, js := c.BuscarLenguaje("py") != nil, c.BuscarLenguaje("js") != nil
+			portada.PyJs = py && js
+			if js && !py {
+				portada.Muestra = "js"
+			}
+		}
 	}
 	s.render(w, http.StatusOK, "home", pageData{
 		Usuario:     u,

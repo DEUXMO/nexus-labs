@@ -18,22 +18,22 @@
         <p class="muestra-posicion">{{.Primera.Name}} · Nivel 1 · Reto 1 de 12</p>
         <p class="muestra-titulo">Tu primer programa</p>
       </div>
-      <div class="muestra-lenguajes" role="group" aria-label="Ver el ejemplo en" hidden>
+      {{if .Portada.PyJs}}<div class="muestra-lenguajes" role="group" aria-label="Ver el ejemplo en" hidden>
         <button type="button" data-ver="py" aria-pressed="true">Python</button>
         <button type="button" data-ver="js" aria-pressed="false">JavaScript</button>
-      </div>
+      </div>{{end}}
     </div>
     <div class="muestra-tarea">
       <p>Haz que el programa muestre un saludo que incluya la palabra <strong>Hola</strong>.</p>
       <div class="barra-mini barra-corta" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
     </div>
-    <pre class="muestra-codigo" data-codigo="py"><span class="muestra-linea" aria-hidden="true">1
+    <pre class="muestra-codigo" data-codigo="py"{{if ne .Portada.Muestra "py"}} hidden{{end}}><span class="muestra-linea" aria-hidden="true">1
 2</span><code><span class="muestra-comentario"># Tu primer mensaje en pantalla</span>
 <span class="muestra-funcion">print</span>(<span class="muestra-cadena">"Hola, mundo"</span>)</code></pre>
-    <pre class="muestra-codigo" data-codigo="js" hidden><span class="muestra-linea" aria-hidden="true">1
+    <pre class="muestra-codigo" data-codigo="js"{{if ne .Portada.Muestra "js"}} hidden{{end}}><span class="muestra-linea" aria-hidden="true">1
 2</span><code><span class="muestra-comentario">// Tu primer mensaje en pantalla</span>
 <span class="muestra-funcion">console.log</span>(<span class="muestra-cadena">"Hola, mundo"</span>);</code></pre>
-    <div class="muestra-barra"><span id="muestra-archivo">main.py</span><button type="button" class="boton boton-secundario" id="muestra-probar" hidden><span aria-hidden="true">▶ </span>Probar aquí</button></div>
+    <div class="muestra-barra"><span id="muestra-archivo">main.{{.Portada.Muestra}}</span><button type="button" class="boton boton-secundario" id="muestra-probar" hidden><span aria-hidden="true">▶ </span>Probar aquí</button></div>
     <p class="muestra-salida"><span>Lo que muestra tu programa</span><code id="muestra-salida" role="status">Hola, mundo</code></p>
     <p class="muestra-logro" id="muestra-logro"><span><span aria-hidden="true">✓ </span>¡Reto superado!</span><strong>+10 XP</strong></p>
   </figure>
@@ -49,6 +49,7 @@
   </ol>
 </section>
 
+{{if .Portada.Lenguajes}}
 <section class="portada-bloque portada-lenguajes contenedor" aria-labelledby="titulo-lenguajes">
   <div>
     <h2 id="titulo-lenguajes">Elige con qué lenguaje aprender</h2>
@@ -59,10 +60,11 @@
     {{end}}
   </ul>
 </section>
+{{end}}
 
 <section class="portada-bloque contenedor" id="rutas" aria-labelledby="titulo-rutas">
   <h2 id="titulo-rutas">Siete rutas, en orden recomendado</h2>
-  <p class="rutas-ayuda">Empiezas por {{.Primera.Name}}, la base de todas.{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cuando termines una ruta puedes continuar con la siguiente.{{end}}</p>
+  <p class="rutas-ayuda">{{if and .Portada.Abiertas (ne .Primera.Status "abierta")}}Puedes empezar por cualquiera de las que dicen «Disponible».{{else}}Empiezas por {{.Primera.Name}}, la base de todas.{{end}}{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cuando termines una ruta puedes continuar con la siguiente.{{end}}</p>
   {{range $i, $r := .Rutas}}
   {{if eq $i 0}}
   <ol class="rutas-portada">
@@ -120,7 +122,7 @@
     <div>
       <h2 id="titulo-gratis">Con tu cuenta gratis</h2>
       <ul>
-        <li>Se abren los {{.Primera.Niveles}} niveles de {{.Primera.Name}}.</li>
+        {{if or (eq .Primera.Status "abierta") (not .Portada.Abiertas)}}<li>Se abren los {{.Primera.Niveles}} niveles de {{.Primera.Name}}.</li>{{else}}<li>Se abren todas las rutas disponibles.</li>{{end}}
         <li>Guardas tus retos, tu racha y tus XP, y sigues desde cualquier computador.</li>
       </ul>
     </div>
@@ -136,7 +138,7 @@
     <details><summary>¿Necesito saber algo antes de empezar?</summary><p>No. {{.Primera.Name}} empieza desde tu primer mensaje en pantalla y explica cada idea sin dar nada por sentado.</p></details>
     <details><summary>¿Tengo que instalar algo en mi computador?</summary><p>No. Todo se ejecuta dentro de tu navegador.</p></details>
     <details><summary>¿Cuesta algo?</summary><p>No. Crear tu cuenta es gratis.</p></details>
-    <details><summary>¿Python o JavaScript?</summary><p>Los {{.Primera.Niveles}} niveles enseñan lo mismo en los dos. Python suele ser más fácil para empezar; JavaScript, si te interesa la web.</p></details>
+    {{if .Portada.PyJs}}<details><summary>¿Python o JavaScript?</summary><p>Los {{.Primera.Niveles}} niveles enseñan lo mismo en los dos. Python suele ser más fácil para empezar; JavaScript, si te interesa la web.</p></details>{{end}}
   </div>
 </section>
 

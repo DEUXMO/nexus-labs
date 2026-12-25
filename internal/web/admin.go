@@ -3,10 +3,15 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/url"
 	"sort"
+	"strings"
 	"time"
 
+	"github.com/DEUXMO/nexus-labs/internal/ajustes"
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
@@ -25,9 +30,12 @@ type vistaAdmin struct {
 	DetalleBase string
 	BaseActiva  bool
 
-	Usuarios []cuentas.Usuario
-	Flags    []adminFlag
-	Rutas    []Route
+	Usuarios  []cuentas.Usuario
+	Flags     []adminFlag
+	Rutas     []adminRuta
+	Actividad []adminActividad
+
+	SinBase bool // la base no responde: los interruptores de rutas y lenguajes quedan bloqueados
 
 	Aviso string
 	Error string
@@ -39,6 +47,166 @@ type adminFlag struct {
 	Dueno       string
 	Revisar     string
 	Encendido   bool
+}
+
+// adminRuta es una fila de «Rutas de la academia».
+type adminRuta struct {
+	Route
+	Clave     string
+	Publicada bool // encendida en FLAGS; si no, aquí no se puede abrir
+	Activa    bool // activa en el panel
+	Confirmar bool // se está pidiendo confirmar que se oculte
+	Abierto   bool // se ven sus lenguajes
+	EsModulo  bool // tiene lenguajes dentro
+	Lenguajes []adminLenguaje
+	Activos   int // cuántos lenguajes están activos
+	Propios   int // cuántos tienen niveles propios
+	Base      int // niveles que comparten los demás
+}
+
+// adminLenguaje es un lenguaje dentro de su módulo.
+type adminLenguaje struct {
+	*opcionLenguaje
+	Clave     string
+	Activo    bool
+	Nuevo     bool // recién agregado: nadie lo ha activado ni desactivado todavía
+	Ultimo    bool // el único activo: no se puede desactivar solo
+	Confirmar bool
+	Detalle   string // «19 niveles · compartidos con JavaScript» o «1 nivel propio · COB-1»
+}
+
+// adminActividad es una línea del registro.
+type adminActividad struct {
+	Quien, Hizo, Nombre, ID, Donde, Tipo, Dia string
+	Cuando                                    time.Time
+}
+
+const lineasActividad = 8
+
+// rutasAdmin arma las filas del panel. confirmar es la clave que espera confirmación; abrir, el módulo desplegado.
+func (s *Server) rutasAdmin(confirmar, abrir string) []adminRuta {
+	e := s.ajustes.Estado()
+	var out []adminRuta
+	for _, r := range s.rutas() {
+		c := s.cursos[r.Slug]
+		f := adminRuta{Route: r, Clave: claveRuta(r.Slug), Publicada: s.rutaPublicada(r.Slug), Activa: rutaActivaEn(e, r.Slug)}
+		f.Confirmar = f.Activa && confirmar == f.Clave
+		if c.RequiereLenguaje() {
+			f.EsModulo, f.Base, f.Abierto = true, len(c.Niveles), abrir == r.Slug || strings.HasPrefix(confirmar, claveLenguaje(r.Slug, "")) || f.Confirmar
+			for _, l := range c.Opciones() {
+				if lenguajeActivoEn(e, r.Slug, l.ID) {
+					f.Activos++
+				}
+			}
+			for _, l := range c.Opciones() {
+				g := adminLenguaje{opcionLenguaje: fichaLenguaje(l.ID), Clave: claveLenguaje(r.Slug, l.ID), Activo: lenguajeActivoEn(e, r.Slug, l.ID)}
+				if g.opcionLenguaje == nil {
+					g.opcionLenguaje = &opcionLenguaje{Lenguaje: l, Codigo: strings.ToUpper(l.ID)}
+				}
+				_, tocado := e[g.Clave]
+				g.Nuevo = !tocado && !g.Activo
+				g.Ultimo = f.Activa && g.Activo && f.Activos == 1
+				g.Confirmar = f.Activa && g.Activo && !g.Ultimo && confirmar == g.Clave
+				if v := c.Variante(l.ID); v != nil {
+					f.Propios++
+					g.Detalle = nivelesPropios(v)
+				} else {
+					var otros []string
+					for _, o := range c.Lenguajes {
+						if o.ID != l.ID {
+							otros = append(otros, o.Nombre)
+						}
+					}
+					g.Detalle = fmt.Sprintf("%d niveles", len(c.Niveles))
+					if len(otros) > 0 {
+						g.Detalle += " · compartidos con " + strings.Join(otros, " y ")
+					}
+				}
+				f.Lenguajes = append(f.Lenguajes, g)
+			}
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func nivelesPropios(v *contenido.Curso) string {
+	if len(v.Niveles) == 1 {
+		return "1 nivel propio · " + v.Niveles[0].ID
+	}
+	return fmt.Sprintf("%d niveles propios · %s a %s", len(v.Niveles), v.Niveles[0].ID, v.Niveles[len(v.Niveles)-1].ID)
+}
+
+// actividadAdmin traduce el registro a frases. Las líneas de algo que ya no existe se muestran con su clave.
+func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
+	var out []adminActividad
+	for _, c := range cambios {
+		a := adminActividad{Quien: c.Quien, Hizo: "desactivó", Nombre: c.Clave, Tipo: "Otros", Cuando: c.Cuando.UTC(), Dia: c.Cuando.UTC().Format("02/01/2006")}
+		if c.Activo {
+			a.Hizo = "activó"
+		}
+		if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
+			for i, r := range Rutas {
+				if r.Slug != slug {
+					continue
+				}
+				switch {
+				case lenguaje != "":
+					a.Nombre, a.ID, a.Donde, a.Tipo = s.cursos[slug].BuscarLenguaje(lenguaje).Nombre, lenguaje, numeroModulo(i)+" "+r.Name, "Lenguajes"
+				case s.cursos[slug].RequiereLenguaje():
+					a.Hizo, a.Nombre, a.Tipo = a.Hizo+" el módulo completo", r.Name, "Módulo"
+				default:
+					a.Nombre, a.Tipo = numeroModulo(i)+" "+r.Name, "Rutas"
+					if a.Hizo = "ocultó"; c.Activo {
+						a.Hizo = "publicó"
+					}
+				}
+			}
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// POST /admin/visibilidad: activa o desactiva una ruta, un módulo o un lenguaje.
+func (s *Server) handleAdminVisibilidad(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.requerirAdmin(w, r)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limiteFormulario)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario demasiado grande.", http.StatusRequestEntityTooLarge)
+		return
+	}
+	clave, activo := r.PostFormValue("clave"), r.PostFormValue("activo") == "si"
+	slug, lenguaje, existe := s.buscarClave(clave)
+	err := errClaveDesconocida
+	if existe && (activo || r.PostFormValue("activo") == "no") {
+		err = s.ajustes.Cambiar(r.Context(), ajustes.Cambio{QuienID: u.ID, Quien: u.Nombre, Clave: clave, Activo: activo}, s.permitirCambio(slug, lenguaje, activo))
+	}
+	q := url.Values{}
+	if existe && s.cursos[slug].RequiereLenguaje() {
+		q.Set("abrir", slug)
+	}
+	switch {
+	case err == nil:
+		q.Set("aviso", "visibilidad")
+	case errors.Is(err, errClaveDesconocida):
+		q.Set("error", "no-existe")
+	case errors.Is(err, errUltimoLenguaje):
+		q.Set("error", "ultimo-lenguaje")
+	case errors.Is(err, errModuloEnPausa):
+		q.Set("error", "modulo-pausa")
+	default:
+		s.log.Error("cambiar visibilidad", "clave", clave, "err", err)
+		q.Set("error", "sin-guardar")
+	}
+	destino := "/admin?" + q.Encode()
+	if existe {
+		destino += "#ruta-" + slug
+	}
+	http.Redirect(w, r, destino, http.StatusSeeOther)
 }
 
 func (s *Server) requerirAdmin(w http.ResponseWriter, r *http.Request) (*cuentas.Usuario, bool) {
@@ -66,7 +234,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 	usuarios, err := s.cuentas.ListarUsuarios(r.Context())
 	if err != nil {
-		s.errorInterno(w, "listar usuarios admin", err)
+		s.errorInterno(w, r, "listar usuarios admin", err)
 		return
 	}
 	var totalEstud, totalAdmins, nuevos int
@@ -129,8 +297,11 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	aviso := ""
-	if r.URL.Query().Get("aviso") == "rol-actualizado" {
+	switch r.URL.Query().Get("aviso") {
+	case "rol-actualizado":
 		aviso = "Rol actualizado correctamente."
+	case "visibilidad":
+		aviso = "Guardado. Los estudiantes ya lo ven así."
 	}
 	errMsg := ""
 	switch r.URL.Query().Get("error") {
@@ -140,6 +311,20 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		errMsg = "El rol solicitado no es válido."
 	case "usuario-no-encontrado":
 		errMsg = "No se encontró la cuenta indicada."
+	case "no-existe":
+		errMsg = "Esa ruta o ese lenguaje no existe."
+	case "ultimo-lenguaje":
+		errMsg = "Es el último lenguaje activo. Para ocultar Programación entera, usa el interruptor de Módulo completo."
+	case "modulo-pausa":
+		errMsg = "El módulo está desactivado. Actívalo primero para cambiar sus lenguajes."
+	case "sin-guardar":
+		errMsg = "No se pudo guardar el cambio y todo sigue como estaba. Vuelve a intentarlo en un momento."
+	}
+
+	// Sin el registro, el resto del panel sirve igual.
+	cambios, err := s.ajustes.Actividad(r.Context(), lineasActividad)
+	if err != nil {
+		s.log.Error("registro de actividad", "err", err)
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -162,7 +347,9 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			BaseActiva:    baseActiva,
 			Usuarios:      usuarios,
 			Flags:         listaFlags,
-			Rutas:         rutas,
+			Rutas:         s.rutasAdmin(r.URL.Query().Get("confirmar"), r.URL.Query().Get("abrir")),
+			Actividad:     s.actividadAdmin(cambios),
+			SinBase:       s.db != nil && !baseActiva,
 			Aviso:         aviso,
 			Error:         errMsg,
 		},
@@ -191,6 +378,6 @@ func (s *Server) handleAdminCambiarRol(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, cuentas.ErrUsuarioNoExiste):
 		http.Redirect(w, r, "/admin?error=usuario-no-encontrado", http.StatusSeeOther)
 	default:
-		s.errorInterno(w, "cambiar rol admin", err)
+		s.errorInterno(w, r, "cambiar rol admin", err)
 	}
 }
