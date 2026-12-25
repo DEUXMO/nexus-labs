@@ -65,6 +65,18 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Decidir", `if (edad >= 18) { printf("Mayor\n"); } else { printf("Menor\n"); }`},
 		{"Escribir una nota", `// esto no se ejecuta`},
 	}},
+	"lua": {"Lua", []filaGuia{
+		{"Mostrar algo en pantalla", `print("Hola")`},
+		{"Crear una variable", `local vida = 80`},
+		{"Crear un texto", `local nombre = "Ana"`},
+		{"Unir textos y números", `print(nombre .. " tiene " .. vida)`},
+		{"Cambiar una variable", `vida = vida + 10`},
+		{"Dividir y quedarse con la parte entera", `print(17 // 5)`},
+		{"Lo que sobra al dividir", `print(17 % 5)`},
+		{"Decidir", `if vida > 50 then print("Fuerte") else print("Cuidado") end`},
+		{"Preguntar si es distinto", `print(vida ~= 100)`},
+		{"Escribir una nota", `-- esto no se ejecuta`},
+	}},
 	"web": {"HTML, CSS y JavaScript", []filaGuia{
 		{"Un título", `<h1>Mi página</h1>`},
 		{"Un párrafo", `<p>Hola</p>`},

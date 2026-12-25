@@ -44,7 +44,7 @@ func TestAprenderConCobol(t *testing.T) {
 	n := navegadorConFlags(t, flagsCobol)
 	n.debe("/", []string{"<h3>COBOL</h3>"}, nil)
 	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador y C tienen los suyos"}, []string{"en ambos lenguajes"})
+	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador, C y Lua tienen los suyos"}, []string{"en ambos lenguajes"})
 	n.escoger("cob")
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.1" {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
@@ -167,7 +167,7 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 
 func TestPropiosDe(t *testing.T) {
 	c := cursoProgramacion(t)
-	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador y C" || p.Tienen != "tienen" {
+	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C y Lua" || p.Tienen != "tienen" {
 		t.Errorf("propios: %+v", p)
 	}
 	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
@@ -204,5 +204,21 @@ func TestAprenderConC(t *testing.T) {
 	n.escoger("asm")
 	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 12 retos"}, nil)
 	n.escoger("c")
+	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+}
+
+// Lua entra igual: su nivel, su editor y su avance aparte.
+func TestAprenderConLua(t *testing.T) {
+	n := navegadorConFlags(t, flagsCobol)
+	n.debe("/", []string{"<h3>Lua</h3>"}, nil)
+	n.entrarComoAna()
+	n.debe("/rutas/programacion", []string{`value="lua"`}, nil)
+	n.escoger("lua")
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/aula/programacion/LUA-1.1.2", []string{`data-lenguaje-activo="lua"`, `data-entorno="programacion"`, "main.lua", "Lua 5.4"}, []string{"Paso a paso"})
+	n.completar("LUA-1.1.1")
+	n.escoger("c")
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 12 retos"}, nil)
+	n.escoger("lua")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
