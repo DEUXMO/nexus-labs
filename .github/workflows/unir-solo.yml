@@ -1,8 +1,8 @@
 name: Unir solo
 
-# Decisión del dueño (2026-12-11): cuando todas las revisiones de un PR están en verde, se une solo y
-# se publica; el dueño solo recibe el aviso «Publicado» al final (comentario en el PR que lo menciona).
-# Los PR de «Alto riesgo» o que tocan zonas delicadas siguen esperando su «Merge».
+# Decisión del dueño (2026-12-11, 2026-12-25): cuando todas las revisiones de un PR hacia develop están en
+# verde, se une solo. Hacia main nunca: solo avisa, porque lo que llega a main se publica.
+# Los PR de «Alto riesgo» o que tocan zonas delicadas también esperan su «Merge».
 # Reglas completas: scripts/unir-solo.sh. Corre con el código de main, nunca con el de la rama.
 on:
   workflow_run:
@@ -25,7 +25,7 @@ jobs:
       contents: write        # unir el PR
       pull-requests: write
       issues: write          # los comentarios de un PR usan la API de issues
-      actions: write         # pedir la publicación (deploy.yml)
+      actions: write         # lanzar las métricas y promover-develop.yml
       checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

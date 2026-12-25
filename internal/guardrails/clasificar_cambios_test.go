@@ -21,16 +21,14 @@ func TestClasificarCambios(t *testing.T) {
 		return string(b)
 	}
 
-	// Lo que «se publica» debe significar lo mismo en los tres sitios.
+	// Lo que «se publica» debe significar lo mismo en los dos sitios.
 	filtro := regexp.MustCompile(`DESPLEGABLES="\$\(printf '%s\\n' "\$\w+" \| (.*) \|\| true\)"`)
 	quiere := filtro.FindStringSubmatch(leer("scripts", "clasificar-cambios.sh"))
 	if quiere == nil {
 		t.Fatal("scripts/clasificar-cambios.sh no define DESPLEGABLES")
 	}
-	for _, ruta := range [][]string{{"scripts", "unir-solo.sh"}, {".github", "workflows", "deploy.yml"}} {
-		if got := filtro.FindStringSubmatch(leer(ruta...)); got == nil || got[1] != quiere[1] {
-			t.Errorf("DESPLEGABLES en %s no coincide con scripts/clasificar-cambios.sh", filepath.Join(ruta...))
-		}
+	if got := filtro.FindStringSubmatch(leer(".github", "workflows", "deploy.yml")); got == nil || got[1] != quiere[1] {
+		t.Error("DESPLEGABLES en deploy.yml no coincide con scripts/clasificar-cambios.sh")
 	}
 	if !strings.Contains(leer(".github", "workflows", "promover-develop.yml"), "scripts/clasificar-cambios.sh") {
 		t.Error("promover-develop.yml debe clasificar con scripts/clasificar-cambios.sh")
