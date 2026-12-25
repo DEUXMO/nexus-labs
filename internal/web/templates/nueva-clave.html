@@ -1,22 +1,35 @@
 {{define "contenido"}}
 <div class="contenedor cuenta-sola">
+  <p class="cuenta-volver"><a href="/entrar"><span aria-hidden="true">‹ </span>Volver a Entrar</a></p>
+  {{if not .Recuperar.EnlaceInvalido}}{{template "recuperar-avance" (dict "Parte" 3)}}{{end}}
   <section class="cuenta-tarjeta" aria-labelledby="titulo-cuenta">
     {{if .Recuperar.EnlaceInvalido}}
+    <span class="cuenta-insignia cuenta-insignia-aviso" aria-hidden="true">!</span>
     <h1 id="titulo-cuenta">Este enlace ya no sirve</h1>
-    <p class="cuenta-detalle">Puede que ya lo hayas usado, que hayan pasado más de {{.Recuperar.Minutos}} minutos o que hayas pedido otro después. Pide uno nuevo: tarda un momento.</p>
-    <a class="boton boton-principal boton-ancho" href="/recuperar">Pedir un enlace nuevo</a>
-    <p class="cuenta-enlace"><a href="/entrar">Volver a Entrar</a></p>
+    <p class="cuenta-detalle">Por seguridad, cada enlace dura {{.Recuperar.Minutos}} minutos y se usa una sola vez. Si pediste varios, solo sirve el último.</p>
+    <a class="boton boton-principal boton-ancho" href="/recuperar">Pedir un enlace nuevo<span aria-hidden="true"> →</span></a>
     {{else}}
-    <p class="cuenta-paso">Paso 3 de 3 · Contraseña nueva</p>
+    <p class="cuenta-antetitulo">Último ajuste</p>
     <h1 id="titulo-cuenta">Crea tu contraseña nueva</h1>
-    {{template "aviso" .}}
+    <p class="cuenta-detalle">Elige una frase fácil de recordar para ti y difícil de adivinar.</p>
     <form method="post" action="/nueva-clave" novalidate>
       <input type="hidden" name="codigo" value="{{.Recuperar.Codigo}}">
-      {{$ayuda := "Al menos 10 caracteres. Una frase fácil de recordar sirve."}}
-      {{with (index .Errores "clave")}}{{$ayuda = .}}{{end}}
-      {{template "campo-clave" (dict "Autocompletar" "new-password" "Minimo" true "Ayuda" $ayuda "Invalido" (ne (index .Errores "clave") "") "Foco" true)}}
+      {{template "campo-clave" (dict "Etiqueta" "Contraseña nueva" "Autocompletar" "new-password" "Minimo" true "Ayuda" (index .Errores "clave") "Invalido" (ne (index .Errores "clave") "") "Foco" (eq (index .Errores "clave-repetida") ""))}}
+      <div class="campo">
+        <label for="clave-repetida">Repite la contraseña</label>
+        {{with (index .Errores "clave-repetida")}}<p class="campo-ayuda campo-ayuda-error" id="clave-repetida-ayuda">{{.}}</p>{{end}}
+        <div class="campo-clave">
+          <input id="clave-repetida" name="clave-repetida" type="password" required autocomplete="new-password" maxlength="200"
+            {{- if (index .Errores "clave-repetida")}} aria-invalid="true" aria-describedby="clave-repetida-ayuda" autofocus{{end}}>
+          <button class="mostrar-clave" type="button" aria-controls="clave-repetida" aria-pressed="false" hidden>Mostrar</button>
+        </div>
+      </div>
+      <ul class="reglas-clave" id="reglas-clave" data-minimo="10" aria-label="Qué debe cumplir la contraseña">
+        <li data-regla="largo"><span class="regla-marca" aria-hidden="true">○</span>Al menos 10 caracteres<span class="solo-lectores"></span></li>
+        <li data-regla="iguales"><span class="regla-marca" aria-hidden="true">○</span>Las dos contraseñas coinciden<span class="solo-lectores"></span></li>
+      </ul>
       <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
-      <button class="boton boton-principal boton-ancho" type="submit">Guardar y entrar</button>
+      <button class="boton boton-principal boton-ancho" type="submit">Guardar y entrar<span aria-hidden="true"> →</span></button>
     </form>
     {{end}}
   </section>
