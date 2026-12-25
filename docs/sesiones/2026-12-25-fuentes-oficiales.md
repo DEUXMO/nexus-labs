@@ -19,4 +19,8 @@ El dueño eligió que el servidor **solo avise**: sin IA, sin clave de pago y si
 
 Una entrada en `internal/fuentes/lista.go` y su trozo de ejemplo en `fuentes_test.go`.
 
+## De paso: Firefox y WebKit a la vez
+
+La prueba de pantalla en esos dos motores se cancelaba al llegar a 12 minutos, sin ningún fallo: cada lenguaje nuevo la alarga. Ahora cada motor corre en su propio trabajo, con las mismas comprobaciones. «Pantallas en Firefox y WebKit» sigue siendo el resultado que se exige.
+
 **Cómo deshacerlo:** revertir el PR. La tabla `source_checks` puede quedarse.
