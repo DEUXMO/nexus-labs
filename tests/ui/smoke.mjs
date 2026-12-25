@@ -1216,6 +1216,7 @@ if (process.env.SEGURIDAD === '1') {
 const submodulos = [
   { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', archivo: 'main.cob', error: 3 },
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
+  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
 ];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));

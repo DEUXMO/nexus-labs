@@ -111,6 +111,22 @@ var opcionesLenguaje = []opcionLenguaje{
 		Salida:   "a0 = 8",
 		Pasos:    "Cuánto vale cada registro después de cada línea.",
 	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "c", Nombre: "C"},
+		Codigo:      "C",
+		Detalle:     "Desde 1972",
+		Descripcion: "Con él se escriben sistemas operativos y los programas que llevan muchos aparatos. Tú decides el tipo de cada dato.",
+		Archivo:     "main.c",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">char</span> nombre[] = <span class="muestra-cadena">"Ana"</span>;`,
+			`<span class="muestra-funcion">printf</span>(<span class="muestra-cadena">"Hola, %s\n"</span>, nombre);`,
+		},
+		Puntos:   []string{"Entiendes qué guarda la memoria y cuánto cabe.", "Muy usado en sistemas operativos, aparatos y videojuegos."},
+		Version:  "C17",
+		Orden:    "gcc",
+		Espacios: 4,
+		Portada:  "La base de Linux y de muchos otros lenguajes. Tiene sus propios niveles.",
+	},
 }
 
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
