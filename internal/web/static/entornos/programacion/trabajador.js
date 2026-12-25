@@ -69,13 +69,14 @@ self.onmessage = function (e) {
   var m = e.data || {};
   var responder = function (resultado) { self.postMessage({ id: m.id, resultado: resultado }); };
   var fallar = function (err) { self.postMessage({ id: m.id, fallo: String(err && err.message || err) }); };
-  if (m.tipo === 'preparar') {
+  if (m.tipo === 'preparar' && !m.carpeta) {
     cargarPython().then(function () { responder(true); }, fallar);
     return;
   }
   if (m.lang !== 'py' && m.lang !== 'js') {
     try {
       var suyo = motor(m.lang, m.carpeta);
+      if (m.tipo === 'preparar') { responder(true); return; }
       var hecho = m.tipo === 'comprobar' ? suyo.comprobar(m.comprobar || {}, m.codigo)
         : m.tipo === 'lateral' ? suyo.lateral(m.codigo)
           : suyo.ejecutar(m.codigo, m.comprobar || {});

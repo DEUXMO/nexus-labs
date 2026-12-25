@@ -44,7 +44,7 @@ func TestAprenderConCobol(t *testing.T) {
 	n := navegadorConFlags(t, flagsCobol)
 	n.debe("/", []string{"<h3>COBOL</h3>"}, nil)
 	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador, C, Lua, Prolog, Forth y Fortran tienen los suyos"}, []string{"en ambos lenguajes"})
+	n.debe("/rutas/programacion", []string{"¿Con qué lenguaje", `value="py"`, `value="js"`, `value="cob"`, "en 19 niveles", "COBOL, Ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript tienen los suyos"}, []string{"en ambos lenguajes"})
 	n.escoger("cob")
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.1" {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
@@ -163,7 +163,7 @@ func TestCadaLenguajeTieneTodoLoSuyo(t *testing.T) {
 
 func TestPropiosDe(t *testing.T) {
 	c := cursoProgramacion(t)
-	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C, Lua, Prolog, Forth y Fortran" || p.Tienen != "tienen" {
+	if p := propiosDe(c); p == nil || p.Nombres != "COBOL, Ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript" || p.Tienen != "tienen" {
 		t.Errorf("propios: %+v", p)
 	}
 	if p := propiosDe(&contenido.Curso{Lenguajes: c.Lenguajes}); p != nil {
@@ -265,4 +265,30 @@ func TestAprenderConFortran(t *testing.T) {
 	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "0 de 12 retos"}, nil)
 	n.escoger("ftn")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+}
+
+// TypeScript entra igual, y su compilador se sirve comprimido y con caché larga: pesa 3,4 MB.
+func TestAprenderConTypeScript(t *testing.T) {
+	n := navegadorConFlags(t, flagsCobol)
+	n.debe("/", []string{"<h3>TypeScript</h3>"}, nil)
+	n.entrarComoAna()
+	n.debe("/rutas/programacion", []string{`value="ts"`, "Con su tipo"}, nil)
+	n.escoger("ts")
+	n.debe("/rutas/programacion", []string{"Aprendes con TypeScript", "Avisos antes de fallar", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/aula/programacion/TS-1.1.2", []string{`data-lenguaje-activo="ts"`, `data-entorno="programacion"`, "main.ts", "TypeScript"}, []string{"Paso a paso"})
+	n.completar("TS-1.1.1")
+	n.escoger("ftn")
+	n.debe("/rutas/programacion", []string{"Aprendes con Fortran", "0 de 12 retos"}, nil)
+	n.escoger("ts")
+	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+
+	req, _ := http.NewRequest(http.MethodGet, "/static/entornos/programacion/lenguajes/typescript/typescript-6.0.3/typescript.js", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	res, body := n.hacer(req)
+	if res.Header.Get("Content-Encoding") != "gzip" || !strings.Contains(res.Header.Get("Cache-Control"), "immutable") || len(body) > 1200<<10 {
+		t.Errorf("compilador: %v, %d bytes", res.Header, len(body))
+	}
+	if res, _ := n.get("/static/entornos/programacion/lenguajes/typescript/motor.js"); strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
+		t.Error("motor.js cambia sin cambiar de nombre: no puede quedarse guardado para siempre")
+	}
 }

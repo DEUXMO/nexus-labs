@@ -58,6 +58,8 @@ var comprimibles = map[string]bool{".wasm": true, ".mjs": true, ".js": true, ".j
 
 const minimoComprimir = 32 << 10
 
+var carpetaConVersion = regexp.MustCompile(`/[a-z]+-\d+\.\d+\.\d+/`)
+
 type comprimido struct {
 	once sync.Once
 	gz   []byte
@@ -111,8 +113,8 @@ func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre st
 		h.Add("Vary", "Host")
 	}
 	h.Set("X-Frame-Options", "SAMEORIGIN")
-	if strings.Contains(nombre, "/pyodide-") {
-		// La carpeta lleva la versión de Pyodide en el nombre: si cambia, cambia la URL.
+	if carpetaConVersion.MatchString(nombre) {
+		// La carpeta lleva la versión en el nombre (pyodide-…, wasmoon-…, typescript-…): si cambia, cambia la URL.
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	}
 	if !aceptaGzip(r) || !comprimibles[path.Ext(nombre)] {

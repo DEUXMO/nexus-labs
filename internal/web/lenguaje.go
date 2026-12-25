@@ -201,6 +201,24 @@ var opcionesLenguaje = []opcionLenguaje{
 		Hace:     "Calcula tres a la vez",
 		Salida:   "10 20 30",
 	},
+	{
+		Lenguaje:    contenido.Lenguaje{ID: "ts", Nombre: "TypeScript"},
+		Codigo:      "TS",
+		Detalle:     "JavaScript con tipos",
+		Descripcion: "Dices de qué tipo es cada dato, y él te avisa de los fallos antes de que los vea nadie.",
+		Archivo:     "main.ts",
+		Ejemplo: []template.HTML{
+			`<span class="muestra-funcion">const</span> nombre: <span class="muestra-funcion">string</span> = <span class="muestra-texto">'Ana'</span>;`,
+			`console.<span class="muestra-funcion">log</span>(nombre);`,
+		},
+		Puntos:   []string{"Cada aviso dice la línea y cómo arreglarla.", "Muy usado en páginas y aplicaciones de empresas."},
+		Version:  "TypeScript",
+		Orden:    "tsx",
+		Espacios: 2,
+		Portada:  "JavaScript que avisa: encuentra los fallos antes de ejecutar el programa. Tiene sus propios niveles.",
+		Hace:     "Con su tipo",
+		Salida:   "Ana",
+	},
 }
 
 // opcionesParaCurso devuelve las tarjetas de elección correspondientes a los lenguajes del curso.
