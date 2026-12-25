@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  Array.prototype.forEach.call(document.querySelectorAll('.actividad time, .admin-actividad time'), function (t) {
+  Array.prototype.forEach.call(document.querySelectorAll('.actividad time, .admin-actividad time, .admin-fuentes time'), function (t) {
     var d = new Date(t.getAttribute('datetime'));
     if (isNaN(d)) return;
     var ayer = new Date();
