@@ -805,6 +805,18 @@ if (process.env.WEB === '1') {
     ok(`${id}: vista previa usa srcdoc en caja aislada`,
       typeof srcdocPrevio === 'string' && srcdocPrevio.includes('Panel Nexus') && sandboxPrevio === 'allow-scripts');
 
+    // Un bucle sin fin en app.js no bloquea la pestaña: se corta y la vista previa lo explica.
+    if (vista.isMobile) await marcoWeb.locator('#tab-codigo').click();
+    await marcoWeb.locator('.pestana', { hasText: 'app.js' }).click();
+    await escribir(editorWeb, 'while (true) { document.body.append("x"); }');
+    if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
+    await marcoWeb.locator('#btn-actualizar').click();
+    const avisoBucle = marcoWeb.frameLocator('#visor-previo').locator('.nexus-preview-error');
+    await avisoBucle.waitFor({ timeout: 8000 }).catch(() => {});
+    ok(`${id}: un bucle sin fin se corta y la vista previa lo explica`, ((await avisoBucle.first().textContent({ timeout: 1000 }).catch(() => '')) || '').includes('un bucle no termina nunca'));
+    if (vista.isMobile) await marcoWeb.locator('#tab-codigo').click();
+    await escribir(editorWeb, '// sin código\n');
+
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
     const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
     const casosWeb = leer('../entornos/web/soluciones.json');
@@ -814,7 +826,8 @@ if (process.env.WEB === '1') {
       return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
     });
     const malosWeb = await marcoWeb.locator('html').evaluate(async (_, lotes) => {
-      const res = await Promise.all(lotes.map((l) => globalThis.WebComprobar.validar(l.id, l.archivos)));
+      const res = [];
+      for (const l of lotes) res.push(await globalThis.WebComprobar.validar(l.id, l.archivos));
       return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
     }, lotesWeb);
     ok(`${id}: ${lotesWeb.length} respuestas de Web se corrigen bien usando la página de verdad`, malosWeb.length === 0, malosWeb.join(' | '));

@@ -170,7 +170,11 @@
       }
     };
 
-    function responder(ok, msg) { parent.postMessage({ tipo: 'revision', ok: ok, msg: msg }, '*'); }
+    function responder(ok, msg) {
+      // Aunque el código se trague el error con un try, un bucle sin fin nunca aprueba.
+      if (window.__nexusBucle) { ok = false; msg = 'Tu código se quedó dando vueltas: un bucle no termina nunca. Revisa que la condición del while o del for llegue a ser falsa.'; }
+      parent.postMessage({ tipo: 'revision', ok: ok, msg: msg }, '*');
+    }
     if (/^WEB-[23]/.test(id) && !cargado) {
       responder(false, 'app.js no se puede leer. ' + (N.error || 'Revisa que cada llave, paréntesis y comilla esté cerrada.'));
       return;
@@ -184,7 +188,7 @@
   var IDS = [];
   [1, 2, 3].forEach(function (n) { [1, 2, 3, 4].forEach(function (p) { IDS.push('WEB-' + n + '.' + p + '.1'); }); });
   var NOMBRES = ['tareas', 'cargarProductos', 'consultar', 'enviarProducto', 'pintarSeguro'];
-  var ESPERA = 4000;
+  var ESPERA = 6000;
 
   function dato(tipo, texto) { return 'data:' + tipo + ';charset=utf-8,' + encodeURIComponent(texto); }
 
@@ -193,7 +197,7 @@
     var css = String(archivos['styles.css'] || '').replace(/:hover\b/g, '.nexus-hover');
     var js = String(archivos['app.js'] || '');
     var sinComentarios = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    var alumno = 'try {\n' + js + '\n;window.__nexus.funciones = {' + NOMBRES.map(function (n) {
+    var alumno = 'try {\n' + root.WebBucles.proteger(js) + '\n;window.__nexus.funciones = {' + NOMBRES.map(function (n) {
       return n + ': typeof ' + n + ' === "undefined" ? undefined : ' + n;
     }).join(', ') + '};\n} catch (e) { window.__nexus.error = e && e.message || String(e); window.__nexus.funciones = {}; }';
     var guion = function (texto) { return '<script src="' + dato('text/javascript', texto) + '"></' + 'script>'; };
@@ -201,7 +205,7 @@
       '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src data:; style-src data:; img-src data:">' +
       '<link rel="stylesheet" href="' + dato('text/css', css) + '">' +
       '<link rel="stylesheet" href="' + dato('text/css', '*{transition:none!important;animation:none!important}') + '">' +
-      guion('(' + preparar + ')()') + '</head><body>' + String(archivos['index.html'] || '') +
+      guion(root.WebBucles.guardia) + guion('(' + preparar + ')()') + '</head><body>' + String(archivos['index.html'] || '') +
       guion(alumno) +
       guion('window.addEventListener("load", function () { (' + revisar + ')(' + JSON.stringify(id) + ', ' + JSON.stringify(sinComentarios) + ', !!window.__nexus.funciones); });') +
       '</body></html>';
@@ -216,7 +220,7 @@
       caja.title = 'Revisión automática';
       caja.tabIndex = -1;
       caja.className = 'caja-revision';
-      var plazo = setTimeout(function () { cerrar({ ok: false, msg: 'La revisión tardó demasiado: busca un bucle que no termina en app.js o una etiqueta sin cerrar en index.html.' }); }, ESPERA);
+      var plazo = setTimeout(function () { cerrar({ ok: false, msg: 'La revisión tardó demasiado: busca una espera que no termina en app.js o una etiqueta sin cerrar en index.html.' }); }, ESPERA);
       function cerrar(res) {
         clearTimeout(plazo);
         root.removeEventListener('message', oir);
