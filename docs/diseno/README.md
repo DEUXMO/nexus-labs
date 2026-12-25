@@ -19,7 +19,7 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 
 ## Índice completo de mockups (etapas 1 a 14)
 
-Inventario verificado en `docs/diseno/`: **98 imágenes PNG** y **53 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 y 14 añaden `21 PNG` y `8 HTML`).
+Inventario verificado en `docs/diseno/`: **114 imágenes PNG** y **53 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 y 14 añaden `37 PNG` y `8 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -35,9 +35,9 @@ Inventario verificado en `docs/diseno/`: **98 imágenes PNG** y **53 fuentes HTM
 | 10 | [10-academia-roles-y-lobbies-v2-5](10-academia-roles-y-lobbies-v2-5/) | 16 | 3 | 2 roles, lobbies, vistas de módulo y capturas PR #48 |
 | 11 | [11-aula-editor-vacio](11-aula-editor-vacio/) | 5 | 0 | Aula de Python con editor vacío |
 | 12 | [12-academia-clara-pc](12-academia-clara-pc/) | 14 | 0 | Academia clara en PC (3 entregas, ruta, aula y panel) |
-| 13 | [13-pendientes-etapa-12](13-pendientes-etapa-12/) | 8 | 4 | Pendientes de Etapa 12: aula multi-archivo, panel y móvil `390 px` |
-| 14 | [14-flujo-acceso-desde-portada](14-flujo-acceso-desde-portada/) | 13 | 4 | Flujo de acceso renovado: portada, lenguaje, entrar y recuperar |
-| **Total** | | **98** | **53** | |
+| 13 | [13-pendientes-etapa-12](13-pendientes-etapa-12/) | 12 | 4 | Pendientes de Etapa 12: aula multi-archivo, panel y móvil `390 px` (con estados) |
+| 14 | [14-flujo-acceso-desde-portada](14-flujo-acceso-desde-portada/) | 25 | 4 | Flujo de acceso renovado: portada, lenguaje, entrar y recuperar (todos los estados y temas) |
+| **Total** | | **114** | **53** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -259,13 +259,13 @@ Doce maquetas de escritorio aprobadas por el dueño el 2026-12-24. Se programan 
 
 ## 13. Pendientes de Etapa 12 (aula multi-archivo, panel y móvil)
 
-Cuatro vistas aprobadas por el dueño el **2026-12-25** para cerrar los pendientes anunciados como «En preparación» en la Etapa 12, cada una verificada en tema claro y tema oscuro (`0` errores y `0 px` de desborde horizontal).
+Cuatro vistas aprobadas por el dueño el **2026-12-25** para cerrar los pendientes anunciados como «En preparación» en la Etapa 12, verificadas en tema claro, tema oscuro y estados interactivos clave (`0` errores y `0 px` de desborde horizontal).
 
-| Vista | Capturas (claro / oscuro) | Qué propone |
+| Vista | Capturas (claro / oscuro / estados) | Qué propone |
 |---|---|---|
-| Aula multi-archivo | [Claro](13-pendientes-etapa-12/1-aula-multiarchivo-claro.png) · [Oscuro](13-pendientes-etapa-12/2-aula-multiarchivo-oscuro.png) | Explorador lateral (`244 px`), pestañas de archivos, formulario para crear archivo nuevo y ejecución coherente con el marco común |
-| Panel `/admin`: rutas y actividad | [Claro](13-pendientes-etapa-12/3-admin-rutas-actividad-claro.png) · [Oscuro](13-pendientes-etapa-12/4-admin-rutas-actividad-oscuro.png) | Interruptores para encender/apagar cada una de las 7 rutas y registro cronológico de actividad administrativa |
-| Panel `/admin`: fuentes oficiales | [Claro](13-pendientes-etapa-12/5-admin-fuentes-claro.png) · [Oscuro](13-pendientes-etapa-12/6-admin-fuentes-oscuro.png) | Bandeja de revisión automática de fuentes oficiales por ruta con acciones de aprobar o descartar cambios |
+| Aula multi-archivo | [Claro](13-pendientes-etapa-12/1-aula-multiarchivo-claro.png) · [Oscuro](13-pendientes-etapa-12/2-aula-multiarchivo-oscuro.png) · [Nuevo archivo y aprobado](13-pendientes-etapa-12/9-aula-multiarchivo-nuevo-y-comprobado.png) · [Solo lectura y variables](13-pendientes-etapa-12/10-aula-multiarchivo-solo-lectura.png) | Explorador lateral (`244 px`), pestañas de archivos, formulario para crear archivo nuevo, reto aprobado (`+10 XP`), modo `Solo lectura` con tabla de variables y ejecución coherente con el marco común |
+| Panel `/admin`: rutas y actividad | [Claro](13-pendientes-etapa-12/3-admin-rutas-actividad-claro.png) · [Oscuro](13-pendientes-etapa-12/4-admin-rutas-actividad-oscuro.png) · [Confirmar ocultar](13-pendientes-etapa-12/11-admin-rutas-confirmar-ocultar.png) | Interruptores para encender/apagar cada una de las 7 rutas, confirmación inline antes de ocultar y registro cronológico de actividad administrativa |
+| Panel `/admin`: fuentes oficiales | [Claro](13-pendientes-etapa-12/5-admin-fuentes-claro.png) · [Oscuro](13-pendientes-etapa-12/6-admin-fuentes-oscuro.png) · [Revisado e integradas](13-pendientes-etapa-12/12-admin-fuentes-revisado-integradas.png) | Bandeja de revisión automática de fuentes oficiales por ruta, aviso de sincronización completada, pestaña `Integradas` y acciones de aprobar o descartar cambios |
 | Vista móvil Etapa 12 (`390 px`) | [Claro](13-pendientes-etapa-12/7-movil-etapa12-claro.png) · [Oscuro](13-pendientes-etapa-12/8-movil-etapa12-oscuro.png) | Adaptación móvil sin desborde horizontal del flujo vigente de Etapa 12 (etiqueta `Estás aquí` sin usar términos retirados) |
 
 **Fuentes HTML interactivas:** [1-aula-multiarchivo.html](13-pendientes-etapa-12/fuente/1-aula-multiarchivo.html) · [2-admin-rutas-actividad.html](13-pendientes-etapa-12/fuente/2-admin-rutas-actividad.html) · [3-admin-fuentes.html](13-pendientes-etapa-12/fuente/3-admin-fuentes.html) · [4-movil-etapa12.html](13-pendientes-etapa-12/fuente/4-movil-etapa12.html).
@@ -274,14 +274,14 @@ Cuatro vistas aprobadas por el dueño el **2026-12-25** para cerrar los pendient
 
 ## 14. Flujo de acceso desde la portada (partes aprobadas)
 
-Evolución visual aprobada por el dueño el **2026-12-25** para 4 pantallas del recorrido de acceso (`1440×900`, oscuro y claro): Portada (`/`), Elegir lenguaje (`/empezar`), Iniciar sesión (`/entrar`) y Recuperar contraseña (`/recuperar`).
+Evolución visual aprobada por el dueño el **2026-12-25** para 4 pantallas del recorrido de acceso (`1440×900`, con **todos** sus estados, modos y temas en claro y oscuro): Portada (`/`), Elegir lenguaje (`/empezar`), Iniciar sesión (`/entrar`) y Recuperar contraseña (`/recuperar`).
 
 | Pantalla | Capturas | Qué propone |
 |---|---|---|
-| Portada (`/`) | [Oscuro arriba](14-flujo-acceso-desde-portada/1-portada-oscuro-arriba.png) · [Claro arriba](14-flujo-acceso-desde-portada/2-portada-claro-arriba.png) · [Completa](14-flujo-acceso-desde-portada/3-portada-oscuro-completa.png) | Mini-aula interactiva en español (`Python | JavaScript`, `▶ Probar aquí` con `+10 XP`), un solo botón `--senal` arriba del pliegue y las 7 rutas reales como `Disponible` |
-| Elegir lenguaje (`/empezar`) | [Oscuro Python](14-flujo-acceso-desde-portada/4-lenguaje-oscuro-python.png) · [Oscuro JS](14-flujo-acceso-desde-portada/5-lenguaje-oscuro-js.png) · [Claro Python](14-flujo-acceso-desde-portada/6-lenguaje-claro-python.png) | Tarjetas seleccionables tipo radio con el mismo programa real de 2 líneas (`main.py` vs `app.js`), píldora `Recomendado desde cero` en Python y un único botón principal `--senal` dinámico |
-| Iniciar sesión (`/entrar`) | [Oscuro normal](14-flujo-acceso-desde-portada/7-entrar-oscuro-normal.png) · [Error + prueba](14-flujo-acceso-desde-portada/8-entrar-oscuro-error.png) · [Bloqueo 15 min](14-flujo-acceso-desde-portada/9-entrar-oscuro-bloqueo.png) · [Claro normal](14-flujo-acceso-desde-portada/10-entrar-claro-normal.png) | Estados normal, error de acceso y bloqueo temporal de 15 min; botón `Mostrar / Ocultar`, `¿Olvidaste tu contraseña?` junto a la etiqueta y tarjeta de avance de prueba con 4 grupos de 3 puntos (`●●● ○○○ ○○○ ○○○`) y solo el lenguaje elegido |
-| Recuperar contraseña (`/recuperar`) | [1 · Pedir enlace](14-flujo-acceso-desde-portada/11-recuperar-oscuro-pedir.png) · [2 · Enviado](14-flujo-acceso-desde-portada/12-recuperar-oscuro-enviado.png) · [3 · Nueva (claro)](14-flujo-acceso-desde-portada/13-recuperar-claro-nueva.png) | Una sola tarjeta enfocada por pantalla con progreso de 3 tramos sin términos retirados, correo enmascarado (`a•••@ejemplo.com`), validación en vivo de contraseña y vista `Enlace vencido` (en la fuente HTML) |
+| Portada (`/`) | [Oscuro arriba](14-flujo-acceso-desde-portada/1-portada-oscuro-arriba.png) · [Claro arriba](14-flujo-acceso-desde-portada/2-portada-claro-arriba.png) · [Oscuro completa](14-flujo-acceso-desde-portada/3-portada-oscuro-completa.png) · [Claro completa](14-flujo-acceso-desde-portada/14-portada-claro-completa.png) · [Registro directo oscuro](14-flujo-acceso-desde-portada/15-portada-oscuro-registro-directo.png) · [Registro directo claro](14-flujo-acceso-desde-portada/16-portada-claro-registro-directo.png) | Mini-aula interactiva en español (`Python | JavaScript`, `▶ Probar aquí` con `+10 XP`), un solo botón `--senal` arriba del pliegue, las 7 rutas reales como `Disponible` y ambos modos (`Prueba sin cuenta | Registro directo`) |
+| Elegir lenguaje (`/empezar`) | [Oscuro Python](14-flujo-acceso-desde-portada/4-lenguaje-oscuro-python.png) · [Oscuro JS](14-flujo-acceso-desde-portada/5-lenguaje-oscuro-js.png) · [Claro Python](14-flujo-acceso-desde-portada/6-lenguaje-claro-python.png) · [Claro JS](14-flujo-acceso-desde-portada/17-lenguaje-claro-js.png) · [Registro oscuro](14-flujo-acceso-desde-portada/18-lenguaje-oscuro-registro.png) | Tarjetas seleccionables tipo radio con el mismo programa real de 2 líneas (`main.py` vs `app.js`), píldora `Recomendado desde cero` en Python y un único botón principal `--senal` dinámico en ambos modos |
+| Iniciar sesión (`/entrar`) | [Oscuro normal](14-flujo-acceso-desde-portada/7-entrar-oscuro-normal.png) · [Oscuro error + prueba](14-flujo-acceso-desde-portada/8-entrar-oscuro-error.png) · [Oscuro bloqueo 15 min](14-flujo-acceso-desde-portada/9-entrar-oscuro-bloqueo.png) · [Claro normal](14-flujo-acceso-desde-portada/10-entrar-claro-normal.png) · [Claro error + prueba](14-flujo-acceso-desde-portada/19-entrar-claro-error.png) · [Claro bloqueo 15 min](14-flujo-acceso-desde-portada/20-entrar-claro-bloqueo.png) | Estados normal, error de acceso y bloqueo temporal de 15 min en oscuro y claro; botón `Mostrar / Ocultar`, `¿Olvidaste tu contraseña?` junto a la etiqueta y tarjeta de avance de prueba con 4 grupos de 3 puntos (`●●● ○○○ ○○○ ○○○`) y solo el lenguaje elegido |
+| Recuperar contraseña (`/recuperar`) | [1 · Pedir (oscuro)](14-flujo-acceso-desde-portada/11-recuperar-oscuro-pedir.png) · [1 · Pedir (claro)](14-flujo-acceso-desde-portada/21-recuperar-claro-pedir.png) · [2 · Enviado (oscuro)](14-flujo-acceso-desde-portada/12-recuperar-oscuro-enviado.png) · [2 · Enviado (claro)](14-flujo-acceso-desde-portada/22-recuperar-claro-enviado.png) · [3 · Nueva (oscuro)](14-flujo-acceso-desde-portada/23-recuperar-oscuro-nueva.png) · [3 · Nueva (claro)](14-flujo-acceso-desde-portada/13-recuperar-claro-nueva.png) · [Vencido (oscuro)](14-flujo-acceso-desde-portada/24-recuperar-oscuro-expirado.png) · [Vencido (claro)](14-flujo-acceso-desde-portada/25-recuperar-claro-expirado.png) | Una sola tarjeta enfocada por pantalla con progreso de 3 tramos sin términos retirados, correo enmascarado (`a•••@ejemplo.com`), validación en vivo de contraseña y vista `Enlace vencido` en oscuro y claro |
 
 **Fuentes HTML interactivas:** [1-portada.html](14-flujo-acceso-desde-portada/fuente/1-portada.html) · [2-lenguaje.html](14-flujo-acceso-desde-portada/fuente/2-lenguaje.html) · [3-entrar.html](14-flujo-acceso-desde-portada/fuente/3-entrar.html) · [4-recuperar.html](14-flujo-acceso-desde-portada/fuente/4-recuperar.html).
 
