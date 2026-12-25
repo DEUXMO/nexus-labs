@@ -178,13 +178,13 @@ func TestAprenderConEnsamblador(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="asm"`, "Suma 5 y 3", "a0 = 8"}, nil)
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 72 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/ASM-1.1.2", []string{`data-lenguaje-activo="asm"`, `data-entorno="programacion"`, "main.s", "RISC-V", "Cuánto vale cada registro"}, []string{"Python"})
 	n.completar("ASM-1.1.1")
 	n.escoger("cob")
 	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 96 retos"}, nil)
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 72 retos"}, nil)
 }
 
 // C entra igual: su nivel, su editor y su avance aparte.
@@ -198,7 +198,7 @@ func TestAprenderConC(t *testing.T) {
 	n.debe("/aula/programacion/C-1.1.2", []string{`data-lenguaje-activo="c"`, `data-entorno="programacion"`, "main.c", "C17"}, []string{"Paso a paso"})
 	n.completar("C-1.1.1")
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 72 retos"}, nil)
 	n.escoger("c")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }

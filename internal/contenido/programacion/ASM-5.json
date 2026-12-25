@@ -1,0 +1,596 @@
+{
+  "id": "ASM-5",
+  "nombre": "Funciones y pila",
+  "pasos": [
+    "Llamar y volver",
+    "La pila",
+    "El acuerdo de los registros",
+    "Listas y recursión"
+  ],
+  "retos": [
+    {
+      "id": "ASM-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Ir, hacer y volver",
+      "explicacion": "Una **función** es un trozo de programa con nombre, que se usa desde varios sitios. Empieza en una etiqueta y se llama con `call`. Cuando termina, `ret` vuelve justo a la línea de después del `call`.\n\nPor acuerdo entre todos los programadores, los datos entran en `a0`, `a1`, `a2`… y el resultado sale en `a0`.\n\nLas funciones se escriben debajo del programa principal, y un `j fin` evita que el procesador entre en ellas por accidente.",
+      "ejemplo": "    li a0, 10\n    call mas_uno\n    call mas_uno\n    j fin\n\nmas_uno:\n    addi a0, a0, 1\n    ret\n\nfin:\n",
+      "despues": "La misma función se llama dos veces: `a0` termina en 12.",
+      "tarea": "El programa principal ya está. Escribe la función `doble`, que devuelve en `a0` el doble de lo que recibió en `a0`.",
+      "pista": "Una orden para doblar y `ret` para volver.",
+      "inicial": "    li a0, 6\n    call doble\n    j fin\n\ndoble:\n    # escribe aquí la función\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 12
+            }
+          },
+          {
+            "llama": "doble",
+            "entradas": {
+              "a0": 50
+            },
+            "registros": {
+              "a0": 100
+            }
+          },
+          {
+            "llama": "doble",
+            "entradas": {
+              "a0": -4
+            },
+            "registros": {
+              "a0": -8
+            }
+          }
+        ]
+      },
+      "exito": "Tu primera función. Escrita una vez y lista para usar mil."
+    },
+    {
+      "id": "ASM-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Entrar sin que nadie llame",
+      "explicacion": "Una etiqueta no es una pared. Cuando el programa principal se acaba, el procesador sigue con la línea de abajo, y si ahí está la función, **entra en ella** otra vez, sin que nadie la haya llamado.\n\nEntonces `ret` vuelve al último sitio que recordaba, y el programa se queda dando vueltas.\n\nPor eso el programa principal termina siempre con un salto que pasa por encima de las funciones.",
+      "ejemplo": "    li a0, 8\n    call mitad\n    mv a3, a0\n    j fin\n\nmitad:\n    srai a0, a0, 1\n    ret\n\nfin:\n",
+      "despues": "`a3` vale 4. `j fin` se salta la función y el programa termina.",
+      "tarea": "Este programa calcula el triple de 3 y no termina nunca. Arréglalo para que `a0` termine en 9.",
+      "pista": "Falta una línea después del `call`, y una etiqueta al final de todo.",
+      "inicial": "    li a0, 3\n    call triple\n\ntriple:\n    add t0, a0, a0\n    add a0, a0, t0\n    ret\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 9
+            }
+          },
+          {
+            "llama": "triple",
+            "entradas": {
+              "a0": 5
+            },
+            "registros": {
+              "a0": 15
+            }
+          }
+        ]
+      },
+      "exito": "Cada función en su sitio, y se entra solo por la puerta."
+    },
+    {
+      "id": "ASM-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El mayor de tres",
+      "explicacion": "Una función puede recibir varios datos: el primero en `a0`, el segundo en `a1`, y así. Dentro puede tener sus propias etiquetas y sus saltos.\n\nLo bueno es combinarlas. Si tienes una que resta, puedes llamarla dos veces y usar el resultado de la primera como dato de la segunda.",
+      "ejemplo": "    li a0, 20\n    li a1, 3\n    call restar\n    li a1, 5\n    call restar\n    j fin\n\nrestar:\n    sub a0, a0, a1\n    ret\n\nfin:\n",
+      "despues": "20 menos 3 son 17, y 17 menos 5 son 12.",
+      "tarea": "Escribe el programa desde cero. La función `mayor` recibe dos números, en `a0` y `a1`, y devuelve en `a0` el mayor.\n\nEl programa principal recibe tres números, en `a0`, `a1` y `a2`, y deja en `a0` el mayor de los tres, llamando dos veces a `mayor`.",
+      "pista": "El mayor de los dos primeros queda en `a0`. Pasa el tercero a `a1` y vuelve a llamar.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 4,
+              "a1": 9,
+              "a2": 2
+            },
+            "registros": {
+              "a0": 9
+            }
+          },
+          {
+            "entradas": {
+              "a0": 2,
+              "a1": 4,
+              "a2": 9
+            },
+            "registros": {
+              "a0": 9
+            }
+          },
+          {
+            "entradas": {
+              "a0": 9,
+              "a1": 4,
+              "a2": 2
+            },
+            "registros": {
+              "a0": 9
+            }
+          },
+          {
+            "entradas": {
+              "a0": -5,
+              "a1": -1,
+              "a2": -9
+            },
+            "registros": {
+              "a0": -1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 3,
+              "a1": 8
+            },
+            "registros": {
+              "a0": 8
+            },
+            "llama": "mayor"
+          },
+          {
+            "entradas": {
+              "a0": 8,
+              "a1": 3
+            },
+            "registros": {
+              "a0": 8
+            },
+            "llama": "mayor"
+          }
+        ],
+        "usa": [
+          {
+            "texto": "call",
+            "veces": 2,
+            "mensaje": "El resultado es correcto. Ahora hazlo llamando dos veces a `mayor`, con `call`."
+          }
+        ]
+      },
+      "exito": "Dos llamadas y tres números comparados. Las funciones se combinan como piezas."
+    },
+    {
+      "id": "ASM-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Guardar algo mientras tanto",
+      "explicacion": "Una función puede usar los registros `a` y `t` como quiera. Si tienes algo importante en uno de ellos, después de un `call` puede haber desaparecido.\n\nPara guardarlo está la **pila**: un trozo de memoria para cosas de paso. El registro `sp` dice por dónde va. Se usa siempre igual:\n\nhacer sitio: `addi sp, sp, -16`\n\nguardar: `sw a0, 12(sp)`\n\nrecuperar: `lw a0, 12(sp)`\n\ndevolver el sitio: `addi sp, sp, 16`\n\nPor acuerdo, el sitio se pide de 16 en 16 bytes. Ahí caben cuatro números: en 0, 4, 8 y 12.",
+      "ejemplo": "    li t2, 77\n    addi sp, sp, -16\n    sw t2, 8(sp)\n    li t2, 0\n    lw t2, 8(sp)\n    addi sp, sp, 16\n",
+      "despues": "`t2` pasa por 0 y vuelve a valer 77.",
+      "tarea": "En `a0` llega un precio. La función `impuesto` lo cambia por su impuesto y además borra otros registros. Al final, `a0` tiene que valer el precio **más** el impuesto.\n\nGuarda el precio en la pila antes de llamar y recupéralo en `a1` después.",
+      "pista": "Dos líneas antes del `call` y dos después. Lo que le quitas a `sp` se lo devuelves.",
+      "inicial": "    # guarda el precio en la pila\n\n    call impuesto\n    # recupera el precio en a1 y devuelve el sitio\n\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 800
+            },
+            "registros": {
+              "a0": 900
+            }
+          },
+          {
+            "entradas": {
+              "a0": 80
+            },
+            "registros": {
+              "a0": 90
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a0": 0
+            }
+          }
+        ],
+        "usa": [
+          {
+            "texto": "sw",
+            "mensaje": "El resultado es correcto. Ahora hazlo guardando el precio en la pila, con `sw`."
+          }
+        ]
+      },
+      "exito": "La pila guarda, y nadie más la toca. Si la dejas como estaba, claro."
+    },
+    {
+      "id": "ASM-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La función que no sabe volver",
+      "explicacion": "¿Cómo sabe `ret` adónde volver? `call` apunta la dirección de vuelta en el registro `ra` (*return address*), y `ret` salta a ella.\n\nPero solo hay un `ra`. Si una función llama a otra, el segundo `call` escribe encima, y la primera **olvida su propia vuelta**.\n\nLa regla: toda función que use `call` guarda `ra` en la pila al entrar y lo recupera antes de `ret`.",
+      "ejemplo": "    li a0, 1\n    call dos_pasos\n    j fin\n\ndos_pasos:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    call paso\n    call paso\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\npaso:\n    addi a0, a0, 1\n    ret\n\nfin:\n",
+      "despues": "`a0` termina en 3. `paso` no llama a nadie, así que no necesita guardar nada.",
+      "tarea": "La función `cuadruple` dobla dos veces, y no consigue volver. Arréglala para que `a0` termine en 20.",
+      "pista": "Dos líneas al entrar en `cuadruple` y dos antes de su `ret`.",
+      "inicial": "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    call doble\n    call doble\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 20
+            }
+          },
+          {
+            "llama": "cuadruple",
+            "entradas": {
+              "a0": 3
+            },
+            "registros": {
+              "a0": 12
+            }
+          }
+        ]
+      },
+      "exito": "Guardar la vuelta al entrar y recuperarla al salir. Casi todas las funciones del mundo empiezan y terminan así."
+    },
+    {
+      "id": "ASM-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Dos entradas y dos refrescos",
+      "explicacion": "En los 16 bytes que pides caben cuatro números. Una función guarda ahí su `ra` y todo lo que necesite después de llamar a otra.\n\nDecide antes qué va en cada sitio y no lo cambies: `ra` en 12, el segundo dato en 8, el primer resultado en 4.",
+      "ejemplo": "    li a0, 9\n    call f\n    j fin\n\nf:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a0, 8(sp)\n    call cero\n    lw a0, 8(sp)\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ncero:\n    li a0, 0\n    ret\n\nfin:\n",
+      "despues": "`cero` borra `a0`, pero `f` lo había guardado: `a0` termina en 9.",
+      "tarea": "Dos amigos van al cine. En `a0` está el precio de una entrada y en `a1` el de un refresco. Escribe el programa desde cero:\n\n`doble` recibe un número en `a0` y devuelve el doble\n\n`total` recibe los dos precios y devuelve en `a0` lo que pagan por dos entradas y dos refrescos, llamando **dos veces** a `doble`\n\nEl programa principal llama a `total`.",
+      "pista": "Antes del primer `call`, guarda `ra` y `a1`. Después, guarda el primer resultado.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 10,
+              "a1": 3
+            },
+            "registros": {
+              "a0": 26
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0,
+              "a1": 7
+            },
+            "registros": {
+              "a0": 14
+            }
+          },
+          {
+            "entradas": {
+              "a0": 25,
+              "a1": 25
+            },
+            "registros": {
+              "a0": 100
+            },
+            "llama": "total"
+          },
+          {
+            "entradas": {
+              "a0": 4
+            },
+            "registros": {
+              "a0": 8
+            },
+            "llama": "doble"
+          }
+        ],
+        "usa": [
+          {
+            "texto": "call doble",
+            "veces": 2,
+            "mensaje": "El resultado es correcto. Ahora hazlo llamando dos veces a `doble` desde `total`."
+          }
+        ]
+      },
+      "exito": "Una función que llama a otra dos veces y no pierde nada por el camino."
+    },
+    {
+      "id": "ASM-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Los registros que se respetan",
+      "explicacion": "Guardar en la pila cada vez es pesado. Por eso hay otro grupo de registros, de `s0` a `s11`. El acuerdo es este:\n\nlos `a` y los `t` los puede cambiar cualquier función\n\nlos `s` **se devuelven como estaban**\n\nAsí que en el programa principal, lo que tenga que sobrevivir a un `call` va en un registro `s`. Por ejemplo, el contador de un ciclo que llama a una función.",
+      "ejemplo": "    li s1, 40\n    li a0, 1\n    call f\n    add a3, a0, s1\n    j fin\n\nf:\n    li t0, 99\n    addi a0, a0, 1\n    ret\n\nfin:\n",
+      "despues": "`s1` sigue valiendo 40 después de la llamada: `a3` termina en 42.",
+      "tarea": "La función `sumar7` ya está escrita, y cambia `a1` y `t0`. Llámala tantas veces como diga `a1`, que es 1 o más. El resultado queda en `a0`.",
+      "pista": "Copia `a1` en `s0` antes del ciclo, y cuenta con `s0`.",
+      "inicial": "    # llama a sumar7 tantas veces como diga a1\n\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 1,
+              "a1": 3
+            },
+            "registros": {
+              "a0": 22
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0,
+              "a1": 1
+            },
+            "registros": {
+              "a0": 7
+            }
+          },
+          {
+            "entradas": {
+              "a0": 5,
+              "a1": 10
+            },
+            "registros": {
+              "a0": 75
+            }
+          }
+        ]
+      },
+      "exito": "El contador sobrevivió a diez llamadas. Para eso están los `s`."
+    },
+    {
+      "id": "ASM-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Romper el acuerdo",
+      "explicacion": "El acuerdo obliga a los dos lados. Si **tu función** usa un registro `s`, tiene que guardarlo en la pila al entrar y recuperarlo antes de `ret`. Quien te llamó puede tener ahí algo importante.\n\nSi solo necesitas un registro para una cuenta rápida, es más fácil usar uno `t`: nadie espera encontrarlo igual.",
+      "ejemplo": "    li s1, 3\n    li a0, 4\n    call cubo\n    j fin\n\ncubo:\n    addi sp, sp, -16\n    sw s1, 12(sp)\n    mv s1, a0\n    slli a0, s1, 1\n    lw s1, 12(sp)\n    addi sp, sp, 16\n    ret\n\nfin:\n",
+      "despues": "`cubo` usa `s1`, pero lo deja en 3, como lo encontró.",
+      "tarea": "El programa principal guarda un 100 en `s0`, y al volver de `mas_cinco` ya no está: `a1` debería terminar en 115 y termina en 20. Arregla la **función**.",
+      "pista": "Usa `t0` dentro de la función. También vale guardar `s0` en la pila.",
+      "inicial": "    li s0, 100\n    li a0, 10\n    call mas_cinco\n    add a1, a0, s0\n    j fin\n\nmas_cinco:\n    li s0, 5\n    add a0, a0, s0\n    ret\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 15,
+              "a1": 115
+            }
+          },
+          {
+            "llama": "mas_cinco",
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a0": 6
+            }
+          }
+        ]
+      },
+      "exito": "Quien llama confía en ti. Un acuerdo que todos cumplen vale más que mil comprobaciones."
+    },
+    {
+      "id": "ASM-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Doblar una hoja de papel",
+      "explicacion": "Una función que llama a otra dentro de un ciclo necesita las dos cosas: guardar `ra`, porque usa `call`, y un registro `s` para el contador, que también hay que guardar.\n\nEl comienzo y el final de la función son un espejo: lo que se guarda al entrar se recupera al salir.",
+      "ejemplo": "    li a0, 5\n    call g\n    j fin\n\ng:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw s1, 8(sp)\n    mv s1, a0\n    call h\n    add a0, a0, s1\n    lw s1, 8(sp)\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\nh:\n    li a0, 1\n    ret\n\nfin:\n",
+      "despues": "`g` recuerda el 5 en `s1` mientras `h` lo borra de `a0`: el resultado es 6.",
+      "tarea": "Cada vez que doblas una hoja, su grosor se multiplica por 2. Escribe desde cero la función `doblar`: recibe el grosor en `a0` y cuántas veces se dobla en `a1`, y devuelve el grosor final en `a0`. Con 0 veces, el grosor no cambia.\n\nTiene que llamar a otra función tuya, `doble`, en cada vuelta. El programa principal llama a `doblar`.",
+      "pista": "Guarda `ra` y `s0`. Copia `a1` en `s0`. Pregunta al principio del ciclo si ya terminaste.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 3,
+              "a1": 4
+            },
+            "registros": {
+              "a0": 48
+            }
+          },
+          {
+            "entradas": {
+              "a0": 5,
+              "a1": 0
+            },
+            "registros": {
+              "a0": 5
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1,
+              "a1": 10
+            },
+            "registros": {
+              "a0": 1024
+            },
+            "llama": "doblar"
+          },
+          {
+            "entradas": {
+              "a0": 21
+            },
+            "registros": {
+              "a0": 42
+            },
+            "llama": "doble"
+          }
+        ],
+        "usa": [
+          {
+            "texto": "call doble",
+            "mensaje": "El resultado es correcto. Ahora hazlo llamando a `doble` en cada vuelta."
+          }
+        ]
+      },
+      "exito": "Con 42 dobleces, una hoja llegaría a la Luna. Tu función lo calcula en 42 vueltas."
+    },
+    {
+      "id": "ASM-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Darle una lista a una función",
+      "explicacion": "Una lista no cabe en un registro, así que a la función se le da **la dirección** donde empieza, en `a0`, y **cuántos números** hay, en `a1`.\n\nLa función recorre la lista desde ahí. No sabe cómo se llama la etiqueta ni le hace falta: sirve para cualquier lista.",
+      "ejemplo": ".data\npar: .word 8, 5\n\n.text\n    la a0, par\n    call primero\n    j fin\n\nprimero:\n    lw a0, 0(a0)\n    ret\n\nfin:\n",
+      "despues": "`primero` recibe una dirección y devuelve lo que hay en ella: 8.",
+      "tarea": "Escribe la función `sumar`. Recibe en `a0` la dirección de una lista y en `a1` cuántos números tiene, y devuelve en `a0` la suma. No uses la etiqueta `notas` dentro de la función.",
+      "pista": "Lleva la suma en `t0`, porque `a0` guarda la dirección. Al final, cópiala en `a0`.",
+      "inicial": ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    # escribe aquí la función\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 300
+            }
+          },
+          {
+            "datos": {
+              "notas": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            "registros": {
+              "a0": 10
+            }
+          },
+          {
+            "llama": "sumar",
+            "entradas": {
+              "a0": 131076,
+              "a1": 2
+            },
+            "registros": {
+              "a0": 175
+            },
+            "mensaje": "La función tiene que servir para cualquier lista. La probamos desde el segundo número, con `a1` = 2, y no da 175. Usa la dirección de `a0` y la cantidad de `a1`."
+          },
+          {
+            "llama": "sumar",
+            "entradas": {
+              "a0": 131072,
+              "a1": 0
+            },
+            "registros": {
+              "a0": 0
+            },
+            "mensaje": "Con una lista vacía, `a1` = 0, la suma tiene que ser 0."
+          }
+        ]
+      },
+      "exito": "Una sola función para todas las listas que tengas."
+    },
+    {
+      "id": "ASM-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La salida que olvida la pila",
+      "explicacion": "Si una función puede terminar por dos caminos, **los dos** tienen que devolver la pila como estaba.\n\nCuando uno se olvida, el programa parece funcionar. Pero cada llamada deja 16 bytes perdidos, y después de muchas la pila se llena y todo se cae lejos de donde está el fallo.\n\nLo más seguro es que haya **una sola salida**: todos los caminos saltan a ella, y ahí se recupera todo.",
+      "ejemplo": "    li a0, 0\n    call revisar\n    j fin\n\nrevisar:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    beqz a0, salida\n    li a0, 1\nsalida:\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\nfin:\n",
+      "despues": "Con 0 o con otro número, se pasa siempre por `salida`.",
+      "tarea": "La función `absoluto` le quita el signo a un número. El resultado es correcto, pero con números positivos deja la pila movida. Arréglala.",
+      "pista": "Mueve la etiqueta `listo` para que los dos caminos recuperen la pila.",
+      "inicial": "    li a0, 7\n    call absoluto\n    j fin\n\nabsoluto:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    bgez a0, listo\n    call cambiar\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\ncambiar:\n    neg a0, a0\n    ret\n\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 7
+            }
+          },
+          {
+            "llama": "absoluto",
+            "entradas": {
+              "a0": -5
+            },
+            "registros": {
+              "a0": 5
+            }
+          },
+          {
+            "llama": "absoluto",
+            "entradas": {
+              "a0": 12
+            },
+            "registros": {
+              "a0": 12
+            }
+          }
+        ]
+      },
+      "exito": "Una entrada, una salida, y la pila siempre en su sitio."
+    },
+    {
+      "id": "ASM-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La función que se llama a sí misma",
+      "explicacion": "Una función puede llamarse a sí misma. Se llama **recursión**, y funciona gracias a la pila: cada llamada guarda ahí sus propios datos, unos encima de otros.\n\nHacen falta dos cosas. Un caso en el que **no** se llama más, para poder parar. Y que cada llamada trabaje con algo **más pequeño**.\n\nLa suma de 1 a 5 es 5 más la suma de 1 a 4. Y la suma hasta 0 es 0.",
+      "ejemplo": "    li a0, 3\n    call bajar\n    j fin\n\nbajar:\n    beqz a0, listo\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    addi a0, a0, -1\n    call bajar\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n",
+      "despues": "`bajar` se llama a sí misma con 2, con 1 y con 0. Ahí para, y todas van volviendo.",
+      "tarea": "Escribe desde cero la función `suma`: recibe un número en `a0` y devuelve la suma de todos desde 1 hasta él, **llamándose a sí misma**. Con 0 devuelve 0. El programa principal la llama con el número que ya trae `a0`.",
+      "pista": "Guarda `ra` y tu número. Resta 1, llama a `suma`, recupera tu número y súmalo.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 5
+            },
+            "registros": {
+              "a0": 15
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a0": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a0": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 100
+            },
+            "registros": {
+              "a0": 5050
+            },
+            "llama": "suma"
+          }
+        ],
+        "usa": [
+          {
+            "texto": "call suma",
+            "veces": 2,
+            "mensaje": "El resultado es correcto. Ahora hazlo sin un ciclo: `suma` tiene que llamarse a sí misma."
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 5. Cien llamadas apiladas, y todas supieron volver."
+    }
+  ]
+}

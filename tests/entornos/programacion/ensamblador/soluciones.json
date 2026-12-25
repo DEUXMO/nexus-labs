@@ -101,5 +101,601 @@
    ".word 0x01400513\n.word 0x01e00593\n.word 0x03200613\n.word 0x00000013\nli a3, 0\n",
    ".word 0x02000513\n.word 0x03000593\n.word 0x00b50633\n"
   ]
+ },
+ "ASM-2.1.1": {
+  "solucion": "slli a1, a0, 10\n",
+  "mal": [
+   "slli a1, a0, 1024\n",
+   "slli a1, a0, 2\n",
+   "slli a0, a0, 10\n",
+   "srli a1, a0, 10\n",
+   "sll a1, a0, 10\n"
+  ]
+ },
+ "ASM-2.1.2": {
+  "solucion": "add a2, a0, a1\nsrli a2, a2, 1\n",
+  "mal": [
+   "srli a2, a0, 1\nsrli a3, a1, 1\nadd a2, a2, a3\naddi a2, a2, 1\n",
+   "add a2, a0, a1\n",
+   "srli a2, a2, 1\nadd a2, a0, a1\n",
+   "add a2, a0, a1\nslli a2, a2, 1\n"
+  ]
+ },
+ "ASM-2.1.3": {
+  "solucion": "slli a1, a0, 3\nslli a2, a0, 1\nadd a1, a1, a2\n",
+  "mal": [
+   "slli a1, a0, 10\n",
+   "slli a1, a0, 3\nslli a1, a0, 1\nadd a1, a1, a1\n",
+   "slli a1, a0, 3\naddi a1, a1, 2\n",
+   "slli a1, a0, 3\nadd a1, a1, a0\n",
+   "li a2, 10\nmul a1, a0, a2\n"
+  ]
+ },
+ "ASM-2.2.1": {
+  "solucion": "andi a1, a0, 1\n",
+  "mal": [
+   "andi a1, a0, 2\n",
+   "and a1, a0, 1\n",
+   "ori a1, a0, 1\n",
+   "andi a1, a0, 0\n",
+   "li a1, 1\n"
+  ]
+ },
+ "ASM-2.2.2": {
+  "solucion": "# enciende la tercera luz\nori a0, a0, 4\n",
+  "mal": [
+   "# enciende la tercera luz\nxori a0, a0, 4\n",
+   "# enciende la tercera luz\nandi a0, a0, 4\n",
+   "# enciende la tercera luz\nori a0, a0, 3\n",
+   "li a0, 5\n"
+  ]
+ },
+ "ASM-2.2.3": {
+  "solucion": "ori a0, a0, 0b010\nandi a0, a0, 0b110\nsrli a1, a0, 2\n",
+  "mal": [
+   "addi a0, a0, 2\nandi a0, a0, 0b110\nsrli a1, a0, 2\n",
+   "ori a0, a0, 0b010\nandi a1, a0, 0b100\nandi a0, a0, 0b110\n",
+   "ori a0, a0, 0b010\nsrli a1, a0, 2\n",
+   "li a0, 6\nli a1, 1\n",
+   "ori a0, a0, 0b010\nxori a0, a0, 0b001\nsrli a1, a0, 2\n"
+  ]
+ },
+ "ASM-2.3.1": {
+  "solucion": "not a1, a0\naddi a1, a1, 1\n",
+  "mal": [
+   "not a1, a0\n",
+   "addi a1, a0, 1\nnot a1, a1\n",
+   "neg a1, a0\n",
+   "sub a1, zero, a0\n",
+   "not a0, a0\naddi a1, a1, 1\n"
+  ]
+ },
+ "ASM-2.3.2": {
+  "solucion": "srai a1, a0, 1\n",
+  "mal": [
+   "srai a1, a0, 2\n",
+   "slli a1, a0, 1\n",
+   "srli a1, a0, 1\nneg a1, a1\n",
+   "srai a0, a0, 1\n"
+  ]
+ },
+ "ASM-2.3.3": {
+  "solucion": "slli a1, a0, 24\nsrai a1, a1, 24\n",
+  "mal": [
+   "slli a1, a0, 24\nsrli a1, a1, 24\n",
+   "andi a1, a0, 255\n",
+   "slli a1, a0, 8\nsrai a1, a1, 8\n",
+   "srai a1, a0, 24\n",
+   "addi a1, a0, -256\n"
+  ]
+ },
+ "ASM-2.4.1": {
+  "solucion": "slli a3, a0, 16\nslli a4, a1, 8\nor a3, a3, a4\nor a3, a3, a2\n",
+  "mal": [
+   "slli a3, a0, 8\nslli a4, a1, 8\nor a3, a3, a4\nor a3, a3, a2\n",
+   "slli a3, a2, 16\nslli a4, a1, 8\nor a3, a3, a4\nor a3, a3, a0\n",
+   "slli a3, a0, 16\nslli a4, a1, 8\nand a3, a3, a4\nand a3, a3, a2\n",
+   "slli a3, a0, 16\nslli a4, a1, 8\nor a3, a4, a2\n",
+   "add a3, a0, a1\nadd a3, a3, a2\n"
+  ]
+ },
+ "ASM-2.4.2": {
+  "solucion": "srli a1, a0, 8\nandi a1, a1, 255\n",
+  "mal": [
+   "andi a1, a0, 255\n",
+   "srli a1, a0, 8\nandi a1, a1, 128\n",
+   "andi a1, a0, 255\nsrli a1, a1, 8\n",
+   "srli a1, a0, 16\nandi a1, a1, 255\n"
+  ]
+ },
+ "ASM-2.4.3": {
+  "solucion": "andi a1, a0, 0b11111\nsrli a2, a0, 5\nandi a2, a2, 0b1111\nsrli a3, a0, 9\naddi a3, a3, 1980\n",
+  "mal": [
+   "andi a1, a0, 0b11111\nsrli a2, a0, 5\nandi a2, a2, 0b1111\nsrli a3, a0, 9\n",
+   "andi a1, a0, 0b11111\nsrli a2, a0, 5\nsrli a3, a0, 9\naddi a3, a3, 1980\n",
+   "andi a1, a0, 0b11111\nsrli a2, a0, 5\nandi a2, a2, 0b1111\nsrli a3, a0, 8\naddi a3, a3, 1980\n",
+   "andi a1, a0, 0b1111\nsrli a2, a0, 5\nandi a2, a2, 0b1111\nsrli a3, a0, 9\naddi a3, a3, 1980\n",
+   "andi a1, a0, 0b11111\nsrli a2, a1, 5\nandi a2, a2, 0b1111\nsrli a3, a0, 9\naddi a3, a3, 1980\n"
+  ]
+ },
+ "ASM-3.1.1": {
+  "solucion": "    li a0, 50\n    j sigue\n    li a0, 0\nsigue:\n    li a1, 7\n",
+  "mal": [
+   "    li a0, 50\n    li a1, 7\n",
+   "    li a0, 50\n    j sigue\n    li a0, 0\nsigue\n    li a1, 7\n",
+   "    li a0, 50\n    j sigue\n    li a0, 0\n    li a1, 7\n",
+   "    li a0, 50\n    li a0, 0\n    j sigue\nsigue:\n    li a1, 7\n",
+   "    li a0, 50\n    j sigue\n    li a0, 0\n    li a1, 7\nsigue:\n",
+   "    li a0, 50\n    j sigue:\n    li a0, 0\nsigue:\n    li a1, 7\n"
+  ]
+ },
+ "ASM-3.1.2": {
+  "solucion": "    beq a0, a1, bien\n    li a2, 0\n    j fin\nbien:\n    li a2, 1\nfin:\n",
+  "mal": [
+   "    bne a0, a1, bien\n    li a2, 0\nbien:\n    li a2, 1\n",
+   "    bne a0, a1, bien\n    li a2, 0\n    j fin\nbien:\n    li a2, 1\nfin:\n",
+   "    beq a0, a1, bien\n    li a2, 0\n    j bien\nbien:\n    li a2, 1\nfin:\n",
+   "    li a2, 0\n",
+   "    beq a0, 1234, bien\n    li a2, 0\n    j fin\nbien:\n    li a2, 1\nfin:\n"
+  ]
+ },
+ "ASM-3.1.3": {
+  "solucion": "    li a1, 0\n    beqz a0, fin\n    li a1, 1\n    addi a0, a0, -1\nfin:\n",
+  "mal": [
+   "    li a1, 0\n    li a1, 1\n    addi a0, a0, -1\nfin:\n",
+   "    li a1, 0\n    bnez a0, fin\n    li a1, 1\n    addi a0, a0, -1\nfin:\n",
+   "    li a1, 0\n    addi a0, a0, -1\n    beqz a0, fin\n    li a1, 1\nfin:\n",
+   "    li a1, 0\n    beqz a0, fin\n    addi a0, a0, -1\nfin:\n",
+   "    li a1, 0\n    beqz a0, fin\n    li a1, 1\n    addi a0, a0, 1\nfin:\n"
+  ]
+ },
+ "ASM-3.2.1": {
+  "solucion": "    mv a2, a0\n    bge a0, a1, fin\n    mv a2, a1\nfin:\n",
+  "mal": [
+   "    mv a2, a0\n    blt a0, a1, fin\n    mv a2, a1\nfin:\n",
+   "    mv a2, a0\n    mv a2, a1\nfin:\n",
+   "    bge a0, a1, fin\n    mv a2, a1\nfin:\n",
+   "    mv a2, a0\n    bgeu a0, a1, fin\n    mv a2, a1\nfin:\n",
+   "    mv a2, a0\n    bge a0, a1, fin\n    mv a2, a1\n",
+   "    mv a2, a0\n    bge a0, a1\n    mv a2, a1\nfin:\n"
+  ]
+ },
+ "ASM-3.2.2": {
+  "solucion": "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 100\n    blt a0, t0, fin\n    li a1, 0\nfin:\n",
+  "mal": [
+   "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 100\n    ble a0, t0, fin\n    li a1, 0\nfin:\n",
+   "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 100\n    bgt a0, t0, fin\n    li a1, 0\nfin:\n",
+   "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 101\n    blt a0, t0, fin\n    li a1, 0\nfin:\n",
+   "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 100\n    blt a0, t0, fin\n    li a1, 10\nfin:\n",
+   "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 100\n    blt a0, 100, fin\n    li a1, 0\nfin:\n"
+  ]
+ },
+ "ASM-3.2.3": {
+  "solucion": "    li a1, 3\n    li t0, 90\n    bge a0, t0, fin\n    li a1, 2\n    li t0, 60\n    bge a0, t0, fin\n    li a1, 1\nfin:\n",
+  "mal": [
+   "    li a1, 3\n    li t0, 90\n    bgt a0, t0, fin\n    li a1, 2\n    li t0, 60\n    bgt a0, t0, fin\n    li a1, 1\nfin:\n",
+   "    li a1, 2\n    li t0, 60\n    bge a0, t0, fin\n    li a1, 3\n    li t0, 90\n    bge a0, t0, fin\n    li a1, 1\nfin:\n",
+   "    li a1, 3\n    li t0, 90\n    blt a0, t0, fin\n    li a1, 2\n    li t0, 60\n    blt a0, t0, fin\n    li a1, 1\nfin:\n",
+   "    li a1, 3\n    li t0, 90\n    bge a0, t0, fin\n    li a1, 2\n    bge a0, t0, fin\n    li a1, 1\nfin:\n",
+   "    li a1, 3\n    li t0, 90\n    bge a0, t0, fin\n    li a1, 2\nfin:\n"
+  ]
+ },
+ "ASM-3.3.1": {
+  "solucion": "    li a2, 0\nbucle:\n    add a2, a2, a0\n    addi a1, a1, -1\n    bnez a1, bucle\n",
+  "mal": [
+   "    li a2, 0\nbucle:\n    add a2, a2, a0\n    bnez a1, bucle\n",
+   "    li a2, 0\nbucle:\n    add a2, a2, a0\n    addi a1, a1, -1\n    beqz a1, bucle\n",
+   "    li a2, 0\nbucle:\n    add a2, a2, a1\n    addi a1, a1, -1\n    bnez a1, bucle\n",
+   "    li a2, 0\nbucle:\n    add a2, a2, a0\n    addi a1, a1, -1\n",
+   "    li a2, 0\nbucle:\n    add a2, a2, a0\n    addi a1, a1, 1\n    bnez a1, bucle\n",
+   "    mul a2, a0, a1\n"
+  ]
+ },
+ "ASM-3.3.2": {
+  "solucion": "    li a1, 0\n    li a0, 5\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+  "mal": [
+   "    li a1, 0\nbucle:\n    li a0, 5\n    add a1, a1, a0\n    addi a0, a0, -1\n",
+   "    li a1, 0\n    li a0, 5\n    add a1, a1, a0\nbucle:\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+   "bucle:\n    li a1, 0\n    li a0, 5\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+   "    li a1, 0\n    li a0, 5\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    beqz a0, bucle\n",
+   "    li a1, 0\n    li a0, 4\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n"
+  ]
+ },
+ "ASM-3.3.3": {
+  "solucion": "    li a2, 0\n    li t0, 0\nbucle:\n    bge t0, a0, fin\n    add t0, t0, a1\n    addi a2, a2, 1\n    j bucle\nfin:\n",
+  "mal": [
+   "    li a2, 0\n    li t0, 0\nbucle:\n    bgt t0, a0, fin\n    add t0, t0, a1\n    addi a2, a2, 1\n    j bucle\nfin:\n",
+   "    li a2, 0\n    li t0, 0\nbucle:\n    add t0, t0, a1\n    addi a2, a2, 1\n    blt t0, a0, bucle\n",
+   "    li a2, 0\n    li t0, 0\nbucle:\n    bge t0, a0, fin\n    add t0, t0, a1\n    addi a2, a2, 1\nfin:\n",
+   "    li a2, 0\n    li t0, 0\nbucle:\n    blt t0, a0, fin\n    add t0, t0, a1\n    addi a2, a2, 1\n    j bucle\nfin:\n",
+   "    li a2, 0\n    li t0, 0\nbucle:\n    bge t0, a0, fin\n    addi a2, a2, 1\n    j bucle\nfin:\n"
+  ]
+ },
+ "ASM-3.4.1": {
+  "solucion": "    li a2, 0\nbucle:\n    blt a0, a1, fin\n    sub a0, a0, a1\n    addi a2, a2, 1\n    j bucle\nfin:\n",
+  "mal": [
+   "    li a2, 0\nbucle:\n    ble a0, a1, fin\n    sub a0, a0, a1\n    addi a2, a2, 1\n    j bucle\nfin:\n",
+   "    li a2, 0\nbucle:\n    sub a0, a0, a1\n    addi a2, a2, 1\n    bge a0, a1, bucle\n",
+   "    li a2, 0\nbucle:\n    blt a0, a1, fin\n    sub a0, a1, a0\n    addi a2, a2, 1\n    j bucle\nfin:\n",
+   "    li a2, 0\nbucle:\n    blt a0, a1, fin\n    sub a0, a0, a1\n    addi a2, a2, 1\nfin:\n",
+   "    div a2, a0, a1\n    rem a0, a0, a1\n"
+  ]
+ },
+ "ASM-3.4.2": {
+  "solucion": "# suma desde a0 hasta 1\n    li a1, 0\n    beqz a0, fin\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\nfin:\n",
+  "mal": [
+   "# suma desde a0 hasta 1\n    li a1, 1\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bgtz a0, bucle\n",
+   "# suma desde a0 hasta 1\n    li a1, 0\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+   "# suma desde a0 hasta 1\n    li a1, 0\n    bnez a0, fin\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\nfin:\n",
+   "# suma desde a0 hasta 1\n    li a1, 0\nbucle:\n    beqz a0, bucle\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+   "# suma desde a0 hasta 1\n    li a1, 0\n    beqz a1, fin\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\nfin:\n"
+  ]
+ },
+ "ASM-3.4.3": {
+  "solucion": "bucle:\n    beq a0, a1, fin\n    blt a0, a1, menor\n    sub a0, a0, a1\n    j bucle\nmenor:\n    sub a1, a1, a0\n    j bucle\nfin:\n",
+  "mal": [
+   "bucle:\n    beq a0, a1, fin\n    blt a0, a1, menor\n    sub a0, a0, a1\nmenor:\n    sub a1, a1, a0\n    j bucle\nfin:\n",
+   "bucle:\n    beq a0, a1, fin\n    bgt a0, a1, menor\n    sub a0, a0, a1\n    j bucle\nmenor:\n    sub a1, a1, a0\n    j bucle\nfin:\n",
+   "bucle:\n    blt a0, a1, menor\n    sub a0, a0, a1\n    j bucle\nmenor:\n    sub a1, a1, a0\n    j bucle\nfin:\n",
+   "    beq a0, a1, fin\n    blt a0, a1, menor\n    sub a0, a0, a1\n    j fin\nmenor:\n    sub a1, a1, a0\nfin:\n",
+   "bucle:\n    beq a0, a1, fin\n    blt a0, a1, menor\n    sub a0, a0, a1\n    j bucle\nmenor:\n    sub a1, a0, a1\n    j bucle\nfin:\n"
+  ]
+ },
+ "ASM-4.1.1": {
+  "solucion": ".data\nprecio: .word 45\n\n.text\n    la t0, precio\n    lw a0, 0(t0)\n",
+  "mal": [
+   ".data\nprecio: .word 45\n\n.text\n    la a0, precio\n",
+   ".data\nprecio: .word 45\n\n.text\n    li a0, 45\n",
+   ".data\nprecio: .word 45\n\n.text\n    lw a0, precio\n",
+   ".data\nprecio: .word 45\n\n.text\n    li t0, precio\n    lw a0, 0(t0)\n",
+   ".data\nprecio: .word 45\n\n.text\n    la t0, precio\n    lw a0, t0\n",
+   ".data\nprecio: .word 45\n\n.text\n    la t0, precio\n    lw a0, 4(t0)\n",
+   ".data\nprecio: .word 45\n    la t0, precio\n    lw a0, 0(t0)\n"
+  ]
+ },
+ "ASM-4.1.2": {
+  "solucion": ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    lw t1, 0(t0)\n    addi t1, t1, 50\n    sw t1, 0(t0)\n",
+  "mal": [
+   ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    lw t1, 0(t0)\n    addi t1, t1, 50\n",
+   ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    addi t0, t0, 50\n    sw t0, 0(t0)\n",
+   ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    lw t1, 0(t0)\n    addi t0, t0, 50\n    sw t1, 0(t0)\n",
+   ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    li t1, 150\n    sw t1, 0(t0)\n",
+   ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    lw t1, 0(t0)\n    addi t1, t1, 50\n    lw t1, 0(t0)\n"
+  ]
+ },
+ "ASM-4.1.3": {
+  "solucion": ".data\nana:  .word 900\nluis: .word 100\n\n.text\n    la t0, ana\n    lw t1, 0(t0)\n    sub t1, t1, a0\n    sw t1, 0(t0)\n    la t0, luis\n    lw t1, 0(t0)\n    add t1, t1, a0\n    sw t1, 0(t0)\n",
+  "mal": [
+   ".data\nana:  .word 900\nluis: .word 100\n\n.text\n    la t0, ana\n    lw t1, 0(t0)\n    sub t1, t1, a0\n    sw t1, 0(t0)\n    lw t1, 0(t0)\n    add t1, t1, a0\n    sw t1, 0(t0)\n",
+   ".data\nana:  .word 900\nluis: .word 100\n\n.text\n    la t0, ana\n    lw t1, 0(t0)\n    sub t1, a0, t1\n    sw t1, 0(t0)\n    la t0, luis\n    lw t1, 0(t0)\n    add t1, t1, a0\n    sw t1, 0(t0)\n",
+   ".data\nana:  .word 900\nluis: .word 100\n\n.text\n    la t0, ana\n    lw t1, 0(t0)\n    sub t1, t1, a0\n    la t0, luis\n    lw t2, 0(t0)\n    add t2, t2, a0\n    sw t2, 0(t0)\n",
+   ".data\nana:  .word 900\npedro: .word 100\n\n.text\n    la t0, ana\n    lw t1, 0(t0)\n    sub t1, t1, a0\n    sw t1, 0(t0)\n    la t0, pedro\n    lw t1, 0(t0)\n    add t1, t1, a0\n    sw t1, 0(t0)\n",
+   ".data\nana:  .word 900\nana:  .word 900\nluis: .word 100\n\n.text\n    la t0, ana\n    lw t1, 0(t0)\n    sub t1, t1, a0\n    sw t1, 0(t0)\n    la t0, luis\n    lw t1, 0(t0)\n    add t1, t1, a0\n    sw t1, 0(t0)\n"
+  ]
+ },
+ "ASM-4.2.1": {
+  "solucion": ".data\nventas: .word 120, 80, 200\n\n.text\n    la t0, ventas\n    lw a0, 0(t0)\n    lw t1, 4(t0)\n    add a0, a0, t1\n    lw t1, 8(t0)\n    add a0, a0, t1\n",
+  "mal": [
+   ".data\nventas: .word 120, 80, 200\n\n.text\n    la t0, ventas\n    lw a0, 0(t0)\n    lw t1, 1(t0)\n    add a0, a0, t1\n    lw t1, 2(t0)\n    add a0, a0, t1\n",
+   ".data\nventas: .word 120, 80, 200\n\n.text\n    la t0, ventas\n    lw a0, 0(t0)\n    lw t1, 4(t0)\n    add a0, a0, t1\n    lw t1, 12(t0)\n    add a0, a0, t1\n",
+   ".data\nventas: .word 120, 80, 200\n\n.text\n    la t0, ventas\n    lw a0, 4(t0)\n    lw t1, 4(t0)\n    add a0, a0, t1\n    lw t1, 8(t0)\n    add a0, a0, t1\n",
+   ".data\nventas: .word 120, 80, 200\n\n.text\n    la t0, ventas\n    lw a0, 0(t0)\n    lw t1, 4(t0)\n    lw t1, 8(t0)\n    add a0, a0, t1\n",
+   ".data\nventas: .word 120, 80, 200\n\n.text\n    li a0, 400\n"
+  ]
+ },
+ "ASM-4.2.2": {
+  "solucion": ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 4\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+  "mal": [
+   ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 4\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 2\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 4\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 3\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 4\n    li a0, 0\nbucle:\n    lb t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 1\n    addi t1, t1, -1\n    bnez t1, bucle\n"
+  ]
+ },
+ "ASM-4.2.3": {
+  "solucion": ".data\nventas:  .word 45, 120, 8, 77, 50\ncuantos: .word 5\n\n.text\n    la t0, ventas\n    la t1, cuantos\n    lw t1, 0(t1)\n    li a0, 0\nbucle:\n    beqz t1, fin\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    j bucle\nfin:\n",
+  "mal": [
+   ".data\nventas:  .word 45, 120, 8, 77, 50\ncuantos: .word 5\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    beqz t1, fin\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    j bucle\nfin:\n",
+   ".data\nventas:  .word 45, 120, 8, 77, 50\ncuantos: .word 5\n\n.text\n    la t0, ventas\n    la t1, cuantos\n    li a0, 0\nbucle:\n    beqz t1, fin\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    j bucle\nfin:\n",
+   ".data\nventas:  .word 45, 120, 8, 77, 50\ncuantos: .word 5\n\n.text\n    la t0, ventas\n    la t1, cuantos\n    lw t1, 0(t1)\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nventas:  .word 45, 120, 8, 77, 50\ncuantos: .word 5\n\n.text\n    la t0, ventas\n    la t1, cuantos\n    lw t1, 0(t1)\nbucle:\n    li a0, 0\n    beqz t1, fin\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 4\n    addi t1, t1, -1\n    j bucle\nfin:\n",
+   ".data\nventas:  .word 45, 120, 8, 77, 50\ncuantos: .word 5\n\n.text\n    la t0, ventas\n    la t1, cuantos\n    lw t1, 0(t1)\n    li a0, 0\nbucle:\n    beqz t1, fin\n    lw t2, 0(t0)\n    add a0, a0, t0\n    addi t0, t0, 4\n    addi t1, t1, -1\n    j bucle\nfin:\n"
+  ]
+ },
+ "ASM-4.3.1": {
+  "solucion": ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 4\n    lw a0, 0(t0)\nbucle:\n    lw t2, 0(t0)\n    ble t2, a0, sigue\n    mv a0, t2\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+  "mal": [
+   ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 4\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    ble t2, a0, sigue\n    mv a0, t2\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 4\n    lw a0, 0(t0)\nbucle:\n    lw t2, 0(t0)\n    bge t2, a0, sigue\n    mv a0, t2\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 3\n    lw a0, 0(t0)\nbucle:\n    lw t2, 0(t0)\n    ble t2, a0, sigue\n    mv a0, t2\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 4\n    lw a0, 0(t0)\nbucle:\n    lw t2, 0(t0)\n    ble t2, a0, sigue\n    mv a0, t0\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 4\n    lw a0, 0(t0)\nbucle:\n    lw t2, 0(t0)\n    mv a0, t2\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n"
+  ]
+ },
+ "ASM-4.3.2": {
+  "solucion": ".data\nventas: .word 0, 45, 0, 80, 0\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    bnez t2, sigue\n    addi a0, a0, 1\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+  "mal": [
+   ".data\nventas: .word 0, 45, 0, 80, 0\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    bnez t0, sigue\n    addi a0, a0, 1\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nventas: .word 0, 45, 0, 80, 0\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    beqz t2, sigue\n    addi a0, a0, 1\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nventas: .word 0, 45, 0, 80, 0\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t1, 0(t0)\n    bnez t1, sigue\n    addi a0, a0, 1\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nventas: .word 0, 45, 0, 80, 0\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    bnez t2, sigue\n    sigue:\n    addi a0, a0, 1\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n"
+  ]
+ },
+ "ASM-4.3.3": {
+  "solucion": ".data\nprecios: .word 80, 250, 100, 99, 40\n\n.text\n    la t0, precios\n    li t1, 5\n    li t3, 100\nbucle:\n    lw t2, 0(t0)\n    blt t2, t3, sigue\n    srai t2, t2, 1\n    sw t2, 0(t0)\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+  "mal": [
+   ".data\nprecios: .word 80, 250, 100, 99, 40\n\n.text\n    la t0, precios\n    li t1, 5\n    li t3, 100\nbucle:\n    lw t2, 0(t0)\n    blt t2, t3, sigue\n    srai t2, t2, 1\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nprecios: .word 80, 250, 100, 99, 40\n\n.text\n    la t0, precios\n    li t1, 5\n    li t3, 100\nbucle:\n    lw t2, 0(t0)\n    ble t2, t3, sigue\n    srai t2, t2, 1\n    sw t2, 0(t0)\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nprecios: .word 80, 250, 100, 99, 40\n\n.text\n    la t0, precios\n    li t1, 5\n    li t3, 100\nbucle:\n    lw t2, 0(t0)\n    srai t2, t2, 1\n    sw t2, 0(t0)\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nprecios: .word 80, 250, 100, 99, 40\n\n.text\n    la t0, precios\n    li t1, 5\n    li t3, 100\nbucle:\n    lw t2, 0(t0)\n    addi t0, t0, 4\n    blt t2, t3, sigue\n    srai t2, t2, 1\n    sw t2, 0(t0)\nsigue:\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+   ".data\nprecios: .word 80, 250, 100, 99, 40\n\n.text\n    la t0, precios\n    li t1, 5\n    li t3, 100\nbucle:\n    lw t2, 0(t0)\n    blt t2, t3, sigue\n    srai t2, t2, 1\n    sw t2, 0(t0)\n    addi t0, t0, 4\nsigue:\n    addi t1, t1, -1\n    bnez t1, bucle\n"
+  ]
+ },
+ "ASM-4.4.1": {
+  "solucion": ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    la t0, palabra\n    li a0, 0\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    addi a0, a0, 1\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+  "mal": [
+   ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    la t0, palabra\n    li a0, 0\nbucle:\n    lbu t1, 0(t0)\n    addi a0, a0, 1\n    addi t0, t0, 1\n    bnez t1, bucle\n",
+   ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    la t0, palabra\n    li a0, 0\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    addi a0, a0, 1\n    addi t0, t0, 4\n    j bucle\nfin:\n",
+   ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    la t0, palabra\n    li a0, 0\nbucle:\n    lw t1, 0(t0)\n    beqz t1, fin\n    addi a0, a0, 1\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+   ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    li a0, 8\n",
+   ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    la t0, palabra\n    li a0, 0\nbucle:\n    lbu t1, 0(t0)\n    bnez t1, fin\n    addi a0, a0, 1\n    addi t0, t0, 1\n    j bucle\nfin:\n"
+  ]
+ },
+ "ASM-4.4.2": {
+  "solucion": ".data\nnombre: .asciz \"Marta\"\n\n.text\n    la t0, nombre\n    lbu a0, 0(t0)\n",
+  "mal": [
+   ".data\nnombre: .asciz \"Marta\"\n\n.text\n    la t0, nombre\n    li a0, 77\n",
+   ".data\nnombre: .asciz \"Marta\"\n\n.text\n    la t0, nombre\n    lbu a0, 1(t0)\n",
+   ".data\nnombre: .asciz \"Marta\"\n\n.text\n    la a0, nombre\n",
+   ".data\nnombre: .asciz \"Marta\"\n\n.text\n    la t0, nombre\n    lhu a0, 0(t0)\n"
+  ]
+ },
+ "ASM-4.4.3": {
+  "solucion": ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    blt t1, t2, sigue\n    bgt t1, t3, sigue\n    addi t1, t1, -32\n    sb t1, 0(t0)\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+  "mal": [
+   ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    addi t1, t1, -32\n    sb t1, 0(t0)\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+   ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    blt t1, t2, sigue\n    addi t1, t1, -32\n    sb t1, 0(t0)\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+   ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    ble t1, t2, sigue\n    bgt t1, t3, sigue\n    addi t1, t1, -32\n    sb t1, 0(t0)\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+   ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    blt t1, t2, sigue\n    bge t1, t3, sigue\n    addi t1, t1, -32\n    sb t1, 0(t0)\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+   ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    blt t1, t2, sigue\n    bgt t1, t3, sigue\n    addi t1, t1, -32\n    sw t1, 0(t0)\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n",
+   ".data\nfrase: .asciz \"Hola, zona 7\"\n\n.text\n    la t0, frase\n    li t2, 'a'\n    li t3, 'z'\nbucle:\n    lbu t1, 0(t0)\n    beqz t1, fin\n    blt t1, t2, sigue\n    bgt t1, t3, sigue\n    addi t1, t1, -32\nsigue:\n    addi t0, t0, 1\n    j bucle\nfin:\n"
+  ]
+ },
+ "ASM-5.1.1": {
+  "solucion": "    li a0, 6\n    call doble\n    j fin\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+  "mal": [
+   "    li a0, 6\n    call doble\n    j fin\n\ndoble:\n    add a0, a0, a0\n\nfin:\n",
+   "    li a0, 6\n    call doble\n    j fin\n\ndoble:\n    li a0, 12\n    ret\n\nfin:\n",
+   "    li a0, 6\n    call doble\n    j fin\n\ndoble:\n    add a1, a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 6\n    call doble\n    j fin\n\ndoble:\n    add a0, a0, a0\n    j fin\n\nfin:\n",
+   "    li a0, 6\n    call doble\n    j fin\n\ndoble\n    add a0, a0, a0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.1.2": {
+  "solucion": "    li a0, 3\n    call triple\n    j fin\n\ntriple:\n    add t0, a0, a0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+  "mal": [
+   "    li a0, 3\n    call triple\n\ntriple:\n    add t0, a0, a0\n    add a0, a0, t0\n",
+   "    li a0, 3\n    call triple\n    j triple\n\ntriple:\n    add t0, a0, a0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+   "    li a0, 3\n    call triple\n\ntriple:\n    add t0, a0, a0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+   "    li a0, 9\n    j fin\n\notra:\n    add t0, a0, a0\n    add a0, a0, t0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.1.3": {
+  "solucion": "    call mayor\n    mv a1, a2\n    call mayor\n    j fin\n\nmayor:\n    bge a0, a1, listo\n    mv a0, a1\nlisto:\n    ret\n\nfin:\n",
+  "mal": [
+   "    call mayor\n    call mayor\n    j fin\n\nmayor:\n    bge a0, a1, listo\n    mv a0, a1\nlisto:\n    ret\n\nfin:\n",
+   "    call mayor\n    j fin\n\nmayor:\n    bge a0, a1, listo\n    mv a0, a1\nlisto:\n    ret\n\nfin:\n",
+   "    call mayor\n    mv a1, a2\n    call mayor\n    j fin\n\nmayor:\n    blt a0, a1, listo\n    mv a0, a1\nlisto:\n    ret\n\nfin:\n",
+   "    call mayor\n    mv a1, a2\n    call mayor\n    j fin\n\nmayor:\n    bge a0, a1, listo\n    mv a0, a1\n    ret\nlisto:\n\nfin:\n",
+   "    call mayor\n    mv a1, a2\n    call mayor\n    j fin\n\nmayor:\n    bge a0, a1, listo\n    mv a1, a0\nlisto:\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.2.1": {
+  "solucion": "    addi sp, sp, -16\n    sw a0, 12(sp)\n    call impuesto\n    lw a1, 12(sp)\n    addi sp, sp, 16\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+  "mal": [
+   "    # guarda el precio en la pila\n\n    call impuesto\n    # recupera el precio en a1 y devuelve el sitio\n\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 1\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+   "    addi sp, sp, -16\n    sw a0, 12(sp)\n    call impuesto\n    lw a1, 12(sp)\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+   "    addi sp, sp, -16\n    sw a0, 12(sp)\n    call impuesto\n    lw a1, 8(sp)\n    addi sp, sp, 16\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+   "    sw a0, 12(sp)\n    call impuesto\n    lw a1, 12(sp)\n    addi sp, sp, 16\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+   "    mv a1, a0\n    call impuesto\n    add a0, a0, a1\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n",
+   "    mv s0, a0\n    call impuesto\n    add a0, a0, s0\n    j fin\n\nimpuesto:\n    srai a0, a0, 3\n    li a1, 0\n    li t0, 0\n    li t1, 0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.2.2": {
+  "solucion": "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    call doble\n    call doble\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+  "mal": [
+   "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    call doble\n    call doble\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    addi sp, sp, -16\n    call doble\n    call doble\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    call doble\n    call doble\n    lw ra, 8(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    call doble\n    call doble\n    lw ra, 12(sp)\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 5\n    call cuadruple\n    j fin\n\ncuadruple:\n    addi sp, sp, -16\n    call doble\n    sw ra, 12(sp)\n    call doble\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.2.3": {
+  "solucion": "    call total\n    j fin\n\ntotal:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a1, 8(sp)\n    call doble\n    sw a0, 4(sp)\n    lw a0, 8(sp)\n    call doble\n    lw t0, 4(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+  "mal": [
+   "    call total\n    j fin\n\ntotal:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    call doble\n    sw a0, 4(sp)\n    lw a0, 8(sp)\n    call doble\n    lw t0, 4(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    call total\n    j fin\n\ntotal:\n    addi sp, sp, -16\n    sw a1, 8(sp)\n    call doble\n    sw a0, 4(sp)\n    lw a0, 8(sp)\n    call doble\n    lw t0, 4(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    call total\n    j fin\n\ntotal:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a1, 8(sp)\n    call doble\n    lw a0, 8(sp)\n    call doble\n    lw t0, 4(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    call total\n    j fin\n\ntotal:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a1, 12(sp)\n    call doble\n    sw a0, 4(sp)\n    lw a0, 8(sp)\n    call doble\n    lw t0, 4(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n",
+   "    call total\n    j fin\n\ntotal:\n    add a0, a0, a1\n    add a0, a0, a0\n    ret\n\ndoble:\n    add a0, a0, a0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.3.1": {
+  "solucion": "    mv s0, a1\nbucle:\n    call sumar7\n    addi s0, s0, -1\n    bnez s0, bucle\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+  "mal": [
+   "bucle:\n    call sumar7\n    addi a1, a1, -1\n    bnez a1, bucle\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+   "    mv t0, a1\nbucle:\n    call sumar7\n    addi t0, t0, -1\n    bnez t0, bucle\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+   "    call sumar7\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+   "    mv s0, a1\n    call sumar7\nbucle:\n    addi s0, s0, -1\n    bnez s0, bucle\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n",
+   "bucle:\n    mv s0, a1\n    call sumar7\n    addi s0, s0, -1\n    bnez s0, bucle\n    j fin\n\nsumar7:\n    li t0, 7\n    li a1, 0\n    add a0, a0, t0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.3.2": {
+  "solucion": "    li s0, 100\n    li a0, 10\n    call mas_cinco\n    add a1, a0, s0\n    j fin\n\nmas_cinco:\n    li t0, 5\n    add a0, a0, t0\n    ret\n\nfin:\n",
+  "mal": [
+   "    li s0, 105\n    li a0, 10\n    call mas_cinco\n    li a1, 115\n    j fin\n\nmas_cinco:\n    li s0, 5\n    add a0, a0, s0\n    ret\n\nfin:\n",
+   "    li s0, 100\n    li a0, 10\n    call mas_cinco\n    add a1, a0, s0\n    j fin\n\nmas_cinco:\n    addi sp, sp, -16\n    sw s0, 12(sp)\n    li s0, 5\n    add a0, a0, s0\n    addi sp, sp, 16\n    ret\n\nfin:\n",
+   "    li s0, 100\n    li a0, 10\n    call mas_cinco\n    add a1, a0, s0\n    j fin\n\nmas_cinco:\n    addi sp, sp, -16\n    sw s0, 12(sp)\n    li s0, 5\n    add a0, a0, s0\n    lw s0, 12(sp)\n    ret\n\nfin:\n",
+   "    li s0, 100\n    li a0, 10\n    call mas_cinco\n    li s0, 100\n    add a1, a0, s0\n    j fin\n\nmas_cinco:\n    li s0, 5\n    add a0, a0, s0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.3.3": {
+  "solucion": "    call doblar\n    j fin\n\ndoblar:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw s0, 8(sp)\n    mv s0, a1\nbucle:\n    beqz s0, listo\n    call doble\n    addi s0, s0, -1\n    j bucle\nlisto:\n    lw s0, 8(sp)\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    li a1, 0\n    li t0, 0\n    ret\n\nfin:\n",
+  "mal": [
+   "    call doblar\n    j fin\n\ndoblar:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    mv s0, a1\nbucle:\n    beqz s0, listo\n    call doble\n    addi s0, s0, -1\n    j bucle\nlisto:\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    li a1, 0\n    li t0, 0\n    ret\n\nfin:\n",
+   "    call doblar\n    j fin\n\ndoblar:\n    addi sp, sp, -16\n    sw s0, 8(sp)\n    mv s0, a1\nbucle:\n    beqz s0, listo\n    call doble\n    addi s0, s0, -1\n    j bucle\nlisto:\n    lw s0, 8(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    li a1, 0\n    li t0, 0\n    ret\n\nfin:\n",
+   "    call doblar\n    j fin\n\ndoblar:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw s0, 8(sp)\n    mv s0, a1\nbucle:\n    call doble\n    addi s0, s0, -1\n    bnez s0, bucle\nlisto:\n    lw s0, 8(sp)\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    li a1, 0\n    li t0, 0\n    ret\n\nfin:\n",
+   "    call doblar\n    j fin\n\ndoblar:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw s0, 8(sp)\n    mv s0, a0\nbucle:\n    beqz s0, listo\n    call doble\n    addi s0, s0, -1\n    j bucle\nlisto:\n    lw s0, 8(sp)\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ndoble:\n    add a0, a0, a0\n    li a1, 0\n    li t0, 0\n    ret\n\nfin:\n",
+   "    call doblar\n    j fin\n\ndoblar:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw s0, 8(sp)\n    mv s0, a1\nbucle:\n    beqz s0, listo\n    call doble\n    addi s0, s0, -1\n    j bucle\n    lw s0, 8(sp)\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\ndoble:\n    add a0, a0, a0\n    li a1, 0\n    li t0, 0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.4.1": {
+  "solucion": ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    li t0, 0\nbucle:\n    beqz a1, listo\n    lw t1, 0(a0)\n    add t0, t0, t1\n    addi a0, a0, 4\n    addi a1, a1, -1\n    j bucle\nlisto:\n    mv a0, t0\n    ret\n\nfin:\n",
+  "mal": [
+   ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    li t0, 0\nbucle:\n    beqz a1, listo\n    lw t1, 0(a0)\n    add t0, t0, t1\n    addi a0, a0, 4\n    addi a1, a1, -1\n    j bucle\nlisto:\n    ret\n\nfin:\n",
+   ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    la a0, notas\n    li t0, 0\nbucle:\n    beqz a1, listo\n    lw t1, 0(a0)\n    add t0, t0, t1\n    addi a0, a0, 4\n    addi a1, a1, -1\n    j bucle\nlisto:\n    mv a0, t0\n    ret\n\nfin:\n",
+   ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    li t0, 0\n    li a1, 4\nbucle:\n    beqz a1, listo\n    lw t1, 0(a0)\n    add t0, t0, t1\n    addi a0, a0, 4\n    addi a1, a1, -1\n    j bucle\nlisto:\n    mv a0, t0\n    ret\n\nfin:\n",
+   ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    li t0, 0\nbucle:\n    lw t1, 0(a0)\n    add t0, t0, t1\n    addi a0, a0, 4\n    addi a1, a1, -1\n    bnez a1, bucle\n    mv a0, t0\n    ret\n\nfin:\n",
+   ".data\nnotas: .word 70, 85, 90, 55\n\n.text\n    la a0, notas\n    li a1, 4\n    call sumar\n    j fin\n\nsumar:\n    li t0, 0\nbucle:\n    beqz a1, listo\n    lw t1, 0(a0)\n    add t0, t0, t1\n    addi a0, a0, 4\n    addi a1, a1, -1\n    j bucle\nlisto:\n    mv a0, t0\n\nfin:\n"
+  ]
+ },
+ "ASM-5.4.2": {
+  "solucion": "    li a0, 7\n    call absoluto\n    j fin\n\nabsoluto:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    bgez a0, listo\n    call cambiar\nlisto:\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ncambiar:\n    neg a0, a0\n    ret\n\nfin:\n",
+  "mal": [
+   "    li a0, 7\n    call absoluto\n    j fin\n\nabsoluto:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    bgez a0, listo\n    call cambiar\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    addi sp, sp, 16\n    ret\n\ncambiar:\n    neg a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 7\n    call absoluto\n    j fin\n\nabsoluto:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    li ra, 0\n    bgez a0, listo\n    call cambiar\n    lw ra, 12(sp)\nlisto:\n    addi sp, sp, 16\n    ret\n\ncambiar:\n    neg a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 7\n    call absoluto\n    j fin\n\nabsoluto:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    bgez a0, listo\n    call cambiar\nlisto:\n    lw ra, 12(sp)\n    addi sp, sp, 32\n    ret\n\ncambiar:\n    neg a0, a0\n    ret\n\nfin:\n",
+   "    li a0, 7\n    call absoluto\n    j fin\n\nabsoluto:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    bltz a0, listo\n    call cambiar\nlisto:\n    lw ra, 12(sp)\n    addi sp, sp, 16\n    ret\n\ncambiar:\n    neg a0, a0\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-5.4.3": {
+  "solucion": "    call suma\n    j fin\n\nsuma:\n    beqz a0, listo\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a0, 8(sp)\n    addi a0, a0, -1\n    call suma\n    lw t0, 8(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n",
+  "mal": [
+   "    call suma\n    j fin\n\nsuma:\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a0, 8(sp)\n    addi a0, a0, -1\n    call suma\n    lw t0, 8(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n",
+   "    call suma\n    j fin\n\nsuma:\n    beqz a0, listo\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    addi a0, a0, -1\n    call suma\n    lw t0, 8(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n",
+   "    call suma\n    j fin\n\nsuma:\n    beqz a0, listo\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a0, 8(sp)\n    call suma\n    lw t0, 8(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n",
+   "    call suma\n    j fin\n\nsuma:\n    beqz a0, listo\n    addi sp, sp, -16\n    sw a0, 8(sp)\n    addi a0, a0, -1\n    call suma\n    lw t0, 8(sp)\n    add a0, a0, t0\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n",
+   "    call suma\n    j fin\n\nsuma:\n    beqz a0, listo\n    addi sp, sp, -16\n    sw ra, 12(sp)\n    sw a0, 8(sp)\n    addi a0, a0, -1\n    call suma\n    lw ra, 12(sp)\n    addi sp, sp, 16\nlisto:\n    ret\n\nfin:\n"
+  ]
+ },
+ "ASM-6.1.1": {
+  "solucion": ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, saludo\n    li a2, 13\n    ecall\n",
+  "mal": [
+   ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, saludo\n    li a2, 12\n    ecall\n",
+   ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a0, 1\n    la a1, saludo\n    li a2, 13\n    ecall\n",
+   ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, saludo\n    li a2, 13\n",
+   ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a7, 64\n    la a1, saludo\n    li a2, 13\n    ecall\n",
+   ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    li a1, saludo\n    li a2, 13\n    ecall\n",
+   ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, saludo\n    li a2, 4\n    ecall\n"
+  ]
+ },
+ "ASM-6.1.2": {
+  "solucion": ".data\nuno: .asciz \"Hola\\n\"\ndos: .asciz \"Adios\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, uno\n    li a2, 5\n    ecall\n    li a0, 1\n    la a1, dos\n    li a2, 6\n    ecall\n",
+  "mal": [
+   ".data\nuno: .asciz \"Hola\\n\"\ndos: .asciz \"Adios\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, uno\n    li a2, 5\n    ecall\n    li a7, 64\n    la a1, dos\n    li a2, 6\n    ecall\n",
+   ".data\nuno: .asciz \"Hola\\n\"\ndos: .asciz \"Adios\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, uno\n    li a2, 5\n    ecall\n",
+   ".data\nuno: .asciz \"Hola\\n\"\ndos: .asciz \"Adios\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, uno\n    li a2, 5\n    ecall\n    li a0, 1\n    la a1, dos\n    li a2, 5\n    ecall\n",
+   ".data\nuno: .asciz \"Hola\\n\"\ndos: .asciz \"Adios\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, uno\n    li a2, 5\n    ecall\n    li a0, 1\n    li a2, 6\n    ecall\n"
+  ]
+ },
+ "ASM-6.1.3": {
+  "solucion": ".data\nuno: .asciz \"Buenos dias\\n\"\ndos: .asciz \"Que tal\\n\"\n\n.text\n    la a0, uno\n    call mostrar\n    la a0, dos\n    call mostrar\n    li a7, 93\n    ecall\n\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+  "mal": [
+   ".data\nuno: .asciz \"Buenos dias\\n\"\ndos: .asciz \"Que tal\\n\"\n\n.text\n    la a0, uno\n    call mostrar\n    la a0, dos\n    call mostrar\n\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nuno: .asciz \"Buenos dias\\n\"\ndos: .asciz \"Que tal\\n\"\n\n.text\n    la a0, uno\n    call mostrar\n    la a0, dos\n    call mostrar\n    li a7, 93\n    ecall\n\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    ecall\n    ret\n",
+   ".data\nuno: .asciz \"Buenos dias\\n\"\ndos: .asciz \"Que tal\\n\"\n\n.text\n    la a0, uno\n    call mostrar\n    la a0, dos\n    call mostrar\n    li a7, 93\n    ecall\n\nmostrar:\n    mv a1, a0\n    li a2, 12\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nuno: .asciz \"Buenos dias\\n\"\ndos: .asciz \"Que tal\\n\"\n\n.text\n    la a0, uno\n    call mostrar\n    la a0, dos\n    call mostrar\n    li a7, 93\n    ecall\n\nmostrar:\n    mv a1, a0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nuno: .asciz \"Buenos dias\\n\"\ndos: .asciz \"Que tal\\n\"\n\n.text\n    la a0, uno\n    call mostrar\n    la a0, dos\n    call mostrar\n    li a7, 93\n    ecall\n\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    addi a2, a2, 1\n    beqz t1, escribir\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n"
+  ]
+ },
+ "ASM-6.2.1": {
+  "solucion": "    li t0, 60\n    div a1, a0, t0\n    rem a2, a0, t0\n",
+  "mal": [
+   "    div a1, a0, 60\n    rem a2, a0, 60\n",
+   "    li t0, 60\n    div a1, a0, t0\n    div a2, a0, t0\n",
+   "    li t0, 60\n    div a1, t0, a0\n    rem a2, t0, a0\n",
+   "    li t0, 100\n    div a1, a0, t0\n    rem a2, a0, t0\n",
+   "    li t0, 60\n    div a0, a0, t0\n    rem a2, a0, t0\n    mv a1, a0\n"
+  ]
+ },
+ "ASM-6.2.2": {
+  "solucion": "# a0: precio   a1: porcentaje\n    li t0, 100\n    mul a2, a0, a1\n    div a2, a2, t0\n",
+  "mal": [
+   "    li t0, 100\n    div a2, a0, t0\n    mul a2, a2, a1\n",
+   "    mul a2, a0, a1\n",
+   "    li t0, 100\n    mul a2, a0, a1\n    rem a2, a2, t0\n",
+   "    li t0, 100\n    div a2, a2, t0\n    mul a2, a0, a1\n"
+  ]
+ },
+ "ASM-6.2.3": {
+  "solucion": "    li t0, 50\n    div a1, a0, t0\n    rem a0, a0, t0\n    li t0, 20\n    div a2, a0, t0\n    rem a3, a0, t0\n",
+  "mal": [
+   "    li t0, 50\n    div a1, a0, t0\n    li t0, 20\n    div a2, a0, t0\n    rem a3, a0, t0\n",
+   "    li t0, 20\n    div a2, a0, t0\n    rem a0, a0, t0\n    li t0, 50\n    div a1, a0, t0\n    rem a3, a0, t0\n",
+   "    li t0, 50\n    div a1, a0, t0\n    rem a0, a0, t0\n    li t0, 20\n    div a2, a0, t0\n",
+   "    li t0, 50\n    div a1, a0, t0\n    rem a3, a0, t0\n    li t0, 20\n    div a2, a3, t0\n    rem a3, a0, t0\n"
+  ]
+ },
+ "ASM-6.3.1": {
+  "solucion": ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    addi t0, a0, '0'\n    la a1, cifra\n    sb t0, 0(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 2\n    ecall\n",
+  "mal": [
+   ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    mv t0, a0\n    la a1, cifra\n    sb t0, 0(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 2\n    ecall\n",
+   ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    addi t0, a0, '0'\n    la a1, cifra\n    li a7, 64\n    li a0, 1\n    li a2, 2\n    ecall\n",
+   ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    addi t0, a0, '0'\n    la a1, cifra\n    sb t0, 0(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 1\n    ecall\n",
+   ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    la a1, cifra\n    li a7, 64\n    li a0, 1\n    addi t0, a0, '0'\n    sb t0, 0(a1)\n    li a2, 2\n    ecall\n",
+   ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    addi t0, a0, '0'\n    la a1, cifra\n    sw t0, 0(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 2\n    ecall\n"
+  ]
+ },
+ "ASM-6.3.2": {
+  "solucion": ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    li t0, 10\n    rem t1, a0, t0\n    div t2, a0, t0\n    addi t1, t1, '0'\n    addi t2, t2, '0'\n    la a1, texto\n    sb t2, 0(a1)\n    sb t1, 1(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n",
+  "mal": [
+   ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    li t0, 10\n    rem t1, a0, t0\n    div t2, a0, t0\n    addi t1, t1, '0'\n    addi t2, t2, '0'\n    la a1, texto\n    sb t1, 0(a1)\n    sb t2, 0(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n",
+   ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    li t0, 10\n    rem t1, a0, t0\n    div t2, a0, t0\n    addi t1, t1, '0'\n    la a1, texto\n    sb t2, 0(a1)\n    sb t1, 1(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n",
+   ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    li t0, 10\n    rem t1, a0, t0\n    rem t2, a0, t0\n    addi t1, t1, '0'\n    addi t2, t2, '0'\n    la a1, texto\n    sb t2, 0(a1)\n    sb t1, 1(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n",
+   ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    la a1, texto\n    li t1, '4'\n    sb t1, 0(a1)\n    li t1, '2'\n    sb t1, 1(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n",
+   ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    li t0, 100\n    rem t1, a0, t0\n    div t2, a0, t0\n    addi t1, t1, '0'\n    addi t2, t2, '0'\n    la a1, texto\n    sb t2, 0(a1)\n    sb t1, 1(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n"
+  ]
+ },
+ "ASM-6.3.3": {
+  "solucion": ".data\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    li a7, 93\n    ecall\n\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+  "mal": [
+   ".data\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    li a7, 93\n    ecall\n\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    li a7, 93\n    ecall\n\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    beqz a0, listo\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    j cifra\nlisto:\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    li a7, 93\n    ecall\n\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, 1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    li a7, 93\n    ecall\n\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    li a7, 93\n    ecall\n\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    li a2, 5\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n"
+  ]
+ },
+ "ASM-6.4.1": {
+  "solucion": ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    mv s0, a0\n    la a0, rotulo\n    call mostrar\n    mv a0, s0\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+  "mal": [
+   ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    la a0, rotulo\n    call mostrar\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    mv t0, a0\n    la a0, rotulo\n    call mostrar\n    mv a0, t0\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    mv s0, a0\n    mv a0, s0\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    mv s0, a0\n    la a0, rotulo\n    call mostrar\n    mv a0, s0\n    call mostrar\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    call mostrar_numero\n    la a0, rotulo\n    call mostrar\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n"
+  ]
+ },
+ "ASM-6.4.2": {
+  "solucion": ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la s0, ventas\n    li s1, 3\nbucle:\n    lw a0, 0(s0)\n    call mostrar_numero\n    addi s0, s0, 4\n    addi s1, s1, -1\n    bnez s1, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+  "mal": [
+   ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la s0, ventas\n    li t1, 3\nbucle:\n    lw a0, 0(s0)\n    call mostrar_numero\n    addi s0, s0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la t0, ventas\n    li s1, 3\nbucle:\n    lw a0, 0(t0)\n    call mostrar_numero\n    addi t0, t0, 4\n    addi s1, s1, -1\n    bnez s1, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la a3, ventas\n    li t2, 3\nbucle:\n    lw a0, 0(a3)\n    call mostrar_numero\n    addi a3, a3, 4\n    addi t2, t2, -1\n    bnez t2, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la s0, ventas\n    li s1, 2\nbucle:\n    lw a0, 0(s0)\n    call mostrar_numero\n    addi s0, s0, 4\n    addi s1, s1, -1\n    bnez s1, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la s0, ventas\n    li s1, 3\nbucle:\n    lw a0, 0(s0)\n    call mostrar_numero\n    addi s1, s1, -1\n    bnez s1, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n"
+  ]
+ },
+ "ASM-6.4.3": {
+  "solucion": ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    la s0, ventas\n    la t0, cuantos\n    lw s1, 0(t0)\n    li s2, 0\nbucle:\n    beqz s1, total\n    lw a0, 0(s0)\n    add s2, s2, a0\n    call mostrar_numero\n    addi s0, s0, 4\n    addi s1, s1, -1\n    j bucle\ntotal:\n    la a0, rotulo\n    call mostrar\n    mv a0, s2\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+  "mal": [
+   ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    la s0, ventas\n    la t0, cuantos\n    lw s1, 0(t0)\n    li s2, 0\nbucle:\n    lw a0, 0(s0)\n    add s2, s2, a0\n    call mostrar_numero\n    addi s0, s0, 4\n    addi s1, s1, -1\n    bnez s1, bucle\n    la a0, rotulo\n    call mostrar\n    mv a0, s2\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    la s0, ventas\n    la t0, cuantos\n    lw s1, 0(t0)\n    li s2, 0\nbucle:\n    beqz s1, total\n    lw a0, 0(s0)\n    add s2, s2, a0\n    call mostrar_numero\n    addi s0, s0, 4\n    addi s1, s1, -1\n    j bucle\ntotal:\n    la a0, rotulo\n    call mostrar\n    mv a0, s2\n    call mostrar_numero\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    la s0, ventas\n    la t0, cuantos\n    lw s1, 0(t0)\n    li s2, 0\nbucle:\n    beqz s1, total\n    lw a0, 0(s0)\n    call mostrar_numero\n    add s2, s2, a0\n    addi s0, s0, 4\n    addi s1, s1, -1\n    j bucle\ntotal:\n    la a0, rotulo\n    call mostrar\n    mv a0, s2\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    la s0, ventas\n    la t0, cuantos\n    lw t1, 0(t0)\n    li s2, 0\nbucle:\n    beqz t1, total\n    lw a0, 0(s0)\n    add s2, s2, a0\n    call mostrar_numero\n    addi s0, s0, 4\n    addi t1, t1, -1\n    j bucle\ntotal:\n    la a0, rotulo\n    call mostrar\n    mv a0, s2\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+   ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    la s0, ventas\n    la t0, cuantos\n    lw s1, 0(t0)\n    li s2, 0\nbucle:\n    beqz s1, total\n    lw a0, 0(s0)\n    add s2, s2, a0\n    call mostrar_numero\n    addi s0, s0, 4\n    addi s1, s1, -1\n    j bucle\ntotal:\n    mv a0, s2\n    call mostrar_numero\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n"
+  ]
  }
 }

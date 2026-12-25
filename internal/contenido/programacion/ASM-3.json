@@ -1,0 +1,590 @@
+{
+  "id": "ASM-3",
+  "nombre": "Decidir y repetir",
+  "pasos": [
+    "Saltar",
+    "Comparar",
+    "Repetir",
+    "Ciclos que piensan"
+  ],
+  "retos": [
+    {
+      "id": "ASM-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Saltarse una parte",
+      "explicacion": "Hasta ahora el procesador hacía todas las órdenes, de arriba abajo. Con `j` (*jump*, saltar) sigue en otro sitio.\n\nEse sitio se marca con una **etiqueta**: un nombre y dos puntos, `sigue:`. No es una orden y no ocupa nada: solo dice «aquí».\n\nPara que se lea mejor, las etiquetas van pegadas a la izquierda y las órdenes, un poco adentro.",
+      "ejemplo": "    li a3, 1\n    j final\n    li a3, 2\nfinal:\n    li a4, 3\n",
+      "despues": "`a3` se queda en 1: el procesador nunca llegó a `li a3, 2`.",
+      "tarea": "La segunda línea borra el 50 de `a0`. Sin quitarla, haz que el procesador se la salte. Al terminar, `a0` vale 50 y `a1` vale 7.",
+      "pista": "Pon `j` y un nombre antes de la línea, y ese nombre con dos puntos después.",
+      "inicial": "    li a0, 50\n    li a0, 0\n    li a1, 7\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 50,
+              "a1": 7
+            }
+          }
+        ],
+        "usa": [
+          {
+            "texto": "li a0, 0",
+            "mensaje": "Deja la línea `li a0, 0` donde estaba. Se trata de saltársela."
+          }
+        ]
+      },
+      "exito": "La línea sigue ahí, y el procesador ni la mira."
+    },
+    {
+      "id": "ASM-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La clave que siempre es correcta",
+      "explicacion": "`beq` (*branch if equal*, salta si son iguales) compara dos registros. Si valen lo mismo, salta a la etiqueta; si no, sigue con la línea de abajo. `bne` hace lo contrario: salta si son distintos.\n\nCuidado: **una etiqueta no detiene nada**. Después de hacer el primer camino, el procesador sigue bajando y entra también en el segundo. Hay que saltárselo con `j`.",
+      "ejemplo": "    li a3, 5\n    li a4, 8\n    beq a3, a4, iguales\n    li a5, 100\n    j listo\niguales:\n    li a5, 200\nlisto:\n",
+      "despues": "Son distintos, así que `a5` recibe 100 y `j listo` se salta el otro camino. Una etiqueta al final, sin nada detrás, está bien.",
+      "tarea": "Este programa compara la clave de `a0` con la que escribieron, `a1`. Tiene que dejar un 1 en `a2` si son iguales y un 0 si no. Ahora siempre deja un 1. Arréglalo.",
+      "pista": "Después de `li a2, 0` hay que saltar hasta el final.",
+      "inicial": "    beq a0, a1, bien\n    li a2, 0\nbien:\n    li a2, 1\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 1234,
+              "a1": 9999
+            },
+            "registros": {
+              "a2": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1234,
+              "a1": 1234
+            },
+            "registros": {
+              "a2": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0,
+              "a1": 7
+            },
+            "registros": {
+              "a2": 0
+            }
+          }
+        ]
+      },
+      "exito": "Dos caminos, y solo se hace uno. Eso es un IF por dentro."
+    },
+    {
+      "id": "ASM-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El torniquete del metro",
+      "explicacion": "Comparar con cero es tan común que tiene sus propias órdenes: `beqz` salta si el registro vale 0 y `bnez` salta si no.\n\nUna forma cómoda de escribir un «si» es poner primero la respuesta más sencilla y saltar al final cuando no hay nada más que hacer.",
+      "ejemplo": "    li a3, 0\n    li a4, 5\n    bnez a3, listo\n    addi a4, a4, 1\nlisto:\n",
+      "despues": "`a3` vale 0, así que no salta, y `a4` termina en 6.",
+      "tarea": "En `a0` están los viajes que le quedan a una tarjeta. Escribe desde cero el programa del torniquete:\n\nsi queda alguno, resta 1 a `a0` y deja un 1 en `a1`, para abrir\n\nsi no queda ninguno, deja un 0 en `a1` y no toca `a0`",
+      "pista": "Empieza con `li a1, 0`. Después, si `a0` es 0, salta al final.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 3
+            },
+            "registros": {
+              "a0": 2,
+              "a1": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a0": 0,
+              "a1": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a0": 0,
+              "a1": 1
+            }
+          }
+        ]
+      },
+      "exito": "Pasa quien tiene saldo, y nadie queda con -1 viajes."
+    },
+    {
+      "id": "ASM-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El mayor de dos",
+      "explicacion": "Para saber cuál es más grande hay dos órdenes:\n\n`blt` salta si el primero es **menor** que el segundo\n\n`bge` salta si el primero es **mayor o igual**\n\nLas dos comparan registros. Para comparar con un número, guárdalo antes en uno con `li`. También puedes escribir `bgt` (mayor) y `ble` (menor o igual).",
+      "ejemplo": "    li a3, 9\n    li a4, 4\n    mv a5, a3\n    blt a3, a4, listo\n    mv a5, a4\nlisto:\n",
+      "despues": "`a5` termina con el menor de los dos, 4. Primero apuesta por `a3`, y como no es menor, lo cambia.",
+      "tarea": "Deja en `a2` el mayor de los números que hay en `a0` y `a1`.",
+      "pista": "Apuesta por `a0`. Si `a0` es mayor o igual que `a1`, ya está; si no, cambia de idea.",
+      "inicial": "# a0 y a1 traen los números\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 5,
+              "a1": 9
+            },
+            "registros": {
+              "a2": 9
+            }
+          },
+          {
+            "entradas": {
+              "a0": 9,
+              "a1": 5
+            },
+            "registros": {
+              "a2": 9
+            }
+          },
+          {
+            "entradas": {
+              "a0": -3,
+              "a1": -7
+            },
+            "registros": {
+              "a2": -3
+            }
+          },
+          {
+            "entradas": {
+              "a0": 4,
+              "a1": 4
+            },
+            "registros": {
+              "a2": 4
+            }
+          },
+          {
+            "entradas": {
+              "a0": -3,
+              "a1": 5
+            },
+            "registros": {
+              "a2": 5
+            }
+          }
+        ]
+      },
+      "exito": "Elegir el mayor son tres órdenes. Con él ordenarás listas enteras."
+    },
+    {
+      "id": "ASM-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La condición al revés",
+      "explicacion": "En Python escribes cuándo **sí** se hace algo. En ensamblador escribes cuándo **se salta**, que es justo lo contrario.\n\nSi quieres «cuando sea 100 o más, el envío es gratis», la orden tiene que saltarse el regalo cuando sea **menor** que 100.\n\nEs el error que más se repite. Lee tu línea en voz alta: «si pasa esto, me salto lo de abajo».",
+      "ejemplo": "    li a3, 15\n    li t1, 18\n    li a4, 0\n    blt a3, t1, menor\n    li a4, 1\nmenor:\n",
+      "despues": "«Si tiene 18 o más, `a4` es 1» se escribe «si tiene **menos** de 18, sáltate esa línea». Con 15 años, `a4` queda en 0.",
+      "tarea": "En esta tienda el envío cuesta 10, y es gratis desde 100. El programa hace lo contrario: cobra el envío a quien compra mucho. Arréglalo.",
+      "pista": "Una orden dice lo contrario de lo que hace falta.",
+      "inicial": "# a0: total de la compra   a1: costo del envio\n    li a1, 10\n    li t0, 100\n    bge a0, t0, fin\n    li a1, 0\nfin:\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 150
+            },
+            "registros": {
+              "a1": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 20
+            },
+            "registros": {
+              "a1": 10
+            }
+          },
+          {
+            "entradas": {
+              "a0": 100
+            },
+            "registros": {
+              "a1": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 99
+            },
+            "registros": {
+              "a1": 10
+            }
+          }
+        ]
+      },
+      "exito": "Saltarse lo que no toca. Cuando te acostumbras, sale solo."
+    },
+    {
+      "id": "ASM-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Tres categorías",
+      "explicacion": "Para elegir entre más de dos caminos se encadenan las preguntas: se hace la primera, y si no se cumple, se pasa a la siguiente.\n\nEl orden importa. Si preguntas de mayor a menor, cuando llegas a la segunda ya sabes que la primera no se cumplió.",
+      "ejemplo": "    li a3, 25\n    li a4, 2\n    li t1, 30\n    bge a3, t1, listo\n    li a4, 1\n    li t1, 15\n    bge a3, t1, listo\n    li a4, 0\nlisto:\n",
+      "despues": "25 grados no llegan a 30, pero sí a 15: `a4` queda en 1.",
+      "tarea": "En `a0` está la nota de un examen, de 0 a 100. Escribe desde cero el programa que deja en `a1` un **3** si es 90 o más, un **2** si es 60 o más, y un **1** si es menor.",
+      "pista": "Es el ejemplo con otros números. Las etiquetas pueden ser la misma, `fin`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 95
+            },
+            "registros": {
+              "a1": 3
+            }
+          },
+          {
+            "entradas": {
+              "a0": 90
+            },
+            "registros": {
+              "a1": 3
+            }
+          },
+          {
+            "entradas": {
+              "a0": 75
+            },
+            "registros": {
+              "a1": 2
+            }
+          },
+          {
+            "entradas": {
+              "a0": 60
+            },
+            "registros": {
+              "a1": 2
+            }
+          },
+          {
+            "entradas": {
+              "a0": 59
+            },
+            "registros": {
+              "a1": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a1": 1
+            }
+          }
+        ]
+      },
+      "exito": "Tres categorías con dos preguntas."
+    },
+    {
+      "id": "ASM-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Volver hacia arriba",
+      "explicacion": "Si una orden salta a una etiqueta que está **más arriba**, el procesador repite lo que hay en medio. Eso es un **ciclo**.\n\nUn ciclo necesita tres cosas: un registro que cuenta, una orden que cambia esa cuenta en cada vuelta y un salto que vuelve arriba **mientras** falte algo.",
+      "ejemplo": "    li a3, 4\n    li a4, 0\nbucle:\n    addi a4, a4, 5\n    addi a3, a3, -1\n    bnez a3, bucle\n",
+      "despues": "Da 4 vueltas y suma 5 en cada una: `a4` termina en 20 y `a3` en 0.",
+      "tarea": "Multiplicar es sumar varias veces. Deja en `a2` el resultado de `a0` por `a1`, sumando `a0` tantas veces como diga `a1`. No uses `mul`. `a1` siempre es 1 o más.",
+      "pista": "Empieza con `a2` en 0. En cada vuelta suma `a0` y quítale 1 a `a1`.",
+      "inicial": "# a0 por a1, sumando\n    li a2, 0\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 7,
+              "a1": 3
+            },
+            "registros": {
+              "a2": 21
+            }
+          },
+          {
+            "entradas": {
+              "a0": 12,
+              "a1": 5
+            },
+            "registros": {
+              "a2": 60
+            }
+          },
+          {
+            "entradas": {
+              "a0": 9,
+              "a1": 1
+            },
+            "registros": {
+              "a2": 9
+            }
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "mul",
+            "mensaje": "El resultado es correcto, pero este reto se hace sin `mul`."
+          }
+        ]
+      },
+      "exito": "Tu primer ciclo. Con dos saltos y una cuenta se hace todo lo que repite un ordenador."
+    },
+    {
+      "id": "ASM-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El ciclo que empieza siempre de nuevo",
+      "explicacion": "Todo lo que está entre la etiqueta y el salto se repite. Si ahí dentro pones el valor inicial de la cuenta, **vuelve al principio en cada vuelta** y el ciclo no termina nunca.\n\nLo que se prepara una sola vez va **antes** de la etiqueta.\n\nSi un programa tuyo no termina, este editor lo detiene y te dice por dónde daba vueltas.",
+      "ejemplo": "    li a3, 3\n    li a4, 1\nbucle:\n    slli a4, a4, 1\n    addi a3, a3, -1\n    bnez a3, bucle\n",
+      "despues": "Los dos `li` están antes de la etiqueta: se hacen una vez. `a4` termina en 8.",
+      "tarea": "Este programa suma 5 + 4 + 3 + 2 + 1 y nunca termina. Arréglalo moviendo una línea. Al terminar, `a1` vale 15.",
+      "pista": "¿Qué línea debería hacerse una sola vez?",
+      "inicial": "    li a1, 0\nbucle:\n    li a0, 5\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 0,
+              "a1": 15
+            }
+          }
+        ]
+      },
+      "exito": "Una línea más arriba, y el ciclo sabe parar."
+    },
+    {
+      "id": "ASM-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Cuántas semanas de ahorro?",
+      "explicacion": "A veces no sabes cuántas vueltas hacen falta. Entonces se pregunta **al principio**: si ya se llegó, se sale; si no, se da una vuelta más y se vuelve a la pregunta con `j`.\n\nEs lo que otros lenguajes llaman `while`. Si ya se cumplía desde el comienzo, no da ninguna vuelta.",
+      "ejemplo": "    li a3, 1\n    li t1, 50\nbucle:\n    bge a3, t1, listo\n    slli a3, a3, 1\n    j bucle\nlisto:\n",
+      "despues": "Dobla `a3` hasta que llega a 50 o más: 1, 2, 4… 64.",
+      "tarea": "Quieres comprar algo que cuesta lo que dice `a0`, y ahorras cada semana lo que dice `a1`. Escribe desde cero el programa que deja en `a2` cuántas semanas tardas.",
+      "pista": "Lleva lo ahorrado en `t0`, empezando en 0. Mientras sea menor que `a0`, suma una semana.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 100,
+              "a1": 30
+            },
+            "registros": {
+              "a2": 4
+            }
+          },
+          {
+            "entradas": {
+              "a0": 90,
+              "a1": 30
+            },
+            "registros": {
+              "a2": 3
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0,
+              "a1": 30
+            },
+            "registros": {
+              "a2": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 10,
+              "a1": 50
+            },
+            "registros": {
+              "a2": 1
+            }
+          }
+        ]
+      },
+      "exito": "Cuatro semanas, contadas una a una. Y si es gratis, cero."
+    },
+    {
+      "id": "ASM-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Dividir restando",
+      "explicacion": "Dividir 17 entre 5 es preguntar cuántas veces cabe el 5 en el 17. Se quita 5 una y otra vez, hasta que lo que queda es menor que 5: 17, 12, 7, 2. Fueron **3** veces, y sobran **2**.\n\nCon un ciclo salen las dos respuestas a la vez: la cuenta de vueltas y lo que queda.",
+      "ejemplo": "    li a3, 9\n    li a4, 0\nbucle:\n    blez a3, listo\n    addi a3, a3, -4\n    addi a4, a4, 1\n    j bucle\nlisto:\n",
+      "despues": "Quita de 4 en 4 hasta quedar en cero o menos: 9, 5, 1, -3. Son 3 vueltas. `blez` salta si es cero o menor.",
+      "tarea": "Divide `a0` entre `a1`. Deja en `a2` cuántas veces cabe, y en `a0` lo que sobra. No uses `div` ni `rem`.",
+      "pista": "Mientras `a0` no sea menor que `a1`, réstalo y cuenta una vez más.",
+      "inicial": "# a0 entre a1\n    li a2, 0\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 17,
+              "a1": 5
+            },
+            "registros": {
+              "a2": 3,
+              "a0": 2
+            }
+          },
+          {
+            "entradas": {
+              "a0": 20,
+              "a1": 5
+            },
+            "registros": {
+              "a2": 4,
+              "a0": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 3,
+              "a1": 5
+            },
+            "registros": {
+              "a2": 0,
+              "a0": 3
+            }
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "div",
+            "mensaje": "El resultado es correcto, pero este reto se hace restando, sin `div`."
+          },
+          {
+            "texto": "rem",
+            "mensaje": "El resultado es correcto, pero este reto se hace restando, sin `rem`."
+          }
+        ]
+      },
+      "exito": "Lo que cabe y lo que sobra, en el mismo ciclo."
+    },
+    {
+      "id": "ASM-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Cuando no hay nada que repetir",
+      "explicacion": "Un ciclo que pregunta **al final** da siempre una vuelta, aunque no haya nada que hacer. Con 5 funciona, con 1 funciona, y con **0** se vuelve loco: resta 1, queda en -1, y sigue bajando sin encontrar el cero.\n\nCuando pruebes un ciclo, prueba siempre con cero. Hay dos arreglos: preguntar al principio, o salir antes de entrar.",
+      "ejemplo": "    li a3, 0\n    li a4, 0\n    beqz a3, listo\nbucle:\n    addi a4, a4, 2\n    addi a3, a3, -1\n    bnez a3, bucle\nlisto:\n",
+      "despues": "`a3` empieza en 0, así que salta directo al final y `a4` queda en 0.",
+      "tarea": "Este programa suma todos los números desde `a0` hasta 1. Con 0 no termina, y debería dejar un 0 en `a1`. Arréglalo sin estropear lo demás.",
+      "pista": "Añade una pregunta antes de la etiqueta `bucle`, y otra etiqueta al final.",
+      "inicial": "# suma desde a0 hasta 1\n    li a1, 0\nbucle:\n    add a1, a1, a0\n    addi a0, a0, -1\n    bnez a0, bucle\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 5
+            },
+            "registros": {
+              "a1": 15
+            }
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "registros": {
+              "a1": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 1
+            },
+            "registros": {
+              "a1": 1
+            }
+          },
+          {
+            "entradas": {
+              "a0": 100
+            },
+            "registros": {
+              "a1": 5050
+            }
+          }
+        ]
+      },
+      "exito": "Cero también es una cantidad. Los mejores programas la tienen en cuenta."
+    },
+    {
+      "id": "ASM-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Cortar dos tablas sin que sobre nada",
+      "explicacion": "Tienes dos tablas, de 12 y de 18, y quieres cortarlas en trozos iguales, lo más largos posible, sin que sobre nada. La respuesta es 6, y se llama **máximo común divisor**.\n\nEuclides explicó cómo encontrarlo hace más de dos mil años: mientras los dos números sean distintos, **réstale al mayor el menor**. Cuando sean iguales, ese es el resultado.\n\n12 y 18 → 12 y 6 → 6 y 6.",
+      "ejemplo": "    li a3, 10\n    li a4, 4\nbucle:\n    beq a3, a4, listo\n    addi a3, a3, -2\n    addi a4, a4, 1\n    j bucle\nlisto:\n",
+      "despues": "Un ciclo que para cuando los dos se encuentran: 10 y 4, 8 y 5, 6 y 6.",
+      "tarea": "Las dos tablas miden `a0` y `a1`. Escribe desde cero el programa de Euclides y deja el resultado en `a0`.",
+      "pista": "Dentro del ciclo hay tres casos: iguales, `a0` menor que `a1`, y `a0` mayor. Cada resta vuelve arriba con `j`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 12,
+              "a1": 18
+            },
+            "registros": {
+              "a0": 6
+            }
+          },
+          {
+            "entradas": {
+              "a0": 35,
+              "a1": 14
+            },
+            "registros": {
+              "a0": 7
+            }
+          },
+          {
+            "entradas": {
+              "a0": 9,
+              "a1": 9
+            },
+            "registros": {
+              "a0": 9
+            }
+          },
+          {
+            "entradas": {
+              "a0": 7,
+              "a1": 13
+            },
+            "registros": {
+              "a0": 1
+            }
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 3 con uno de los programas más antiguos del mundo."
+    }
+  ]
+}

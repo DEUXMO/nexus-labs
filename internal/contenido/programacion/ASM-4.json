@@ -1,0 +1,525 @@
+{
+  "id": "ASM-4",
+  "nombre": "La memoria",
+  "pasos": [
+    "Traer y guardar",
+    "Listas",
+    "Recorrer y cambiar",
+    "Textos"
+  ],
+  "retos": [
+    {
+      "id": "ASM-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Leer de la memoria",
+      "explicacion": "Los registros son pocos. Lo demás se guarda en la **memoria**, que es una fila larguísima de casillas numeradas. El número de una casilla se llama **dirección**.\n\nUn programa se parte en dos zonas: `.data`, con los datos, y `.text`, con las órdenes. `.word` guarda un número de 32 bits, y la etiqueta es el nombre de su dirección.\n\nLeer son dos pasos: `la` pone la **dirección** en un registro y `lw` trae **lo que hay allí**.",
+      "ejemplo": ".data\nedad: .word 30\n\n.text\n    la t1, edad\n    lw a3, 0(t1)\n",
+      "despues": "`t1` guarda la dirección, un número grande. `a3` guarda 30. Los paréntesis quieren decir «lo que hay en esa dirección».",
+      "tarea": "En la memoria hay un número con la etiqueta `precio`. Tráelo al registro `a0`.",
+      "pista": "Dos órdenes: `la` con la etiqueta y `lw` con el registro entre paréntesis.",
+      "inicial": ".data\nprecio: .word 45\n\n.text\n    # trae el precio a a0\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 45
+            }
+          },
+          {
+            "datos": {
+              "precio": [
+                120
+              ]
+            },
+            "registros": {
+              "a0": 120
+            }
+          }
+        ]
+      },
+      "exito": "Primero la dirección y después lo que guarda. Todos los lenguajes hacen esto por debajo."
+    },
+    {
+      "id": "ASM-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Sumarle a la dirección",
+      "explicacion": "`t0` guarda **dónde está** el saldo, no cuánto vale. Si le sumas 50 a `t0`, lo que cambia es el sitio: ahora mira 50 casillas más allá.\n\nEl procesador no hace cuentas en la memoria. Siempre son tres pasos: **traer** con `lw`, **cambiar** en un registro y **guardar** con `sw`.\n\n`sw` se escribe igual que `lw`, pero va al revés: lleva el registro **hacia** la memoria.",
+      "ejemplo": ".data\npuntos: .word 7\n\n.text\n    la t1, puntos\n    lw t2, 0(t1)\n    slli t2, t2, 1\n    sw t2, 0(t1)\n",
+      "despues": "En la memoria, `puntos` pasa de 7 a 14. La dirección, `t1`, no cambia.",
+      "tarea": "Alguien deposita 50, y el saldo de la memoria debería pasar de 100 a 150. El programa no lo cambia. Arréglalo.",
+      "pista": "Faltan un `lw` y un `sw`, y el `addi` tiene que trabajar con otro registro.",
+      "inicial": ".data\nsaldo: .word 100\n\n.text\n    la t0, saldo\n    addi t0, t0, 50\n",
+      "comprobar": {
+        "casos": [
+          {
+            "memoria": {
+              "saldo": [
+                150
+              ]
+            }
+          },
+          {
+            "datos": {
+              "saldo": [
+                7
+              ]
+            },
+            "memoria": {
+              "saldo": [
+                57
+              ]
+            }
+          }
+        ]
+      },
+      "exito": "Traer, cambiar y guardar. Lo que no se guarda, se pierde."
+    },
+    {
+      "id": "ASM-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La transferencia",
+      "explicacion": "En la zona de datos puede haber muchas etiquetas. Cada una tiene su dirección, y se trabaja con ellas de una en una.\n\nEl mismo registro puede guardar primero una dirección y después otra. Cuando terminas con una, la cambias con otro `la`.",
+      "ejemplo": ".data\ncaja:  .word 40\nventa: .word 15\n\n.text\n    la t1, venta\n    lw a3, 0(t1)\n    la t1, caja\n    lw a4, 0(t1)\n    add a4, a4, a3\n    sw a4, 0(t1)\n",
+      "despues": "`caja` termina en 55. `venta` no cambia, porque nadie guardó nada en ella.",
+      "tarea": "Escribe el programa desde cero. En la zona de datos crea `ana`, con 900, y `luis`, con 100.\n\nEn `a0` llega un monto. Réstalo del saldo de `ana` y súmalo al de `luis`. Los dos saldos nuevos tienen que quedar **en la memoria**.",
+      "pista": "Son dos veces los tres pasos: traer, cambiar y guardar.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 250
+            },
+            "memoria": {
+              "ana": [
+                650
+              ],
+              "luis": [
+                350
+              ]
+            }
+          },
+          {
+            "entradas": {
+              "a0": 900
+            },
+            "memoria": {
+              "ana": [
+                0
+              ],
+              "luis": [
+                1000
+              ]
+            }
+          },
+          {
+            "entradas": {
+              "a0": 10
+            },
+            "datos": {
+              "ana": [
+                50
+              ],
+              "luis": [
+                5
+              ]
+            },
+            "memoria": {
+              "ana": [
+                40
+              ],
+              "luis": [
+                15
+              ]
+            }
+          }
+        ]
+      },
+      "exito": "Lo que sale de una cuenta entra en la otra, y queda guardado."
+    },
+    {
+      "id": "ASM-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Varios números seguidos",
+      "explicacion": "`.word` puede guardar varios números, uno detrás de otro. Es una **lista**, y la etiqueta marca dónde está el primero.\n\nLas direcciones cuentan **bytes**, y cada número ocupa 4. Así que el primero está en 0, el segundo en **4**, el tercero en **8**…\n\nEl número que va delante del paréntesis dice cuántos bytes hay que avanzar: `4(t0)`.",
+      "ejemplo": ".data\nedades: .word 31, 8, 54\n\n.text\n    la t1, edades\n    lw a3, 4(t1)\n    lw a4, 8(t1)\n",
+      "despues": "`a3` vale 8, el segundo, y `a4` vale 54, el tercero.",
+      "tarea": "La lista `ventas` tiene tres números. Deja la suma de los tres en `a0`.",
+      "pista": "Trae uno en `a0`, y los otros dos en `t1`, sumándolos según llegan. Los sitios son 0, 4 y 8.",
+      "inicial": ".data\nventas: .word 120, 80, 200\n\n.text\n    la t0, ventas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 400
+            }
+          },
+          {
+            "datos": {
+              "ventas": [
+                1,
+                2,
+                3
+              ]
+            },
+            "registros": {
+              "a0": 6
+            }
+          }
+        ]
+      },
+      "exito": "De 4 en 4. Guárdalo bien, porque te va a hacer falta."
+    },
+    {
+      "id": "ASM-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Avanzar un número, no un byte",
+      "explicacion": "Para recorrer una lista con un ciclo, se cambia la dirección en cada vuelta. El siguiente número no está en la casilla de al lado: está **4 bytes** más allá.\n\nSi avanzas de uno en uno, lees un trozo de un número y un trozo del siguiente. Muchos procesadores ni siquiera lo permiten.",
+      "ejemplo": ".data\npasos: .word 5, 6, 7\n\n.text\n    la t3, pasos\n    lw a3, 0(t3)\n    addi t3, t3, 4\n    lw a4, 0(t3)\n",
+      "despues": "`a3` vale 5 y `a4` vale 6: el mismo `0(t3)`, con otra dirección en `t3`.",
+      "tarea": "Este programa suma la lluvia de 4 semanas y se detiene en la segunda vuelta. Arréglalo para que deje 67 en `a0`.",
+      "pista": "Mira cuánto avanza `t0` en cada vuelta.",
+      "inicial": ".data\nlitros: .word 12, 9, 31, 15\n\n.text\n    la t0, litros\n    li t1, 4\n    li a0, 0\nbucle:\n    lw t2, 0(t0)\n    add a0, a0, t2\n    addi t0, t0, 1\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 67
+            }
+          },
+          {
+            "datos": {
+              "litros": [
+                1,
+                1,
+                1,
+                1
+              ]
+            },
+            "registros": {
+              "a0": 4
+            }
+          }
+        ]
+      },
+      "exito": "Cuatro números, cuatro vueltas, dieciséis bytes."
+    },
+    {
+      "id": "ASM-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La caja del día",
+      "explicacion": "Una lista no dice cuántos números tiene. Hay que guardarlo aparte, en otra etiqueta, y usar ese dato para saber cuántas vueltas dar.\n\nAsí el mismo programa sirve para 5 ventas o para 500. Y para un día sin ventas, si preguntas al principio del ciclo.",
+      "ejemplo": ".data\nnotas: .word 7, 9\ntotal: .word 2\n\n.text\n    la t3, total\n    lw t3, 0(t3)\n    la t4, notas\n    lw a3, 0(t4)\n",
+      "despues": "`t3` guarda primero la dirección de `total` y, después del `lw`, lo que había en ella: 2.",
+      "tarea": "Escribe el programa desde cero. Crea la lista `ventas` con 45, 120, 8, 77 y 50, y el dato `cuantos` con 5.\n\nDeja en `a0` la suma de las ventas, dando tantas vueltas como diga `cuantos`. Si es 0, la suma es 0.",
+      "pista": "Es el ciclo del reto anterior. El contador se trae de la memoria, y la pregunta `beqz` va al principio.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 300
+            }
+          },
+          {
+            "datos": {
+              "ventas": [
+                10,
+                20,
+                30
+              ],
+              "cuantos": [
+                3
+              ]
+            },
+            "registros": {
+              "a0": 60
+            }
+          },
+          {
+            "datos": {
+              "cuantos": [
+                0
+              ]
+            },
+            "registros": {
+              "a0": 0
+            }
+          }
+        ]
+      },
+      "exito": "Un programa que no sabe cuántos datos vendrán, y no le importa."
+    },
+    {
+      "id": "ASM-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "El mayor de la lista",
+      "explicacion": "Para encontrar el mayor se recuerda el mejor **hasta ahora** y se compara con cada uno. Si el nuevo es mayor, pasa a ser el mejor.\n\nEmpieza con un valor **de la propia lista**, el primero. Si empezaras con 0, en una lista de números negativos ganaría el 0, que ni siquiera está.",
+      "ejemplo": ".data\nlista: .word 3, 8, 5\n\n.text\n    la t3, lista\n    lw a3, 0(t3)\n    lw t4, 4(t3)\n    bge a3, t4, listo\n    mv a3, t4\nlisto:\n",
+      "despues": "Compara solo los dos primeros: `a3` termina en 8.",
+      "tarea": "En `grados` están las temperaturas de 4 noches. Deja en `a0` la más alta.",
+      "pista": "El ciclo es el de siempre. Dentro, si el número **no** es mayor que `a0`, sáltate el cambio.",
+      "inicial": ".data\ngrados: .word -4, -9, -2, -7\n\n.text\n    la t0, grados\n    li t1, 4\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": -2
+            }
+          },
+          {
+            "datos": {
+              "grados": [
+                5,
+                30,
+                12,
+                8
+              ]
+            },
+            "registros": {
+              "a0": 30
+            }
+          },
+          {
+            "datos": {
+              "grados": [
+                9,
+                1,
+                2,
+                3
+              ]
+            },
+            "registros": {
+              "a0": 9
+            }
+          },
+          {
+            "datos": {
+              "grados": [
+                1,
+                2,
+                3,
+                40
+              ]
+            },
+            "registros": {
+              "a0": 40
+            }
+          }
+        ]
+      },
+      "exito": "Comparar, recordar y seguir. Funciona con 4 números y con 4 millones."
+    },
+    {
+      "id": "ASM-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El registro que perdió su dirección",
+      "explicacion": "`lw t0, 0(t0)` está permitido: lee de la dirección que guarda `t0` y deja el resultado en el mismo `t0`. Pero entonces **la dirección se pierde**, y ya no hay forma de llegar al número siguiente.\n\nEn un ciclo, cada registro tiene un solo trabajo: uno guarda la dirección, otro lleva la cuenta y otro recibe el número. Apunta en una nota qué hace cada uno.",
+      "ejemplo": ".data\nlista: .word 6, 9\n\n.text\n    la t3, lista   # t3: por dónde voy\n    lw t4, 0(t3)   # t4: el número\n    addi t3, t3, 4\n    lw a3, 0(t3)\n",
+      "despues": "El número va a `t4`, así que `t3` sigue sabiendo dónde está. `a3` vale 9.",
+      "tarea": "Este programa cuenta en `a0` los días sin ventas, que son los ceros de la lista. Se detiene en la segunda vuelta. Arréglalo.",
+      "pista": "Trae el número a otro registro que esté libre, y compara ese.",
+      "inicial": ".data\nventas: .word 0, 45, 0, 80, 0\n\n.text\n    la t0, ventas\n    li t1, 5\n    li a0, 0\nbucle:\n    lw t0, 0(t0)\n    bnez t0, sigue\n    addi a0, a0, 1\nsigue:\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 3
+            }
+          },
+          {
+            "datos": {
+              "ventas": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "registros": {
+              "a0": 0
+            }
+          },
+          {
+            "datos": {
+              "ventas": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "registros": {
+              "a0": 5
+            }
+          }
+        ]
+      },
+      "exito": "Un registro, un trabajo. Con esa costumbre te ahorras muchas horas."
+    },
+    {
+      "id": "ASM-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Las rebajas",
+      "explicacion": "Recorrer una lista también sirve para **cambiarla**. En cada vuelta se trae el número, se decide, y si hay que cambiarlo se guarda en el mismo sitio, con `sw` y la misma dirección.\n\nEl orden importa: guarda **antes** de avanzar al siguiente.",
+      "ejemplo": ".data\nlista: .word 5, 6\n\n.text\n    la t3, lista\n    lw t4, 0(t3)\n    addi t4, t4, 10\n    sw t4, 0(t3)\n    addi t3, t3, 4\n",
+      "despues": "Solo cambia el primero: la lista queda en 15 y 6.",
+      "tarea": "Escribe el programa desde cero. Crea la lista `precios` con 80, 250, 100, 99 y 40.\n\nLos precios de **100 o más** bajan a la mitad. Los demás se quedan igual. La lista tiene que quedar cambiada en la memoria: 80, 125, 50, 99, 40.",
+      "pista": "Guarda el 100 en un registro antes del ciclo. Si el precio es menor, salta a la parte que avanza.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "memoria": {
+              "precios": [
+                80,
+                125,
+                50,
+                99,
+                40
+              ]
+            }
+          },
+          {
+            "datos": {
+              "precios": [
+                1000,
+                1,
+                101,
+                200,
+                99
+              ]
+            },
+            "memoria": {
+              "precios": [
+                500,
+                1,
+                50,
+                100,
+                99
+              ]
+            }
+          }
+        ]
+      },
+      "exito": "Una tienda entera en rebajas, y los precios bajos ni se enteraron."
+    },
+    {
+      "id": "ASM-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Un texto es una lista de letras",
+      "explicacion": "Para la máquina, cada letra es un número pequeño: la `A` es 65, la `B` es 66, la `a` es 97. Cada una ocupa **un byte**, así que aquí sí se avanza de 1 en 1.\n\n`.asciz` guarda un texto y le pone detrás un **cero**, que quiere decir «aquí se acaba». Para leer una sola letra se usa `lbu` en vez de `lw`.\n\nPara recorrer un texto no hace falta saber cuánto mide: se sigue hasta encontrar el cero.",
+      "ejemplo": ".data\nciudad: .asciz \"Lima\"\n\n.text\n    la t3, ciudad\n    lbu a3, 0(t3)\n    lbu a4, 1(t3)\n    lbu a5, 4(t3)\n",
+      "despues": "`a3` vale 76, que es la `L`. `a4` vale 105, la `i`. `a5` vale 0: el final.",
+      "tarea": "Deja en `a0` cuántas letras tiene el texto `palabra`, sin contar el cero del final.",
+      "pista": "Un ciclo que trae una letra, sale si es 0, y si no, cuenta y avanza 1.",
+      "inicial": ".data\npalabra: .asciz \"Medellin\"\n\n.text\n    la t0, palabra\n    li a0, 0\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 8
+            }
+          },
+          {
+            "datos": {
+              "palabra": "Cali"
+            },
+            "registros": {
+              "a0": 4
+            }
+          },
+          {
+            "datos": {
+              "palabra": ""
+            },
+            "registros": {
+              "a0": 0
+            }
+          }
+        ]
+      },
+      "exito": "Así cuenta letras cualquier programa: una a una, hasta el cero."
+    },
+    {
+      "id": "ASM-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Cuatro letras en vez de una",
+      "explicacion": "`lw` trae siempre 4 bytes. Si lo usas con un texto, llegan **cuatro letras pegadas** en un solo número, y ese número no se parece a ninguna.\n\nCada tamaño tiene su orden: `lw` y `sw` para números de 32 bits, `lbu` y `sb` para letras.\n\nPuedes escribir una letra entre comillas simples, y el editor pone su número: `li a0, 'A'` es lo mismo que `li a0, 65`.",
+      "ejemplo": "    li a3, 'A'\n    li a4, 'a'\n    sub a5, a4, a3\n",
+      "despues": "65 y 97. Entre una mayúscula y su minúscula hay siempre 32.",
+      "tarea": "Este programa debería dejar en `a0` el número de la primera letra de `nombre`. La `M` es 77, y sale 1953653069. Arréglalo.",
+      "pista": "Cambia la orden que lee.",
+      "inicial": ".data\nnombre: .asciz \"Marta\"\n\n.text\n    la t0, nombre\n    lw a0, 0(t0)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "registros": {
+              "a0": 77
+            }
+          },
+          {
+            "datos": {
+              "nombre": "Lima"
+            },
+            "registros": {
+              "a0": 76
+            }
+          }
+        ]
+      },
+      "exito": "El tamaño de lo que lees importa tanto como el sitio."
+    },
+    {
+      "id": "ASM-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Gritar en mayúsculas",
+      "explicacion": "Las minúsculas van seguidas, de la `a` (97) a la `z` (122), y las mayúsculas también, de la `A` (65) a la `Z` (90). Así que pasar una letra a mayúscula es **restarle 32**.\n\nPero solo a las minúsculas. Un espacio, un número o una coma no se tocan: hay que preguntar si la letra está entre la `a` y la `z`.",
+      "ejemplo": ".data\nletra: .asciz \"b\"\n\n.text\n    la t3, letra\n    lbu t4, 0(t3)\n    addi t4, t4, -32\n    sb t4, 0(t3)\n",
+      "despues": "El texto pasa de `b` a `B`. `sb` guarda un solo byte.",
+      "tarea": "Escribe el programa desde cero. Crea el texto `frase` con `Hola, zona 7` y pásalo entero a mayúsculas en la memoria: `HOLA, ZONA 7`.",
+      "pista": "El ciclo es el de contar letras. Dentro, si la letra es menor que `'a'` o mayor que `'z'`, sáltate el cambio.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "memoria": {
+              "frase": "HOLA, ZONA 7"
+            }
+          },
+          {
+            "datos": {
+              "frase": "az AZ {}@"
+            },
+            "memoria": {
+              "frase": "AZ AZ {}@"
+            }
+          },
+          {
+            "datos": {
+              "frase": ""
+            },
+            "memoria": {
+              "frase": ""
+            }
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 4. Eso mismo hace `upper()` en Python, y ahora sabes cómo."
+    }
+  ]
+}

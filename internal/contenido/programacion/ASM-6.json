@@ -1,0 +1,448 @@
+{
+  "id": "ASM-6",
+  "nombre": "Hablar con el sistema",
+  "pasos": [
+    "Mostrar texto",
+    "Multiplicar y dividir",
+    "De número a texto",
+    "El recibo"
+  ],
+  "retos": [
+    {
+      "id": "ASM-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Pedirle algo al sistema",
+      "explicacion": "El procesador no sabe escribir en la pantalla. Eso lo hace el **sistema operativo**, y hay que pedírselo con `ecall`. Antes se dice en los registros qué quieres:\n\n`a7`: el número del encargo. En Linux, **64** es escribir\n\n`a0`: dónde. El **1** es la pantalla\n\n`a1`: la dirección del texto\n\n`a2`: cuántas letras\n\nDentro del texto, `\\n` es una sola letra: el cambio de línea.",
+      "ejemplo": ".data\ntexto: .asciz \"Si\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, texto\n    li a2, 3\n    ecall\n",
+      "despues": "Muestra `Si`. Son 3 letras: la `S`, la `i` y el cambio de línea.",
+      "tarea": "Muestra en la pantalla el texto `saludo` entero, con su cambio de línea.",
+      "pista": "Cuenta bien las letras: la coma, el espacio y el `\\n` también cuentan.",
+      "inicial": ".data\nsaludo: .asciz \"Hola, RISC-V\\n\"\n\n.text\n    # pide al sistema que muestre el saludo\n",
+      "comprobar": {
+        "casos": [
+          {
+            "texto": "Hola, RISC-V\n"
+          }
+        ]
+      },
+      "exito": "Tu primer mensaje en la pantalla, sin `print`. Todos los `print` del mundo terminan en un `ecall` como este."
+    },
+    {
+      "id": "ASM-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La respuesta que borra la pregunta",
+      "explicacion": "El sistema también contesta. Al volver del `ecall`, deja en `a0` cuántas letras escribió. O sea, que el 1 que habías puesto ahí **ya no está**.\n\nSi haces otro `ecall` sin volver a poner `a0`, le estás pidiendo escribir en un sitio que no existe.\n\n`a7` y los demás se quedan como estaban. Solo cambia `a0`.",
+      "ejemplo": ".data\nlinea: .asciz \"ok\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, linea\n    li a2, 3\n    ecall\n    mv a3, a0\n",
+      "despues": "`a3` vale 3: las letras que escribió el sistema.",
+      "tarea": "Este programa debería mostrar `Hola` y `Adios`, cada uno en su línea. Solo muestra el primero. Arréglalo.",
+      "pista": "¿Cuánto vale `a0` antes del segundo `ecall`?",
+      "inicial": ".data\nuno: .asciz \"Hola\\n\"\ndos: .asciz \"Adios\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, uno\n    li a2, 5\n    ecall\n    la a1, dos\n    li a2, 6\n    ecall\n",
+      "comprobar": {
+        "casos": [
+          {
+            "texto": "Hola\nAdios\n"
+          }
+        ]
+      },
+      "exito": "Después de cada `ecall`, `a0` es una respuesta. Vuelve a preparar la pregunta."
+    },
+    {
+      "id": "ASM-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Tu propio print",
+      "explicacion": "Contar letras a mano es aburrido y sale mal. Pero ya sabes medir un texto: se recorre hasta el cero.\n\nJunta las dos cosas en una función y tendrás tu propio `print`: recibe la dirección, mide el texto y pide que se muestre.\n\nHay otro encargo útil: **93** termina el programa. Con él ya no hace falta el `j fin`, porque el procesador no pasa de ahí.",
+      "ejemplo": ".data\nx: .asciz \"fin\\n\"\n\n.text\n    li a7, 64\n    li a0, 1\n    la a1, x\n    li a2, 4\n    ecall\n    li a7, 93\n    ecall\n    li a7, 64\n    ecall\n",
+      "despues": "Muestra `fin` y termina. Las dos últimas líneas no se hacen nunca.",
+      "tarea": "Escribe el programa desde cero. Crea dos textos, `uno` con `Buenos dias\\n` y `dos` con `Que tal\\n`.\n\nEscribe la función `mostrar`: recibe en `a0` la dirección de un texto, mide cuántas letras tiene y lo muestra. Llámala con los dos textos y termina el programa con el encargo 93.",
+      "pista": "Copia `a0` en `a1`, que es donde lo quiere el sistema, y cuenta en `a2`. El ciclo de medir es el del nivel 4.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "texto": "Buenos dias\nQue tal\n"
+          },
+          {
+            "datos": {
+              "uno": "A\n",
+              "dos": "B y C\n"
+            },
+            "texto": "A\nB y C\n"
+          }
+        ],
+        "usa": [
+          {
+            "texto": "93",
+            "mensaje": "El texto sale bien. Falta terminar el programa con el encargo 93 y un `ecall`."
+          }
+        ]
+      },
+      "exito": "Un `print` hecho por ti, de principio a fin. Guárdalo, que lo vas a usar."
+    },
+    {
+      "id": "ASM-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Multiplicar y dividir de verdad",
+      "explicacion": "Los procesadores RISC-V más sencillos no multiplican. Casi todos los demás traen una pieza extra que sí, con tres órdenes que usarás mucho:\n\n`mul` multiplica\n\n`div` divide y se queda con la parte entera\n\n`rem` da lo que **sobra** de esa división\n\nLas tres trabajan con registros, así que los números se guardan antes con `li`.",
+      "ejemplo": "    li a3, 17\n    li a4, 5\n    div a5, a3, a4\n    rem a6, a3, a4\n",
+      "despues": "17 entre 5 son 3 y sobran 2: `a5` vale 3 y `a6` vale 2.",
+      "tarea": "Una película dura los minutos que hay en `a0`. Deja en `a1` las horas y en `a2` los minutos que sobran.",
+      "pista": "Guarda el 60 en un registro. Las horas son `div` y lo que sobra es `rem`.",
+      "inicial": "# a0 trae los minutos\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 135
+            },
+            "registros": {
+              "a1": 2,
+              "a2": 15
+            }
+          },
+          {
+            "entradas": {
+              "a0": 60
+            },
+            "registros": {
+              "a1": 1,
+              "a2": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 59
+            },
+            "registros": {
+              "a1": 0,
+              "a2": 59
+            }
+          }
+        ]
+      },
+      "exito": "2 horas y 15 minutos. `div` y `rem` casi siempre van en pareja."
+    },
+    {
+      "id": "ASM-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El descuento que siempre es cero",
+      "explicacion": "`div` tira los decimales. 20 entre 100 debería ser 0.2, pero aquí es **0**, y cero por cualquier precio es cero.\n\nCon números enteros, el orden cambia el resultado: **primero se multiplica y después se divide**.",
+      "ejemplo": "    li a3, 7\n    li t1, 2\n    li t2, 10\n    mul a4, a3, t2\n    div a4, a4, t1\n    div a5, a3, t1\n    mul a5, a5, t2\n",
+      "despues": "7 por 10 entre 2 son 35. Al revés, 7 entre 2 son 3, y por 10 son 30.",
+      "tarea": "Este programa calcula en `a2` cuánto se descuenta de un precio. Un 20 % de 250 son 50, y sale 0. Arréglalo.",
+      "pista": "Cambia el orden de las dos cuentas.",
+      "inicial": "# a0: precio   a1: porcentaje\n    li t0, 100\n    div a2, a1, t0\n    mul a2, a2, a0\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 250,
+              "a1": 20
+            },
+            "registros": {
+              "a2": 50
+            }
+          },
+          {
+            "entradas": {
+              "a0": 80,
+              "a1": 15
+            },
+            "registros": {
+              "a2": 12
+            }
+          },
+          {
+            "entradas": {
+              "a0": 999,
+              "a1": 10
+            },
+            "registros": {
+              "a2": 99
+            }
+          }
+        ]
+      },
+      "exito": "Multiplicar antes de dividir. Vale en ensamblador y en una hoja de cálculo con enteros."
+    },
+    {
+      "id": "ASM-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El cajero cuenta los billetes",
+      "explicacion": "Para repartir una cantidad en billetes, un cajero empieza por el más grande: mira cuántos caben y sigue con **lo que sobra**.\n\nEso es una cadena de `div` y `rem`, en la que cada `rem` deja el dato para el paso siguiente.",
+      "ejemplo": "    li a3, 95\n    li t1, 30\n    div a4, a3, t1\n    rem a3, a3, t1\n",
+      "despues": "En 95 caben 3 de 30, y `a3` se queda en 5 para el siguiente paso.",
+      "tarea": "En `a0` está lo que alguien quiere sacar. Escribe desde cero el programa que deja en `a1` cuántos billetes de **50**, en `a2` cuántos de **20** y en `a3` cuánto queda en monedas.",
+      "pista": "El `rem` del 50 es el dato para dividir entre 20.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 190
+            },
+            "registros": {
+              "a1": 3,
+              "a2": 2,
+              "a3": 0
+            }
+          },
+          {
+            "entradas": {
+              "a0": 78
+            },
+            "registros": {
+              "a1": 1,
+              "a2": 1,
+              "a3": 8
+            }
+          },
+          {
+            "entradas": {
+              "a0": 19
+            },
+            "registros": {
+              "a1": 0,
+              "a2": 0,
+              "a3": 19
+            }
+          },
+          {
+            "entradas": {
+              "a0": 300
+            },
+            "registros": {
+              "a1": 6,
+              "a2": 0,
+              "a3": 0
+            }
+          }
+        ]
+      },
+      "exito": "Tres respuestas con cuatro cuentas. Así lo hacen los cajeros automáticos."
+    },
+    {
+      "id": "ASM-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "De número a letra",
+      "explicacion": "El número 7 y la letra `7` no son lo mismo. En la pantalla solo caben letras, y la letra `7` es el número **55**.\n\nLas cifras van seguidas: la `0` es 48, la `1` es 49… Así que para pasar un número de una cifra a su letra se le suma `'0'`.\n\nDespués se guarda en un texto, con `sb`, y se muestra.",
+      "ejemplo": ".data\nletra: .asciz \"?\"\n\n.text\n    li t1, 4\n    addi t1, t1, '0'\n    la t2, letra\n    sb t1, 0(t2)\n",
+      "despues": "El texto `letra` pasa de `?` a `4`.",
+      "tarea": "En `a0` hay un número de 0 a 9. Muéstralo en la pantalla, con un cambio de línea detrás. El texto `cifra` ya tiene el sitio: cambia el `?` por la cifra.",
+      "pista": "Suma `'0'` antes de nada, porque después vas a necesitar `a0` para el `ecall`. Se muestran 2 letras.",
+      "inicial": ".data\ncifra: .asciz \"?\\n\"\n\n.text\n    # convierte a0, guárdalo en cifra y muéstralo\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 7
+            },
+            "texto": "7\n"
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "texto": "0\n"
+          },
+          {
+            "entradas": {
+              "a0": 9
+            },
+            "texto": "9\n"
+          }
+        ]
+      },
+      "exito": "Un número en la pantalla. Parecía fácil en Python."
+    },
+    {
+      "id": "ASM-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Las cifras al revés",
+      "explicacion": "Para separar las cifras de un número se divide entre 10. Lo que **sobra** es la última cifra, la de la derecha: 42 entre 10 son 4 y sobran 2.\n\nAsí que las cifras salen **de derecha a izquierda**, y el texto se lee al contrario. Cada una tiene que ir a su sitio: las decenas en la primera letra y las unidades en la segunda.",
+      "ejemplo": "    li a3, 85\n    li t1, 10\n    div a4, a3, t1\n    rem a5, a3, t1\n",
+      "despues": "`a4` vale 8, las decenas, y `a5` vale 5, las unidades.",
+      "tarea": "Este programa muestra un número de dos cifras, y con 42 muestra `24`. Arréglalo.",
+      "pista": "¿Qué cifra va en `0(a1)`?",
+      "inicial": ".data\ntexto: .asciz \"??\\n\"\n\n.text\n    li t0, 10\n    rem t1, a0, t0\n    div t2, a0, t0\n    addi t1, t1, '0'\n    addi t2, t2, '0'\n    la a1, texto\n    sb t1, 0(a1)\n    sb t2, 1(a1)\n    li a7, 64\n    li a0, 1\n    li a2, 3\n    ecall\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 42
+            },
+            "texto": "42\n"
+          },
+          {
+            "entradas": {
+              "a0": 90
+            },
+            "texto": "90\n"
+          },
+          {
+            "entradas": {
+              "a0": 17
+            },
+            "texto": "17\n"
+          }
+        ]
+      },
+      "exito": "Cada cifra en su sitio. La primera que sale es la última que se lee."
+    },
+    {
+      "id": "ASM-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Mostrar cualquier número",
+      "explicacion": "No sabes cuántas cifras tendrá un número, pero sabes que salen de derecha a izquierda. El truco es escribirlas también así: se empieza por **el final** de un sitio grande y se va hacia atrás.\n\nCuando el número llega a 0, ya no quedan cifras. Lo que hay que mostrar va desde la última que escribiste hasta el final.\n\n`.space 12` reserva 12 bytes vacíos: de sobra para el número más grande que cabe en un registro, que tiene 10 cifras, y el cambio de línea.",
+      "ejemplo": ".data\nsitio: .space 4\n\n.text\n    la t3, sitio\n    addi t3, t3, 3\n    li t4, 'z'\n    sb t4, 0(t3)\n    addi t3, t3, -1\n    li t4, 'y'\n    sb t4, 0(t3)\n",
+      "despues": "Escribe desde el final hacia atrás: la `z` queda en el último byte y la `y` justo antes.",
+      "tarea": "Escribe desde cero la función `mostrar_numero`: recibe en `a0` un número de 0 o más, de cualquier tamaño, y lo muestra con un cambio de línea detrás. Reserva el sitio con la etiqueta `cifras`.\n\nEl programa principal muestra el número que ya trae `a0` y termina con el encargo 93.",
+      "pista": "Pon el `'\\n'` en el último byte. Después, en cada vuelta: `rem`, suma `'0'`, retrocede, guarda y `div`. La pregunta va al final, para que el 0 también muestre su cifra.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 2026
+            },
+            "texto": "2026\n"
+          },
+          {
+            "entradas": {
+              "a0": 0
+            },
+            "texto": "0\n"
+          },
+          {
+            "entradas": {
+              "a0": 7
+            },
+            "texto": "7\n"
+          },
+          {
+            "entradas": {
+              "a0": 2147483647
+            },
+            "texto": "2147483647\n"
+          }
+        ]
+      },
+      "exito": "Esto es lo que hace `print(2026)` cuando nadie mira."
+    },
+    {
+      "id": "ASM-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Un texto y un número",
+      "explicacion": "Ya tienes dos piezas: `mostrar`, para textos, y `mostrar_numero`, para números. Un programa grande es eso: funciones pequeñas que se llaman en orden.\n\nRecuerda el acuerdo. Las dos funciones cambian los registros `a` y `t`. Lo que quieras conservar entre una llamada y otra va en un registro `s`.",
+      "ejemplo": "    li a0, 5\n    mv s1, a0\n    call borrar\n    mv a0, s1\n    j fin\n\nborrar:\n    li a0, 0\n    ret\n\nfin:\n",
+      "despues": "`s1` guarda el 5 mientras `borrar` hace de las suyas: `a0` vuelve a valer 5.",
+      "tarea": "Las dos funciones ya están escritas. Haz el programa principal: con el número que trae `a0`, muestra `Total: 45` en una sola línea, y termina con el encargo 93.",
+      "pista": "Guarda `a0` en `s0` antes de mostrar el rótulo.",
+      "inicial": ".data\nrotulo: .asciz \"Total: \"\ncifras: .space 12\n\n.text\n    # escribe aquí el programa principal\n\n    li a7, 93\n    ecall\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+      "comprobar": {
+        "casos": [
+          {
+            "entradas": {
+              "a0": 45
+            },
+            "registros": {},
+            "texto": "Total: 45\n"
+          },
+          {
+            "entradas": {
+              "a0": 1200
+            },
+            "registros": {},
+            "texto": "Total: 1200\n"
+          }
+        ]
+      },
+      "exito": "Tres líneas que se leen como una frase. Lo difícil quedó dentro de las funciones."
+    },
+    {
+      "id": "ASM-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La lista que se pierde en la primera venta",
+      "explicacion": "Este fallo junta varias cosas que ya sabes, y es de los que más tiempo hacen perder. El ciclo está bien. La función está bien. Pero **los dos usan los mismos registros**.\n\n`mostrar_numero` cambia `t0` y `t1`, como tiene derecho a hacer. Al volver, el ciclo ya no sabe por dónde iba ni cuántas vueltas faltan.\n\nCuando un ciclo llama a una función, su dirección y su contador van en registros `s`.",
+      "ejemplo": "    li s1, 2\n    li a0, 0\nbucle:\n    call sumar\n    addi s1, s1, -1\n    bnez s1, bucle\n    j fin\n\nsumar:\n    li t1, 10\n    add a0, a0, t1\n    ret\n\nfin:\n",
+      "despues": "`sumar` usa `t1` sin problema, porque el ciclo cuenta con `s1`. `a0` termina en 20.",
+      "tarea": "Este programa debería mostrar las tres ventas, una por línea, y solo muestra la primera. Arregla el **programa principal**, sin tocar la función.",
+      "pista": "Cambia `t0` y `t1` por otros dos registros, solo en el programa principal.",
+      "inicial": ".data\nventas: .word 120, 45, 300\ncifras: .space 12\n\n.text\n    la t0, ventas\n    li t1, 3\nbucle:\n    lw a0, 0(t0)\n    call mostrar_numero\n    addi t0, t0, 4\n    addi t1, t1, -1\n    bnez t1, bucle\n    li a7, 93\n    ecall\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+      "comprobar": {
+        "casos": [
+          {
+            "texto": "120\n45\n300\n"
+          },
+          {
+            "datos": {
+              "ventas": [
+                1,
+                20,
+                300
+              ]
+            },
+            "texto": "1\n20\n300\n"
+          }
+        ]
+      },
+      "exito": "Un cambio de letra en cinco líneas. Ahora sabes mirar qué registros comparten dos trozos de programa."
+    },
+    {
+      "id": "ASM-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El recibo",
+      "explicacion": "El proyecto final del curso de ensamblador. Un recibo como el de cualquier tienda, hecho desde el fondo de la máquina: datos en la memoria, un ciclo que los recorre, una suma, dos funciones y llamadas al sistema.\n\nPiensa primero qué registros tienen que sobrevivir a las llamadas: por dónde vas en la lista, cuántas ventas faltan y cuánto llevas sumado.",
+      "ejemplo": ".data\nlista: .word 4, 6\n\n.text\n    la s1, lista\n    li s2, 0\n    lw a0, 0(s1)\n    add s2, s2, a0\n    lw a0, 4(s1)\n    add s2, s2, a0\n",
+      "despues": "`s2` lleva la suma: termina en 10.",
+      "tarea": "Los datos y las dos funciones ya están. Escribe el programa principal:\n\nmuestra cada venta en su línea, tantas como diga `cuantos`\n\nal final, muestra `Total: ` y la suma, `550`\n\ntermina con el encargo 93\n\nSi no hay ventas, muestra solo `Total: 0`.",
+      "pista": "Usa `s0` para la dirección, `s1` para las que faltan y `s2` para la suma. La pregunta del ciclo va al principio.",
+      "inicial": ".data\nventas:  .word 120, 45, 300, 85\ncuantos: .word 4\nrotulo:  .asciz \"Total: \"\ncifras:  .space 12\n\n.text\n    # escribe aquí el programa principal\n\n\n# muestra el texto que empieza en a0\nmostrar:\n    mv a1, a0\n    li a2, 0\nmedir:\n    add t0, a1, a2\n    lbu t1, 0(t0)\n    beqz t1, escribir\n    addi a2, a2, 1\n    j medir\nescribir:\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n\n# muestra el número de a0 y cambia de línea\nmostrar_numero:\n    la t0, cifras\n    addi t0, t0, 11\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\ncifra:\n    rem t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    div a0, a0, t2\n    bnez a0, cifra\n    mv a1, t0\n    la a2, cifras\n    addi a2, a2, 12\n    sub a2, a2, a1\n    li a7, 64\n    li a0, 1\n    ecall\n    ret\n",
+      "comprobar": {
+        "casos": [
+          {
+            "texto": "120\n45\n300\n85\nTotal: 550\n"
+          },
+          {
+            "datos": {
+              "ventas": [
+                7,
+                1000
+              ],
+              "cuantos": [
+                2
+              ]
+            },
+            "texto": "7\n1000\nTotal: 1007\n"
+          },
+          {
+            "datos": {
+              "cuantos": [
+                0
+              ]
+            },
+            "texto": "Total: 0\n"
+          }
+        ],
+        "usa": [
+          {
+            "texto": "93",
+            "mensaje": "El recibo sale bien. Falta terminar el programa con el encargo 93 y un `ecall`."
+          }
+        ]
+      },
+      "exito": "Terminaste ensamblador. Empezaste guardando un 7 en un registro, y acabas de escribir un programa entero sin nada entre tú y la máquina."
+    }
+  ]
+}

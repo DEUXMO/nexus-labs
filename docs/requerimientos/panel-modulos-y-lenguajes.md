@@ -16,7 +16,7 @@
 | Python | `py` | 19, compartidos con JavaScript | en el curso |
 | JavaScript | `js` | 19, compartidos con Python | en el curso |
 | COBOL | `cob` | 8 propios (`COB-1` a `COB-8`) | en el curso |
-| Ensamblador con lenguaje máquina | `asm` | 1 propio (`ASM-1`) | en el curso |
+| Ensamblador con lenguaje máquina | `asm` | 6 propios (`ASM-1` a `ASM-6`) | en el curso |
 | C | `c` | 1 propio (`C-1`) | en el curso |
 | Lua | `lua` | 1 propio (`LUA-1`) | en el curso |
 | Prolog | `pro` | 1 propio (`PRO-1`) | en el curso |
