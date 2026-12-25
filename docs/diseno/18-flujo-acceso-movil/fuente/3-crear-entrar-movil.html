@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Etapa 18 · 3/4 · Crear cuenta y Entrar móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --ico-py: #fdba74;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --ico-py: #9a3412;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+    .maqueta-bar {
+      padding: 6px 12px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: grid;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 23px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--superficie); font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 54px; padding: 0 14px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .marca { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 7px; }
+    .btn-tema {
+      height: 29px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--borde-control);
+      background: var(--superficie); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-link { font-size: 12.5px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+
+    main { padding: 20px 14px 32px; display: grid; gap: 16px; }
+
+    /* Tarjeta de avance compacto (sin nombres ni enlaces) */
+    .avance-card {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 7%, var(--superficie));
+      display: grid;
+      gap: 9px;
+    }
+    .av-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+    .av-cab strong { font-size: 13.5px; }
+    .pill-py {
+      padding: 2px 8px; border-radius: 999px;
+      background: color-mix(in srgb, var(--ico-py) 12%, var(--superficie));
+      border: 1px solid color-mix(in srgb, var(--ico-py) 35%, var(--linea));
+      color: var(--ico-py); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .avance-mini { position: relative; height: 18px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; padding: 0 8px; }
+    .avance-mini::before, .avm-lleno { content: ""; position: absolute; left: 8px; top: 8px; height: 2px; border-radius: 2px; }
+    .avance-mini::before { right: 8px; background: var(--linea); }
+    .avm-lleno { width: calc(var(--p, 3) / 12 * (100% - 16px)); background: var(--senal); }
+    .avm-dot { position: relative; justify-self: start; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; border: 1.5px solid var(--borde-control); background: var(--fondo); }
+    .avm-dot.hecho { border-color: var(--senal); background: var(--senal); }
+    .avm-marca { position: absolute; left: calc(8px + var(--p, 3) / 12 * (100% - 16px)); top: 1px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2.5px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 38%, var(--fondo) 44%); pointer-events: none; }
+    .avance-mini[data-avance="3"] { --p: 3; }
+
+    .form-card {
+      padding: 20px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: grid;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.16; letter-spacing: -0.02em; }
+    .sub { margin: -6px 0 0; font-size: 13.5px; color: var(--secundario); }
+
+    .alerta-err {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--error-borde);
+      background: var(--error-fondo);
+      color: var(--error);
+      font-size: 13px;
+      display: grid;
+      gap: 5px;
+    }
+    .alerta-err a { color: var(--error); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+
+    .campo { display: grid; gap: 5px; }
+    .campo-lbl-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .campo label { font-size: 13px; font-weight: 700; }
+    .olvide { font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+    .campo-clave { position: relative; display: flex; align-items: center; }
+    .campo input {
+      width: 100%; height: 42px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo); color: var(--texto); font-size: 14px;
+    }
+    .campo-clave input { padding-right: 78px; }
+    .campo input[aria-invalid="true"] { border-color: var(--error-borde); }
+    .btn-mostrar {
+      position: absolute; right: 7px; height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+    .ayuda { margin: 0; font-size: 12px; color: var(--secundario); }
+    .ayuda-ok { color: var(--exito-texto); font-weight: 700; }
+
+    .btn-pri {
+      width: 100%; height: 44px; padding: 0 18px; border-radius: 10px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 14.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pie-form { margin: 0; text-align: center; font-size: 13px; color: var(--secundario); }
+    .pie-form a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 18 · 3/4</strong> · Crear cuenta y Entrar (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-crear-av" aria-pressed="true">1 · Crear (3/12)</button>
+        <button type="button" class="modo-btn" id="est-crear-err" aria-pressed="false">2 · Correo usado</button>
+        <button type="button" class="modo-btn" id="est-entrar-av" aria-pressed="false">3 · Entrar (prueba)</button>
+        <button type="button" class="modo-btn" id="est-entrar-bloq" aria-pressed="false">4 · Bloqueo 15 min</button>
+      </div>
+    </div>
+
+    <header class="cab">
+      <a class="marca" href="#inicio">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="cab-link" id="cab-alt" href="#entrar">Entrar</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="avance-card" id="card-avance" aria-label="Tu avance de la prueba">
+        <div class="av-cab">
+          <strong>3 de 12 retos listos</strong>
+          <span class="pill-py">Python</span>
+        </div>
+        <div class="avance-mini" data-avance="3" aria-hidden="true">
+          <span class="avm-lleno"></span>
+          <span class="avm-dot hecho"></span><span class="avm-dot hecho"></span><span class="avm-dot hecho"></span>
+          <span class="avm-dot"></span><span class="avm-dot"></span><span class="avm-dot"></span>
+          <span class="avm-dot"></span><span class="avm-dot"></span><span class="avm-dot"></span>
+          <span class="avm-dot"></span><span class="avm-dot"></span><span class="avm-dot"></span>
+          <span class="avm-marca"></span>
+        </div>
+        <span style="font-size:12px;color:var(--secundario)" id="av-sub">Al terminar se guarda todo en tu cuenta.</span>
+      </section>
+
+      <section class="form-card">
+        <h1 id="form-tit">Crea tu cuenta y guarda tu avance</h1>
+        <p class="sub" id="form-sub">Solo te toma un minuto. Sin tarjetas ni spam.</p>
+
+        <div class="alerta-err" id="alerta-err" role="alert" hidden>
+          <span id="err-msg"></span>
+          <a href="#entrar" id="err-link"></a>
+        </div>
+
+        <div class="campo" id="campo-nombre">
+          <label for="in-nombre">Cómo te llamamos</label>
+          <input id="in-nombre" type="text" placeholder="Ej. Ana Ruiz" value="Ana Ruiz">
+        </div>
+
+        <div class="campo">
+          <label for="in-correo">Correo</label>
+          <input id="in-correo" type="email" placeholder="tu@correo.com" value="ana@ejemplo.com">
+        </div>
+
+        <div class="campo">
+          <div class="campo-lbl-fila">
+            <label for="in-clave">Contraseña</label>
+            <a class="olvide" id="link-olvide" href="#recuperar" hidden>¿Olvidaste tu contraseña?</a>
+          </div>
+          <div class="campo-clave">
+            <input id="in-clave" type="password" placeholder="Escribe al menos 10 caracteres">
+            <button type="button" class="btn-mostrar" id="btn-mostrar" aria-pressed="false">Mostrar</button>
+          </div>
+          <p class="ayuda" id="ayuda-clave">Al menos 10 caracteres. Una frase fácil de recordar sirve.</p>
+        </div>
+
+        <button type="button" class="btn-pri" id="btn-submit">Crear cuenta y guardar →</button>
+        <p class="pie-form" id="pie-form">¿Ya tienes cuenta? <a href="#entrar">Entrar</a></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function aplicarEstado(est) {
+      ['est-crear-av', 'est-crear-err', 'est-entrar-av', 'est-entrar-bloq'].forEach(id => {
+        document.getElementById(id).setAttribute('aria-pressed', 'false');
+      });
+      const av = document.getElementById('card-avance');
+      const err = document.getElementById('alerta-err');
+      const cNom = document.getElementById('campo-nombre');
+      const olvide = document.getElementById('link-olvide');
+      const correo = document.getElementById('in-correo');
+      const btn = document.getElementById('btn-submit');
+      const ayuda = document.getElementById('ayuda-clave');
+
+      av.hidden = true; err.hidden = true; cNom.hidden = false; olvide.hidden = true;
+      correo.removeAttribute('aria-invalid'); btn.disabled = false; ayuda.hidden = false;
+
+      if (est === 'crear-av') {
+        document.getElementById('est-crear-av').setAttribute('aria-pressed', 'true');
+        document.getElementById('cab-alt').textContent = 'Entrar';
+        av.hidden = false;
+        document.getElementById('av-sub').textContent = 'Al terminar se guarda todo en tu cuenta.';
+        document.getElementById('form-tit').textContent = 'Crea tu cuenta y guarda tu avance';
+        document.getElementById('form-sub').textContent = 'Solo te toma un minuto. Sin tarjetas ni spam.';
+        btn.textContent = 'Crear cuenta y guardar →';
+        document.getElementById('pie-form').innerHTML = '¿Ya tienes cuenta? <a href="#entrar">Entrar</a>';
+      } else if (est === 'crear-err') {
+        document.getElementById('est-crear-err').setAttribute('aria-pressed', 'true');
+        document.getElementById('cab-alt').textContent = 'Entrar';
+        document.getElementById('form-tit').textContent = 'Crea tu cuenta';
+        document.getElementById('form-sub').textContent = 'Guarda tu progreso y sigue en cualquier equipo.';
+        err.hidden = false;
+        document.getElementById('err-msg').textContent = 'Este correo ya tiene una cuenta.';
+        document.getElementById('err-link').textContent = 'Entrar con este correo →';
+        correo.setAttribute('aria-invalid', 'true');
+        btn.textContent = 'Crear cuenta →';
+        document.getElementById('pie-form').innerHTML = '¿Ya tienes cuenta? <a href="#entrar">Entrar</a>';
+      } else if (est === 'entrar-av') {
+        document.getElementById('est-entrar-av').setAttribute('aria-pressed', 'true');
+        document.getElementById('cab-alt').textContent = 'Crear cuenta';
+        av.hidden = false;
+        document.getElementById('av-sub').textContent = 'Se sumará a tu cuenta al iniciar sesión.';
+        cNom.hidden = true; olvide.hidden = false; ayuda.hidden = true;
+        document.getElementById('form-tit').textContent = 'Entrar';
+        document.getElementById('form-sub').textContent = 'Continúa donde lo dejaste.';
+        btn.textContent = 'Entrar →';
+        document.getElementById('pie-form').innerHTML = '¿Aún no tienes cuenta? <a href="#crear">Crear cuenta</a>';
+      } else {
+        document.getElementById('est-entrar-bloq').setAttribute('aria-pressed', 'true');
+        document.getElementById('cab-alt').textContent = 'Crear cuenta';
+        cNom.hidden = true; olvide.hidden = false; ayuda.hidden = true;
+        document.getElementById('form-tit').textContent = 'Entrar';
+        document.getElementById('form-sub').textContent = 'Acceso pausado temporalmente por seguridad.';
+        err.hidden = false;
+        document.getElementById('err-msg').textContent = 'Demasiados intentos seguidos. Espera 15 minutos antes de volver a intentarlo.';
+        document.getElementById('err-link').textContent = '¿Olvidaste tu contraseña? Pedir enlace →';
+        btn.textContent = 'Entrar →';
+        btn.disabled = true;
+        document.getElementById('pie-form').innerHTML = '¿Aún no tienes cuenta? <a href="#crear">Crear cuenta</a>';
+      }
+    }
+
+    document.getElementById('est-crear-av').addEventListener('click', () => aplicarEstado('crear-av'));
+    document.getElementById('est-crear-err').addEventListener('click', () => aplicarEstado('crear-err'));
+    document.getElementById('est-entrar-av').addEventListener('click', () => aplicarEstado('entrar-av'));
+    document.getElementById('est-entrar-bloq').addEventListener('click', () => aplicarEstado('entrar-bloq'));
+
+    document.getElementById('btn-mostrar').addEventListener('click', (e) => {
+      const inp = document.getElementById('in-clave');
+      const ver = inp.type === 'password';
+      inp.type = ver ? 'text' : 'password';
+      e.currentTarget.textContent = ver ? 'Ocultar' : 'Mostrar';
+      e.currentTarget.setAttribute('aria-pressed', ver);
+    });
+
+    document.getElementById('in-clave').addEventListener('input', (e) => {
+      const n = e.target.value.length;
+      const ay = document.getElementById('ayuda-clave');
+      if (n >= 10) { ay.textContent = `✓ Longitud válida (${n} caracteres).`; ay.className = 'ayuda ayuda-ok'; }
+      else { ay.textContent = `Al menos 10 caracteres (llevas ${n}). Una frase fácil de recordar sirve.`; ay.className = 'ayuda'; }
+    });
+
+    document.getElementById('btn-tema').addEventListener('click', (e) => {
+      const html = document.documentElement;
+      const claro = html.getAttribute('data-theme') !== 'claro';
+      html.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      e.currentTarget.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+
+    aplicarEstado('crear-av');
+  </script>
+</body>
+</html>
