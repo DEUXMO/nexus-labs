@@ -76,9 +76,10 @@ self.onmessage = function (e) {
   if (m.lang !== 'py' && m.lang !== 'js') {
     try {
       var suyo = motor(m.lang, m.carpeta);
-      if (m.tipo === 'comprobar') responder(suyo.comprobar(m.comprobar || {}, m.codigo));
-      else if (m.tipo === 'lateral') responder(suyo.lateral(m.codigo));
-      else responder(suyo.ejecutar(m.codigo, m.comprobar || {}));
+      var hecho = m.tipo === 'comprobar' ? suyo.comprobar(m.comprobar || {}, m.codigo)
+        : m.tipo === 'lateral' ? suyo.lateral(m.codigo)
+          : suyo.ejecutar(m.codigo, m.comprobar || {});
+      Promise.resolve(hecho).then(responder).catch(fallar); // el de Lua contesta con una promesa
     } catch (err) { fallar(err); }
     return;
   }
