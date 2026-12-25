@@ -430,11 +430,26 @@
     return n;
   }
 
-  function mostrarError(titulo, mensaje, original) {
+  // Lo que mostró el programa junto a lo que se esperaba (si el comprobador lo manda).
+  function comparacion(c) {
+    var caja = nodo('div', 'comparar');
+    [['Tu programa mostró', c.tuyo || '(nada)'], ['Se esperaba', c.esperado]].forEach(function (par) {
+      var lado = nodo('div');
+      lado.appendChild(nodo('p', null, par[0]));
+      var texto = nodo('pre', null, String(par[1]));
+      texto.tabIndex = 0;
+      lado.appendChild(texto);
+      caja.appendChild(lado);
+    });
+    return caja;
+  }
+
+  function mostrarError(titulo, mensaje, original, comparar) {
     limpiarResultado();
     resultado.classList.add('aula-resultado-error');
     resultado.appendChild(nodo('p', 'aula-resultado-titulo', titulo));
     resultado.appendChild(nodo('p', null, mensaje));
+    if (comparar) resultado.appendChild(comparacion(comparar));
     if (original) {
       var d = nodo('details', 'aula-original');
       var nombreLang = aula.dataset.lenguajeNombre ? ' de ' + aula.dataset.lenguajeNombre : '';
@@ -445,6 +460,7 @@
     resultado.hidden = false;
     ponerPanel('resultado');
     resultado.scrollIntoView({ block: 'nearest' });
+    resultado.firstChild.scrollIntoView({ block: 'nearest' }); // si no cabe todo, que se vea el principio
   }
 
   function tituloError(linea) {
@@ -588,7 +604,7 @@
         if (avisoComprobar) avisoComprobar.hidden = true;
         mostrarSalida((m.salida || []).join('\n'), m.original);
         if (m.aprobado) alAprobar(m);
-        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original);
+        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar);
         break;
       case 'error':
         ocupado(false);

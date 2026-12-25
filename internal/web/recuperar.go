@@ -67,14 +67,14 @@ func (s *Server) handleRecuperar(w http.ResponseWriter, r *http.Request) {
 	}
 	u, codigo, err := s.cuentas.PedirRecuperacion(r.Context(), dir)
 	if err != nil {
-		s.errorInterno(w, "pedir recuperación", err)
+		s.errorInterno(w, r, "pedir recuperación", err)
 		return
 	}
 	if u != nil {
 		enlace := s.sitioURL + "/nueva-clave?codigo=" + url.QueryEscape(codigo)
 		m, err := correo.Recuperacion(u.Correo, u.Nombre, enlace, d.Recuperar.Minutos)
 		if err != nil {
-			s.errorInterno(w, "armar correo", err)
+			s.errorInterno(w, r, "armar correo", err)
 			return
 		}
 		// Se envía en segundo plano: así la respuesta tarda lo mismo haya cuenta o no, y nadie
@@ -123,7 +123,7 @@ func (s *Server) handleNuevaClaveForm(w http.ResponseWriter, r *http.Request) {
 	codigo := r.URL.Query().Get("codigo")
 	valido, err := s.cuentas.EnlaceValido(r.Context(), codigo)
 	if err != nil {
-		s.errorInterno(w, "comprobar enlace", err)
+		s.errorInterno(w, r, "comprobar enlace", err)
 		return
 	}
 	if !valido {
@@ -168,7 +168,7 @@ func (s *Server) handleNuevaClave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		s.errorInterno(w, "restablecer contraseña", err)
+		s.errorInterno(w, r, "restablecer contraseña", err)
 		return
 	}
 	s.ponerSesion(w, tok)

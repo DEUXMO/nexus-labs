@@ -19,7 +19,7 @@ OWNER="${REPO%%/*}"
 SOLO_REVISAR="${SOLO_REVISAR:-}"
 
 # Zonas delicadas: si el PR toca alguna, espera al dueño.
-DELICADAS='^(\.github/|\.agents/|\.claude|AGENTS\.md|CLAUDE\.md|GEMINI\.md|docs/diseno/|internal/db/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/web/admin\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|package\.json|package-lock\.json|scripts/)'
+DELICADAS='^(\.github/|\.agents/|\.claude|AGENTS\.md|CLAUDE\.md|GEMINI\.md|docs/diseno/|internal/db/|internal/ajustes/|internal/cuentas/|internal/correo/|internal/flags/|internal/guardrails/|internal/web/security\.go|internal/web/entornos\.go|internal/web/entornos_registro\.go|internal/web/server\.go|internal/web/aula\.go|internal/web/routes\.go|internal/web/templates/aula\.html|internal/web/static/js/aula\.js|internal/web/cuentas\.go|internal/web/recuperar\.go|internal/web/cuenta\.go|internal/web/admin\.go|internal/web/visibles\.go|internal/config/|cmd/|Dockerfile|render\.yaml|go\.mod|go\.sum|package\.json|package-lock\.json|scripts/)'
 
 # Solo hacia develop: zonas delicadas que no esperan al dueño si todo está en verde. Rutas exactas.
 # entornos.go y entornos_registro.go no están aquí: fijan las reglas de seguridad (CSP) de los entornos.

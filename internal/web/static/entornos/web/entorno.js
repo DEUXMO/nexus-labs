@@ -204,7 +204,7 @@
 
     var valId = comprobacion && comprobacion.validador ? String(comprobacion.validador) : '';
     if (/^WEB-1\.(?:2|3|4)\./.test(valId)) archivoActivo = 'styles.css';
-    else if (/^WEB-(?:2|3)\./.test(valId)) archivoActivo = 'app.js';
+    else if (/^WEB-(?:2|3|9)\./.test(valId)) archivoActivo = 'app.js';
     else archivoActivo = 'index.html';
 
     renderPestanas();
