@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parte 2 de 5 · Elegir lenguaje (/empezar)</title>
+  <style>
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --logro: #fbbf24;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --c-linea: #7e90aa;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --logro: #b45309;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --c-linea: #4a5a70;
+      color-scheme: light;
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+
+    /* Barrita discreta de control de maqueta */
+    .maqueta-bar {
+      height: 36px;
+      padding: 0 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; }
+    .modo-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--secundario);
+      white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera pública limpia (sin anclas de portada) */
+    .cab {
+      height: 62px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex;
+      align-items: center;
+    }
+    .cont-cab {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--texto);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 10px; }
+    .btn-tema {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-tema:hover { border-color: var(--senal); }
+    .enlace-entrar {
+      color: var(--texto);
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      padding: 0 10px;
+      white-space: nowrap;
+    }
+    .enlace-entrar:hover { color: var(--senal); }
+    .btn-sec {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 24px;
+      border-radius: 11px;
+      border: 1px solid var(--senal);
+      background: var(--senal);
+      color: var(--tinta-senal);
+      font-size: 15px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Contenido centrado: diseñado para caber entero en 1440×900 */
+    .principal {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 24px 24px;
+    }
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--secundario);
+      text-decoration: none;
+    }
+    .volver:hover { color: var(--texto); }
+    .encabezado {
+      margin-bottom: 20px;
+    }
+    .kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--senal);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 3.2vw, 38px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .subtitulo {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--secundario);
+      max-width: 650px;
+    }
+
+    /* Tarjetas seleccionables lado a lado */
+    .rejilla-lenguajes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+    .lang-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      width: 100%;
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 1.5px solid var(--linea);
+      background: var(--superficie);
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lang-card:hover {
+      border-color: var(--borde-control);
+    }
+    .lang-card.is-selected {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 6%, var(--superficie));
+      box-shadow: 0 12px 30px rgba(3, 8, 18, 0.22);
+    }
+    [data-theme="claro"] .lang-card.is-selected {
+      box-shadow: 0 10px 24px rgba(3, 105, 161, 0.1);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+    .card-top-izq {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .badge-lang {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--texto);
+      flex-shrink: 0;
+    }
+    .lang-card.is-selected .badge-lang {
+      border-color: color-mix(in srgb, var(--senal) 55%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--senal);
+    }
+    .pill-rec {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+      color: var(--senal);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    [data-theme="claro"] .pill-rec {
+      color: var(--senal);
+      border-color: color-mix(in srgb, var(--senal) 40%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+    }
+
+    .radio-ind {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--borde-control);
+      background: var(--fondo);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .lang-card.is-selected .radio-ind {
+      border-color: var(--senal);
+      background: var(--senal);
+    }
+    .radio-ind::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tinta-senal);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .lang-card.is-selected .radio-ind::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .card-titulo-grupo {
+      margin-bottom: 6px;
+    }
+    .card-nombre {
+      display: block;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--texto);
+    }
+    .card-sub {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--secundario);
+      margin-top: 2px;
+    }
+    .card-desc {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--secundario);
+      min-height: 42px;
+    }
+
+    /* Vista previa de código real */
+    .caja-codigo {
+      width: 100%;
+      background: var(--fondo-codigo);
+      border: 1px solid var(--linea);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .cc-barra {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 13px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      font-size: 11.5px;
+      color: var(--secundario);
+    }
+    .cc-archivo {
+      color: var(--texto);
+      font-weight: 700;
+    }
+    .cc-cuerpo {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .cc-nums {
+      color: var(--c-linea);
+      text-align: right;
+      user-select: none;
+      white-space: pre;
+    }
+    .cc-pre {
+      margin: 0;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--texto);
+    }
+    .tok-k { color: var(--c-clave); font-weight: 600; }
+    .tok-s { color: var(--c-cadena); }
+    .tok-fn { color: var(--c-clave); }
+    .cc-salida {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-top: 1px solid var(--linea);
+      background: var(--exito-fondo);
+      color: var(--exito-texto);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* Viñetas claras para principiantes */
+    .card-puntos {
+      margin: auto 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      width: 100%;
+    }
+    .card-puntos li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: var(--secundario);
+    }
+    .punto-ico {
+      color: var(--senal);
+      font-weight: 800;
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+
+    /* Panel de confirmación con UN SOLO botón principal */
+    .panel-confirmar {
+      margin-top: 16px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .nota-modo {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--secundario);
+      max-width: 580px;
+    }
+
+    /* Franja inferior discreta */
+    .franja-inf {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--secundario);
+    }
+    .franja-inf a {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+
+    /* Aviso interactivo flotante al pulsar continuar (no afecta altura inicial) */
+    .aviso-siguiente {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--senal);
+      background: var(--superficie-elevada);
+      color: var(--texto);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(3, 8, 18, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    .aviso-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--senal);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Parte 2 de 5 · Elegir lenguaje (/empezar)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Modo acceso:</span>
+      <button type="button" class="modo-btn" id="modo-prueba" aria-pressed="true">Prueba sin cuenta</button>
+      <button type="button" class="modo-btn" id="modo-registro" aria-pressed="false">Registro directo</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <a class="marca" href="#inicio">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="enlace-entrar" href="#entrar">Entrar</a>
+        <a class="btn-sec" href="#crear-cuenta">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="principal" id="inicio">
+    <a class="volver" href="#portada">‹ Volver a la portada</a>
+
+    <div class="encabezado">
+      <div class="kicker">Programación · Nivel 1 · Antes del primer reto</div>
+      <h1>¿Con qué lenguaje quieres aprender?</h1>
+      <p class="subtitulo">Los 18 niveles enseñan exactamente la misma base en ambos lenguajes. Una vez elegido, toda la ruta se muestra solo en el que elijas.</p>
+    </div>
+
+    <div class="rejilla-lenguajes" role="radiogroup" aria-label="Elige tu lenguaje">
+      <button type="button" role="radio" id="card-py" class="lang-card is-selected" data-lang="py" aria-checked="true">
+        <div class="card-top">
+          <div class="card-top-izq">
+            <span class="badge-lang mono">PY</span>
+            <span class="pill-rec">Recomendado desde cero</span>
+          </div>
+          <span class="radio-ind" aria-hidden="true"></span>
+        </div>
+
+        <div class="card-titulo-grupo">
+          <span class="card-nombre">Python</span>
+          <span class="card-sub">Python 3 · lectura directa</span>
+        </div>
+
+        <p class="card-desc">Ideal si empiezas desde cero: sintaxis limpia y muy usada en automatización, datos y servidores.</p>
+
+        <div class="caja-codigo">
+          <div class="cc-barra mono">
+            <span class="cc-archivo">main.py</span>
+            <span>Mismo programa</span>
+          </div>
+          <div class="cc-cuerpo mono">
+            <div class="cc-nums" aria-hidden="true">1
+2</div>
+            <pre class="cc-pre">nombre = <span class="tok-s">"Ana"</span>
+<span class="tok-fn">print</span>(<span class="tok-s">"Hola,"</span>, nombre)</pre>
+          </div>
+          <div class="cc-salida mono">Salida → Hola, Ana</div>
+        </div>
+
+        <ul class="card-puntos">
+          <li><span class="punto-ico" aria-hidden="true">•</span><span>Menos símbolos al escribir: sin punto y coma ni llaves.</span></li>
+          <li><span class="punto-ico" aria-hidden="true">•</span><span>Muy usado en datos, automatización, servidores e IA.</span></li>
+        </ul>
+      </button>
+
+      <button type="button" role="radio" id="card-js" class="lang-card" data-lang="js" aria-checked="false">
+        <div class="card-top">
+          <div class="card-top-izq">
+            <span class="badge-lang mono">JS</span>
+          </div>
+          <span class="radio-ind" aria-hidden="true"></span>
+        </div>
+
+        <div class="card-titulo-grupo">
+          <span class="card-nombre">JavaScript</span>
+          <span class="card-sub">JavaScript · lenguaje de la web</span>
+        </div>
+
+        <p class="card-desc">El lenguaje que corre en todos los navegadores: da vida a páginas interactivas y también sirve en servidores.</p>
+
+        <div class="caja-codigo">
+          <div class="cc-barra mono">
+            <span class="cc-archivo">app.js</span>
+            <span>Mismo programa</span>
+          </div>
+          <div class="cc-cuerpo mono">
+            <div class="cc-nums" aria-hidden="true">1
+2</div>
+            <pre class="cc-pre"><span class="tok-k">let</span> nombre = <span class="tok-s">"Ana"</span>;
+<span class="tok-fn">console.log</span>(<span class="tok-s">"Hola, "</span> + nombre);</pre>
+          </div>
+          <div class="cc-salida mono">Salida → Hola, Ana</div>
+        </div>
+
+        <ul class="card-puntos">
+          <li><span class="punto-ico" aria-hidden="true">•</span><span>Sintaxis con llaves y punto y coma, estándar en la web.</span></li>
+          <li><span class="punto-ico" aria-hidden="true">•</span><span>Muy usado en páginas web, aplicaciones y servidores.</span></li>
+        </ul>
+      </button>
+    </div>
+
+    <div class="panel-confirmar">
+      <p class="nota-modo" id="nota-modo">Puedes cambiar de lenguaje en Mi cuenta antes de resolver tu primer reto. No necesitas cuenta para el Nivel 1.</p>
+      <button type="button" class="btn-pri" id="btn-continuar">Empezar con Python →</button>
+    </div>
+
+    <div class="franja-inf">
+      <span>¿No sabes cuál elegir? Ambos enseñan la misma lógica: variables, decisiones, ciclos y funciones.</span>
+      <span>¿Ya tienes cuenta? <a href="#entrar">Entrar</a></span>
+    </div>
+  </main>
+
+  <div class="aviso-siguiente" id="aviso-siguiente" role="status" aria-live="polite" hidden>
+    <span class="aviso-dot" aria-hidden="true"></span>
+    <span id="aviso-texto"></span>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const btnTema = document.getElementById("btn-tema");
+      const btnPrueba = document.getElementById("modo-prueba");
+      const btnRegistro = document.getElementById("modo-registro");
+      const cardPy = document.getElementById("card-py");
+      const cardJs = document.getElementById("card-js");
+      const notaModo = document.getElementById("nota-modo");
+      const btnContinuar = document.getElementById("btn-continuar");
+      const aviso = document.getElementById("aviso-siguiente");
+      const avisoTexto = document.getElementById("aviso-texto");
+
+      let lenguaje = "py";
+      let modo = "prueba";
+      let timerAviso = null;
+
+      function nombreLenguaje() {
+        return lenguaje === "py" ? "Python" : "JavaScript";
+      }
+
+      function actualizarUI() {
+        const esPy = lenguaje === "py";
+        cardPy.classList.toggle("is-selected", esPy);
+        cardPy.setAttribute("aria-checked", String(esPy));
+        cardJs.classList.toggle("is-selected", !esPy);
+        cardJs.setAttribute("aria-checked", String(!esPy));
+
+        const esPrueba = modo === "prueba";
+        btnPrueba.setAttribute("aria-pressed", String(esPrueba));
+        btnRegistro.setAttribute("aria-pressed", String(!esPrueba));
+
+        if (esPrueba) {
+          notaModo.textContent = "Puedes cambiar de lenguaje en Mi cuenta antes de resolver tu primer reto. No necesitas cuenta para el Nivel 1.";
+          btnContinuar.textContent = "Empezar con " + nombreLenguaje() + " →";
+        } else {
+          notaModo.textContent = "Puedes cambiar de lenguaje en Mi cuenta antes de resolver tu primer reto. Luego crearás tu cuenta gratis para guardar tu avance.";
+          btnContinuar.textContent = "Seguir con " + nombreLenguaje() + " →";
+        }
+      }
+
+      function elegir(nuevo) {
+        lenguaje = nuevo;
+        aviso.hidden = true;
+        actualizarUI();
+      }
+
+      cardPy.addEventListener("click", () => elegir("py"));
+      cardJs.addEventListener("click", () => elegir("js"));
+
+      [cardPy, cardJs].forEach((card) => {
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+            ev.preventDefault();
+            const siguiente = card === cardPy ? cardJs : cardPy;
+            elegir(siguiente.dataset.lang);
+            siguiente.focus();
+          }
+        });
+      });
+
+      btnPrueba.addEventListener("click", () => {
+        modo = "prueba";
+        aviso.hidden = true;
+        actualizarUI();
+      });
+      btnRegistro.addEventListener("click", () => {
+        modo = "registro";
+        aviso.hidden = true;
+        actualizarUI();
+      });
+
+      btnTema.addEventListener("click", () => {
+        const claro = html.getAttribute("data-theme") === "claro";
+        html.setAttribute("data-theme", claro ? "oscuro" : "claro");
+        btnTema.textContent = claro ? "Tema claro" : "Tema oscuro";
+      });
+
+      btnContinuar.addEventListener("click", () => {
+        const nombre = nombreLenguaje();
+        avisoTexto.textContent = modo === "prueba"
+          ? "Siguiente vista del recorrido: Parte 3 de 5 · Primera prueba en el aula (" + nombre + ")"
+          : "Siguiente vista del recorrido: Parte 4 de 5 · Crear cuenta y guardar avance (" + nombre + ")";
+        aviso.hidden = false;
+        clearTimeout(timerAviso);
+        timerAviso = setTimeout(() => { aviso.hidden = true; }, 4500);
+      });
+
+      actualizarUI();
+    })();
+  </script>
+</body>
+</html>
