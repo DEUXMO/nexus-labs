@@ -71,25 +71,8 @@ body {
   min-height: 0;
 }
 
-.barra-superior {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--superficie);
-  border-bottom: 1px solid var(--linea);
-  flex-wrap: wrap;
-}
-
 .solo-movil { display: none; }
 
-.barra-movil {
-  display: none;
-  gap: 4px;
-}
-
-.tab-movil,
 .btn-actualizar,
 .pestana {
   font: inherit;
@@ -109,7 +92,6 @@ body {
   font-weight: 600;
 }
 
-.tab-movil[aria-selected="true"],
 .pestana[aria-selected="true"] {
   border-color: var(--senal);
   background: var(--fondo-codigo);
@@ -127,8 +109,9 @@ textarea:focus-visible {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
 }
+.panel-previo { grid-area: 1 / 2 / 3 / 3; }
 
 .panel-editor,
 .panel-previo {
@@ -148,6 +131,7 @@ textarea:focus-visible {
   gap: 6px;
   padding: 8px 10px;
   background: var(--superficie);
+  border-right: 1px solid var(--linea);
   border-bottom: 1px solid var(--linea);
   overflow-x: auto;
 }
@@ -206,11 +190,20 @@ textarea:focus-visible {
 
 
 @media (max-width: 720px) {
-  .solo-movil { display: flex; }
-  .barra-movil { display: flex; }
   .cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .panel-previo { grid-area: 2 / 1; }
+  .pestanas { gap: 0; padding: 0; border-right: 0; }
+  .pestana, .pestana.solo-movil {
+    display: block; flex: 1 0 auto; min-height: 44px; padding: 0 10px;
+    border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+    background: none; color: var(--secundario); font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+  }
+  .pestana[aria-selected="true"] { border-bottom-color: var(--senal); background: none; }
+  .pestana:focus-visible { outline-offset: -3px; }
   .panel-editor { border-right: 0; }
-  .taller[data-vista="codigo"] .panel-previo { display: none; }
+  .editor { font-size: 16px; } /* con menos, el iPhone acerca la página al tocar */
+  .btn-actualizar { min-height: 44px; }
+  .taller[data-vista="codigo"] .panel-previo,
   .taller[data-vista="vista"] .panel-editor { display: none; }
 }
 

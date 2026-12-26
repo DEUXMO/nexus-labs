@@ -35,6 +35,10 @@ type vistaAula struct {
 	LenguajeID        string              // identificador del lenguaje activo, o "" si es de herramienta única
 	PanelPropio       bool                // true si el entorno trae explorador y terminal propios dentro del iframe
 	NombreTaller      string              // «Editor» o el título del entorno propio
+	DetalleTaller     string              // con entorno propio, qué es: «HTTP · JSON», «SQL en memoria»…
+	HechosNivel       int                 // retos de este nivel ya superados (franja de avance del teléfono)
+	AvanceNivel       int                 // lo mismo, en por ciento
+	XPReto            int                 // lo que suma superar un reto
 	TituloMarco       string              // atributo title accesible del iframe
 	EditorVacio       bool                // true si el reto se escribe desde cero (inicial vacío a propósito)
 	EtiquetaReiniciar string              // «Código inicial», «Vaciar editor» o «Reiniciar»
@@ -190,6 +194,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.TituloMarco = v.NombreTaller
 		v.EtiquetaReiniciar = "Reiniciar"
 		v.Version = "Simulador"
+		v.DetalleTaller = ficha.Version
 	}
 	if !panelPropio && reto.Inicial.Vacio(langID) {
 		v.EditorVacio = true
@@ -241,6 +246,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	for i, o := range reto.Nivel.Retos {
 		estado := "pendiente"
 		if hechos[o.ID] {
+			v.HechosNivel++
 			estado = "completado"
 		}
 		if o.Paso < 1 || o.Paso > len(v.Pasos) {
@@ -255,6 +261,8 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 			Numero:   i + 1,
 		})
 	}
+	v.XPReto = progreso.XPPorReto
+	v.AvanceNivel = v.HechosNivel * 100 / v.TotalRetos
 	return v
 }
 
