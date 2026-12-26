@@ -2,9 +2,9 @@
 <ol class="tarjetas-nivel">
   {{range .Niveles}}
   {{$aqui := and $.Con (eq .Numero $.Ruta.NivelActual) (ne $.Ruta.Estado "terminado")}}
-  <li class="tarjeta-nivel tarjeta-nivel-{{.Estado}}{{if $aqui}} tarjeta-nivel-aqui{{end}}"{{if $aqui}} aria-current="step"{{end}}>
+  <li class="tarjeta-nivel tarjeta-nivel-{{.Estado}}{{if $aqui}} tarjeta-nivel-aqui{{end}}{{if .EsFinal}} tarjeta-nivel-final{{end}}"{{if $aqui}} aria-current="step"{{end}}>
     <p class="tarjeta-nivel-cab"><span class="tarjeta-nivel-num" aria-hidden="true">{{printf "%02d" .Numero}}</span><span class="tarjeta-nivel-estado">{{if eq .Estado "hecho"}}<span aria-hidden="true">✓</span> Completado{{else if eq .Estado "pronto"}}Próximamente{{else if $aqui}}<span aria-hidden="true">◉</span> {{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}{{else if eq .Estado "en-curso"}}<span aria-hidden="true">◉</span> En curso{{else}}<span aria-hidden="true">○</span> Pendiente{{end}}</span></p>
-    <p class="tarjeta-nivel-numero">Nivel {{.Numero}}</p>
+    <p class="tarjeta-nivel-numero">Nivel {{.Numero}}{{if .EsFinal}} <span class="nivel-final-marca" aria-hidden="true">Proyecto final</span>{{end}}</p>
     <h4>{{.Nombre}}</h4>
     {{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}
     {{if .Retos}}
@@ -102,6 +102,7 @@
         {{else}}
       <a class="boton boton-principal" href="/aula/{{.Ruta.Slug}}">Empezar nivel 1</a>
         {{end}}
+      <progress class="ruta-progreso ruta-cabeza-avance" value="{{.NivelesHechos}}" max="{{len .Niveles}}" aria-label="Niveles completados">{{.NivelesHechos}} de {{len .Niveles}}</progress>
       <p>{{if eq .Estado "en-curso"}}Sigues en el reto {{.RetoActual}} del nivel {{.NivelActual}}<br>{{end}}{{.NivelesHechos}} de {{len .Niveles}} {{if eq (len .Niveles) 1}}nivel{{else}}niveles{{end}} · {{.RetosHechos}} de {{.RetosTotal}} retos</p>
       {{else if $.Prueba}}
       {{template "boton-prueba" $.Prueba}}
@@ -154,6 +155,7 @@
     <h2 id="titulo-pronto">Próximamente</h2>
     {{if .EnPausaRuta}}<p>Esta ruta está en pausa por ahora.{{if $.Usuario}} Si ya la habías empezado, tu avance está guardado y sigues donde ibas cuando vuelva.{{end}}</p>
     {{else}}<p>Esta ruta está en preparación: tendrá {{.Ruta.Niveles}} niveles, cada uno con su explicación, ejemplos y práctica. Cuando abra, aparecerá como «Disponible» en la lista de rutas.</p>{{end}}
+    <a class="boton boton-secundario" href="{{if $.Usuario}}/inicio#rutas{{else}}/#rutas{{end}}">Ver las demás rutas</a>
   </section>
   {{end}}
 
