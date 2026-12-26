@@ -1561,6 +1561,20 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   intermedio.closeAllConnections();
 }
 
+// Con una conexión lenta el editor puede cargar antes que aula.js. Los botones tienen que encenderse igual.
+if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
+  const ctx = await browser.newContext(opciones(vistas[0]));
+  const page = await ctx.newPage();
+  await page.route('**/js/aula.js*', async (r) => { await new Promise((listo) => setTimeout(listo, 1500)); await r.continue(); });
+  await ir(page, BASE + '/rutas/programacion?probar=1');
+  await page.check('.lenguaje-opcion input[value=js]');
+  await page.click('.lenguaje-confirmar .boton');
+  await esperarURL(page, '**/LOG-1.1.1');
+  const enciende = await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 }).then(() => true, () => false);
+  ok('editor: si carga antes que la página, los botones se encienden igual', enciende);
+  await ctx.close();
+}
+
 await browser.close();
 console.log(fallos ? `\n${fallos} comprobaciones fallaron` : '\nTodas las comprobaciones pasaron');
 process.exit(fallos ? 1 : 0);
