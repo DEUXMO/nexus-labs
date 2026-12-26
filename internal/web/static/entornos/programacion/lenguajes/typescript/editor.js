@@ -9,6 +9,6 @@
     preparar: true, // el compilador pesa cerca de 1 MB: se descarga antes de empezar a contar el tiempo
     abre: /[{([]\s*$/,
     // Grupos: 1 nota, 2 texto, 3 número, 4 palabra de TypeScript.
-    colores: /(\/\/.*$|\/\*[\s\S]*?(?:\*\/|$(?![\s\S])))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|break|continue|typeof|interface|type|enum|readonly|string|number|boolean|void|unknown|never|any|as|switch|case|default|try|catch|finally|throw|Number|String|Boolean|Math)\b|\w+/gm
+    colores: /(\/\/.*$|\/\*[\s\S]*?(?:\*\/|$(?![\s\S])))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|\b(\d+(?:\.\d+)?)\b|\b(const|let|var|if|else|for|while|do|function|return|of|in|true|false|null|undefined|console|log|new|class|constructor|extends|implements|private|protected|public|super|this|instanceof|break|continue|typeof|interface|type|enum|readonly|string|number|boolean|void|unknown|never|any|as|switch|case|default|try|catch|finally|throw|Number|String|Boolean|Math|Record|Error|Infinity|NaN)\b|\w+/gm
   };
 })();

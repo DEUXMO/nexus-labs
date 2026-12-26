@@ -1,0 +1,477 @@
+{
+  "id": "TS-5",
+  "nombre": "Tipos a tu medida",
+  "pasos": [
+    "Objetos dentro de objetos",
+    "Una cosa o la otra",
+    "Diccionarios",
+    "Mirar antes de usar"
+  ],
+  "retos": [
+    {
+      "id": "TS-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un objeto dentro de otro",
+      "explicacion": "Una `interface` puede usar otra: una persona tiene una dirección, y la dirección tiene calle y ciudad.\n\nPara llegar al dato de dentro se encadenan los puntos: `cliente.direccion.ciudad`.",
+      "ejemplo": "interface Motor {\n  caballos: number;\n}\n\ninterface Carro {\n  marca: string;\n  motor: Motor;\n}\n\nconst mio: Carro = { marca: 'Fiat', motor: { caballos: 75 } };\nconsole.log(mio.motor.caballos);\n",
+      "despues": "Primero se entra en `motor` y después en `caballos`: muestra `75`.",
+      "tarea": "La `Direccion` ya está descrita. Describe un `Cliente`, con `nombre` (un texto) y `direccion` (una `Direccion`). Escribe la función `etiqueta`, que recibe un cliente y devuelve su nombre y su ciudad, así: `Ana - Lima`. Muéstrala con Ana, que vive en la calle `Luna 8`, en `Lima`.",
+      "pista": "Dentro de `Cliente`: `direccion: Direccion;`. Al crear a Ana, una llave dentro de otra.",
+      "inicial": "interface Direccion {\n  calle: string;\n  ciudad: string;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "acepta": "const x: Cliente = { nombre: 'Eva', direccion: { calle: 'Sol 1', ciudad: 'Cali' } };"
+          },
+          {
+            "rechaza": "const x: Cliente = { nombre: 'Eva', direccion: 'Cali' };",
+            "mensaje": "En Cliente, la dirección no es un texto: es una Direccion."
+          },
+          {
+            "llama": "etiqueta({ nombre: 'Eva', direccion: { calle: 'Sol 1', ciudad: 'Cali' } })",
+            "da": "Eva - Cali",
+            "dice": "etiqueta con Eva, de Cali"
+          },
+          {
+            "salida": [
+              "Ana - Lima"
+            ]
+          }
+        ]
+      },
+      "exito": "Casi todo lo que llega de internet son objetos dentro de objetos."
+    },
+    {
+      "id": "TS-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La oferta que lo rebajó todo",
+      "explicacion": "Con los objetos pasa igual que con las listas: `const oferta = cafe` es **el mismo objeto con otro nombre**.\n\nLos tres puntos hacen una copia: `{ ...cafe }`. Y puedes cambiar algo al copiar: `{ ...cafe, precio: 7 }` es igual que `cafe`, pero con otro precio.",
+      "ejemplo": "interface Plan {\n  nombre: string;\n  meses: number;\n}\n\nconst corto: Plan = { nombre: 'basico', meses: 1 };\nconst largo: Plan = { ...corto, meses: 12 };\n\nconsole.log(corto);\nconsole.log(largo);\n",
+      "despues": "`corto` sigue con 1 mes. `largo` tiene el mismo nombre y 12 meses.",
+      "tarea": "El café normal tiene que seguir en `10`, y la oferta costar `7`. Arréglalo.",
+      "pista": "Al crear `oferta`, copia los datos de `cafe` con los tres puntos.",
+      "inicial": "interface Producto {\n  nombre: string;\n  precio: number;\n}\n\nconst cafe: Producto = { nombre: 'cafe', precio: 10 };\nconst oferta: Producto = cafe;\n\noferta.precio = 7;\nconsole.log(cafe.precio);\nconsole.log(oferta.precio);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "10",
+              "7"
+            ]
+          },
+          {
+            "llama": "[cafe.precio, oferta.nombre]",
+            "da": [
+              10,
+              "cafe"
+            ],
+            "mensaje": "Al final, el café debería seguir en 10, y la oferta llamarse también cafe."
+          },
+          {
+            "llama": "(oferta.precio = 1, cafe.precio)",
+            "da": 10,
+            "mensaje": "Si cambio la oferta, el café también cambia: siguen siendo el mismo objeto. Copia sus datos con { ...cafe }."
+          }
+        ]
+      },
+      "exito": "Has separado dos cosas que solo parecían distintas."
+    },
+    {
+      "id": "TS-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Subir el sueldo sin tocar nada",
+      "explicacion": "`readonly` delante de un dato lo protege: se puede leer, **pero no cambiar**.\n\nEntonces, ¿cómo se actualiza? Haciendo un objeto nuevo con el cambio. Así, el dato de antes sigue intacto, y nadie se lleva sorpresas.",
+      "ejemplo": "interface Punto {\n  readonly x: number;\n  readonly y: number;\n}\n\nfunction derecha(p: Punto): Punto {\n  return { ...p, x: p.x + 1 };\n}\n\nconst inicio: Punto = { x: 0, y: 5 };\nconsole.log(derecha(inicio));\nconsole.log(inicio);\n",
+      "despues": "`inicio.x = 1` no pasaría la revisión. La función devuelve otro punto.",
+      "tarea": "Describe un `Empleado` con `nombre` y `sueldo`, los dos de solo lectura. Escribe la función `subir`, que recibe un empleado y un porcentaje, y devuelve un empleado **nuevo** con el sueldo ya subido. Con Luis, que gana 1000, muestra su sueldo tras subir un 10 % y, debajo, el que tenía.",
+      "pista": "`return { ...e, sueldo: … };`. La subida es `e.sueldo * porcentaje / 100`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "acepta": "const x: Empleado = { nombre: 'Eva', sueldo: 5 };"
+          },
+          {
+            "rechaza": "const x: Empleado = { nombre: 'Eva', sueldo: 5 }; x.sueldo = 9;",
+            "mensaje": "En Empleado, protege el sueldo: readonly sueldo: number;"
+          },
+          {
+            "rechaza": "const x: Empleado = { nombre: 'Eva', sueldo: 5 }; x.nombre = 'Eve';",
+            "mensaje": "En Empleado, protege también el nombre: readonly nombre: string;"
+          },
+          {
+            "llama": "subir({ nombre: 'Eva', sueldo: 200 }, 50)",
+            "da": {
+              "nombre": "Eva",
+              "sueldo": 300
+            }
+          },
+          {
+            "salida": [
+              "1100",
+              "1000"
+            ]
+          }
+        ]
+      },
+      "exito": "Cada vez más programas se escriben así: los datos no cambian, se renuevan."
+    },
+    {
+      "id": "TS-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una cosa o la otra",
+      "explicacion": "La barra `|` también une tipos enteros: una `Figura` es un cuadrado **o** un rectángulo, y cada uno tiene sus propios datos.\n\nEl truco es un dato que dice cuál es, aquí `tipo`. Cuando lo miras con un `if`, TypeScript ya sabe **qué datos hay dentro**.",
+      "ejemplo": "interface Gato {\n  especie: 'gato';\n  vidas: number;\n}\n\ninterface Pez {\n  especie: 'pez';\n  litros: number;\n}\n\ntype Mascota = Gato | Pez;\n\nfunction ficha(m: Mascota): string {\n  if (m.especie === 'gato') {\n    return `${m.vidas} vidas`;\n  }\n  return `${m.litros} litros de agua`;\n}\n\nconsole.log(ficha({ especie: 'pez', litros: 20 }));\n",
+      "despues": "Dentro del `if` solo existe `vidas`; después de él, solo `litros`.",
+      "tarea": "Las figuras ya están descritas. Escribe la función `area`, que recibe una `Figura` y devuelve su área: lado por lado, o base por altura. Muestra la de un cuadrado de lado 4 y la de un rectángulo de 3 por 5.",
+      "pista": "Pregunta primero `f.tipo === 'cuadrado'`.",
+      "inicial": "interface Cuadrado {\n  tipo: 'cuadrado';\n  lado: number;\n}\n\ninterface Rectangulo {\n  tipo: 'rectangulo';\n  base: number;\n  altura: number;\n}\n\ntype Figura = Cuadrado | Rectangulo;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "area({ tipo: 'cuadrado', lado: 6 })",
+            "da": 36
+          },
+          {
+            "llama": "area({ tipo: 'rectangulo', base: 2, altura: 7 })",
+            "da": 14
+          },
+          {
+            "rechaza": "area({ tipo: 'cuadrado', base: 2, altura: 2 });",
+            "mensaje": "La función recibe una Figura: escribe ese tipo después de los dos puntos."
+          },
+          {
+            "salida": [
+              "16",
+              "15"
+            ]
+          }
+        ]
+      },
+      "exito": "Un pago, un mensaje, un aviso: todo lo que puede ser «esto o aquello» se describe así."
+    },
+    {
+      "id": "TS-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Un dato que no siempre está",
+      "explicacion": "Si un dato existe solo en **una de las opciones**, no puedes usarlo sin preguntar antes. TypeScript avisa, porque con la otra opción no habría nada.",
+      "ejemplo": "type Aviso = { modo: 'correo'; asunto: string } | { modo: 'llamada'; minutos: number };\n\nfunction texto(a: Aviso): string {\n  if (a.modo === 'correo') {\n    return a.asunto;\n  }\n  return `Hablaron ${a.minutos} minutos`;\n}\n\nconsole.log(texto({ modo: 'llamada', minutos: 5 }));\n",
+      "despues": "Aquí las dos opciones van escritas dentro del propio `type`. Es lo mismo, más corto.",
+      "tarea": "Si se paga en efectivo, `resumen` tiene que devolver `Efectivo: 3 billetes`, con los que sean. Arregla la función.",
+      "pista": "Pregunta por `p.forma` antes de usar `p.ultimos`.",
+      "inicial": "interface Tarjeta {\n  forma: 'tarjeta';\n  ultimos: string;\n}\n\ninterface Efectivo {\n  forma: 'efectivo';\n  billetes: number;\n}\n\ntype Pago = Tarjeta | Efectivo;\n\nfunction resumen(p: Pago): string {\n  return `Tarjeta que termina en ${p.ultimos}`;\n}\n\nconsole.log(resumen({ forma: 'tarjeta', ultimos: '4242' }));\nconsole.log(resumen({ forma: 'efectivo', billetes: 3 }));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "resumen({ forma: 'tarjeta', ultimos: '0007' })",
+            "da": "Tarjeta que termina en 0007"
+          },
+          {
+            "llama": "resumen({ forma: 'efectivo', billetes: 12 })",
+            "da": "Efectivo: 12 billetes"
+          },
+          {
+            "rechaza": "resumen({ forma: 'efectivo', ultimos: '1' });",
+            "mensaje": "Deja los tipos de pago como estaban."
+          },
+          {
+            "salida": [
+              "Tarjeta que termina en 4242",
+              "Efectivo: 3 billetes"
+            ]
+          }
+        ]
+      },
+      "exito": "Ese aviso te ahorró una factura que decía `termina en undefined`."
+    },
+    {
+      "id": "TS-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Salió bien o salió mal",
+      "explicacion": "Algunas funciones no siempre pueden contestar. Una forma muy clara de decirlo: devolver **un resultado o un motivo**, nunca los dos.\n\n`ok: true` y `ok: false` son el dato que dice cuál es.",
+      "ejemplo": "type Busqueda = { ok: true; piso: number } | { ok: false; motivo: string };\n\nfunction piso(nombre: string): Busqueda {\n  if (nombre === 'Ana') {\n    return { ok: true, piso: 4 };\n  }\n  return { ok: false, motivo: 'no vive aqui' };\n}\n\nconsole.log(piso('Ana'));\nconsole.log(piso('Leo'));\n",
+      "despues": "Quien use la función tendrá que mirar `ok` antes de usar el piso.",
+      "tarea": "`mensaje` ya está escrita. Escribe la función `dividir`, que recibe dos números y devuelve una `Respuesta`: el resultado, o el error `no se divide entre cero` si el segundo es 0. Muestra el mensaje de 10 entre 4 y el de 10 entre 0.",
+      "pista": "Dos `return`, cada uno con un objeto: `{ ok: false, error: … }` y `{ ok: true, dato: a / b }`.",
+      "inicial": "type Respuesta = { ok: true; dato: number } | { ok: false; error: string };\n\nfunction mensaje(r: Respuesta): string {\n  if (r.ok) {\n    return `Resultado: ${r.dato}`;\n  }\n  return `Fallo: ${r.error}`;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "dividir(10, 4)",
+            "da": {
+              "ok": true,
+              "dato": 2.5
+            }
+          },
+          {
+            "llama": "dividir(1, 0)",
+            "da": {
+              "ok": false,
+              "error": "no se divide entre cero"
+            }
+          },
+          {
+            "llama": "dividir(0, 5)",
+            "da": {
+              "ok": true,
+              "dato": 0
+            },
+            "mensaje": "0 entre 5 sí se puede: da 0. Lo que no puede ser cero es el segundo número."
+          },
+          {
+            "rechaza": "const n: number = dividir(1, 2);",
+            "mensaje": "La función devuelve una Respuesta: escríbelo después del paréntesis."
+          },
+          {
+            "salida": [
+              "Resultado: 2.5",
+              "Fallo: no se divide entre cero"
+            ]
+          }
+        ]
+      },
+      "exito": "Los fallos forman parte de los datos. Ya no pueden pillarte por sorpresa."
+    },
+    {
+      "id": "TS-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Un diccionario",
+      "explicacion": "Un objeto también sirve de **diccionario**: buscas una palabra y te da su valor. Su tipo es `Record<string, number>`: palabras que llevan a números.\n\nSi la palabra está en una variable, se busca con corchetes: `menu[plato]`.\n\n¿Y si no está? `??` pone un valor de repuesto **cuando falta**.",
+      "ejemplo": "const capitales: Record<string, string> = { Peru: 'Lima', Cuba: 'La Habana' };\nconst pais: string = 'Chile';\n\nconsole.log(capitales['Peru']);\nconsole.log(capitales[pais] ?? 'No la tengo');\n",
+      "despues": "Muestra `Lima` y `No la tengo`.",
+      "tarea": "Crea el diccionario `menu`: sopa, 8; arroz, 6; jugo, 4. Escribe la función `precioDe`, que recibe un plato y devuelve su precio, o 0 si no está en el menú. Muestra el de la sopa y el de la pizza.",
+      "pista": "`return menu[plato] ?? 0;`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "menu": "Record<string, number>"
+            }
+          },
+          {
+            "llama": "precioDe('sopa')",
+            "da": 8
+          },
+          {
+            "llama": "precioDe('arroz')",
+            "da": 6
+          },
+          {
+            "llama": "precioDe('jugo')",
+            "da": 4
+          },
+          {
+            "llama": "precioDe('nada')",
+            "da": 0,
+            "mensaje": "Un plato que no está en el menú debería dar 0. Usa ?? para el repuesto."
+          },
+          {
+            "salida": [
+              "8",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "Buscar en un diccionario es instantáneo, aunque tenga un millón de palabras."
+    },
+    {
+      "id": "TS-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Que no falte ninguna",
+      "explicacion": "`Record<string, number>` acepta cualquier palabra, así que TypeScript **no sabe** si falta alguna.\n\nSi las palabras son solo unas cuantas, dilo: con `Record<Talla, number>` tienen que estar **todas**, y si olvidas una, avisa.",
+      "ejemplo": "type Dia = 'sabado' | 'domingo';\n\nconst abre: Record<Dia, boolean> = { sabado: true, domingo: false };\n\nconsole.log(abre.domingo);\n",
+      "despues": "Sin `domingo`, este programa no pasaría la revisión.",
+      "tarea": "El programa dice `Quedan undefined`. Cambia el tipo de `bodega` para que tenga que incluir todas las tallas, y añade la que falta, con 0. Debe mostrar `Quedan 5` y `Quedan 0`.",
+      "pista": "`Record<Talla, number>`. TypeScript te dirá qué talla falta.",
+      "inicial": "type Talla = 'S' | 'M' | 'L';\n\nconst bodega: Record<string, number> = { S: 3, M: 5 };\n\nfunction quedan(t: Talla): string {\n  return `Quedan ${bodega[t]}`;\n}\n\nconsole.log(quedan('M'));\nconsole.log(quedan('L'));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "bodega": "Record<Talla, number>"
+            }
+          },
+          {
+            "salida": [
+              "Quedan 5",
+              "Quedan 0"
+            ]
+          },
+          {
+            "llama": "bodega.S",
+            "da": 3,
+            "mensaje": "La talla S tiene que seguir con 3."
+          }
+        ]
+      },
+      "exito": "Mañana añades la talla XL al tipo, y TypeScript te lleva de la mano a cada diccionario."
+    },
+    {
+      "id": "TS-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Contar los votos",
+      "explicacion": "Un diccionario puede empezar vacío, `{}`, y llenarse sobre la marcha: `cuenta[palabra] = 1` crea la palabra si no estaba.\n\nPara contar: lo que haya hasta ahora, **o 0 si es la primera vez**, más 1.",
+      "ejemplo": "const monedas: number[] = [5, 10, 5];\nconst veces: Record<number, number> = {};\n\nfor (const m of monedas) {\n  veces[m] = (veces[m] ?? 0) + 1;\n}\nconsole.log(veces[5]);\nconsole.log(veces[10]);\n",
+      "despues": "Hay dos monedas de 5 y una de 10.",
+      "tarea": "Escribe la función `contar`, que recibe una lista de palabras y devuelve un diccionario con cuántas veces sale cada una. Muestra el resultado con `'sol'`, `'mar'`, `'sol'` y `'sol'`.",
+      "pista": "`cuenta[p] = (cuenta[p] ?? 0) + 1;`. Los paréntesis hacen falta.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "contar(['a', 'b', 'a'])",
+            "da": {
+              "a": 2,
+              "b": 1
+            }
+          },
+          {
+            "llama": "contar([])",
+            "da": {}
+          },
+          {
+            "llama": "contar(['x', 'x', 'x', 'x'])",
+            "da": {
+              "x": 4
+            }
+          },
+          {
+            "rechaza": "contar([1, 2]);",
+            "mensaje": "Recibe una lista de textos: string[]."
+          },
+          {
+            "salida": [
+              "{ sol: 3, mar: 1 }"
+            ]
+          }
+        ]
+      },
+      "exito": "Así se cuentan los votos, las visitas de una página o las letras de un libro."
+    },
+    {
+      "id": "TS-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "¿De qué tipo es?",
+      "explicacion": "A veces un dato puede ser un texto **o** un número. Para saber cuál te ha tocado, `typeof dato` contesta con una palabra: `'string'`, `'number'`, `'boolean'`…\n\nDentro del `if`, TypeScript ya lo trata como lo que es.",
+      "ejemplo": "function largo(dato: string | number): number {\n  if (typeof dato === 'string') {\n    return dato.length;\n  }\n  return String(dato).length;\n}\n\nconsole.log(largo('nube'));\nconsole.log(largo(2026));\n",
+      "despues": "Las dos veces muestra `4`.",
+      "tarea": "Escribe la función `doble`, que recibe un texto o un número. Si es un número, devuelve el doble. Si es un texto, lo devuelve repetido. Muestra el de 21 y el de `'ja'`.",
+      "pista": "Recibe `dato: string | number` y devuelve `string | number`. Pregunta con `typeof dato === 'number'`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "doble(21)",
+            "da": 42
+          },
+          {
+            "llama": "doble('ja')",
+            "da": "jaja"
+          },
+          {
+            "llama": "doble('')",
+            "da": ""
+          },
+          {
+            "llama": "doble(-3)",
+            "da": -6
+          },
+          {
+            "rechaza": "doble(true);",
+            "mensaje": "Recibe un texto o un número: string | number."
+          },
+          {
+            "salida": [
+              "42",
+              "jaja"
+            ]
+          }
+        ]
+      },
+      "exito": "Preguntar antes de usar: esa es media vida de quien programa."
+    },
+    {
+      "id": "TS-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El cero también es un dato",
+      "explicacion": "`if (dato)` no solo falla cuando el dato falta. También falla con el **0**, con el texto vacío `''` y con `false`.\n\nPara preguntar justo si falta, sé exacto: `dato !== undefined`.",
+      "ejemplo": "const goles: number = 0;\n\nif (goles) {\n  console.log('Hay goles');\n} else {\n  console.log('El if no se cumple');\n}\nconsole.log(goles !== undefined);\n",
+      "despues": "Hay un dato, y es 0. Pero el `if` lo trata como si no hubiera nada.",
+      "tarea": "El museo es gratis: tiene precio, y es 0. Debería decir `Museo: 0`, pero dice que preguntes en taquilla. Arréglalo.",
+      "pista": "Cambia la pregunta del `if` por `e.precio !== undefined`.",
+      "inicial": "interface Entrada {\n  evento: string;\n  precio?: number;\n}\n\nfunction cartel(e: Entrada): string {\n  if (e.precio) {\n    return `${e.evento}: ${e.precio}`;\n  }\n  return `${e.evento}: pregunta en taquilla`;\n}\n\nconsole.log(cartel({ evento: 'Circo', precio: 15 }));\nconsole.log(cartel({ evento: 'Museo', precio: 0 }));\nconsole.log(cartel({ evento: 'Opera' }));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cartel({ evento: 'Museo', precio: 0 })",
+            "da": "Museo: 0"
+          },
+          {
+            "llama": "cartel({ evento: 'Opera' })",
+            "da": "Opera: pregunta en taquilla"
+          },
+          {
+            "llama": "cartel({ evento: 'Cine', precio: 8 })",
+            "da": "Cine: 8"
+          },
+          {
+            "salida": [
+              "Circo: 15",
+              "Museo: 0",
+              "Opera: pregunta en taquilla"
+            ]
+          }
+        ]
+      },
+      "exito": "Temperaturas, saldos y goles valen 0 a menudo. Este fallo es de los que cuestan dinero."
+    },
+    {
+      "id": "TS-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Preguntar con dos signos",
+      "explicacion": "Mirar si algo falta es tan común que hay dos atajos:\n\n- `a?.b` entra en `b` **solo si** `a` **existe**. Si no, da `undefined` y no se detiene.\n- `x ?? y` usa `y` cuando `x` falta.\n\nJuntos resuelven en una línea lo que antes eran dos `if`.",
+      "ejemplo": "interface Equipo {\n  nombre: string;\n  capitan?: { apodo: string };\n}\n\nconst lobos: Equipo = { nombre: 'Lobos' };\n\nconsole.log(lobos.capitan?.apodo ?? 'Sin capitan');\n",
+      "despues": "No hay capitán, así que `?.` da `undefined` y `??` pone el repuesto.",
+      "tarea": "Escribe la función `ciudad`, que recibe un `Cliente` y devuelve su ciudad, o `Sin ciudad` si no dio la dirección. Muestra la de Ana, que vive en Quito, y la de Leo, que no la dio.",
+      "pista": "`return c.direccion?.ciudad ?? 'Sin ciudad';`.",
+      "inicial": "interface Cliente {\n  nombre: string;\n  direccion?: { ciudad: string };\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "ciudad({ nombre: 'Eva', direccion: { ciudad: 'Cali' } })",
+            "da": "Cali"
+          },
+          {
+            "llama": "ciudad({ nombre: 'Eva' })",
+            "da": "Sin ciudad"
+          },
+          {
+            "acepta": "const z: Cliente = { nombre: 'Eva' };",
+            "mensaje": "Deja la interface como estaba: la dirección puede faltar."
+          },
+          {
+            "salida": [
+              "Quito",
+              "Sin ciudad"
+            ]
+          }
+        ]
+      },
+      "exito": "Con esos dos signos, tu programa ya no tropieza con lo que falta."
+    }
+  ]
+}

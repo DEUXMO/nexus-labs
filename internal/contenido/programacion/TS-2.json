@@ -1,0 +1,505 @@
+{
+  "id": "TS-2",
+  "nombre": "Decidir y repetir",
+  "pasos": [
+    "Preguntar con if",
+    "Elegir con switch",
+    "Contar con for",
+    "Repetir con while"
+  ],
+  "retos": [
+    {
+      "id": "TS-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Más de dos caminos",
+      "explicacion": "Con `if` y `else` hay dos caminos. Si hacen falta más, se añade `else if` en medio.\n\nLas preguntas se hacen **de arriba abajo**, y se toma el primer camino que se cumple. Los demás ya no se miran.",
+      "ejemplo": "function clima(grados: number): string {\n  if (grados >= 28) {\n    return 'Calor';\n  } else if (grados >= 15) {\n    return 'Templado';\n  } else {\n    return 'Frio';\n  }\n}\n\nconsole.log(clima(31));\nconsole.log(clima(20));\nconsole.log(clima(3));\n",
+      "despues": "Con 31 se cumplen las dos primeras preguntas, pero gana la de arriba: `Calor`.",
+      "tarea": "Escribe la función `nivel`, que recibe una nota y devuelve un texto: `Excelente` desde 90, `Aprobado` desde 60 y `Repite` en los demás casos. Muestra el nivel de un 72.",
+      "pista": "Empieza por la nota más alta: `nota >= 90`. Después, `else if (nota >= 60)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "nivel(95)",
+            "da": "Excelente"
+          },
+          {
+            "llama": "nivel(90)",
+            "da": "Excelente",
+            "mensaje": "Con 90 justos también es Excelente. Revisa la comparación."
+          },
+          {
+            "llama": "nivel(89)",
+            "da": "Aprobado"
+          },
+          {
+            "llama": "nivel(60)",
+            "da": "Aprobado",
+            "mensaje": "Con 60 justos también es Aprobado. Revisa la comparación."
+          },
+          {
+            "llama": "nivel(12)",
+            "da": "Repite"
+          },
+          {
+            "rechaza": "nivel('90');",
+            "mensaje": "La nota es un número: nota: number."
+          },
+          {
+            "salida": [
+              "Aprobado"
+            ]
+          }
+        ]
+      },
+      "exito": "Así deciden casi todos los programas: una pregunta detrás de otra."
+    },
+    {
+      "id": "TS-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Un igual o tres",
+      "explicacion": "- `=` **guarda** un valor.\n- `===` **pregunta** si dos valores son iguales.\n\nSi en un `if` escribes `=`, no preguntas nada: cambias la variable, y la condición se cumple siempre. Aquí TypeScript no avisa, porque guardar está permitido.",
+      "ejemplo": "const dia: string = 'lunes';\n\nconsole.log(dia === 'lunes');\nconsole.log(dia === 'martes');\nconsole.log(dia !== 'martes');\n",
+      "despues": "Muestra `true`, `false` y `true`. `!==` quiere decir «es distinto de».",
+      "tarea": "Con sol debería decir `Gorra`, y dice `Paraguas` las dos veces. Arréglalo.",
+      "pista": "Busca el signo igual que está dentro de los paréntesis del `if`.",
+      "inicial": "type Clima = 'sol' | 'lluvia';\n\nfunction llevar(c: Clima): string {\n  if (c = 'lluvia') {\n    return 'Paraguas';\n  }\n  return 'Gorra';\n}\n\nconsole.log(llevar('sol'));\nconsole.log(llevar('lluvia'));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "llevar('sol')",
+            "da": "Gorra"
+          },
+          {
+            "llama": "llevar('lluvia')",
+            "da": "Paraguas"
+          },
+          {
+            "salida": [
+              "Gorra",
+              "Paraguas"
+            ]
+          }
+        ]
+      },
+      "exito": "Un solo signo, y el programa decía lo contrario. Hasta los expertos caen aquí."
+    },
+    {
+      "id": "TS-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "¿Puede entrar al concierto?",
+      "explicacion": "Las preguntas se combinan:\n\n- `&&` se lee «y»: tienen que cumplirse **las dos**.\n- `||` se lee «o»: basta con **una**.\n- `!` le da la vuelta: `!lleno` es «no está lleno».\n\nCuando mezcles «y» con «o», pon paréntesis.",
+      "ejemplo": "function abre(hora: number, festivo: boolean): boolean {\n  return !festivo && hora >= 9 && hora < 18;\n}\n\nconsole.log(abre(10, false));\nconsole.log(abre(10, true));\nconsole.log(abre(20, false));\n",
+      "despues": "Abre de 9 a 18, menos los festivos: `true`, `false` y `false`.",
+      "tarea": "Escribe la función `puedeEntrar`, que recibe la edad y si va con un adulto (`boolean`). Entra quien tiene 18 o más. También quien tiene 12 o más, si va con un adulto. Muestra el caso de 15 años con un adulto.",
+      "pista": "Son dos formas de entrar, unidas por `||`. La segunda pide dos cosas a la vez, con `&&`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "puedeEntrar(18, false)",
+            "da": true
+          },
+          {
+            "llama": "puedeEntrar(30, true)",
+            "da": true
+          },
+          {
+            "llama": "puedeEntrar(17, false)",
+            "da": false
+          },
+          {
+            "llama": "puedeEntrar(12, true)",
+            "da": true
+          },
+          {
+            "llama": "puedeEntrar(12, false)",
+            "da": false
+          },
+          {
+            "llama": "puedeEntrar(8, true)",
+            "da": false
+          },
+          {
+            "rechaza": "puedeEntrar(20, 'si');",
+            "mensaje": "El segundo dato es un sí o no: conAdulto: boolean."
+          },
+          {
+            "salida": [
+              "true"
+            ]
+          }
+        ]
+      },
+      "exito": "Has escrito una regla de verdad en una sola línea."
+    },
+    {
+      "id": "TS-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Elegir con switch",
+      "explicacion": "Cuando se pregunta muchas veces por **el mismo dato**, `switch` se lee mejor que una fila de `if`. Cada `case` es un valor posible.\n\nY con un tipo de opciones, TypeScript sabe si ya las cubriste todas. Por eso no hace falta nada después del `switch`.",
+      "ejemplo": "type Luz = 'roja' | 'ambar' | 'verde';\n\nfunction segundos(l: Luz): number {\n  switch (l) {\n    case 'roja':\n      return 30;\n    case 'ambar':\n      return 3;\n    case 'verde':\n      return 40;\n  }\n}\n\nconsole.log(segundos('ambar'));\n",
+      "despues": "Muestra `3`. Si borras un `case`, TypeScript avisa: hay un camino sin `return`.",
+      "tarea": "Crea el tipo `Talla`, que puede ser `'S'`, `'M'` o `'L'`. Escribe la función `precio`, que devuelve 10, 12 o 15 según la talla. Muestra el precio de la `'M'`.",
+      "pista": "Tres `case`, cada uno con su `return`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "precio('S')",
+            "da": 10
+          },
+          {
+            "llama": "precio('M')",
+            "da": 12
+          },
+          {
+            "llama": "precio('L')",
+            "da": 15
+          },
+          {
+            "rechaza": "precio('XL');",
+            "mensaje": "Talla solo puede ser 'S', 'M' o 'L': type Talla = 'S' | 'M' | 'L';"
+          },
+          {
+            "usa": [
+              "switch ("
+            ],
+            "mensaje": "Los precios están bien. Ahora elígelos con switch."
+          },
+          {
+            "salida": [
+              "12"
+            ]
+          }
+        ]
+      },
+      "exito": "El día que añadas la talla XL, TypeScript te dirá en qué funciones falta."
+    },
+    {
+      "id": "TS-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El case que se resbala",
+      "explicacion": "Un `case` es solo **la puerta de entrada**. Después, el programa sigue hacia abajo y atraviesa los demás `case`, hasta encontrar un `break` o un `return`.\n\n`break` quiere decir «sal del `switch`».",
+      "ejemplo": "const mes: number = 2;\nlet dias: number = 31;\n\nswitch (mes) {\n  case 2:\n    dias = 28;\n    break;\n  case 4:\n    dias = 30;\n    break;\n}\nconsole.log(dias);\n",
+      "despues": "Muestra `28`. Sin el primer `break`, seguiría hacia abajo y saldría 30.",
+      "tarea": "Todo cuesta 4, sea lo que sea. Debería mostrar `2`, `5` y `4`. Arréglalo.",
+      "pista": "Al final de cada `case`, un `break;`.",
+      "inicial": "type Bebida = 'agua' | 'jugo' | 'cafe';\n\nfunction cobrar(b: Bebida): number {\n  let total: number = 0;\n  switch (b) {\n    case 'agua':\n      total = 2;\n    case 'jugo':\n      total = 5;\n    case 'cafe':\n      total = 4;\n  }\n  return total;\n}\n\nconsole.log(cobrar('agua'));\nconsole.log(cobrar('jugo'));\nconsole.log(cobrar('cafe'));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cobrar('agua')",
+            "da": 2
+          },
+          {
+            "llama": "cobrar('jugo')",
+            "da": 5
+          },
+          {
+            "llama": "cobrar('cafe')",
+            "da": 4
+          },
+          {
+            "salida": [
+              "2",
+              "5",
+              "4"
+            ]
+          }
+        ]
+      },
+      "exito": "Si usas `return` en cada `case`, este fallo desaparece solo."
+    },
+    {
+      "id": "TS-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La calculadora",
+      "explicacion": "Un tipo de opciones, un `switch` y cuatro cuentas: con eso ya tienes el corazón de una calculadora.",
+      "ejemplo": "type Orden = 'subir' | 'bajar';\n\nfunction mover(piso: number, o: Orden): number {\n  switch (o) {\n    case 'subir':\n      return piso + 1;\n    case 'bajar':\n      return piso - 1;\n  }\n}\n\nconsole.log(mover(3, 'subir'));\nconsole.log(mover(3, 'bajar'));\n",
+      "despues": "Muestra `4` y `2`.",
+      "tarea": "Crea el tipo `Signo`, que puede ser `'+'`, `'-'`, `'x'` o `'/'`. Escribe la función `calcula`, que recibe un número, un signo y otro número, y devuelve el resultado. Muestra 6 x 7 y 9 / 2.",
+      "pista": "Recibe `a: number, s: Signo, b: number`. La letra `x` es para quien usa la calculadora; dentro se multiplica con `*`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "calcula(2, '+', 3)",
+            "da": 5
+          },
+          {
+            "llama": "calcula(2, '-', 3)",
+            "da": -1
+          },
+          {
+            "llama": "calcula(4, 'x', 5)",
+            "da": 20
+          },
+          {
+            "llama": "calcula(9, '/', 2)",
+            "da": 4.5
+          },
+          {
+            "rechaza": "calcula(1, '%', 2);",
+            "mensaje": "Signo solo puede ser '+', '-', 'x' o '/'."
+          },
+          {
+            "rechaza": "calcula('1', '+', 2);",
+            "mensaje": "Los datos de los lados son números."
+          },
+          {
+            "salida": [
+              "42",
+              "4.5"
+            ]
+          }
+        ]
+      },
+      "exito": "Ponle botones y ya tienes la calculadora de tu teléfono."
+    },
+    {
+      "id": "TS-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Contar con for",
+      "explicacion": "Este `for` lleva la cuenta en una variable. Tiene tres partes, separadas por punto y coma:\n\n1. **Dónde empieza:** `let i = 1`.\n2. **Hasta cuándo sigue:** `i <= 5`.\n3. **Qué cambia en cada vuelta:** `i++`, que suma 1.",
+      "ejemplo": "for (let i = 1; i <= 3; i++) {\n  console.log(`Vuelta ${i}`);\n}\n\nfor (let s = 10; s > 0; s = s - 5) {\n  console.log(s);\n}\n",
+      "despues": "Muestra las vueltas 1, 2 y 3. Después cuenta hacia atrás, de 5 en 5: `10` y `5`.",
+      "tarea": "Muestra la tabla del 7, del 1 al 5: la primera línea es `7 x 1 = 7` y la última, `7 x 5 = 35`.",
+      "pista": "Una sola línea dentro del `for`, con comillas invertidas: `` `7 x ${i} = ${7 * i}` ``.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "7 x 1 = 7",
+              "7 x 2 = 14",
+              "7 x 3 = 21",
+              "7 x 4 = 28",
+              "7 x 5 = 35"
+            ]
+          },
+          {
+            "usa": [
+              "for ("
+            ],
+            "mensaje": "La tabla está bien. Ahora hazla con un for, para no repetir la misma línea."
+          }
+        ]
+      },
+      "exito": "Cambia el 5 por un 1000 y tendrás la tabla más larga del mundo."
+    },
+    {
+      "id": "TS-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Uno de más",
+      "explicacion": "Las posiciones de una lista empiezan en **0**. Con 3 nombres son la 0, la 1 y la 2. La 3 no existe.\n\n`lista.length` dice cuántos hay. Por eso el ciclo va con `<`, no con `<=`.\n\nTypeScript no ve este fallo: no sabe cuántos datos habrá en la lista.",
+      "ejemplo": "const dias: string[] = ['lunes', 'martes'];\n\nconsole.log(dias.length);\nconsole.log(dias[0]);\nconsole.log(dias[dias.length - 1]);\n",
+      "despues": "Muestra `2`, `lunes` y `martes`. El último está siempre en `length - 1`.",
+      "tarea": "El programa muestra los tres nombres y después se detiene. Arréglalo para que termine bien.",
+      "pista": "Cuando `i` vale 3, `nombres[3]` no existe.",
+      "inicial": "const nombres: string[] = ['Ana', 'Luis', 'Eva'];\n\nfor (let i = 0; i <= nombres.length; i++) {\n  console.log(nombres[i].toUpperCase());\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "ANA",
+              "LUIS",
+              "EVA"
+            ]
+          },
+          {
+            "entradas": {
+              "nombres": [
+                "Leo"
+              ]
+            },
+            "salida": [
+              "LEO"
+            ]
+          },
+          {
+            "entradas": {
+              "nombres": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "salida": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ]
+      },
+      "exito": "Si no necesitas la posición, `for (const n of nombres)` no puede equivocarse."
+    },
+    {
+      "id": "TS-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Solo los pares",
+      "explicacion": "`%` da **lo que sobra** de una división. `7 % 2` es 1. Si `n % 2` es 0, el número es par.\n\n`suma += i` es la forma corta de `suma = suma + i`.",
+      "ejemplo": "let veces: number = 0;\n\nfor (let i = 1; i <= 20; i++) {\n  if (i % 6 === 0) {\n    veces++;\n    console.log(i);\n  }\n}\nconsole.log(`Hay ${veces}`);\n",
+      "despues": "Los múltiplos de 6 hasta el 20: `6`, `12`, `18` y `Hay 3`.",
+      "tarea": "Escribe la función `sumaPares`, que recibe un número y devuelve la suma de los pares desde el 1 hasta él, incluido. Muestra `sumaPares(10)`: 2 + 4 + 6 + 8 + 10 son 30.",
+      "pista": "Un `for` del 1 hasta el dato, un `if` con `i % 2 === 0`, y la suma dentro.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sumaPares(10)",
+            "da": 30
+          },
+          {
+            "llama": "sumaPares(1)",
+            "da": 0
+          },
+          {
+            "llama": "sumaPares(2)",
+            "da": 2,
+            "mensaje": "Con 2, el propio 2 también cuenta. Revisa hasta dónde llega el ciclo."
+          },
+          {
+            "llama": "sumaPares(7)",
+            "da": 12
+          },
+          {
+            "rechaza": "sumaPares('10');",
+            "mensaje": "Lo que recibe es un número."
+          },
+          {
+            "salida": [
+              "30"
+            ]
+          }
+        ]
+      },
+      "exito": "Un ciclo, una pregunta y una cuenta: con esas tres piezas se resuelve muchísimo."
+    },
+    {
+      "id": "TS-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Repetir mientras se cumpla",
+      "explicacion": "Con `for` sabes cuántas vueltas quieres. A veces no se sabe: hay que repetir **hasta que algo pase**.\n\n`while (condición)` mira la condición, da una vuelta, vuelve a mirarla, y sigue mientras se cumpla.",
+      "ejemplo": "let agua: number = 50;\nlet vasos: number = 0;\n\nwhile (agua >= 15) {\n  agua -= 15;\n  vasos++;\n}\nconsole.log(`${vasos} vasos y sobran ${agua}`);\n",
+      "despues": "Muestra `3 vasos y sobran 5`. Cuando quedan 5, la condición ya no se cumple.",
+      "tarea": "Escribe la función `semanas`, que recibe una meta y cuánto ahorras por semana, y devuelve cuántas semanas hacen falta para llegar. Muestra las que hacen falta para juntar 100 ahorrando 30: son 4.",
+      "pista": "Dos variables que empiezan en 0. Mientras lo ahorrado sea menor que la meta, suma y cuenta una semana.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "semanas(100, 30)",
+            "da": 4
+          },
+          {
+            "llama": "semanas(90, 30)",
+            "da": 3,
+            "mensaje": "Para juntar 90 de 30 en 30 bastan 3 semanas. Revisa la comparación."
+          },
+          {
+            "llama": "semanas(10, 50)",
+            "da": 1
+          },
+          {
+            "llama": "semanas(0, 50)",
+            "da": 0
+          },
+          {
+            "salida": [
+              "4"
+            ]
+          }
+        ]
+      },
+      "exito": "No hizo falta saber el número de vueltas: el programa lo encontró."
+    },
+    {
+      "id": "TS-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El ciclo que no termina",
+      "explicacion": "Un `while` no cambia nada por ti. Si dentro no hay **algo que acerque el final**, la condición se cumple siempre y el programa no acaba nunca.\n\nEste editor lo corta. Una página web se quedaría congelada.",
+      "ejemplo": "let velas: number = 2;\n\nwhile (velas > 0) {\n  console.log(`Quedan ${velas}`);\n  velas--;\n}\nconsole.log('A oscuras');\n",
+      "despues": "`velas--` resta 1. Muestra `Quedan 2`, `Quedan 1` y `A oscuras`.",
+      "tarea": "La cuenta atrás se queda en el 3 para siempre. Arréglala para que muestre `3`, `2`, `1` y `Despegue`.",
+      "pista": "¿Qué línea cambia el valor de `n`? Ninguna. Falta `n--;`.",
+      "inicial": "let n: number = 3;\n\nwhile (n > 0) {\n  console.log(n);\n}\nconsole.log('Despegue');\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "3",
+              "2",
+              "1",
+              "Despegue"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 1
+            },
+            "salida": [
+              "1",
+              "Despegue"
+            ]
+          }
+        ]
+      },
+      "exito": "Antes de ejecutar un `while`, busca siempre la línea que lo acerca al final."
+    },
+    {
+      "id": "TS-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El misterio de Collatz",
+      "explicacion": "Elige un número. Si es par, divídelo entre 2. Si es impar, multiplícalo por 3 y súmale 1. Repite.\n\nParece que siempre se llega al 1, pero **nadie en el mundo ha podido demostrarlo**. Tú sí puedes probarlo con los números que quieras.",
+      "ejemplo": "let n: number = 40;\nlet veces: number = 0;\n\nwhile (n % 2 === 0) {\n  n = n / 2;\n  veces++;\n}\nconsole.log(`${veces} veces, y queda ${n}`);\n",
+      "despues": "El 40 se parte por la mitad 3 veces: 20, 10 y 5.",
+      "tarea": "Escribe la función `pasos`, que recibe un número y devuelve cuántos pasos tarda en llegar a 1. Muestra los del 6, que son 8: 3, 10, 5, 16, 8, 4, 2, 1.",
+      "pista": "`while (n !== 1)`, y dentro un `if` para los pares y un `else` para los impares. Cuenta un paso en cada vuelta.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "pasos(6)",
+            "da": 8
+          },
+          {
+            "llama": "pasos(1)",
+            "da": 0,
+            "mensaje": "El 1 ya está en 1: tarda 0 pasos."
+          },
+          {
+            "llama": "pasos(2)",
+            "da": 1
+          },
+          {
+            "llama": "pasos(27)",
+            "da": 111
+          },
+          {
+            "salida": [
+              "8"
+            ]
+          }
+        ]
+      },
+      "exito": "El 27 tarda 111 pasos y llega hasta el 9232 por el camino. Pruébalo."
+    }
+  ]
+}

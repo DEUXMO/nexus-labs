@@ -1,0 +1,530 @@
+{
+  "id": "TS-8",
+  "nombre": "Proyecto: la tienda",
+  "pasos": [
+    "El catálogo",
+    "El carrito",
+    "Los descuentos",
+    "La caja"
+  ],
+  "retos": [
+    {
+      "id": "TS-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "El catálogo",
+      "explicacion": "En este nivel vas a construir una tienda completa, pieza a pieza: catálogo, carrito, descuentos y recibo.\n\nCada producto tiene un `id`, un número que no se repite. Los nombres pueden cambiar o parecerse; el `id`, no. Por eso **se busca siempre por** `id`.",
+      "ejemplo": "interface Libro {\n  id: number;\n  titulo: string;\n}\n\nconst estante: Libro[] = [\n  { id: 10, titulo: 'Rayuela' },\n  { id: 11, titulo: 'Ficciones' },\n];\n\nconst pedido = estante.find((l) => l.id === 11);\nconsole.log(pedido?.titulo ?? 'No esta');\n",
+      "despues": "Muestra `Ficciones`. Con otro `id`, diría `No esta`.",
+      "tarea": "El catálogo ya está puesto. Escribe la función `buscar`, que recibe una lista de productos y un `id`, y devuelve el producto, o `undefined` si no hay ninguno. Muestra el nombre del 3 y, para el 99, `No existe`.",
+      "pista": "`lista.find((p) => p.id === id)`. Para mostrar, `?.nombre` y `??`.",
+      "inicial": "interface Producto {\n  id: number;\n  nombre: string;\n  precio: number;\n  stock: number;\n}\n\nconst catalogo: Producto[] = [\n  { id: 1, nombre: 'Cafe', precio: 12, stock: 5 },\n  { id: 2, nombre: 'Taza', precio: 8, stock: 0 },\n  { id: 3, nombre: 'Azucar', precio: 3, stock: 9 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "buscar(catalogo, 1)?.nombre",
+            "da": "Cafe"
+          },
+          {
+            "llama": "buscar(catalogo, 99) === undefined",
+            "da": true,
+            "mensaje": "Con un id que no existe debería devolver undefined."
+          },
+          {
+            "llama": "buscar([], 1) === undefined",
+            "da": true,
+            "mensaje": "En una lista vacía no hay nada: debería devolver undefined. ¿Buscas en la lista que recibes?"
+          },
+          {
+            "llama": "buscar([{ id: 50, nombre: 'Te', precio: 4, stock: 1 }], 50)?.nombre",
+            "da": "Te",
+            "mensaje": "Probé con un catálogo que solo tiene un producto, con el id 50, y no lo encuentra. Busca por el id, no por la posición."
+          },
+          {
+            "rechaza": "const p: Producto = buscar(catalogo, 1);",
+            "mensaje": "Buscar puede no encontrar: devuelve Producto | undefined."
+          },
+          {
+            "salida": [
+              "Azucar",
+              "No existe"
+            ]
+          }
+        ]
+      },
+      "exito": "Primera pieza lista. Todo lo demás se apoya en ella."
+    },
+    {
+      "id": "TS-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Los céntimos que sobran",
+      "explicacion": "El computador guarda los decimales en binario, y algunos no caben justos. Por eso `0.1 + 0.2` da `0.30000000000000004`. Pasa en casi todos los lenguajes.\n\nCon dinero no se puede tolerar. Un arreglo sencillo: pasar a céntimos, redondear y volver: `Math.round(n * 100) / 100`.",
+      "ejemplo": "console.log(0.1 + 0.7);\nconsole.log(Math.round((0.1 + 0.7) * 100) / 100);\n",
+      "despues": "Muestra `0.7999999999999999` y `0.8`.",
+      "tarea": "El total debería ser `0.3` y `25`. Arregla la función para que redondee a dos decimales.",
+      "pista": "Redondea **la suma ya hecha**, justo antes de devolverla.",
+      "inicial": "function total(precios: number[]): number {\n  return precios.reduce((suma, p) => suma + p, 0);\n}\n\nconsole.log(total([0.1, 0.2]));\nconsole.log(total([19.99, 5.01]));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "0.3",
+              "25"
+            ]
+          },
+          {
+            "llama": "String(total([0.1, 0.7]))",
+            "da": "0.8",
+            "dice": "total([0.1, 0.7])"
+          },
+          {
+            "llama": "total([1.25, 1.25])",
+            "da": 2.5
+          },
+          {
+            "llama": "total([])",
+            "da": 0
+          }
+        ]
+      },
+      "exito": "Los bancos van más lejos: guardan todo en céntimos enteros."
+    },
+    {
+      "id": "TS-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Qué hay por este precio",
+      "explicacion": "Los filtros de una tienda son una cadena: **elegir**, **ordenar** y **tomar** lo que se va a mostrar.\n\nPara ordenar objetos, la flecha de `sort` resta uno de sus datos: `(a, b) => a.precio - b.precio`.",
+      "ejemplo": "interface Vuelo {\n  destino: string;\n  horas: number;\n}\n\nconst vuelos: Vuelo[] = [\n  { destino: 'Madrid', horas: 10 },\n  { destino: 'Quito', horas: 2 },\n];\n\nconsole.log(vuelos.sort((a, b) => a.horas - b.horas).map((v) => v.destino));\n",
+      "despues": "Primero el más corto: `[ 'Quito', 'Madrid' ]`.",
+      "tarea": "Escribe la función `disponibles`, que recibe una lista de productos y un precio máximo. Devuelve los **nombres** de los que tienen stock y no pasan de ese precio, del más barato al más caro. Muestra los que hay hasta 20 y hasta 5.",
+      "pista": "`filter` con dos condiciones unidas por `&&`, después `sort` y al final `map`.",
+      "inicial": "interface Producto {\n  id: number;\n  nombre: string;\n  precio: number;\n  stock: number;\n}\n\nconst catalogo: Producto[] = [\n  { id: 1, nombre: 'Cafe', precio: 12, stock: 5 },\n  { id: 2, nombre: 'Taza', precio: 8, stock: 0 },\n  { id: 3, nombre: 'Azucar', precio: 3, stock: 9 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "disponibles(catalogo, 20)",
+            "da": [
+              "Azucar",
+              "Cafe"
+            ]
+          },
+          {
+            "llama": "disponibles(catalogo, 12)",
+            "da": [
+              "Azucar",
+              "Cafe"
+            ],
+            "mensaje": "Un producto que cuesta justo el máximo también vale: con 12, el Café entra."
+          },
+          {
+            "llama": "disponibles(catalogo, 1)",
+            "da": []
+          },
+          {
+            "llama": "disponibles([{ id: 7, nombre: 'Pan', precio: 2, stock: 1 }], 5)",
+            "da": [
+              "Pan"
+            ],
+            "mensaje": "Probé con otra lista, y no la usa. Trabaja con la que recibe la función."
+          },
+          {
+            "llama": "catalogo.map((p) => p.id)",
+            "da": [
+              1,
+              2,
+              3
+            ],
+            "mensaje": "El catálogo cambió de orden. Pon el filter antes del sort: así ordenas una lista nueva."
+          },
+          {
+            "salida": [
+              "[ 'Azucar', 'Cafe' ]",
+              "[ 'Azucar' ]"
+            ]
+          }
+        ]
+      },
+      "exito": "Pon «ordenar por precio» en un botón y ya es una tienda de verdad."
+    },
+    {
+      "id": "TS-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El carrito",
+      "explicacion": "Un carrito es una lista de **líneas**. Cada línea dice qué producto es y cuántos llevas.\n\nPara el total, de cada línea hace falta su precio por su cantidad. El precio está un escalón más adentro: `l.producto.precio`.",
+      "ejemplo": "interface Tarea {\n  persona: { nombre: string; porHora: number };\n  horas: number;\n}\n\nconst tareas: Tarea[] = [\n  { persona: { nombre: 'Ana', porHora: 20 }, horas: 3 },\n  { persona: { nombre: 'Leo', porHora: 15 }, horas: 2 },\n];\n\nconsole.log(tareas.reduce((suma, t) => suma + t.persona.porHora * t.horas, 0));\n",
+      "despues": "20 por 3, más 15 por 2: `90`.",
+      "tarea": "El carrito ya tiene 2 cafés y 5 panes. Escribe la función `subtotal`, que recibe las líneas y devuelve lo que cuestan todas. Muestra el del carrito: `34`.",
+      "pista": "`reduce` que suma `l.producto.precio * l.cantidad` y empieza en 0.",
+      "inicial": "interface Producto {\n  id: number;\n  nombre: string;\n  precio: number;\n}\n\ninterface Linea {\n  producto: Producto;\n  cantidad: number;\n}\n\nconst cafe: Producto = { id: 1, nombre: 'Cafe', precio: 12 };\nconst pan: Producto = { id: 2, nombre: 'Pan', precio: 2 };\n\nconst carrito: Linea[] = [\n  { producto: cafe, cantidad: 2 },\n  { producto: pan, cantidad: 5 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "subtotal(carrito)",
+            "da": 34
+          },
+          {
+            "llama": "subtotal([])",
+            "da": 0,
+            "mensaje": "Un carrito vacío cuesta 0."
+          },
+          {
+            "llama": "subtotal([{ producto: pan, cantidad: 1 }])",
+            "da": 2,
+            "mensaje": "Probé con otro carrito, de un solo pan, y debería costar 2."
+          },
+          {
+            "rechaza": "subtotal([cafe]);",
+            "mensaje": "Recibe líneas, no productos: lineas: Linea[]."
+          },
+          {
+            "salida": [
+              "34"
+            ]
+          }
+        ]
+      },
+      "exito": "Es el número que más veces se calcula en internet."
+    },
+    {
+      "id": "TS-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El café repetido",
+      "explicacion": "Si alguien añade un producto que **ya está** en el carrito, no quiere verlo dos veces: quiere que suba la cantidad.\n\nAntes de añadir hay que buscar. Y lo que da `find` es el propio objeto de la lista, no una copia: si cambias su cantidad, cambia en el carrito.\n\n`{ producto, cantidad }` es la forma corta de `{ producto: producto, cantidad: cantidad }`.",
+      "ejemplo": "interface Voto {\n  nombre: string;\n  votos: number;\n}\n\nconst urna: Voto[] = [{ nombre: 'Ana', votos: 1 }];\n\nconst ya = urna.find((v) => v.nombre === 'Ana');\nif (ya !== undefined) {\n  ya.votos += 1;\n}\nconsole.log(urna);\n",
+      "despues": "Cambiar `ya` cambia la urna: `[ { nombre: 'Ana', votos: 2 } ]`.",
+      "tarea": "El café sale en dos líneas. Arregla `agregar` para que el carrito muestre `Cafe x 4` y `Pan x 2`.",
+      "pista": "Busca una línea cuyo `producto.id` sea el mismo. Si existe, suma la cantidad; si no, `push`.",
+      "inicial": "interface Producto {\n  id: number;\n  nombre: string;\n  precio: number;\n}\n\ninterface Linea {\n  producto: Producto;\n  cantidad: number;\n}\n\nconst cafe: Producto = { id: 1, nombre: 'Cafe', precio: 12 };\nconst pan: Producto = { id: 2, nombre: 'Pan', precio: 2 };\n\nfunction agregar(lineas: Linea[], producto: Producto, cantidad: number): void {\n  lineas.push({ producto, cantidad });\n}\n\nconst carrito: Linea[] = [];\nagregar(carrito, cafe, 1);\nagregar(carrito, pan, 2);\nagregar(carrito, cafe, 3);\nfor (const l of carrito) {\n  console.log(`${l.producto.nombre} x ${l.cantidad}`);\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Cafe x 4",
+              "Pan x 2"
+            ]
+          },
+          {
+            "llama": "(() => { const c = []; agregar(c, pan, 1); agregar(c, pan, 1); agregar(c, cafe, 5); return c.map((l) => l.cantidad); })()",
+            "da": [
+              2,
+              5
+            ],
+            "mensaje": "Probé a añadir un pan, otro pan y 5 cafés. Deberían quedar dos líneas: 2 y 5."
+          },
+          {
+            "llama": "(() => { const c = []; agregar(c, cafe, 1); agregar(c, { id: 1, nombre: 'Cafe', precio: 12 }, 1); return c.length; })()",
+            "da": 1,
+            "mensaje": "Dos productos con el mismo id son el mismo. Compara el id, no el objeto entero."
+          }
+        ]
+      },
+      "exito": "Ahora sí se comporta como el carrito de una tienda de verdad."
+    },
+    {
+      "id": "TS-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "No vender lo que no hay",
+      "explicacion": "Quedan 3 cafés. Alguien pide 2, y después 2 más. Cada pedido, por separado, cabe. **Juntos, no.**\n\nHay que contar lo que ya está en el carrito. Es momento de meterlo todo en una clase, con sus líneas escondidas.",
+      "ejemplo": "class Bus {\n  private subidos: number = 0;\n\n  constructor(private asientos: number) {}\n\n  subir(cuantos: number): boolean {\n    const serian: number = this.subidos + cuantos;\n    if (serian > this.asientos) {\n      return false;\n    }\n    this.subidos = serian;\n    return true;\n  }\n}\n\nconst bus = new Bus(4);\nconsole.log(bus.subir(3));\nconsole.log(bus.subir(3));\nconsole.log(bus.subir(1));\n",
+      "despues": "Primero se calcula cuántos serían, y solo entonces se decide: `true`, `false` y `true`.",
+      "tarea": "Escribe la clase `Carrito`, con las líneas privadas. `agregar` recibe un producto y una cantidad: si lo que ya había más lo nuevo pasa del `stock`, devuelve `false` y no cambia nada. Si cabe, lo añade (sin repetir líneas) y devuelve `true`. `total` devuelve lo que cuesta todo. Con el café, agrega 2 y después otros 2, y muestra las dos respuestas y el total.",
+      "pista": "`const pedidas = (ya?.cantidad ?? 0) + cantidad;`. Compara eso con `producto.stock`.",
+      "inicial": "interface Producto {\n  id: number;\n  nombre: string;\n  precio: number;\n  stock: number;\n}\n\nconst cafe: Producto = { id: 1, nombre: 'Cafe', precio: 12, stock: 3 };\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const c = new Carrito(); const t = { id: 5, nombre: 'Te', precio: 4, stock: 2 }; return [c.agregar(cafe, 3), c.agregar(t, 1), c.agregar(t, 1), c.agregar(t, 1), c.total()]; })()",
+            "da": [
+              true,
+              true,
+              true,
+              false,
+              44
+            ],
+            "mensaje": "Probé 3 cafés y 3 tés, pero solo hay 2 tés: el tercero debería dar false, y el total quedar en 44."
+          },
+          {
+            "llama": "(() => { const c = new Carrito(); return [c.agregar(cafe, 9), c.total()]; })()",
+            "da": [
+              false,
+              0
+            ],
+            "mensaje": "Si se piden 9 y hay 3, no se añade nada: el total debería ser 0."
+          },
+          {
+            "llama": "cafe.stock",
+            "da": 3,
+            "mensaje": "Agregar al carrito todavía no es comprar: el stock del café no debería cambiar."
+          },
+          {
+            "salida": [
+              "true",
+              "false",
+              "24"
+            ]
+          }
+        ]
+      },
+      "exito": "Así se evita vender dos veces la última entrada de un concierto."
+    },
+    {
+      "id": "TS-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Dos clases de descuento",
+      "explicacion": "Un 10 no significa lo mismo en «10 % menos» que en «10 pesos menos». Guardar solo el número sería peligroso.\n\nCon un tipo de «esto o aquello», el descuento **dice qué es**. Y ningún total puede bajar de 0: `Math.max(0, n)` pone el suelo.",
+      "ejemplo": "type Medida = { en: 'metros'; valor: number } | { en: 'pies'; valor: number };\n\nfunction enMetros(m: Medida): number {\n  switch (m.en) {\n    case 'metros':\n      return m.valor;\n    case 'pies':\n      return m.valor * 0.3;\n  }\n}\n\nconsole.log(enMetros({ en: 'pies', valor: 10 }));\nconsole.log(Math.max(0, 5 - 20));\n",
+      "despues": "Diez pies son unos `3` metros. Y 5 menos 20, con suelo, son `0`.",
+      "tarea": "El tipo `Descuento` ya está. Escribe la función `aplicar`, que recibe un total y un descuento, y devuelve lo que se paga. Con `'porcentaje'`, quita ese tanto por ciento. Con `'fijo'`, quita esa cantidad, sin bajar de 0. Muestra 200 con un 10 %, 200 con 50 menos y 30 con 50 menos.",
+      "pista": "Un `switch (d.tipo)` con dos `case`. En el fijo, `Math.max(0, total - d.valor)`.",
+      "inicial": "type Descuento = { tipo: 'porcentaje'; valor: number } | { tipo: 'fijo'; valor: number };\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "aplicar(80, { tipo: 'porcentaje', valor: 25 })",
+            "da": 60
+          },
+          {
+            "llama": "aplicar(80, { tipo: 'fijo', valor: 25 })",
+            "da": 55
+          },
+          {
+            "llama": "aplicar(10, { tipo: 'fijo', valor: 25 })",
+            "da": 0,
+            "mensaje": "10 con 25 menos no puede dar negativo: se queda en 0."
+          },
+          {
+            "rechaza": "aplicar(80, { tipo: 'gratis', valor: 1 });",
+            "mensaje": "Deja el tipo Descuento como estaba."
+          },
+          {
+            "salida": [
+              "180",
+              "150",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "La tienda ya no puede deberle dinero a un cliente por error."
+    },
+    {
+      "id": "TS-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El descuento nuevo",
+      "explicacion": "Alguien añadió un tercer descuento al tipo, el dos por uno, y se olvidó de la función. En JavaScript, el cliente vería `undefined` en el total.\n\nAquí TypeScript señala la función: hay un camino que termina sin `return`. **Te dice qué falta por hacer**.",
+      "ejemplo": "type Tiempo = 'sol' | 'lluvia' | 'nieve';\n\nfunction llevar(t: Tiempo): string {\n  switch (t) {\n    case 'sol':\n      return 'gorra';\n    case 'lluvia':\n      return 'paraguas';\n    case 'nieve':\n      return 'guantes';\n  }\n}\n\nconsole.log(llevar('nieve'));\n",
+      "despues": "Están los tres. Si se añade el viento, esta función volverá a avisar.",
+      "tarea": "Con el dos por uno se regala una unidad: al total se le quita lo que cuesta una, `cadaUno`. Añade el caso que falta, para que muestre `80` y `12`.",
+      "pista": "Un `case 'dosPorUno':` que devuelve `total - d.cadaUno`.",
+      "inicial": "type Descuento =\n  | { tipo: 'porcentaje'; valor: number }\n  | { tipo: 'fijo'; valor: number }\n  | { tipo: 'dosPorUno'; cadaUno: number };\n\nfunction aplicar(total: number, d: Descuento): number {\n  switch (d.tipo) {\n    case 'porcentaje':\n      return total - total * d.valor / 100;\n    case 'fijo':\n      return Math.max(0, total - d.valor);\n  }\n}\n\nconsole.log(aplicar(100, { tipo: 'porcentaje', valor: 20 }));\nconsole.log(aplicar(24, { tipo: 'dosPorUno', cadaUno: 12 }));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "aplicar(30, { tipo: 'dosPorUno', cadaUno: 15 })",
+            "da": 15
+          },
+          {
+            "llama": "aplicar(50, { tipo: 'fijo', valor: 60 })",
+            "da": 0,
+            "mensaje": "Deja los otros descuentos como estaban."
+          },
+          {
+            "llama": "aplicar(50, { tipo: 'porcentaje', valor: 50 })",
+            "da": 25,
+            "mensaje": "Deja los otros descuentos como estaban."
+          },
+          {
+            "acepta": "const d: Descuento = { tipo: 'dosPorUno', cadaUno: 3 };",
+            "mensaje": "Deja el tipo Descuento como estaba, con sus tres opciones."
+          },
+          {
+            "salida": [
+              "80",
+              "12"
+            ]
+          }
+        ]
+      },
+      "exito": "Cuando un tipo crece, TypeScript te da la lista de tareas."
+    },
+    {
+      "id": "TS-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El mejor cupón",
+      "explicacion": "Un cliente tiene varios cupones y solo puede usar **uno**. ¿Cuál le conviene? Depende del total: con 100, quitar 15 es mejor que un 10 %. Con 300, es al revés.\n\nLa solución: probarlos todos y quedarse con el precio más bajo. `Math.min(a, b)` da el menor de dos.",
+      "ejemplo": "const rutas: number[] = [12, 7, 9];\nlet corta: number = rutas[0];\n\nfor (const r of rutas) {\n  corta = Math.min(corta, r);\n}\nconsole.log(corta);\n",
+      "despues": "Se queda con la menor: `7`.",
+      "tarea": "`aplicar` ya funciona. Escribe la función `mejorPrecio`, que recibe un total y una lista de descuentos, y devuelve lo menos que se puede pagar usando **uno solo**. Sin cupones, se paga el total. Muestra el mejor precio para 100 y para 300: `85` y `270`.",
+      "pista": "Empieza por el total sin descuento. En cada vuelta, compara con `aplicar(total, d)`.",
+      "inicial": "type Descuento = { tipo: 'porcentaje'; valor: number } | { tipo: 'fijo'; valor: number };\n\nfunction aplicar(total: number, d: Descuento): number {\n  switch (d.tipo) {\n    case 'porcentaje':\n      return total - total * d.valor / 100;\n    case 'fijo':\n      return Math.max(0, total - d.valor);\n  }\n}\n\nconst cupones: Descuento[] = [\n  { tipo: 'porcentaje', valor: 10 },\n  { tipo: 'fijo', valor: 15 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "mejorPrecio(100, cupones)",
+            "da": 85
+          },
+          {
+            "llama": "mejorPrecio(300, cupones)",
+            "da": 270
+          },
+          {
+            "llama": "mejorPrecio(50, [])",
+            "da": 50,
+            "mensaje": "Sin cupones se paga todo: 50."
+          },
+          {
+            "llama": "mejorPrecio(100, [{ tipo: 'fijo', valor: 20 }, { tipo: 'fijo', valor: 30 }])",
+            "da": 70,
+            "mensaje": "Con dos cupones, de 20 y de 30, solo vale uno: 70. No se suman."
+          },
+          {
+            "llama": "mejorPrecio(10, [{ tipo: 'fijo', valor: 99 }])",
+            "da": 0
+          },
+          {
+            "salida": [
+              "85",
+              "270"
+            ]
+          }
+        ]
+      },
+      "exito": "Tu tienda siempre le da al cliente el mejor precio. Volverá."
+    },
+    {
+      "id": "TS-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "El recibo",
+      "explicacion": "Un recibo es una lista de textos, uno por línea, más la del total. Ya sabes hacer las tres partes: recorrer, sumar y rellenar.\n\nQue la función **devuelva** las líneas, en vez de mostrarlas, tiene premio: sirve igual para la pantalla, para un correo o para una impresora.",
+      "ejemplo": "function marco(texto: string): string[] {\n  const raya: string = '-'.repeat(texto.length);\n  return [raya, texto, raya];\n}\n\nfor (const fila of marco('Hola')) {\n  console.log(fila);\n}\n",
+      "despues": "`repeat` repite un texto. La función da las tres líneas y el ciclo las muestra.",
+      "tarea": "Escribe la función `recibo`, que recibe las líneas y devuelve una lista de textos. Por cada una: `2 x Cafe` en 14 sitios, rellenado con puntos por el final, y su importe con 2 decimales en 8 sitios, rellenado con puntos por el principio. Al final, otra igual con `TOTAL`. Muestra el recibo de `compra`.",
+      "pista": "`.padEnd(14, '.')` para la izquierda y `.toFixed(2).padStart(8, '.')` para la derecha. Lleva la suma en una variable.",
+      "inicial": "interface Linea {\n  nombre: string;\n  precio: number;\n  cantidad: number;\n}\n\nconst compra: Linea[] = [\n  { nombre: 'Cafe', precio: 12, cantidad: 2 },\n  { nombre: 'Pan', precio: 1.5, cantidad: 10 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "recibo([{ nombre: 'Te', precio: 4, cantidad: 1 }])",
+            "da": [
+              "1 x Te............4.00",
+              "TOTAL.............4.00"
+            ],
+            "dice": "recibo con un té de 4"
+          },
+          {
+            "llama": "recibo([])",
+            "da": [
+              "TOTAL.............0.00"
+            ],
+            "mensaje": "Un recibo vacío tiene solo la línea del total, con 0.00."
+          },
+          {
+            "salida": [
+              "2 x Cafe.........24.00",
+              "10 x Pan.........15.00",
+              "TOTAL............39.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Míralo bien: eso sale de la impresora de cualquier tienda."
+    },
+    {
+      "id": "TS-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Todo o nada",
+      "explicacion": "Alguien pide 2 cafés y 3 panes, pero solo hay 1 pan. La venta no se hace… y sin embargo **faltan 2 cafés** en la bodega. ¿Por qué? Porque se restaron antes de mirar el pan.\n\nCuando algo tiene varios pasos, primero se comprueba **todo**, y después se cambia.",
+      "ejemplo": "interface Asiento {\n  libre: boolean;\n}\n\nfunction reservar(fila: Asiento[]): boolean {\n  if (!fila.every((a) => a.libre)) {\n    return false;\n  }\n  for (const a of fila) {\n    a.libre = false;\n  }\n  return true;\n}\n\nconst fila: Asiento[] = [{ libre: true }, { libre: false }];\nconsole.log(reservar(fila));\nconsole.log(fila[0].libre);\n",
+      "despues": "Hay uno ocupado: no se reserva ninguno. El primero sigue libre.",
+      "tarea": "Arregla `vender` para que, si falta algo, no toque el stock. Debe mostrar `false` y `{ cafe: 5, pan: 1 }`.",
+      "pista": "Dos ciclos: el primero solo mira y, si algo no alcanza, devuelve `false`. El segundo resta.",
+      "inicial": "interface Pedido {\n  nombre: string;\n  cantidad: number;\n}\n\nconst stock: Record<string, number> = { cafe: 5, pan: 1 };\n\nfunction vender(pedidos: Pedido[]): boolean {\n  for (const p of pedidos) {\n    if (p.cantidad > (stock[p.nombre] ?? 0)) {\n      return false;\n    }\n    stock[p.nombre] -= p.cantidad;\n  }\n  return true;\n}\n\nconsole.log(vender([{ nombre: 'cafe', cantidad: 2 }, { nombre: 'pan', cantidad: 3 }]));\nconsole.log(stock);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "false",
+              "{ cafe: 5, pan: 1 }"
+            ]
+          },
+          {
+            "llama": "[vender([{ nombre: 'cafe', cantidad: 5 }, { nombre: 'pan', cantidad: 1 }]), stock.cafe, stock.pan]",
+            "da": [
+              true,
+              0,
+              0
+            ],
+            "mensaje": "Probé a vender 5 cafés y 1 pan, que sí hay. Debería dar true y dejar el stock en 0 y 0."
+          },
+          {
+            "llama": "vender([{ nombre: 'leche', cantidad: 1 }])",
+            "da": false,
+            "mensaje": "De leche nunca hubo: vender 1 debería dar false."
+          }
+        ]
+      },
+      "exito": "Los bancos hacen lo mismo con cada transferencia: o se hace entera, o no se hace."
+    },
+    {
+      "id": "TS-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La tienda abre",
+      "explicacion": "Todas las piezas, juntas en una clase. La tienda guarda su catálogo y su caja, **los dos privados**, y solo se le habla con dos métodos.\n\nAntes de vender hay que hacerse dos preguntas: ¿existe? ¿alcanza? Si algo falla, se contesta y no se toca nada.",
+      "ejemplo": "class Taquilla {\n  private vendidas: number = 0;\n\n  constructor(private aforo: number) {}\n\n  comprar(cuantas: number): string {\n    const quedan: number = this.aforo - this.vendidas;\n    if (cuantas > quedan) {\n      return `Quedan ${quedan}`;\n    }\n    this.vendidas += cuantas;\n    return 'Que disfrutes';\n  }\n}\n\nconst cine = new Taquilla(3);\nconsole.log(cine.comprar(2));\nconsole.log(cine.comprar(2));\n",
+      "despues": "Muestra `Que disfrutes` y `Quedan 1`.",
+      "tarea": "El programa ya usa la tienda: escribe la clase `Tienda`, encima. Se crea con un catálogo. `vender` recibe un `id` y una cantidad: devuelve `No existe` si no hay ese producto, `Solo quedan 1` (los que sean) si no alcanza, o `4 x Cafe` si se vende. Al vender, baja el stock y sube la caja. `cierre` devuelve el dinero de la caja.",
+      "pista": "El constructor: `constructor(private catalogo: Producto[]) {}`. En `vender`, tres pasos: buscar, comprobar y vender.",
+      "inicial": "interface Producto {\n  id: number;\n  nombre: string;\n  precio: number;\n  stock: number;\n}\n\n\nconst tienda = new Tienda([\n  { id: 1, nombre: 'Cafe', precio: 12, stock: 5 },\n  { id: 2, nombre: 'Taza', precio: 8, stock: 1 },\n]);\nconsole.log(tienda.vender(1, 4));\nconsole.log(tienda.vender(1, 4));\nconsole.log(tienda.vender(9, 1));\nconsole.log(tienda.vender(2, 1));\nconsole.log(tienda.cierre());\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const t = new Tienda([{ id: 7, nombre: 'Te', precio: 3, stock: 2 }]); return [t.vender(7, 2), t.vender(7, 1), t.cierre()]; })()",
+            "da": [
+              "2 x Te",
+              "Solo quedan 0",
+              6
+            ],
+            "mensaje": "Probé una tienda con 2 tés de 3: vendí los 2 y pedí otro. Debería dar 2 x Te, Solo quedan 0 y 6 en la caja."
+          },
+          {
+            "llama": "(() => { const t = new Tienda([]); return [t.vender(1, 1), t.cierre()]; })()",
+            "da": [
+              "No existe",
+              0
+            ],
+            "mensaje": "Una tienda vacía contesta No existe, y su caja sigue en 0."
+          },
+          {
+            "rechaza": "new Tienda([]).caja;",
+            "mensaje": "Esconde la caja: private caja."
+          },
+          {
+            "rechaza": "new Tienda([]).catalogo;",
+            "mensaje": "Esconde el catálogo: private catalogo."
+          },
+          {
+            "salida": [
+              "4 x Cafe",
+              "Solo quedan 1",
+              "No existe",
+              "1 x Taza",
+              "56"
+            ]
+          }
+        ]
+      },
+      "exito": "Catálogo, stock, ventas y caja, sin un solo hueco por donde colarse. Has terminado TypeScript. ¡Enhorabuena!"
+    }
+  ]
+}

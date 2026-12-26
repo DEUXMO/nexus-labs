@@ -33,10 +33,11 @@ for (const [nombre, codigo] of programas) {
 
 // La guía rápida solo enseña líneas que funcionan juntas.
 const guia = leer('internal', 'web', 'guias.go').split('\t"ts": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|"([^"]*)")\}/g)].map((m) => m[1] || m[2]);
+const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
+assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de TypeScript: hay una fila que esta prueba no lee');
 assert(lineas.length >= 6, 'guía rápida de TypeScript demasiado corta');
 const conGuia = motor.correr(lineas.join('\n'));
-assert(!conGuia.error, `guía rápida: ${conGuia.error && `«${lineas[conGuia.error.linea - 1]}» ${conGuia.error.mensaje}`}`);
+assert(!conGuia.error, `guía rápida: ${conGuia.error && `«${lineas.join('\n').split('\n')[conGuia.error.linea - 1]}» ${conGuia.error.mensaje}`}`);
 
 // Todos los avisos se explican en español y señalan su línea; ninguno deja escapar el inglés del compilador.
 for (const [codigo, linea, dice] of [
@@ -53,6 +54,17 @@ for (const [codigo, linea, dice] of [
   ['import x from "y"', 1, 'un solo archivo'],
   ['export const a = 1', 1, 'un solo archivo'],
   ['interface A { b: number }\n\n\nconst a = [1];\nconsole.log(a[7].toFixed())', 5, 'falta'],
+  ['class A {\n  n: number;\n}', 2, 'primer valor'],
+  ['class A {\n  n = 1;\n  f(): number { return n; }\n}', 3, 'this.n'],
+  ['class A { constructor(private n: number) {} }\nconsole.log(new A(1).n);', 2, 'privado'],
+  ['class A {}\nclass B extends A {\n  n: number;\n  constructor() { this.n = 1; }\n}', 4, 'super'],
+  ['interface F { area(): number }\nclass C implements F {}', 2, 'le falta `area`'],
+  ["type A = { t: 'x'; n: number } | { t: 'y' };\nfunction f(a: A): number { return a.n; }", 2, 'solo en alguna'],
+  ['function f(g: () => void): void { g(); }\nfunction h(): void {}\nf(h());', 3, 'sin los paréntesis'],
+  ['function f(a?: number, b: number): number { return b; }', 1, 'obligatorios'],
+  ["try {\n  throw new Error('x');\n} catch (e) {\n  console.log(e.message);\n}", 4, 'instanceof Error'],
+  ["const t = 'sol';\nt[0] = 'S';", 2, 'letra por letra'],
+  ['const v: number[] = [];\nconsole.log(v.reduce((a, b) => a + b));', 2, 'está vacía'],
   ["fetch('https://example.com')", 1, 'internet'],
   ['a'.repeat(70000), 1, 'demasiado largo'],
   [`const a = ${'('.repeat(30000)}1${')'.repeat(30000)}`, 1, 'enredado'],

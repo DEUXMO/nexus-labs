@@ -17,6 +17,12 @@
     if (/^-?\d+(\.\d+)?$/.test(t)) return 'el número `' + t + '`';
     if (t === 'true' || t === 'false') return 'un sí o no (`' + t + '`)';
     if (/^(string|number|boolean)\[\]$/.test(t)) return 'una lista de ' + { string: 'textos', number: 'números', boolean: 'sí o no' }[t.slice(0, -2)] + ' (`' + t + '`)';
+    if (/^\w+ \| undefined$/.test(t)) { t = t.slice(0, -12); return (tiene(TIPOS, t) ? TIPOS[t] : '`' + t + '`') + ' que puede faltar (`' + t + ' | undefined`)'; }
+    if (/^[A-Z]\w*\[\]$/.test(t)) return 'una lista de `' + t.slice(0, -2) + '`';
+    if (t === 'void[]') return 'una lista sin datos (`void[]`)';
+    if (/^typeof \w+$/.test(t)) return 'la clase `' + t.slice(7) + '`';
+    if (/^(<.+>)?\(.*\) => /.test(t)) return 'una función (`' + (t.length > 90 ? t.slice(0, 90) + '…' : t) + '`)';
+    if (/"bigint" \| /.test(t)) return 'lo que contesta `typeof` (`\'string\'`, `\'number\'`, `\'boolean\'`, `\'undefined\'`…)';
     if (/^"[^"]*"( \| "[^"]*")+$/.test(t)) return 'uno de estos textos: ' + t.split(' | ').map(function (x) { return '`' + x + '`'; }).join(', ');
     return '`' + (t.length > 90 ? t.slice(0, 90) + '…' : t) + '`';
   }
@@ -30,7 +36,7 @@
     document: '`document` es de las páginas web, y este editor no tiene una.', window: '`window` es de las páginas web, y este editor no tiene una.', alert: 'Para mostrar algo se usa `console.log(...)`.',
     prompt: 'Este editor no pide datos con el teclado. Guarda el dato en una variable.', require: 'En este editor el programa es un solo archivo.', setTimeout: '`setTimeout` no está en este editor.', fetch: 'Este editor no tiene acceso a internet.'
   };
-  var OPERA = { '+': 'sumar', '-': 'restar', '*': 'multiplicar', '/': 'dividir', '%': 'calcular el resto de', '<': 'comparar', '>': 'comparar', '<=': 'comparar', '>=': 'comparar' };
+  var OPERA = { '+': 'sumar', '-': 'restar', '*': 'multiplicar', '/': 'dividir', '%': 'calcular el resto de', '<': 'comparar', '>': 'comparar', '<=': 'comparar', '>=': 'comparar', '+=': 'sumar', '-=': 'restar' };
   var SIGNO = { ')': 'un paréntesis `)`', '(': 'un paréntesis `(`', '}': 'una llave `}`', '{': 'una llave `{`', ']': 'un corchete `]`', ',': 'una coma', ':': 'dos puntos `:`', ';': 'algo entre las dos partes de esta línea', '=>': 'la flecha `=>`', '=': 'un `=`' };
 
   // codigo: el número del aviso; m: su texto en inglés; donde: { palabra, padre } en el programa.
@@ -42,20 +48,29 @@
         x = /^Type '([\s\S]+)' is not assignable to type '([\s\S]+?)'\.(?: Did you mean '([\s\S]+)'\?)?$/.exec(m1);
         if (!x) break;
         var pide = x[2].replace(/ \| undefined$/, ''), quiso = x[3] ? ' ¿Querías escribir `' + x[3] + '`?' : '';
+        if (/\bvoid\b/.test(x[1]) && !/void/.test(pide)) quiso = quiso || ' ¿Le falta un `return` a la función?';
+        if (/^\(\) => /.test(x[1]) && !/=>/.test(pide)) quiso = quiso || ' ¿Le faltan los paréntesis `()` para usarla?';
         if (donde.vuelve) return 'La función dice que devuelve ' + tipo(pide) + ', y aquí devuelve ' + tipo(x[1]) + '.' + quiso;
         return (donde.nombre ? '`' + donde.nombre + '` guarda ' : donde.lista ? 'En esta lista va ' : 'Aquí va ') + tipo(pide) + ', y ' + (donde.lista ? 'aquí hay ' : 'recibe ') + tipo(x[1]) + '.' + (quiso || comillas(x[1], pide, donde) || opciones(pide));
       case 2345:
+        if (donde.usada && /=> /.test(m1)) return 'A `' + donde.llama + '` hay que darle la función, no lo que devuelve. Escribe `' + donde.usada + '`' + (/=>/.test(donde.usada) ? '.' : ' sin los paréntesis.');
         x = /^Argument of type '([\s\S]+)' is not assignable to parameter of type '([\s\S]+)'\./.exec(m1);
         if (!x) break;
+        var f1 = /=> ([^()]+)$/.exec(x[1]), f2 = /=> ([^()]+)$/.exec(x[2]);
+        if (f1 && f2 && f1[1] !== f2[1] && /^\(/.test(x[1]) && donde.llama) return '`' + donde.llama + '` pide una función que devuelva ' + tipo(f2[1]) + ', y la tuya devuelve ' + tipo(f1[1]) + '.';
         return (donde.llama ? 'Al llamar a `' + donde.llama + '`' : 'Aquí') + ' hace falta ' + tipo(x[2]) + ', y le das ' + tipo(x[1]) + '.' + falta(m) + (comillas(x[1], x[2], donde) || opciones(x[2]));
       case 2304: case 2552: case 2584: case 2580: case 2581: case 2582: case 2503:
         x = /Did you mean '([^']+)'/.exec(m);
+        if (x && (x[1] === 'eval' || (donde.nueva && x[1].toLowerCase() === p.toLowerCase()))) x = null;
+        if (donde.nueva && !x) return 'No hay ninguna clase llamada `' + p + '`. Créala antes de usarla, con ese nombre exacto.';
         return 'No existe nada llamado `' + p + '`.' + (codigo === 2552 && x ? ' ¿Querías escribir `' + (donde.esTipo && /^(String|Number|Boolean)$/.test(x[1]) ? x[1].toLowerCase() : x[1]) + '`?' : ' Si es un texto, va entre comillas; si es una variable, créala antes.');
       case 2339: case 2551: case 2550: case 2568:
         x = /^Property '([^']+)' does not exist on type '([\s\S]+?)'\.(?: Did you mean '([^']+)')?/.exec(m);
         if (!x) break;
         if (donde.antes === 'console') return 'Se escribe `console.log`.';
-        return (tiene(TIPOS, x[2]) || /^["\d]/.test(x[2]) ? primera(tipo(x[2])) : /\| /.test(x[2]) ? 'Ese dato' : tipo(x[2])) + ' no tiene `' + x[1] + '`.' + (x[3] ? ' ¿Querías escribir `' + x[3] + '`?' : ' Revisa cómo está escrito.');
+        if (donde.enAlguna) return '`' + x[1] + '` no está en todas las opciones de ese dato, solo en alguna. Mira antes cuál es, con un `if`.';
+        if (/^typeof \w+$/.test(x[2])) return '`' + x[1] + '` es de cada `' + x[2].slice(7) + '` que se crea con `new`, no de la clase.';
+        return (/\| /.test(x[2]) && !/^"/.test(x[2]) ? 'Ese dato' : primera(tipo(x[2]))) + ' no tiene `' + x[1] + '`.' + (x[3] ? ' ¿Querías escribir `' + x[3] + '`?' : ' Revisa cómo está escrito.');
       case 2554: case 2555:
         x = /^Expected (.+) arguments?, but got (\d+)/.exec(m);
         if (!x) break;
@@ -70,7 +85,7 @@
         if (x) return 'A este objeto le faltan datos de `' + x[1] + '`: ' + x[2].replace(/, and \d+ more\.?/, ' y otros').split(', ').map(function (y) { return '`' + y.replace(/\.$/, '') + '`'; }).join(', ') + '.';
         break;
       case 2353: case 2561:
-        x = /'([^']+)' does not exist in type '([\s\S]+?)'\.(?: Did you mean to write '([^']+)')?/.exec(m);
+        x = /'+([^']+)'+ does not exist in type '([\s\S]+?)'\.(?: Did you mean to write '([^']+)')?/.exec(m);
         if (x) return tipo(x[2]) + ' no tiene ningún dato llamado `' + x[1] + '`.' + (x[3] ? ' ¿Querías escribir `' + x[3] + '`?' : ' Quítalo, o añádelo a la descripción.');
         break;
       case 18047: case 18048: case 18049: case 2531: case 2532: case 2533:
@@ -78,6 +93,72 @@
         return (x ? '`' + x[1] + '`' : 'Este dato') + ' puede faltar. Antes de usarlo, comprueba con un `if` que esté.';
       case 7006: case 7031: case 7019: return 'A `' + p + '` le falta decir su tipo: `' + p + ': number`, `' + p + ': string`…';
       case 7005: case 7034: return 'TypeScript no sabe qué va a guardar `' + p + '`. Dile su tipo al crearla: `let ' + p + ': number`.';
+      case 18046: case 2571: return '`' + (donde.antes || p) + '` puede ser cualquier cosa (`unknown`). Antes de usarlo, mira qué es' + (donde.atrapado ? ': `if (' + (donde.antes || p) + ' instanceof Error) {`.' : ', con un `if`.');
+      case 2663: return 'Falta `this`: dentro de la clase se escribe `this.' + p + '`.';
+      case 2348: return 'Para crear una `' + p + '` hace falta `new`: `new ' + p + '(…)`.';
+      case 2564: return '`' + p + '` nunca recibe su primer valor. Dáselo aquí mismo, con `=`, o en el constructor, con `this.' + p + ' = …`.';
+      case 2565: return '`this.' + p + '` se usa antes de tener su valor.';
+      case 2341: return '`' + p + '` es privado (`private`): solo se puede usar dentro de su clase. Desde fuera, usa uno de sus métodos.';
+      case 2445: return '`' + p + '` está protegido (`protected`): solo lo usan su clase y las que la amplían.';
+      case 2335: return '`super` solo se usa en una clase que amplía otra, con `extends`.';
+      case 2340: return 'Con `super` solo se usan los métodos de la clase de arriba. Los datos se piden con `this`.';
+      case 2377: return 'A este constructor le falta llamar primero al de la clase de arriba: `super(…);`.';
+      case 17009: case 2376: case 2401: return '`super(…)` tiene que ir antes de usar `this`. Súbelo a la primera línea del constructor.';
+      case 2416:
+        x = /^Property '([^']+)' in type '([^']+)' is not assignable to the same property in base type '([^']+)'/.exec(m1);
+        if (x) return 'En `' + x[2] + '`, `' + x[1] + '` no cumple lo que pide `' + x[3] + '`. Revisa qué recibe y qué devuelve.';
+        break;
+      case 2420:
+        x = /^Class '([^']+)' incorrectly implements interface '([^']+)'/.exec(m1);
+        var y = /Property '([^']+)' is missing/.exec(m);
+        if (x) return '`' + x[1] + '` no cumple lo que pide `' + x[2] + '`' + (y ? ': le falta `' + y[1] + '`.' : '.');
+        break;
+      case 1068: return /^\s*(let|const|var|function)\b/.test(linea) ? 'Dentro de una clase, los datos y los métodos van sin `' + /^\s*(\w+)/.exec(linea)[1] + '`.' : 'Dentro de una clase solo van sus datos, su constructor y sus métodos.';
+      case 2391: return 'A `' + p + '` le falta su cuerpo, entre llaves.';
+      case 2314: case 2707:
+        x = /requires (?:between )?(\d+)/.exec(m);
+        return 'A `' + p + '` le falta decir de qué tipo es, entre `<` y `>`' + (x && x[1] !== '1' ? ': lleva ' + x[1] + ' tipos.' : '.');
+      case 2315: return '`' + p + '` no lleva ningún tipo entre `<` y `>`.';
+      case 1016: return 'Un dato que se puede omitir (`?`) va siempre después de los obligatorios. Cambia el orden.';
+      case 1014: return 'Los tres puntos van en el último dato.';
+      case 1015: return 'O lleva `?`, o lleva un valor con `=`. Las dos cosas a la vez, no.';
+      case 2370: return 'Con los tres puntos llegan varios datos, así que su tipo es una lista: `...n: number[]`.';
+      case 1196: return 'Lo que atrapa `catch` puede ser cualquier cosa, y no se le pone tipo. Míralo dentro, con `instanceof Error`.';
+      case 1472: return 'A este `try` le falta su `catch (e) { … }`.';
+      case 2845: return '`NaN` no es igual a nada, ni a sí mismo. Se pregunta con `Number.isNaN(…)`.';
+      case 2678: return 'Este `case` no puede ocurrir: ' + p + ' no es ninguna de las opciones.';
+      case 1104: case 1107: return '`continue` solo se usa dentro de un ciclo.';
+      case 1105: return '`break` solo se usa dentro de un ciclo o de un `switch`.';
+      case 2407: case 2405: return 'Para recorrer los datos se escribe `of`: `for (const x of lista)`.';
+      case 2488: case 2495: case 2461: return 'Eso no se puede recorrer: no es una lista ni un texto.';
+      case 2542: return donde.enTexto ? 'Un texto no se puede cambiar letra por letra. Haz uno nuevo con lo que quieras.' : 'Esta lista es de solo lectura: no se puede cambiar.';
+      case 2783: return '`' + p + '` se pone aquí, pero los tres puntos de después lo vuelven a cambiar. Pon los tres puntos primero.';
+      case 1131: return 'Aquí se describe un objeto: en cada línea van un nombre, dos puntos y su tipo.' + encontro();
+      case 1136: return 'En un objeto, cada dato lleva su nombre, dos puntos y su valor.' + encontro();
+      case 1144: return 'Aquí falta la llave `{` que abre la función.' + encontro();
+      case 1138: return 'Entre los paréntesis de la función van sus datos: un nombre, dos puntos y su tipo.' + encontro();
+      case 1135: case 1137: return 'Aquí falta un dato.' + encontro();
+      case 1130: return 'Dentro de un `switch`, cada línea va debajo de su `case`.';
+      case 1129: return 'Aquí falta una instrucción.' + encontro();
+      case 1011: return 'Entre los corchetes falta la posición: `lista[0]`.';
+      case 1212: case 1213: case 1359: case 2427: case 2457: case 2414: return '`' + p + '` es una palabra de TypeScript: no puede ser un nombre.';
+      case 1438: case 1437: return 'Falta el nombre de lo que estás describiendo.';
+      case 1442: return 'Aquí falta un `=` y el primer valor.' + encontro();
+      case 1161: return 'Aquí sobra una barra `/`, o falta lo que se divide.';
+      case 1121: case 1489: return 'Un número no empieza por 0, salvo que tenga decimales: `0.5`.';
+      case 2447: return 'Para decir «o» se usan dos barras, `||`, y para decir «y», `&&`.';
+      case 2695: return 'Lo que va antes de esta coma no sirve para nada. Revisa los paréntesis.';
+      case 7008: return 'A `' + p + '` le falta su tipo: `' + p + ': string;`, `' + p + ': number;`…';
+      case 2351: return 'Después de `new` va el nombre de una clase.';
+      case 2369: return '`private`, `readonly` y `public` solo van en los datos del constructor.';
+      case 1312: return 'Dentro de un objeto, cada dato va con dos puntos: `' + (/([A-Za-z_]\w*)\s*=(?!=)[^={]*$/.exec(linea) || [0, 'nombre'])[1] + ': …`.';
+      case 1117: return '`' + p + '` está dos veces en el mismo objeto.';
+      case 18004: return 'No existe ninguna variable llamada `' + p + '` para meter en el objeto.';
+      case 2538: return 'Eso no sirve para buscar en una lista o en un objeto: puede faltar.';
+      case 2683: return 'Aquí `this` no es de nadie. Se usa dentro de una clase.';
+      case 2358: return '`instanceof` mira si un objeto es de una clase, y aquí hay otra cosa.';
+      case 2698: return 'Los tres puntos solo sacan los datos de un objeto o de una lista.';
+      case 7010: return 'Falta decir qué devuelve `' + p + '`, después del paréntesis: `: number`, `: string` o `: void`.';
       case 7053: case 7017: return 'No se puede buscar ese dato aquí. Revisa cómo está escrito.';
       case 2588: return '`' + p + '` se creó con `const`, así que no puede cambiar. Si tiene que cambiar, créala con `let`.';
       case 2540: return '`' + p + '` es de solo lectura (`readonly`): no puede cambiar.';
@@ -114,7 +195,8 @@
         x = /^'([\s\S]+)' expected\./.exec(m);
         if (!x) break;
         if (x[1] === '}' || (x[1] === ')' && !p)) return 'Falta ' + SIGNO[x[1]] + ' que cierre.';
-        if (x[1] === '(' && /^\s*(\}\s*else\s+)?(if|while)\b/.test(linea)) return 'La condición va entre paréntesis: `if (edad >= 18) {`.';
+        if (x[1] === '(' && /^\s*(\}\s*else\s+)?(if|while)\b/.test(linea)) return 'La condición va entre paréntesis: `' + (/^\s*while/.test(linea) ? 'while (n > 0' : 'if (edad >= 18') + ') {`.';
+        if (x[1] === ':') return 'Aquí faltan dos puntos `:`.' + (p ? ' TypeScript se encontró `' + p + '`.' : '');
         if (/^\s*(const|let|var)\s+[\w$]+\s+[\w$[\]]+\s*=/.test(linea)) return 'Entre el nombre y su tipo van dos puntos: `const nombre: string = …`.';
         if (x[1] === ';' || x[1] === ',') {
           var otra = /^\s*([A-Za-z]+)/.exec(linea);
@@ -137,10 +219,11 @@
       if (da === 'string' && quiere === 'number') return d.literal ? ' Quítale las comillas.' : ' Para convertirlo se usa `Number(...)`.';
       if (da === 'string' && quiere === 'boolean' && /['"](true|false)['"]/.test(linea)) return ' `true` y `false` van sin comillas.';
       if (da === 'number' && quiere === 'string') return d.literal ? ' Ponlo entre comillas.' : ' Para convertirlo se usa `String(...)`.';
-      if (/undefined/.test(da) && !/undefined/.test(quiere)) return ' Puede faltar: compruébalo antes con un `if`.';
+      if (/undefined/.test(da) && !/undefined/.test(quiere)) return ' Compruébalo antes con un `if`.';
       return '';
     }
     function opciones(t) { return donde.opciones(t) ? ' Las opciones son: ' + donde.opciones(t).map(function (o) { return '`' + o + '`'; }).join(', ') + '.' : ''; }
+    function encontro() { return p ? ' TypeScript se encontró `' + p + '`.' : ''; }
     function falta(texto) { var y = /Property '([^']+)' is missing/.exec(texto); return y ? ' Le falta `' + y[1] + '`.' : ''; }
     function primera(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   }
@@ -195,7 +278,21 @@
         var a = c.fuente.statements.filter(function (s) { return ts.isTypeAliasDeclaration(s) && s.name.text === t && ts.isUnionTypeNode(s.type) && s.type.types.every(ts.isLiteralTypeNode); })[0];
         return a && a.type.types.map(function (x) { return x.getText(c.fuente); });
       };
-      var n = nodo;
+      var n = nodo, ver = c.programa.getTypeChecker();
+      r.nueva = !!n.parent && ts.isNewExpression(n.parent) && n.parent.expression === n;
+      if (aviso.code === 2345) { // el dato que no encaja: la llamada es la que lo recibe
+        while (n.parent && n.getEnd() < aviso.start + aviso.length) n = n.parent;
+        while (n.parent && n.parent.getStart(c.fuente) === aviso.start && n.parent.getEnd() <= aviso.start + aviso.length) n = n.parent;
+        if (n.parent && (ts.isCallExpression(n.parent) || ts.isNewExpression(n.parent)) && n.parent.expression !== n) r.llama = n.parent.expression.getText(c.fuente);
+        if (ts.isCallExpression(n) && !n.arguments.length) r.usada = ts.isIdentifier(n.expression) ? n.expression.text : '() => ' + n.getText(c.fuente);
+        n = nodo;
+      }
+      if (aviso.code === 2542) for (var q = nodo; q && !r.enTexto; q = q.parent) if (ts.isElementAccessExpression(q)) { r.enTexto = !!(ver.getTypeAtLocation(q.expression).flags & ts.TypeFlags.StringLike); break; }
+      if (n.parent && ts.isPropertyAccessExpression(n.parent) && n.parent.name === n) {
+        var t = ver.getTypeAtLocation(n.parent.expression);
+        r.enAlguna = !!t.types && t.types.some(function (u) { return !!u.getProperty(n.text); });
+      }
+      for (var k = nodo; k; k = k.parent) if (ts.isCatchClause(k)) r.atrapado = true;
       if (n.parent && ts.isPropertyAccessExpression(n.parent)) r.antes = n.parent.expression.getText(c.fuente);
       for (; n && !ts.isSourceFile(n); n = n.parent) {
         if (!r.llama && ts.isCallExpression(n) && n.expression.getEnd() <= aviso.start + (n.expression === nodo || n.expression.getStart(c.fuente) <= aviso.start ? 1e9 : 0)) r.llama = n.expression.getText(c.fuente);
@@ -283,6 +380,7 @@
           linea: l, original: e && e.nexus ? '' : nombre + ': ' + t,
           mensaje: (e && e.nexus) || (nombre === 'RangeError' && /call stack|recursion/i.test(t) ? 'Una función se llama a sí misma sin parar. Necesita una condición para terminar.'
             : nombre === 'InternalError' ? 'Una función se llama a sí misma sin parar. Necesita una condición para terminar.'
+              : /reduce of empty array/i.test(t) ? 'La lista está vacía, y `reduce` no sabe con cuánto empezar. Dáselo al final: `, 0)`.'
               : nombre === 'TypeError' && /undefined|null/.test(t) ? 'Aquí se usa un dato que falta (`undefined`).'
                 : 'El programa se detuvo con este aviso: ' + t)
         };
