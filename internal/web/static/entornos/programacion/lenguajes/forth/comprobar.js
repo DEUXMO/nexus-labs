@@ -2,7 +2,9 @@
 // Un reto se comprueba con una lista de casos, escritos como datos (internal/contenido):
 //   { salida: 'lo que muestra', usa: ['palabra', …], una_vez: ['12', …], pila_vacia: true, mensaje: 'si falla' }
 //   { llama: 'doble', pila: [7], deja: [14], salida: 'lo que muestra', mensaje: 'si falla' }
-// Con «llama» se usa la palabra que creó el alumno, con otros números en la pila, para saber si sirve siempre.
+//   { prueba: '3 puntos ! doble-puntos puntos @', deja: [6], salida: 'lo que muestra', mensaje: 'si falla' }
+// Con «llama» se usa la palabra que creó el alumno, con otros números en la pila, para saber si sirve siempre. Con
+// «prueba» se escribe detrás del programa cualquier línea de Forth, empezando con la pila vacía.
 (function (raiz) {
   'use strict';
 
@@ -12,31 +14,39 @@
   function pila(l) { return l.length ? '`' + l.join(' ') + '`' : 'la pila vacía'; }
   function sinNotas(codigo) { return codigo.replace(/(^|\s)\\\s.*$/gm, '$1').replace(/(^|\s)\(\s[^)\n]*\)/g, '$1').replace(/(^|\s)\."\s[^"\n]*"/g, '$1').toLowerCase().split(/\s+/); }
 
+  // Con «exacta: true» sí cuentan, menos los del final de cada línea: es para lo que va alineado.
+  function exacta(s) { return s.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''); }
+
   // El primer motivo por el que un caso no se cumple, o '' si está bien. Si lo que falla es la pantalla entera, va con
   // «comparar»: el aula pone lo mostrado junto a lo esperado.
   function revisar(caso, codigo, base, correr) {
-    if (caso.llama) {
-      var r = correr(codigo, { llama: caso.llama, pila: caso.pila || [] });
-      if (r.falta) return 'A tu programa le falta la palabra `' + caso.llama + '`. Se crea así: `: ' + caso.llama + ' … ;`.';
-      var antes = 'Probé `' + (caso.pila || []).concat(caso.llama).join(' ') + '`. ';
+    var limpiar = caso.exacta ? exacta : limpia;
+    var i, palabras = sinNotas(codigo);
+    if (caso.llama || caso.prueba) {
+      var prueba = caso.prueba || (caso.pila || []).concat(caso.llama).join(' ');
+      var r = correr(codigo, { prueba: prueba });
+      var falta = r.error && r.error.falta;
+      if (falta && prueba.toLowerCase().split(/\s+/).indexOf(falta) >= 0) return 'A tu programa le falta la palabra `' + falta + '`.' + (caso.llama === falta ? ' Se crea así: `: ' + falta + ' … ;`.' : ' Créala con ese nombre exacto.');
+      var antes = 'Probé `' + prueba + '`. ';
       if (r.error) return caso.mensaje || antes + r.error.mensaje;
-      if ((r.deja || []).join(' ') !== caso.deja.join(' ')) return caso.mensaje || antes + 'Deja ' + pila(r.deja) + ', y debería dejar ' + pila(caso.deja) + '.';
-      if (caso.salida !== undefined && limpia(r.texto) !== caso.salida) {
-        return caso.mensaje || antes + (limpia(r.texto) ? 'Muestra «' + limpia(r.texto) + '»' : 'No muestra nada') + ', y ' + (caso.salida ? 'debería mostrar «' + caso.salida + '».' : 'no debería mostrar nada.');
+      if ((r.deja || []).join(' ') !== (caso.deja || []).join(' ')) return caso.mensaje || antes + 'Deja ' + pila(r.vista) + ', y debería dejar ' + pila(caso.deja || []) + '.';
+      if (caso.salida !== undefined && limpiar(r.texto) !== caso.salida) {
+        return caso.mensaje || antes + (limpiar(r.texto) ? 'Muestra «' + limpiar(r.texto).replace(/\n/g, ' ⏎ ') + '»' : 'No muestra nada') + ', y ' + (caso.salida ? 'debería mostrar «' + caso.salida.replace(/\n/g, ' ⏎ ') + '».' + (caso.exacta && limpia(r.texto) === limpia(caso.salida) ? ' Fíjate en los espacios.' : '') : 'no debería mostrar nada.');
       }
       return '';
     }
-    if (caso.salida !== undefined && limpia(base.texto) !== caso.salida) {
+    if (caso.salida !== undefined && limpiar(base.texto) !== caso.salida) {
       if (caso.mensaje) return caso.mensaje;
-      if (!limpia(base.texto)) return 'Tu programa no muestra nada. Debería mostrar «' + caso.salida.replace('\n', ' ⏎ ') + '».' + (base.pila.length ? ' El resultado se quedó en la pila: para verlo se usa el punto, `.`.' : '');
-      return { mensaje: 'Tu programa funciona, pero no muestra lo que pide la tarea.', comparar: { tuyo: limpia(base.texto), esperado: caso.salida } };
+      if (base.direccion) return 'Tu programa muestra la dirección de `' + base.direccion + '`, que es el sitio donde está guardada, y no lo que hay dentro. Para verlo: `' + base.direccion + ' @ .`';
+      if (!limpia(base.texto)) return 'Tu programa no muestra nada. Debería mostrar «' + caso.salida.replace(/\n/g, ' ⏎ ') + '».' + (base.pila.length ? ' El resultado se quedó en la pila: para verlo se usa el punto, `.`.' : '');
+      return { mensaje: 'Tu programa funciona, pero no muestra lo que pide la tarea.', comparar: { tuyo: limpiar(base.texto), esperado: caso.salida } };
     }
-    var i, palabras = sinNotas(codigo);
+    for (i = 0; i < (caso.no_usa || []).length; i++) if (palabras.indexOf(caso.no_usa[i]) >= 0) return caso.mensaje || 'En este reto no hace falta `' + caso.no_usa[i] + '`.';
     for (i = 0; i < (caso.usa || []).length; i++) if (palabras.indexOf(caso.usa[i]) < 0) return caso.mensaje || 'El resultado está bien, pero falta usar `' + caso.usa[i] + '`.';
     for (i = 0; i < (caso.una_vez || []).length; i++) {
       if (palabras.filter(function (p) { return p === caso.una_vez[i]; }).length !== 1) return caso.mensaje || 'El número ' + caso.una_vez[i] + ' tiene que aparecer una sola vez.';
     }
-    if (caso.pila_vacia && base.pila.length) return caso.mensaje || 'Al terminar sobra algo en la pila: ' + pila(base.pila) + '.';
+    if (caso.pila_vacia && base.pila.length) return caso.mensaje || 'Al terminar sobra algo en la pila: ' + pila(base.vista) + '.';
     return '';
   }
 
@@ -66,7 +76,7 @@
   function limpio(s) { return s.replace(/`/g, ''); }
   function informe(r) {
     var salida = r.texto ? r.texto.replace(/\n$/, '').split('\n').map(function (l) { return l.replace(/ +$/, ''); }) : [];
-    if (r.pila.length) salida.push('', 'En la pila ' + (r.pila.length === 1 ? 'queda' : 'quedan') + ': ' + r.pila.slice(-12).join(' '));
+    if (r.pila.length) salida.push('', 'En la pila ' + (r.pila.length === 1 ? 'queda' : 'quedan') + ': ' + r.vista.slice(-12).join(' '));
     else if (!r.error && !salida.length) salida.push('El programa terminó sin mostrar nada.');
     return salida[0] === '' ? salida.slice(1) : salida;
   }

@@ -20,7 +20,7 @@
 | C | `c` | 8 propios (`C-1` a `C-8`) | en el curso |
 | Lua | `lua` | 8 propios (`LUA-1` a `LUA-8`) | en el curso |
 | Prolog | `pro` | 8 propios (`PRO-1` a `PRO-8`) | en el curso |
-| Forth | `for` | 1 propio (`FOR-1`) | en el curso, desactivado hasta que lo actives |
+| Forth | `for` | 8 propios (`FOR-1` a `FOR-8`) | en el curso, desactivado hasta que lo actives |
 | Fortran | `ftn` | 1 propio (`FTN-1`) | en el curso, desactivado hasta que lo actives |
 | TypeScript | `ts` | 1 propio (`TS-1`) | en el curso, desactivado hasta que lo actives |
 

@@ -242,13 +242,13 @@ func TestAprenderConForth(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="for"`, "Calcula el doble"}, nil)
 	n.escoger("for")
-	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "Piensa con la pila", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "Piensa con la pila", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/FOR-1.1.2", []string{`data-lenguaje-activo="for"`, `data-entorno="programacion"`, "main.fs", "Forth"}, []string{"Paso a paso"})
 	n.completar("FOR-1.1.1")
 	n.escoger("pro")
 	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "0 de 96 retos"}, nil)
 	n.escoger("for")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Fortran entra igual.
@@ -262,7 +262,7 @@ func TestAprenderConFortran(t *testing.T) {
 	n.debe("/aula/programacion/FTN-1.1.2", []string{`data-lenguaje-activo="ftn"`, `data-entorno="programacion"`, "main.f90", "Fortran"}, []string{"Paso a paso"})
 	n.completar("FTN-1.1.1")
 	n.escoger("for")
-	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "0 de 96 retos"}, nil)
 	n.escoger("ftn")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
