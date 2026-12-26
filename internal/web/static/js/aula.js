@@ -25,6 +25,8 @@
   var estadoGuardado = document.getElementById('estado-guardado');
   var botonEjecutar = document.getElementById('ejecutar');
   var botonComprobar = document.getElementById('comprobar');
+  // En el teléfono, el botón principal del entorno («Enviar», «Vista previa») baja a la barra del aula.
+  var botonPropio = document.getElementById('accion-propia');
   var botonSiguiente = document.getElementById('siguiente');
   var pestanas = { reto: document.getElementById('pestana-reto'), codigo: document.getElementById('pestana-codigo') };
   var raiz = document.documentElement;
@@ -138,10 +140,11 @@
 
   function prepararMarco() {
     var guia = document.getElementById('guia-rapida');
-    var abrirGuia = document.getElementById('abrir-guia');
     if (guia.showModal) {
-      abrirGuia.hidden = false;
-      abrirGuia.addEventListener('click', function () { guia.showModal(); });
+      Array.prototype.forEach.call(aula.querySelectorAll('#abrir-guia, [data-guia]'), function (b) {
+        b.hidden = false;
+        b.addEventListener('click', function () { guia.showModal(); });
+      });
     }
 
     var divisor = document.getElementById('divisor');
@@ -410,6 +413,7 @@
     botonEjecutar.disabled = si;
     if (ejecutarLateral) ejecutarLateral.disabled = si;
     botonComprobar.disabled = si;
+    if (botonPropio) botonPropio.disabled = si;
   }
 
   function limpiarResultado() {
@@ -477,6 +481,13 @@
     if (!texto && !original) consola.textContent = 'Tu programa terminó sin mostrar nada.';
   }
 
+  function sumarAvance() {
+    var avance = document.getElementById('avance-nivel');
+    if (!avance) return;
+    avance.value += 1;
+    document.getElementById('avance-texto').textContent = Math.floor(avance.value * 100 / avance.max) + ' %';
+  }
+
   function guardarCompletado(xp) {
     fetch(base + '/completado', { method: 'POST', credentials: 'same-origin' })
       .then(function (resp) {
@@ -491,6 +502,7 @@
         var racha = document.getElementById('racha');
         if (x) x.textContent = p.xp;
         if (racha) racha.textContent = p.racha + (p.racha === 1 ? ' día' : ' días');
+        if (aula.getAttribute('data-completado') !== 'si') sumarAvance();
         aula.setAttribute('data-completado', 'si');
         if (Array.isArray(p.comandos_reales) && p.comandos_reales.length > 0) {
           enviar('reales', { comandos: p.comandos_reales });
@@ -586,6 +598,11 @@
       case 'barra':
         if (barraEntorno && typeof m.texto === 'string') barraEntorno.textContent = m.texto.slice(0, 120);
         break;
+      case 'accion':
+        if (!botonPropio || typeof m.texto !== 'string') break;
+        botonPropio.textContent = m.texto.slice(0, 24);
+        botonPropio.hidden = false;
+        break;
       case 'salida':
         ocupado(false);
         limpiarResultado();
@@ -618,6 +635,12 @@
     if (consola) consola.textContent = 'Ejecutando…';
     enviar('ejecutar', { pasos: lenguaje === 'py' });
   });
+  if (botonPropio) {
+    botonPropio.addEventListener('click', function () {
+      marco.scrollIntoView({ block: 'nearest' });
+      enviar('accion');
+    });
+  }
   botonComprobar.addEventListener('click', function () {
     ocupado(true);
     if (consola) consola.textContent = 'Comprobando…';
@@ -636,6 +659,7 @@
       if (vaciado && antes && antes.trim()) {
         codigoVaciado = antes;
         vaciado.hidden = false;
+        vaciado.scrollIntoView({ block: 'nearest' });
       }
       enviar('enfocar');
     });

@@ -168,6 +168,7 @@
     respCuerpo.textContent = 'Pulsa «Enviar» para ejecutar tu petición HTTP contra el servidor simulado.';
     seleccionarTab(metodoEl.value === 'POST' && bodyEl.value ? 1 : 0);
     renderEstado();
+    avisar('accion', { texto: '▶ Enviar' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -199,6 +200,9 @@
           linea: null,
           original: ''
         });
+        break;
+      case 'accion':
+        enviarPeticion();
         break;
       case 'enfocar':
         urlEl.focus();

@@ -938,7 +938,6 @@ if (process.env.WEB === '1') {
       typeof srcdocPrevio === 'string' && srcdocPrevio.includes('Panel Nexus') && sandboxPrevio === 'allow-scripts');
 
     // Un bucle sin fin en app.js no bloquea la pestaña: se corta y la vista previa lo explica.
-    if (vista.isMobile) await marcoWeb.locator('#tab-codigo').click();
     await marcoWeb.locator('.pestana', { hasText: 'app.js' }).click();
     await escribir(editorWeb, 'while (true) { document.body.append("x"); }');
     if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
@@ -946,7 +945,7 @@ if (process.env.WEB === '1') {
     const avisoBucle = marcoWeb.frameLocator('#visor-previo').locator('.nexus-preview-error');
     await avisoBucle.waitFor({ timeout: 8000 }).catch(() => {});
     ok(`${id}: un bucle sin fin se corta y la vista previa lo explica`, ((await avisoBucle.first().textContent({ timeout: 1000 }).catch(() => '')) || '').includes('un bucle no termina nunca'));
-    if (vista.isMobile) await marcoWeb.locator('#tab-codigo').click();
+    if (vista.isMobile) await page.click('#accion-propia'); // en la vista previa dice «Ver el código»
     await escribir(editorWeb, '// sin código\n');
 
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
@@ -1004,7 +1003,8 @@ if (process.env.WEB === '1') {
     if (vista.isMobile) await page.click('#escribir');
 
     const marcoApi = await tallerDibujado(page);
-    await marcoApi.locator('#btn-enviar').click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoApi.locator('#btn-enviar').click();
     await marcoApi.locator('#resp-estado', { hasText: '200 OK' }).waitFor({ timeout: 5000 });
     const cuerpoApi = await marcoApi.locator('#resp-cuerpo').textContent();
     ok(`${id}: GET /api/v1/productos responde 200 OK con catálogo`, cuerpoApi.includes('Teclado Mecánico'));
@@ -1021,6 +1021,30 @@ if (process.env.WEB === '1') {
     const dMarcoA = await marcoApi.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
     ok(`${id}: Cliente de API sin scroll horizontal`, dPadreA <= 0 && dMarcoA <= 0, `padre=${dPadreA}px taller=${dMarcoA}px`);
     await page.screenshot({ path: `${OUT}api-${vista.nombre}.png` });
+
+    if (vista.isMobile) {
+      // Etapa 22: las 8 aulas con entorno propio comparten cabecera, franja de avance y barra de abajo.
+      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
+      for (const [nombre, reto] of Object.entries(talleres)) {
+        await ir(page, `${BASE}/aula/${reto}`);
+        await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+        await page.click('#pestana-codigo');
+        const mal = await page.evaluate(() => {
+          const caja = (s) => document.querySelector(s).getBoundingClientRect();
+          const res = [];
+          for (const s of ['.volver-ruta', '.boton-tema', '.barra-reiniciar', '#comprobar', '#pestana-reto']) {
+            const r = caja(s);
+            if (r.height < 44 || (s !== '#pestana-reto' && r.width < 44)) res.push(`${s} mide ${Math.round(r.width)}×${Math.round(r.height)}`);
+          }
+          const hueco = caja('.aula-acciones').top - caja('#entorno').bottom;
+          if (hueco < -1 || hueco > 24) res.push(`entre el entorno y la barra hay ${Math.round(hueco)}px`);
+          if (document.documentElement.scrollWidth > innerWidth) res.push('scroll horizontal');
+          return res;
+        });
+        ok(`${id}: ${nombre} cabe en el teléfono y sus botones se tocan bien`, mal.length === 0, mal.join(' | '));
+        await page.screenshot({ path: `${OUT}aula-movil-${nombre}.png` });
+      }
+    }
 
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
@@ -1304,8 +1328,7 @@ if (process.env.SEGURIDAD === '1') {
     await page.click('#comprobar');
     await page.locator('#resultado', { hasText: 'Pulsa «Reiniciar»' }).waitFor({ timeout: 10000 });
     if (vista.isMobile) await page.click('.tarea-plegable summary');
-    await page.click(vista.isMobile ? '.tarea-reiniciar' : '#reiniciar');
-    if (vista.isMobile) await page.click('.tarea-plegable summary');
+    await page.click(vista.isMobile ? '.barra-reiniciar' : '#reiniciar');
     await marcoSeg.locator('#res-estado', { hasText: 'Lista' }).waitFor({ timeout: 5000 });
     ok(`${id}: tras salirse del alcance, «Reiniciar» deja empezar de nuevo`, !(await marcoSeg.locator('#res-salida').textContent()).includes('8.8.8.8'));
 
