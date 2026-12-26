@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 25 · 2/3 · Aviso en Inicio y control de corte en Admin (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 15px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main {
+      max-width: 1160px; margin: 0 auto; padding: 22px 24px 40px;
+      display: grid; gap: 18px;
+    }
+    .kicker {
+      display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--senal); margin-bottom: 3px;
+    }
+    h1 { margin: 0; font-size: 29px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .sub { margin: 3px 0 0; font-size: 13.5px; color: var(--secundario); }
+
+    .btn-sec, .btn-pri, .btn-peligro {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-sec { border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto); }
+    .btn-pri { border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+    .btn-peligro { border: 1px solid var(--error-borde); background: var(--error-fondo); color: var(--error); font-weight: 800; }
+    .btn-peligro:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .pill {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-aviso { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .pill-info { border-color: color-mix(in srgb, var(--senal) 50%, var(--linea)); background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--texto); }
+
+    /* Franja compacta descartable en /inicio (< 64 px) */
+    .franja-migracion {
+      min-height: 54px; padding: 9px 16px; border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 9%, var(--superficie));
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      font-size: 13px; color: var(--texto);
+    }
+    .fm-der { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .fm-link {
+      display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+    .fm-ocultar {
+      height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    /* Bloque principal /inicio */
+    .hero-sigue {
+      padding: 20px 22px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .hero-sigue h2 { margin: 4px 0 3px; font-size: 22px; font-weight: 800; }
+    .hero-sigue p { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .rutas-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px;
+    }
+    .ruta-card {
+      padding: 15px 16px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 8px; min-width: 0;
+    }
+    .ruta-card h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .ruta-card p { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .prog-track { height: 7px; border-radius: 999px; background: var(--superficie-elevada); border: 1px solid var(--linea); overflow: hidden; }
+    .prog-fill { display: block; height: 100%; border-radius: 999px; background: var(--senal); }
+
+    /* Panel Admin corte Fase 5 */
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .kpi {
+      padding: 16px 18px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 3px;
+    }
+    .kpi span { font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi strong { font-size: 26px; font-weight: 800; color: var(--texto); line-height: 1.15; }
+    .admin-grid {
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start;
+    }
+    .bloque {
+      padding: 20px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 14px; min-width: 0;
+    }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .flag-row {
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--linea); }
+    th { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--superficie-elevada); }
+    tr:last-child td { border-bottom: 0; }
+    .tabla-wrap { border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+
+    .check-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+    .check-lista li {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px;
+    }
+    .confirm-check {
+      display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; color: var(--secundario);
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto);
+    }
+    .confirm-check input { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; accent-color: var(--senal); }
+
+    .status-aviso {
+      margin: 0; padding: 9px 13px; border-radius: 10px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12.5px; color: var(--secundario); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 25 · 2/3 · Aviso discreto en Inicio y control de corte en Admin</strong> — Maqueta visual (Fase 5)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-inicio-aviso" aria-pressed="true">1 · Inicio con aviso discreto</button>
+      <button type="button" class="modo-btn" id="est-admin-corte" aria-pressed="false">2 · Panel /admin: corte Fase 5</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol" id="cab-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio" id="nav-ini" aria-current="page">Inicio</a>
+          <a href="#rutas">Rutas</a>
+          <a href="#panel" id="nav-adm" hidden>Panel</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span>Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ESTADO 1: /inicio con franja discreta descartable -->
+    <section id="vista-inicio" style="display:grid; gap:16px;" aria-labelledby="tit-inicio">
+      <aside class="franja-migracion" id="franja-mig" aria-label="Aviso opcional de migración">
+        <span><strong>¿Ya practicabas en la versión anterior?</strong> Trae tus retos de Programación y Docker sin perder nada.</span>
+        <div class="fm-der">
+          <a class="fm-link" href="#migrar">Traer mi avance</a>
+          <button type="button" class="fm-ocultar" id="btn-ocultar-aviso">Ocultar aviso</button>
+        </div>
+      </aside>
+
+      <div>
+        <span class="kicker">Inicio personal</span>
+        <h1 id="tit-inicio">Hola, Ana Ruiz</h1>
+        <p class="sub">Retoma tu siguiente reto o elige cualquiera de las siete rutas.</p>
+      </div>
+
+      <div class="hero-sigue">
+        <div>
+          <span class="pill pill-info">Sigue donde lo dejaste</span>
+          <h2>01 · Programación · Nivel 7 (LOG-14)</h2>
+          <p>Funciones a fondo: alcance de variables y valores por defecto · Python 3.</p>
+        </div>
+        <button type="button" class="btn-pri">Continuar LOG-14 →</button>
+      </div>
+
+      <div class="rutas-grid">
+        <article class="ruta-card"><h3>01 · Programación</h3><p>8 de 19 niveles · En curso</p><div class="prog-track"><span class="prog-fill" style="width:42%;"></span></div></article>
+        <article class="ruta-card"><h3>02 · Web y API</h3><p>4 de 10 niveles · En curso</p><div class="prog-track"><span class="prog-fill" style="width:40%;"></span></div></article>
+        <article class="ruta-card"><h3>03 · Bases de datos</h3><p>3 de 8 niveles · PostgreSQL</p><div class="prog-track"><span class="prog-fill" style="width:38%;"></span></div></article>
+        <article class="ruta-card"><h3>04 · Git</h3><p>2 de 10 niveles · En curso</p><div class="prog-track"><span class="prog-fill" style="width:20%;"></span></div></article>
+        <article class="ruta-card"><h3>05 · Linux</h3><p>0 de 11 niveles · Lista</p><div class="prog-track"><span class="prog-fill" style="width:0%;"></span></div></article>
+        <article class="ruta-card"><h3>06 · Docker</h3><p>5 de 8 niveles · En curso</p><div class="prog-track"><span class="prog-fill" style="width:62%;"></span></div></article>
+        <article class="ruta-card"><h3>07 · Seguridad</h3><p>0 de 16 niveles · Lista</p><div class="prog-track"><span class="prog-fill" style="width:0%;"></span></div></article>
+      </div>
+
+      <p class="status-aviso" id="ini-status" role="status" aria-live="polite">Aviso opcional visible en la parte superior (no bloqueante).</p>
+    </section>
+
+    <!-- ESTADO 2: /admin corte Fase 5 -->
+    <section id="vista-admin" style="display:grid; gap:18px;" aria-labelledby="tit-admin" hidden>
+      <div>
+        <span class="kicker">Administración · Fase 5</span>
+        <h1 id="tit-admin">Corte de versión y migración</h1>
+        <p class="sub">Supervisa la importación opcional de progreso y el retiro controlado de la versión anterior.</p>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span>Cuentas migradas</span><strong>18</strong></div>
+        <div class="kpi"><span>Retos trasladados</span><strong>342</strong></div>
+        <div class="kpi"><span>Errores en 7 días</span><strong>0</strong></div>
+      </div>
+
+      <div class="admin-grid">
+        <div class="bloque">
+          <div>
+            <h2>Interruptor de migración</h2>
+            <p class="sub">Controla si los alumnos ven el aviso opcional y el formulario de importación en Mi cuenta.</p>
+          </div>
+          <div class="flag-row">
+            <div>
+              <strong class="mono">migracion-v1</strong>
+              <div class="sub" style="margin-top:2px;">Importación JSON aditiva para <code>LOG-n</code> y <code>DOCK-n</code></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:9px;">
+              <span class="pill pill-ok" id="pill-flag">Encendido</span>
+              <button type="button" class="btn-sec" id="btn-toggle-flag" aria-pressed="true">Apagar</button>
+            </div>
+          </div>
+
+          <h2 style="margin-top:4px;">Migraciones recientes</h2>
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Cuenta</th><th>Fecha</th><th>Rutas sumadas</th><th>Retos</th></tr></thead>
+              <tbody>
+                <tr><td><strong>AR</strong> (iniciales)</td><td class="mono">2026-12-26</td><td>Programación, Docker</td><td>+22</td></tr>
+                <tr><td><strong>LV</strong> (iniciales)</td><td class="mono">2026-12-25</td><td>Programación</td><td>+18</td></tr>
+                <tr><td><strong>SP</strong> (iniciales)</td><td class="mono">2026-12-25</td><td>Docker</td><td>+12</td></tr>
+                <tr><td><strong>DM</strong> (iniciales)</td><td class="mono">2026-12-24</td><td>Programación, Docker</td><td>+31</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="bloque" aria-labelledby="tit-retiro">
+          <h2 id="tit-retiro">Lista para retiro controlado</h2>
+          <ul class="check-lista">
+            <li><span>Render y Neon verificados</span><span class="pill pill-ok">Listo</span></li>
+            <li><span>Migración validada sin pérdida</span><span class="pill pill-ok">Listo</span></li>
+            <li><span>Dominio propio conectado</span><span class="pill pill-aviso">Pendiente</span></li>
+          </ul>
+          <label class="confirm-check" for="chk-retiro">
+            <input type="checkbox" id="chk-retiro">
+            <span>Confirmo que todos los alumnos activos ya tuvieron ventana de migración antes de retirar la versión anterior.</span>
+          </label>
+          <button type="button" class="btn-peligro" id="btn-retirar" disabled>Retirar versión anterior</button>
+          <p class="status-aviso" id="adm-status" role="status" aria-live="polite">Interruptor migracion-v1 encendido. Retiro bloqueado hasta confirmación.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const bIni = $("est-inicio-aviso");
+    const bAdm = $("est-admin-corte");
+
+    function setVista(adm) {
+      $("vista-inicio").hidden = adm;
+      $("vista-admin").hidden = !adm;
+      bIni.setAttribute("aria-pressed", String(!adm));
+      bAdm.setAttribute("aria-pressed", String(adm));
+      $("cab-rol").textContent = adm ? "Administrador" : "Estudiante";
+      $("nav-adm").hidden = !adm;
+      if (adm) {
+        $("nav-ini").removeAttribute("aria-current");
+        $("nav-adm").setAttribute("aria-current", "page");
+      } else {
+        $("nav-adm").removeAttribute("aria-current");
+        $("nav-ini").setAttribute("aria-current", "page");
+        $("franja-mig").hidden = false;
+      }
+    }
+
+    bIni.addEventListener("click", () => setVista(false));
+    bAdm.addEventListener("click", () => setVista(true));
+
+    $("btn-ocultar-aviso").addEventListener("click", () => {
+      $("franja-mig").hidden = true;
+      $("ini-status").textContent = "Aviso ocultado. Puedes traer tu progreso cuando quieras desde Mi cuenta.";
+    });
+
+    $("btn-toggle-flag").addEventListener("click", () => {
+      const btn = $("btn-toggle-flag");
+      const enc = btn.getAttribute("aria-pressed") === "true";
+      const nuevo = !enc;
+      btn.setAttribute("aria-pressed", String(nuevo));
+      btn.textContent = nuevo ? "Apagar" : "Encender";
+      $("pill-flag").className = nuevo ? "pill pill-ok" : "pill pill-aviso";
+      $("pill-flag").textContent = nuevo ? "Encendido" : "Apagado";
+      $("adm-status").textContent = "Interruptor migracion-v1 " + (nuevo ? "encendido" : "apagado") + ".";
+    });
+
+    $("chk-retiro").addEventListener("change", e => {
+      $("btn-retirar").disabled = !e.target.checked;
+      $("adm-status").textContent = e.target.checked
+        ? "Confirmación marcada: botón de retiro habilitado."
+        : "Retiro bloqueado hasta confirmación.";
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>
