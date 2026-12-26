@@ -16,6 +16,13 @@ Programa el marco común de `docs/diseno/22-aulas-movil/` en las 8 aulas con ent
 - En la pestaña «Reto» la barra solo lleva «Abrir la práctica»: ahí no hay nada que comprobar.
 - El aula de Programación conserva su cabecera, aprobada en su propia etapa.
 
-**Falta:** SQL y NoSQL (2), Git y Linux (3), Docker y Seguridad (4). Hasta entonces usan el marco nuevo con su interior de siempre.
+## Parte 2: SQL y NoSQL
+
+- **Tablas y colecciones** plegadas en una línea; al abrirlas, SQL enseña las columnas de cada tabla.
+- **Atajos** que se escriben donde está el cursor: `SELECT`, `WHERE`, `JOIN`, `UPDATE`; `$set`, `$inc`, `$push`, `find()`.
+- **«Ejecutar»** baja a la barra del aula.
+- Diferencias: sin colores en la consulta ni tiempo de ejecución (el simulador no lo mide), y las colecciones no listan sus campos, porque cada documento puede tener los suyos.
+
+**Falta:** Git y Linux (3), Docker y Seguridad (4). Hasta entonces usan el marco nuevo con su interior de siempre.
 
 **Cómo deshacerlo:** revertir el PR.

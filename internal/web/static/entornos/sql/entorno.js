@@ -41,6 +41,24 @@
     }
   });
 
+  // ---------- Teléfono: esquema plegado y atajos que se escriben donde está el cursor ----------
+
+  var botonEsquema = document.getElementById('ver-esquema');
+  function abrirEsquema(si) { botonEsquema.setAttribute('aria-expanded', si ? 'true' : 'false'); }
+  botonEsquema.addEventListener('click', function () { abrirEsquema(botonEsquema.getAttribute('aria-expanded') !== 'true'); });
+
+  var atajosEl = document.getElementById('atajos');
+  atajosEl.addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
+  atajosEl.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('atajo')) return;
+    var antes = editorEl.value.slice(0, editorEl.selectionStart);
+    var desde = editorEl.selectionStart;
+    var texto = (antes && !/\s$/.test(antes) ? ' ' : '') + e.target.textContent + ' ';
+    editorEl.setRangeText(texto, desde, editorEl.selectionEnd, 'end');
+    editorEl.focus();
+    programarBorrador();
+  });
+
   function renderEsquema(esquema, indices) {
     listaTablasEl.textContent = '';
     var lista = esquema || [];
@@ -60,6 +78,7 @@
       b.addEventListener('click', function () {
         editorEl.value = 'SELECT * FROM ' + t.nombre + ';';
         programarBorrador();
+        abrirEsquema(false);
         ejecutarConsulta();
       });
       var colsP = document.createElement('p');
@@ -69,6 +88,7 @@
       li.appendChild(colsP);
       listaTablasEl.appendChild(li);
     });
+    document.getElementById('esquema-nombres').textContent = 'Tablas: ' + lista.map(function (x) { return x.nombre; }).join(', ');
     var numIdx = (indices || []).length;
     avisar('barra', { texto: lista.length + (lista.length === 1 ? ' tabla' : ' tablas') + ' · ' + numIdx + (numIdx === 1 ? ' índice' : ' índices') });
   }
@@ -153,6 +173,8 @@
     resTablaEl.hidden = true;
     resVacioEl.hidden = false;
     resVacioEl.textContent = 'Aquí aparecerán las filas o la confirmación de tus sentencias SQL.';
+    abrirEsquema(false);
+    avisar('accion', { texto: '▶ Ejecutar SQL' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -185,6 +207,9 @@
           linea: null,
           original: ''
         });
+        break;
+      case 'accion':
+        ejecutarConsulta();
         break;
       case 'enfocar':
         editorEl.focus();
