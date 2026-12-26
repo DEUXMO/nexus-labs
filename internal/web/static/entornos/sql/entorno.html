@@ -7,43 +7,92 @@
   <link rel="stylesheet" href="entorno.css">
 </head>
 <body>
-  <div class="taller" id="taller">
+  <div class="taller" id="taller" data-vista="consulta" data-motor="pg">
+    <header class="barra">
+      <div class="motores" role="group" aria-label="Motor SQL">
+        <button type="button" class="motor" data-motor="pg" aria-pressed="true">PostgreSQL<span class="solo-ancho"> · pgAdmin 4</span></button>
+        <button type="button" class="motor" data-motor="my" aria-pressed="false">MySQL<span class="solo-ancho"> · Workbench</span></button>
+      </div>
+      <button type="button" class="btn-ejecutar" id="btn-ejecutar" title="Ctrl + Enter"><span aria-hidden="true">▶ </span>Ejecutar SQL</button>
+      <button type="button" class="btn-secundario" id="btn-plan">Plan EXPLAIN</button>
+      <span class="conexion" id="conexion"></span>
+    </header>
+
     <div class="cuerpo">
-      <aside class="panel-esquema" aria-label="Tablas disponibles">
-        <div class="panel-cab">Tablas</div>
-        <button type="button" class="esquema-boton" id="ver-esquema" aria-expanded="false" aria-controls="lista-tablas"><span id="esquema-nombres">Tablas</span><span aria-hidden="true">▼</span></button>
-        <ul id="lista-tablas" class="lista-tablas"></ul>
+      <div class="pestanas" id="pestanas" role="tablist" aria-label="Vistas de la consola">
+        <button type="button" role="tab" id="tab-consulta" data-vista="consulta" aria-controls="vista-consulta" aria-selected="true">Consulta</button>
+        <button type="button" role="tab" id="tab-bases" data-vista="bases" aria-controls="explorador" aria-selected="false" tabindex="-1">Bases (1)</button>
+        <button type="button" role="tab" id="tab-estructura" data-vista="estructura" aria-controls="vista-estructura" aria-selected="false" tabindex="-1">Estructura (DDL)</button>
+        <button type="button" role="tab" id="tab-plan" data-vista="plan" aria-controls="vista-plan" aria-selected="false" tabindex="-1">Plan EXPLAIN</button>
+      </div>
+
+      <aside class="explorador" id="explorador" aria-label="Bases de datos">
+        <div class="exp-cab">
+          <h2 class="panel-cab" id="titulo-bases">Bases (1)</h2>
+          <button type="button" class="btn-nueva" id="btn-nueva-bd">+ Nueva BD</button>
+        </div>
+        <div id="arbol" class="arbol"></div>
       </aside>
 
-      <div class="area-trabajo">
-        <section class="panel-editor" aria-label="Editor SQL">
-          <div class="editor-cab"><h2 class="panel-cab">Consulta</h2><button type="button" class="btn-ejecutar" id="btn-ejecutar" title="Ctrl + Enter"><span aria-hidden="true">▶ </span>Ejecutar SQL</button></div>
-          <label class="solo-lectores" for="editor-sql">Consulta SQL</label>
-          <textarea id="editor-sql" class="editor-sql" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="SELECT * FROM alumnos;"></textarea>
-          <div class="atajos" id="atajos" role="group" aria-label="Escribir sin buscar en el teclado">
-            <button type="button" class="atajo">SELECT</button>
-            <button type="button" class="atajo">WHERE</button>
-            <button type="button" class="atajo">JOIN</button>
-            <button type="button" class="atajo">UPDATE</button>
-          </div>
-        </section>
+      <section class="vista vista-consulta" id="vista-consulta" aria-label="Editor SQL">
+        <label class="solo-lectores" for="editor-sql">Consulta SQL</label>
+        <textarea id="editor-sql" class="editor-sql" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="SELECT * FROM alumnos;"></textarea>
+        <div class="atajos" id="atajos" role="group" aria-label="Escribir sin buscar en el teclado">
+          <button type="button" class="atajo">SELECT</button>
+          <button type="button" class="atajo">WHERE</button>
+          <button type="button" class="atajo">JOIN</button>
+          <button type="button" class="atajo">UPDATE</button>
+          <button type="button" class="atajo">CREATE TABLE</button>
+          <button type="button" class="atajo">USE</button>
+          <button type="button" class="atajo">EXPLAIN</button>
+        </div>
+      </section>
+      <section class="vista vista-estructura" id="vista-estructura" aria-label="Estructura de la base activa">
+        <pre class="ddl" id="ddl" role="region" aria-label="Sentencias CREATE de la base activa" tabindex="0"></pre>
+      </section>
+      <section class="vista vista-plan" id="vista-plan" aria-label="Plan de la consulta" tabindex="0"></section>
 
-        <section class="panel-resultados" aria-label="Resultados de la consulta">
-          <div class="res-cab">
-            <span class="res-estado" id="res-estado" data-nivel="neutro">Listo</span>
-            <span class="res-meta" id="res-mensaje">Pulsa «Ejecutar SQL» para probar tu consulta.</span>
+      <section class="panel-resultados" aria-label="Resultados de la consulta">
+        <div class="res-cab">
+          <div class="salidas" role="group" aria-label="Qué ver abajo">
+            <button type="button" class="salida" id="ver-resultados" aria-pressed="true">Resultados</button>
+            <button type="button" class="salida" id="ver-mensajes" aria-pressed="false">Mensajes (0)</button>
           </div>
-          <div id="res-envoltura" class="res-envoltura" role="region" aria-label="Resultado de la consulta" tabindex="0">
-            <table id="res-tabla" class="res-tabla" hidden>
-              <thead id="res-thead"></thead>
-              <tbody id="res-tbody"></tbody>
-            </table>
-            <p id="res-vacio" class="res-vacio">Aquí aparecerán las filas o la confirmación de tus sentencias SQL.</p>
-          </div>
-        </section>
-      </div>
+          <span class="res-estado" id="res-estado" data-nivel="neutro">Listo</span>
+          <span class="res-meta" id="res-mensaje" role="status">Pulsa «Ejecutar SQL» para probar tu consulta.</span>
+        </div>
+        <div id="res-envoltura" class="res-envoltura" role="region" aria-label="Resultado de la consulta" tabindex="0">
+          <table id="res-tabla" class="res-tabla" hidden>
+            <thead id="res-thead"></thead>
+            <tbody id="res-tbody"></tbody>
+          </table>
+          <p id="res-vacio" class="res-vacio">Aquí aparecerán las filas o la confirmación de tus sentencias SQL.</p>
+        </div>
+        <ol id="res-mensajes" class="res-mensajes" hidden></ol>
+      </section>
     </div>
 
+    <dialog class="dialogo" id="dialogo-bd" aria-labelledby="titulo-dialogo">
+      <h2 id="titulo-dialogo">Nueva base de datos</h2>
+      <!-- Sin <form>: la caja aislada del entorno no deja enviar formularios. -->
+      <div class="campos">
+        <label for="nombre-bd">Nombre</label>
+        <input id="nombre-bd" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mi_tienda" aria-describedby="ayuda-bd error-bd">
+        <p class="ayuda" id="ayuda-bd">Minúsculas, números y guion bajo.</p>
+        <p class="error-campo" id="error-bd" role="alert"></p>
+        <label for="plantilla-bd">Con qué empieza</label>
+        <select id="plantilla-bd">
+          <option value="vacia">Vacía</option>
+          <option value="ejemplo">Con tablas de ejemplo (clientes y productos)</option>
+        </select>
+        <p class="ayuda">Se añadirá a tu consulta:</p>
+        <pre class="ddl previa" id="previa-bd" role="region" aria-label="SQL que se añadirá" tabindex="0"></pre>
+        <div class="dialogo-pie">
+          <button type="button" class="btn-secundario" id="cancelar-bd">Cancelar</button>
+          <button type="button" class="btn-ejecutar" id="crear-bd">Crear base</button>
+        </div>
+      </div>
+    </dialog>
   </div>
 
   <script src="sql-sim.js"></script>

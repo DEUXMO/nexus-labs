@@ -287,6 +287,8 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Filtrar filas", `SELECT * FROM alumnos WHERE edad > 20;`},
 		{"Ordenar", `SELECT * FROM alumnos ORDER BY edad DESC;`},
 		{"Contar", `SELECT COUNT(*) FROM alumnos;`},
+		{"Crear otra base de datos", `CREATE DATABASE mi_tienda;`},
+		{"Ver cómo se lee una tabla", `EXPLAIN SELECT * FROM alumnos WHERE id = 3;`},
 	}},
 	"nosql": {"consultas NoSQL", []filaGuia{
 		{"Ver toda una colección", `db.productos.find()`},

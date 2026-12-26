@@ -3,6 +3,8 @@
 
   var MAX_INPUT = 65536;
   var MAX_FILAS = 20000;
+  var MAX_BASES = 8;
+  var BASE_RETO = 'academia_db'; // la de los retos: no se puede borrar y es la que mira la corrección
   var CLAVES_BLOQUEADAS = { '__proto__': true, 'constructor': true, 'prototype': true };
 
   function esClaveSegura(k) {
@@ -98,7 +100,7 @@
 
   function leerFichas(sql) {
     var fichas = [];
-    var re = /\s+|--[^\n]*|\/\*[\s\S]*?\*\/|'((?:[^']|'')*)'|"([^"]+)"|(\d+(?:\.\d+)?|\.\d+)|([\p{L}_][\p{L}\p{N}_$]*)|(<>|!=|>=|<=|\|\||[=<>+\-*\/%(),.;])/uy;
+    var re = /\s+|--[^\n]*|\/\*[\s\S]*?\*\/|'((?:[^']|'')*)'|"([^"]+)"|(\d+(?:\.\d+)?|\.\d+)|([\p{L}_][\p{L}\p{N}_$]*)|(<>|!=|>=|<=|\|\||[=<>+\-*\/%(),.;])|`([^`]+)`|\\([a-z]+)([^\n;]*)/uy;
     var pos = 0;
     while (pos < sql.length) {
       re.lastIndex = pos;
@@ -113,6 +115,11 @@
       else if (m[3] !== undefined) fichas.push({ t: 'num', v: Number(m[3]), ini: pos });
       else if (m[4] !== undefined) fichas.push({ t: 'nombre', v: m[4].toLowerCase(), u: m[4].toUpperCase(), ini: pos });
       else if (m[5] !== undefined) fichas.push({ t: 'op', v: m[5], ini: pos });
+      else if (m[6] !== undefined) fichas.push({ t: 'nombre', v: m[6].toLowerCase(), citado: m[6], ini: pos });
+      else if (m[7] !== undefined) {
+        // Las órdenes de psql (\c, \l, \dt) ocupan su línea y no llevan «;».
+        fichas.push({ t: 'op', v: ';' }, { t: 'psql', v: '\\' + m[7], orden: m[7], arg: m[8].replace(/--.*/, '').trim(), ini: pos }, { t: 'op', v: ';' });
+      }
       pos = re.lastIndex;
     }
     return fichas;
@@ -264,7 +271,20 @@
       var f = ver();
       return f && f.t === 'nombre' && !(f.u && RESERVADAS[f.u]) ? nombre('un alias') : null;
     }
-    function fuente() { var t = nombre('el nombre de una tabla'); return { t: t, alias: alias() || t }; }
+    // «public.alumnos» es lo mismo que «alumnos». Otra base se consulta cambiándose a ella.
+    function tablaDe(que) {
+      var t = nombre(que || 'el nombre de una tabla');
+      if (!toma('.')) return t;
+      if (t !== 'public') throw fallo('En este simulador se consulta la base activa. Cámbiate antes con USE ' + t + '; y escribe solo el nombre de la tabla.');
+      return nombre('el nombre de una tabla');
+    }
+    function esPalabra(p) { return !!ver() && ver().u === p; }
+    function nombreBase() {
+      var b = nombre('el nombre de una base de datos');
+      if (!/^[a-z_][a-z0-9_]{0,39}$/.test(b)) throw fallo('El nombre de una base lleva letras sin tilde, números y guion bajo, y no empieza por número (máximo 40): mi_tienda.');
+      return b;
+    }
+    function fuente() { var t = tablaDe(); return { t: t, alias: alias() || t }; }
     function entero(que) {
       var f = ver();
       if (!f || f.t !== 'num' || f.v % 1) throw fallo(que + ' necesita un número entero.');
@@ -328,16 +348,37 @@
     function sentencia() {
       var f = ver();
       if (es('SELECT')) return select();
+      if (f && f.t === 'psql') {
+        i++;
+        if (f.orden === 'l' || f.orden === 'list') return { k: 'bases' };
+        if (f.orden === 'dt') return { k: 'tablas' };
+        if (f.orden !== 'c' && f.orden !== 'connect') throw fallo('La orden «' + f.v + '» no está en este simulador. Prueba con \\c, \\l o \\dt.');
+        if (!f.arg) throw fallo('Escribe a qué base quieres cambiarte: \\c mi_tienda.');
+        return new Lector(leerFichas('USE ' + f.arg)).leer();
+      }
+      if (esPalabra('USE')) { i++; return { k: 'usar', b: nombreBase() }; }
+      if (esPalabra('SHOW')) {
+        i++;
+        if (esPalabra('DATABASES')) { i++; return { k: 'bases' }; }
+        if (esPalabra('TABLES')) { i++; return { k: 'tablas' }; }
+        throw fallo('Después de SHOW esperaba DATABASES o TABLES, pero encontré ' + nombreDe(ver()) + '.');
+      }
+      if (esPalabra('EXPLAIN')) {
+        i++;
+        if (esPalabra('ANALYZE')) i++;
+        if (!es('SELECT')) throw fallo('En este simulador EXPLAIN muestra el plan de un SELECT: EXPLAIN SELECT ….');
+        return { k: 'explain', s: select() };
+      }
       if (toma('INSERT')) {
         pide('INTO', 'después de INSERT');
-        var ins = { k: 'insert', t: nombre('el nombre de una tabla'), filas: [] };
+        var ins = { k: 'insert', t: tablaDe(), filas: [] };
         if (es('(')) ins.cols = columnas();
         pide('VALUES', 'antes de los valores');
         ins.filas = lista(function () { pide('(', 'antes de los valores'); var v = lista(expr); pide(')', 'después de los valores'); return v; });
         return ins;
       }
       if (toma('UPDATE')) {
-        var u = { k: 'update', t: nombre('el nombre de una tabla') };
+        var u = { k: 'update', t: tablaDe() };
         pide('SET', 'después del nombre de la tabla');
         u.set = lista(function () { var c = nombre('una columna'); pide('=', 'después de «' + c + '»'); return [c, expr()]; });
         if (toma('WHERE')) u.where = expr();
@@ -345,7 +386,7 @@
       }
       if (toma('DELETE')) {
         pide('FROM', 'después de DELETE');
-        var d = { k: 'delete', t: nombre('el nombre de una tabla') };
+        var d = { k: 'delete', t: tablaDe() };
         if (toma('WHERE')) d.where = expr();
         return d;
       }
@@ -355,14 +396,21 @@
           i++;
           var ix = { k: 'index', unico: unico, n: nombre('un nombre para el índice') };
           pide('ON', 'antes de la tabla');
-          ix.t = nombre('el nombre de una tabla');
+          ix.t = tablaDe();
           ix.cols = columnas();
           return ix;
+        }
+        if (esPalabra('DATABASE')) {
+          i++;
+          var cb = { k: 'crearBase' };
+          if (esPalabra('IF')) { i++; pide('NOT'); pide('EXISTS'); cb.siFalta = true; }
+          cb.b = nombreBase();
+          return cb;
         }
         pide('TABLE', 'después de CREATE');
         var ct = { k: 'crear', defs: [], claves: [] };
         if (ver() && ver().u === 'IF') { i++; pide('NOT'); pide('EXISTS'); ct.siFalta = true; }
-        ct.t = nombre('un nombre para la tabla');
+        ct.t = tablaDe('un nombre para la tabla');
         pide('(', 'antes de las columnas');
         do {
           if (es('PRIMARY')) { i++; if (!ver() || ver().u !== 'KEY') throw fallo('Esperaba KEY después de PRIMARY.'); i++; ct.claves = columnas(); }
@@ -378,15 +426,22 @@
         return ct;
       }
       if (toma('DROP')) {
+        if (esPalabra('DATABASE')) {
+          i++;
+          var db = { k: 'quitarBase' };
+          if (esPalabra('IF')) { i++; pide('EXISTS'); db.siHay = true; }
+          db.b = nombreBase();
+          return db;
+        }
         pide('TABLE', 'después de DROP');
         var dr = { k: 'quitar' };
         if (ver() && ver().u === 'IF') { i++; pide('EXISTS'); dr.siHay = true; }
-        dr.t = nombre('el nombre de una tabla');
+        dr.t = tablaDe();
         return dr;
       }
       if (toma('ALTER')) {
         pide('TABLE', 'después de ALTER');
-        var al = { k: 'alter', t: nombre('el nombre de una tabla') };
+        var al = { k: 'alter', t: tablaDe() };
         if (!ver() || ver().u !== 'ADD') throw fallo('En este simulador ALTER TABLE solo admite ADD COLUMN.');
         i++;
         if (ver() && ver().u === 'COLUMN') i++;
@@ -400,7 +455,7 @@
         if (ver() && ver().u === 'TRANSACTION') i++;
         return { k: f.u === 'START' ? 'BEGIN' : f.u };
       }
-      throw fallo('Sentencia no reconocida: ' + nombreDe(f) + '. Prueba con SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, ALTER TABLE, CREATE INDEX, BEGIN, COMMIT o ROLLBACK.');
+      throw fallo('Sentencia no reconocida: ' + nombreDe(f) + '. Prueba con SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, ALTER TABLE, CREATE INDEX, CREATE DATABASE, USE, SHOW DATABASES, EXPLAIN, BEGIN, COMMIT o ROLLBACK.');
     }
     this.leer = function () {
       var s = sentencia();
@@ -460,9 +515,61 @@
 
   function redondear(v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }
 
+  function sentencias(sql) {
+    var grupos = [[]];
+    leerFichas(sql).forEach(function (f) {
+      if (f.t === 'op' && f.v === ';') grupos.push([]);
+      else grupos[grupos.length - 1].push(f);
+    });
+    return grupos.filter(function (g) { return g.length; });
+  }
+
+  // Añade una sentencia al final de lo escrito, cerrando antes con «;» lo que quedó abierto.
+  function agregar(sql, nueva) {
+    var antes = String(sql || '').replace(/\s+$/, '');
+    if (!antes) return nueva;
+    var fichas = [];
+    try { fichas = leerFichas(antes); } catch (e) { if (!e.sql) throw e; return antes + '\n' + nueva; }
+    var fin = fichas[fichas.length - 1];
+    var abierta = fin && !(fin.t === 'op' && fin.v === ';');
+    return antes + (!abierta ? '' : /--[^\n]*$/.test(antes) ? '\n;' : ';') + '\n' + nueva;
+  }
+
+  // Una expresión otra vez en SQL, para contarla en el plan.
+  function texto(n) {
+    if (n.k === 'val') return n.v === null ? 'NULL' : typeof n.v === 'string' ? "'" + n.v.replace(/'/g, "''") + "'" : String(n.v);
+    if (n.k === 'col') return (n.t ? n.t + '.' : '') + n.c;
+    if (n.k === 'cmp' || n.k === 'arit') return texto(n.a) + ' ' + n.op + ' ' + texto(n.b);
+    if (n.k === 'and' || n.k === 'or') return '(' + texto(n.a) + ') ' + n.k.toUpperCase() + ' (' + texto(n.b) + ')';
+    if (n.k === 'not') return 'NOT (' + texto(n.a) + ')';
+    if (n.k === 'nulo') return texto(n.a) + ' IS ' + (n.no ? 'NOT ' : '') + 'NULL';
+    if (n.k === 'entre') return texto(n.a) + ' BETWEEN ' + texto(n.b) + ' AND ' + texto(n.c);
+    if (n.k === 'en') return texto(n.a) + ' IN (' + (n.sub ? 'subconsulta' : n.l.map(texto).join(', ')) + ')';
+    if (n.k === 'like') return texto(n.a) + (n.sinCaso ? ' ILIKE ' : ' LIKE ') + texto(n.b);
+    if (n.k === 'fun') return n.f + '(' + n.l.map(texto).join(', ') + ')';
+    if (n.k === 'agg') return n.f + '(' + (n.todo ? '*' : (n.unico ? 'DISTINCT ' : '') + texto(n.a)) + ')';
+    if (n.k === 'existe') return 'EXISTS (subconsulta)';
+    return n.k === 'caso' ? 'CASE …' : '(subconsulta)';
+  }
+
   function crearMotor() {
+    // «tablas» e «indices» son los de la base activa; las demás esperan en «bases».
     var tablas = crearSemilla();
     var indices = [];
+    var bases = crearObjVacio();
+    var activa = BASE_RETO;
+    guardarBase();
+
+    function guardarBase() { bases[activa] = { tablas: tablas, indices: indices }; }
+    function resumenBases() {
+      guardarBase();
+      return Object.keys(bases).map(function (b) {
+        return { nombre: b, protegida: b === BASE_RETO, activa: b === activa, tablas: Object.keys(bases[b].tablas).map(function (t) {
+          var d = bases[b].tablas[t];
+          return { nombre: t, filas: d.filas.length, columnas: d.columnas.map(function (c) { return { nombre: c, def: d.definiciones[c] || '' }; }) };
+        }), indices: clonar(bases[b].indices) };
+      });
+    }
     var snapshot = null;
     var historial = [];
 
@@ -776,8 +883,135 @@
       if (tabla(n).columnas.indexOf(c) < 0) throw fallo('La tabla «' + n + '» no tiene la columna «' + c + '».');
     }
 
+    function sinTransaccion(que) {
+      if (snapshot) throw fallo('Hay una transacción abierta. Ciérrala con COMMIT o ROLLBACK antes de ' + que + '.');
+    }
+
     function hecho(tipo, afectadas, mensaje) {
       return { ok: true, tipo: tipo, columnas: [], filas: [], afectadas: afectadas, mensaje: mensaje };
+    }
+
+    // ---------- EXPLAIN: cómo se leería cada tabla ----------
+
+    function partesDe(e) { return !e ? [] : e.k === 'and' ? partesDe(e.a).concat(partesDe(e.b)) : [e]; }
+
+    // Los índices de una tabla, con el que cada clave primaria trae de fábrica.
+    function indicesDe(n) {
+      var t = tablas[n];
+      var claves = t.claveDoble || t.columnas.filter(function (c) { return /PRIMARY KEY/.test(t.definiciones[c] || ''); }).slice(0, 1);
+      return (claves.length ? [{ nombre: n + '_pkey', columnas: claves }] : []).concat(indices.filter(function (x) { return x.tabla === n; }));
+    }
+
+    function explicar(s) {
+      var q = preparar(s, null); // los errores de nombres salen igual que al ejecutar
+      q.filas(null);
+      var fuentes = s.desde.map(function (d) { return { alias: d.alias, columnas: tabla(d.t).columnas }; });
+      var env = { fuentes: fuentes };
+      // Qué tablas toca una condición. Una subconsulta puede tocar cualquiera.
+      function toca(e) {
+        var r = [];
+        (function mira(n) {
+          if (!n || typeof n !== 'object') return;
+          if (n.k === 'sub' || n.k === 'existe' || n.sub) { fuentes.forEach(function (f, i) { r.push(i); }); return; }
+          if (n.k === 'col') { r.push(buscar(n, env).i); return; }
+          Object.keys(n).forEach(function (k) { mira(n[k]); });
+        })(e);
+        return r.filter(function (v, i) { return r.indexOf(v) === i; });
+      }
+      var donde = partesDe(s.where).map(function (e) { return { e: e, toca: toca(e) }; });
+      var alReves = { '<': '>', '>': '<', '<=': '>=', '>=': '<=', '=': '=' };
+
+      var accesos = s.desde.map(function (d, i) {
+        var propias = donde.filter(function (p) { return p.toca.length === 1 && p.toca[0] === i; }).map(function (p) { return p.e; });
+        var union = partesDe(d.on);
+        // Sirve para el índice: columna de esta tabla comparada con un valor o con una tabla ya leída.
+        function comparada(e) {
+          if (e.k === 'entre' && e.a.k === 'col' && !toca(e.b).length && !toca(e.c).length) return { c: e.a, op: 'rango' };
+          if (e.k === 'en' && e.l && e.a.k === 'col' && !toca({ l: e.l }).length) return { c: e.a, op: '=' };
+          if (e.k !== 'cmp' || !alReves[e.op]) return null;
+          var lados = [[e.a, e.b, e.op], [e.b, e.a, alReves[e.op]]];
+          for (var j = 0; j < 2; j++) {
+            var col = lados[j][0];
+            if (col.k === 'col' && buscar(col, env).i === i && toca(lados[j][1]).every(function (x) { return x < i; })) return { c: col, op: lados[j][2] };
+          }
+          return null;
+        }
+        // La condición de unión de un LEFT JOIN también puede usar el índice; el WHERE de esa tabla, no.
+        var utiles = (d.tipo === 'LEFT' ? [] : propias).concat(union);
+        var elegido = null;
+        indicesDe(d.t).forEach(function (ix) {
+          var usadas = [];
+          for (var c = 0; c < ix.columnas.length; c++) {
+            var hallada = utiles.filter(function (e) { var x = comparada(e); return x && buscar(x.c, env).i === i && x.c.c === ix.columnas[c]; });
+            if (!hallada.length) break;
+            usadas = usadas.concat(hallada);
+            if (!hallada.some(function (e) { return comparada(e).op === '='; })) break; // tras un rango no se sigue
+          }
+          if (usadas.length && (!elegido || usadas.length > elegido.cond.length)) elegido = { ix: ix, cond: usadas };
+        });
+        var cond = elegido ? elegido.cond : [];
+        var filas = tabla(d.t).filas;
+        var sola = cond.every(function (e) { return toca(e).length === 1; });
+        var leidas = !elegido ? filas.length : !sola ? null : filas.filter(function (f) {
+          var r = [];
+          r[i] = f;
+          return cond.every(function (e) { return cierto(compilar(e, env)({ r: r })); });
+        }).length;
+        return {
+          tipo: elegido ? 'Index Scan' : 'Seq Scan', tabla: d.t, alias: d.alias, union: d.tipo || null,
+          indice: elegido ? elegido.ix.nombre : null, condicion: cond.map(texto).join(' AND '),
+          filtro: propias.filter(function (e) { return cond.indexOf(e) < 0; }).map(texto).join(' AND '),
+          filtroUnion: union.filter(function (e) { return cond.indexOf(e) < 0; }).map(texto).join(' AND '),
+          filas: filas.length, leidas: leidas,
+          // La columna que se compara con «=» y que un índice nuevo aceleraría.
+          sugerida: elegido ? null : utiles.map(comparada).filter(function (x) { return x && x.op === '='; }).map(function (x) { return x.c.c; })[0] || null
+        };
+      });
+
+      var lineas = [];
+      var nivel = 0;
+      function linea(t) { lineas.push((nivel ? new Array(nivel * 6 - 3).join(' ') + '->  ' : '') + t); }
+      function detalle(t) { lineas.push(new Array(nivel * 6 + 3).join(' ') + t); }
+      if (s.limite !== undefined || s.salto) { linea('Limit'); nivel++; }
+      if (s.orden.length) {
+        linea('Sort');
+        detalle('Sort Key: ' + s.orden.map(function (o) { return texto(o.e) + (o.desc ? ' DESC' : ''); }).join(', '));
+        nivel++;
+      }
+      if (s.unico) { linea('HashAggregate (DISTINCT)'); nivel++; }
+      if (s.grupo || s.having || s.cols.some(function (c) { return !c.todo && tieneAgregado(c.e); })) {
+        linea(s.grupo ? 'HashAggregate' : 'Aggregate');
+        if (s.grupo) detalle('Group Key: ' + s.grupo.map(texto).join(', '));
+        if (s.having) detalle('Filter: (' + texto(s.having) + ')');
+        nivel++;
+      }
+      if (!accesos.length) linea('Result');
+      var sueltas = donde.filter(function (p) { return p.toca.length !== 1; }).map(function (p) { return texto(p.e); });
+      if (accesos.length > 1) {
+        linea('Nested Loop' + (accesos.some(function (a) { return a.union === 'LEFT'; }) ? ' Left Join' : ''));
+        var enUnion = accesos.map(function (a) { return a.filtroUnion; }).filter(Boolean);
+        if (enUnion.length) detalle('Join Filter: (' + enUnion.join(' AND ') + ')');
+        nivel++;
+      }
+      if (sueltas.length) detalle('Filter: (' + sueltas.join(' AND ') + ')');
+      accesos.forEach(function (a) {
+        var quien = a.tabla + (a.alias !== a.tabla ? ' ' + a.alias : '');
+        linea(a.indice ? 'Index Scan using ' + a.indice + ' on ' + quien : 'Seq Scan on ' + quien);
+        if (a.condicion) detalle('Index Cond: (' + a.condicion + ')');
+        if (a.filtro) detalle('Filter: (' + a.filtro + ')');
+        detalle(a.leidas === null ? 'Filas leídas: las que coinciden en cada vuelta, de ' + a.filas : 'Filas leídas: ' + a.leidas + ' de ' + a.filas);
+      });
+      var conIndice = accesos.filter(function (a) { return a.indice; }).length;
+      return {
+        ok: true, tipo: 'explain', columnas: ['plan'], filas: lineas.map(function (l) { return { plan: l }; }), afectadas: 0, plan: accesos,
+        mensaje: !accesos.length ? 'Plan de la consulta: no lee ninguna tabla.'
+          : conIndice ? 'Usa un índice: va directo a las filas que coinciden.'
+          : 'Sin índice que ayude: lee las tablas enteras.'
+      };
+    }
+
+    function listado(tipo, columnas, filas, mensaje) {
+      return { ok: true, tipo: tipo, columnas: columnas, filas: filas, afectadas: 0, mensaje: mensaje };
     }
 
     function ejecutarUna(s) {
@@ -886,33 +1120,92 @@
           if (indices.some(function (i) { return i.nombre === s.n; })) throw fallo('Ya existe un índice llamado «' + s.n + '».');
           indices.push({ nombre: s.n, tabla: s.t, columnas: s.cols });
           return hecho('ddl', 0, 'Índice «' + s.n + '» creado sobre ' + s.t + ' (' + s.cols.join(', ') + ').');
+        case 'explain': return explicar(s.s);
+        case 'tablas':
+          filas = esquemaResumen().map(function (r) { return { tabla: r.nombre, columnas: r.columnas.length, filas: r.filas }; });
+          return listado('tablas', ['tabla', 'columnas', 'filas'], filas, filas.length + (filas.length === 1 ? ' tabla' : ' tablas') + ' en «' + activa + '».');
+        case 'bases':
+          filas = resumenBases().map(function (b) {
+            return { base_de_datos: b.nombre, tablas: b.tablas.length, tipo: b.protegida ? 'Protegida' : 'Propia', estado: b.activa ? 'Activa' : 'Lista' };
+          });
+          return listado('bases', ['base_de_datos', 'tablas', 'tipo', 'estado'], filas, filas.length + (filas.length === 1 ? ' base de datos.' : ' bases de datos.'));
+        case 'crearBase':
+          sinTransaccion('crear una base');
+          if (bases[s.b]) {
+            if (s.siFalta) return hecho('ddl', 0, 'La base «' + s.b + '» ya existía: no se cambió.');
+            throw fallo('La base «' + s.b + '» ya existe.');
+          }
+          if (Object.keys(bases).length >= MAX_BASES) throw fallo('Este simulador admite ' + MAX_BASES + ' bases. Borra una con DROP DATABASE.');
+          bases[s.b] = { tablas: crearObjVacio(), indices: [] };
+          return hecho('ddl', 0, 'Base «' + s.b + '» creada, todavía sin tablas. Para trabajar en ella: USE ' + s.b + ';');
+        case 'usar':
+          sinTransaccion('cambiar de base');
+          if (!bases[s.b]) throw fallo('La base «' + s.b + '» no existe. Créala con CREATE DATABASE ' + s.b + '; o mira las que hay con SHOW DATABASES;');
+          guardarBase();
+          activa = s.b;
+          tablas = bases[activa].tablas;
+          indices = bases[activa].indices;
+          return hecho('usar', 0, 'Ahora trabajas en la base «' + activa + '».');
+        case 'quitarBase':
+          sinTransaccion('borrar una base');
+          if (!bases[s.b]) {
+            if (s.siHay) return hecho('ddl', 0, 'La base «' + s.b + '» no existía.');
+            throw fallo('La base «' + s.b + '» no existe.');
+          }
+          if (s.b === BASE_RETO) throw fallo('«' + BASE_RETO + '» está protegida: es la base de los retos y no se puede borrar.');
+          if (s.b === activa) throw fallo('No puedes borrar la base en la que estás. Cámbiate antes con USE ' + BASE_RETO + ';');
+          delete bases[s.b];
+          return hecho('ddl', 0, 'Base «' + s.b + '» eliminada con todas sus tablas.');
       }
       throw fallo('Sentencia no reconocida.');
+    }
+
+    // El plan del último SELECT, tal como está la base al llegar a él, y el mismo sin los índices creados.
+    function planes(sql) {
+      var r = null;
+      try {
+        sentencias(String(sql || '').slice(0, MAX_INPUT)).forEach(function (g) {
+          var a = new Lector(g).leer();
+          var sel = a.k === 'select' ? a : a.k === 'explain' ? a.s : null;
+          if (sel) {
+            var con = explicar(sel);
+            var guardados = indices;
+            indices = [];
+            r = { ok: true, con: con, sin: explicar(sel) };
+            indices = guardados;
+          } else ejecutarUna(a);
+        });
+      } catch (e) {
+        if (!e.sql) throw e;
+        return { ok: false, error: e.message };
+      }
+      return r || { ok: false, error: 'Escribe un SELECT en «Consulta» para ver cómo se leen sus tablas.' };
     }
 
     function ejecutar(sql) {
       var entrada = String(sql || '');
       var ultimo = null;
+      var mensajes = [];
       try {
         if (entrada.length > MAX_INPUT) throw fallo('La consulta es demasiado larga (máximo 64 KB).');
-        var grupos = [[]];
-        leerFichas(entrada).forEach(function (f) {
-          if (f.t === 'op' && f.v === ';') grupos.push([]);
-          else grupos[grupos.length - 1].push(f);
-        });
-        grupos = grupos.filter(function (g) { return g.length; });
+        var grupos = sentencias(entrada);
         if (!grupos.length) throw fallo('Escribe una sentencia SQL antes de ejecutar.');
         grupos.forEach(function (g) {
           ultimo = ejecutarUna(new Lector(g).leer());
           historial.push({ ok: true, tipo: ultimo.tipo });
+          mensajes.push({ ok: true, texto: ultimo.mensaje });
         });
       } catch (e) {
         if (!e.sql) throw e;
         ultimo = { ok: false, error: e.message, columnas: [], filas: [] };
         historial.push({ ok: false });
+        mensajes.push({ ok: false, texto: e.message });
       }
       ultimo.tablas = esquemaResumen();
       ultimo.indices = indices.slice();
+      ultimo.mensajes = mensajes;
+      ultimo.bases = resumenBases();
+      ultimo.baseActiva = activa;
       ultimo.enTransaccion = !!snapshot;
       ultimo.historial = historial.slice();
       return ultimo;
@@ -921,24 +1214,31 @@
     function reiniciar() {
       tablas = crearSemilla();
       indices = [];
+      bases = crearObjVacio();
+      activa = BASE_RETO;
+      guardarBase();
       snapshot = null;
       historial = [];
     }
 
     function estado() {
+      guardarBase();
       return {
-        tablas: clonar(tablas),
+        // La corrección mira siempre la base de los retos, aunque el alumno esté en otra.
+        tablas: clonar(bases[BASE_RETO].tablas),
+        indices: bases[BASE_RETO].indices.slice(),
         esquema: esquemaResumen(),
-        indices: indices.slice(),
+        bases: resumenBases(),
+        baseActiva: activa,
         enTransaccion: !!snapshot,
         historial: historial.slice()
       };
     }
 
-    return { ejecutar: ejecutar, reiniciar: reiniciar, estado: estado };
+    return { ejecutar: ejecutar, planes: planes, reiniciar: reiniciar, estado: estado };
   }
 
-  var api = { create: crearMotor };
+  var api = { create: crearMotor, agregar: agregar };
   root.SqlSim = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
