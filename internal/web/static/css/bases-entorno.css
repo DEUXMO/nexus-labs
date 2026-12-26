@@ -1,12 +1,13 @@
+/* Consolas de bases de datos: SQL y NoSQL comparten barra, explorador, diálogo y resultados. */
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("../../fonts/plus-jakarta-sans.woff2") format("woff2");
+  src: url("../fonts/plus-jakarta-sans.woff2") format("woff2");
   font-weight: 200 800;
   font-display: swap;
 }
 @font-face {
   font-family: "JetBrains Mono";
-  src: url("../../fonts/jetbrains-mono.woff2") format("woff2");
+  src: url("../fonts/jetbrains-mono.woff2") format("woff2");
   font-weight: 100 800;
   font-display: swap;
 }
@@ -78,6 +79,8 @@ body {
 
 .taller { --motor: var(--senal); }
 .taller[data-motor="my"] { --motor: #f59e0b; }
+.taller[data-motor="mongo"] { --motor: #2dd4bf; }
+[data-theme="claro"] .taller[data-motor="mongo"] { --motor: #0f766e; }
 [data-theme="claro"] .taller[data-motor="my"] { --motor: #b45309; }
 
 button { font: inherit; cursor: pointer; }
@@ -140,6 +143,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-
 .pestanas button { min-height: 34px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--secundario); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
 .pestanas button[aria-selected="true"] { border-bottom-color: var(--motor); color: var(--texto); }
 #tab-bases, .atajos { display: none; }
+@media (min-width: 721px) { .solo-telefono { display: none; } }
 .vista { grid-area: vista; display: none; flex-direction: column; min-width: 0; min-height: 0; border-bottom: 1px solid var(--linea); background: var(--fondo-codigo); }
 .taller[data-vista="consulta"] .vista-consulta, .taller[data-vista="bases"] .vista-consulta,
 .taller[data-vista="estructura"] .vista-estructura, .taller[data-vista="plan"] .vista-plan { display: flex; }
@@ -266,6 +270,23 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-
 }
 
 
+/* ---------- NoSQL: colecciones y documentos ---------- */
+.motor-fijo { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--motor); border-radius: 10px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.motor-fijo::before { content: ""; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--motor); }
+.coleccion { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 30px; margin-top: 4px; padding: 0 8px; border: 1px solid var(--linea); border-radius: 8px; background: var(--superficie); color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.76rem; text-align: left; }
+button.coleccion:hover { border-color: var(--senal); }
+.coleccion > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.coleccion > :last-child { color: var(--secundario); }
+.documentos { flex: 1; min-height: 0; overflow: auto; padding: 10px; background: var(--fondo-codigo); }
+.documentos[hidden] { display: none; }
+.documentos:focus-visible { outline: 2px solid var(--senal); outline-offset: -2px; }
+.documentos-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.documento { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 8px; background: var(--superficie); color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.json-clave { color: var(--senal); }
+.json-texto { color: var(--exito-texto); }
+.documentos-nota { margin: 0; padding: 4px 2px; color: var(--secundario); font-size: 0.82rem; }
+.documentos-error { color: var(--error-texto); }
+
 /* Un plan es texto con sangría, no una tabla de datos. */
 .es-plan td { white-space: pre; }
 
@@ -292,7 +313,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-
   .taller[data-vista="bases"] .vista, .taller[data-vista="bases"] .panel-resultados { display: none; }
   .taller[data-vista="plan"] .cuerpo { grid-template-rows: auto minmax(0, 1fr) 0; }
 
-  .btn-nueva, .btn-usar, .base summary, .dialogo-pie button, .dialogo input, .dialogo select { min-height: 44px; }
+  .btn-nueva, .btn-usar, .coleccion, .base summary, .dialogo-pie button, .dialogo input, .dialogo select { min-height: 44px; }
   .dialogo input, .dialogo select { font-size: 16px; }
   .dialogo-pie button { flex: 1; }
   .previa { max-height: 4.5rem; }

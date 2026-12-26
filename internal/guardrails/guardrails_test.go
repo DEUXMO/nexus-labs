@@ -570,8 +570,8 @@ func TestSinColoresVSCodeHeredados(t *testing.T) {
 		filepath.Join("internal", "web", "static", "entornos", "docker", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "web", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "api", "entorno.css"),
-		filepath.Join("internal", "web", "static", "entornos", "sql", "entorno.css"),
-		filepath.Join("internal", "web", "static", "entornos", "nosql", "entorno.css"),
+		filepath.Join("internal", "web", "static", "css", "bases-entorno.css"), // SQL y NoSQL
+		filepath.Join("internal", "web", "static", "css", "terminal-entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "git", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "linux", "entorno.css"),
 		filepath.Join("internal", "web", "static", "entornos", "seguridad", "entorno.css"),

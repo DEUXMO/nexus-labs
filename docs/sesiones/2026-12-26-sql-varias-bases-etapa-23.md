@@ -17,6 +17,6 @@ Programa la parte de SQL de `docs/diseno/23-bases-de-datos-entornos/`. No cambia
 - «Ver sus filas» añade el `SELECT` al final. Antes, tocar una tabla borraba lo escrito.
 - El diálogo no usa `<form>`: la caja aislada del entorno no deja enviar formularios.
 
-**Falta:** MongoDB, y después Redis y Neo4j con sus propios retos.
+**Sigue en:** [MongoDB](2026-12-26-mongodb-varias-bases-etapa-23.md), y después Redis y Neo4j con sus propios retos.
 
 **Cómo deshacerlo:** revertir el PR. Las consultas guardadas siguen valiendo.

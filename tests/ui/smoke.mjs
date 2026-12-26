@@ -1186,6 +1186,24 @@ if (process.env.DATOS === '1') {
     const jsonNoSql = await marcoNoSql.locator('#res-json').textContent();
     ok(`${id}: db.productos.find() devuelve Teclado y Webcam`, jsonNoSql.includes('Teclado') && jsonNoSql.includes('Webcam'));
 
+    // Etapa 23: base y colección nuevas desde el diálogo, y los documentos en tarjetas sin crear HTML.
+    if (vista.isMobile) await marcoNoSql.locator('#tab-bases').click();
+    await marcoNoSql.locator('#btn-nueva-bd').click();
+    await marcoNoSql.locator('#nombre-bd').fill('mi_catalogo');
+    await marcoNoSql.locator('#nombre-bd').press('Enter');
+    ok(`${id}: sin nombre de colección, lo pide`, (await marcoNoSql.locator('#error-bd').textContent()).includes('colección'));
+    await marcoNoSql.locator('#nombre-col').fill('libros');
+    await marcoNoSql.locator('#crear-bd').click();
+    ok(`${id}: «+ Nueva BD» escribe use y createCollection`, (await editorNoSql.inputValue()).endsWith('use mi_catalogo\ndb.createCollection("libros")') &&
+      (await marcoNoSql.locator('#conexion').textContent()) === 'mongodb://local/mi_catalogo');
+    await page.screenshot({ path: `${OUT}nosql-bases-${vista.nombre}.png` });
+    await escribir(editorNoSql, 'db.productos.insertOne({ nombre: "<img src=x onerror=window.__xss=1>" })\ndb.productos.find()');
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoNoSql.locator('#btn-ejecutar').click();
+    ok(`${id}: cada documento sale en su tarjeta, sin crear HTML`, (await marcoNoSql.locator('.documento').filter({ visible: true }).count()) === 6 &&
+      (await marcoNoSql.locator('#res-json img').count()) === 0 && (await marcoNoSql.locator(':root').evaluate(() => window.__xss)) === undefined);
+    await escribir(editorNoSql, 'db.productos.find()');
+
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
     await page.waitForFunction(() => document.getElementById('xp')?.textContent === '20', null, { timeout: 5000 }).catch(() => {});

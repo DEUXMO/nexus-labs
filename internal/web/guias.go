@@ -295,6 +295,8 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Filtrar por un valor", `db.productos.find({ "nombre": "Teclado" })`},
 		{"Mayor que", `db.productos.find({ "precio": { "$gt": 50 } })`},
 		{"Contar", `db.productos.countDocuments()`},
+		{"Crear una colección", `db.createCollection("libros")`},
+		{"Ver las bases que hay", `show dbs`},
 	}},
 	"git": {"Git", []filaGuia{
 		{"Empezar un repositorio", `git init`},

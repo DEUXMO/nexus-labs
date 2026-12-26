@@ -2,6 +2,8 @@
   'use strict';
 
   var MAX_INPUT = 65536;
+  var MAX_BASES = 8;
+  var BASE_RETO = 'tienda_db'; // la de los retos: no se puede borrar y es la que mira la corrección
   var CLAVES_BLOQUEADAS = { '__proto__': true, 'constructor': true, 'prototype': true };
 
   function esClaveSegura(k) {
@@ -463,10 +465,74 @@
   }
 
   function crearMotor() {
+    // «colecciones» e «indices» son los de la base activa; las demás esperan en «bases».
     var colecciones = crearSemilla();
     var indices = [];
+    var bases = Object.create(null);
+    var activa = BASE_RETO;
     var historial = [];
     var sigId = 100;
+    guardarBase();
+
+    function guardarBase() { bases[activa] = { colecciones: colecciones, indices: indices }; }
+
+    // Como en MongoDB, una base sin colecciones no existe todavía: solo se cuenta si es la activa.
+    function resumenBases() {
+      guardarBase();
+      return Object.keys(bases).filter(function (b) { return b === activa || b === BASE_RETO || Object.keys(bases[b].colecciones).length; }).map(function (b) {
+        var cs = bases[b].colecciones;
+        return {
+          nombre: b, protegida: b === BASE_RETO, activa: b === activa,
+          colecciones: Object.keys(cs).map(function (c) { return { nombre: c, total: cs[c].length }; }),
+          indices: bases[b].indices.map(aPlano)
+        };
+      });
+    }
+
+    function usar(nombre) {
+      if (!esClaveSegura(nombre)) throw new Error('Nombre de base no permitido.');
+      if (!/^[a-z_][a-z0-9_]{0,39}$/.test(nombre)) throw new Error('El nombre de una base lleva minúsculas sin tilde, números y guion bajo, y no empieza por número (máximo 40): mi_catalogo.');
+      guardarBase();
+      if (!bases[nombre]) {
+        if (resumenBases().length >= MAX_BASES) throw new Error('Este simulador admite ' + MAX_BASES + ' bases. Borra una con db.dropDatabase().');
+        bases[nombre] = { colecciones: Object.create(null), indices: [] };
+      }
+      activa = nombre;
+      colecciones = bases[nombre].colecciones;
+      indices = bases[nombre].indices;
+      return listo('use', [], 0, 'Ahora trabajas en la base «' + nombre + '».' + (Object.keys(colecciones).length ? '' : ' Se creará de verdad con su primera colección.'));
+    }
+
+    function mostrar(que) {
+      if (que === 'dbs' || que === 'databases') {
+        var ds = resumenBases().filter(function (b) { return b.colecciones.length; }).map(function (b) { return { base: b.nombre, colecciones: b.colecciones.length }; });
+        return listo('show', ds, ds.length, ds.length + (ds.length === 1 ? ' base' : ' bases') + ' con datos.');
+      }
+      if (que === 'collections' || que === 'tables') {
+        var cs = resumenColecciones().map(function (c) { return { coleccion: c.nombre, documentos: c.total }; });
+        return listo('show', cs, cs.length, cs.length + (cs.length === 1 ? ' colección' : ' colecciones') + ' en «' + activa + '».');
+      }
+      throw new Error('Después de show puedes escribir dbs o collections.');
+    }
+
+    // Órdenes de la base entera: db.createCollection("x"), db.dropDatabase()…
+    function correrBase(metodo, args) {
+      if (metodo === 'createCollection') {
+        var n = args[0];
+        if (typeof n !== 'string' || !/^[a-zA-Z_][a-zA-Z0-9_]{0,59}$/.test(n) || !esClaveSegura(n)) throw new Error('createCollection necesita un nombre entre comillas, con letras, números y guion bajo: db.createCollection("libros").');
+        if (Object.prototype.hasOwnProperty.call(colecciones, n)) throw new Error('La colección «' + n + '» ya existe.');
+        colecciones[n] = [];
+        return listo(metodo, [{ ok: 1 }], 0, 'Colección «' + n + '» creada en «' + activa + '».');
+      }
+      if (metodo === 'dropDatabase') {
+        if (activa === BASE_RETO) throw new Error('«' + BASE_RETO + '» está protegida: es la base de los retos y no se puede borrar.');
+        colecciones = Object.create(null);
+        indices = [];
+        return listo(metodo, [{ ok: 1 }], 0, 'Base «' + activa + '» eliminada con todas sus colecciones.');
+      }
+      if (metodo === 'getCollectionNames') return mostrar('collections');
+      throw new Error('No conozco «db.' + metodo + '()». Prueba con db.createCollection("libros"), db.dropDatabase() o db.productos.find().');
+    }
 
     function resumenColecciones() {
       var out = [];
@@ -528,7 +594,7 @@
 
     function correr(nombre, metodo, args, encadenados) {
       var existe = Object.prototype.hasOwnProperty.call(colecciones, nombre);
-      if (!existe && ['insertOne', 'insertMany', 'createIndex'].indexOf(metodo) < 0) throw new Error('La colección «' + nombre + '» no existe.');
+      if (!existe && ['insertOne', 'insertMany', 'createIndex'].indexOf(metodo) < 0) throw new Error('La colección «' + nombre + '» no existe' + (activa === BASE_RETO ? '.' : ' en la base «' + activa + '».'));
       if (encadenados.length && metodo !== 'find') throw new Error('Solo find() admite métodos encadenados como .sort() o .limit().');
       var lista = colecciones[nombre] || [];
       var n;
@@ -582,6 +648,13 @@
             return ETAPAS[k[0]](ds, etapa[k[0]]);
           }, lista.map(clonar)).map(aPlano);
           return listo(metodo, res, res.length, 'Pipeline completado: ' + res.length + (res.length === 1 ? ' resultado.' : ' resultados.'));
+        case 'drop':
+          delete colecciones[nombre];
+          indices = indices.filter(function (i) { return i.coleccion !== nombre; });
+          return listo(metodo, [], 0, 'Colección «' + nombre + '» eliminada con sus documentos.');
+        case 'getIndexes':
+          var ixs = [{ campos: { _id: 1 }, unique: true }].concat(indices.filter(function (i) { return i.coleccion === nombre; }).map(function (i) { return { campos: aPlano(i.campos), unique: i.unique }; }));
+          return listo(metodo, ixs, ixs.length, ixs.length + (ixs.length === 1 ? ' índice' : ' índices') + ' en «' + nombre + '».');
         case 'createIndex':
           var campos = aPlano(args[0] || {});
           var claves = Object.keys(campos);
@@ -593,17 +666,35 @@
           if (!existe) colecciones[nombre] = [];
           return listo(metodo, [aPlano(ix)], 1, 'Índice creado en «' + nombre + '».');
       }
-      throw new Error('No conozco el método «' + metodo + '». Puedes usar find, findOne, countDocuments, insertOne, insertMany, updateOne, updateMany, deleteOne, deleteMany, aggregate y createIndex.');
+      throw new Error('No conozco el método «' + metodo + '». Puedes usar find, findOne, countDocuments, insertOne, insertMany, updateOne, updateMany, deleteOne, deleteMany, aggregate, createIndex, getIndexes y drop.');
     }
 
     function ejecutar(raw) {
       var entrada = String(raw || '');
       var res;
+      var mensajes = [];
       try {
         if (entrada.length > MAX_INPUT) throw new Error('La consulta es demasiado larga (máximo 64 KB).');
         var resto = sinComentarios(entrada).replace(/^[\s;]+/, '');
         if (!resto.trim()) throw new Error('Escribe una consulta NoSQL antes de ejecutar.');
         while (resto) {
+          // «use» y «show» son órdenes de la consola: ocupan su línea y no llevan paréntesis.
+          var orden = resto.match(/^(use|show)\b[^\S\n]*([^\s;]*)[^\S\n]*(?=[;\n]|$)/);
+          if (orden) {
+            if (!orden[2]) throw new Error(orden[1] === 'use' ? 'Escribe a qué base quieres cambiarte: use mi_catalogo.' : 'Después de show puedes escribir dbs o collections.');
+            res = orden[1] === 'use' ? usar(orden[2]) : mostrar(orden[2]);
+            mensajes.push({ ok: true, texto: res.mensaje });
+            resto = resto.slice(orden[0].length).replace(/^[\s;]+/, '');
+            continue;
+          }
+          var deBase = resto.match(/^db\s*\.\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+          if (deBase) {
+            var pb = extraerParentesisBalanceado(resto, deBase[0].length - 1);
+            res = correrBase(deBase[1], parsearValorRelajado(pb.contenido));
+            mensajes.push({ ok: true, texto: res.mensaje });
+            resto = resto.slice(pb.fin + 1).replace(/^[\s;]+/, '');
+            continue;
+          }
           var m = resto.match(/^db\s*\.\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\.\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
           if (!m) throw new Error('Usa el formato db.coleccion.metodo(...). Ejemplo: db.productos.find().');
           if (!esClaveSegura(m[1])) throw new Error('Nombre de colección no permitido.');
@@ -620,11 +711,16 @@
           if (resto[0] === '.') throw new Error('Método encadenado inválido: ' + resto.slice(0, 20));
           resto = resto.replace(/^[\s;]+/, '');
           res = correr(m[1], m[2], args, encadenados);
+          mensajes.push({ ok: true, texto: res.mensaje });
         }
       } catch (err) {
         res = { ok: false, error: err instanceof RangeError ? 'La consulta tiene demasiados niveles.' : err.message, documentos: [], total: 0 };
+        mensajes.push({ ok: false, texto: res.error });
       }
       historial.push({ consulta: entrada.slice(0, 2000), ok: res.ok });
+      res.mensajes = mensajes;
+      res.bases = resumenBases();
+      res.baseActiva = activa;
       res.colecciones = resumenColecciones();
       res.indices = indices.slice();
       res.historial = historial.slice();
@@ -634,18 +730,26 @@
     function reiniciar() {
       colecciones = crearSemilla();
       indices = [];
+      bases = Object.create(null);
+      activa = BASE_RETO;
+      guardarBase();
       historial = [];
     }
 
     function estado() {
+      guardarBase();
+      // La corrección mira siempre la base de los retos, aunque el alumno esté en otra.
+      var reto = bases[BASE_RETO];
       var copia = Object.create(null);
-      Object.keys(colecciones).forEach(function (k) {
-        copia[k] = colecciones[k].map(aPlano);
+      Object.keys(reto.colecciones).forEach(function (k) {
+        copia[k] = reto.colecciones[k].map(aPlano);
       });
       return {
         colecciones: copia,
         resumen: resumenColecciones(),
-        indices: indices.slice(),
+        indices: reto.indices.slice(),
+        bases: resumenBases(),
+        baseActiva: activa,
         historial: historial.slice()
       };
     }
