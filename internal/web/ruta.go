@@ -1,11 +1,11 @@
 package web
 
 import (
-	"net/http"
-	"slices"
-
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
+	"net/http"
+	"slices"
+	"strings"
 )
 
 // vistaRuta es lo que muestra la página de una ruta (/rutas/{ruta}).
@@ -49,6 +49,9 @@ type nivelRuta struct {
 	XP      int    // lo que se gana al completar todos sus retos
 	URL     string // primer reto sin hacer del nivel; si está hecho, su primer reto
 }
+
+// EsFinal dice si es el proyecto final de la ruta: su nombre siempre empieza así.
+func (n nivelRuta) EsFinal() bool { return strings.HasPrefix(n.Nombre, "Proyecto final") }
 
 // parteRuta agrupa los niveles de una parte del curso con sus totales de avance.
 type parteRuta struct {
