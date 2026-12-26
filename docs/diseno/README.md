@@ -26,13 +26,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 24: [24-bases-de-datos-catalogo/](24-bases-de-datos-catalogo/) | **Etapa 24 (PC y móvil):** catálogo de `03 · Bases de datos` separado en **Relacionales · SQL** (`PostgreSQL`, `MySQL`; comparten `SQL-1` a `SQL-8`) y **No relacionales · NoSQL** (`MongoDB`, `Redis`, `Neo4j`; niveles propios y aula dedicada sin mezclar pestañas), más `/admin` desplegable y `/cuenta`. |
 | **Aprobado y pendiente de programar** | Etapa 25: [25-migracion-progreso/](25-migracion-progreso/) | **Etapa 25 (Fase 5, interruptor `migracion-v1`):** importación opcional y aditiva de progreso JSON (`LOG-n` y `DOCK-n`) desde `/cuenta` sin pedir contraseña antigua, franja discreta ocultable en `/inicio`, tablero de corte/retiro en `/admin` y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 26: [26-entrar-con-google/](26-entrar-con-google/) | **Etapa 26 (interruptor `oauth-google`):** acceso y registro opcional con Google (`/entrar`, `/crear-cuenta` conservando el avance de prueba), vinculación segura confirmando la contraseña local una vez, `Métodos de acceso` en `/cuenta` con protección anti-bloqueo y `<dialog>`, panel `/admin` y pasada móvil `390 px`. |
+| **Aprobado y pendiente de programar** | Etapa 27: [27-niveles-con-candado/](27-niveles-con-candado/) | **Etapa 27 (interruptor `progresion-guiada`):** niveles en orden con candado en el mapa de Ruta, parte futura bloqueada con retorno directo al nivel activo, protección de acceso directo (`/aula/programacion/LOG-3`), confirmación de desbloqueo (`+120 XP`), control global y por ruta en `/admin` (`Ver como estudiante` / `Abrir como admin`) y pasada móvil `390 px`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 26)
+## Índice completo de mockups (etapas 1 a 27)
 
-Inventario verificado en `docs/diseno/`: **403 imágenes PNG** y **96 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 26 añaden `326 PNG` y `51 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **419 imágenes PNG** y **99 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 27 añaden `342 PNG` y `54 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -62,7 +63,8 @@ Inventario verificado en `docs/diseno/`: **403 imágenes PNG** y **96 fuentes HT
 | 24 | [24-bases-de-datos-catalogo](24-bases-de-datos-catalogo/) | 22 | 4 | Catálogo de Bases de datos en PC y móvil separado en Relacionales · SQL (`PostgreSQL`, `MySQL`) y No relacionales · NoSQL (`MongoDB`, `Redis`, `Neo4j`), aulas dedicadas sin pestañas cruzadas, `/admin` desplegable y `/cuenta` |
 | 25 | [25-migracion-progreso](25-migracion-progreso/) | 16 | 3 | Migración opcional de progreso (Fase 5, interruptor `migracion-v1`) en PC y móvil: importación JSON aditiva (`LOG-n` y `DOCK-n`) en `/cuenta`, aviso discreto ocultable en `/inicio` y control de corte/retiro en `/admin` |
 | 26 | [26-entrar-con-google](26-entrar-con-google/) | 16 | 3 | Entrar con Google (interruptor `oauth-google`) en PC y móvil: acceso y registro conservando el avance de prueba, vinculación segura con contraseña actual, `Métodos de acceso` en `/cuenta` y control en `/admin` |
-| **Total** | | **403** | **96** | |
+| 27 | [27-niveles-con-candado](27-niveles-con-candado/) | 16 | 3 | Niveles en orden con candado (interruptor `progresion-guiada`) en PC y móvil: mapa de ruta, parte futura bloqueada, acceso directo protegido, desbloqueo, panel `/admin` por ruta y supervisión `Ver como estudiante` |
+| **Total** | | **419** | **99** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -549,6 +551,24 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
 - **Interruptor `oauth-google` y respaldo local:** leer `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` desde variables cifradas en Render, implementar OpenID Connect con PKCE y `state`, y mantener siempre activo el acceso con correo y contraseña (apagar `oauth-google` solo oculta el botón sin cerrar sesiones abiertas).
 - **Seguridad anti-secuestro y anti-bloqueo:** exigir la contraseña local actual una sola vez al vincular un correo existente; en `/cuenta`, bloquear la desvinculación de Google si no hay contraseña local activa y confirmar mediante `<dialog>` nativo (`showModal()`, `overscroll-behavior: contain`).
 - **Accesibilidad y móvil:** usar `<form>` nativo con `<label for>`, `autocomplete` semántico (`username`, `name`, `current-password`, `new-password`), `inputmode="email"`, `spellcheck="false"`, `enterkeyhint`, toggle `Mostrar`/`Ocultar`, errores dinámicos con `aria-invalid`/`aria-describedby`/`role="alert"`, acceso arriba en móvil y controles táctiles `≥ 44 px`.
+
+## 27. Niveles en orden con candado (progresión guiada)
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y controles táctiles `≥ 44 px`. Define la progresión guiada nivel por nivel detrás del interruptor `progresion-guiada`, con apagado instantáneo y preservación total del avance previo.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Ruta y desbloqueo (PC `1440 px`) | [Parte 1 oscuro](27-niveles-con-candado/1-ruta-candado-parte1-pc-oscuro.png) · [Parte 1 claro](27-niveles-con-candado/2-ruta-candado-parte1-pc-claro.png) · [Parte futura oscuro](27-niveles-con-candado/3-ruta-parte-bloqueada-pc-oscuro.png) · [Parte futura claro](27-niveles-con-candado/4-ruta-parte-bloqueada-pc-claro.png) · [Acceso directo oscuro](27-niveles-con-candado/5-acceso-directo-bloqueado-pc-oscuro.png) · [Acceso directo claro](27-niveles-con-candado/6-acceso-directo-bloqueado-pc-claro.png) · [Desbloqueo oscuro](27-niveles-con-candado/7-nivel-desbloqueado-pc-oscuro.png) · [Desbloqueo claro](27-niveles-con-candado/8-nivel-desbloqueado-pc-claro.png) | Mapa de `Ruta` con candado en niveles futuros (`Ver requisito` enfocable que abre un cuadro nativo `<dialog>`), `Parte 2` futura bloqueada con retorno directo al `Nivel 2`, pantalla de protección ante enlace directo (`/aula/programacion/LOG-3`) indicando cuántos retos faltan y confirmación de `Candado abierto` (`+120 XP`) |
+| Panel `/admin` y vista admin en ruta (PC `1440 px`) | [Admin oscuro](27-niveles-con-candado/9-admin-progresion-candado-pc-oscuro.png) · [Admin claro](27-niveles-con-candado/10-admin-progresion-candado-pc-claro.png) · [Vista en ruta oscuro](27-niveles-con-candado/11-admin-vista-ruta-candado-pc-oscuro.png) · [Vista en ruta claro](27-niveles-con-candado/12-admin-vista-ruta-candado-pc-claro.png) | Interruptor global `progresion-guiada` con ajuste fino por ruta (`5 de 7` rutas con candado), reglas garantizadas (`Nivel 1` siempre abierto, niveles completados nunca bloqueados y administradores con paso libre) y supervisión en ruta con `Ver como estudiante` / `Abrir como admin →` |
+| Versión móvil (`390 px`) | [Ruta oscuro](27-niveles-con-candado/13-ruta-candado-movil-oscuro.png) · [Ruta claro](27-niveles-con-candado/14-ruta-candado-movil-claro.png) · [Bloqueado oscuro](27-niveles-con-candado/15-bloqueado-movil-oscuro.png) · [Bloqueado claro](27-niveles-con-candado/16-bloqueado-movil-claro.png) | Tarjetas apiladas con barra de avance, pestañas `Parte 1 · Actual` y `Parte 2 · Bloqueada`, diálogo de requisito y pantalla de enlace directo protegido con controles táctiles `≥ 44 px` (`0 px` de desborde en `390` y `360 px`) |
+
+**Fuentes HTML interactivas:** [1-ruta-niveles-candado-pc.html](27-niveles-con-candado/fuente/1-ruta-niveles-candado-pc.html) · [2-admin-progresion-pc.html](27-niveles-con-candado/fuente/2-admin-progresion-pc.html) · [3-niveles-candado-movil.html](27-niveles-con-candado/fuente/3-niveles-candado-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Interruptor `progresion-guiada` y reglas garantizadas:** aplicar el candado de forma global o por ruta manteniendo siempre abierto el `Nivel 1` (prueba sin cuenta), sin bloquear jamás niveles ya completados y permitiendo a administradores abrir cualquier nivel para revisión. Apagar el interruptor es instantáneo y no altera avances guardados.
+- **Protección en servidor:** validar el requisito tanto en `calcularRuta` (`ruta.go`) como en `handleAulaReto` (`aula.go`) para que un enlace directo a un nivel bloqueado (`/aula/programacion/LOG-3`) redirija o muestre la vista informativa con el progreso pendiente.
+- **Accesibilidad y móvil:** usar `aria-disabled="true"` con `aria-describedby` en botones bloqueados para que sigan siendo enfocables por teclado y abran el `<dialog>` nativo de requisito, `<progress>` para el avance, `role="list"` donde se requiera, una sola región `role="status"` y controles táctiles `≥ 44 px`.
 
 ## Comparativas de referencia (2026-12-23)
 
