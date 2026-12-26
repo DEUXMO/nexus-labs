@@ -8,6 +8,9 @@ import { createServer, request as pedirHTTP } from 'node:http';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
+// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera.
+const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
+if (!(parte >= 1 && parte <= partes)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
 const motores = { chromium, firefox, webkit };
 if (!motores[NAVEGADOR]) throw new Error(`NAVEGADOR desconocido: ${NAVEGADOR} (usa chromium, firefox o webkit)`);
 const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAVEGADOR}/`, import.meta.url).pathname;
@@ -646,7 +649,9 @@ for (const vista of vistas) {
   await fila18.click({ position: { x: caja18.width - 12, y: caja18.height / 2 } });
   await esperarURL(page, '**/aula/programacion/**');
   ok(`${id}: el nivel 18 se abre libre`, (await page.textContent('.migas-movil, .migas')).includes('Nivel 18'), page.url());
-  if (process.env.DATOS !== '1') {
+  if (parte > 1) {
+    // Las rutas cerradas ya se miran en la primera parte.
+  } else if (process.env.DATOS !== '1') {
     await ir(page, BASE + '/rutas/datos');
     ok(`${id}: una ruta sin curso dice «Próximamente»`, (await page.textContent('#titulo-pronto')) === 'Próximamente');
     await page.screenshot({ path: `${OUT}${id}-ruta-pronto.png`, fullPage: true });
@@ -1444,8 +1449,9 @@ const submodulos = [
 ];
 // Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
+// Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
 const recorridos = [];
-for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
+for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => i % partes === parte - 1) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
