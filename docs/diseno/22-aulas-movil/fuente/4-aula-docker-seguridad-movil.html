@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 22 · 4/4 · Práctica de Docker y Laboratorio de Seguridad móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b; --linea: #24324a; --borde-control: #5e7393;
+      --texto: #e6edf6; --secundario: #a9b8cc; --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --aviso-fondo: #2b210e; --aviso-texto: #fde68a; --aviso-borde: #d97706;
+      --ruta-docker: #818cf8; --ruta-seguridad: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9; --linea: #d5dde8; --borde-control: #64748b;
+      --texto: #0f1a2a; --secundario: #4a5a70; --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --aviso-fondo: #fef3c7; --aviso-texto: #92400e; --aviso-borde: #b45309;
+      --ruta-docker: #4338ca; --ruta-seguridad: #be123c;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 84px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--fondo); }
+
+    .maqueta-bar {
+      padding: 6px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 5px; font-size: 10.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 4px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 26px; padding: 0 8px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .aula-cab {
+      min-height: 54px; padding: 4px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-volver {
+      min-height: 44px; padding: 0 8px 0 4px; display: inline-flex; align-items: center; gap: 3px;
+      font-size: 12.5px; font-weight: 700; color: var(--senal); white-space: nowrap; flex-shrink: 0;
+    }
+    .cab-centro { min-width: 0; flex: 1; text-align: center; line-height: 1.2; }
+    .cab-centro strong { display: block; font-size: 12px; color: var(--texto); }
+    .cab-centro span { font-size: 10.5px; color: var(--secundario); font-variant-numeric: tabular-nums; }
+    .btn-tema {
+      min-height: 44px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .avance-franja { padding: 6px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: grid; gap: 4px; }
+    .avance-fila { display: flex; justify-content: space-between; font-size: 11px; color: var(--secundario); }
+    .avance-fila strong { color: var(--texto); }
+    .avance-track { height: 4px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; }
+    .avance-fill { display: block; height: 100%; border-radius: 999px; background: var(--c-acento, var(--ruta-docker)); }
+
+    .top-tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    .top-tab { position: relative; min-height: 44px; border: 0; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--secundario); }
+    .top-tab[aria-selected="true"] { color: var(--texto); }
+    .top-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--c-acento, var(--ruta-docker)); }
+
+    main > * { min-width: 0; }
+    main { flex: 1; padding: 10px 10px 84px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+    .entorno-card { min-width: 0; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; display: grid; }
+    .entorno-cab {
+      padding: 7px 10px; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .entorno-nom { font-size: 12px; font-weight: 800; color: var(--texto); }
+    .badge-aislado {
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-real {
+      min-height: 36px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--c-acento, var(--ruta-docker));
+      background: color-mix(in srgb, var(--c-acento, var(--ruta-docker)) 16%, var(--fondo));
+      font-size: 11px; font-weight: 800; color: var(--texto); white-space: nowrap;
+    }
+
+    details.guia-paso { border-bottom: 1px solid var(--linea); background: var(--superficie); }
+    details.guia-paso summary {
+      min-height: 44px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; list-style: none;
+    }
+    details.guia-paso summary::-webkit-details-marker { display: none; }
+    .guia-paso-body {
+      padding: 8px 10px 10px; border-top: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12px; color: var(--secundario);
+    }
+
+    .sub-tabs { min-width: 0; max-width: 100%; display: flex; border-bottom: 1px solid var(--linea); background: var(--superficie); overflow-x: auto; }
+    .sub-tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 9px; border: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .sub-tab[aria-selected="true"] { color: var(--senal); }
+    .sub-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--senal); }
+
+    .term-salida { min-width: 0; max-width: 100%;
+      margin: 0; padding: 11px; background: var(--fondo-codigo); min-height: 220px;
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.55;
+      color: var(--texto); overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    .t-ok { color: var(--exito-texto); }
+    .t-av { color: var(--aviso-texto); }
+    .t-dim { color: var(--secundario); }
+
+    .prompt-row { padding: 8px; border-top: 1px solid var(--linea); background: var(--superficie); display: flex; gap: 6px; align-items: center; }
+    .prompt-inp {
+      flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--texto);
+    }
+    .btn-enter {
+      width: 44px; height: 44px; border-radius: 9px; flex-shrink: 0;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 18px; font-weight: 800; display: grid; place-items: center;
+    }
+
+    .lista-panel { list-style: none; padding: 10px; margin: 0; display: grid; gap: 8px; background: var(--fondo-codigo); min-height: 220px; align-content: start; }
+    .fila-panel {
+      padding: 9px 10px; border-radius: 9px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px;
+    }
+    .fila-panel code { font-family: "JetBrains Mono", monospace; color: var(--texto); font-size: 11.5px; }
+
+    /* Kill Chain */
+    .kc-head {
+      padding: 10px; border-bottom: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 6px;
+    }
+    .kc-host { font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 700; color: var(--texto); }
+    .kc-pill {
+      width: fit-content; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--ruta-seguridad); background: color-mix(in srgb, var(--ruta-seguridad) 14%, var(--superficie));
+      font-size: 11px; font-weight: 800; color: var(--texto);
+    }
+    .kc-lista { list-style: none; padding: 10px; margin: 0; display: grid; gap: 8px; background: var(--fondo-codigo); }
+    .kc-fase {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .kc-fase.is-activa { border-color: var(--ruta-seguridad); box-shadow: inset 3px 0 0 var(--ruta-seguridad); }
+    .kc-num {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: var(--texto);
+    }
+    .kc-fase.is-hecha .kc-num { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .kc-fase.is-activa .kc-num { border-color: var(--ruta-seguridad); background: color-mix(in srgb, var(--ruta-seguridad) 20%, var(--fondo)); }
+    .kc-txt { min-width: 0; flex: 1; }
+    .kc-txt strong { display: block; font-size: 13px; color: var(--texto); }
+    .kc-txt span { font-size: 11.5px; color: var(--secundario); }
+
+    .barra-inf {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 390px; z-index: 20;
+      padding: 9px 10px max(10px, env(safe-area-inset-bottom));
+      background: var(--superficie); border-top: 1px solid var(--linea);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .btn-ico { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 18px; display: grid; place-items: center; }
+    .btn-run { flex: 1; min-height: 44px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--superficie-elevada); font-size: 12.5px; font-weight: 800; color: var(--texto); white-space: nowrap; }
+    .btn-comp { flex: 1.15; min-height: 44px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+
+    dialog.dlg-info {
+      width: min(358px, calc(100vw - 24px)); border: 1px solid var(--borde-control); border-radius: 14px;
+      background: var(--superficie); color: var(--texto); padding: 16px;
+    }
+    dialog::backdrop { background: rgba(4, 10, 20, 0.72); }
+    .dlg-info h2 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+    .dlg-info p { margin: 0 0 12px; font-size: 12.5px; color: var(--secundario); }
+    .dlg-info pre { margin: 0 0 12px; padding: 9px; border-radius: 8px; background: var(--fondo-codigo); border: 1px solid var(--linea); font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+    .btn-cerrar { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap" id="wrap" style="--c-acento: var(--ruta-docker);">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 22 · 4/4</strong> · Docker y Laboratorio de Seguridad móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-docker" aria-pressed="true">1 · Docker</button>
+        <button type="button" class="modo-btn" id="est-seg-consola" aria-pressed="false">2 · Seg. consola</button>
+        <button type="button" class="modo-btn" id="est-seg-kc" aria-pressed="false">3 · Seg. Kill Chain</button>
+      </div>
+    </div>
+
+    <header class="aula-cab">
+      <a class="btn-volver" href="#ruta">‹ Ruta</a>
+      <div class="cab-centro">
+        <strong id="cab-tit">Nivel 6 · Reto 2 de 4</strong>
+        <span id="cab-xp">DOCK-6 · +110 XP</span>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </header>
+
+    <div class="avance-franja">
+      <div class="avance-fila">
+        <strong id="avance-parte">Parte 3 de 3 · Varios servicios</strong>
+        <span id="avance-pct">50 %</span>
+      </div>
+      <div class="avance-track"><span class="avance-fill" id="avance-fill" style="width: 50%;"></span></div>
+    </div>
+
+    <div class="top-tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" class="top-tab" aria-selected="false" tabindex="-1">Reto</button>
+      <button type="button" role="tab" class="top-tab" aria-selected="true">Práctica</button>
+    </div>
+
+    <main>
+      <!-- Docker -->
+      <section class="entorno-card" id="panel-docker" aria-label="Práctica de Docker">
+        <div class="entorno-cab">
+          <span class="entorno-nom">Práctica de Docker</span>
+          <button type="button" class="btn-real" id="btn-docker-real">Docker real</button>
+        </div>
+        <div class="sub-tabs" role="tablist" aria-label="Paneles de Docker">
+          <button type="button" role="tab" class="sub-tab doc-tab" data-d="term" aria-selected="true">Terminal</button>
+          <button type="button" role="tab" class="sub-tab doc-tab" data-d="archivos" aria-selected="false" tabindex="-1">Archivos (2)</button>
+          <button type="button" role="tab" class="sub-tab doc-tab" data-d="insp" aria-selected="false" tabindex="-1">Inspector (3)</button>
+        </div>
+        <pre class="term-salida" id="doc-term"><span class="t-dim">alumno@nexus:~/stack$</span> docker compose up -d
+<span class="t-ok">[+] Running 3/3</span>
+ ✔ Network stack_red     Created
+ ✔ Container stack-db    Started
+ ✔ Container stack-api   Started
+
+<span class="t-dim">alumno@nexus:~/stack$</span> docker ps
+api   node:22    Up 4s   0.0.0.0:3000->3000/tcp
+db    postgres   Up 6s   5432/tcp</pre>
+        <ul class="lista-panel" id="doc-archivos" hidden>
+          <li class="fila-panel"><code>compose.yml</code><span class="t-ok mono">2 servicios</span></li>
+          <li class="fila-panel"><code>Dockerfile</code><span class="t-dim mono">node:22-alpine</span></li>
+        </ul>
+        <ul class="lista-panel" id="doc-insp" hidden>
+          <li class="fila-panel"><code>stack-api</code><span class="t-ok mono">activo · :3000</span></li>
+          <li class="fila-panel"><code>stack-db</code><span class="t-ok mono">activo · :5432</span></li>
+          <li class="fila-panel"><code>red: stack_red</code><span class="t-dim mono">bridge</span></li>
+        </ul>
+        <div class="prompt-row">
+          <input class="prompt-inp" type="text" value="docker compose ps" aria-label="Comando Docker">
+          <button type="button" class="btn-enter" aria-label="Ejecutar comando Docker">↵</button>
+        </div>
+      </section>
+
+      <!-- Laboratorio de Seguridad -->
+      <section class="entorno-card" id="panel-seg" aria-label="Laboratorio de Seguridad" hidden>
+        <div class="entorno-cab">
+          <span class="entorno-nom">Laboratorio de Seguridad</span>
+          <span class="badge-aislado">Red aislada RFC 5737</span>
+        </div>
+        <details class="guia-paso">
+          <summary><span>Guía del paso</span><span aria-hidden="true">▼</span></summary>
+          <div class="guia-paso-body">
+            Comprueba qué subredes responden desde DMZ y valida que la red interna bloquee accesos directos.
+          </div>
+        </details>
+        <div class="sub-tabs" role="tablist" aria-label="Paneles del laboratorio">
+          <button type="button" role="tab" class="sub-tab seg-tab" id="tab-seg-consola" data-s="consola" aria-selected="true">Consola</button>
+          <button type="button" role="tab" class="sub-tab seg-tab" id="tab-seg-kc" data-s="kc" aria-selected="false" tabindex="-1">Kill Chain (2/4)</button>
+        </div>
+
+        <div id="seg-vista-consola">
+          <pre class="term-salida"><span class="t-dim">sec@dmz:~$</span> nmap -sn 192.0.2.0/28
+Host 192.0.2.15 (fortaleza.local) activo
+Host 192.0.2.10 (proxy.dmz) activo
+
+<span class="t-dim">sec@dmz:~$</span> nc -vz 198.51.100.20 5432
+<span class="t-ok">BLOQUEADO por política DMZ → Interna</span></pre>
+          <div class="prompt-row">
+            <input class="prompt-inp" type="text" value="iptables -L FORWARD -n" aria-label="Comando de laboratorio">
+            <button type="button" class="btn-enter" aria-label="Ejecutar el comando">↵</button>
+          </div>
+        </div>
+
+        <div id="seg-vista-kc" hidden>
+          <div class="kc-head">
+            <span class="kc-host">fortaleza.local · 192.0.2.15</span>
+            <span class="kc-pill">Acceso inicial · Enumeración</span>
+          </div>
+          <ul class="kc-lista">
+            <li class="kc-fase is-hecha">
+              <span class="kc-num" aria-hidden="true">1</span>
+              <div class="kc-txt"><strong>Reconocimiento</strong><span>Subredes RFC 5737 identificadas.</span></div>
+            </li>
+            <li class="kc-fase is-hecha">
+              <span class="kc-num" aria-hidden="true">2</span>
+              <div class="kc-txt"><strong>Acceso inicial · Enumeración</strong><span>Puertos expuestos en DMZ revisados.</span></div>
+            </li>
+            <li class="kc-fase is-activa">
+              <span class="kc-num" aria-hidden="true">3</span>
+              <div class="kc-txt"><strong>Aislamiento de subredes</strong><span>Verifica reglas entre DMZ e Interna.</span></div>
+            </li>
+            <li class="kc-fase">
+              <span class="kc-num" aria-hidden="true">4</span>
+              <div class="kc-txt"><strong>Cierre y reporte</strong><span>Documenta la política aplicada.</span></div>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <div class="barra-inf" role="region" aria-label="Acciones del reto">
+      <button type="button" class="btn-ico" aria-label="Reiniciar laboratorio">↺</button>
+      <button type="button" class="btn-run" id="btn-run">Limpiar</button>
+      <button type="button" class="btn-comp">Comprobar</button>
+    </div>
+
+    <dialog class="dlg-info" id="dlg-docker" aria-labelledby="dlg-doc-tit">
+      <h2 id="dlg-doc-tit">Llevarlo a Docker real</h2>
+      <p>Todo en esta práctica corre en memoria. Para probarlo en tu equipo con Docker Desktop o Engine:</p>
+      <pre>docker compose up -d
+docker compose ps</pre>
+      <button type="button" class="btn-cerrar" id="btn-cerrar-doc">Cerrar</button>
+    </dialog>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const dlgDoc = $('#dlg-docker');
+    $('#btn-docker-real').addEventListener('click', () => dlgDoc.showModal());
+    $('#btn-cerrar-doc').addEventListener('click', () => dlgDoc.close());
+
+    document.querySelectorAll('.doc-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.doc-tab').forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+        const d = btn.dataset.d;
+        $('#doc-term').hidden = d !== 'term';
+        $('#doc-archivos').hidden = d !== 'archivos';
+        $('#doc-insp').hidden = d !== 'insp';
+      });
+    });
+
+    function setSegTab(sub) {
+      $('#tab-seg-consola').setAttribute('aria-selected', String(sub === 'consola'));
+      $('#tab-seg-kc').setAttribute('aria-selected', String(sub === 'kc'));
+      $('#seg-vista-consola').hidden = sub !== 'consola';
+      $('#seg-vista-kc').hidden = sub !== 'kc';
+    }
+    $('#tab-seg-consola').addEventListener('click', () => setSegTab('consola'));
+    $('#tab-seg-kc').addEventListener('click', () => setSegTab('kc'));
+
+    function aplicar(modo) {
+      document.querySelectorAll('.modo-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.id === 'est-' + modo)));
+      const esDocker = modo === 'docker';
+      $('#panel-docker').hidden = !esDocker;
+      $('#panel-seg').hidden = esDocker;
+      $('#wrap').style.setProperty('--c-acento', esDocker ? 'var(--ruta-docker)' : 'var(--ruta-seguridad)');
+      if (esDocker) {
+        $('#cab-tit').textContent = 'Nivel 6 · Reto 2 de 4';
+        $('#cab-xp').textContent = 'DOCK-6 · +110 XP';
+        $('#avance-parte').textContent = 'Parte 3 de 3 · Varios servicios';
+        $('#avance-pct').textContent = '50 %';
+        $('#avance-fill').style.width = '50%';
+      } else {
+        $('#cab-tit').textContent = 'Nivel 12 · Reto 3 de 4';
+        $('#cab-xp').textContent = 'SEG-12 · +120 XP';
+        $('#avance-parte').textContent = 'Parte 3 de 4 · Red aislada';
+        $('#avance-pct').textContent = '75 %';
+        $('#avance-fill').style.width = '75%';
+        setSegTab(modo === 'seg-kc' ? 'kc' : 'consola');
+      }
+    }
+    $('#est-docker').addEventListener('click', () => aplicar('docker'));
+    $('#est-seg-consola').addEventListener('click', () => aplicar('seg-consola'));
+    $('#est-seg-kc').addEventListener('click', () => aplicar('seg-kc'));
+
+    const btnTema = $('#btn-tema');
+    btnTema.addEventListener('click', () => {
+      const claro = document.documentElement.getAttribute('data-theme') !== 'claro';
+      document.documentElement.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      btnTema.setAttribute('aria-pressed', String(claro));
+      btnTema.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+
+    aplicar('docker');
+  </script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 22 · 1/4 · Aula Web y API en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b; --linea: #24324a; --borde-control: #5e7393;
+      --texto: #e6edf6; --secundario: #a9b8cc; --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --aviso-fondo: #2b210e; --aviso-texto: #fde68a; --aviso-borde: #d97706;
+      --ruta-web: #c084fc;
+      --tok-kw: #c084fc; --tok-str: #86efac; --tok-num: #fbbf24; --tok-tag: #7dd3fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9; --linea: #d5dde8; --borde-control: #64748b;
+      --texto: #0f1a2a; --secundario: #4a5a70; --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --aviso-fondo: #fef3c7; --aviso-texto: #92400e; --aviso-borde: #b45309;
+      --ruta-web: #7e22ce;
+      --tok-kw: #7e22ce; --tok-str: #166534; --tok-num: #92400e; --tok-tag: #0369a1;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 84px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--fondo); }
+
+    .maqueta-bar {
+      padding: 6px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 5px; font-size: 10.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 4px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 26px; padding: 0 8px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    /* Cabecera compacta de aula */
+    .aula-cab {
+      min-height: 54px; padding: 4px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-volver {
+      min-height: 44px; padding: 0 8px 0 4px; border-radius: 9px;
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 12.5px; font-weight: 700; color: var(--senal); white-space: nowrap; flex-shrink: 0;
+    }
+    .cab-centro { min-width: 0; flex: 1; text-align: center; line-height: 1.2; }
+    .cab-centro strong { display: block; font-size: 12px; color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cab-centro span { font-size: 10.5px; color: var(--secundario); font-variant-numeric: tabular-nums; }
+    .btn-tema {
+      min-height: 44px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Barra de avance */
+    .avance-franja {
+      padding: 6px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 4px;
+    }
+    .avance-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--secundario); }
+    .avance-fila strong { color: var(--texto); }
+    .avance-track { height: 4px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; }
+    .avance-fill { display: block; height: 100%; border-radius: 999px; background: var(--ruta-web); }
+
+    /* Pestañas principales Reto | Práctica */
+    .top-tabs {
+      display: grid; grid-template-columns: repeat(2, 1fr); background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+    }
+    .top-tab {
+      position: relative; min-height: 44px; border: 0; background: transparent;
+      font-size: 13.5px; font-weight: 700; color: var(--secundario);
+    }
+    .top-tab[aria-selected="true"] { color: var(--texto); }
+    .top-tab[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--ruta-web);
+    }
+
+    main > * { min-width: 0; }
+    main { flex: 1; padding: 10px 10px 84px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+    /* Resumen plegable del reto en Práctica */
+    details.tarea-mini {
+      border: 1px solid var(--linea); border-radius: 11px; background: var(--superficie); overflow: hidden;
+    }
+    details.tarea-mini summary {
+      min-height: 44px; padding: 6px 11px; display: flex; align-items: center; gap: 8px;
+      cursor: pointer; list-style: none; font-size: 12.5px;
+    }
+    details.tarea-mini summary::-webkit-details-marker { display: none; }
+    .t-num {
+      width: 22px; height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--ruta-web) 20%, var(--fondo));
+      border: 1px solid var(--ruta-web); color: var(--texto); font-size: 11px; font-weight: 800;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .t-res { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--secundario); }
+    .t-res strong { color: var(--texto); }
+    .t-body { padding: 8px 11px 11px; border-top: 1px solid var(--linea); font-size: 12.5px; color: var(--secundario); display: grid; gap: 8px; }
+    .btn-guia-inline {
+      min-height: 44px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--fondo); font-size: 12px; font-weight: 700; width: fit-content;
+    }
+
+    /* Ventana del entorno */
+    .entorno-card {
+      border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie);
+      overflow: hidden; display: grid;
+    }
+    .entorno-cab {
+      padding: 7px 10px; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .entorno-nom { font-size: 12px; font-weight: 800; color: var(--texto); }
+    .entorno-ver { font-size: 10.5px; font-weight: 700; color: var(--secundario); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo); white-space: nowrap; }
+
+    .sub-tabs {
+      display: flex; overflow-x: auto; border-bottom: 1px solid var(--linea); background: var(--superficie);
+      scroll-snap-type: inline proximity;
+    }
+    .sub-tab {
+      position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 10px;
+      border: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .sub-tab[aria-selected="true"] { color: var(--senal); }
+    .sub-tab[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--senal);
+    }
+
+    .editor-area { min-width: 0; max-width: 100%;
+      background: var(--fondo-codigo); padding: 10px 11px;
+      font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.55;
+      color: var(--texto); overflow-x: auto; white-space: pre; min-height: 170px;
+    }
+    .ln { color: var(--secundario); opacity: 0.72; display: inline-block; width: 22px; user-select: none; }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .str { color: var(--tok-str); }
+    .num { color: var(--tok-num); }
+    .tag { color: var(--tok-tag); }
+
+    .vista-previa {
+      padding: 12px; background: var(--fondo); border-top: 1px solid var(--linea); display: grid; gap: 8px;
+    }
+    .vp-bar { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--secundario); }
+    .vp-caja {
+      padding: 11px; border-radius: 10px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 8px;
+    }
+    .vp-prod { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
+    .vp-prod strong { color: var(--texto); }
+    .vp-btn {
+      min-height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--ruta-web);
+      background: color-mix(in srgb, var(--ruta-web) 18%, var(--superficie)); font-size: 11.5px; font-weight: 800; color: var(--texto);
+    }
+    .vp-tot { display: flex; justify-content: space-between; border-top: 1px solid var(--linea); padding-top: 7px; font-size: 12.5px; font-weight: 800; }
+
+    /* Cliente de API */
+    .api-req {
+      padding: 9px 10px; display: flex; gap: 6px; align-items: center; border-bottom: 1px solid var(--linea);
+    }
+    .api-metodo {
+      min-height: 44px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--fondo); font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 800;
+      color: var(--exito-texto);
+    }
+    .api-url {
+      flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--texto);
+    }
+    .api-resp-cab {
+      padding: 8px 10px; border-top: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px;
+    }
+    .pill-ok {
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--exito);
+      background: var(--exito-fondo); color: var(--exito-texto); font-weight: 800; font-size: 11px;
+    }
+    .hist-lista { list-style: none; padding: 10px; margin: 0; display: grid; gap: 7px; background: var(--fondo-codigo); }
+    .hist-item {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; justify-content: space-between; gap: 8px; font-family: "JetBrains Mono", monospace; font-size: 11.5px;
+    }
+
+    /* Pestaña Reto (lectura) */
+    .guia-card {
+      padding: 13px; border-radius: 13px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 9px;
+    }
+    .guia-tit { margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .guia-card p { margin: 0; font-size: 13px; color: var(--secundario); }
+    .guia-card pre {
+      margin: 0; padding: 10px; border-radius: 9px; border: 1px solid var(--linea); background: var(--fondo-codigo);
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; overflow-x: auto; color: var(--texto);
+    }
+
+    /* Barra inferior fija limpia */
+    .barra-inf {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 390px; z-index: 20;
+      padding: 9px 10px max(10px, env(safe-area-inset-bottom));
+      background: var(--superficie); border-top: 1px solid var(--linea);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .btn-ico {
+      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 18px; font-weight: 700; display: grid; place-items: center;
+    }
+    .btn-run {
+      flex: 1; min-height: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      font-size: 13px; font-weight: 800; color: var(--texto); white-space: nowrap;
+    }
+    .btn-comp {
+      flex: 1.25; min-height: 44px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 13.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    dialog.dlg-guia {
+      width: min(358px, calc(100vw - 24px)); border: 1px solid var(--borde-control); border-radius: 14px;
+      background: var(--superficie); color: var(--texto); padding: 16px;
+    }
+    dialog::backdrop { background: rgba(4, 10, 20, 0.72); }
+    .dlg-guia h2 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+    .dlg-guia ul { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 5px; font-size: 12.5px; color: var(--secundario); }
+    .btn-cerrar { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 22 · 1/4</strong> · Práctica web y Cliente de API móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-web" aria-pressed="true">1 · Web práctica</button>
+        <button type="button" class="modo-btn" id="est-api" aria-pressed="false">2 · API práctica</button>
+        <button type="button" class="modo-btn" id="est-reto" aria-pressed="false">3 · Reto + guía</button>
+      </div>
+    </div>
+
+    <header class="aula-cab">
+      <a class="btn-volver" href="#ruta">‹ Ruta</a>
+      <div class="cab-centro">
+        <strong id="cab-tit">Nivel 10 · Reto 1 de 3</strong>
+        <span id="cab-xp">WEB-10 · +120 XP</span>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </header>
+
+    <div class="avance-franja">
+      <div class="avance-fila">
+        <strong id="avance-parte">Parte 3 de 3 · Proyecto final</strong>
+        <span id="avance-pct">33 %</span>
+      </div>
+      <div class="avance-track"><span class="avance-fill" id="avance-fill" style="width: 33%;"></span></div>
+    </div>
+
+    <div class="top-tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" class="top-tab" id="tab-reto" aria-selected="false" tabindex="-1">Reto</button>
+      <button type="button" role="tab" class="top-tab" id="tab-practica" aria-selected="true">Práctica</button>
+    </div>
+
+    <main>
+      <details class="tarea-mini" id="tarea-mini">
+        <summary>
+          <span class="t-num" aria-hidden="true">3</span>
+          <span class="t-res" id="t-res"><strong>Tu tarea:</strong> Arma la tarjeta del producto y suma al carrito.</span>
+          <span aria-hidden="true">▼</span>
+        </summary>
+        <div class="t-body">
+          <span id="t-det">Usa etiquetas semánticas (<code>article</code>, <code>h2</code>, <code>button</code>), muestra el precio unitario y actualiza el total al añadir unidades.</span>
+          <button type="button" class="btn-guia-inline" id="btn-abrir-guia">Abrir Guía rápida</button>
+        </div>
+      </details>
+
+      <!-- Vista Práctica Web -->
+      <section class="entorno-card" id="panel-web" aria-label="Práctica web">
+        <div class="entorno-cab">
+          <span class="entorno-nom">Práctica web</span>
+          <span class="entorno-ver">HTML · CSS · JS</span>
+        </div>
+        <div class="sub-tabs" role="tablist" aria-label="Archivos del proyecto web">
+          <button type="button" role="tab" class="sub-tab web-tab" data-w="html" aria-selected="true">HTML</button>
+          <button type="button" role="tab" class="sub-tab web-tab" data-w="css" aria-selected="false" tabindex="-1">CSS</button>
+          <button type="button" role="tab" class="sub-tab web-tab" data-w="js" aria-selected="false" tabindex="-1">JS</button>
+          <button type="button" role="tab" class="sub-tab web-tab" data-w="vista" aria-selected="false" tabindex="-1">Vista previa</button>
+        </div>
+        <div class="editor-area" id="web-code">
+<span class="ln">1</span><span class="tag">&lt;article</span> class=<span class="str">"producto"</span><span class="tag">&gt;</span>
+<span class="ln">2</span>  <span class="tag">&lt;h2&gt;</span>Café de origen 500 g<span class="tag">&lt;/h2&gt;</span>
+<span class="ln">3</span>  <span class="tag">&lt;p</span> data-precio=<span class="str">"28"</span><span class="tag">&gt;</span>$28 USD<span class="tag">&lt;/p&gt;</span>
+<span class="ln">4</span>  <span class="tag">&lt;button</span> id=<span class="str">"agregar"</span><span class="tag">&gt;</span>Agregar<span class="tag">&lt;/button&gt;</span>
+<span class="ln">5</span><span class="tag">&lt;/article&gt;</span>
+<span class="ln">6</span><span class="tag">&lt;p</span> id=<span class="str">"total"</span><span class="tag">&gt;</span>Total: $28 USD<span class="tag">&lt;/p&gt;</span></div>
+        <div class="vista-previa" id="web-preview">
+          <div class="vp-bar"><span>Vista previa aislada</span><span class="mono">carrito: 1 item</span></div>
+          <div class="vp-caja">
+            <div class="vp-prod">
+              <div><strong>Café de origen 500 g</strong><div style="font-size:11.5px;color:var(--secundario);">$28 USD c/u</div></div>
+              <button type="button" class="vp-btn">+ Agregar</button>
+            </div>
+            <div class="vp-tot"><span>Total estimado</span><span class="mono">$28.00</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vista Cliente de API -->
+      <section class="entorno-card" id="panel-api" aria-label="Cliente de API" hidden>
+        <div class="entorno-cab">
+          <span class="entorno-nom">Cliente de API</span>
+          <span class="entorno-ver">HTTP · JSON</span>
+        </div>
+        <div class="api-req">
+          <select class="api-metodo" aria-label="Método HTTP">
+            <option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option>
+          </select>
+          <input class="api-url" type="text" value="/api/v1/pedidos" aria-label="Ruta del endpoint">
+        </div>
+        <div class="sub-tabs" role="tablist" aria-label="Secciones de la petición">
+          <button type="button" role="tab" class="sub-tab api-tab" data-a="auth" aria-selected="false" tabindex="-1">Auth</button>
+          <button type="button" role="tab" class="sub-tab api-tab" data-a="body" aria-selected="true">Cuerpo JSON</button>
+          <button type="button" role="tab" class="sub-tab api-tab" data-a="hist" aria-selected="false" tabindex="-1">Historial</button>
+        </div>
+        <div class="editor-area" id="api-body">
+<span class="ln">1</span>{
+<span class="ln">2</span>  <span class="tag">"cliente"</span>: <span class="str">"ana.ruiz"</span>,
+<span class="ln">3</span>  <span class="tag">"items"</span>: [{ <span class="tag">"sku"</span>: <span class="str">"CF-500"</span>, <span class="tag">"qty"</span>: <span class="num">2</span> }],
+<span class="ln">4</span>  <span class="tag">"cupon"</span>: <span class="str">"VERANO10"</span>
+<span class="ln">5</span>}</div>
+        <ul class="hist-lista" id="api-hist" hidden>
+          <li class="hist-item"><span>POST /api/v1/pedidos</span><span class="pill-ok">201</span></li>
+          <li class="hist-item"><span>GET /api/v1/admin</span><span style="color:var(--aviso-texto);">403</span></li>
+          <li class="hist-item"><span>GET /api/v1/perfil</span><span style="color:var(--aviso-texto);">401</span></li>
+        </ul>
+        <div class="api-resp-cab">
+          <span class="pill-ok">201 Created</span>
+          <span class="mono" style="color:var(--secundario);">12 ms · 148 B</span>
+        </div>
+        <div class="editor-area" style="min-height: 112px; border-top: 1px solid var(--linea);">
+{
+  <span class="tag">"id"</span>: <span class="str">"ped_0942"</span>,
+  <span class="tag">"estado"</span>: <span class="str">"creado"</span>,
+  <span class="tag">"total"</span>: <span class="num">50.4</span>
+}</div>
+      </section>
+
+      <!-- Vista Reto (lectura) -->
+      <div id="panel-reto" style="display: grid; gap: 10px;" hidden>
+        <section class="guia-card">
+          <h2 class="guia-tit"><span class="t-num" aria-hidden="true">1</span>Aprende</h2>
+          <p>Una tienda en línea clara separa el significado (HTML), la presentación (CSS) y la acción de sumar productos al carrito (JavaScript).</p>
+          <p>Así funciona igual con ratón, teclado y pantalla táctil.</p>
+        </section>
+        <section class="guia-card">
+          <h2 class="guia-tit"><span class="t-num" aria-hidden="true">2</span>Mira el ejemplo</h2>
+          <pre>const total = precio * cantidad;
+salida.textContent = `Total: $${total}`;</pre>
+          <p><strong>Fíjate:</strong> calcula el total desde los datos, no leyendo el texto formateado.</p>
+        </section>
+        <section class="guia-card">
+          <h2 class="guia-tit"><span class="t-num" aria-hidden="true">3</span>Tu tarea</h2>
+          <p>Completa la tarjeta del producto, añade el botón «Agregar» y actualiza el total al tocarlo. Cuando funcione, pulsa «Comprobar».</p>
+          <button type="button" class="btn-guia-inline" id="btn-abrir-guia-reto">Ver Guía rápida</button>
+        </section>
+      </div>
+    </main>
+
+    <div class="barra-inf" role="region" aria-label="Acciones del reto">
+      <button type="button" class="btn-ico" aria-label="Reiniciar código inicial">↺</button>
+      <button type="button" class="btn-run" id="btn-run">▶ Vista previa</button>
+      <button type="button" class="btn-comp">Comprobar</button>
+    </div>
+
+    <dialog class="dlg-guia" id="dlg-guia" aria-labelledby="dlg-tit">
+      <h2 id="dlg-tit">Guía rápida · Práctica web</h2>
+      <ul>
+        <li><code>&lt;article&gt;</code> agrupa cada producto independiente.</li>
+        <li><code>dataset.precio</code> lee atributos <code>data-precio</code>.</li>
+        <li>Usa <code>textContent</code> para actualizar totales con seguridad.</li>
+      </ul>
+      <button type="button" class="btn-cerrar" id="btn-cerrar-guia">Entendido</button>
+    </dialog>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const dlg = $('#dlg-guia');
+    const WEB_SNIPS = {
+      html: `<span class="ln">1</span><span class="tag">&lt;article</span> class=<span class="str">"producto"</span><span class="tag">&gt;</span>\n<span class="ln">2</span>  <span class="tag">&lt;h2&gt;</span>Café de origen 500 g<span class="tag">&lt;/h2&gt;</span>\n<span class="ln">3</span>  <span class="tag">&lt;p</span> data-precio=<span class="str">"28"</span><span class="tag">&gt;</span>$28 USD<span class="tag">&lt;/p&gt;</span>\n<span class="ln">4</span>  <span class="tag">&lt;button</span> id=<span class="str">"agregar"</span><span class="tag">&gt;</span>Agregar<span class="tag">&lt;/button&gt;</span>\n<span class="ln">5</span><span class="tag">&lt;/article&gt;</span>\n<span class="ln">6</span><span class="tag">&lt;p</span> id=<span class="str">"total"</span><span class="tag">&gt;</span>Total: $28 USD<span class="tag">&lt;/p&gt;</span>`,
+      css: `<span class="ln">1</span>.producto {\n<span class="ln">2</span>  display: <span class="kw">grid</span>;\n<span class="ln">3</span>  gap: <span class="num">8px</span>;\n<span class="ln">4</span>  padding: <span class="num">14px</span>;\n<span class="ln">5</span>  border-radius: <span class="num">12px</span>;\n<span class="ln">6</span>}`,
+      js: `<span class="ln">1</span><span class="kw">let</span> n = <span class="num">1</span>;\n<span class="ln">2</span>agregar.onclick = () => {\n<span class="ln">3</span>  n++;\n<span class="ln">4</span>  total.textContent = <span class="str">"Total: $"</span> + (n * <span class="num">28</span>);\n<span class="ln">5</span>};`
+    };
+    const API_SNIPS = {
+      auth: `<span class="ln">1</span>Authorization: Bearer <span class="str">eyJhbGciOi...</span>\n<span class="ln">2</span>X-Rol: <span class="str">estudiante</span>\n<span class="ln">3</span>Content-Type: <span class="str">application/json</span>`,
+      body: `<span class="ln">1</span>{\n<span class="ln">2</span>  <span class="tag">"cliente"</span>: <span class="str">"ana.ruiz"</span>,\n<span class="ln">3</span>  <span class="tag">"items"</span>: [{ <span class="tag">"sku"</span>: <span class="str">"CF-500"</span>, <span class="tag">"qty"</span>: <span class="num">2</span> }],\n<span class="ln">4</span>  <span class="tag">"cupon"</span>: <span class="str">"VERANO10"</span>\n<span class="ln">5</span>}`
+    };
+
+    document.querySelectorAll('.web-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.web-tab').forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+        const w = btn.dataset.w;
+        $('#web-code').hidden = w === 'vista';
+        if (w !== 'vista') $('#web-code').innerHTML = WEB_SNIPS[w];
+      });
+    });
+
+    document.querySelectorAll('.api-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.api-tab').forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+        const a = btn.dataset.a;
+        $('#api-body').hidden = a === 'hist';
+        $('#api-hist').hidden = a !== 'hist';
+        if (a !== 'hist') $('#api-body').innerHTML = API_SNIPS[a];
+      });
+    });
+
+    function aplicar(modo) {
+      document.querySelectorAll('.modo-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.id === 'est-' + modo)));
+      const esReto = modo === 'reto';
+      $('#tab-reto').setAttribute('aria-selected', String(esReto));
+      $('#tab-practica').setAttribute('aria-selected', String(!esReto));
+      $('#tarea-mini').hidden = esReto;
+      $('#panel-reto').hidden = !esReto;
+      $('#panel-web').hidden = esReto || modo !== 'web';
+      $('#panel-api').hidden = esReto || modo !== 'api';
+
+      if (modo === 'api') {
+        $('#cab-tit').textContent = 'Nivel 5 · Reto 2 de 4';
+        $('#cab-xp').textContent = 'WEB-5 · +80 XP';
+        $('#avance-parte').textContent = 'Parte 2 de 3 · Backend y APIs';
+        $('#avance-pct').textContent = '50 %';
+        $('#avance-fill').style.width = '50%';
+        $('#t-res').innerHTML = '<strong>Tu tarea:</strong> Envía POST con token válido y verifica 201.';
+        $('#btn-run').textContent = '▶ Enviar';
+      } else {
+        $('#cab-tit').textContent = 'Nivel 10 · Reto 1 de 3';
+        $('#cab-xp').textContent = 'WEB-10 · +120 XP';
+        $('#avance-parte').textContent = 'Parte 3 de 3 · Proyecto final';
+        $('#avance-pct').textContent = '33 %';
+        $('#avance-fill').style.width = '33%';
+        $('#t-res').innerHTML = '<strong>Tu tarea:</strong> Arma la tarjeta del producto y suma al carrito.';
+        $('#btn-run').textContent = '▶ Vista previa';
+      }
+    }
+
+    $('#est-web').addEventListener('click', () => aplicar('web'));
+    $('#est-api').addEventListener('click', () => aplicar('api'));
+    $('#est-reto').addEventListener('click', () => aplicar('reto'));
+    $('#tab-reto').addEventListener('click', () => aplicar('reto'));
+    $('#tab-practica').addEventListener('click', () => aplicar('web'));
+
+    $('#btn-abrir-guia').addEventListener('click', () => dlg.showModal());
+    $('#btn-abrir-guia-reto').addEventListener('click', () => dlg.showModal());
+    $('#btn-cerrar-guia').addEventListener('click', () => dlg.close());
+
+    const btnTema = $('#btn-tema');
+    btnTema.addEventListener('click', () => {
+      const claro = document.documentElement.getAttribute('data-theme') !== 'claro';
+      document.documentElement.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      btnTema.setAttribute('aria-pressed', String(claro));
+      btnTema.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+
+    aplicar('web');
+  </script>
+</body>
+</html>

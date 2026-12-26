@@ -18,13 +18,16 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Programada** | Etapa 18: [18-flujo-acceso-movil/](18-flujo-acceso-movil/) | Acceso en el teléfono. Diferencias a propósito: [nota de sesión](../sesiones/2026-12-25-acceso-movil-etapa-18.md). |
 | **Programada** | Etapa 19: [19-escala-lenguajes-pc/](19-escala-lenguajes-pc/) | Lenguajes en PC: portada, elegir y Mi cuenta. Diferencias a propósito: [nota de sesión](../sesiones/2026-12-25-lenguajes-en-pc-etapa-19.md). |
 | **Aprobado y pendiente de programar** | Etapa 13: [13-pendientes-etapa-12/](13-pendientes-etapa-12/) | **Etapa 13:** solo queda el aula con varios archivos; ningún reto la usa todavía. Lo demás ya está en el panel y en la Etapa 18. |
+| **Aprobado y pendiente de programar** | Etapa 20: [20-radar-progreso/](20-radar-progreso/) | **Etapa 20 (Fase 4, interruptor `radar`):** radar heptagonal real de las 7 rutas (90 niveles) en PC (`1440 px`) y móvil (`390 px`), SVG inline `< 4 KB` y tabla accesible. |
+| **Aprobado y pendiente de programar** | Etapa 21: [21-estudiante-movil/](21-estudiante-movil/) | **Etapa 21 (móvil `390 px`):** `/rutas/<slug>` (partes deslizables, proyecto final y `Próximamente`), `/cuenta` (10 lenguajes y estado pausado) y `404`/`500`. |
+| **Aprobado y pendiente de programar** | Etapa 22: [22-aulas-movil/](22-aulas-movil/) | **Etapa 22 (móvil `390 px`):** las otras 6 aulas (`panel_propio: true`) — `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 19)
+## Índice completo de mockups (etapas 1 a 22)
 
-Inventario verificado en `docs/diseno/`: **275 imágenes PNG** y **73 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 19 añaden `198 PNG` y `28 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **325 imágenes PNG** y **82 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 22 añaden `248 PNG` y `37 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -47,7 +50,10 @@ Inventario verificado en `docs/diseno/`: **275 imágenes PNG** y **73 fuentes HT
 | 17 | [17-panel-modulos-y-lenguajes](17-panel-modulos-y-lenguajes/) | 28 | 2 | Actualización de «Resumen y rutas» en `/admin` (PC y móvil): módulo `01 Programación` desplegable con sus lenguajes, pausa, último activo, confirmación inline y BD sin respuesta |
 | 18 | [18-flujo-acceso-movil](18-flujo-acceso-movil/) | 32 | 4 | Flujo de acceso móvil `390 px`: portada y `/empezar` con los 7 lenguajes (2 grupos + acordeón de radio), `/prueba`, `/crear-cuenta`, `/entrar` y `/recuperar` |
 | 19 | [19-escala-lenguajes-pc](19-escala-lenguajes-pc/) | 22 | 3 | Escala de lenguajes en PC `1440 px` (7 y 10+ lenguajes): Portada `/` en 2 niveles sin huérfanos, `/empezar` Maestro–Detalle en `900 px` y `/cuenta` agrupada con estado pausado |
-| **Total** | | **275** | **73** | |
+| 20 | [20-radar-progreso](20-radar-progreso/) | 12 | 2 | Radar de progreso (Fase 4, interruptor `radar`) en PC y móvil: gráfica heptagonal SVG inline de las 7 rutas (90 niveles), estados `En curso`, `Día 1` y `Completo`, y tabla accesible |
+| 21 | [21-estudiante-movil](21-estudiante-movil/) | 18 | 3 | Pasada móvil `390 px` de Estudiante: `/rutas/<slug>` (`LOG-4..9`, `WEB-10` y `Próximamente`), `/cuenta` con los 10 lenguajes y estado pausado, y páginas `404`/`500` |
+| 22 | [22-aulas-movil](22-aulas-movil/) | 20 | 4 | Pasada móvil `390 px` de las otras 6 aulas (`panel_propio: true`): `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad` |
+| **Total** | | **325** | **82** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -407,6 +413,57 @@ Paquete visual de PC aprobado por el dueño el **2026-12-25** (`1440 px`, verifi
 - **Portada (`/`):** 2 niveles (*Base compartida · 19 niveles* y *Niveles propios · 12 retos*) con rejilla `:has()` sin tarjetas huérfanas (`5` en 1 fila; `6` o `9` en `3` columnas; `7`, `8` o `10+` en `4` columnas, `8` = `4×2`), Programación con `19 niveles / 6 partes` reales (`indice.json`), Web con `9 niveles` (PR #116) y cero «30 segundos».
 - **`/empezar`:** Maestro–Detalle que cabe en `≤ 900 px` con 7 y 10 lenguajes, radio nativo oculto solo visualmente (enfocable con teclado), selección por `box-shadow: inset` sin salto de tamaño; implementable **sin JavaScript** con CSS `:has()`.
 - **`/cuenta`:** bloque «Tu lenguaje en Programación» agrupado (*Base compartida* + *Niveles propios* con rejilla `2×2` mediante `:has(> :nth-child(4):last-child)` cuando quedan 4 activos), `<span class="solo-lectores">Cambiar a </span>` / `Volver a ` en botones activos, y respeto estricto a las 4 reglas de Etapa 17 (aviso ámbar de lenguaje pausado sin pérdida de avance y ocultamiento del lenguaje desactivado).
+
+## 20. Radar de progreso (Fase 4, interruptor `radar`)
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado también en `1280 px`) y móvil (`390 px`, verificado también en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y áreas táctiles `≥ 44 px`. Representa el progreso real sobre las **7 rutas (90 niveles)** de `origin/develop`.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Radar en PC (`1440 px`) | [En curso oscuro](20-radar-progreso/1-radar-en-curso-pc-oscuro.png) · [En curso claro](20-radar-progreso/2-radar-en-curso-pc-claro.png) · [Día 1 oscuro](20-radar-progreso/3-radar-dia1-pc-oscuro.png) · [Día 1 claro](20-radar-progreso/4-radar-dia1-pc-claro.png) · [Completo oscuro](20-radar-progreso/5-radar-completo-pc-oscuro.png) · [Completo claro](20-radar-progreso/6-radar-completo-pc-claro.png) | 4 KPIs reales, gráfica heptagonal SVG inline (`< 4 KB`, sin librerías externas) con vértices enfocables por teclado, anillos de `25 %`–`100 %` despejados del aro de foco, y pestañas `Resumen` / `Tabla accesible` |
+| Radar en móvil (`390 px`) | [En curso oscuro](20-radar-progreso/7-radar-en-curso-movil-oscuro.png) · [En curso claro](20-radar-progreso/8-radar-en-curso-movil-claro.png) · [Día 1 oscuro](20-radar-progreso/9-radar-dia1-movil-oscuro.png) · [Día 1 claro](20-radar-progreso/10-radar-dia1-movil-claro.png) · [Completo oscuro](20-radar-progreso/11-radar-completo-movil-oscuro.png) · [Completo claro](20-radar-progreso/12-radar-completo-movil-claro.png) | KPIs en `2×2`, radar centrado (`max-width: 340px`), tarjeta de ruta enfocada con CTA de `44 px`, y pestañas `Resumen` / `Tabla` desplazable (`role="region" tabindex="0"`) |
+
+**Fuentes HTML interactivas:** [1-radar-progreso-pc.html](20-radar-progreso/fuente/1-radar-progreso-pc.html) · [2-radar-progreso-movil.html](20-radar-progreso/fuente/2-radar-progreso-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados en la maqueta.
+- **Interruptor:** mantener detrás de `radar` (`internal/flags/flags.go`) hasta validar que el LCP del inicio no suba más de `200 ms` (SVG inline evita descargas extra).
+- **Fuentes y contraste:** apuntan a `../../../../internal/web/static/fonts/` (`Plus Jakarta Sans` y `JetBrains Mono`). En `Completo`, las etiquetas de anillo (`25 %`–`100 %`) van desplazadas `+15 px` del eje superior para no chocar con el aro de foco.
+
+## 21. Pasada móvil (`390 px`) de Estudiante
+
+Paquete visual móvil (`390 px`, verificado también en `360 px` sin desbordamiento) aprobado por el dueño el **2026-12-26** para las vistas de Estudiante pendientes de pasada móvil tras la Etapa 16.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Ruta (`/rutas/<slug>`) | [Prog. P3 oscuro](21-estudiante-movil/1-ruta-prog-parte3-movil-oscuro.png) · [Prog. P3 claro](21-estudiante-movil/2-ruta-prog-parte3-movil-claro.png) · [Web final oscuro](21-estudiante-movil/3-ruta-web-final-movil-oscuro.png) · [Web final claro](21-estudiante-movil/4-ruta-web-final-movil-claro.png) · [Próximamente oscuro](21-estudiante-movil/5-ruta-proximamente-movil-oscuro.png) · [Próximamente claro](21-estudiante-movil/6-ruta-proximamente-movil-claro.png) | Fila horizontal de Partes con `scroll-snap-type` y `min-width: 0` en el grid padre, tarjetas de nivel reales (`LOG-4`, `LOG-19`, `LOG-16`, `LOG-9`, `WEB-10 «Proyecto final: la tienda completa»`), y vista `Próximamente` |
+| Mi cuenta (`/cuenta`) | [Base fija 10 oscuro](21-estudiante-movil/7-cuenta-base-fija-10-movil-oscuro.png) · [Base fija 10 claro](21-estudiante-movil/8-cuenta-base-fija-10-movil-claro.png) · [Prolog oscuro](21-estudiante-movil/9-cuenta-propio-prolog-movil-oscuro.png) · [Prolog claro](21-estudiante-movil/10-cuenta-propio-prolog-movil-claro.png) · [COBOL pausado oscuro](21-estudiante-movil/11-cuenta-pausado-cobol-movil-oscuro.png) · [COBOL pausado claro](21-estudiante-movil/12-cuenta-pausado-cobol-movil-claro.png) · [Nombre y clave oscuro](21-estudiante-movil/13-cuenta-nombre-clave-movil-oscuro.png) · [Nombre y clave claro](21-estudiante-movil/14-cuenta-nombre-clave-movil-claro.png) | Copy exacto de `cuenta.html`, los **10 lenguajes reales** de `lenguaje.go` (`PY`, `JS`, `CB`, `AS`, `C`, `LU`, `PL`, `FO`, `FT`, `TS`), rejilla simétrica `2×4` para los 8 propios, estado `COBOL` pausado con aviso ámbar, edición de nombre y `Mostrar/Ocultar` contraseña (`≥ 44 px`) |
+| Errores `404` y `500` | [404 oscuro](21-estudiante-movil/15-error-404-movil-oscuro.png) · [404 claro](21-estudiante-movil/16-error-404-movil-claro.png) · [500 oscuro](21-estudiante-movil/17-error-500-movil-oscuro.png) · [500 claro](21-estudiante-movil/18-error-500-movil-claro.png) | Fieles a `notfound.html` y `fallo.html`, centrados verticalmente en `100dvh` con botones primarios y secundarios a ancho completo (`44 px`) |
+
+**Fuentes HTML interactivas:** [1-ruta-movil.html](21-estudiante-movil/fuente/1-ruta-movil.html) · [2-cuenta-movil.html](21-estudiante-movil/fuente/2-cuenta-movil.html) · [3-errores-movil.html](21-estudiante-movil/fuente/3-errores-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados en la maqueta.
+- **CSS Grid y scroll horizontal:** en `/rutas/<slug>`, asegurar `min-width: 0` en el contenedor padre de `.partes-scroll` para evitar desbordamientos a `360 px`–`390 px`.
+- **Códigos de lenguaje:** usar los reales de `internal/web/lenguaje.go` (`FO` para Forth, `FT` para Fortran). `21/3` (`404`/`500`) solo necesita cargar `Plus Jakarta Sans`.
+
+## 22. Pasada móvil (`390 px`) de las otras 6 aulas (`panel_propio: true`)
+
+Paquete visual móvil (`390 px`, verificado en `360 px`) aprobado por el dueño el **2026-12-26** usando el marco unificado de `aula.html`: cabecera compacta con `‹ Ruta`, `Nivel X · Reto Y de Z`, XP y botón visible de tema (`44 px`), barra de avance, pestañas `Reto | Práctica` (`44 px`), y barra inferior fija (`↺` `44×44 px`, botón propio del entorno y `Comprobar`) con `env(safe-area-inset-bottom)` y `scroll-padding-bottom`.
+
+| Entornos | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| `Práctica web` y `Cliente de API` | [Web oscuro](22-aulas-movil/1-aula-web-practica-movil-oscuro.png) · [Web claro](22-aulas-movil/2-aula-web-practica-movil-claro.png) · [API oscuro](22-aulas-movil/3-aula-api-practica-movil-oscuro.png) · [API claro](22-aulas-movil/4-aula-api-practica-movil-claro.png) · [Reto oscuro](22-aulas-movil/5-aula-web-reto-movil-oscuro.png) · [Reto claro](22-aulas-movil/6-aula-web-reto-movil-claro.png) | `WEB-10` (`HTML | CSS | JS | Vista previa` con carrito aislado), `WEB-5` (`POST /api/v1/pedidos`, `Auth | Cuerpo JSON | Historial`, `201 Created · 12 ms` y JSON multilínea legible sin recorte), y pestaña `Reto` con `<dialog>` de `Guía rápida` |
+| `Consola SQL` y `Explorador NoSQL` | [SQL oscuro](22-aulas-movil/7-aula-sql-movil-oscuro.png) · [SQL claro](22-aulas-movil/8-aula-sql-movil-claro.png) · [NoSQL oscuro](22-aulas-movil/9-aula-nosql-movil-oscuro.png) · [NoSQL claro](22-aulas-movil/10-aula-nosql-movil-claro.png) | `SQL-4` (`Tablas: alumnos, notas` plegable, atajos `SELECT/WHERE/JOIN/UPDATE` y tabla `role="region" tabindex="0"` con cabecera fija) y `NOSQL-3` (`Colecciones: productos`, `updateMany`/`find` y salida JSON formateada) |
+| `Práctica de Git` y `Terminal Linux` | [Git oscuro](22-aulas-movil/11-aula-git-movil-oscuro.png) · [Git claro](22-aulas-movil/12-aula-git-movil-claro.png) · [Linux oscuro](22-aulas-movil/13-aula-linux-movil-oscuro.png) · [Linux claro](22-aulas-movil/14-aula-linux-movil-claro.png) | `GIT-10` (rama `feat/pago`, `Terminal | Cambios (2) | Historial (4)`, prompt con `↵` `44×44 px` y atajos) y `LIN-11` (`Terminal | Carpeta y permisos`, `/home/alumno/proyecto` y atajos) |
+| `Práctica de Docker` y `Laboratorio de Seguridad` | [Docker oscuro](22-aulas-movil/15-aula-docker-movil-oscuro.png) · [Docker claro](22-aulas-movil/16-aula-docker-movil-claro.png) · [Seg. consola oscuro](22-aulas-movil/17-aula-seg-consola-movil-oscuro.png) · [Seg. consola claro](22-aulas-movil/18-aula-seg-consola-movil-claro.png) · [Kill Chain oscuro](22-aulas-movil/19-aula-seg-killchain-movil-oscuro.png) · [Kill Chain claro](22-aulas-movil/20-aula-seg-killchain-movil-claro.png) | `DOCK-6` (`Terminal | Archivos (2) | Inspector (3)` y botón `Docker real` con `<dialog>`) y `SEG-12` (`Red aislada RFC 5737`, `Guía del paso` plegable, `Consola | Kill Chain (2/4)`, `fortaleza.local · 192.0.2.15` y fases `1..4`) |
+
+**Fuentes HTML interactivas:** [1-aula-web-api-movil.html](22-aulas-movil/fuente/1-aula-web-api-movil.html) · [2-aula-datos-movil.html](22-aulas-movil/fuente/2-aula-datos-movil.html) · [3-aula-git-linux-movil.html](22-aulas-movil/fuente/3-aula-git-linux-movil.html) · [4-aula-docker-seguridad-movil.html](22-aulas-movil/fuente/4-aula-docker-seguridad-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados en la maqueta.
+- **Nombres oficiales (`ficha.json`):** respetar exactamente `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad`.
+- **Barra inferior fija:** aplicar `padding-bottom: max(10px, env(safe-area-inset-bottom))` y `scroll-padding-bottom` en `html` para que el teclado virtual o el borde inferior del teléfono no oculten el contenido activo.
 
 ## Comparativas de referencia (2026-12-23)
 

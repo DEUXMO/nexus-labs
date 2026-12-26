@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 20 · 2/2 · Radar de progreso en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --linea: #24324a; --borde-control: #5e7393; --texto: #e6edf6; --secundario: #a9b8cc;
+      --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --aviso-fondo: #2b210e; --aviso-texto: #fde68a; --aviso-borde: #d97706;
+      --ruta-programacion: #38bdf8; --ruta-web: #c084fc; --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c; --ruta-linux: #a3e635; --ruta-docker: #818cf8; --ruta-seguridad: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8; --borde-control: #64748b; --texto: #0f1a2a; --secundario: #4a5a70;
+      --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --aviso-fondo: #fef3c7; --aviso-texto: #92400e; --aviso-borde: #b45309;
+      --ruta-programacion: #0369a1; --ruta-web: #7e22ce; --ruta-datos: #0f766e;
+      --ruta-git: #c2410c; --ruta-linux: #4d7c0f; --ruta-docker: #4338ca; --ruta-seguridad: #be123c;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48; overflow-wrap: break-word;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    .maqueta-bar {
+      padding: 6px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 6px; font-size: 11px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 28px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      min-height: 54px; padding: 6px 14px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .marca { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; min-height: 44px; }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; display: block; }
+    .cab-der { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .btn-tema {
+      min-height: 44px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada); display: grid; place-items: center;
+      font-size: 12px; font-weight: 800; color: var(--texto);
+    }
+
+    main > * { min-width: 0; }
+    main { padding: 16px 14px 28px; display: grid; gap: 14px; min-width: 0; }
+    .kicker { margin: 0 0 3px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--senal); }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--secundario); }
+
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .kpi { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea); background: var(--superficie); display: grid; gap: 2px; }
+    .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .kpi-val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.18; }
+    .kpi-det { font-size: 11px; color: var(--secundario); }
+
+    .radar-panel {
+      border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      padding: 14px 12px; display: grid; gap: 12px; min-width: 0;
+    }
+    .radar-fig {
+      margin: 0; padding: 8px 4px 6px; border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 4px; justify-items: center;
+    }
+    .radar-svg { width: 100%; max-width: 340px; height: auto; display: block; }
+    .radar-anillo { fill: none; stroke: var(--linea); stroke-width: 1; }
+    .radar-eje { stroke: var(--linea); stroke-width: 1; stroke-dasharray: 3 3; }
+    .radar-poly { fill: color-mix(in srgb, var(--senal) 20%, transparent); stroke: var(--senal); stroke-width: 2.5; stroke-linejoin: round; }
+    .radar-lbl { fill: var(--texto); font-size: 13px; font-weight: 700; font-family: "Plus Jakarta Sans", sans-serif; }
+    .radar-pct { fill: var(--secundario); font-size: 11.5px; font-weight: 700; font-family: "JetBrains Mono", monospace; }
+    .radar-vertice { cursor: pointer; }
+    .radar-vertice circle.aro { fill: transparent; stroke: transparent; stroke-width: 2; }
+    .radar-vertice[aria-pressed="true"] circle.aro { stroke: var(--texto); fill: color-mix(in srgb, var(--senal) 24%, transparent); }
+    .radar-vertice circle.pto { stroke: var(--fondo); stroke-width: 2; }
+    .radar-fig figcaption { font-size: 11.5px; color: var(--secundario); text-align: center; padding-inline: 6px; }
+
+    .aviso-sereno {
+      padding: 11px 12px; border-radius: 11px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 9%, var(--superficie));
+      color: var(--texto); font-size: 12.5px;
+    }
+    .aviso-exito {
+      padding: 11px 12px; border-radius: 11px;
+      border: 1px solid var(--exito); background: var(--exito-fondo); color: var(--exito-texto);
+      font-size: 12.5px; font-weight: 700;
+    }
+
+    .foco-card {
+      padding: 12px; border-radius: 12px; border: 1px solid var(--linea);
+      border-left: 4px solid var(--c-foco, var(--senal)); background: var(--fondo);
+      display: grid; gap: 10px;
+    }
+    .foco-lbl { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secundario); }
+    .foco-tit { font-size: 16px; font-weight: 800; color: var(--texto); display: block; margin-top: 2px; }
+    .foco-det { font-size: 12px; color: var(--secundario); display: block; margin-top: 2px; }
+    .btn-pri {
+      width: 100%; min-height: 44px; padding: 0 16px; border-radius: 10px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+
+    .tablist { display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid var(--linea); }
+    .tab-btn {
+      position: relative; min-height: 44px; padding: 0 10px; border: 0; background: transparent;
+      color: var(--secundario); font-size: 13.5px; font-weight: 700;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--senal); }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--senal);
+    }
+
+    .rutas-lista { display: grid; gap: 8px; }
+    .ruta-fila {
+      width: 100%; min-height: 52px; padding: 9px 11px; border-radius: 11px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 6px; text-align: left;
+    }
+    .ruta-fila[aria-pressed="true"] {
+      border-color: var(--senal); box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 8%, var(--superficie));
+    }
+    .rf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .rf-nom { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--texto); min-width: 0; }
+    .rf-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c-r); flex-shrink: 0; }
+    .rf-num { font-size: 12px; font-weight: 700; color: var(--texto); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .rf-barra-row { display: flex; align-items: center; gap: 8px; }
+    .rf-barra { flex: 1; height: 6px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; border: 1px solid var(--linea); }
+    .rf-lleno { display: block; height: 100%; border-radius: 999px; background: var(--c-r); }
+
+    .pill-ok, .pill-curso, .pill-pend {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-ok { background: var(--exito-fondo); border: 1px solid var(--exito); color: var(--exito-texto); }
+    .pill-curso { background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-pend { background: var(--superficie-elevada); border: 1px solid var(--borde-control); color: var(--secundario); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--linea); border-radius: 11px; background: var(--fondo); }
+    table { width: 100%; min-width: 310px; border-collapse: collapse; font-size: 12.5px; }
+    caption { text-align: left; padding: 8px 10px; font-size: 11.5px; color: var(--secundario); border-bottom: 1px solid var(--linea); }
+    thead th { text-align: left; padding: 8px 10px; font-size: 10.5px; text-transform: uppercase; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    tbody th, tbody td { padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    tbody th { text-align: left; color: var(--texto); font-weight: 700; }
+    tbody td { color: var(--secundario); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .pie { margin-top: auto; border-top: 1px solid var(--linea); padding: 14px; font-size: 12px; color: var(--secundario); }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 20 · 2/2</strong> · Radar de progreso móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-curso" aria-pressed="true">1 · En curso (39/90)</button>
+        <button type="button" class="modo-btn" id="est-dia1" aria-pressed="false">2 · Día 1</button>
+        <button type="button" class="modo-btn" id="est-completo" aria-pressed="false">3 · Completo</button>
+      </div>
+    </div>
+
+    <header class="cab">
+      <a class="marca" href="#inicio">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="avatar-cab" href="#cuenta" aria-label="Mi cuenta: Ana Ruiz">AR</a>
+      </div>
+    </header>
+
+    <main id="inicio">
+      <div>
+        <p class="kicker">Inicio · Fase 4 · Interruptor radar</p>
+        <h1>Tu radar de progreso</h1>
+        <p class="sub">Avance real en las 7 rutas de la academia.</p>
+      </div>
+
+      <section class="kpis" aria-label="Resumen global">
+        <article class="kpi">
+          <span class="kpi-lbl">Niveles</span>
+          <strong class="kpi-val" id="kpi-niv">39 / 90</strong>
+          <span class="kpi-det" id="kpi-niv-det">43 % total</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-lbl">Rutas completas</span>
+          <strong class="kpi-val" id="kpi-rutas">1 / 7</strong>
+          <span class="kpi-det" id="kpi-rutas-det">Programación</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-lbl">Racha</span>
+          <strong class="kpi-val" id="kpi-racha">6 días</strong>
+          <span class="kpi-det">Meta: 12 / 15</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-lbl">Experiencia</span>
+          <strong class="kpi-val" id="kpi-xp">4 680 XP</strong>
+          <span class="kpi-det">Python</span>
+        </article>
+      </section>
+
+      <section class="radar-panel" aria-label="Gráfica y desglose de rutas">
+        <figure class="radar-fig">
+          <svg class="radar-svg" id="radar-svg" viewBox="-40 0 500 388" role="group" aria-label="Gráfica heptagonal de las 7 rutas">
+            <title>Radar de progreso de las 7 rutas</title>
+          </svg>
+          <figcaption>Toca un eje o una ruta para enfocarla.</figcaption>
+        </figure>
+
+        <div id="banner-dia1" class="aviso-sereno" hidden>
+          <strong>Tu radar crecerá a medida que completes retos.</strong> Empieza por Programación para iluminar el primer eje.
+        </div>
+        <div id="banner-completo" class="aviso-exito" hidden>
+          ¡Completaste las 7 rutas (90 de 90 niveles)!
+        </div>
+
+        <div class="foco-card" id="foco-card">
+          <div>
+            <span class="foco-lbl" id="foco-lbl">Siguiente recomendada</span>
+            <strong class="foco-tit" id="foco-tit">Web: frontend y backend</strong>
+            <span class="foco-det" id="foco-det">6 de 10 niveles · 60 %</span>
+          </div>
+          <a class="btn-pri" id="foco-cta" href="#rutas">Continuar Web · Nivel 7 →</a>
+        </div>
+
+        <div class="tablist" role="tablist" aria-label="Formato del desglose">
+          <button type="button" class="tab-btn" role="tab" id="tab-resumen" aria-selected="true">Resumen</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-tabla" aria-selected="false" tabindex="-1">Tabla</button>
+        </div>
+
+        <div id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen">
+          <div class="rutas-lista" id="rutas-lista"></div>
+        </div>
+
+        <div id="panel-tabla" role="tabpanel" aria-labelledby="tab-tabla" hidden>
+          <div class="table-wrap" role="region" tabindex="0" aria-labelledby="cap-m">
+            <table>
+              <caption id="cap-m">Avance por ruta (desliza para ver todo)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ruta</th>
+                  <th scope="col">Niv.</th>
+                  <th scope="col">Avance</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">NEXUS LABS · Academia desde cero.</footer>
+  </div>
+
+  <script>
+    (function () {
+      const RUTAS = [
+        { slug: "programacion", nom: "Programación", corto: "Programación", total: 19, color: "var(--ruta-programacion)", sig: "Nivel 1" },
+        { slug: "web", nom: "Web: frontend y backend", corto: "Web", total: 10, color: "var(--ruta-web)", sig: "Nivel 7" },
+        { slug: "datos", nom: "Bases de datos", corto: "Datos", total: 16, color: "var(--ruta-datos)", sig: "Nivel 7" },
+        { slug: "git", nom: "Git", corto: "Git", total: 10, color: "var(--ruta-git)", sig: "Nivel 6" },
+        { slug: "linux", nom: "Linux", corto: "Linux", total: 11, color: "var(--ruta-linux)", sig: "Nivel 4" },
+        { slug: "docker", nom: "Docker", corto: "Docker", total: 8, color: "var(--ruta-docker)", sig: "Nivel 1" },
+        { slug: "seguridad", nom: "Ciberseguridad", corto: "Seguridad", total: 16, color: "var(--ruta-seguridad)", sig: "Nivel 1" }
+      ];
+      const ESC = {
+        curso: { hechos: [19, 6, 6, 5, 3, 0, 0], foco: "web", racha: "6 días", xp: "4 680 XP" },
+        dia1: { hechos: [0, 0, 0, 0, 0, 0, 0], foco: "programacion", racha: "0 días", xp: "0 XP" },
+        completo: { hechos: [19, 10, 16, 10, 11, 8, 16], foco: "programacion", racha: "34 días", xp: "10 800 XP" }
+      };
+      let esc = "curso", foco = "web";
+
+      function estadoRuta(h, t) {
+        if (h >= t) return { txt: "Completa", cls: "pill-ok" };
+        if (h > 0) return { txt: "En curso", cls: "pill-curso" };
+        return { txt: "Pendiente", cls: "pill-pend" };
+      }
+
+      function render() {
+        const sc = ESC[esc];
+        const sum = sc.hechos.reduce((a, b) => a + b, 0);
+        const comp = RUTAS.filter((r, i) => sc.hechos[i] >= r.total).length;
+        document.getElementById("kpi-niv").textContent = `${sum} / 90`;
+        document.getElementById("kpi-niv-det").textContent = `${Math.round(sum / 90 * 100)} % total`;
+        document.getElementById("kpi-rutas").textContent = `${comp} / 7`;
+        document.getElementById("kpi-rutas-det").textContent = comp === 0 ? "Sin terminar" : comp === 7 ? "Todas" : `${comp} completa`;
+        document.getElementById("kpi-racha").textContent = sc.racha;
+        document.getElementById("kpi-xp").textContent = sc.xp;
+        document.getElementById("banner-dia1").hidden = esc !== "dia1";
+        document.getElementById("banner-completo").hidden = esc !== "completo";
+
+        const svg = document.getElementById("radar-svg");
+        const cx = 210, cy = 198, maxR = 114, n = RUTAS.length;
+        const pt = (i, r) => {
+          const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        };
+        let html = `<title>Radar de progreso de las 7 rutas</title>`;
+        [0.25, 0.5, 0.75, 1].forEach((lvl) => {
+          const pts = Array.from({ length: n }, (_, i) => pt(i, maxR * lvl).map((v) => v.toFixed(1)).join(",")).join(" ");
+          html += `<polygon class="radar-anillo" points="${pts}" />`;
+        });
+        for (let i = 0; i < n; i++) {
+          const [ex, ey] = pt(i, maxR);
+          html += `<line class="radar-eje" x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" />`;
+        }
+        const poly = RUTAS.map((r, i) => {
+          const f = sc.hechos[i] / r.total;
+          return pt(i, f === 0 ? 5 : maxR * f).map((v) => v.toFixed(1)).join(",");
+        }).join(" ");
+        html += `<polygon class="radar-poly" points="${poly}" />`;
+
+        RUTAS.forEach((r, i) => {
+          const h = sc.hechos[i], pct = Math.round(h / r.total * 100), f = h / r.total;
+          const [vx, vy] = pt(i, f === 0 ? 5 : maxR * f);
+          const [tx, ty] = pt(i, maxR + 28);
+          const cos = Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / n);
+          const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end";
+          const dy = i === 0 ? -12 : (i === 3 || i === 4 ? 12 : 2);
+          const act = r.slug === foco;
+          html += `<text class="radar-lbl" x="${tx.toFixed(1)}" y="${(ty + dy).toFixed(1)}" text-anchor="${anchor}">${r.corto}</text>`;
+          html += `<text class="radar-pct" x="${tx.toFixed(1)}" y="${(ty + dy + 15).toFixed(1)}" text-anchor="${anchor}">${pct}%</text>`;
+          html += `<g class="radar-vertice" role="button" tabindex="0" data-slug="${r.slug}" aria-pressed="${act}" aria-label="${r.nom}: ${h} de ${r.total}">`;
+          html += `<circle class="aro" cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="15" />`;
+          html += `<circle class="pto" cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${act ? 7 : 5.5}" fill="${r.color}" />`;
+          html += `</g>`;
+        });
+        svg.innerHTML = html;
+
+        const idx = Math.max(0, RUTAS.findIndex((r) => r.slug === foco));
+        const rf = RUTAS[idx], hf = sc.hechos[idx], pctF = Math.round(hf / rf.total * 100);
+        document.getElementById("foco-card").style.setProperty("--c-foco", rf.color);
+        document.getElementById("foco-lbl").textContent = hf >= rf.total ? "Ruta completada" : hf > 0 ? "En progreso" : "Lista para empezar";
+        document.getElementById("foco-tit").textContent = rf.nom;
+        document.getElementById("foco-det").textContent = `${hf} de ${rf.total} niveles · ${pctF} %`;
+        document.getElementById("foco-cta").textContent = hf >= rf.total ? `Repasar ${rf.corto} →` : hf > 0 ? `Continuar ${rf.corto} · ${rf.sig} →` : `Empezar ${rf.corto} →`;
+
+        document.getElementById("rutas-lista").innerHTML = RUTAS.map((r, i) => {
+          const h = sc.hechos[i], pct = Math.round(h / r.total * 100), st = estadoRuta(h, r.total);
+          return `
+            <button type="button" class="ruta-fila" style="--c-r:${r.color}" data-slug="${r.slug}" aria-pressed="${r.slug === foco}">
+              <span class="rf-top">
+                <span class="rf-nom"><span class="rf-dot" aria-hidden="true"></span><span>${r.nom}</span></span>
+                <span class="rf-num">${h}/${r.total}</span>
+              </span>
+              <span class="rf-barra-row">
+                <span class="rf-barra" aria-hidden="true"><span class="rf-lleno" style="width:${pct}%"></span></span>
+                <span class="${st.cls}">${st.txt}</span>
+              </span>
+            </button>
+          `;
+        }).join("");
+
+        document.getElementById("tabla-body").innerHTML = RUTAS.map((r, i) => {
+          const h = sc.hechos[i], pct = Math.round(h / r.total * 100), st = estadoRuta(h, r.total);
+          return `<tr><th scope="row">${r.corto}</th><td>${h}/${r.total}</td><td>${pct}%</td><td>${st.txt}</td></tr>`;
+        }).join("");
+
+        svg.querySelectorAll("[data-slug]").forEach((el) => el.addEventListener("click", () => { foco = el.dataset.slug; render(); }));
+        document.querySelectorAll("#rutas-lista [data-slug]").forEach((el) => el.addEventListener("click", () => { foco = el.dataset.slug; render(); }));
+      }
+
+      function setEsc(id) {
+        ["est-curso", "est-dia1", "est-completo"].forEach((k) => document.getElementById(k).setAttribute("aria-pressed", String(k === "est-" + id)));
+        esc = id; foco = ESC[id].foco; render();
+      }
+      document.getElementById("est-curso").addEventListener("click", () => setEsc("curso"));
+      document.getElementById("est-dia1").addEventListener("click", () => setEsc("dia1"));
+      document.getElementById("est-completo").addEventListener("click", () => setEsc("completo"));
+
+      function setTab(which) {
+        const res = which === "resumen";
+        document.getElementById("tab-resumen").setAttribute("aria-selected", String(res));
+        document.getElementById("tab-resumen").tabIndex = res ? 0 : -1;
+        document.getElementById("tab-tabla").setAttribute("aria-selected", String(!res));
+        document.getElementById("tab-tabla").tabIndex = res ? -1 : 0;
+        document.getElementById("panel-resumen").hidden = !res;
+        document.getElementById("panel-tabla").hidden = res;
+      }
+      document.getElementById("tab-resumen").addEventListener("click", () => setTab("resumen"));
+      document.getElementById("tab-tabla").addEventListener("click", () => setTab("tabla"));
+
+      document.getElementById("btn-tema").addEventListener("click", (e) => {
+        const claro = document.documentElement.getAttribute("data-theme") !== "claro";
+        document.documentElement.setAttribute("data-theme", claro ? "claro" : "oscuro");
+        e.currentTarget.textContent = claro ? "Tema oscuro" : "Tema claro";
+        e.currentTarget.setAttribute("aria-pressed", String(claro));
+      });
+
+      setEsc("curso");
+    })();
+  </script>
+</body>
+</html>
