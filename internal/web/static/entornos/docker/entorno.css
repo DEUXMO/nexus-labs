@@ -138,29 +138,6 @@ body {
   gap: 0.5rem;
   margin-left: auto;
 }
-.movil-tabs { display: none; gap: 0.25rem; }
-.movil-tabs button {
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
-  min-height: 2rem;
-  padding: 0 0.625rem;
-  border-radius: 8px;
-  border: 1px solid var(--borde-control);
-  background: var(--fondo);
-  color: var(--secundario);
-  cursor: pointer;
-}
-.movil-tabs button[aria-selected="true"] {
-  background: var(--acento-fondo);
-  border-color: var(--acento);
-  color: var(--texto);
-}
-.tab-cont {
-  margin-left: 0.25rem;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.7rem;
-}
 
 .btn-real, .btn-mini, .btn-accion, .btn-primario, .btn-secundario, .btn-enlace-real {
   font: inherit;
@@ -559,26 +536,44 @@ body {
 
 /* Adaptación por ancho del propio contenedor (escritorio estrecho o móvil 390px) */
 @container taller (width < 720px) {
-  .movil-tabs { display: flex; }
-  .taller-rejilla { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  /* Una fila con la carpeta y «Docker real», y debajo las pestañas. */
+  .taller-cab { padding: 0.25rem 0 0; gap: 0; }
+  .taller-estado { flex: 1; padding-left: 0.75rem; }
+  .insignia-motor { display: none; }
+  .taller-utilidades { display: contents; }
+  .btn-real { min-height: 2.75rem; margin-right: 0.75rem; border-color: var(--acento); }
+  .vistas { order: 1; flex: 1 0 100%; border-bottom: 0; }
+
+  .taller-rejilla { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .barra-lateral {
     border-right: 0;
     border-bottom: 1px solid var(--linea);
-    padding: 0.375rem 0.5rem;
-    flex-direction: row;
-    align-items: center;
+    padding: 0.5rem;
     overflow-x: auto;
   }
   .lateral-titulo, .estado-memoria { display: none; }
   .lateral-nav { display: flex; gap: 0.375rem; }
-  .nav-recurso { width: auto; min-height: 2rem; padding: 0.25rem 0.5625rem; font-size: 0.75rem; white-space: nowrap; }
+  .nav-recurso { width: auto; min-height: 2.75rem; padding: 0.25rem 0.625rem; font-size: 0.75rem; white-space: nowrap; }
 
-  .zona-trabajo { grid-template-rows: minmax(12rem, 1fr) minmax(8.5rem, 0.85fr); }
-  .paneles-superiores { grid-template-columns: 1fr; }
+  .zona-trabajo { grid-row: 2; grid-template-rows: minmax(0, 1fr); }
+  .paneles-superiores { grid-template: minmax(0, 1fr) / minmax(0, 1fr); border-bottom: 0; }
   .panel-archivos { border-right: 0; }
-  .taller[data-vista="terminal"] .panel-archivos { display: none; }
-  .taller[data-vista="archivos"] .panel-terminal { display: none; }
-  .prompt-etiqueta { max-width: 9.25rem; overflow: hidden; text-overflow: ellipsis; }
+  .panel-terminal > .panel-cab, .prompt-etiqueta { display: none; }
+  .taller:not([data-vista="terminal"]) .term-salida,
+  .taller:not([data-vista="archivos"]) .panel-archivos,
+  .taller:not([data-vista="inspector"]) .panel-inspector,
+  .taller:not([data-vista="inspector"]) .barra-lateral { display: none; }
+  /* La línea de comandos sigue abajo en las tres. */
+  .taller[data-vista="archivos"] .paneles-superiores { grid-template-rows: minmax(0, 1fr) auto; }
+  .taller[data-vista="inspector"] .zona-trabajo { grid-template-rows: minmax(0, 1fr) auto; }
+  .taller[data-vista="inspector"] .panel-inspector { order: -1; }
+
+  .term-entrada { gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  #cmd-input { min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--borde-control); border-radius: 10px; background: var(--fondo-codigo); font-size: 16px; }
+  #btn-ir-term { display: inline-flex; min-width: 2.75rem; min-height: 2.75rem; border-radius: 10px; font-size: 1rem; }
+  .btn-mini, .btn-accion, .pestana-archivo, .barra-nuevo-archivo input,
+  .btn-cerrar-x, .btn-secundario, .btn-primario { min-width: 2.75rem; min-height: 2.75rem; }
+  .barra-nuevo-archivo input, .editor-codigo { font-size: 16px; }
 }
 
 @container tabla (width < 460px) {

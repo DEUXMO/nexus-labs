@@ -7,8 +7,6 @@
 
   var taller = document.getElementById('taller');
   var rutaTrabajo = document.getElementById('ruta-trabajo');
-  var tabTerminal = document.getElementById('tab-terminal');
-  var tabArchivos = document.getElementById('tab-archivos');
   var cntArchivos = document.getElementById('cnt-archivos');
   var cntContenedores = document.getElementById('cnt-contenedores');
   var cntImagenes = document.getElementById('cnt-imagenes');
@@ -79,21 +77,8 @@
     return n;
   }
 
-  function mostrarVistaMovil(vista, enfocar) {
-    taller.setAttribute('data-vista', vista);
-    var esTerm = vista === 'terminal';
-    tabTerminal.setAttribute('aria-selected', esTerm ? 'true' : 'false');
-    tabTerminal.tabIndex = esTerm ? 0 : -1;
-    tabArchivos.setAttribute('aria-selected', esTerm ? 'false' : 'true');
-    tabArchivos.tabIndex = esTerm ? -1 : 0;
-    if (enfocar) {
-      if (esTerm) cmdInput.focus();
-      else if (!editorArchivo.hidden) editorArchivo.focus();
-    }
-  }
-
-  tabTerminal.addEventListener('click', function () { mostrarVistaMovil('terminal', true); });
-  tabArchivos.addEventListener('click', function () { mostrarVistaMovil('archivos', true); });
+  // En el teléfono se ve una cosa a la vez: la terminal, los archivos o el inspector.
+  var elegirVista = root.NexusTerminal.vistas(taller, document.getElementById('vistas'));
 
   function nombreArchivoSeguro(crudo) {
     var s = String(crudo || '').trim().replace(/\\/g, '/').replace(/^(\.\/)+/, '').replace(/^\/+/, '');
@@ -410,10 +395,17 @@
     var cmd = cmdInput.value.trim();
     if (!cmd) return;
     cmdInput.value = '';
+    elegirVista('terminal'); // lo que responda se lee en la terminal
     ejecutarComando(cmd);
   }
 
+  function comandoAnterior() {
+    histPos = Math.max(0, histPos - 1);
+    cmdInput.value = historial[histPos] || '';
+  }
+
   btnIrTerm.addEventListener('click', enviarComandoTerminal);
+  root.NexusTerminal.atajos(document.getElementById('atajos'), cmdInput, { anterior: comandoAnterior });
 
   cmdInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
@@ -422,8 +414,7 @@
     } else if (e.key === 'ArrowUp') {
       if (historial.length === 0) return;
       e.preventDefault();
-      histPos = Math.max(0, histPos - 1);
-      cmdInput.value = historial[histPos] || '';
+      comandoAnterior();
     } else if (e.key === 'ArrowDown') {
       if (historial.length === 0) return;
       e.preventDefault();
@@ -625,7 +616,8 @@
     termEstado.textContent = 'Listo';
     renderArchivos();
     renderTabla();
-    mostrarVistaMovil(esc.pestana === 'files' ? 'archivos' : 'terminal', false);
+    elegirVista(esc.pestana === 'files' ? 'archivos' : 'terminal');
+    avisar('accion', { texto: 'Limpiar' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -655,7 +647,7 @@
           escribirTerm('term-note', nota);
           avisar('salida', { texto: nota });
         } else {
-          var ayuda = 'Escribe tu comando en la terminal de abajo y pulsa Enter o «Ir».';
+          var ayuda = 'Escribe tu comando en la terminal de abajo y pulsa Enter o «↵».';
           escribirTerm('term-note', ayuda);
           avisar('salida', { texto: ayuda });
         }
@@ -680,6 +672,10 @@
           linea: null,
           original: ''
         });
+        break;
+      case 'accion':
+        elegirVista('terminal');
+        limpiarTerm();
         break;
       case 'enfocar':
         if (taller.getAttribute('data-vista') === 'archivos' && !editorArchivo.hidden) {

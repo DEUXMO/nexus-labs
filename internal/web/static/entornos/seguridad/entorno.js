@@ -116,6 +116,7 @@
     alCambiar: function (texto) { avisar('cambio', { codigo: texto, generacion: generacionActual }); }
   });
 
+  root.NexusTerminal.atajos(document.getElementById('atajos'), editorEl, terminal);
   tabConsola.addEventListener('click', function () { setMovilPane('consola'); });
   tabKillchain.addEventListener('click', function () { setMovilPane('killchain'); });
 
@@ -133,6 +134,7 @@
     }
     setMovilPane('consola');
     terminal.cargar(inicial);
+    avisar('accion', { texto: 'Limpiar' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -163,6 +165,10 @@
         var rC = terminal.enviar();
         var res = root.SeguridadComprobar.validar(id, terminal.texto(), sim, rC, escenario);
         avisar('resultado', { aprobado: !!(res && res.ok), mensaje: (res && res.msg) || '', salida: [], linea: null, original: '' });
+        break;
+      case 'accion': // solo limpia la vista: los comandos siguen contando
+        setMovilPane('consola');
+        terminal.agregar('clear');
         break;
       case 'enfocar':
         editorEl.focus();
