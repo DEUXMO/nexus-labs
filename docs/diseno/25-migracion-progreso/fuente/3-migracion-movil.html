@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 25 · 3/3 · Traer progreso en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --r-prog: #38bdf8;
+      --r-docker: #818cf8;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --r-prog: #0369a1;
+      --r-docker: #4338ca;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .maqueta-bar {
+      padding: 6px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 6px; font-size: 11px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      min-height: 58px; padding: 6px 14px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .marca {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 2px;
+      font-weight: 800; font-size: 14px; letter-spacing: 0.03em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-tema {
+      min-height: 44px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .avatar-cab {
+      min-width: 44px; min-height: 44px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--texto);
+    }
+
+    main { padding: 16px 14px 28px; display: grid; gap: 14px; }
+    main > * { min-width: 0; }
+    .kicker {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--senal); margin-bottom: 3px;
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; line-height: 1.18; letter-spacing: -0.02em; }
+    .sub { margin: 0; font-size: 13px; color: var(--secundario); }
+
+    .card {
+      padding: 15px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 12px; min-width: 0;
+    }
+    .card h2 { margin: 0; font-size: 17px; font-weight: 800; }
+    .pill {
+      display: inline-flex; align-items: center; height: 23px; padding: 0 9px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800; white-space: nowrap; border: 1px solid transparent; justify-self: start;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-aviso { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+
+    .kpi-m {
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--exito);
+      background: var(--exito-fondo); color: var(--exito-texto);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .kpi-m strong { font-size: 20px; font-weight: 800; }
+    .kpi-m span { font-size: 12.5px; font-weight: 700; }
+
+    .ruta-item {
+      padding: 11px 12px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 4px; min-width: 0;
+    }
+    .ri-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ruta-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    .ri-sub { font-size: 12px; color: var(--secundario); }
+
+    details.ayuda-m {
+      border: 1px solid var(--linea); border-radius: 11px; background: var(--fondo); overflow: hidden;
+    }
+    details.ayuda-m > summary {
+      list-style: none; min-height: 46px; padding: 10px 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--texto);
+    }
+    details.ayuda-m > summary::-webkit-details-marker { display: none; }
+    details.ayuda-m > summary::before {
+      content: ""; width: 7px; height: 7px; flex-shrink: 0;
+      border-right: 2px solid var(--senal); border-bottom: 2px solid var(--senal);
+      transform: rotate(-45deg);
+    }
+    details.ayuda-m[open] > summary::before { transform: rotate(45deg); }
+    .ayuda-m p { margin: 0; padding: 10px 12px 12px; border-top: 1px solid var(--linea); font-size: 12.5px; color: var(--secundario); }
+
+    .exito-caja {
+      padding: 16px; border-radius: 12px; border: 1px solid var(--exito);
+      background: var(--exito-fondo); color: var(--exito-texto);
+      display: grid; gap: 6px;
+    }
+    .exito-caja h2 { margin: 0; font-size: 19px; font-weight: 800; color: var(--exito-texto); }
+    .exito-caja p { margin: 0; font-size: 13px; color: var(--exito-texto); }
+
+    .btn-pri, .btn-sec {
+      width: 100%; min-height: 48px; padding: 0 16px; border-radius: 11px;
+      font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri { border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); }
+    .btn-sec { border: 1px solid var(--borde-control); background: var(--superficie-elevada); color: var(--texto); font-weight: 700; }
+    .status-aviso {
+      margin: 0; padding: 9px 11px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12px; color: var(--secundario); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 25 · 3/3 · Traer progreso en móvil (390 px)</strong></span>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" id="est-mov-previa" aria-pressed="true">1 · Vista previa móvil</button>
+      <button type="button" class="modo-btn" id="est-mov-exito" aria-pressed="false">2 · Importación lista</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <a class="marca" href="#inicio">
+      <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+        <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+        <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <div class="cab-der">
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+      <a class="avatar-cab" href="#cuenta" aria-label="Perfil de Ana Ruiz">AR</a>
+    </div>
+  </header>
+
+  <main>
+    <div>
+      <span class="kicker">Fase 5 · Mi cuenta</span>
+      <h1>Traer mi progreso</h1>
+      <p class="sub">Suma tu avance de la versión anterior sin borrar lo que ya hiciste aquí.</p>
+    </div>
+
+    <section class="card" id="vista-mov-previa" aria-labelledby="tit-mp">
+      <span class="pill pill-aviso">Pendiente de confirmar</span>
+      <h2 id="tit-mp">Vista previa de respaldo</h2>
+      <div class="kpi-m">
+        <span>Total a sumar</span>
+        <strong>+22 retos · +220 XP</strong>
+      </div>
+
+      <div class="ruta-item">
+        <div class="ri-top">
+          <strong><span class="ruta-dot" style="background:var(--r-prog);" aria-hidden="true"></span>01 · Programación</strong>
+          <span class="pill pill-ok">+14 nuevos</span>
+        </div>
+        <span class="ri-sub mono">LOG-1 a LOG-18 · 3 previos conservados</span>
+      </div>
+
+      <div class="ruta-item">
+        <div class="ri-top">
+          <strong><span class="ruta-dot" style="background:var(--r-docker);" aria-hidden="true"></span>06 · Docker</strong>
+          <span class="pill pill-ok">+8 nuevos</span>
+        </div>
+        <span class="ri-sub mono">DOCK-1 a DOCK-8 · 0 previos</span>
+      </div>
+
+      <details class="ayuda-m">
+        <summary>¿Qué pasa si lo subo otra vez?</summary>
+        <p>Es seguro reimportar: los retos que ya estén completos se omiten y no duplican XP.</p>
+      </details>
+
+      <div style="display:grid; gap:9px;">
+        <button type="button" class="btn-pri" id="btn-mov-confirmar">Confirmar e importar 22 retos</button>
+        <button type="button" class="btn-sec" id="btn-mov-cancelar">Cancelar</button>
+      </div>
+    </section>
+
+    <section class="card" id="vista-mov-exito" aria-labelledby="tit-me" hidden>
+      <div class="exito-caja">
+        <h2 id="tit-me">22 retos importados</h2>
+        <p>Se sumaron <strong>+14</strong> de Programación y <strong>+8</strong> de Docker (<strong>+220 XP</strong>) el <strong>2026-12-26</strong>.</p>
+      </div>
+      <div class="ruta-item">
+        <strong>Tu avance previo sigue intacto</strong>
+        <span class="ri-sub">Los 3 retos que ya habías terminado aquí no se modificaron.</span>
+      </div>
+      <a class="btn-pri" href="#inicio">Ir a mi inicio →</a>
+    </section>
+
+    <p class="status-aviso" id="mov-status" role="status" aria-live="polite">Vista previa lista: 22 retos nuevos (+220 XP).</p>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const bPrev = $("est-mov-previa");
+    const bEx = $("est-mov-exito");
+
+    function setVista(exito) {
+      $("vista-mov-previa").hidden = exito;
+      $("vista-mov-exito").hidden = !exito;
+      bPrev.setAttribute("aria-pressed", String(!exito));
+      bEx.setAttribute("aria-pressed", String(exito));
+      $("mov-status").textContent = exito
+        ? "Importación completada: 22 retos sumados (+220 XP)."
+        : "Vista previa lista: 22 retos nuevos (+220 XP).";
+    }
+
+    bPrev.addEventListener("click", () => setVista(false));
+    bEx.addEventListener("click", () => setVista(true));
+    $("btn-mov-confirmar").addEventListener("click", () => setVista(true));
+    $("btn-mov-cancelar").addEventListener("click", () => {
+      $("mov-status").textContent = "Importación cancelada; no se modificó tu progreso.";
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>
