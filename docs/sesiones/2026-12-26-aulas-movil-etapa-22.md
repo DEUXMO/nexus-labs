@@ -23,6 +23,14 @@ Programa el marco común de `docs/diseno/22-aulas-movil/` en las 8 aulas con ent
 - **«Ejecutar»** baja a la barra del aula.
 - Diferencias: sin colores en la consulta ni tiempo de ejecución (el simulador no lo mide), y las colecciones no listan sus campos, porque cada documento puede tener los suyos.
 
-**Falta:** Git y Linux (3), Docker y Seguridad (4). Hasta entonces usan el marco nuevo con su interior de siempre.
+## Parte 3: Git y Linux
+
+- **Pestañas:** Git tiene Terminal, Cambios e Historial, con su cuenta; Linux, Terminal y Carpeta y permisos. Antes, el historial y la lista de archivos no se veían en el teléfono.
+- **Línea de comandos** más grande, y **atajos** que escriben el comando sin ejecutarlo.
+- **«Limpiar»** hace lo mismo que `clear`: vacía la vista, pero lo hecho sigue contando.
+- Al ejecutar un comando desde otra pestaña se vuelve a la terminal, para leer la respuesta.
+- Diferencias: un atajo «↑» trae el comando anterior, porque el teclado del teléfono no tiene flechas; la rama y la carpeta siguen dentro del entorno, no en su título; y la salida va sin colores.
+
+**Falta:** Docker y Seguridad (4). Hasta entonces usan el marco nuevo con su interior de siempre.
 
 **Cómo deshacerlo:** revertir el PR.
