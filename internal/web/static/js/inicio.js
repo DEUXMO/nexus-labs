@@ -13,6 +13,18 @@
     t.textContent = dia + ', ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
   });
 
+  // Radar: tocar la gráfica elige la ruta que queda en esa dirección. Se mira la dirección y no el punto porque,
+  // con poco avance, los puntos quedan juntos en el centro. Sin JavaScript se elige en la lista.
+  var dibujo = document.querySelector('.radar-dibujo');
+  if (dibujo) {
+    var ejes = document.querySelectorAll('.radar-lista input');
+    dibujo.addEventListener('click', function (e) {
+      var p = new DOMPoint(e.clientX, e.clientY).matrixTransform(dibujo.getScreenCTM().inverse());
+      var vuelta = Math.atan2(p.x - 210, 194 - p.y) / (2 * Math.PI); // 0 es arriba y crece como el reloj
+      ejes[Math.round((vuelta + 1) * ejes.length) % ejes.length].click();
+    });
+  }
+
   var filtros = document.getElementById('rutas-filtros');
   if (!filtros) return;
   var botones = Array.prototype.slice.call(filtros.querySelectorAll('[data-filtro]'));

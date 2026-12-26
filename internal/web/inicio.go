@@ -36,6 +36,7 @@ type vistaInicio struct {
 	Actividad []actividadInicio // lo último que completó
 
 	Rutas []rutaInicio
+	Radar *vistaRadar // nil con el interruptor «radar» apagado
 }
 
 type nivelInicio struct {
@@ -54,6 +55,9 @@ type rutaInicio struct {
 	TotalRetos    int
 	TotalPartes   int
 	EstadoTexto   string
+
+	siguienteNivel int // número del primer nivel sin terminar; 0 si ya los terminó o la ruta está cerrada
+	siguienteURL   string
 }
 
 // metaSemanal cuenta los retos completados desde el lunes. Los días van en UTC, como la racha.
@@ -180,11 +184,15 @@ func (v *vistaInicio) ponerRutas(rutas []Route, cursos map[string]*contenido.Cur
 			for _, n := range niveles {
 				item.RetosHechos += n.Hechos
 				item.TotalRetos += n.Retos
+				if item.siguienteNivel == 0 && n.URL != "" && n.Estado != "hecho" {
+					item.siguienteNivel, item.siguienteURL = n.Numero, n.URL
+				}
 			}
 		}
 		switch {
 		case r.Status != "abierta":
 			item.EstadoTexto = "Próximamente"
+			item.siguienteNivel, item.siguienteURL = 0, ""
 		case item.TotalRetos > 0 && item.RetosHechos == item.TotalRetos:
 			item.EstadoTexto = "Completada"
 		case item.RetosHechos > 0:

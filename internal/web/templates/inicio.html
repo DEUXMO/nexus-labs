@@ -1,3 +1,49 @@
+{{define "radar"}}
+<section class="radar" id="radar" aria-labelledby="titulo-radar">
+  <div class="radar-cab">
+    <h2 id="titulo-radar">Tu radar de progreso</h2>
+    <p class="inicio-nota">Cuanto más lejos del centro, más niveles completaste en esa ruta. Llevas el {{.Porcentaje}} % de la academia.</p>
+  </div>
+  <div class="radar-cuerpo">
+    <figure class="radar-figura">
+      {{/* Es un dibujo de la lista de al lado, que tiene los mismos datos: el lector de pantalla usa la lista. */}}
+      <svg class="radar-dibujo" viewBox="-26 24 472 330" aria-hidden="true" focusable="false">
+        {{range .Anillos}}<polygon class="radar-anillo" points="{{.Puntos}}"/>{{end}}
+        {{range .Ejes}}<line class="radar-eje" x1="210" y1="194" x2="{{.BordeX}}" y2="{{.BordeY}}"/>{{end}}
+        <polygon class="radar-forma" points="{{.Forma}}"/>
+        {{range .Anillos}}<text class="radar-escala" x="{{.TextoX}}" y="{{.TextoY}}">{{.Porcentaje}} %</text>{{end}}
+        {{range $i, $e := .Ejes}}<g class="radar-punto radar-punto-{{numeroRuta $i}}" data-ruta="{{.Slug}}"><text class="radar-nombre" x="{{.TextoX}}" y="{{.TextoY}}" text-anchor="{{.Ancla}}">{{.Corto}}</text><text class="radar-cifra" x="{{.TextoX}}" y="{{.PorcientoY}}" text-anchor="{{.Ancla}}">{{.Porcentaje}} %</text><circle class="radar-aro" cx="{{.X}}" cy="{{.Y}}" r="12"/><circle class="radar-centro" cx="{{.X}}" cy="{{.Y}}" r="5.5"/></g>{{end}}
+      </svg>
+    </figure>
+    <div class="radar-lado">
+      {{if not .NivelesHechos}}<p class="radar-aviso">Tu radar crece con cada nivel que completes. Empieza por la ruta marcada.</p>{{else if eq .RutasCompletas (len .Ejes)}}<p class="radar-aviso radar-aviso-listo">¡Completaste las {{len .Ejes}} rutas de la academia! Puedes repasar cualquier reto cuando quieras.</p>{{end}}
+      {{range $i, $e := .Ejes}}
+      <div class="radar-ficha radar-ficha-{{numeroRuta $i}}" data-ruta="{{.Slug}}">
+        <div>
+          <p class="radar-ficha-estado">{{.EstadoTexto}}</p>
+          <h3>{{.Name}}</h3>
+          <p class="inicio-nota">{{.NivelesHechos}} de {{.TotalNiveles}} niveles · {{.Porcentaje}} %</p>
+        </div>
+        {{if .SiguienteURL}}<a class="boton boton-secundario" href="{{.SiguienteURL}}">{{if .RetosHechos}}Continuar{{else}}Empezar{{end}} {{.Corto}} · Nivel {{.SiguienteNivel}} <span aria-hidden="true">→</span></a>{{else}}<a class="boton boton-secundario" href="/rutas/{{.Slug}}">{{if eq .EstadoTexto "Completada"}}Repasar{{else}}Ver{{end}} {{.Corto}} <span aria-hidden="true">→</span></a>{{end}}
+      </div>
+      {{end}}
+      <fieldset class="radar-lista">
+        <legend class="solo-lectores">Elige una ruta para ver cómo vas</legend>
+        {{range $i, $e := .Ejes}}
+        <label class="radar-fila" data-ruta="{{.Slug}}">
+          <input type="radio" name="eje" id="eje-{{numeroRuta $i}}" autocomplete="off"{{if .Elegido}} checked{{end}}>
+          <span class="radar-fila-nombre">{{.Name}}</span>
+          <progress class="ruta-progreso" value="{{.NivelesHechos}}" max="{{.TotalNiveles}}" aria-hidden="true"></progress>
+          <span class="radar-fila-cuenta">{{.NivelesHechos}} / {{.TotalNiveles}}<span class="solo-lectores"> niveles</span></span>
+          <span class="radar-pildora" data-estado="{{.EstadoTexto}}">{{.EstadoTexto}}</span>
+        </label>
+        {{end}}
+      </fieldset>
+    </div>
+  </div>
+</section>
+{{end}}
+
 {{define "contenido"}}
 <div class="contenedor inicio">
   <section class="inicio-cabeza" aria-labelledby="titulo-inicio">
@@ -15,13 +61,24 @@
       <p class="inicio-detalle">Haz que el programa muestre un mensaje. Unos 10 minutos.</p>
       {{end}}
     </div>
+    {{with .Inicio.Radar}}
+    <dl class="marcador">
+      <div class="marcador-avance"><dt>Niveles completados</dt><dd>{{.NivelesHechos}} / {{.TotalNiveles}}</dd></div>
+      <div><dt>Rutas completas</dt><dd>{{.RutasCompletas}} / {{len .Ejes}}</dd></div>
+      <div class="marcador-racha"><dt>Racha</dt><dd>{{$.Resumen.Racha}} {{if eq $.Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
+      <div class="marcador-xp"><dt>XP</dt><dd>{{$.Resumen.XP}}</dd></div>
+    </dl>
+    {{else}}
     <dl class="marcador">
       <div class="marcador-racha"><dt>Racha</dt><dd>{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</dd></div>
       <div><dt>Retos de la semana</dt><dd>{{.Inicio.Meta.Hechos}} / {{.Inicio.Meta.Meta}}</dd></div>
       <div class="marcador-avance"><dt>Avance de la ruta</dt><dd>{{.Inicio.Avance}} %</dd></div>
       <div class="marcador-xp"><dt>XP</dt><dd>{{.Resumen.XP}}</dd></div>
     </dl>
+    {{end}}
   </section>
+
+  {{with .Inicio.Radar}}{{template "radar" .}}{{end}}
 
   <section class="paso" aria-label="Tu siguiente paso" data-ruta="{{.Primera.Slug}}">
     <div class="paso-cabeza">

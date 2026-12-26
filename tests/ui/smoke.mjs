@@ -249,6 +249,19 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio**');
   const enlaceInicio = (await page.locator('.cabecera-nombre > span:not(.cabecera-avatar):visible').innerText()).trim();
   ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
+  if (await page.locator('.radar').count()) {
+    // Etapa 20: con teclado o tocando la gráfica se elige una ruta, y se ve solo su ficha.
+    const ficha = async () => (await page.locator('.radar-ficha:visible h3').allTextContents()).join();
+    ok(`${id}: el radar abre en la ruta donde sigues`, (await ficha()) === 'Programación', await ficha());
+    const punto = await page.locator('.radar-punto-4 .radar-nombre').boundingBox();
+    await page.mouse.click(punto.x + punto.width / 2, punto.y + punto.height / 2);
+    ok(`${id}: tocar el radar elige esa ruta`, (await ficha()) === 'Git', await ficha());
+    await page.locator('#eje-4').press('ArrowUp');
+    ok(`${id}: la lista del radar se maneja con el teclado`, (await ficha()) === 'Bases de datos', await ficha());
+    const fuera = await page.locator('.radar').evaluate((r) => [...r.querySelectorAll('.radar-lado *')].filter((e) => e.offsetParent && !e.closest('.solo-lectores') && e.getBoundingClientRect().right > r.getBoundingClientRect().right).length);
+    ok(`${id}: nada se sale de la tarjeta del radar`, fuera === 0, String(fuera));
+    await page.locator('.radar').screenshot({ path: `${OUT}${id}-radar.png` });
+  }
   if (vista.isMobile) {
     // Etapa 21: la cabecera de la ruta no se parte en columnas, la parte elegida queda a la vista y nada se sale de su tarjeta.
     const otra = await page.context().newPage();
