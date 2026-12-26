@@ -169,8 +169,8 @@ func TestCargarDatos(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["datos"]
-	if c == nil || len(c.Partes) != 2 || len(c.Niveles) != 16 {
-		t.Fatalf("datos debe tener 2 partes y 16 niveles, tiene %v", c)
+	if c == nil || len(c.Partes) != 4 || len(c.Niveles) != 28 {
+		t.Fatalf("datos debe tener 4 partes y 28 niveles, tiene %v", c)
 	}
 	if c.Entorno != "sql" || c.RequiereLenguaje() {
 		t.Errorf("metadatos de datos inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
@@ -182,6 +182,14 @@ func TestCargarDatos(t *testing.T) {
 		if i >= 8 {
 			wantID = "NOSQL-" + strconv.Itoa(i-7)
 			wantEnv = "nosql"
+		}
+		if i >= 16 {
+			wantID = "REDIS-" + strconv.Itoa(i-15)
+			wantEnv = "redis"
+		}
+		if i >= 22 {
+			wantID = "NEO-" + strconv.Itoa(i-21)
+			wantEnv = "neo4j"
 		}
 		if n.ID != wantID {
 			t.Errorf("nivel %d: id=%q, esperaba %q", i+1, n.ID, wantID)
@@ -196,8 +204,8 @@ func TestCargarDatos(t *testing.T) {
 			}
 		}
 	}
-	if total != 64 {
-		t.Errorf("datos debe sumar 64 retos, suma %d", total)
+	if total != 112 {
+		t.Errorf("datos debe sumar 112 retos, suma %d", total)
 	}
 }
 
@@ -657,5 +665,30 @@ func TestNivel1PythonDesdeCero(t *testing.T) {
 				t.Errorf("%s: JavaScript no cambia todavía", r.ID)
 			}
 		}
+	}
+}
+
+func TestSinPartesApagadas(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["datos"]
+	if c.SinPartesApagadas(func(string) bool { return true }) != c {
+		t.Error("con todo encendido debe ser el mismo curso")
+	}
+	v := c.SinPartesApagadas(func(string) bool { return false })
+	if len(v.Partes) != 2 || len(v.Niveles) != 16 || v.Reto("REDIS-1.1.1") != nil || v.Reto("NOSQL-8.4.1") == nil {
+		t.Errorf("sin Redis ni Neo4j deben quedar 2 partes y 16 niveles, quedan %d y %d", len(v.Partes), len(v.Niveles))
+	}
+	if s := v.Siguiente(v.Reto("NOSQL-8.4.1")); s != nil {
+		t.Errorf("después del último reto visible no va %s", s.ID)
+	}
+	soloNeo := c.SinPartesApagadas(func(i string) bool { return i == "entorno-neo4j" })
+	if s := soloNeo.Siguiente(soloNeo.Reto("NOSQL-8.4.1")); s == nil || s.ID != "NEO-1.1.1" {
+		t.Errorf("sin Redis, después de NoSQL va NEO-1.1.1, no %v", s)
+	}
+	if len(c.Partes) != 4 || c.Reto("REDIS-1.1.1") == nil {
+		t.Error("el curso original no debe cambiar")
 	}
 }

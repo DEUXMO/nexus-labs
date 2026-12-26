@@ -1,0 +1,88 @@
+{
+  "id": "REDIS-6",
+  "nombre": "Proyecto final: caché y sesiones",
+  "pasos": [
+    "Sesiones en su propia base",
+    "Contar visitas",
+    "Borrar la caché a tiempo",
+    "El panel completo"
+  ],
+  "retos": [
+    {
+      "id": "REDIS-6.1.1",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Sesiones en su propia base",
+      "entorno": "redis",
+      "explicacion": "Redis trae varias bases numeradas. Empiezas en la `0`, y con `SELECT` te pasas a otra.\n\nEn este proyecto las sesiones van en la base `1`, separadas de lo demás.",
+      "ejemplo": "SELECT 1\nHSET sesion:9 nombre \"Luz\"\nEXPIRE sesion:9 60",
+      "despues": "Un hash también puede caducar, pero caduca entero.",
+      "tarea": "En la base `1`, crea la ficha `sesion:101` con `nombre` `Ana` y `rol` `estudiante`, y haz que caduque en `1800` segundos.",
+      "pista": "Son tres líneas: `SELECT`, `HSET` y `EXPIRE`.",
+      "inicial": {
+        "comandos.redis": "# 1. Cambia de base  2. Crea la sesión  3. Ponle caducidad\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-6.1.1"
+      },
+      "exito": "¡Muy bien! Las sesiones viven en db1, separadas y con fecha de caducidad."
+    },
+    {
+      "id": "REDIS-6.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Contar visitas",
+      "entorno": "redis",
+      "explicacion": "`INCR` suma `1` y responde el total. Si la clave no existe, empieza desde `0`.",
+      "ejemplo": "INCR clics\nINCR clics",
+      "despues": "Leer, sumar en tu programa y volver a guardar puede perder visitas si llegan dos a la vez. `INCR` no.",
+      "tarea": "Registra 3 visitas en `visitas:inicio` y después lee el total.",
+      "pista": "Repite `INCR visitas:inicio` tres veces y termina con `GET`.",
+      "inicial": {
+        "comandos.redis": "# Llegaron 3 visitas, una por una\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-6.2.1"
+      },
+      "exito": "¡Eso es! Tres visitas contadas sin perder ninguna."
+    },
+    {
+      "id": "REDIS-6.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Borrar la caché a tiempo",
+      "entorno": "redis",
+      "explicacion": "Una caché es una copia. Si cambias el dato original, la copia queda **atrasada** y la app enseña algo que ya no es cierto.\n\nLo más simple es borrar la copia: la próxima visita la volverá a crear.",
+      "ejemplo": "SET precio 10\nSET cache:precio 10 EX 60\nSET precio 12\nDEL cache:precio",
+      "despues": "`cache:ranking` es la copia del podio de `ranking:notas`.",
+      "tarea": "Suma `20` puntos a `diego` en `ranking:notas` y borra `cache:ranking`, que quedó atrasada.",
+      "pista": "Primero `ZINCRBY` y después `DEL`.",
+      "inicial": {
+        "comandos.redis": "# Diego entregó el trabajo final: +20 puntos\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-6.3.1"
+      },
+      "exito": "¡Bien pensado! Sin la copia vieja, nadie verá un ranking atrasado."
+    },
+    {
+      "id": "REDIS-6.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El panel completo",
+      "entorno": "redis",
+      "explicacion": "Junta lo aprendido: un contador, una caché que caduca y una sesión en su propia base.",
+      "ejemplo": "INCR clics\nSET cache:menu \"ok\" EX 30\nSELECT 1\nSET sesion:luz \"activa\" EX 60",
+      "despues": "El orden importa: `SELECT` cambia la base de todo lo que viene después.",
+      "tarea": "En la base `0`, suma una visita a `visitas:panel` y guarda `cache:panel` con `listo` durante `120` segundos. Después, en la base `1`, guarda `sesion:ana` con `activa` durante `1800` segundos.",
+      "pista": "Son cuatro líneas, con el `SELECT 1` justo antes de la última.",
+      "inicial": {
+        "comandos.redis": "# Base 0: visita y caché\n\n# Base 1: sesión\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-6.4.1"
+      },
+      "exito": "¡Proyecto terminado! Contador, caché y sesiones, cada cosa en su sitio."
+    }
+  ]
+}

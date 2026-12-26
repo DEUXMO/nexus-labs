@@ -1,0 +1,88 @@
+{
+  "id": "REDIS-1",
+  "nombre": "Primeras claves: SET y GET",
+  "pasos": [
+    "Guardar con SET",
+    "Leer con GET",
+    "Borrar y comprobar",
+    "Varias claves a la vez"
+  ],
+  "retos": [
+    {
+      "id": "REDIS-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Guardar con SET",
+      "entorno": "redis",
+      "explicacion": "Redis guarda los datos en la memoria, y por eso responde muy rápido. Cada dato tiene una **clave**, que es su nombre, y un **valor**.\n\n`SET` guarda un valor. Si la clave ya existía, lo cambia por el nuevo.",
+      "ejemplo": "SET saludo \"hola\"",
+      "despues": "Es costumbre separar las partes del nombre con dos puntos, como en `curso:actual`.",
+      "tarea": "Guarda el valor `redis` en la clave `curso:actual`.",
+      "pista": "Se escribe `SET`, luego la clave y luego el valor.",
+      "inicial": {
+        "comandos.redis": "# Escribe tu comando aquí\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-1.1.1"
+      },
+      "exito": "¡Muy bien! Guardaste tu primera clave."
+    },
+    {
+      "id": "REDIS-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Leer con GET",
+      "entorno": "redis",
+      "explicacion": "`GET` devuelve el valor de una clave. Si no existe, responde `(nil)`, que significa «nada».\n\nEn «Claves» están las que ya hay guardadas.",
+      "ejemplo": "SET saludo \"hola\"\nGET saludo",
+      "despues": "`GET` solo sirve para textos y números. Los otros tipos tienen sus propias órdenes.",
+      "tarea": "Lee el valor de la clave `sesion:ana`.",
+      "pista": "Es una sola orden: `GET` y el nombre de la clave.",
+      "inicial": {
+        "comandos.redis": "# Lee la sesión de Ana\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-1.2.1"
+      },
+      "exito": "¡Correcto! Leíste el valor de sesion:ana."
+    },
+    {
+      "id": "REDIS-1.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Borrar y comprobar",
+      "entorno": "redis",
+      "explicacion": "`DEL` borra una clave y responde cuántas borró. `EXISTS` responde `1` si la clave existe y `0` si no.",
+      "ejemplo": "SET prueba \"x\"\nDEL prueba\nEXISTS prueba",
+      "despues": "Guardar un texto vacío no es borrar: la clave seguiría existiendo.",
+      "tarea": "Borra `sesion:ana` y, en la línea siguiente, comprueba que ya no existe.",
+      "pista": "Primero `DEL sesion:ana` y debajo `EXISTS sesion:ana`.",
+      "inicial": {
+        "comandos.redis": "# Borra la sesión y compruébalo\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-1.3.1"
+      },
+      "exito": "¡Eso es! EXISTS responde 0: la clave ya no está."
+    },
+    {
+      "id": "REDIS-1.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Varias claves a la vez",
+      "entorno": "redis",
+      "explicacion": "Cada orden es un viaje hasta el servidor. `MSET` guarda varias claves en un solo viaje, y `MGET` las lee de la misma forma.",
+      "ejemplo": "MSET color:1 \"azul\" color:2 \"verde\"\nMGET color:1 color:2",
+      "despues": "`MGET` responde en el mismo orden en que pides las claves.",
+      "tarea": "Guarda `aula:1` con `Algoritmos` y `aula:2` con `Redes` en una sola orden. Después lee las dos con otra.",
+      "pista": "`MSET` lleva clave, valor, clave, valor. `MGET` solo lleva las claves.",
+      "inicial": {
+        "comandos.redis": "# Guarda las dos aulas con una orden y léelas con otra\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-1.4.1"
+      },
+      "exito": "¡Perfecto! Dos claves en un solo viaje."
+    }
+  ]
+}

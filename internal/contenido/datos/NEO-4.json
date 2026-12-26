@@ -1,0 +1,88 @@
+{
+  "id": "NEO-4",
+  "nombre": "Cambiar y borrar con cuidado",
+  "pasos": [
+    "Cambiar una propiedad",
+    "Calcular desde lo que hay",
+    "Borrar una relación",
+    "Un nodo con relaciones"
+  ],
+  "retos": [
+    {
+      "id": "NEO-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Cambiar una propiedad",
+      "entorno": "neo4j",
+      "explicacion": "Busca el nodo con `MATCH` y cambia lo que quieras con `SET`. Si la propiedad no existía, se crea.",
+      "ejemplo": "MATCH (e:Estudiante {nombre: \"Diego\"})\nSET e.edad = 26\nRETURN e",
+      "despues": "En `SET` sí se usa el signo igual.",
+      "tarea": "La ruta `SQL` ahora dura `22` horas. Actualízala.",
+      "pista": "Busca la ruta por su titulo y cambia `r.horas`.",
+      "inicial": {
+        "consulta.cypher": "// SQL ahora dura 22 horas\n"
+      },
+      "comprobar": {
+        "validador": "NEO-4.1.1"
+      },
+      "exito": "¡Muy bien! La ruta SQL ahora dura 22 horas."
+    },
+    {
+      "id": "NEO-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Calcular desde lo que hay",
+      "entorno": "neo4j",
+      "explicacion": "A la derecha del igual puedes usar el valor que ya tenía. Si no filtras, `SET` cambia **todos** los nodos que encontró `MATCH`.",
+      "ejemplo": "MATCH (e:Estudiante)\nSET e.edad = e.edad + 1\nRETURN e.nombre, e.edad",
+      "despues": "Antes de un cambio grande, prueba el `MATCH` con `RETURN` para ver a quién afecta.",
+      "tarea": "Suma `2` horas a cada una de las rutas.",
+      "pista": "`r.horas = r.horas + 2`, sin filtrar.",
+      "inicial": {
+        "consulta.cypher": "// Todas las rutas crecen 2 horas\n"
+      },
+      "comprobar": {
+        "validador": "NEO-4.2.1"
+      },
+      "exito": "¡Correcto! Cada ruta subió 2 horas a partir de las suyas."
+    },
+    {
+      "id": "NEO-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Borrar una relación",
+      "entorno": "neo4j",
+      "explicacion": "`DELETE` borra lo que le nombres. Para borrar una relación tienes que darle un nombre en el `MATCH`.",
+      "ejemplo": "MATCH (d:Estudiante {nombre: \"Diego\"})-[x:DOMINA]->(r:Ruta)\nDELETE x",
+      "despues": "Los nodos no se tocan: solo desaparece la flecha.",
+      "tarea": "`Ana` dejó la ruta `NoSQL`. Borra solo esa relación `CURSA`.",
+      "pista": "Indica los dos extremos, para no borrar también la de SQL.",
+      "inicial": {
+        "consulta.cypher": "// Ana sigue en SQL, pero dejó NoSQL\n"
+      },
+      "comprobar": {
+        "validador": "NEO-4.3.1"
+      },
+      "exito": "¡Eso es! Quitaste la relación y los dos nodos siguen ahí."
+    },
+    {
+      "id": "NEO-4.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Un nodo con relaciones",
+      "entorno": "neo4j",
+      "explicacion": "Un nodo que todavía tiene relaciones no se puede borrar: quedarían flechas apuntando a la nada.\n\n`DETACH DELETE` borra primero sus relaciones y después el nodo.",
+      "ejemplo": "MATCH (p:Proyecto {titulo: \"Tienda\"})\nDETACH DELETE p",
+      "despues": "Cuidado: `MATCH (n) DETACH DELETE n` vacía el grafo entero.",
+      "tarea": "Borra el proyecto `Biblio`, que ya se canceló.",
+      "pista": "Solo falta una palabra delante de `DELETE`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (p:Proyecto {titulo: \"Biblio\"})\nDELETE p\n"
+      },
+      "comprobar": {
+        "validador": "NEO-4.4.1"
+      },
+      "exito": "¡Bien hecho! DETACH quita las relaciones y después el nodo."
+    }
+  ]
+}

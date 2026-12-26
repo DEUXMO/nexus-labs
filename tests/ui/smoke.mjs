@@ -1040,8 +1040,8 @@ if (process.env.WEB === '1') {
     await page.screenshot({ path: `${OUT}api-${vista.nombre}.png` });
 
     if (vista.isMobile) {
-      // Etapa 22: las 8 aulas con entorno propio comparten cabecera, franja de avance y barra de abajo.
-      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
+      // Etapa 22: las aulas con entorno propio comparten cabecera, franja de avance y barra de abajo.
+      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', redis: 'datos/REDIS-6.4.1', neo4j: 'datos/NEO-6.4.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
       for (const [nombre, reto] of Object.entries(talleres)) {
         await ir(page, `${BASE}/aula/${reto}`);
         await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -1089,9 +1089,9 @@ if (process.env.DATOS === '1') {
     });
 
     await ir(page, BASE + '/rutas/datos');
-    ok(`${id}: /rutas/datos muestra 2 partes y 16 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 2 &&
-      (await page.locator('.tarjeta-nivel').count()) === 16 &&
+    ok(`${id}: /rutas/datos muestra 4 partes y 28 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 28 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/datos sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -1115,11 +1115,11 @@ if (process.env.DATOS === '1') {
     const altoSql = await marcoSql.locator('#res-envoltura').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: tabla SQL visible con altura cómoda`, altoSql >= 120, `${Math.round(altoSql)}px`);
     if (vista.isMobile) {
-      // Etapa 22: las tablas se despliegan con sus columnas, y los atajos escriben donde está el cursor.
-      ok(`${id}: las tablas llegan plegadas`, !(await marcoSql.locator('.tabla-cols').first().isVisible()));
-      await marcoSql.locator('#ver-esquema').click();
-      ok(`${id}: al abrirlas se ven sus columnas`, (await marcoSql.locator('.tabla-cols').first().isVisible()) && (await marcoSql.locator('.tabla-cols').first().textContent()).includes('nombre'));
-      await marcoSql.locator('#ver-esquema').click();
+      // Etapa 22: las tablas tienen su pestaña, con sus columnas, y los atajos escriben donde está el cursor.
+      await marcoSql.locator('#tab-bases').click();
+      await marcoSql.locator('.tabla summary', { hasText: 'alumnos' }).click();
+      ok(`${id}: en «Bases» se ven las columnas de una tabla`, (await marcoSql.locator('.tabla[open] .columnas').textContent()).includes('nombre'));
+      await marcoSql.locator('#tab-consulta').click();
       await escribir(editorSql, 'SELECT * FROM alumnos');
       await marcoSql.locator('.atajo', { hasText: 'WHERE' }).click();
       ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
@@ -1127,6 +1127,32 @@ if (process.env.DATOS === '1') {
     }
     const tablaSql = await marcoSql.locator('#res-tbody').textContent();
     ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
+
+    // Etapa 23: una base nueva escribe su SQL en la consulta, y el plan cambia al crear un índice.
+    const ejecutarSql = () => (vista.isMobile ? page.click('#accion-propia') : marcoSql.locator('#btn-ejecutar').click());
+    if (vista.isMobile) await marcoSql.locator('#tab-bases').click();
+    await marcoSql.locator('#btn-nueva-bd').click();
+    await marcoSql.locator('#nombre-bd').fill('Mi Tienda');
+    await marcoSql.locator('#crear-bd').click();
+    ok(`${id}: un nombre de base no válido se explica`, (await marcoSql.locator('#error-bd').textContent()).includes('guion bajo'));
+    await marcoSql.locator('#nombre-bd').fill('mi_tienda');
+    await marcoSql.locator('#nombre-bd').press('Enter');
+    ok(`${id}: «+ Nueva BD» escribe el SQL y se cambia a ella`, (await editorSql.inputValue()).endsWith('CREATE DATABASE mi_tienda;\n\\c mi_tienda') &&
+      (await marcoSql.locator('#conexion').textContent()) === 'postgres@5432 · mi_tienda' && !(await marcoSql.locator('#dialogo-bd').isVisible()));
+    if (vista.isMobile) await marcoSql.locator('#tab-bases').click();
+    await marcoSql.locator('.motor[data-motor=my]').click();
+    if (!(await marcoSql.locator('.btn-usar', { hasText: 'Usar academia_db' }).isVisible())) await marcoSql.locator('.base > summary', { hasText: 'academia_db' }).click();
+    await marcoSql.locator('.btn-usar', { hasText: 'Usar academia_db' }).click();
+    ok(`${id}: en MySQL se cambia de base con USE`, (await editorSql.inputValue()).endsWith('\nUSE academia_db;'));
+    await page.screenshot({ path: `${OUT}sql-bases-${vista.nombre}.png` });
+    await escribir(editorSql, 'CREATE INDEX idx_correo ON alumnos (correo);\nSELECT nombre FROM alumnos WHERE correo = \'ana@nexus.dev\';');
+    await marcoSql.locator('#tab-plan').click();
+    ok(`${id}: el plan compara sin índice y con él`, (await marcoSql.locator('.plan .insignia').allTextContents()).join() === 'Seq Scan,Index Scan');
+    await page.screenshot({ path: `${OUT}sql-plan-${vista.nombre}.png` });
+    await ejecutarSql();
+    ok(`${id}: ejecutar desde el plan enseña el resultado`, await marcoSql.locator('#res-tbody', { hasText: 'Ana' }).isVisible());
+    await marcoSql.locator('#tab-consulta').click();
+    await escribir(editorSql, 'SELECT * FROM alumnos;');
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
@@ -1160,6 +1186,24 @@ if (process.env.DATOS === '1') {
     const jsonNoSql = await marcoNoSql.locator('#res-json').textContent();
     ok(`${id}: db.productos.find() devuelve Teclado y Webcam`, jsonNoSql.includes('Teclado') && jsonNoSql.includes('Webcam'));
 
+    // Etapa 23: base y colección nuevas desde el diálogo, y los documentos en tarjetas sin crear HTML.
+    if (vista.isMobile) await marcoNoSql.locator('#tab-bases').click();
+    await marcoNoSql.locator('#btn-nueva-bd').click();
+    await marcoNoSql.locator('#nombre-bd').fill('mi_catalogo');
+    await marcoNoSql.locator('#nombre-bd').press('Enter');
+    ok(`${id}: sin nombre de colección, lo pide`, (await marcoNoSql.locator('#error-bd').textContent()).includes('colección'));
+    await marcoNoSql.locator('#nombre-col').fill('libros');
+    await marcoNoSql.locator('#crear-bd').click();
+    ok(`${id}: «+ Nueva BD» escribe use y createCollection`, (await editorNoSql.inputValue()).endsWith('use mi_catalogo\ndb.createCollection("libros")') &&
+      (await marcoNoSql.locator('#conexion').textContent()) === 'mongodb://local/mi_catalogo');
+    await page.screenshot({ path: `${OUT}nosql-bases-${vista.nombre}.png` });
+    await escribir(editorNoSql, 'db.productos.insertOne({ nombre: "<img src=x onerror=window.__xss=1>" })\ndb.productos.find()');
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoNoSql.locator('#btn-ejecutar').click();
+    ok(`${id}: cada documento sale en su tarjeta, sin crear HTML`, (await marcoNoSql.locator('.documento').filter({ visible: true }).count()) === 6 &&
+      (await marcoNoSql.locator('#res-json img').count()) === 0 && (await marcoNoSql.locator(':root').evaluate(() => window.__xss)) === undefined);
+    await escribir(editorNoSql, 'db.productos.find()');
+
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
     await page.waitForFunction(() => document.getElementById('xp')?.textContent === '20', null, { timeout: 5000 }).catch(() => {});
@@ -1171,7 +1215,82 @@ if (process.env.DATOS === '1') {
     ok(`${id}: Explorador NoSQL sin scroll horizontal`, dPadreN <= 0 && dMarcoN <= 0, `padre=${dPadreN}px taller=${dMarcoN}px`);
     await page.screenshot({ path: `${OUT}nosql-${vista.nombre}.png` });
 
-    ok(`${id}: consola sin errores en Consola SQL y Explorador NoSQL`,
+    // 3) Consola Redis (REDIS-2.1.1): claves con caducidad, reloj y respuestas sin crear HTML.
+    await ir(page, BASE + '/aula/datos/REDIS-2.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoRedis = await tallerDibujado(page);
+    const editorRedis = marcoRedis.locator('#editor-redis');
+    await editorRedis.waitFor({ state: 'visible' });
+    const correrRedis = async (texto) => {
+      await escribir(editorRedis, texto);
+      if (vista.isMobile) await page.click('#accion-propia');
+      else await marcoRedis.locator('#btn-ejecutar').click();
+    };
+    await correrRedis('SET x "<img src=x onerror=window.__xss=1>"\nGET x\nGET alumno:101');
+    ok(`${id}: Redis responde a cada comando, explica el error y no crea HTML`, (await marcoRedis.locator('.res-redis tbody tr').count()) === 3 &&
+      (await marcoRedis.locator('#res-mensaje').textContent()).includes('guarda un HASH') &&
+      (await marcoRedis.locator('img').count()) === 0 && (await marcoRedis.locator(':root').evaluate(() => window.__xss)) === undefined);
+    const verClaves = async () => { if (vista.isMobile) await marcoRedis.locator('#tab-bases').click(); };
+    await verClaves();
+    await marcoRedis.locator('.clave', { hasText: 'ranking:notas' }).click();
+    ok(`${id}: tocar una clave escribe el comando que la lee`, (await editorRedis.inputValue()).endsWith('ZREVRANGE ranking:notas 0 -1 WITHSCORES') &&
+      (await marcoRedis.locator('.res-redis tbody tr').last().textContent()).includes('1) "ana"'));
+    await verClaves();
+    await marcoRedis.locator('#btn-adelantar').click();
+    ok(`${id}: al adelantar el reloj caduca la caché`, (await marcoRedis.locator('#ayuda-reloj').textContent()) === 'Caducó cache:ranking.' &&
+      (await marcoRedis.locator('.clave', { hasText: 'cache:ranking' }).count()) === 0);
+    await page.screenshot({ path: `${OUT}redis-${vista.nombre}.png` });
+    if (vista.isMobile) await marcoRedis.locator('#tab-consulta').click();
+    await escribir(editorRedis, 'SET sesion:bruno "activa"\nTTL sesion:bruno');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 10000 });
+    await escribir(editorRedis, 'SET sesion:bruno "activa" EX 1800\nTTL sesion:bruno');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    ok(`${id}: REDIS-2.1.1 aprobado enlaza a REDIS-2.2.1`, (await page.getAttribute('#siguiente', 'href')) === '/aula/datos/REDIS-2.2.1');
+    const dMarcoR = await marcoRedis.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Consola Redis sin scroll horizontal`, dMarcoR <= 0, `${dMarcoR}px`);
+
+    // 4) Explorador de grafos (NEO-2.2.1): el dibujo, las filas y la dirección de la flecha.
+    await ir(page, BASE + '/aula/datos/NEO-2.2.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoNeo = await tallerDibujado(page);
+    const editorNeo = marcoNeo.locator('#editor-cypher');
+    await editorNeo.waitFor({ state: 'visible' });
+    const correrNeo = async (texto) => {
+      await escribir(editorNeo, texto);
+      if (vista.isMobile) await page.click('#accion-propia');
+      else await marcoNeo.locator('#btn-ejecutar').click();
+    };
+    const verGrafo = async () => { if (vista.isMobile) await marcoNeo.locator('#tab-bases').click(); };
+    await correrNeo('CREATE (x:Ruta {titulo: "<img src=x onerror=window.__xss=1>"}) RETURN x');
+    ok(`${id}: Neo4j dibuja el nodo nuevo, lo señala y no crea HTML`, (await marcoNeo.locator('.grafo-svg .nodo').count()) === 9 && (await marcoNeo.locator('.nodo-toca').count()) === 1 &&
+      (await marcoNeo.locator('img').count()) === 0 && (await marcoNeo.locator(':root').evaluate(() => window.__xss)) === undefined);
+    await verGrafo();
+    const tapados = await marcoNeo.locator('.grafo-svg').evaluate((svg) => {
+      const cajas = [...svg.querySelectorAll('.arista-fondo, .nodo')].map((e) => e.getBoundingClientRect());
+      const chocan = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+      return cajas.flatMap((a, i) => cajas.slice(i + 1).filter((b) => chocan(a, b))).length;
+    });
+    ok(`${id}: en el grafo, los nombres y los nodos no se tapan`, tapados === 0, `${tapados} choques`);
+    await marcoNeo.locator('.coleccion', { hasText: '[:CURSA]' }).click();
+    ok(`${id}: tocar una relación escribe la consulta y señala sus flechas`, (await editorNeo.inputValue()).endsWith(';\nMATCH (a)-[r:CURSA]->(b) RETURN a, r, b') &&
+      (await marcoNeo.locator('.arista-toca').count()) === 4);
+    await page.screenshot({ path: `${OUT}neo4j-${vista.nombre}.png` });
+    if (vista.isMobile) await marcoNeo.locator('#tab-consulta').click();
+    await escribir(editorNeo, 'MATCH (r:Ruta {titulo: "SQL"})-[:USA]->(p:Proyecto) RETURN p.titulo');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 10000 });
+    await escribir(editorNeo, 'MATCH (r:Ruta {titulo: "SQL"})<-[:USA]-(p:Proyecto) RETURN p.titulo');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    ok(`${id}: NEO-2.2.1 aprobado enlaza a NEO-2.3.1`, (await page.getAttribute('#siguiente', 'href')) === '/aula/datos/NEO-2.3.1');
+    const dMarcoG = await marcoNeo.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Explorador de grafos sin scroll horizontal`, dMarcoG <= 0, `${dMarcoG}px`);
+
+    ok(`${id}: consola sin errores en las cuatro consolas de datos`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }
