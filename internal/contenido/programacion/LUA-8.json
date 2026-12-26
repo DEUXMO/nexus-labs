@@ -1,0 +1,476 @@
+{
+  "id": "LUA-8",
+  "nombre": "Un juego completo",
+  "pasos": [
+    "Cuando algo falla",
+    "Pilas y turnos",
+    "Partidas guardadas",
+    "El proyecto"
+  ],
+  "retos": [
+    {
+      "id": "LUA-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Que un fallo no lo pare todo",
+      "explicacion": "Un error detiene el programa entero. En un juego, eso es cerrarse en la cara del jugador.\n\n`pcall` usa una función **con red**: si falla, no detiene nada. Devuelve `true` y el resultado si fue bien, o `false` y el mensaje si no.\n\nSe le da la función sin paréntesis, y sus datos detrás: `pcall(f, 1, 2)`.",
+      "ejemplo": "local function romper()\n    return nil + 1\nend\n\nlocal bien = pcall(romper)\nprint(bien)\nprint(\"El juego sigue\")\n",
+      "despues": "Muestra `false`, y el programa continúa.",
+      "tarea": "Repartir entre 0 piratas detiene el programa. Usa `pcall` con `dividir_botin`, 100 y 0. Si va bien, muestra `Cada uno: ` y el resultado. Si no, `No se puede repartir`.",
+      "pista": "`local bien, resultado = pcall(dividir_botin, 100, 0)`, y después un `if bien then`.",
+      "inicial": "local function dividir_botin(oro, piratas)\n    return oro // piratas\nend\n\nprint(\"Cada uno: \" .. dividir_botin(100, 0))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "No se puede repartir"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "pcall",
+            "mensaje": "El mensaje está bien. En este reto lo tiene que decidir `pcall`."
+          }
+        ]
+      },
+      "exito": "Úsalo donde algo pueda fallar por culpa de fuera: un archivo, la red, lo que escribe alguien."
+    },
+    {
+      "id": "LUA-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "«doce» no es 12",
+      "explicacion": "Lo que alguien escribe siempre llega como texto. `tonumber(\"19\")` lo convierte en el número 19. Pero si el texto no es un número, **no falla: devuelve** `nil`.\n\nEse `nil` explota más tarde, en la primera cuenta. Hay que mirarlo antes.",
+      "ejemplo": "print(tonumber(\"3.5\"))\nprint(tonumber(\"tres\"))\nprint(tonumber(\"  8  \"))\n",
+      "despues": "Muestra `3.5`, `nil` y 8. Los espacios de los lados no molestan.",
+      "tarea": "Con `\"doce\"` el programa se detiene. Haz que `leer_edad` devuelva `\"No es un número\"` en ese caso. Con `\"19\"` sigue dando 20.",
+      "pista": "Después de `tonumber`, pregunta si `edad` es `nil`.",
+      "inicial": "local function leer_edad(texto)\n    local edad = tonumber(texto)\n    return edad + 1\nend\n\nprint(leer_edad(\"19\"))\nprint(leer_edad(\"doce\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "leer_edad(\"19\")",
+            "da": 20
+          },
+          {
+            "prueba": "leer_edad(\"doce\")",
+            "da": "No es un número"
+          },
+          {
+            "prueba": "leer_edad(\"\")",
+            "da": "No es un número"
+          },
+          {
+            "prueba": "leer_edad(\"0\")",
+            "da": 1
+          },
+          {
+            "salida": [
+              "20",
+              "No es un número"
+            ]
+          }
+        ]
+      },
+      "exito": "Nunca te fíes de lo que llega de fuera sin mirarlo."
+    },
+    {
+      "id": "LUA-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Avisar de verdad",
+      "explicacion": "Tú también puedes crear errores. `error(\"mensaje\", 0)` **detiene** lo que se está haciendo y manda ese mensaje a quien haya puesto un `pcall`.\n\nSirve para cuando seguir no tiene sentido. El 0 del final hace que el mensaje salga limpio, sin el número de línea.",
+      "ejemplo": "local function abrir(llave)\n    if llave ~= \"oro\" then\n        error(\"Esa llave no sirve\", 0)\n    end\n    return \"Abierto\"\nend\n\nprint(pcall(abrir, \"oro\"))\nprint(pcall(abrir, \"lata\"))\n",
+      "despues": "Muestra `true Abierto` y `false Esa llave no sirve`.",
+      "tarea": "Escribe `comprar`, que recibe las monedas y un precio, y devuelve cuántas quedan. Si no alcanzan, da un error que diga cuántas faltan, como `Te faltan 30 monedas`.\n\nEl programa muestra 70 y después `false Te faltan 30 monedas`.",
+      "pista": "Primero el `if` con el `error`. Lo que falta es `precio - monedas`.",
+      "inicial": "-- escribe aquí la función comprar\n\nprint(comprar(100, 30))\nlocal bien, mensaje = pcall(comprar, 20, 50)\nprint(bien, mensaje)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "70",
+              "false\tTe faltan 30 monedas"
+            ]
+          },
+          {
+            "prueba": "comprar(5, 5)",
+            "da": 0
+          },
+          {
+            "prueba": "pcall(comprar, 0, 1)",
+            "dan": [
+              false,
+              "Te faltan 1 monedas"
+            ]
+          }
+        ]
+      },
+      "exito": "Un error con un buen mensaje ayuda más que cien disculpas."
+    },
+    {
+      "id": "LUA-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Deshacer",
+      "explicacion": "Para volver atrás hay que recordar lo último que hiciste, y después lo anterior. **Lo último que entra es lo primero que sale.** Eso se llama **pila**, como una pila de platos.\n\nEn Lua es una lista: se añade con `table.insert` y se saca con `table.remove`, sin decir la casilla.",
+      "ejemplo": "local platos = {}\ntable.insert(platos, \"azul\")\ntable.insert(platos, \"rojo\")\nprint(table.remove(platos))\n",
+      "despues": "Muestra `rojo`, que estaba arriba.",
+      "tarea": "Escribe `mover`, que guarda un paso en `historial`, y `deshacer`, que saca el último y lo devuelve. El programa muestra `sur`, `este` y 1.",
+      "pista": "Cada una es de una sola línea.",
+      "inicial": "local historial = {}\n\n-- escribe aquí las funciones mover y deshacer\n\nmover(\"norte\")\nmover(\"este\")\nmover(\"sur\")\nprint(deshacer())\nprint(deshacer())\nprint(#historial)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "sur",
+              "este",
+              "1"
+            ]
+          },
+          {
+            "prueba": "deshacer(), deshacer(), deshacer()",
+            "prepara": "mover(\"a\")\nmover(\"b\")",
+            "dan": [
+              "b",
+              "a",
+              "norte"
+            ]
+          }
+        ]
+      },
+      "exito": "El botón «Atrás» de tu navegador es una pila."
+    },
+    {
+      "id": "LUA-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Se coló la última",
+      "explicacion": "En la fila de una tienda pasa **primero quien llegó primero**. Eso es una **cola**, lo contrario de una pila.\n\n`table.remove(lista)` saca el último. Para una cola hay que sacar la casilla 1.",
+      "ejemplo": "local tareas = {\"lavar\", \"barrer\"}\nprint(table.remove(tareas, 1))\nprint(tareas[1])\n",
+      "despues": "Muestra `lavar` y después `barrer`, que avanzó.",
+      "tarea": "Ana llegó primero y atienden a Carla. Arréglalo para que muestre `Pasa Ana` y `Pasa Beto`.",
+      "pista": "Falta decir qué casilla sacar.",
+      "inicial": "local fila = {\"Ana\", \"Beto\", \"Carla\"}\n\nlocal function atender()\n    return table.remove(fila)\nend\n\nprint(\"Pasa \" .. atender())\nprint(\"Pasa \" .. atender())\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pasa Ana",
+              "Pasa Beto"
+            ]
+          },
+          {
+            "prueba": "fila",
+            "da": [
+              "Carla"
+            ]
+          },
+          {
+            "prueba": "atender()",
+            "prepara": "table.insert(fila, \"Dani\")",
+            "da": "Carla"
+          }
+        ]
+      },
+      "exito": "Pila para deshacer. Cola para atender."
+    },
+    {
+      "id": "LUA-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "¿A quién le toca?",
+      "explicacion": "En un juego de mesa los turnos dan vueltas. Quien juega pasa al final de la fila, y cuando todos jugaron, vuelve a empezar el primero.\n\nCon lo que ya sabes son tres pasos: sacar al primero, ponerlo al final y decir quién es.",
+      "ejemplo": "local canciones = {\"uno\", \"dos\", \"tres\"}\nlocal suena = table.remove(canciones, 1)\ntable.insert(canciones, suena)\nprint(suena, canciones[1], canciones[3])\n",
+      "despues": "Muestra `uno dos uno`: sonó la primera y quedó de última.",
+      "tarea": "Escribe `siguiente`, que recibe la lista de turnos, pasa al primero al final y devuelve su nombre.\n\nEl programa muestra a Luna, Bruno, Zoe y otra vez Luna.",
+      "pista": "Guarda lo que sale de `table.remove` antes de volver a meterlo.",
+      "inicial": "-- escribe aquí la función siguiente\n\nlocal mesa = {\"Luna\", \"Bruno\", \"Zoe\"}\nfor i = 1, 4 do\n    print(\"Juega \" .. siguiente(mesa))\nend\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Juega Luna",
+              "Juega Bruno",
+              "Juega Zoe",
+              "Juega Luna"
+            ]
+          },
+          {
+            "prueba": "t",
+            "prepara": "local t = {\"a\", \"b\", \"c\"}\nsiguiente(t)",
+            "da": [
+              "b",
+              "c",
+              "a"
+            ]
+          },
+          {
+            "prueba": "siguiente(t), siguiente(t)",
+            "prepara": "local t = {\"solo\"}",
+            "dan": [
+              "solo",
+              "solo"
+            ]
+          }
+        ]
+      },
+      "exito": "Con dos jugadores o con diez, sin tocar nada."
+    },
+    {
+      "id": "LUA-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Sacar los datos de un texto",
+      "explicacion": "Una partida guardada es un texto, como `vida=80`. Hay que volver a separarlo.\n\n`linea:match(patrón)` busca y **entrega los trozos que estén entre paréntesis**. `(%a+)=(%d+)` quiere decir: unas letras, un igual y unas cifras. Devuelve dos cosas.\n\nLas cifras llegan como texto. `tonumber` las convierte.",
+      "ejemplo": "local hora, minuto = (\"14:35\"):match(\"(%d+):(%d+)\")\nprint(hora)\nprint(tonumber(minuto) + 5)\n",
+      "despues": "Muestra 14 y 40.",
+      "tarea": "Escribe `leer_dato`, que recibe algo como `flechas=12` y devuelve el nombre y el valor, **como número**. El programa muestra `Tienes 12 flechas` y 13.",
+      "pista": "El patrón es `\"(%a+)=(%d+)\"`. Devuelve `nombre` y `tonumber(valor)`.",
+      "inicial": "-- escribe aquí la función leer_dato\n\nlocal cosa, cuantas = leer_dato(\"flechas=12\")\nprint(\"Tienes \" .. cuantas .. \" \" .. cosa)\nprint(cuantas + 1)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "leer_dato(\"flechas=12\")",
+            "dan": [
+              "flechas",
+              12
+            ]
+          },
+          {
+            "prueba": "leer_dato(\"oro=0\")",
+            "dan": [
+              "oro",
+              0
+            ]
+          },
+          {
+            "prueba": "leer_dato(\"  vida=100  \")",
+            "dan": [
+              "vida",
+              100
+            ]
+          },
+          {
+            "salida": [
+              "Tienes 12 flechas",
+              "13"
+            ]
+          }
+        ]
+      },
+      "exito": "Con un patrón y dos paréntesis te ahorraste media página."
+    },
+    {
+      "id": "LUA-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El 1 y el «1»",
+      "explicacion": "Para una tabla, el número `1` y el texto `\"1\"` son **dos nombres distintos**. Al leer datos de un texto, las cifras llegan como texto, y la tabla contesta que no hay nada.\n\nCon las comparaciones pasa igual: `1 == \"1\"` es `false`.",
+      "ejemplo": "local t = {}\nt[5] = \"número\"\nt[\"5\"] = \"texto\"\nprint(t[5], t[\"5\"])\nprint(5 == \"5\")\n",
+      "despues": "Muestra `número texto` y `false`.",
+      "tarea": "El jugador escribe el número de una puerta y el juego contesta `nil`. Arregla `color_de` para que muestre `roja` y `azul`.",
+      "pista": "Convierte `texto` en número antes de buscar.",
+      "inicial": "local puertas = {}\npuertas[1] = \"roja\"\npuertas[2] = \"azul\"\n\nlocal function color_de(texto)\n    return puertas[texto]\nend\n\nprint(color_de(\"1\"))\nprint(color_de(\"2\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "color_de(\"1\")",
+            "da": "roja"
+          },
+          {
+            "prueba": "color_de(\"2\")",
+            "da": "azul"
+          },
+          {
+            "prueba": "color_de(\"9\")",
+            "da": null
+          },
+          {
+            "salida": [
+              "roja",
+              "azul"
+            ]
+          }
+        ]
+      },
+      "exito": "Convierte los datos en cuanto llegan, y te olvidas del problema."
+    },
+    {
+      "id": "LUA-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cargar la partida",
+      "explicacion": "`match` encuentra la primera vez. `gmatch` va entregando **todas**, una por vuelta, y también entiende los paréntesis: en cada vuelta da los dos trozos.\n\nCon eso, un texto entero se convierte en una tabla.",
+      "ejemplo": "local suma = 0\nfor a, b in (\"1x2 3x4\"):gmatch(\"(%d+)x(%d+)\") do\n    suma = suma + a * b\nend\nprint(suma)\n",
+      "despues": "Muestra 14: 1 por 2 más 3 por 4. Lua convierte las cifras en número cuando haces una cuenta.",
+      "tarea": "Escribe `cargar`, que recibe un texto como `vida=80;oro=250;nivel=7` y devuelve una tabla con esos datos como números. El programa muestra `80 250 7`.",
+      "pista": "El patrón es el mismo del reto anterior al anterior. En cada vuelta: `partida[nombre] = tonumber(valor)`.",
+      "inicial": "-- escribe aquí la función cargar\n\nlocal p = cargar(\"vida=80;oro=250;nivel=7\")\nprint(p.vida, p.oro, p.nivel)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "cargar(\"vida=80;oro=250;nivel=7\")",
+            "da": {
+              "vida": 80,
+              "oro": 250,
+              "nivel": 7
+            }
+          },
+          {
+            "prueba": "cargar(\"a=1\")",
+            "da": {
+              "a": 1
+            }
+          },
+          {
+            "prueba": "next(cargar(\"\"))",
+            "da": null
+          },
+          {
+            "salida": [
+              "80\t250\t7"
+            ]
+          }
+        ]
+      },
+      "exito": "Muchos juegos pequeños guardan la partida exactamente así."
+    },
+    {
+      "id": "LUA-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Proyecto: el mapa",
+      "explicacion": "Empieza el proyecto final: un juego de aventuras en texto, en tres retos.\n\nEl mapa es una tabla. Cada lugar dice a dónde llevan sus salidas. `mapa.bosque.norte` es `\"castillo\"`. Lo que no está vale `nil`: por ahí no se puede ir.",
+      "ejemplo": "local salidas = {arriba = \"torre\"}\nlocal a_donde = salidas[\"abajo\"] or \"aquí mismo\"\nprint(a_donde)\n",
+      "despues": "Como no hay salida hacia abajo, muestra `aquí mismo`.",
+      "tarea": "Escribe `ir`, que recibe el lugar donde estás y una dirección, y devuelve el lugar nuevo. Si no hay salida por ahí, devuelve el mismo lugar.\n\nEl programa muestra `castillo` y `castillo`.",
+      "pista": "Los dos nombres están en variables, así que van entre corchetes: `mapa[lugar][direccion]`.",
+      "inicial": "local mapa = {\n    bosque = {norte = \"castillo\", este = \"lago\"},\n    castillo = {sur = \"bosque\"},\n    lago = {oeste = \"bosque\"}\n}\n\n-- escribe aquí la función ir\n\nprint(ir(\"bosque\", \"norte\"))\nprint(ir(\"castillo\", \"norte\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "ir(\"bosque\", \"norte\")",
+            "da": "castillo"
+          },
+          {
+            "prueba": "ir(\"castillo\", \"norte\")",
+            "da": "castillo"
+          },
+          {
+            "prueba": "ir(\"bosque\", \"este\")",
+            "da": "lago"
+          },
+          {
+            "prueba": "ir(\"lago\", \"oeste\")",
+            "da": "bosque"
+          },
+          {
+            "prueba": "ir(\"lago\", \"arriba\")",
+            "da": "lago"
+          },
+          {
+            "salida": [
+              "castillo",
+              "castillo"
+            ]
+          }
+        ]
+      },
+      "exito": "El mundo ya existe. Ahora hay que llenarlo."
+    },
+    {
+      "id": "LUA-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Proyecto: la llave que se multiplica",
+      "explicacion": "Guardar algo en otra tabla **no lo quita de la primera**. Si recoges la llave y sigue en el suelo, puedes recogerla cien veces. Muchos juegos famosos tuvieron ese fallo.\n\nPara borrar algo de una tabla con nombres, se le da el valor `nil`: `suelo.lago = nil`.",
+      "ejemplo": "local cofre = {oro = 5}\ncofre.oro = nil\nprint(cofre.oro)\nprint(next(cofre))\n",
+      "despues": "Muestra `nil` y `nil`: `next` da lo primero que haya, y ya no hay nada.",
+      "tarea": "Al recoger dos veces en el lago aparecen dos llaves. Arregla `recoger` para que muestre `Llevas 1`.",
+      "pista": "Después de guardarla en la mochila, bórrala del suelo.",
+      "inicial": "local suelo = {lago = \"llave\", bosque = \"antorcha\"}\nlocal mochila = {}\n\nlocal function recoger(lugar)\n    local cosa = suelo[lugar]\n    if cosa then\n        table.insert(mochila, cosa)\n    end\n    return cosa\nend\n\nrecoger(\"lago\")\nrecoger(\"lago\")\nprint(\"Llevas \" .. #mochila)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Llevas 1"
+            ]
+          },
+          {
+            "prueba": "recoger(\"bosque\"), recoger(\"bosque\")",
+            "dan": [
+              "antorcha",
+              null
+            ]
+          },
+          {
+            "prueba": "recoger(\"cueva\")",
+            "da": null
+          },
+          {
+            "prueba": "#mochila, suelo.lago, suelo.bosque",
+            "dan": [
+              1,
+              null,
+              "antorcha"
+            ]
+          }
+        ]
+      },
+      "exito": "Tapaste el truco que usaría cualquier tramposo."
+    },
+    {
+      "id": "LUA-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Proyecto: la aventura completa",
+      "explicacion": "La última pieza lo une todo: el mapa, los objetos y las órdenes del jugador, que llegan en un solo texto. `gmatch(\"%a+\")` las entrega de una en una.\n\nHaz una lista de lo que puede pasar con cada orden, y ponla en un `if` con varios `elseif`. El orden importa: primero lo que impide moverse, y al final moverse.",
+      "ejemplo": "local fuerza = 0\nfor orden in (\"subir subir bajar\"):gmatch(\"%a+\") do\n    if orden == \"subir\" then\n        fuerza = fuerza + 1\n    elseif orden == \"bajar\" then\n        fuerza = fuerza - 1\n    end\nend\nprint(fuerza)\n",
+      "despues": "Tres órdenes, y termina en 1.",
+      "tarea": "Escribe `jugar`, que recibe las órdenes. Empiezas en el `bosque`, y en el `lago` hay una `llave`. Con cada orden:\n\n`recoger`: muestra `Coges: llave` y la guarda. Si no hay nada, `No hay nada`.\n\nUna dirección sin salida: `Por ahí no`.\n\nHacia el castillo sin la llave: `Está cerrado`.\n\nSi se puede ir: `Llegas a: ` y el lugar.\n\nAl llegar al castillo, devuelve `true` y no lee más órdenes. Si se acaban las órdenes, devuelve `false`.",
+      "pista": "Tres variables dentro de la función: `lugar`, `suelo` y `tiene`. A dónde lleva una orden es `mapa[lugar][orden]`.",
+      "inicial": "local mapa = {\n    bosque = {norte = \"castillo\", este = \"lago\"},\n    castillo = {sur = \"bosque\"},\n    lago = {oeste = \"bosque\"}\n}\n\n-- escribe aquí la función jugar\n\nif jugar(\"norte este recoger oeste norte\") then\n    print(\"¡Ganaste!\")\nend\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Está cerrado",
+              "Llegas a: lago",
+              "Coges: llave",
+              "Llegas a: bosque",
+              "Llegas a: castillo",
+              "¡Ganaste!"
+            ]
+          },
+          {
+            "prueba": "jugar(\"sur recoger\")",
+            "da": false,
+            "salida": [
+              "Por ahí no",
+              "No hay nada"
+            ]
+          },
+          {
+            "prueba": "jugar(\"este recoger recoger oeste norte sur\")",
+            "da": true,
+            "salida": [
+              "Llegas a: lago",
+              "Coges: llave",
+              "No hay nada",
+              "Llegas a: bosque",
+              "Llegas a: castillo"
+            ]
+          },
+          {
+            "prueba": "jugar(\"\")",
+            "da": false,
+            "salida": []
+          }
+        ]
+      },
+      "exito": "Terminaste Lua. Empezaste mostrando un saludo y acabas de programar una aventura con mapa, objetos y final. Con esto mismo puedes empezar a crear en Roblox o en LÖVE."
+    }
+  ]
+}

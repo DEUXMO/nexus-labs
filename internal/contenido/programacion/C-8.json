@@ -1,0 +1,665 @@
+{
+  "id": "C-8",
+  "nombre": "Memoria y proyecto final",
+  "pasos": [
+    "Pedir y devolver",
+    "Listas que crecen",
+    "Fichas enlazadas",
+    "El proyecto"
+  ],
+  "retos": [
+    {
+      "id": "C-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Pedir memoria y devolverla",
+      "explicacion": "Hasta ahora había que saber el tamaño de una lista al escribir el programa. Con `malloc` se pide memoria **mientras el programa corre**, y se pide la que haga falta.\n\nHay que decir cuántos bytes. Para 5 enteros: `5 * sizeof(int)`. Devuelve la dirección donde empieza, que se usa como cualquier lista.\n\nEsa memoria es tuya hasta que la devuelvas con `free`. **Cada** `malloc` **lleva su** `free`. Las dos vienen en `<stdlib.h>`.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *notas = malloc(3 * sizeof(int));\n    notas[0] = 70;\n    notas[1] = 85;\n    notas[2] = 90;\n    printf(\"%d\\n\", notas[0] + notas[1] + notas[2]);\n    free(notas);\n    return 0;\n}\n",
+      "despues": "Muestra 245. La memoria viene **sin limpiar**: guarda algo antes de leerla.",
+      "tarea": "Pide memoria para `n` enteros en `cuadrados`. Guarda en cada casilla el cuadrado de su número, desde el 0, y muéstralos en una línea, con un espacio después de cada uno: `0 1 4 9`.\n\nAl final, devuelve la memoria.",
+      "pista": "`malloc(n * sizeof(int))`. El `free` va en la última línea, cuando ya no la necesitas.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int n = 4;\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "0 1 4 9"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 1
+            },
+            "salida": [
+              "0"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 7
+            },
+            "salida": [
+              "0 1 4 9 16 25 36"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "malloc",
+            "mensaje": "Los números están bien. En este reto la memoria se pide con `malloc`."
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "El mismo programa sirve para 4 números o para 40 000."
+    },
+    {
+      "id": "C-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Usar lo que ya devolviste",
+      "explicacion": "Después de `free`, esa memoria ya no es tuya. El puntero **sigue guardando la misma dirección**, y por eso C te deja usarlo. Pero allí ya puede haber otra cosa.\n\nMuchos ataques a navegadores aprovechan justo ese descuido. Se llama *use after free*.\n\nLa regla es sencilla: `free` va **después del último uso**, y una sola vez.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *caja = malloc(sizeof(int));\n    *caja = 9;\n    int copia = *caja;\n    free(caja);\n    caja = NULL;\n    printf(\"%d\\n\", copia);\n    return 0;\n}\n",
+      "despues": "Se guardó lo que hacía falta antes de devolverla. Poner `NULL` evita usarla por descuido.",
+      "tarea": "Este programa devuelve la memoria y después la lee. Arréglalo para que muestre `Suma: 59`, sin quitar el `free`.",
+      "pista": "Mueve una línea.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *edades = malloc(2 * sizeof(int));\n    edades[0] = 31;\n    edades[1] = 28;\n    free(edades);\n    printf(\"Suma: %d\\n\", edades[0] + edades[1]);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Suma: 59"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "malloc",
+            "mensaje": "La suma es correcta. Deja la memoria pedida con `malloc`: aquí se practica cuándo devolverla."
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "Pedir, usar, devolver. Siempre en ese orden."
+    },
+    {
+      "id": "C-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Una copia a la medida",
+      "explicacion": "La memoria de `malloc` tiene otra ventaja: **sigue viva cuando termina la función**. Por eso una función sí puede devolver la dirección de algo que pidió con `malloc`.\n\nEso crea una responsabilidad. Quien recibe esa dirección tiene que acordarse de hacer el `free`.\n\nPara un texto, recuerda la casilla del final: `strlen(texto) + 1`.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n\nint *crear(int valor) {\n    int *p = malloc(sizeof(int));\n    *p = valor;\n    return p;\n}\n\nint main(void) {\n    int *p = crear(8);\n    printf(\"%d\\n\", *p);\n    free(p);\n    return 0;\n}\n",
+      "despues": "`crear` pide la memoria y `main` la devuelve.",
+      "tarea": "Escribe `copiar`, que recibe un texto y devuelve la dirección de una copia nueva, con la memoria justa. `main` cambia la primera letra de la copia y muestra `Martagena`.",
+      "pista": "Pide sitio, copia con `strcpy` y devuelve la dirección.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n// escribe aquí la función copiar\n\nint main(void) {\n    char *a = copiar(\"Cartagena\");\n    a[0] = 'M';\n    printf(\"%s\\n\", a);\n    free(a);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "copiar",
+            "args": [
+              "Cartagena"
+            ],
+            "devuelve": "Cartagena"
+          },
+          {
+            "llama": "copiar",
+            "args": [
+              ""
+            ],
+            "devuelve": ""
+          },
+          {
+            "llama": "copiar",
+            "args": [
+              "x"
+            ],
+            "devuelve": "x"
+          },
+          {
+            "salida": [
+              "Martagena"
+            ]
+          }
+        ]
+      },
+      "exito": "C también trae esta: se llama `strdup`."
+    },
+    {
+      "id": "C-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una lista que crece",
+      "explicacion": "Si la memoria se queda corta, `realloc` la cambia por otra más grande y **conserva lo que había**:\n\n`lista = realloc(lista, 10 * sizeof(int));`\n\nPuede que la lista nueva esté en otro sitio. Por eso hay que **guardar la dirección que devuelve**. La anterior ya no vale, y no hay que hacerle `free`: de eso se encarga `realloc`.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void) {\n    char *t = malloc(3);\n    strcpy(t, \"Hi\");\n    t = realloc(t, 6);\n    strcat(t, \"lo!\");\n    printf(\"%s\\n\", t);\n    free(t);\n    return 0;\n}\n",
+      "despues": "Muestra `Hilo!`. Las dos letras de antes siguen ahí.",
+      "tarea": "El programa pide sitio para 2 números. Haz que quepan 4 con `realloc`, guarda 30 y 40 en las casillas nuevas y muestra `10 20 30 40`.",
+      "pista": "`realloc` recibe la lista y el tamaño **total** nuevo, no lo que añades.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *lista = malloc(2 * sizeof(int));\n    lista[0] = 10;\n    lista[1] = 20;\n\n    for (int i = 0; i < 4; i++) {\n        printf(\"%d \", lista[i]);\n    }\n    printf(\"\\n\");\n    free(lista);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "10 20 30 40"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "realloc",
+            "mensaje": "Los números están bien. En este reto la lista crece con `realloc`."
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "Las listas de Python y de JavaScript hacen esto por dentro cada vez que añades algo."
+    },
+    {
+      "id": "C-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Bytes no son casillas",
+      "explicacion": "`malloc` cuenta en **bytes**. Un `int` ocupa 4 y un `double`, 8. Si pides `malloc(5)` para cinco enteros, solo cabe uno y un trozo del segundo.\n\nEl programa suele parecer que funciona, porque C no revisa nada. Y un día, sin tocar esa línea, se rompe en otro lado.\n\nLa costumbre que lo evita: escribir siempre **cuántos por cuánto ocupa cada uno**.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    printf(\"%d %d %d\\n\", (int)sizeof(char), (int)sizeof(int), (int)sizeof(double));\n    double *medidas = malloc(3 * sizeof(double));\n    medidas[2] = 1.75;\n    printf(\"%.2f\\n\", medidas[2]);\n    free(medidas);\n    return 0;\n}\n",
+      "despues": "Muestra `1 4 8`. Solo con `char` coinciden los bytes y las casillas.",
+      "tarea": "`contar_hasta` pide poca memoria y escribe fuera de ella. Arréglala para que el programa muestre `1 5`.",
+      "pista": "Falta multiplicar por lo que ocupa cada entero.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\nint *contar_hasta(int n) {\n    int *lista = malloc(n);\n    for (int i = 0; i < n; i++) {\n        lista[i] = i + 1;\n    }\n    return lista;\n}\n\nint main(void) {\n    int *l = contar_hasta(5);\n    printf(\"%d %d\\n\", l[0], l[4]);\n    free(l);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "1 5"
+            ]
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "malloc(100",
+            "mensaje": "Así funciona con 5, pero no con 1000. Pide justo lo que hace falta para `n`."
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "Con `sizeof`, el programa sirve igual en un reloj que en un servidor."
+    },
+    {
+      "id": "C-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Tu propia lista sin límite",
+      "explicacion": "Con una ficha que lleve la memoria, cuántos datos hay (`largo`) y cuántos caben (`cabe`), se construye una lista a la que siempre se le puede añadir algo.\n\nCuando se llena, no se agranda de uno en uno, porque habría que copiar todo cada vez. Se **duplica** el sitio. Así, casi siempre hay hueco.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    char letras[10];\n    int largo;\n} Palabra;\n\nvoid poner(Palabra *p, char c) {\n    p->letras[p->largo] = c;\n    p->largo++;\n    p->letras[p->largo] = '\\0';\n}\n\nint main(void) {\n    Palabra p = {\"\", 0};\n    poner(&p, 's');\n    poner(&p, 'i');\n    printf(\"%s\\n\", p.letras);\n    return 0;\n}\n",
+      "despues": "`largo` dice cuántas hay y también en qué casilla va la siguiente.",
+      "tarea": "Escribe `agregar`, que añade un valor al final de la lista. Si está llena, primero **duplica** `cabe` y agranda la memoria.\n\n`main` empieza con sitio para 2 y añade 7 números. Tiene que terminar con `largo 7, cabe 8`.",
+      "pista": "Está llena cuando `largo` y `cabe` son iguales. El valor nuevo va en `datos[largo]`.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int *datos;\n    int largo;\n    int cabe;\n} Lista;\n\n// escribe aquí la función agregar\n\nint main(void) {\n    Lista l = {malloc(2 * sizeof(int)), 0, 2};\n    for (int i = 1; i <= 7; i++) {\n        agregar(&l, i * 10);\n    }\n    for (int i = 0; i < l.largo; i++) {\n        printf(\"%d \", l.datos[i]);\n    }\n    printf(\"\\nlargo %d, cabe %d\\n\", l.largo, l.cabe);\n    free(l.datos);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "10 20 30 40 50 60 70",
+              "largo 7, cabe 8"
+            ]
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "Así está hecha por dentro la lista de Python. La has escrito tú."
+    },
+    {
+      "id": "C-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Fichas que se dan la mano",
+      "explicacion": "Una ficha puede llevar dentro **la dirección de otra ficha igual**. Con eso se hace una cadena: cada una sabe dónde está la siguiente, como en una búsqueda del tesoro. Se llama **lista enlazada**, y a cada ficha, **nodo**.\n\nLa última apunta a `NULL`.\n\nPara recorrerla no hay números de casilla. Se avanza de una en una: `n = n->siguiente;`, hasta que `n` sea `NULL`.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct Nodo {\n    int valor;\n    struct Nodo *siguiente;\n} Nodo;\n\nint main(void) {\n    Nodo b = {8, NULL};\n    Nodo a = {5, &b};\n    printf(\"%d\\n\", a.valor);\n    printf(\"%d\\n\", a.siguiente->valor);\n    return 0;\n}\n",
+      "despues": "Desde `a` se llega al 8 siguiendo la flecha.",
+      "tarea": "Escribe `sumar`, que recibe la dirección del primer nodo y devuelve la suma de todos los valores. Una cadena vacía es `NULL`, y su suma es 0.",
+      "pista": "Repite mientras `n` no sea `NULL`: suma `n->valor` y pasa al siguiente.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct Nodo {\n    int valor;\n    struct Nodo *siguiente;\n} Nodo;\n\n// escribe aquí la función sumar\n\nint main(void) {\n    Nodo c = {30, NULL};\n    Nodo b = {20, &c};\n    Nodo a = {10, &b};\n    printf(\"%d\\n\", sumar(&a));\n    printf(\"%d\\n\", sumar(NULL));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sumar",
+            "args": [
+              {
+                "valor": 10,
+                "siguiente": {
+                  "valor": 20,
+                  "siguiente": {
+                    "valor": 30,
+                    "siguiente": null
+                  }
+                }
+              }
+            ],
+            "devuelve": 60
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              null
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              {
+                "valor": 7,
+                "siguiente": null
+              }
+            ],
+            "devuelve": 7
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              {
+                "valor": -1,
+                "siguiente": {
+                  "valor": 1,
+                  "siguiente": {
+                    "valor": -5,
+                    "siguiente": {
+                      "valor": 2,
+                      "siguiente": null
+                    }
+                  }
+                }
+              }
+            ],
+            "devuelve": -3
+          },
+          {
+            "salida": [
+              "60",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "Las canciones de una lista de reproducción se guardan así."
+    },
+    {
+      "id": "C-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Cortar la rama donde estás sentado",
+      "explicacion": "Cuando los nodos se piden con `malloc`, hay que devolverlos todos. No basta con `free(lista)`: eso devuelve **solo el primero**, y se pierde la dirección de los demás.\n\nEl fallo de siempre es hacer `free(n)` y después pedir `n->siguiente`. Ese dato estaba en la ficha que acabas de devolver.\n\nPrimero se guarda por dónde seguir. Después se devuelve.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Nodo {\n    int valor;\n    struct Nodo *siguiente;\n} Nodo;\n\nNodo *nuevo(int valor, Nodo *siguiente) {\n    Nodo *n = malloc(sizeof(Nodo));\n    n->valor = valor;\n    n->siguiente = siguiente;\n    return n;\n}\n\nint main(void) {\n    Nodo *lista = nuevo(7, nuevo(9, NULL));\n    Nodo *segundo = lista->siguiente;\n    free(lista);\n    printf(\"%d\\n\", segundo->valor);\n    free(segundo);\n    return 0;\n}\n",
+      "despues": "El segundo se guardó antes de devolver el primero.",
+      "tarea": "`liberar` devuelve un nodo y después lo lee. Arréglala para que devuelva los tres. El programa muestra `1 2` y `Listo`.",
+      "pista": "Guarda `n->siguiente` en otra variable antes del `free`.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Nodo {\n    int valor;\n    struct Nodo *siguiente;\n} Nodo;\n\nNodo *nuevo(int valor, Nodo *siguiente) {\n    Nodo *n = malloc(sizeof(Nodo));\n    n->valor = valor;\n    n->siguiente = siguiente;\n    return n;\n}\n\nvoid liberar(Nodo *n) {\n    while (n != NULL) {\n        free(n);\n        n = n->siguiente;\n    }\n}\n\nint main(void) {\n    Nodo *lista = nuevo(1, nuevo(2, nuevo(3, NULL)));\n    printf(\"%d %d\\n\", lista->valor, lista->siguiente->valor);\n    liberar(lista);\n    printf(\"Listo\\n\");\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "1 2",
+              "Listo"
+            ]
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "En el siguiente reto vas a necesitar esa función."
+    },
+    {
+      "id": "C-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cada uno en su sitio",
+      "explicacion": "Lo mejor de una lista enlazada es que se puede **meter algo en medio** sin mover lo demás. Solo cambian dos flechas: la del nodo nuevo, que apunta al siguiente, y la del anterior, que apunta al nuevo.\n\nEl primero es especial, porque no tiene a nadie delante. Si el nuevo va al principio, la lista empieza ahora en él. Por eso la función **devuelve el primer nodo**.",
+      "ejemplo": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Nodo {\n    int valor;\n    struct Nodo *siguiente;\n} Nodo;\n\nNodo *nuevo(int valor, Nodo *siguiente) {\n    Nodo *n = malloc(sizeof(Nodo));\n    n->valor = valor;\n    n->siguiente = siguiente;\n    return n;\n}\n\nint main(void) {\n    Nodo *l = nuevo(1, nuevo(3, NULL));\n    l->siguiente = nuevo(2, l->siguiente);\n    for (Nodo *n = l; n != NULL; n = n->siguiente) {\n        printf(\"%d \", n->valor);\n    }\n    printf(\"\\n\");\n    free(l->siguiente->siguiente);\n    free(l->siguiente);\n    free(l);\n    return 0;\n}\n",
+      "despues": "El 2 entró entre el 1 y el 3 con una sola línea.",
+      "tarea": "Escribe `insertar`, que recibe el primer nodo y un valor, mete el valor **en orden de menor a mayor** y devuelve el primer nodo de la lista.\n\nLas funciones `nuevo` y `liberar` ya están. Tiene que salir `5 15 20 40 70 90`.",
+      "pista": "Dos casos. Si la lista está vacía o el valor va antes que el primero, devuelve `nuevo(valor, primero)`. Si no, avanza mientras el siguiente sea menor, y métele ahí el nodo.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Nodo {\n    int valor;\n    struct Nodo *siguiente;\n} Nodo;\n\nNodo *nuevo(int valor, Nodo *siguiente) {\n    Nodo *n = malloc(sizeof(Nodo));\n    n->valor = valor;\n    n->siguiente = siguiente;\n    return n;\n}\n\nvoid liberar(Nodo *n) {\n    while (n != NULL) {\n        Nodo *siguiente = n->siguiente;\n        free(n);\n        n = siguiente;\n    }\n}\n\n// escribe aquí la función insertar\n\nint main(void) {\n    int llegan[6] = {40, 15, 70, 20, 5, 90};\n    Nodo *fila = NULL;\n    for (int i = 0; i < 6; i++) {\n        fila = insertar(fila, llegan[i]);\n    }\n    for (Nodo *n = fila; n != NULL; n = n->siguiente) {\n        printf(\"%d \", n->valor);\n    }\n    printf(\"\\n\");\n    liberar(fila);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "5 15 20 40 70 90"
+            ]
+          },
+          {
+            "entradas": {
+              "llegan": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            "salida": [
+              "1 2 3 4 5 6"
+            ]
+          },
+          {
+            "entradas": {
+              "llegan": [
+                6,
+                5,
+                4,
+                3,
+                2,
+                1
+              ]
+            },
+            "salida": [
+              "1 2 3 4 5 6"
+            ]
+          },
+          {
+            "entradas": {
+              "llegan": [
+                7,
+                7,
+                1,
+                7,
+                1,
+                9
+              ]
+            },
+            "salida": [
+              "1 1 7 7 7 9"
+            ]
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "Pocas cosas en programación cuestan más la primera vez. Ya está hecho."
+    },
+    {
+      "id": "C-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Proyecto: encontrar un producto",
+      "explicacion": "Empieza el proyecto final: el inventario de una tienda, en tres retos. Cada uno añade una pieza.\n\nLa primera es buscar por nombre. En vez de devolver el número de la casilla, la función devuelve **la dirección de la ficha**. Así, quien la recibe puede leerla y también cambiarla.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    int habitacion;\n    int ocupada;\n} Cuarto;\n\nCuarto *libre(Cuarto *lista, int n) {\n    for (int i = 0; i < n; i++) {\n        if (!lista[i].ocupada) {\n            return &lista[i];\n        }\n    }\n    return NULL;\n}\n\nint main(void) {\n    Cuarto hotel[3] = {{101, 1}, {102, 0}, {103, 0}};\n    Cuarto *c = libre(hotel, 3);\n    if (c != NULL) {\n        c->ocupada = 1;\n        printf(\"%d\\n\", c->habitacion);\n    }\n    return 0;\n}\n",
+      "despues": "Da la habitación 102 y la marca como ocupada.",
+      "tarea": "Escribe `buscar`, que recibe la lista de productos, cuántos hay y un nombre, y devuelve la dirección del producto que se llama así. Si no hay ninguno, devuelve `NULL`.",
+      "pista": "Los nombres se comparan con `strcmp`. La dirección de una casilla es `&lista[i]`.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nombre[20];\n    int cantidad;\n} Producto;\n\n// escribe aquí la función buscar\n\nint main(void) {\n    Producto tienda[3] = {{\"Arroz\", 30}, {\"Leche\", 10}, {\"Pan\", 40}};\n    Producto *p = buscar(tienda, 3, \"Leche\");\n    if (p != NULL) {\n        p->cantidad += 5;\n    }\n    printf(\"%d\\n\", tienda[1].cantidad);\n    if (buscar(tienda, 3, \"Queso\") == NULL) {\n        printf(\"No hay queso\\n\");\n    }\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "15",
+              "No hay queso"
+            ]
+          },
+          {
+            "entradas": {
+              "tienda": [
+                {
+                  "nombre": "Leche",
+                  "cantidad": 1
+                },
+                {
+                  "nombre": "Sal",
+                  "cantidad": 2
+                },
+                {
+                  "nombre": "Té",
+                  "cantidad": 3
+                }
+              ]
+            },
+            "salida": [
+              "2",
+              "No hay queso"
+            ]
+          },
+          {
+            "entradas": {
+              "tienda": [
+                {
+                  "nombre": "Sal",
+                  "cantidad": 1
+                },
+                {
+                  "nombre": "Pan",
+                  "cantidad": 2
+                },
+                {
+                  "nombre": "Leche",
+                  "cantidad": 3
+                }
+              ]
+            },
+            "salida": [
+              "2",
+              "No hay queso"
+            ]
+          },
+          {
+            "entradas": {
+              "tienda": [
+                {
+                  "nombre": "Queso",
+                  "cantidad": 1
+                },
+                {
+                  "nombre": "Leche",
+                  "cantidad": 2
+                },
+                {
+                  "nombre": "Té",
+                  "cantidad": 3
+                }
+              ]
+            },
+            "salida": [
+              "7"
+            ]
+          }
+        ]
+      },
+      "exito": "Primera pieza lista."
+    },
+    {
+      "id": "C-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Proyecto: quitar un producto",
+      "explicacion": "En una lista normal no se puede dejar un hueco. Para quitar uno del medio, los que van detrás **avanzan una casilla**, y la lista queda con uno menos.\n\nCuidado con la última vuelta: si copias `lista[i + 1]` en `lista[i]`, la última `i` que sirve es la que todavía tiene a alguien detrás.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int fila[4] = {7, 8, 9, 10};\n    int n = 4;\n    for (int i = 0; i < n - 1; i++) {\n        fila[i] = fila[i + 1];\n    }\n    n--;\n    for (int i = 0; i < n; i++) {\n        printf(\"%d \", fila[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "despues": "Atendieron al primero, y los demás avanzaron: `8 9 10`.",
+      "tarea": "`borrar` quita el producto que está en la casilla `donde` y devuelve cuántos quedan. Se sale de la lista en la última vuelta. Arréglala para que muestre `Arroz Pan Sal`.",
+      "pista": "Cuando `i` es la última casilla, `i + 1` ya no existe.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct {\n    char nombre[20];\n    int cantidad;\n} Producto;\n\nint borrar(Producto *lista, int n, int donde) {\n    for (int i = donde; i < n; i++) {\n        lista[i] = lista[i + 1];\n    }\n    return n - 1;\n}\n\nint main(void) {\n    Producto tienda[4] = {{\"Arroz\", 30}, {\"Leche\", 10}, {\"Pan\", 40}, {\"Sal\", 5}};\n    int n = 4;\n    n = borrar(tienda, n, 1);\n    for (int i = 0; i < n; i++) {\n        printf(\"%s \", tienda[i].nombre);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Arroz Pan Sal"
+            ]
+          },
+          {
+            "llama": "borrar",
+            "args": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "cantidad": 40
+                },
+                {
+                  "nombre": "Sal",
+                  "cantidad": 5
+                }
+              ],
+              4,
+              0
+            ],
+            "devuelve": 3,
+            "queda": [
+              [
+                {
+                  "nombre": "Leche",
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "cantidad": 40
+                },
+                {
+                  "nombre": "Sal",
+                  "cantidad": 5
+                },
+                {
+                  "nombre": "Sal",
+                  "cantidad": 5
+                }
+              ],
+              null,
+              null
+            ]
+          },
+          {
+            "llama": "borrar",
+            "args": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "cantidad": 40
+                },
+                {
+                  "nombre": "Sal",
+                  "cantidad": 5
+                }
+              ],
+              4,
+              3
+            ],
+            "devuelve": 3,
+            "queda": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "cantidad": 40
+                },
+                {
+                  "nombre": "Sal",
+                  "cantidad": 5
+                }
+              ],
+              null,
+              null
+            ]
+          },
+          {
+            "llama": "borrar",
+            "args": [
+              [
+                {
+                  "nombre": "Té",
+                  "cantidad": 1
+                }
+              ],
+              1,
+              0
+            ],
+            "devuelve": 0
+          }
+        ]
+      },
+      "exito": "La última casilla queda repetida, pero ya nadie la mira: `n` es uno menos."
+    },
+    {
+      "id": "C-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Proyecto: el inventario de la tienda",
+      "explicacion": "La última pieza lo une todo: fichas, punteros, textos y memoria que crece.\n\nUna tienda recibe movimientos. Un número positivo es mercancía que entra, y uno negativo, una venta. Si el producto no existe y entra mercancía, se crea. Si el sitio se acaba, se agranda.\n\nPiénsalo por partes, en este orden: buscar el producto, crearlo si hace falta, comprobar que alcanza y hacer el cambio.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nombre[10];\n    int puntos;\n} Equipo;\n\nint main(void) {\n    Equipo liga[3];\n    int n = 0;\n    strcpy(liga[n].nombre, \"Norte\");\n    liga[n].puntos = 3;\n    n++;\n    Equipo *p = &liga[n];\n    strcpy(p->nombre, \"Sur\");\n    p->puntos = 1;\n    n++;\n    for (int i = 0; i < n; i++) {\n        printf(\"%-8s%2d\\n\", liga[i].nombre, liga[i].puntos);\n    }\n    return 0;\n}\n",
+      "despues": "La casilla `liga[n]` es la primera libre. Se rellena y se suma 1 a `n`.",
+      "tarea": "Escribe `mover`, que recibe la dirección de la tienda, un nombre y una cantidad.\n\nSi el producto existe, suma la cantidad.\n\nSi no existe y la cantidad es positiva, créalo al final. Si no cabe, duplica `cabe` antes.\n\nSi no existe y es una venta, o si no hay suficiente, no cambies nada y devuelve 0.\n\nCuando el movimiento se hace, devuelve 1.",
+      "pista": "`buscar` te da la dirección o `NULL`. Después de un `realloc`, vuelve a calcular la dirección con `&t->productos[t->cuantos]`.",
+      "inicial": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct {\n    char nombre[20];\n    int cantidad;\n} Producto;\n\ntypedef struct {\n    Producto *productos;\n    int cuantos;\n    int cabe;\n} Tienda;\n\nProducto *buscar(Producto *lista, int n, const char *nombre) {\n    for (int i = 0; i < n; i++) {\n        if (strcmp(lista[i].nombre, nombre) == 0) {\n            return &lista[i];\n        }\n    }\n    return NULL;\n}\n\n// escribe aquí la función mover\n\nint main(void) {\n    Tienda t = {malloc(2 * sizeof(Producto)), 0, 2};\n    const char *nombres[7] = {\"Arroz\", \"Pan\", \"Arroz\", \"Leche\", \"Pan\", \"Queso\", \"Leche\"};\n    int cantidades[7] = {30, 40, -10, 12, -50, -1, -12};\n    for (int i = 0; i < 7; i++) {\n        if (!mover(&t, nombres[i], cantidades[i])) {\n            printf(\"No se pudo: %s %d\\n\", nombres[i], cantidades[i]);\n        }\n    }\n    for (int i = 0; i < t.cuantos; i++) {\n        printf(\"%-8s%4d\\n\", t.productos[i].nombre, t.productos[i].cantidad);\n    }\n    free(t.productos);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "No se pudo: Pan -50",
+              "No se pudo: Queso -1",
+              "Arroz     20",
+              "Pan       40",
+              "Leche      0"
+            ]
+          },
+          {
+            "entradas": {
+              "cantidades": [
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5
+              ]
+            },
+            "salida": [
+              "Arroz     10",
+              "Pan       10",
+              "Leche     10",
+              "Queso      5"
+            ]
+          },
+          {
+            "entradas": {
+              "cantidades": [
+                -1,
+                1,
+                2,
+                -3,
+                -1,
+                8,
+                3
+              ]
+            },
+            "salida": [
+              "No se pudo: Arroz -1",
+              "No se pudo: Leche -3",
+              "Pan        0",
+              "Arroz      2",
+              "Queso      8",
+              "Leche      3"
+            ]
+          }
+        ],
+        "sin_fugas": true
+      },
+      "exito": "Terminaste C. Empezaste mostrando un saludo, y acabas de escribir un programa que pide su propia memoria, la cuida y la devuelve. Los sistemas operativos están hechos con estas mismas piezas."
+    }
+  ]
+}

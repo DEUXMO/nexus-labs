@@ -1,0 +1,485 @@
+{
+  "id": "LUA-6",
+  "nombre": "Tablas con nombres",
+  "pasos": [
+    "Fichas",
+    "Recorrer nombres",
+    "Tablas dentro de tablas",
+    "Contar y buscar"
+  ],
+  "retos": [
+    {
+      "id": "LUA-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "La ficha del héroe",
+      "explicacion": "Una tabla también puede guardar cosas **con nombre** en vez de con número. Es una ficha:\n\n`{nombre = \"Luna\", vida = 80}`\n\nCada dato se pide con un punto: `heroe.nombre`. Y se cambia con `=`, como siempre.",
+      "ejemplo": "local gato = {nombre = \"Michi\", edad = 3}\ngato.edad = gato.edad + 1\nprint(gato.nombre .. \" cumple \" .. gato.edad)\n",
+      "despues": "Muestra `Michi cumple 4`.",
+      "tarea": "Crea la tabla `heroe` con `nombre` igual a `Luna` y `vida` igual a 80. Quítale 25 de vida y muestra `Luna: 55`.",
+      "pista": "Dentro de las llaves, los nombres van sin comillas y con `=`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Luna: 55"
+            ]
+          },
+          {
+            "prueba": "heroe",
+            "da": {
+              "nombre": "Luna",
+              "vida": 55
+            }
+          }
+        ]
+      },
+      "exito": "Todo lo que sabes de un personaje, en una variable."
+    },
+    {
+      "id": "LUA-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El punto no mira la variable",
+      "explicacion": "`precios.cosa` busca un dato que se llame, letra por letra, **cosa**. No mira qué hay en la variable `cosa`.\n\nSi el nombre está guardado en una variable, se usan corchetes: `precios[cosa]`.\n\n`t.pan` y `t[\"pan\"]` son lo mismo.",
+      "ejemplo": "local edades = {Ana = 30, Leo = 25}\nlocal quien = \"Leo\"\nprint(edades.quien)\nprint(edades[quien])\nprint(edades.Leo)\n",
+      "despues": "Muestra `nil`, 25 y 25.",
+      "tarea": "La tienda siempre contesta `nil`. Arregla la función para que muestre 150 y 2.",
+      "pista": "Cambia el punto por corchetes.",
+      "inicial": "local precios = {pan = 2, espada = 150, arco = 90}\n\nlocal function precio_de(cosa)\n    return precios.cosa\nend\n\nprint(precio_de(\"espada\"))\nprint(precio_de(\"pan\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "precio_de(\"espada\")",
+            "da": 150
+          },
+          {
+            "prueba": "precio_de(\"pan\")",
+            "da": 2
+          },
+          {
+            "prueba": "precio_de(\"arco\")",
+            "da": 90
+          },
+          {
+            "prueba": "precio_de(\"dragón\")",
+            "da": null
+          },
+          {
+            "salida": [
+              "150",
+              "2"
+            ]
+          }
+        ]
+      },
+      "exito": "Punto para un nombre fijo. Corchetes para un nombre que cambia."
+    },
+    {
+      "id": "LUA-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La poción que no se pasa",
+      "explicacion": "Cuando das una tabla a una función, le das **la tuya**, no una copia. Lo que la función cambie, cambia de verdad. Por eso no hace falta devolverla.",
+      "ejemplo": "local function subir_nivel(p)\n    p.nivel = p.nivel + 1\nend\n\nlocal bruno = {nombre = \"Bruno\", nivel = 4}\nsubir_nivel(bruno)\nprint(bruno.nivel)\n",
+      "despues": "Muestra 5.",
+      "tarea": "Escribe `curar`, que recibe un personaje y unos puntos, y se los suma a su `vida`. La vida nunca puede pasar de su `maxima`. El programa muestra 85 y 100.",
+      "pista": "Suma primero. Después, si se pasó, déjala igual a la máxima.",
+      "inicial": "-- escribe aquí la función curar\n\nlocal luna = {nombre = \"Luna\", vida = 60, maxima = 100}\ncurar(luna, 25)\nprint(luna.vida)\ncurar(luna, 50)\nprint(luna.vida)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "85",
+              "100"
+            ]
+          },
+          {
+            "prueba": "p.vida",
+            "prepara": "local p = {vida = 10, maxima = 50}\ncurar(p, 40)",
+            "da": 50
+          },
+          {
+            "prueba": "p.vida",
+            "prepara": "local p = {vida = 29, maxima = 30}\ncurar(p, 1000)",
+            "da": 30
+          },
+          {
+            "prueba": "p.vida",
+            "prepara": "local p = {vida = 5, maxima = 9}\ncurar(p, 2)",
+            "da": 7
+          }
+        ]
+      },
+      "exito": "La misma función cura a cualquiera que tenga vida y máxima."
+    },
+    {
+      "id": "LUA-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Recorrer una ficha",
+      "explicacion": "`ipairs` recorre las casillas 1, 2, 3… En una tabla con nombres no hay casillas con número, y no da ninguna vuelta.\n\nPara esas está `pairs`, que entrega **cada nombre con su valor**. Ojo: el orden en que salen no está garantizado.",
+      "ejemplo": "local edades = {Ana = 30, Leo = 25}\nlocal mayores = 0\nfor nombre, edad in pairs(edades) do\n    if edad >= 28 then\n        mayores = mayores + 1\n    end\nend\nprint(mayores)\n",
+      "despues": "Muestra 1.",
+      "tarea": "Escribe `total`, que recibe una tabla con precios como `{pan = 2, queso = 6}` y devuelve cuánto suman todos. El programa muestra 17.",
+      "pista": "El nombre no hace falta: `for _, precio in pairs(precios) do`.",
+      "inicial": "-- escribe aquí la función total\n\nprint(total({pan = 2, queso = 6, miel = 9}))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "total({pan = 2, queso = 6, miel = 9})",
+            "da": 17
+          },
+          {
+            "prueba": "total({})",
+            "da": 0
+          },
+          {
+            "prueba": "total({a = 1})",
+            "da": 1
+          },
+          {
+            "prueba": "total({x = 10, y = -4})",
+            "da": 6
+          },
+          {
+            "salida": [
+              "17"
+            ]
+          }
+        ]
+      },
+      "exito": "`ipairs` para listas, `pairs` para fichas."
+    },
+    {
+      "id": "LUA-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La ficha que mide cero",
+      "explicacion": "`#` cuenta las casillas **con número**: 1, 2, 3… En una tabla que solo tiene nombres no hay ninguna, y da 0 aunque esté llena.\n\nPara saber cuántos nombres hay, toca contarlos con `pairs`.",
+      "ejemplo": "local mezcla = {\"a\", \"b\", color = \"rojo\"}\nprint(#mezcla)\nlocal todos = 0\nfor _ in pairs(mezcla) do\n    todos = todos + 1\nend\nprint(todos)\n",
+      "despues": "Muestra 2 y 3: `color` no cuenta para `#`.",
+      "tarea": "La bolsa tiene tres tipos de objeto y el programa dice 0. Arréglalo sin escribir el 3.",
+      "pista": "Una cuenta en 0 y un ciclo con `pairs` que sume 1.",
+      "inicial": "local bolsa = {oro = 12, gemas = 3, llaves = 1}\nprint(\"Tipos de objeto: \" .. #bolsa)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Tipos de objeto: 3"
+            ]
+          },
+          {
+            "entradas": {
+              "bolsa": {
+                "oro": 1
+              }
+            },
+            "salida": [
+              "Tipos de objeto: 1"
+            ]
+          },
+          {
+            "entradas": {
+              "bolsa": {
+                "a": 1,
+                "b": 2,
+                "c": 3,
+                "d": 4
+              }
+            },
+            "salida": [
+              "Tipos de objeto: 4"
+            ]
+          }
+        ]
+      },
+      "exito": "Lua no tiene una función para esto. La acabas de escribir."
+    },
+    {
+      "id": "LUA-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Siempre en el mismo orden",
+      "explicacion": "`pairs` no promete ningún orden. Hoy puede empezar por Zoe y mañana por Ana. En una pantalla eso queda fatal.\n\nEl truco tiene tres pasos: guardar los nombres en una lista, ordenar la lista y recorrerla.",
+      "ejemplo": "local t = {b = 1, a = 2}\nlocal claves = {}\nfor clave in pairs(t) do\n    table.insert(claves, clave)\nend\nprint(#claves)\n",
+      "despues": "Con un solo nombre en el `for`, `pairs` da las claves. Aquí hay 2.",
+      "tarea": "Escribe `nombres_en_orden`, que recibe una tabla y devuelve una lista con sus nombres en orden alfabético. El resto del programa ya la usa para mostrar a Ana, Mateo y Zoe con sus puntos.",
+      "pista": "Recorre con `pairs`, añade cada nombre con `table.insert`, ordena con `table.sort` y devuelve la lista.",
+      "inicial": "-- escribe aquí la función nombres_en_orden\n\nlocal puntos = {Zoe = 40, Ana = 95, Mateo = 70}\nfor _, n in ipairs(nombres_en_orden(puntos)) do\n    print(n .. \": \" .. puntos[n])\nend\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "nombres_en_orden({c = 1, a = 2, b = 3, e = 4, d = 5, h = 6, g = 7, f = 8})",
+            "da": [
+              "a",
+              "b",
+              "c",
+              "d",
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          {
+            "prueba": "nombres_en_orden({})",
+            "da": []
+          },
+          {
+            "prueba": "nombres_en_orden({solo = true})",
+            "da": [
+              "solo"
+            ]
+          },
+          {
+            "salida": [
+              "Ana: 95",
+              "Mateo: 70",
+              "Zoe: 40"
+            ]
+          }
+        ]
+      },
+      "exito": "Tablas de puntos, menús, listas de contactos: todas pasan por aquí."
+    },
+    {
+      "id": "LUA-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Un equipo entero",
+      "explicacion": "Dentro de una tabla cabe cualquier cosa, también **otras tablas**. Una lista de fichas es la forma normal de guardar un equipo, una tienda o una clase.\n\nAl recorrerla, en cada vuelta tienes una ficha completa, y pides sus datos con un punto.",
+      "ejemplo": "local tienda = {\n    {cosa = \"pan\", precio = 2},\n    {cosa = \"arco\", precio = 90}\n}\nprint(tienda[2].cosa)\nfor _, t in ipairs(tienda) do\n    print(t.precio)\nend\n",
+      "despues": "Muestra `arco`, 2 y 90.",
+      "tarea": "Recorre el `equipo` y muestra solo a quienes tienen más de 0 de vida:\n\n`Luna sigue en pie`\n\n`Zoe sigue en pie`",
+      "pista": "En cada vuelta, `p.vida` y `p.nombre`.",
+      "inicial": "local equipo = {\n    {nombre = \"Luna\", vida = 80},\n    {nombre = \"Bruno\", vida = 0},\n    {nombre = \"Zoe\", vida = 35}\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Luna sigue en pie",
+              "Zoe sigue en pie"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "for",
+            "mensaje": "Los nombres están bien. Haz que los encuentre un ciclo."
+          }
+        ]
+      },
+      "exito": "Con tres personajes o con trescientos, el mismo programa."
+    },
+    {
+      "id": "LUA-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El lugar que no existe",
+      "explicacion": "Pedir un dato que no está da `nil`, sin problema. Pero **pedirle algo a** `nil` detiene el programa.\n\n`mapa[\"playa\"]` es `nil`, y `nil.cofre` no tiene sentido. Antes de seguir un paso más, hay que mirar si el anterior existe.",
+      "ejemplo": "local casa = {sala = {luz = \"encendida\"}}\nlocal cuarto = casa.cocina\nif cuarto then\n    print(cuarto.luz)\nelse\n    print(\"No hay cocina\")\nend\n",
+      "despues": "`if cuarto then` se cumple si hay algo, y no si es `nil`.",
+      "tarea": "El programa funciona con la cueva y se detiene con la playa. Haz que `que_hay` devuelva `\"nada\"` si el lugar no está en el mapa.",
+      "pista": "Pregunta por `mapa[lugar]` antes de pedir `.cofre`.",
+      "inicial": "local mapa = {\n    cueva = {cofre = \"espada\"},\n    bosque = {cofre = \"arco\"}\n}\n\nlocal function que_hay(lugar)\n    return mapa[lugar].cofre\nend\n\nprint(que_hay(\"cueva\"))\nprint(que_hay(\"playa\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "que_hay(\"cueva\")",
+            "da": "espada"
+          },
+          {
+            "prueba": "que_hay(\"bosque\")",
+            "da": "arco"
+          },
+          {
+            "prueba": "que_hay(\"playa\")",
+            "da": "nada"
+          },
+          {
+            "salida": [
+              "espada",
+              "nada"
+            ]
+          }
+        ]
+      },
+      "exito": "«attempt to index a nil value» es el error más famoso de Lua. Ya sabes leerlo."
+    },
+    {
+      "id": "LUA-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El buscaminas",
+      "explicacion": "Un tablero es una lista de filas, y cada fila, una lista de casillas. `tablero[2][3]` es la fila 2, columna 3.\n\nEn el buscaminas, cada casilla dice cuántas minas la rodean. Hay que mirar las filas de `fila - 1` a `fila + 1`, y en cada una, las columnas de `columna - 1` a `columna + 1`.\n\nEn el borde falta algo: la fila 0 no existe. `tablero[f] and tablero[f][c]` mira primero si hay fila.",
+      "ejemplo": "local t = {{\"a\", \"b\"}, {\"c\", \"d\"}}\nprint(t[2][1])\nprint(t[3])\nprint(t[3] and t[3][1])\n",
+      "despues": "Muestra `c`, `nil` y `nil`. La última línea no falla, porque `and` se detiene en el primer `nil`.",
+      "tarea": "Escribe `minas_cerca`, que recibe un tablero, una fila y una columna, y devuelve cuántas minas (`*`) hay en esa casilla y las que la rodean. El programa muestra 2 y 0.",
+      "pista": "Dos ciclos, uno dentro de otro, y dentro: `if tablero[f] and tablero[f][c] == \"*\" then`.",
+      "inicial": "-- escribe aquí la función minas_cerca\n\nlocal campo = {\n    {\"*\", \".\", \".\"},\n    {\".\", \".\", \"*\"},\n    {\".\", \".\", \".\"}\n}\nprint(minas_cerca(campo, 2, 2))\nprint(minas_cerca(campo, 3, 1))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "minas_cerca(c, 2, 2)",
+            "prepara": "local c = {{\"*\", \".\", \".\"}, {\".\", \".\", \"*\"}, {\".\", \".\", \".\"}}",
+            "da": 2
+          },
+          {
+            "prueba": "minas_cerca(c, 1, 1)",
+            "prepara": "local c = {{\"*\", \".\", \".\"}, {\".\", \".\", \"*\"}, {\".\", \".\", \".\"}}",
+            "da": 1
+          },
+          {
+            "prueba": "minas_cerca(c, 3, 1)",
+            "prepara": "local c = {{\"*\", \".\", \".\"}, {\".\", \".\", \"*\"}, {\".\", \".\", \".\"}}",
+            "da": 0
+          },
+          {
+            "prueba": "minas_cerca(c, 3, 3)",
+            "prepara": "local c = {{\"*\", \".\", \".\"}, {\".\", \".\", \"*\"}, {\".\", \".\", \".\"}}",
+            "da": 1
+          },
+          {
+            "prueba": "minas_cerca({{\"*\", \"*\"}, {\"*\", \"*\"}}, 1, 2)",
+            "da": 4
+          },
+          {
+            "salida": [
+              "2",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "Has programado el corazón de un juego que vino en millones de computadores."
+    },
+    {
+      "id": "LUA-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "¿Cuántos de cada uno?",
+      "explicacion": "Una tabla con nombres es perfecta para contar: el nombre es la cosa y el valor, cuántas llevas.\n\nLa primera vez que ves algo, su cuenta todavía es `nil`. Con `(cuenta[cosa] or 0) + 1`, si no hay nada se empieza en 0.",
+      "ejemplo": "local votos = {}\nvotos[\"sí\"] = (votos[\"sí\"] or 0) + 1\nvotos[\"sí\"] = (votos[\"sí\"] or 0) + 1\nprint(votos[\"sí\"])\n",
+      "despues": "Muestra 2.",
+      "tarea": "Escribe `contar`, que recibe una lista y devuelve una tabla con cuántas veces sale cada cosa. El programa muestra `oro: 3` y `gema: 1`.",
+      "pista": "Una tabla vacía, un ciclo con `ipairs` y la línea del `or 0`.",
+      "inicial": "-- escribe aquí la función contar\n\nlocal botin = contar({\"oro\", \"gema\", \"oro\", \"oro\"})\nprint(\"oro: \" .. botin.oro)\nprint(\"gema: \" .. botin.gema)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "contar({\"oro\", \"gema\", \"oro\", \"oro\"})",
+            "da": {
+              "oro": 3,
+              "gema": 1
+            }
+          },
+          {
+            "prueba": "contar({\"a\"})",
+            "da": {
+              "a": 1
+            }
+          },
+          {
+            "prueba": "contar({\"x\", \"y\", \"x\", \"y\"})",
+            "da": {
+              "x": 2,
+              "y": 2
+            }
+          },
+          {
+            "salida": [
+              "oro: 3",
+              "gema: 1"
+            ]
+          }
+        ]
+      },
+      "exito": "Contar palabras, votos o visitas se hace igual."
+    },
+    {
+      "id": "LUA-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El sonido que no se apaga",
+      "explicacion": "`x or algo` entrega `algo` cuando `x` es `nil`. Pero **también cuando es** `false`. Para números y textos va perfecto. Para un sí o no, falla: `false or true` siempre da `true`.\n\nSi el dato puede ser `false`, pregunta por `nil` directamente.",
+      "ejemplo": "local ajustes = {vibrar = false}\nprint(ajustes.vibrar or true)\nprint(ajustes.vibrar == nil)\nprint(ajustes.brillo == nil)\n",
+      "despues": "Muestra `true`, `false` y `true`. La primera línea miente: la vibración estaba apagada.",
+      "tarea": "Quien apaga el sonido lo sigue oyendo. Arregla `con_sonido`: si no se dice nada, `true`. Si se dice algo, eso. El programa muestra `true` y `false`.",
+      "pista": "`if opciones.sonido == nil then return true end`, y después devuelve lo que haya.",
+      "inicial": "local function con_sonido(opciones)\n    local sonido = opciones.sonido or true\n    return sonido\nend\n\nprint(con_sonido({}))\nprint(con_sonido({sonido = false}))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "con_sonido({})",
+            "da": true
+          },
+          {
+            "prueba": "con_sonido({sonido = false})",
+            "da": false
+          },
+          {
+            "prueba": "con_sonido({sonido = true})",
+            "da": true
+          },
+          {
+            "salida": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      "exito": "Este fallo ha estado en muchos juegos publicados."
+    },
+    {
+      "id": "LUA-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Una de cada",
+      "explicacion": "Para saber si ya viste algo no hace falta recorrer una lista entera. Se guarda en una tabla como nombre, con valor `true`: `vistos[\"pan\"] = true`.\n\nDespués, `if vistos[\"pan\"]` contesta al instante, aunque haya miles. Lo que no está vale `nil`, y cuenta como un no.",
+      "ejemplo": "local visitados = {}\nvisitados[\"cueva\"] = true\nprint(visitados[\"cueva\"])\nprint(not visitados[\"playa\"])\n",
+      "despues": "Muestra `true` y `true`.",
+      "tarea": "Escribe `sin_repetidos`, que recibe una lista y devuelve otra con cada cosa una sola vez, **en el orden en que salieron**. El programa muestra `arco, pan, mapa`.",
+      "pista": "Dos tablas: `vistos`, con nombres, y `unicos`, una lista. Añade solo si `not vistos[cosa]`.",
+      "inicial": "-- escribe aquí la función sin_repetidos\n\nprint(table.concat(sin_repetidos({\"arco\", \"pan\", \"arco\", \"pan\", \"mapa\"}), \", \"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "sin_repetidos({\"arco\", \"pan\", \"arco\", \"pan\", \"mapa\"})",
+            "da": [
+              "arco",
+              "pan",
+              "mapa"
+            ]
+          },
+          {
+            "prueba": "sin_repetidos({3, 3, 3})",
+            "da": [
+              3
+            ]
+          },
+          {
+            "prueba": "sin_repetidos({})",
+            "da": []
+          },
+          {
+            "prueba": "sin_repetidos({5, 1, 5, 2, 1})",
+            "da": [
+              5,
+              1,
+              2
+            ]
+          },
+          {
+            "salida": [
+              "arco, pan, mapa"
+            ]
+          }
+        ]
+      },
+      "exito": "Eso es un **conjunto**, y en Lua se hace con una tabla. Como todo."
+    }
+  ]
+}

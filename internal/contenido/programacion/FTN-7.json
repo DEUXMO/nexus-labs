@@ -1,0 +1,449 @@
+{
+  "id": "FTN-7",
+  "nombre": "Datos a tu medida",
+  "pasos": [
+    "Tipos propios",
+    "Listas de tipos",
+    "Memoria a pedido",
+    "Módulos"
+  ],
+  "retos": [
+    {
+      "id": "FTN-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un tipo hecho por ti",
+      "explicacion": "`integer` y `real` ya vienen con Fortran. Con `type` creas **el tuyo**, juntando varios datos que van siempre juntos.\n\nEntre `type :: nombre` y `end type` se dicen sus campos. Después se declara una variable con `type(nombre)`, y a cada campo se llega con el signo `%`.",
+      "ejemplo": "program mascotas\n  implicit none\n  type :: perro\n    character(len=10) :: nombre\n    integer :: edad\n  end type perro\n  type(perro) :: mio\n\n  mio%nombre = 'Toby'\n  mio%edad = 4\n  mio%edad = mio%edad + 1\n  print *, trim(mio%nombre), mio%edad\nend program mascotas\n",
+      "despues": "Una sola variable, `mio`, guarda el nombre y la edad.",
+      "tarea": "Crea el tipo `libro` con tres campos: `titulo`, con 20 letras; `paginas`, entero; y `precio`, con decimales. Declara `uno` de ese tipo, ponle `Cien anos de soledad`, 471 y 59.5. Muestra el título y, debajo, las páginas y el precio.",
+      "pista": "Tres campos entre `type :: libro` y `end type libro`. Cada uno se llena con `uno%campo = …`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "type(libro) :: b\nb%titulo = 'Rayuela'\nb%paginas = 600\nb%precio = 45.0\nprint *, trim(b%titulo)\nprint *, b%paginas, b%precio",
+            "salida": [
+              "Rayuela",
+              "600 45"
+            ],
+            "mensaje": "Probé a crear otro libro con tu tipo, y algo falla. Revisa sus tres campos: titulo, paginas y precio."
+          },
+          {
+            "salida": [
+              "Cien anos de soledad",
+              "471 59.5"
+            ]
+          }
+        ]
+      },
+      "exito": "Una variable, una cosa del mundo real. Los programas grandes se piensan así."
+    },
+    {
+      "id": "FTN-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Los datos cruzados",
+      "explicacion": "El nombre del tipo sirve para llenarlo de una vez: `planeta('Marte', 0.64, 3.39)`. Los datos van **en el orden en que se declararon los campos**.\n\nSi dos campos son del mismo tipo y los cambias de sitio, nadie avisa. Para no fallar, escribe sus nombres: `planeta(nombre='Marte', masa=0.64, radio=3.39)`. Así el orden da igual.",
+      "ejemplo": "program puntos\n  implicit none\n  type :: punto\n    integer :: x, y\n  end type punto\n  type(punto) :: a, b\n\n  a = punto(3, 8)\n  b = punto(y=8, x=3)\n  print *, a%x, a%y\n  print *, b%x, b%y\nend program puntos\n",
+      "despues": "Los dos quedan iguales: `3 8`.",
+      "tarea": "La masa y el radio de la Tierra salen cambiados. Arréglalo donde se crea `p`.",
+      "pista": "Mira el orden de los campos en el `type`: primero la masa.",
+      "inicial": "program planetas\n  implicit none\n  type :: planeta\n    character(len=10) :: nombre\n    real :: masa\n    real :: radio\n  end type planeta\n  type(planeta) :: p\n\n  ! la Tierra tiene masa 5.97 y radio 6.37\n  p = planeta('Tierra', 6.37, 5.97)\n  print *, 'Masa:', p%masa\n  print *, 'Radio:', p%radio\nend program planetas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Masa: 5.97",
+              "Radio: 6.37"
+            ]
+          },
+          {
+            "prueba": "type(planeta) :: q\nq = planeta('Marte', 0.64, 3.39)\nprint *, q%masa, q%radio",
+            "salida": [
+              "0.64 3.39"
+            ],
+            "mensaje": "No cambies el tipo planeta: su primer número es la masa y el segundo, el radio. Arregla la línea que crea p."
+          },
+          {
+            "no_usa": [
+              "planeta( , 6.37, 5.97)"
+            ],
+            "mensaje": "Se muestra bien, pero dentro de p la masa y el radio siguen cambiados. Arregla la línea que crea p."
+          }
+        ]
+      },
+      "exito": "Una sonda se perdió en Marte por mezclar dos medidas. Escribir los nombres sale barato."
+    },
+    {
+      "id": "FTN-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La distancia entre dos puntos",
+      "explicacion": "Tus tipos sirven en las funciones igual que los demás: se reciben con `type(punto), intent(in) :: a`.\n\nLa distancia entre dos puntos sale del teorema de Pitágoras: la raíz de la suma de los cuadrados de lo que se separan en `x` y en `y`.",
+      "ejemplo": "program cajas\n  implicit none\n  type :: caja\n    real :: ancho, alto\n  end type caja\n\n  print *, area(caja(2.0, 5.0))\n\ncontains\n\n  real function area(c)\n    type(caja), intent(in) :: c\n    area = c%ancho * c%alto\n  end function area\n\nend program cajas\n",
+      "despues": "La función recibe una caja entera, no dos números sueltos.",
+      "tarea": "Crea el tipo `punto` con dos campos con decimales, `x` y `y`. Escribe la función `distancia`, que recibe dos puntos. Muestra la distancia entre el punto 0.0, 0.0 y el punto 3.0, 4.0, que es 5.",
+      "pista": "`sqrt((a%x - b%x)**2 + (a%y - b%y)**2)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "print *, distancia(punto(0.0, 0.0), punto(3.0, 4.0))",
+            "salida": [
+              "5"
+            ]
+          },
+          {
+            "prueba": "print *, distancia(punto(1.0, 1.0), punto(1.0, 1.0))",
+            "salida": [
+              "0"
+            ]
+          },
+          {
+            "prueba": "print *, distancia(punto(-1.0, 2.0), punto(5.0, 10.0))",
+            "salida": [
+              "10"
+            ]
+          },
+          {
+            "salida": [
+              "5"
+            ],
+            "mensaje": "La función está bien. Ahora muestra la distancia entre 0.0, 0.0 y 3.0, 4.0."
+          }
+        ]
+      },
+      "exito": "El mapa de tu teléfono hace esta cuenta con miles de puntos cada segundo."
+    },
+    {
+      "id": "FTN-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una lista de fichas",
+      "explicacion": "Una lista puede ser de tu propio tipo: `type(alumno) :: grupo(3)` son tres fichas.\n\n- `grupo(2)%nota`: la nota del segundo.\n- `grupo%nota`: **las notas de todos**, como una lista normal. Sirve para `sum`, `maxval`, `count`…",
+      "ejemplo": "program equipos\n  implicit none\n  type :: equipo\n    character(len=6) :: nombre\n    integer :: puntos\n  end type equipo\n  type(equipo) :: liga(2)\n\n  liga(1) = equipo('Lobos', 12)\n  liga(2) = equipo('Osos', 20)\n  print *, liga(2)%nombre\n  print *, liga%puntos\n  print *, maxval(liga%puntos)\nend program equipos\n",
+      "despues": "Un nombre, los puntos de todos, y el mayor: `Osos`, `12 20` y `20`.",
+      "tarea": "El programa ya tiene tres alumnos. Con un `do`, muestra el nombre y la nota de cada uno, con el formato `'(a, f5.1)'`. Debajo, `Media: 7.5`.",
+      "pista": "Dentro del ciclo, `grupo(i)%nombre` y `grupo(i)%nota`. Para la media, `sum(grupo%nota) / 3`.",
+      "inicial": "program lista_clase\n  implicit none\n  type :: alumno\n    character(len=10) :: nombre\n    real :: nota\n  end type alumno\n  type(alumno) :: grupo(3)\n  integer :: i\n\n  grupo(1) = alumno('Ana', 8.5)\n  grupo(2) = alumno('Luis', 5.0)\n  grupo(3) = alumno('Sara', 9.0)\nend program lista_clase\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Ana         8.5",
+              "Luis        5.0",
+              "Sara        9.0",
+              " Media:   7.50000000"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Cada fila de una base de datos es una ficha como estas."
+    },
+    {
+      "id": "FTN-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Corregiste la copia",
+      "explicacion": "En Fortran, `uno = grupo(2)` hace **una copia completa**. Si cambias `uno`, el de la lista no se entera.\n\nEn Python o en JavaScript sería al revés: los dos nombres apuntarían a la misma ficha.",
+      "ejemplo": "program copias\n  implicit none\n  type :: caja\n    integer :: monedas\n  end type caja\n  type(caja) :: a, b\n\n  a%monedas = 10\n  b = a\n  b%monedas = 99\n  print *, a%monedas, b%monedas\nend program copias\n",
+      "despues": "`a` sigue con 10. Muestra `10 99`.",
+      "tarea": "La nota de Luis debería ser 7 en la lista, y sigue en 5. Arréglalo.",
+      "pista": "Cambia directamente el de la lista: `grupo(2)%nota`.",
+      "inicial": "program correccion\n  implicit none\n  type :: alumno\n    character(len=10) :: nombre\n    real :: nota\n  end type alumno\n  type(alumno) :: grupo(3)\n  type(alumno) :: uno\n\n  grupo(1) = alumno('Ana', 8.5)\n  grupo(2) = alumno('Luis', 5.0)\n  grupo(3) = alumno('Sara', 9.0)\n\n  ! a Luis se le sube la nota a 7\n  uno = grupo(2)\n  uno%nota = 7.0\n  print *, grupo(2)%nota\nend program correccion\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "7.0"
+            ]
+          },
+          {
+            "usa": [
+              "grupo(2)%nota ="
+            ],
+            "mensaje": "Sale 7, pero la nota de la lista no cambió. Guárdala en grupo(2)%nota."
+          }
+        ]
+      },
+      "exito": "Ninguna de las dos formas es mejor. Lo importante es saber cuál usa tu lenguaje."
+    },
+    {
+      "id": "FTN-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El inventario",
+      "explicacion": "Los campos de una lista de fichas se combinan como listas: `cosa%cantidad * cosa%precio` da **cuánto vale cada producto**, uno a uno.\n\nCon `maxloc` encuentras la posición, y con ella, la ficha completa.",
+      "ejemplo": "program viajes\n  implicit none\n  type :: viaje\n    integer :: km\n    real :: horas\n  end type viaje\n  type(viaje) :: v(2)\n\n  v(1) = viaje(120, 2.0)\n  v(2) = viaje(300, 4.0)\n  print *, v%km / v%horas\n  print *, maxloc(v%km / v%horas, dim=1)\nend program viajes\n",
+      "despues": "La velocidad de cada viaje, `60 75`, y el más rápido: el 2.",
+      "tarea": "El programa ya tiene tres productos. Muestra tres líneas: `Valor:` con lo que vale todo, cantidad por precio; `Mas caro:` con el nombre del de mayor precio; y `Pocos:` con cuántos tienen menos de 5 unidades.",
+      "pista": "`sum(cosa%cantidad * cosa%precio)`. Para el nombre, busca primero su posición con `maxloc(cosa%precio, dim=1)`.",
+      "inicial": "program bodega\n  implicit none\n  type :: producto\n    character(len=8) :: nombre\n    integer :: cantidad\n    real :: precio\n  end type producto\n  type(producto) :: cosa(3)\n  integer :: caro\n\n  cosa(1) = producto('mesa', 4, 80.0)\n  cosa(2) = producto('silla', 20, 25.0)\n  cosa(3) = producto('lampara', 3, 95.0)\nend program bodega\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Valor: 1105",
+              "Mas caro: lampara",
+              "Pocos: 2"
+            ]
+          },
+          {
+            "usa": [
+              "maxloc"
+            ],
+            "mensaje": "El nombre es ese, pero deja que lo encuentre el programa, con maxloc."
+          }
+        ]
+      },
+      "exito": "Tres preguntas a un inventario, tres líneas. Con tres mil productos serían las mismas."
+    },
+    {
+      "id": "FTN-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Pedir sitio al ejecutar",
+      "explicacion": "`integer :: v(5)` reserva 5 sitios para siempre. ¿Y si el tamaño se sabe **mientras el programa corre**?\n\n- `integer, allocatable :: v(:)` declara la lista, todavía sin sitio.\n- `allocate (v(n))` pide sitio para `n` números.\n- `deallocate (v)` lo devuelve.",
+      "ejemplo": "program fotos\n  implicit none\n  integer :: cuantas = 3\n  real, allocatable :: peso(:)\n\n  allocate (peso(cuantas))\n  peso = 1.5\n  print *, sum(peso)\n  deallocate (peso)\n  print *, allocated(peso)\nend program fotos\n",
+      "despues": "Muestra 4.5. Al final, `allocated` contesta `F`: ya no tiene sitio.",
+      "tarea": "Con `n` en 5, pide sitio en `numero` para `n` enteros. Llénala con 100, 200, 300… hasta `n` veces 100. Muestra `Hay 5` y debajo los números. Después devuelve el sitio.",
+      "pista": "`allocate (numero(n))`. Para llenarla, `[(i * 100, i = 1, n)]`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "n": "integer",
+              "numero": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Hay 5",
+              "100 200 300 400 500"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 2
+            },
+            "salida": [
+              "Hay 2",
+              "100 200"
+            ]
+          },
+          {
+            "usa": [
+              "allocate",
+              "deallocate"
+            ],
+            "mensaje": "Funciona. Ahora pide el sitio con allocate y devuélvelo al final con deallocate."
+          }
+        ]
+      },
+      "exito": "El mismo programa sirve para 5 datos y para 5 millones."
+    },
+    {
+      "id": "FTN-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Guardar sin tener dónde",
+      "explicacion": "Una lista `allocatable` nace **sin ningún sitio**. Si guardas en `v(1)` antes de pedirlo, el Fortran de verdad se cae sin más explicación: es el famoso *segmentation fault*.\n\nPrimero `allocate`, después usarla. Y para pedir otro tamaño, primero se devuelve el anterior.",
+      "ejemplo": "program talla\n  implicit none\n  integer, allocatable :: v(:)\n\n  allocate (v(2))\n  v = 7\n  print *, v\n  deallocate (v)\n  allocate (v(4))\n  v = 1\n  print *, v\nend program talla\n",
+      "despues": "La misma variable, primero con 2 sitios y después con 4.",
+      "tarea": "El programa se detiene al guardar la primera temperatura. Pide el sitio que hace falta para que muestre `21 22 23`.",
+      "pista": "Una línea antes del `do`: son 3 medidas.",
+      "inicial": "program medidas\n  implicit none\n  real, allocatable :: temp(:)\n  integer :: i\n\n  do i = 1, 3\n    temp(i) = 20.0 + i\n  end do\n  print *, temp\nend program medidas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "21 22 23"
+            ]
+          },
+          {
+            "usa": [
+              "allocate"
+            ],
+            "mensaje": "Funciona. Hazlo pidiendo el sitio con allocate, sin cambiar la declaración."
+          }
+        ]
+      },
+      "exito": "Este editor te dice qué falta. Afuera, recuerda este reto cuando un programa se caiga sin decir nada."
+    },
+    {
+      "id": "FTN-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Una lista que crece",
+      "explicacion": "Si guardas una lista entera en una `allocatable`, Fortran **le cambia el tamaño solo**. Por eso `v = [v, 9]` añade un dato al final.\n\nSe empieza con una lista vacía: `allocate (v(0))`.",
+      "ejemplo": "program pares\n  implicit none\n  integer, allocatable :: v(:)\n  integer :: i\n\n  allocate (v(0))\n  do i = 1, 10\n    if (mod(i, 3) == 0) v = [v, i]\n  end do\n  print *, size(v)\n  print *, v\nend program pares\n",
+      "despues": "Va juntando los múltiplos de 3: hay 3, y son `3 6 9`.",
+      "tarea": "Junta en `primos` todos los primos del 2 al 40. Un número es primo si ninguno de los primos anteriores lo divide: `all(mod(n, primos) /= 0)`. Muestra `Hay 12` y debajo la lista.",
+      "pista": "Con la lista vacía, `all` contesta que sí. Por eso el 2 entra solo.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "primos": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Hay 12",
+              "2 3 5 7 11 13 17 19 23 29 31 37"
+            ]
+          },
+          {
+            "datos": {
+              "primos": [
+                2,
+                3,
+                5,
+                7,
+                11,
+                13,
+                17,
+                19,
+                23,
+                29,
+                31,
+                37
+              ]
+            },
+            "mensaje": "Guarda los números en la lista primos."
+          },
+          {
+            "usa": [
+              "mod"
+            ],
+            "mensaje": "Los números están bien. Ahora deja que los encuentre el programa."
+          }
+        ]
+      },
+      "exito": "Compara este programa con el de los primos del nivel 2. ¡Cuánto has avanzado!"
+    },
+    {
+      "id": "FTN-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Tu caja de herramientas",
+      "explicacion": "Un **módulo** guarda funciones, constantes y tipos para usarlos en muchos programas. Va escrito **antes** del programa: lo que se comparte arriba, y las funciones después de su `contains`.\n\nEn el programa, `use nombre` abre la caja. Va justo después de `program`, antes de `implicit none`.",
+      "ejemplo": "module recetas\n  implicit none\n  integer, parameter :: docena = 12\n\ncontains\n\n  integer function huevos(cajas)\n    integer, intent(in) :: cajas\n    huevos = cajas * docena\n  end function huevos\n\nend module recetas\n\nprogram desayuno\n  use recetas\n  implicit none\n\n  print *, huevos(3)\n  print *, docena\nend program desayuno\n",
+      "despues": "El programa usa la función y la constante como si fueran suyas: 36 y 12.",
+      "tarea": "Escribe el módulo `figuras`, con la constante `pi` en 3.1416 y la función `area_circulo`, que recibe el radio con decimales. En el programa, usa el módulo y muestra el área de un círculo de radio 2.0 y, debajo, `pi`.",
+      "pista": "El área es `pi * r**2**`. No olvides cerrar con `**end module figuras`.**",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "print *, area_circulo(1.0), pi",
+            "salida": [
+              "3.1416 3.1416"
+            ],
+            "mensaje": "Probé area_circulo(1.0) y pi, y los dos deberían dar 3.1416."
+          },
+          {
+            "prueba": "print *, area_circulo(10.0)",
+            "salida": [
+              "314.16"
+            ]
+          },
+          {
+            "salida": [
+              "12.5664",
+              "3.1416"
+            ],
+            "mensaje": "El módulo está bien. Ahora muestra area_circulo(2.0) y, debajo, pi."
+          },
+          {
+            "usa": [
+              "module figuras",
+              "use figuras"
+            ],
+            "mensaje": "Funciona. Ahora pon la función y pi en un módulo llamado figuras, y ábrelo con use."
+          }
+        ]
+      },
+      "exito": "Las grandes bibliotecas de cálculo del mundo son módulos como este, con miles de funciones."
+    },
+    {
+      "id": "FTN-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Dos cosas con el mismo nombre",
+      "explicacion": "Lo que abres con `use` ya está en tu programa. Si declaras otra variable **con el mismo nombre**, Fortran no sabe cuál quieres, y no deja ejecutar.\n\nUna variable de un módulo es **una sola**, compartida por el programa y por las funciones del módulo.",
+      "ejemplo": "module marcador\n  implicit none\n  integer :: puntos = 0\n\ncontains\n\n  subroutine gol()\n    puntos = puntos + 1\n  end subroutine gol\n\nend module marcador\n\nprogram partido\n  use marcador\n  implicit none\n\n  call gol()\n  call gol()\n  print *, puntos\nend program partido\n",
+      "despues": "El programa no declara `puntos`: lo usa del módulo. Muestra 2.",
+      "tarea": "El programa debería mostrar `Total: 15`. Quita lo que sobra.",
+      "pista": "`total` ya viene del módulo.",
+      "inicial": "module caja\n  implicit none\n  integer :: total = 0\n\ncontains\n\n  subroutine suma(n)\n    integer, intent(in) :: n\n    total = total + n\n  end subroutine suma\n\nend module caja\n\nprogram tienda\n  use caja\n  implicit none\n  integer :: total = 0\n\n  call suma(10)\n  call suma(5)\n  print *, 'Total:', total\nend program tienda\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Total: 15"
+            ]
+          },
+          {
+            "prueba": "call suma(3)\nprint *, total",
+            "salida": [
+              "3"
+            ],
+            "mensaje": "Probé call suma(3), y total debería ser 3. No cambies el módulo."
+          }
+        ]
+      },
+      "exito": "Cuando un nombre ya existe, no lo repitas: úsalo."
+    },
+    {
+      "id": "FTN-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El banco en un módulo",
+      "explicacion": "Un módulo puede llevar **un tipo y las subrutinas que lo cuidan**, todo junto. Quien lo use no necesita saber cómo está hecho por dentro.\n\nUn campo también puede tener un valor de salida: `real :: saldo = 0.0`.",
+      "ejemplo": "module semaforos\n  implicit none\n\n  type :: semaforo\n    integer :: luz = 1\n  end type semaforo\n\ncontains\n\n  subroutine cambia(s)\n    type(semaforo), intent(inout) :: s\n    s%luz = mod(s%luz, 3) + 1\n  end subroutine cambia\n\nend module semaforos\n\nprogram calle\n  use semaforos\n  implicit none\n  type(semaforo) :: s\n  integer :: i\n\n  do i = 1, 4\n    call cambia(s)\n    print *, s%luz\n  end do\nend program calle\n",
+      "despues": "El tipo sabe su luz, y la subrutina la hace avanzar: 2, 3, 1, 2.",
+      "tarea": "El módulo ya sabe ingresar dinero. Añádele la subrutina `retira`, que recibe una cuenta y cuánto: si no alcanza, muestra `No alcanza` y no toca el saldo; si alcanza, lo resta. En el programa, tras ingresar 100, retira 30, intenta retirar 500 y muestra el saldo: 70.",
+      "pista": "Copia la forma de `ingresa` y añade un `if (cuanto > c%saldo) then`.",
+      "inicial": "module banco\n  implicit none\n\n  type :: cuenta\n    character(len=10) :: duenno\n    real :: saldo = 0.0\n  end type cuenta\n\ncontains\n\n  subroutine ingresa(c, cuanto)\n    type(cuenta), intent(inout) :: c\n    real, intent(in) :: cuanto\n    c%saldo = c%saldo + cuanto\n  end subroutine ingresa\n\nend module banco\n\nprogram sucursal\n  use banco\n  implicit none\n  type(cuenta) :: mia\n\n  mia%duenno = 'Ana'\n  call ingresa(mia, 100.0)\n  print *, mia%saldo\nend program sucursal\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "type(cuenta) :: c\ncall ingresa(c, 50.0)\ncall retira(c, 20.0)\nprint *, c%saldo",
+            "salida": [
+              "30"
+            ],
+            "mensaje": "Probé a ingresar 50 y retirar 20, y deberían quedar 30."
+          },
+          {
+            "prueba": "type(cuenta) :: c\ncall ingresa(c, 50.0)\ncall retira(c, 80.0)\nprint *, c%saldo",
+            "salida": [
+              "No alcanza",
+              "50"
+            ],
+            "mensaje": "Probé a retirar 80 de una cuenta con 50. Debería decir No alcanza y dejar los 50."
+          },
+          {
+            "prueba": "type(cuenta) :: c\ncall ingresa(c, 50.0)\ncall retira(c, 50.0)\nprint *, c%saldo",
+            "salida": [
+              "0"
+            ],
+            "mensaje": "Probé a retirar 50 de una cuenta con 50 justos, y debería quedar en 0."
+          },
+          {
+            "salida": [
+              "No alcanza",
+              "70"
+            ],
+            "mensaje": "La subrutina está bien. Ahora, en el programa: retira 30, intenta retirar 500 y muestra el saldo."
+          }
+        ]
+      },
+      "exito": "Datos y reglas en el mismo sitio. Ya programas en Fortran moderno."
+    }
+  ]
+}

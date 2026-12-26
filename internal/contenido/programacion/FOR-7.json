@@ -1,0 +1,503 @@
+{
+  "id": "FOR-7",
+  "nombre": "Palabras que crean palabras",
+  "pasos": [
+    "Fábricas de palabras",
+    "Listas a tu medida",
+    "Palabras como datos",
+    "Decimales sin decimales"
+  ],
+  "retos": [
+    {
+      "id": "FOR-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una fábrica de palabras",
+      "explicacion": "Hasta ahora has creado palabras. Ahora vas a crear **palabras que crean palabras**.\n\n- Lo que va entre `create` y `does>` se hace al fabricar la palabra nueva.\n- Lo que va después de `does>` es lo que hará la nueva cada vez que se use. Empieza con la dirección de sus datos en la pila.",
+      "ejemplo": ": moneda create , does> @ ;\n5 moneda chica\n50 moneda grande\nchica grande + .\n",
+      "despues": "`moneda` guarda un número, y las palabras nuevas lo leen: 55. ¡Acabas de fabricar `constant`!",
+      "tarea": "Escribe la fábrica `veces`: `2 veces doble` crea `doble`, que multiplica por 2. Fabrica `doble` y `triple`, y muestra el triple de 7.",
+      "pista": "Es como `moneda`, y después de leer el número, multiplica.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "7 triple",
+            "deja": [
+              21
+            ]
+          },
+          {
+            "prueba": "7 doble",
+            "deja": [
+              14
+            ]
+          },
+          {
+            "prueba": "10 veces diez 4 diez",
+            "deja": [
+              40
+            ],
+            "mensaje": "Con la misma fábrica debería poder crear otra: 10 veces diez, y después 4 diez deja 40."
+          },
+          {
+            "salida": "21",
+            "mensaje": "Las palabras funcionan. Ahora muestra el triple de 7."
+          }
+        ]
+      },
+      "exito": "Casi ningún lenguaje deja ampliar el propio lenguaje con tan poco."
+    },
+    {
+      "id": "FOR-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La caja, no lo que tiene dentro",
+      "explicacion": "Después de `does>`, en la pila está **la dirección** de los datos, igual que con una variable. Para usar el número que guardaste hay que leerlo con `@`.",
+      "ejemplo": ": aviso create , does> @ 0 .r .\"  grados\" cr ;\n30 aviso calor\n2 aviso frio\ncalor frio\n",
+      "despues": "Cada palabra lee su propio dato.",
+      "tarea": "`1 mas-cinco` debería mostrar 6, y sale un número enorme. Arregla la fábrica.",
+      "pista": "Falta un signo después de `does>`.",
+      "inicial": ": suma-de create , does> + ;\n5 suma-de mas-cinco\n100 suma-de mas-cien\n1 mas-cinco .\n1 mas-cien .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "1 mas-cinco",
+            "deja": [
+              6
+            ]
+          },
+          {
+            "prueba": "1 mas-cien",
+            "deja": [
+              101
+            ]
+          },
+          {
+            "prueba": "7 suma-de mas-siete 3 mas-siete",
+            "deja": [
+              10
+            ]
+          },
+          {
+            "salida": "6 101"
+          }
+        ]
+      },
+      "exito": "Arreglas la fábrica una vez y quedan bien todas las palabras que fabrica."
+    },
+    {
+      "id": "FOR-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Una memoria para cada una",
+      "explicacion": "Cada palabra fabricada tiene **sus propios datos**, y también puede cambiarlos. Así varias cuentan por separado sin mezclarse.",
+      "ejemplo": ": luz create 0 , does> dup @ 0= over ! @ ;\nluz sala\nluz cocina\nsala . sala . cocina .\n",
+      "despues": "Cada luz se enciende y se apaga por su lado: `-1 0 -1`.",
+      "tarea": "Escribe la fábrica `contador`: cada palabra que crea deja 1 la primera vez, 2 la segunda, y así. Fabrica `turno` y `factura`, y usa turno, turno, factura y turno, mostrando cada resultado: `1 2 1 3`.",
+      "pista": "Empieza guardando un `0 ,`. Después de `does>`: suma 1 a una copia de la dirección, `1 over +!`, y lee.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "contador a contador b a a b",
+            "deja": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "prueba": "contador z z z z",
+            "deja": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "salida": "1 2 1 3",
+            "mensaje": "La fábrica funciona. Ahora crea turno y factura, y muestra turno, turno, factura y turno."
+          }
+        ]
+      },
+      "exito": "Un dato junto a lo que se hace con él: es la idea de los «objetos» de otros lenguajes."
+    },
+    {
+      "id": "FOR-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Fabrica listas",
+      "explicacion": "Escribir `lista i cells + @` una y otra vez cansa. Con una fábrica, la lista **calcula la casilla ella sola**: `2 notas` deja la dirección de la casilla 2.\n\nAl usarla, en la pila están la casilla y, encima, la dirección. Por eso hace falta `swap`.",
+      "ejemplo": "\\ una lista de letras: cada una ocupa 1 byte\n: letras create allot does> + ;\n3 letras sigla\nchar O 0 sigla c!\nchar K 1 sigla c!\n0 sigla c@ emit\n1 sigla c@ emit\n",
+      "despues": "Con letras no hay que usar `cells`, y como suma da igual el orden.",
+      "tarea": "Escribe la fábrica `lista`: `5 lista notas` crea una lista de 5 casillas, y `2 notas` deja la dirección de la casilla 2. Guarda un 40 en ella y muéstralo.",
+      "pista": "Al fabricar: `cells allot`. Al usar: `swap cells +`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "3 lista t 10 0 t ! 20 1 t ! 30 2 t ! 0 t @ 1 t @ 2 t @",
+            "deja": [
+              10,
+              20,
+              30
+            ]
+          },
+          {
+            "prueba": "2 notas @",
+            "deja": [
+              40
+            ]
+          },
+          {
+            "salida": "40",
+            "mensaje": "La fábrica funciona. Ahora guarda un 40 en la casilla 2 de notas y muéstralo."
+          }
+        ]
+      },
+      "exito": "Acabas de añadir a Forth algo que otros lenguajes traen de fábrica."
+    },
+    {
+      "id": "FOR-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "¿Quién está encima?",
+      "explicacion": "Al empezar lo de `does>`, la dirección está **encima** y lo que tú pusiste, debajo. Si haces `cells` directamente, multiplicas la dirección y te vas muy lejos.\n\nCuando dudes, escribe el comentario de la pila: `( i dir -- )`.",
+      "ejemplo": ": resta-de create , does> ( n dir -- r ) @ swap - ;\n100 resta-de falta\n30 falta .\n",
+      "despues": "`swap` pone cada cosa en su sitio: 100 - 30 son 70.",
+      "tarea": "`0 dias` debería dejar 31 y `1 dias`, 28. Arregla la fábrica.",
+      "pista": "Primero el número de casilla: `swap`.",
+      "inicial": ": tabla create does> cells + @ ;\ntabla dias 31 , 28 , 31 ,\n0 dias .\n1 dias .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 dias 1 dias 2 dias",
+            "deja": [
+              31,
+              28,
+              31
+            ]
+          },
+          {
+            "prueba": "tabla t 5 , 6 , 1 t",
+            "deja": [
+              6
+            ]
+          },
+          {
+            "salida": "31 28"
+          }
+        ]
+      },
+      "exito": "El comentario de la pila no lo lee Forth. Lo lees tú, y ahorra muchos errores."
+    },
+    {
+      "id": "FOR-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Dos tablas, una fábrica",
+      "explicacion": "Con la misma fábrica puedes crear **todas las tablas que quieras**, y usarlas juntas. Los datos se ponen con comas justo después del nombre.",
+      "ejemplo": ": tabla create does> swap cells + @ ;\ntabla lado 3 , 5 ,\n: area ( i -- n ) lado dup * ;\n1 area .\n",
+      "despues": "El lado de la casilla 1 es 5, y su cuadrado, 25.",
+      "tarea": "Una tienda tiene tres productos. Con `tabla`, crea `precio` con 30, 45 y 80, y `peso` con 2, 5 y 9. Escribe `envio`, que suma el precio y el peso de un producto. Muestra el del producto 1.",
+      "pista": "El número de producto se usa dos veces: `dup precio`, y después `swap peso`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 precio 2 peso",
+            "deja": [
+              30,
+              9
+            ]
+          },
+          {
+            "llama": "envio",
+            "pila": [
+              0
+            ],
+            "deja": [
+              32
+            ]
+          },
+          {
+            "llama": "envio",
+            "pila": [
+              1
+            ],
+            "deja": [
+              50
+            ]
+          },
+          {
+            "llama": "envio",
+            "pila": [
+              2
+            ],
+            "deja": [
+              89
+            ]
+          },
+          {
+            "salida": "50",
+            "mensaje": "Las palabras funcionan. Ahora muestra el envío del producto 1."
+          }
+        ]
+      },
+      "exito": "Los programas de tiendas y de juegos están llenos de tablas como estas."
+    },
+    {
+      "id": "FOR-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una palabra como dato",
+      "explicacion": "El apóstrofo `'` no usa la palabra que le sigue: deja en la pila **un número que la representa**. `execute` toma ese número y la pone en marcha.\n\nAsí una palabra puede recibir otra, y decidir cuándo usarla.",
+      "ejemplo": ": hola .\" Hola \" ;\n' hola execute\n: dos-veces ( xt -- ) dup execute execute ;\n' hola dos-veces\n",
+      "despues": "Muestra `Hola` tres veces. `xt` es el nombre que se le da a ese número en los comentarios.",
+      "tarea": "Escribe `tres-veces`, que recibe una palabra y la ejecuta tres veces. Escribe `aplauso`, que muestra `Plas`, y úsalas juntas.",
+      "pista": "Un ciclo con `dup execute`, y al final `drop`. Para usarla: `' aplauso tres-veces`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "' aplauso tres-veces",
+            "deja": [],
+            "salida": "Plas Plas Plas"
+          },
+          {
+            "prueba": ": otra .\" Bis \" ; ' otra tres-veces",
+            "deja": [],
+            "salida": "Bis Bis Bis",
+            "mensaje": "Debería servir con cualquier palabra, no solo con aplauso."
+          },
+          {
+            "salida": "Plas Plas Plas",
+            "mensaje": "Las palabras funcionan. Ahora úsalas juntas: ' aplauso tres-veces"
+          }
+        ]
+      },
+      "exito": "El apóstrofo es una palabra: lleva espacio detrás, como todas."
+    },
+    {
+      "id": "FOR-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El apóstrofo dentro de una palabra",
+      "explicacion": "Pasa lo mismo que con `char`: dentro de una palabra se usan los corchetes.\n\n- Fuera: `' gol`\n- Dentro: `['] gol`\n\nSin ellos, el apóstrofo no toma `gol`, sino lo que venga en el programa cuando uses la palabra.",
+      "ejemplo": ": aviso .\" Atencion \" ;\n: alarma ( -- ) ['] aviso execute ;\nalarma\n",
+      "despues": "Muestra `Atencion`.",
+      "tarea": "`celebra` debería mostrar `Gol` tres veces, y falla. Arréglala.",
+      "pista": "Pon el apóstrofo entre corchetes.",
+      "inicial": ": tres-veces ( xt -- ) 3 0 do dup execute loop drop ;\n: gol .\" Gol \" ;\n: celebra ( -- ) ' gol tres-veces ;\ncelebra\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "celebra",
+            "pila": [],
+            "deja": [],
+            "salida": "Gol Gol Gol"
+          },
+          {
+            "salida": "Gol Gol Gol"
+          }
+        ]
+      },
+      "exito": "Regla para recordar: los corchetes significan «hazlo ahora, mientras creas la palabra»."
+    },
+    {
+      "id": "FOR-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La misma vuelta para todo",
+      "explicacion": "Recorrer una lista es siempre igual; lo que cambia es **qué haces con cada dato**. Esa parte puede llegar en la pila.\n\n`-rot` lleva el de encima al fondo de los tres: así la palabra queda debajo, a salvo.",
+      "ejemplo": "create n 5 , 6 , 7 ,\n\\ aplica la palabra solo al primero\n: al-primero ( dir n xt -- ) nip swap @ swap execute . ;\n: menos-uno 1- ;\nn 3 ' menos-uno al-primero\n",
+      "despues": "Lee el primer dato, pone la palabra encima y la ejecuta. Muestra 4.",
+      "tarea": "Escribe `cada`, que recibe una lista, su tamaño y una palabra, y muestra el resultado de aplicarla a cada dato. Con los datos 1, 2, 3 y 4, escribe `doble` y `cuadrado`, y muestra los cuadrados.",
+      "pista": "Tras `-rot` tienes: palabra, dirección, tamaño. En cada vuelta, `2dup` copia la palabra y la dirección; lee el dato, `swap` y `execute`.",
+      "inicial": "create datos 1 , 2 , 3 , 4 ,\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "datos 4 ' doble cada",
+            "deja": [],
+            "salida": "2 4 6 8"
+          },
+          {
+            "prueba": "datos 4 ' cuadrado cada",
+            "deja": [],
+            "salida": "1 4 9 16"
+          },
+          {
+            "prueba": "create t 10 , 20 , : baja 1- ; t 2 ' baja cada",
+            "deja": [],
+            "salida": "9 19",
+            "mensaje": "Debería servir con cualquier lista y cualquier palabra."
+          },
+          {
+            "salida": "1 4 9 16",
+            "mensaje": "Las palabras funcionan. Ahora muestra los cuadrados de los datos."
+          }
+        ]
+      },
+      "exito": "Se escribe el recorrido una vez y se usa mil. Muchos lenguajes modernos lo llaman `map`."
+    },
+    {
+      "id": "FOR-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Porcentajes con enteros",
+      "explicacion": "En Forth los números son enteros, y aun así se hacen cuentas exactas. `*/` multiplica y **después** divide: `80 15 100 */` es 80 × 15 ÷ 100, el 15 % de 80.\n\nPara sumar un 5 %, multiplica por 105 y divide entre 100.",
+      "ejemplo": ": propina ( cuenta -- p ) 10 100 */ ;\n450 propina .\n: con-propina ( cuenta -- t ) 110 100 */ ;\n450 con-propina .\n",
+      "despues": "El 10 % de 450 es 45, y con propina son 495.",
+      "tarea": "El impuesto es del 19 %. Escribe `con-iva`, que deja el precio con el impuesto sumado. Muestra el de 2000.",
+      "pista": "100 + 19 son 119.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "con-iva",
+            "pila": [
+              2000
+            ],
+            "deja": [
+              2380
+            ]
+          },
+          {
+            "llama": "con-iva",
+            "pila": [
+              100
+            ],
+            "deja": [
+              119
+            ]
+          },
+          {
+            "llama": "con-iva",
+            "pila": [
+              50
+            ],
+            "deja": [
+              59
+            ]
+          },
+          {
+            "salida": "2380",
+            "mensaje": "La palabra funciona. Ahora muestra el precio de 2000 con el impuesto."
+          }
+        ]
+      },
+      "exito": "Así calculaban los controles de vuelo: rápido, exacto y sin decimales."
+    },
+    {
+      "id": "FOR-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Dividir demasiado pronto",
+      "explicacion": "Al dividir enteros **se pierde lo que sobra**. Si divides primero, lo pierdes antes de multiplicar, y el error crece.\n\nMultiplica primero y divide al final. `*/` lo hace en ese orden.",
+      "ejemplo": "7 2 / 10 * .\n7 10 2 */ .\n",
+      "despues": "La mitad de 7, diez veces: mal da 30, y bien da 35.",
+      "tarea": "El 15 % de 250 es 37 y pico, y el programa dice 30. Arréglalo.",
+      "pista": "Usa `*/` con el 15 y el 100.",
+      "inicial": "\\ el 15 por ciento\n: descuento ( precio -- rebaja ) 100 / 15 * ;\n200 descuento .\n250 descuento .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "descuento",
+            "pila": [
+              200
+            ],
+            "deja": [
+              30
+            ]
+          },
+          {
+            "llama": "descuento",
+            "pila": [
+              250
+            ],
+            "deja": [
+              37
+            ]
+          },
+          {
+            "llama": "descuento",
+            "pila": [
+              99
+            ],
+            "deja": [
+              14
+            ]
+          },
+          {
+            "salida": "30 37"
+          }
+        ]
+      },
+      "exito": "Con dinero de verdad, un descuido así se nota al final del mes."
+    },
+    {
+      "id": "FOR-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Dos decimales, sin decimales",
+      "explicacion": "¿Cómo mostrar 10 ÷ 3 con dos decimales? Trabaja en **centésimas**: multiplica por 100 antes de dividir, y te queda 333. Después separa: `100 /mod` da 33 y 3, y se muestra `3,33`.",
+      "ejemplo": ": dos ( n -- ) dup 10 < if .\" 0\" then 0 .r ;\n: pesos ( centavos -- ) 100 /mod 0 .r .\" ,\" dos ;\n1250 pesos cr\n905 pesos\n",
+      "despues": "Muestra `12,50` y `9,05`. El cero de `05` lo pone `dos`.",
+      "tarea": "Escribe `divide`, que recibe dos números y muestra la división con dos decimales. Pruébala con 10 y 3.",
+      "pista": "Con `a b` en la pila, `100 swap */` calcula a × 100 ÷ b. Después, como en `pesos`.",
+      "inicial": ": dos ( n -- ) dup 10 < if .\" 0\" then 0 .r ;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "divide",
+            "pila": [
+              10,
+              3
+            ],
+            "deja": [],
+            "salida": "3,33",
+            "exacta": true
+          },
+          {
+            "llama": "divide",
+            "pila": [
+              1,
+              2
+            ],
+            "deja": [],
+            "salida": "0,50",
+            "exacta": true
+          },
+          {
+            "llama": "divide",
+            "pila": [
+              7,
+              7
+            ],
+            "deja": [],
+            "salida": "1,00",
+            "exacta": true
+          },
+          {
+            "llama": "divide",
+            "pila": [
+              101,
+              50
+            ],
+            "deja": [],
+            "salida": "2,02",
+            "exacta": true
+          },
+          {
+            "salida": "3,33",
+            "exacta": true,
+            "mensaje": "La palabra funciona. Ahora pruébala con 10 y 3."
+          }
+        ]
+      },
+      "exito": "Muchos sistemas de dinero guardan centavos enteros por esto mismo: no se pierde ni uno."
+    }
+  ]
+}

@@ -1,0 +1,592 @@
+{
+  "id": "FTN-2",
+  "nombre": "Decidir y repetir",
+  "pasos": [
+    "Preguntar con if",
+    "Elegir con select case",
+    "Repetir mientras",
+    "Saltar y salir"
+  ],
+  "retos": [
+    {
+      "id": "FTN-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Dos caminos",
+      "explicacion": "Un `if` con varias líneas lleva `then` al final y se cierra con `end if`. Lo que va después de `else` se hace cuando la condición **no** se cumple.\n\nLas comparaciones son `>`, `<`, `>=`, `<=`, `==` para «igual» y `/=` para «distinto».",
+      "ejemplo": "program lluvia\n  implicit none\n  real :: litros = 12.5\n\n  if (litros > 10.0) then\n    print *, 'Lleva paraguas'\n  else\n    print *, 'No hace falta'\n  end if\nend program lluvia\n",
+      "despues": "Con 12.5 litros muestra `Lleva paraguas`.",
+      "tarea": "Declara `edad` con el valor 20. Si tiene 18 o más, muestra `Pasa`; si no, muestra `Espera`.",
+      "pista": "«18 o más» se escribe `edad >= 18`. No olvides `then` ni `end if`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "edad": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Pasa"
+            ]
+          },
+          {
+            "entradas": {
+              "edad": 12
+            },
+            "salida": [
+              "Espera"
+            ]
+          },
+          {
+            "entradas": {
+              "edad": 18
+            },
+            "salida": [
+              "Pasa"
+            ],
+            "mensaje": "Con 18 justos también pasa: usa mayor o igual, >=."
+          }
+        ]
+      },
+      "exito": "El programa ya no hace siempre lo mismo: ahora mira los datos."
+    },
+    {
+      "id": "FTN-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La pregunta que nunca llega",
+      "explicacion": "Con `else if` puedes hacer varias preguntas. Fortran las hace **en orden** y se queda con la primera que se cumple. Las demás ni las mira.\n\nPor eso va primero la más exigente.",
+      "ejemplo": "program agua\n  implicit none\n  integer :: grados = 104\n\n  if (grados >= 100) then\n    print *, 'Hierve'\n  else if (grados >= 60) then\n    print *, 'Quema'\n  else\n    print *, 'Tibia'\n  end if\nend program agua\n",
+      "despues": "104 también es mayor que 60, pero la primera pregunta ya contestó.",
+      "tarea": "Con 9.5 debería salir `Excelente`, y sale `Aprobado`. Cambia el orden.",
+      "pista": "Pregunta primero por el 9 y después por el 6.",
+      "inicial": "program notas\n  implicit none\n  real :: nota = 9.5\n\n  if (nota >= 6.0) then\n    print *, 'Aprobado'\n  else if (nota >= 9.0) then\n    print *, 'Excelente'\n  else\n    print *, 'Repite'\n  end if\nend program notas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Excelente"
+            ]
+          },
+          {
+            "entradas": {
+              "nota": 7
+            },
+            "salida": [
+              "Aprobado"
+            ]
+          },
+          {
+            "entradas": {
+              "nota": 3
+            },
+            "salida": [
+              "Repite"
+            ]
+          },
+          {
+            "entradas": {
+              "nota": 9
+            },
+            "salida": [
+              "Excelente"
+            ]
+          }
+        ]
+      },
+      "exito": "Cuando un `if` contesta raro, lee las preguntas de arriba abajo, como lo hace el computador."
+    },
+    {
+      "id": "FTN-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Alerta de tormenta",
+      "explicacion": "Dos condiciones se juntan con `.and.`, si tienen que cumplirse **las dos**, o con `.or.`, si basta con **una**. Van entre puntos.\n\nCuando se mezclan, los paréntesis dejan claro qué va junto.",
+      "ejemplo": "program cine\n  implicit none\n  integer :: edad = 15\n  logical :: con_adulto = .true.\n\n  if (edad >= 18 .or. (edad >= 12 .and. con_adulto)) then\n    print *, 'Entra'\n  else\n    print *, 'No entra'\n  end if\nend program cine\n",
+      "despues": "Con 15 años entra porque va con un adulto.",
+      "tarea": "Hay alerta si el `viento` pasa de 80, o si pasa de 40 y además la `lluvia` pasa de 30. Muestra `Alerta` o `Todo tranquilo`. Prueba con viento 50.0 y lluvia 35.0.",
+      "pista": "Lo que va junto, entre paréntesis: `(viento > 40.0 .and. lluvia > 30.0)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "viento": "real",
+              "lluvia": "real"
+            }
+          },
+          {
+            "salida": [
+              "Alerta"
+            ]
+          },
+          {
+            "entradas": {
+              "viento": 90,
+              "lluvia": 0
+            },
+            "salida": [
+              "Alerta"
+            ]
+          },
+          {
+            "entradas": {
+              "viento": 50,
+              "lluvia": 10
+            },
+            "salida": [
+              "Todo tranquilo"
+            ]
+          },
+          {
+            "entradas": {
+              "viento": 10,
+              "lluvia": 60
+            },
+            "salida": [
+              "Todo tranquilo"
+            ]
+          },
+          {
+            "entradas": {
+              "viento": 80,
+              "lluvia": 0
+            },
+            "salida": [
+              "Todo tranquilo"
+            ]
+          }
+        ]
+      },
+      "exito": "Los avisos de verdad del servicio del clima funcionan con reglas como esta."
+    },
+    {
+      "id": "FTN-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un dato, muchos casos",
+      "explicacion": "`select case` mira un dato y salta al caso que le toca.\n\n- `case (3)` es un solo valor.\n- `case (6, 7)` son varios.\n- `case (1:5)` es un tramo: del 1 al 5, con los dos.\n- `case default` es para todo lo demás.",
+      "ejemplo": "program ascensor\n  implicit none\n  integer :: piso = 2\n\n  select case (piso)\n  case (0)\n    print *, 'Entrada'\n  case (1:3)\n    print *, 'Oficinas'\n  case default\n    print *, 'No hay parada'\n  end select\nend program ascensor\n",
+      "despues": "El piso 2 está en el tramo del 1 al 3: `Oficinas`.",
+      "tarea": "Con `dia` del 1 al 5 muestra `Se trabaja`; con 6 o 7, `Descanso`; con cualquier otro, `Ese dia no existe`. Empieza con el 6.",
+      "pista": "Un tramo, dos valores separados por coma, y el `default`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "dia": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Descanso"
+            ]
+          },
+          {
+            "entradas": {
+              "dia": 1
+            },
+            "salida": [
+              "Se trabaja"
+            ]
+          },
+          {
+            "entradas": {
+              "dia": 3
+            },
+            "salida": [
+              "Se trabaja"
+            ]
+          },
+          {
+            "entradas": {
+              "dia": 5
+            },
+            "salida": [
+              "Se trabaja"
+            ]
+          },
+          {
+            "entradas": {
+              "dia": 7
+            },
+            "salida": [
+              "Descanso"
+            ]
+          },
+          {
+            "entradas": {
+              "dia": 9
+            },
+            "salida": [
+              "Ese dia no existe"
+            ]
+          },
+          {
+            "usa": [
+              "select case"
+            ],
+            "mensaje": "Funciona. Ahora hazlo con select case en vez de if."
+          }
+        ]
+      },
+      "exito": "A diferencia de otros lenguajes, aquí un caso no se cuela en el siguiente."
+    },
+    {
+      "id": "FTN-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El hueco entre dos casos",
+      "explicacion": "Los tramos de `select case` incluyen sus dos extremos. Si entre uno y otro queda **un número sin caso**, se va al `default` sin que nadie avise.\n\nSi dos tramos se pisan, en cambio, Fortran sí lo dice y no deja ejecutar.",
+      "ejemplo": "program talla\n  implicit none\n  integer :: altura = 160\n\n  select case (altura)\n  case (:159)\n    print *, 'Talla S'\n  case (160:174)\n    print *, 'Talla M'\n  case (175:)\n    print *, 'Talla L'\n  end select\nend program talla\n",
+      "despues": "Un tramo puede quedar abierto: `(:159)` es «hasta 159», y `(175:)`, «desde 175».",
+      "tarea": "Con 90 puntos debería salir `Oro`. Encuentra el hueco y tápalo.",
+      "pista": "¿En qué caso está el 90? Oro empieza en 90.",
+      "inicial": "program juego\n  implicit none\n  integer :: puntos = 90\n\n  select case (puntos)\n  case (0:49)\n    print *, 'Bronce'\n  case (50:89)\n    print *, 'Plata'\n  case (91:100)\n    print *, 'Oro'\n  case default\n    print *, 'Puntos imposibles'\n  end select\nend program juego\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Oro"
+            ]
+          },
+          {
+            "entradas": {
+              "puntos": 89
+            },
+            "salida": [
+              "Plata"
+            ]
+          },
+          {
+            "entradas": {
+              "puntos": 100
+            },
+            "salida": [
+              "Oro"
+            ]
+          },
+          {
+            "entradas": {
+              "puntos": 0
+            },
+            "salida": [
+              "Bronce"
+            ]
+          },
+          {
+            "entradas": {
+              "puntos": 120
+            },
+            "salida": [
+              "Puntos imposibles"
+            ]
+          }
+        ]
+      },
+      "exito": "Prueba siempre los números de las orillas: 49, 50, 89, 90. Ahí se esconden los fallos."
+    },
+    {
+      "id": "FTN-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La calculadora",
+      "explicacion": "`select case` también mira textos. Una sola letra se declara con `character`, sin decir el largo.\n\nDentro de cada caso puedes poner lo que quieras, también un `if`.",
+      "ejemplo": "program robot\n  implicit none\n  character :: orden = 'i'\n  integer :: x = 10\n\n  select case (orden)\n  case ('d', 'D')\n    x = x + 1\n  case ('i', 'I')\n    x = x - 1\n  end select\n  print *, 'Posicion:', x\nend program robot\n",
+      "despues": "Con `i` va a la izquierda: `Posicion: 9`. Acepta la letra en minúscula o en mayúscula.",
+      "tarea": "Declara `a` y `b` con decimales, y `signo` con una letra. Según el signo (`+`, `-`, `*` o `/`) muestra el resultado. Si divide entre cero, `No se puede`; con otro signo, `No conozco ese signo`. Empieza con 8.0, 2.0 y `'/'`.",
+      "pista": "El caso de `'/'` lleva dentro un `if (b == 0.0) then`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "a": "real",
+              "b": "real",
+              "signo": "character"
+            }
+          },
+          {
+            "salida": [
+              "4.0"
+            ]
+          },
+          {
+            "entradas": {
+              "signo": "+"
+            },
+            "salida": [
+              "10.0"
+            ]
+          },
+          {
+            "entradas": {
+              "signo": "-"
+            },
+            "salida": [
+              "6.0"
+            ]
+          },
+          {
+            "entradas": {
+              "signo": "*",
+              "b": 3
+            },
+            "salida": [
+              "24.0"
+            ]
+          },
+          {
+            "entradas": {
+              "b": 0
+            },
+            "salida": [
+              "No se puede"
+            ]
+          },
+          {
+            "entradas": {
+              "signo": "x"
+            },
+            "salida": [
+              "No conozco ese signo"
+            ]
+          }
+        ]
+      },
+      "exito": "Dividir entre cero detiene un programa. Preguntar antes es tu trabajo."
+    },
+    {
+      "id": "FTN-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "No sé cuántas vueltas son",
+      "explicacion": "`do i = 1, 5` sirve cuando sabes cuántas vueltas quieres. Si no lo sabes, usa `do while (condición)`: repite **mientras** la condición se cumpla, y la mira antes de cada vuelta.",
+      "ejemplo": "program cafe\n  implicit none\n  real :: grados = 90.0\n  integer :: minutos = 0\n\n  do while (grados > 60.0)\n    grados = grados - 8.0\n    minutos = minutos + 1\n  end do\n  print *, 'Minutos:', minutos\nend program cafe\n",
+      "despues": "El café pierde 8 grados por minuto: en 4 minutos baja de 60.",
+      "tarea": "Guardas 15 monedas cada semana. ¿Cuántas semanas hacen falta para tener 100 o más? Usa `ahorrado` y `semanas`, que empiezan en 0. Muestra `Semanas:` y `Tienes:` con sus números.",
+      "pista": "Repite mientras `ahorrado < 100`. En cada vuelta suben las dos.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "ahorrado": "integer",
+              "semanas": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Semanas: 7",
+              "Tienes: 105"
+            ]
+          },
+          {
+            "entradas": {
+              "ahorrado": 90
+            },
+            "salida": [
+              "Semanas: 1",
+              "Tienes: 105"
+            ]
+          },
+          {
+            "entradas": {
+              "ahorrado": 100
+            },
+            "salida": [
+              "Semanas: 0",
+              "Tienes: 100"
+            ],
+            "mensaje": "Si ya tienes 100, no hace falta ninguna semana. Mira la condición antes de la primera vuelta."
+          },
+          {
+            "usa": [
+              "do"
+            ],
+            "mensaje": "Los números están bien. Ahora deja que los calcule un ciclo."
+          }
+        ]
+      },
+      "exito": "El ciclo se detuvo solo, y tú no tuviste que calcular nada antes."
+    },
+    {
+      "id": "FTN-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Uno que no es uno",
+      "explicacion": "Un `real` guarda unas 7 cifras. El 0.1 no cabe exacto, y cada suma arrastra una migaja: después de diez sumas no hay 1, sino **1.0000001**.\n\nPor eso nunca se pregunta si dos números con decimales son iguales o distintos. Se pregunta por mayor o menor.",
+      "ejemplo": "program migajas\n  implicit none\n  real :: x = 0.0\n  integer :: i\n\n  do i = 1, 10\n    x = x + 0.1\n  end do\n  print *, x\n  print *, x == 1.0\nend program migajas\n",
+      "despues": "Muestra `1.00000012` y `F`, que quiere decir «falso».",
+      "tarea": "Este programa sube de 0.1 en 0.1 y nunca para, porque se salta el 1. Arréglalo para que dé diez pasos y muestre `Listo`.",
+      "pista": "Cambia `/=` por otra comparación.",
+      "inicial": "program regla\n  implicit none\n  real :: x = 0.0\n\n  do while (x /= 1.0)\n    x = x + 0.1\n    print *, x\n  end do\n  print *, 'Listo'\nend program regla\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "0.1",
+              "0.2",
+              "0.3",
+              "0.4",
+              "0.5",
+              "0.6",
+              "0.7",
+              "0.8",
+              "0.9",
+              "1.0",
+              "Listo"
+            ]
+          }
+        ]
+      },
+      "exito": "Este fallo ha derribado cohetes. Con decimales, desconfía siempre del `==`."
+    },
+    {
+      "id": "FTN-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Los números de granizo",
+      "explicacion": "Toma un número. Si es par, divídelo entre 2. Si es impar, multiplícalo por 3 y suma 1. Repite.\n\nParece que siempre se llega al 1, pero nadie ha podido demostrarlo. Sube y baja, como el granizo en una nube.\n\n`mod(n, 2)` da lo que sobra al dividir entre 2: 0 si es par.",
+      "ejemplo": "program pares\n  implicit none\n  integer :: i\n\n  do i = 1, 4\n    if (mod(i, 2) == 0) then\n      print *, i, 'par'\n    else\n      print *, i, 'impar'\n    end if\n  end do\nend program pares\n",
+      "tarea": "Empieza con `n` en 6 y cuenta en `pasos` cuántos hacen falta para llegar al 1. Muestra `Pasos: 8`.",
+      "pista": "`do while (n /= 1)`. Con enteros, comparar así es seguro.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "n": "integer",
+              "pasos": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Pasos: 8"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 1
+            },
+            "salida": [
+              "Pasos: 0"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 7
+            },
+            "salida": [
+              "Pasos: 16"
+            ]
+          },
+          {
+            "entradas": {
+              "n": 27
+            },
+            "salida": [
+              "Pasos: 111"
+            ]
+          }
+        ]
+      },
+      "exito": "El 27 necesita 111 pasos y sube hasta 9232 antes de caer. Pruébalo."
+    },
+    {
+      "id": "FTN-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Ya lo tengo, salgo",
+      "explicacion": "`exit` termina el ciclo **en ese momento** y sigue detrás de `end do`. Sirve para dejar de buscar en cuanto aparece lo que querías.",
+      "ejemplo": "program cajones\n  implicit none\n  integer :: i, llave = 3\n\n  do i = 1, 100\n    print *, 'Abro el', i\n    if (i == llave) exit\n  end do\n  print *, 'Aqui estaba'\nend program cajones\n",
+      "despues": "Abre 3 cajones y no los otros 97.",
+      "tarea": "Busca, desde el 100, el primer número que se divide exacto entre 7. Muestra `Encontrado: 105` y deja de buscar.",
+      "pista": "Se divide exacto si `mod(i, 7) == 0`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Encontrado: 105"
+            ]
+          },
+          {
+            "usa": [
+              "do",
+              "mod"
+            ],
+            "mensaje": "El número está bien. Ahora deja que lo encuentre un ciclo, con mod."
+          }
+        ]
+      },
+      "exito": "Buscar y salir: así trabaja también el buscador de tu teléfono."
+    },
+    {
+      "id": "FTN-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El salto que se queda atascado",
+      "explicacion": "`cycle` salta **a la vuelta siguiente** sin hacer lo que falta de esta. En un `do i = 1, 5` no hay problema: el contador sube solo.\n\nEn un `do while` el contador lo subes tú. Si `cycle` se salta esa línea, el ciclo se queda dando vueltas en el mismo sitio.",
+      "ejemplo": "program salta\n  implicit none\n  integer :: i\n\n  do i = 1, 5\n    if (i == 2) cycle\n    print *, i\n  end do\nend program salta\n",
+      "despues": "Muestra `1 3 4 5`, uno por línea.",
+      "tarea": "El ascensor no para en el 3: debería mostrar los pisos 0, 1, 2 y 4. Pero al llegar al 3 se queda atascado. Arréglalo.",
+      "pista": "Lo más limpio es un `do piso = 0, 4`, que cuenta solo.",
+      "inicial": "program ascensor\n  implicit none\n  integer :: piso = 0\n\n  do while (piso < 5)\n    if (piso == 3) cycle\n    print *, 'Piso', piso\n    piso = piso + 1\n  end do\nend program ascensor\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Piso 0",
+              "Piso 1",
+              "Piso 2",
+              "Piso 4"
+            ]
+          }
+        ]
+      },
+      "exito": "Regla sencilla: si hay una cuenta, usa `do i = …`. Deja `do while` para cuando no la hay."
+    },
+    {
+      "id": "FTN-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Los números primos",
+      "explicacion": "Un número es primo si solo se divide entre 1 y entre sí mismo. Para saberlo, se prueba con todos los de en medio.\n\nHace falta **un ciclo dentro de otro**. El de fuera recorre los números; el de dentro busca quién los divide. Una variable `logical` recuerda si apareció alguno, y `exit` sale solo del ciclo de dentro.",
+      "ejemplo": "program parejas\n  implicit none\n  integer :: a, b\n\n  do a = 1, 3\n    do b = 1, 3\n      if (b == a) exit\n      print *, a, b\n    end do\n  end do\nend program parejas\n",
+      "despues": "Muestra `2 1`, `3 1` y `3 2`: cuando `b` alcanza a `a`, sale del de dentro.",
+      "tarea": "Muestra todos los primos del 2 al 30, uno por línea.",
+      "pista": "Al empezar cada número, `es_primo = .true.`. Si alguno lo divide, `.false.` y `exit`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "2",
+              "3",
+              "5",
+              "7",
+              "11",
+              "13",
+              "17",
+              "19",
+              "23",
+              "29"
+            ]
+          },
+          {
+            "usa": [
+              "do",
+              "mod"
+            ],
+            "mensaje": "Los números están bien. Ahora deja que los encuentre el programa, con ciclos y mod."
+          }
+        ]
+      },
+      "exito": "Los primos grandes protegen tus mensajes y tus compras."
+    }
+  ]
+}

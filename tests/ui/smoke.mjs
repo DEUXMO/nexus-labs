@@ -580,6 +580,7 @@ for (const vista of vistas) {
   if (vista.isMobile) await page.click('.tarea-plegable summary');
   await page.click(vista.isMobile ? '.tarea-reiniciar' : '#reiniciar');
   await page.waitForSelector('#aviso-vaciado:not([hidden])');
+  await marcoPy.locator('#colores', { hasText: 'cantidad' }).waitFor({ state: 'detached' }); // el marco se vacía un instante después
   const trasVaciar = await editor.inputValue();
   await page.click('#recuperar-codigo');
   await page.waitForSelector('#aviso-vaciado', { state: 'hidden' });
@@ -1433,13 +1434,13 @@ if (process.env.ADMIN === '1') {
 // hace su nivel y vuelve a donde estaba.
 const submodulos = [
   { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4', 'COB-5', 'COB-6', 'COB-7', 'COB-8'], archivo: 'main.cob', error: 3 },
-  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
-  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
-  { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
-  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
-  { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
-  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
-  { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },
+  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', mas: ['ASM-2', 'ASM-3', 'ASM-4', 'ASM-5', 'ASM-6'], archivo: 'main.s', error: 2 },
+  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', mas: ['C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'], archivo: 'main.c', error: 3 },
+  { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', mas: ['LUA-2', 'LUA-3', 'LUA-4', 'LUA-5', 'LUA-6', 'LUA-7', 'LUA-8'], archivo: 'main.lua', error: 2 },
+  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', mas: ['PRO-2', 'PRO-3', 'PRO-4', 'PRO-5', 'PRO-6', 'PRO-7', 'PRO-8'], archivo: 'main.pl', error: 3 },
+  { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', mas: ['FOR-2', 'FOR-3', 'FOR-4', 'FOR-5', 'FOR-6', 'FOR-7', 'FOR-8'], archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
+  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', mas: ['FTN-2', 'FTN-3', 'FTN-4', 'FTN-5', 'FTN-6', 'FTN-7', 'FTN-8'], archivo: 'main.f90', error: 1 },
+  { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', mas: ['TS-2', 'TS-3', 'TS-4', 'TS-5', 'TS-6', 'TS-7', 'TS-8'], archivo: 'main.ts', error: 1 },
 ];
 // Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
@@ -1559,6 +1560,20 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   await ctx.close();
   intermedio.close();
   intermedio.closeAllConnections();
+}
+
+// Con una conexión lenta el editor puede cargar antes que aula.js. Los botones tienen que encenderse igual.
+if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
+  const ctx = await browser.newContext(opciones(vistas[0]));
+  const page = await ctx.newPage();
+  await page.route('**/js/aula.js*', async (r) => { await new Promise((listo) => setTimeout(listo, 1500)); await r.continue(); });
+  await ir(page, BASE + '/rutas/programacion?probar=1');
+  await page.check('.lenguaje-opcion input[value=js]');
+  await page.click('.lenguaje-confirmar .boton');
+  await esperarURL(page, '**/LOG-1.1.1');
+  const enciende = await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 }).then(() => true, () => false);
+  ok('editor: si carga antes que la página, los botones se encienden igual', enciende);
+  await ctx.close();
 }
 
 await browser.close();

@@ -178,13 +178,13 @@ func TestAprenderConEnsamblador(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="asm"`, "Suma 5 y 3", "a0 = 8"}, nil)
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 72 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/ASM-1.1.2", []string{`data-lenguaje-activo="asm"`, `data-entorno="programacion"`, "main.s", "RISC-V", "Cuánto vale cada registro"}, []string{"Python"})
 	n.completar("ASM-1.1.1")
 	n.escoger("cob")
 	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 96 retos"}, nil)
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 72 retos"}, nil)
 }
 
 // C entra igual: su nivel, su editor y su avance aparte.
@@ -194,13 +194,13 @@ func TestAprenderConC(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="c"`}, nil)
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/C-1.1.2", []string{`data-lenguaje-activo="c"`, `data-entorno="programacion"`, "main.c", "C17"}, []string{"Paso a paso"})
 	n.completar("C-1.1.1")
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 72 retos"}, nil)
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Lua entra igual: su nivel, su editor y su avance aparte.
@@ -210,13 +210,13 @@ func TestAprenderConLua(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="lua"`}, nil)
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/LUA-1.1.2", []string{`data-lenguaje-activo="lua"`, `data-entorno="programacion"`, "main.lua", "Lua 5.4"}, []string{"Paso a paso"})
 	n.completar("LUA-1.1.1")
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 96 retos"}, nil)
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Prolog entra igual: su nivel, su editor y su avance aparte.
@@ -226,13 +226,13 @@ func TestAprenderConProlog(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="pro"`, "Pregunta un nombre", "Quien = ana"}, nil)
 	n.escoger("pro")
-	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "Pregúntale a Prolog", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "Pregúntale a Prolog", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/PRO-1.1.2", []string{`data-lenguaje-activo="pro"`, `data-entorno="programacion"`, "main.pl", "Prolog"}, []string{"Paso a paso"})
 	n.completar("PRO-1.1.1")
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 96 retos"}, nil)
 	n.escoger("pro")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Forth entra igual, y su editor enseña la pila al lado de cada línea.
@@ -242,13 +242,13 @@ func TestAprenderConForth(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="for"`, "Calcula el doble"}, nil)
 	n.escoger("for")
-	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "Piensa con la pila", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "Piensa con la pila", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/FOR-1.1.2", []string{`data-lenguaje-activo="for"`, `data-entorno="programacion"`, "main.fs", "Forth"}, []string{"Paso a paso"})
 	n.completar("FOR-1.1.1")
 	n.escoger("pro")
-	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "0 de 96 retos"}, nil)
 	n.escoger("for")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Fortran entra igual.
@@ -258,13 +258,13 @@ func TestAprenderConFortran(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="ftn"`, "Calcula tres a la vez"}, nil)
 	n.escoger("ftn")
-	n.debe("/rutas/programacion", []string{"Aprendes con Fortran", "Fórmulas que calculan", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Fortran", "Fórmulas que calculan", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/FTN-1.1.2", []string{`data-lenguaje-activo="ftn"`, `data-entorno="programacion"`, "main.f90", "Fortran"}, []string{"Paso a paso"})
 	n.completar("FTN-1.1.1")
 	n.escoger("for")
-	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Forth", "0 de 96 retos"}, nil)
 	n.escoger("ftn")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // TypeScript entra igual, y su compilador se sirve comprimido y con caché larga: pesa 3,4 MB.
@@ -274,13 +274,13 @@ func TestAprenderConTypeScript(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="ts"`, "Con su tipo"}, nil)
 	n.escoger("ts")
-	n.debe("/rutas/programacion", []string{"Aprendes con TypeScript", "Avisos antes de fallar", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con TypeScript", "Avisos antes de fallar", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/TS-1.1.2", []string{`data-lenguaje-activo="ts"`, `data-entorno="programacion"`, "main.ts", "TypeScript"}, []string{"Paso a paso"})
 	n.completar("TS-1.1.1")
 	n.escoger("ftn")
-	n.debe("/rutas/programacion", []string{"Aprendes con Fortran", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Fortran", "0 de 96 retos"}, nil)
 	n.escoger("ts")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 
 	req, _ := http.NewRequest(http.MethodGet, "/static/entornos/programacion/lenguajes/typescript/typescript-6.0.3/typescript.js", nil)
 	req.Header.Set("Accept-Encoding", "gzip")

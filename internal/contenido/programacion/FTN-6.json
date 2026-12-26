@@ -1,0 +1,412 @@
+{
+  "id": "FTN-6",
+  "nombre": "Tablas",
+  "pasos": [
+    "Filas y columnas",
+    "Recorrer la tabla",
+    "Sumar por lados",
+    "Multiplicar tablas"
+  ],
+  "retos": [
+    {
+      "id": "FTN-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Filas y columnas",
+      "explicacion": "Una tabla se declara con dos números: `t(2, 3)` tiene **2 filas y 3 columnas**. Siempre va primero la fila.\n\n- `t(2, 1)`: un solo dato.\n- `t(1, :)`: toda la fila 1.\n- `t(:, 3)`: toda la columna 3.",
+      "ejemplo": "program horario\n  implicit none\n  integer :: horas(2, 4)\n\n  horas = 0\n  horas(1, :) = [8, 8, 6, 4]\n  horas(2, 3) = 5\n  print *, horas(1, 4)\n  print *, horas(:, 3)\nend program horario\n",
+      "despues": "Muestra `4`, y la columna 3 entera: `6 5`.",
+      "tarea": "Una tabla `precio` de enteros tiene 2 filas y 3 columnas. En la primera fila van 10, 12 y 15; en la segunda, 20, 22 y 25. Muestra el de la fila 2 y columna 3, y debajo toda la primera fila.",
+      "pista": "Llena cada fila con una lista: `precio(1, :) = [10, 12, 15]`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "precio": "integer"
+            }
+          },
+          {
+            "datos": {
+              "precio": [
+                10,
+                20,
+                12,
+                22,
+                15,
+                25
+              ]
+            },
+            "mensaje": "La tabla no tiene los precios que pide la tarea. Revisa cada fila: 10, 12, 15 y 20, 22, 25."
+          },
+          {
+            "salida": [
+              "25",
+              "10 12 15"
+            ]
+          }
+        ]
+      },
+      "exito": "Una hoja de cálculo, un tablero de ajedrez y una foto son tablas como esta."
+    },
+    {
+      "id": "FTN-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Se llena de arriba abajo",
+      "explicacion": "`reshape(lista, [filas, columnas])` da forma de tabla a una lista. Pero Fortran llena **por columnas**: primero baja por la primera, después por la segunda.\n\nOtros lenguajes lo hacen por filas, y de ahí viene la sorpresa. `transpose` cambia filas por columnas.",
+      "ejemplo": "program orden\n  implicit none\n  integer :: t(2, 2), i\n\n  t = reshape([1, 2, 3, 4], [2, 2])\n  do i = 1, 2\n    print *, t(i, :)\n  end do\n  t = transpose(t)\n  do i = 1, 2\n    print *, t(i, :)\n  end do\nend program orden\n",
+      "despues": "Primero sale `1 3` y `2 4`. Después de `transpose`, `1 2` y `3 4`.",
+      "tarea": "Debería mostrar `1 2 3` y debajo `4 5 6`. Sale `1 3 5` y `2 4 6`. Arréglalo sin cambiar la lista.",
+      "pista": "Dale forma de 3 filas y 2 columnas, y después dale la vuelta: `transpose(reshape(…, [3, 2]))`.",
+      "inicial": "program teclas\n  implicit none\n  integer :: t(2, 3), i\n\n  ! 1 2 3 arriba y 4 5 6 abajo\n  t = reshape([1, 2, 3, 4, 5, 6], [2, 3])\n  do i = 1, 2\n    print *, t(i, :)\n  end do\nend program teclas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "1 2 3",
+              "4 5 6"
+            ]
+          },
+          {
+            "datos": {
+              "t": [
+                1,
+                4,
+                2,
+                5,
+                3,
+                6
+              ]
+            },
+            "mensaje": "Se muestra bien, pero la tabla t sigue mal llena por dentro."
+          }
+        ]
+      },
+      "exito": "Por esto Fortran recorre rapidísimo las columnas: sus datos están juntos en la memoria."
+    },
+    {
+      "id": "FTN-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Los asientos del cine",
+      "explicacion": "Todo lo que sabes de listas sirve con tablas: `sum`, `count`, `maxval`, y guardar un valor en un tramo entero.\n\n`t(3, 1:2) = 9` cambia dos sitios de la fila 3.",
+      "ejemplo": "program jardin\n  implicit none\n  integer :: plantas(2, 4) = 1\n\n  plantas(1, 2:3) = 0\n  print *, plantas(1, :)\n  print *, sum(plantas), count(plantas == 0)\nend program jardin\n",
+      "despues": "Quita dos plantas de la primera fila: quedan 6 y hay 2 huecos.",
+      "tarea": "Un cine tiene 3 filas de 5 asientos: un 0 es libre y un 1, ocupado. Crea `sala` con todo a 0. Ocupa la fila 2 entera, el primer asiento de cada fila, y los asientos 4 y 5 de la fila 3. Muestra `Ocupados:` y `Libres:`.",
+      "pista": "Tres líneas: `sala(2, :)`, `sala(:, 1)` y `sala(3, 4:5)`. Un asiento ocupado dos veces cuenta una.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "sala": "integer"
+            }
+          },
+          {
+            "datos": {
+              "sala": [
+                1,
+                1,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1
+              ]
+            },
+            "mensaje": "Los asientos ocupados no son los de la tarea: la fila 2 entera, el primero de cada fila, y el 4 y el 5 de la fila 3."
+          },
+          {
+            "salida": [
+              "Ocupados: 9",
+              "Libres: 6"
+            ]
+          }
+        ]
+      },
+      "exito": "Los números suman 15, que son todos los asientos. Comprobar así es buena costumbre."
+    },
+    {
+      "id": "FTN-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Mostrar una tabla derecha",
+      "explicacion": "`print *, t` muestra toda la tabla seguida, columna por columna, y no se entiende. Lo normal es un `do` que muestra **una fila en cada vuelta**.\n\nEn el formato, un número delante repite: `'(4i5)'` son cuatro enteros de 5 sitios.",
+      "ejemplo": "program tablero\n  implicit none\n  integer :: t(2, 3) = 7, i\n\n  t(2, 2) = 100\n  do i = 1, 2\n    print '(3i6)', t(i, :)\n  end do\nend program tablero\n",
+      "despues": "Dos filas con tres columnas de 6 sitios.",
+      "tarea": "El programa ya tiene la tabla. Muéstrala con un `do`: una fila por línea y cada número en 5 sitios.",
+      "pista": "El ciclo va de 1 a 3, que son las filas. Cada línea lleva 4 números.",
+      "inicial": "program lluvias\n  implicit none\n  integer :: t(3, 4), i\n\n  t(1, :) = [5, 0, 12, 3]\n  t(2, :) = [120, 7, 0, 45]\n  t(3, :) = [8, 8, 8, 8]\nend program lluvias\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "    5    0   12    3",
+              "  120    7    0   45",
+              "    8    8    8    8"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Las columnas quedan derechas aunque los números tengan distinto tamaño."
+    },
+    {
+      "id": "FTN-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Cambiar filas por columnas",
+      "explicacion": "La tabla `cm(2, 4)` tiene 2 filas y 4 columnas. Si el ciclo de las filas llega hasta 4, **se sale de la tabla**.\n\nEste editor te avisa. El Fortran de verdad, si no se lo pides, puede leer cualquier cosa de la memoria.\n\nPara no equivocarte: `size(t, 1)` son las filas y `size(t, 2)`, las columnas.",
+      "ejemplo": "program bordes\n  implicit none\n  integer :: t(3, 2) = 1, i, j\n\n  do i = 1, size(t, 1)\n    do j = 1, size(t, 2)\n      t(i, j) = i * 10 + j\n    end do\n  end do\n  print *, t(3, :)\nend program bordes\n",
+      "despues": "La fila 3 queda con `31 32`.",
+      "tarea": "El programa se detiene. Arregla los dos ciclos para que muestre `Total: 15`.",
+      "pista": "¿Cuántas filas hay? ¿Y cuántas columnas?",
+      "inicial": "program nieve\n  implicit none\n  integer :: cm(2, 4), fila, columna, total = 0\n\n  cm(1, :) = [3, 0, 1, 2]\n  cm(2, :) = [0, 5, 0, 4]\n  do fila = 1, 4\n    do columna = 1, 2\n      total = total + cm(fila, columna)\n    end do\n  end do\n  print *, 'Total:', total\nend program nieve\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Total: 15"
+            ]
+          }
+        ]
+      },
+      "exito": "Con los nombres `fila` y `columna`, el fallo se ve mejor que con `i` y `j`."
+    },
+    {
+      "id": "FTN-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La tabla de multiplicar",
+      "explicacion": "Para llenar una tabla con una regla hacen falta **dos ciclos**: uno recorre las filas y otro, las columnas. En el sitio `(i, j)` se guarda lo que diga la regla.",
+      "ejemplo": "program damero\n  implicit none\n  integer :: t(3, 3), i, j\n\n  do i = 1, 3\n    do j = 1, 3\n      t(i, j) = mod(i + j, 2)\n    end do\n  end do\n  do i = 1, 3\n    print '(3i2)', t(i, :)\n  end do\nend program damero\n",
+      "despues": "Un tablero de ajedrez pequeño: ceros y unos alternados.",
+      "tarea": "Llena `t`, de 5 filas y 5 columnas, con las tablas del 1 al 5: en cada sitio, la fila por la columna. Muéstrala con cada número en 4 sitios.",
+      "pista": "`t(i, j) = i * j`. Primero llénala entera y después muéstrala.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "t": "integer"
+            }
+          },
+          {
+            "salida": [
+              "   1   2   3   4   5",
+              "   2   4   6   8  10",
+              "   3   6   9  12  15",
+              "   4   8  12  16  20",
+              "   5  10  15  20  25"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Son 25 cuentas en una línea de verdad. Con 1000 filas, serían un millón."
+    },
+    {
+      "id": "FTN-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Sumar cada columna",
+      "explicacion": "`sum(t)` suma la tabla entera. Con `dim` dices **en qué dirección** sumar:\n\n- `dim=1` recorre las filas y deja un total por **columna**.\n- `dim=2` recorre las columnas y deja un total por **fila**.\n\nTambién lo aceptan `maxval`, `minval` y `count`.",
+      "ejemplo": "program pesos\n  implicit none\n  integer :: t(2, 2)\n\n  t(1, :) = [1, 2]\n  t(2, :) = [30, 40]\n  print *, sum(t, dim=1)\n  print *, sum(t, dim=2)\nend program pesos\n",
+      "despues": "Por columnas, `31 42`. Por filas, `3 70`.",
+      "tarea": "En `t` hay dos tiendas, una por fila, y tres meses, uno por columna: 10, 20, 30 y 5, 5, 5. Muestra `Por mes:` con el total de cada mes y `Todo:` con la suma de todo.",
+      "pista": "Un total por mes es un total por columna.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "t": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Por mes: 15 25 35",
+              "Todo: 75"
+            ]
+          }
+        ]
+      },
+      "exito": "Las tres columnas suman lo mismo que el total. Si no, algo estaría mal."
+    },
+    {
+      "id": "FTN-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La dirección equivocada",
+      "explicacion": "`dim=1` no significa «por cada fila»: significa que **la fila es lo que desaparece**. Quedan las columnas.\n\nUn truco: mira la forma. Si la tabla es de 3 x 2 y quitas la dimensión 1, quedan 2 números. Si quitas la 2, quedan 3.",
+      "ejemplo": "program forma\n  implicit none\n  integer :: t(3, 2) = 1\n\n  print *, size(sum(t, dim=1))\n  print *, size(sum(t, dim=2))\nend program forma\n",
+      "despues": "Quedan `2` y `3` números.",
+      "tarea": "Se quiere la media de cada estudiante, y son tres. Fortran no deja ejecutar, porque la cuenta da dos. Arréglalo.",
+      "pista": "Lo que tiene que desaparecer son los exámenes, que son las columnas.",
+      "inicial": "program curso\n  implicit none\n  real :: nota(3, 2), final(3)\n\n  ! una fila por estudiante, una columna por examen\n  nota(1, :) = [6.0, 8.0]\n  nota(2, :) = [10.0, 9.0]\n  nota(3, :) = [5.0, 4.0]\n  final = sum(nota, dim=1) / 2\n  print *, 'Finales:', final\nend program curso\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Finales: 7.0 9.5 4.5"
+            ]
+          }
+        ]
+      },
+      "exito": "El tamaño te avisó. Con una tabla cuadrada no habría aviso: solo números equivocados."
+    },
+    {
+      "id": "FTN-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La cima del mapa",
+      "explicacion": "Un mapa de alturas es una tabla. `maxval` dice cuánto mide el punto más alto, y `maxloc` **dónde está**. Con una tabla, `maxloc` devuelve dos números: la fila y la columna.",
+      "ejemplo": "program hondo\n  implicit none\n  integer :: mar(2, 3), donde(2)\n\n  mar(1, :) = [-10, -45, -20]\n  mar(2, :) = [-5, -30, -80]\n  donde = minloc(mar)\n  print *, donde\n  print *, mar(donde(1), donde(2))\nend program hondo\n",
+      "despues": "El punto más hondo está en la fila 2, columna 3: -80.",
+      "tarea": "El programa ya tiene el mapa. Guarda en `lugar` dónde está el punto más alto. Muestra `Cima: 755` y debajo `Fila 2 columna 3`, con los números sacados de la tabla.",
+      "pista": "`lugar(1)` es la fila y `lugar(2)`, la columna.",
+      "inicial": "program montes\n  implicit none\n  integer :: altura(3, 4), lugar(2)\n\n  altura(1, :) = [120, 340, 210, 90]\n  altura(2, :) = [400, 280, 755, 310]\n  altura(3, :) = [150, 600, 520, 80]\nend program montes\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "lugar": [
+                2,
+                3
+              ]
+            },
+            "mensaje": "Guarda en lugar la fila y la columna del punto más alto, con maxloc."
+          },
+          {
+            "salida": [
+              "Cima: 755",
+              "Fila 2 columna 3"
+            ]
+          }
+        ]
+      },
+      "exito": "Con esto ya puedes buscar la ciudad más caliente en un mapa del clima."
+    },
+    {
+      "id": "FTN-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Multiplicar una tabla por una lista",
+      "explicacion": "Ana compra 1 pan y 2 leches; Luis, 3 panes y 4 quesos. ¿Cuánto paga cada uno? Hay que multiplicar cada cantidad por su precio y sumar. Eso es, exactamente, `matmul`.\n\n`matmul(tabla, lista)` hace la cuenta con cada fila. Las columnas de la tabla tienen que ser tantas como los datos de la lista.",
+      "ejemplo": "program receta\n  implicit none\n  integer :: t(2, 2), v(2) = [10, 100]\n\n  t(1, :) = [1, 2]\n  t(2, :) = [3, 4]\n  print *, matmul(t, v)\nend program receta\n",
+      "despues": "Primera fila: 1 × 10 + 2 × 100 = 210. Segunda: 430.",
+      "tarea": "`cantidad` tiene una fila por persona: 1, 2, 0 y 3, 0, 4. `precio` tiene 2, 5 y 10. Muestra en una línea lo que paga cada uno, con `matmul`.",
+      "pista": "Primero la tabla y después la lista.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "cantidad": "integer",
+              "precio": "integer"
+            }
+          },
+          {
+            "salida": [
+              "12 46"
+            ]
+          },
+          {
+            "entradas": {
+              "precio": [
+                1,
+                1,
+                1
+              ]
+            },
+            "salida": [
+              "3 7"
+            ]
+          },
+          {
+            "usa": [
+              "matmul"
+            ],
+            "mensaje": "El resultado está bien. Ahora hazlo con matmul."
+          }
+        ]
+      },
+      "exito": "Los gráficos de los juegos y la inteligencia artificial hacen millones de estas por segundo."
+    },
+    {
+      "id": "FTN-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El asterisco no es matmul",
+      "explicacion": "Con dos tablas, `a * b` multiplica **sitio a sitio**: el primero con el primero, el segundo con el segundo. Es útil, pero no es la multiplicación de tablas que se estudia en matemáticas.\n\nEsa es `matmul(a, b)`: cada fila de la primera con cada columna de la segunda.",
+      "ejemplo": "program dosformas\n  implicit none\n  integer :: a(2, 2) = 2, b(2, 2) = 3\n\n  print *, a * b\n  print *, matmul(a, b)\nend program dosformas\n",
+      "despues": "Sitio a sitio, todo es 6. Con `matmul`, 2 × 3 + 2 × 3 = 12.",
+      "tarea": "La tabla `b` sirve para cambiar de sitio las columnas de `a`. Debería mostrar `2 1` y `4 3`. Arréglalo.",
+      "pista": "Cambia una sola línea.",
+      "inicial": "program giro\n  implicit none\n  integer :: a(2, 2), b(2, 2), c(2, 2), i\n\n  a(1, :) = [1, 2]\n  a(2, :) = [3, 4]\n  b(1, :) = [0, 1]\n  b(2, :) = [1, 0]\n  c = a * b\n  do i = 1, 2\n    print *, c(i, :)\n  end do\nend program giro\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "2 1",
+              "4 3"
+            ]
+          }
+        ]
+      },
+      "exito": "El orden también importa: `matmul(b, a)` cambia las filas, no las columnas."
+    },
+    {
+      "id": "FTN-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Una población que crece",
+      "explicacion": "Una tabla puede ser **la regla que lleva de hoy a mañana**. En `grupo` hay crías y adultos. Cada año:\n\n- Hay 4 crías por adulto: fila 1, `[0, 4]`.\n- Las crías pasan a adultas y los adultos siguen: fila 2, `[1, 1]`.\n\nMultiplicar la regla por el grupo da el grupo del año siguiente.",
+      "ejemplo": "program barrios\n  implicit none\n  real :: regla(2, 2), gente(2) = [100.0, 0.0]\n  integer :: i\n\n  regla(1, :) = [0.5, 0.5]\n  regla(2, :) = [0.5, 0.5]\n  do i = 1, 2\n    gente = matmul(regla, gente)\n    print *, gente\n  end do\nend program barrios\n",
+      "despues": "Con esa regla, la gente se reparte a la mitad y ahí se queda.",
+      "tarea": "Empieza con 10 crías y 0 adultos en `grupo`. Con la tabla `paso` de la explicación, muestra los tres años siguientes, así: `Anno 1 0 10`, con las crías y los adultos.",
+      "pista": "Dentro del ciclo: `grupo = matmul(paso, grupo)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "paso": "integer",
+              "grupo": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Anno 1 0 10",
+              "Anno 2 40 10",
+              "Anno 3 40 50"
+            ]
+          },
+          {
+            "entradas": {
+              "grupo": [
+                0,
+                1
+              ]
+            },
+            "salida": [
+              "Anno 1 4 1",
+              "Anno 2 4 5",
+              "Anno 3 20 9"
+            ]
+          }
+        ]
+      },
+      "exito": "Los biólogos usan esta misma cuenta para cuidar especies en peligro."
+    }
+  ]
+}

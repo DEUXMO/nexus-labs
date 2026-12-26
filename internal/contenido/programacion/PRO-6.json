@@ -1,0 +1,597 @@
+{
+  "id": "PRO-6",
+  "nombre": "Decidir y mostrar",
+  "pasos": [
+    "Si, si no",
+    "Quedarse con la primera",
+    "Mostrar bien",
+    "Repetir para todos"
+  ],
+  "retos": [
+    {
+      "id": "PRO-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Si, entonces, si no",
+      "explicacion": "Cuando hay que elegir entre dos caminos, se escribe así:\n\n`( Condición -> UnaCosa ; Otra )`\n\nSi la condición se cumple, hace lo de la flecha. Si no, lo que va tras el punto y coma. **Siempre entre paréntesis.**",
+      "ejemplo": "clima(T, R) :- ( T > 25 -> R = calor ; R = fresco ).\n\n?- clima(30, R).\n?- clima(18, R).\n",
+      "despues": "Contesta `calor` y `fresco`, una sola respuesta cada vez.",
+      "tarea": "Una entrada cuesta 5 para menores de 12 años y 10 para los demás. Escribe `entrada(Edad, Precio)`. Pregunta el precio para alguien de 8 años.",
+      "pista": "La condición es `E < 12`. En cada lado se da valor a P con `=`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "entrada(8, P)",
+                "respuestas": [
+                  "P = 5"
+                ]
+              },
+              {
+                "pregunta": "entrada(12, P)",
+                "respuestas": [
+                  "P = 10"
+                ]
+              },
+              {
+                "pregunta": "entrada(40, P)",
+                "respuestas": [
+                  "P = 10"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "P = 5"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta el precio para alguien de 8 años."
+          }
+        ]
+      },
+      "exito": "Con dos reglas y condiciones contrarias sale lo mismo. Así la condición se escribe una sola vez."
+    },
+    {
+      "id": "PRO-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Los paréntesis que faltan",
+      "explicacion": "El punto y coma separa **toda la regla** en dos mitades, no solo el trozo del final. Sin paréntesis, la condición es todo lo de la izquierda, y «si no» se cumple también cuando la persona ni existe.",
+      "ejemplo": "hora(banco, 9).\n\nmal(X, R) :- hora(X, H), H < 10 -> R = temprano ; R = tarde.\nbien(X, R) :- hora(X, H), ( H < 10 -> R = temprano ; R = tarde ).\n\n?- mal(luna, R).\n?- bien(luna, R).\n",
+      "despues": "`mal` contesta `tarde` para un sitio que no conoce. `bien` contesta `false`.",
+      "tarea": "El programa le cobra 10 a `nadie`, que no está en la lista. Arréglalo para que conteste `false`.",
+      "pista": "Encierra entre paréntesis desde `E < 12` hasta `P = 10`.",
+      "inicial": "edad(ana, 9).\nedad(luis, 30).\n\npaga(X, P) :- edad(X, E), E < 12 -> P = 5 ; P = 10.\n\n?- paga(ana, P).\n?- paga(nadie, P).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "paga(nadie, P)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "paga(ana, P)",
+                "respuestas": [
+                  "P = 5"
+                ]
+              },
+              {
+                "pregunta": "paga(luis, P)",
+                "respuestas": [
+                  "P = 10"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "paga(X, P)",
+                "respuestas": [
+                  "X = ana, P = 5",
+                  "X = luis, P = 10"
+                ]
+              }
+            ],
+            "mensaje": "Si pregunto por todos, deberían salir ana con 5 y luis con 10."
+          }
+        ]
+      },
+      "exito": "Unos paréntesis de menos y el programa contesta con total seguridad algo falso."
+    },
+    {
+      "id": "PRO-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "¿Qué me pongo hoy?",
+      "explicacion": "Para más de dos caminos, se encadenan: `( A -> X ; B -> Y ; Z )`. Prolog mira las condiciones en orden y se queda con **la primera** que se cumple.\n\nSi llegó a la segunda, es que la primera falló: no hace falta repetirla.",
+      "ejemplo": "medalla(P, M) :- ( P = 1 -> M = oro ; P = 2 -> M = plata ; P = 3 -> M = bronce ; M = nada ).\n\n?- medalla(2, M).\n?- medalla(7, M).\n",
+      "despues": "Contesta `plata` y `nada`.",
+      "tarea": "Escribe `consejo(Grados, C)`: con menos de 10 grados, `abrigo`; con menos de 20, `chaqueta`; y si no, `camiseta`. Pregunta por 15 grados.",
+      "pista": "Empieza por el más frío: si T < 10 no se cumple, ya sabes que hace 10 o más.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "consejo(5, C)",
+                "respuestas": [
+                  "C = abrigo"
+                ]
+              },
+              {
+                "pregunta": "consejo(10, C)",
+                "respuestas": [
+                  "C = chaqueta"
+                ]
+              },
+              {
+                "pregunta": "consejo(15, C)",
+                "respuestas": [
+                  "C = chaqueta"
+                ]
+              },
+              {
+                "pregunta": "consejo(20, C)",
+                "respuestas": [
+                  "C = camiseta"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "C = chaqueta"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por 15 grados."
+          }
+        ]
+      },
+      "exito": "El orden de las condiciones es parte de la regla: si empezaras por T < 20, nadie llevaría abrigo."
+    },
+    {
+      "id": "PRO-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Con una me basta",
+      "explicacion": "A veces no quieres todas las respuestas, solo la primera. El signo `!`, que se llama **corte**, dice: «me quedo con lo que llevo; no busques más».\n\nVa como una condición más, justo donde ya tienes lo que querías.",
+      "ejemplo": "abierto(cafe).\nabierto(cine).\nabierto(museo).\n\nplan(X) :- abierto(X), !.\n\n?- abierto(X).\n?- plan(X).\n",
+      "despues": "La primera pregunta da los tres sitios. `plan` se queda con `cafe`.",
+      "tarea": "Llega un cliente y hay que sentarlo en la primera mesa libre. Escribe `libre(M)`: una mesa que no está ocupada, y solo la primera. Pregunta cuál es.",
+      "pista": "Dos condiciones para encontrar la mesa, y el `!` al final.",
+      "inicial": "mesa(uno).\nmesa(dos).\nmesa(tres).\nmesa(cuatro).\nocupada(uno).\nocupada(tres).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "libre(M)",
+                "respuestas": [
+                  "M = dos"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "ocupada(dos).",
+            "consultas": [
+              {
+                "pregunta": "libre(M)",
+                "respuestas": [
+                  "M = cuatro"
+                ]
+              }
+            ],
+            "mensaje": "Si se ocupa la mesa dos, la primera libre debería ser la cuatro."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "M = dos"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta qué mesa está libre."
+          }
+        ]
+      },
+      "exito": "Sin el corte, el camarero recibiría una lista de mesas en vez de un sitio donde sentar al cliente."
+    },
+    {
+      "id": "PRO-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La pregunta que se cuela",
+      "explicacion": "Si preguntas `nivel(95, N)`, todo va bien. Pero prueba `nivel(95, bajo)`: la primera regla ni siquiera encaja, porque dice `alto`. Nunca llega al corte, y la segunda contesta `true`.\n\nEl remedio: recibir el resultado en una variable y darle valor **después** del corte.",
+      "ejemplo": "edad(E, G) :- E < 18, !, G = menor.\nedad(_, mayor).\n\n?- edad(9, G).\n?- edad(9, mayor).\n",
+      "despues": "Contesta `G = menor` y `false`. Con 9 años, la regla siempre pasa por el corte.",
+      "tarea": "Con 95 puntos el nivel es alto. Arregla el programa para que `nivel(95, bajo)` conteste `false`.",
+      "pista": "Cambia `alto` por una variable en la primera regla, y ponle el valor detrás del `!`.",
+      "inicial": "nivel(P, alto) :- P >= 80, !.\nnivel(_, bajo).\n\n?- nivel(95, N).\n?- nivel(95, bajo).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "nivel(95, bajo)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "nivel(95, N)",
+                "respuestas": [
+                  "N = alto"
+                ]
+              },
+              {
+                "pregunta": "nivel(95, alto)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "nivel(10, N)",
+                "respuestas": [
+                  "N = bajo"
+                ]
+              },
+              {
+                "pregunta": "nivel(80, N)",
+                "respuestas": [
+                  "N = alto"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Una regla puede funcionar con una pregunta y mentir con otra. Pruébala también con el resultado puesto."
+    },
+    {
+      "id": "PRO-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Reglas con prioridad",
+      "explicacion": "Con el corte puedes escribir reglas **por orden de importancia**: la primera que se cumple decide, y las demás no se miran. La última, sin condiciones, es el caso general.",
+      "ejemplo": "fiebre(ana).\ntos(ana).\ntos(leo).\n\natender(X, T) :- fiebre(X), !, T = urgente.\natender(X, T) :- tos(X), !, T = hoy.\natender(_, manana).\n\n?- atender(ana, T).\n?- atender(leo, T).\n?- atender(sol, T).\n",
+      "despues": "ana tiene fiebre y tos, y manda la fiebre: `urgente`. Después, `hoy` y `manana`.",
+      "tarea": "Un banco decide el crédito así: quien es `moroso` no recibe nada, 0. Si no, quien es `vip` recibe 5000. Los demás, 1000. Escribe `credito(X, C)` y pregunta por `luis`.",
+      "pista": "Tres reglas en ese orden. En las dos primeras, el `!` va después de la condición y antes de dar valor a C.",
+      "inicial": "vip(ana).\nmoroso(luis).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "credito(luis, C)",
+                "respuestas": [
+                  "C = 0"
+                ]
+              },
+              {
+                "pregunta": "credito(ana, C)",
+                "respuestas": [
+                  "C = 5000"
+                ]
+              },
+              {
+                "pregunta": "credito(eva, C)",
+                "respuestas": [
+                  "C = 1000"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "vip(teo). moroso(teo).",
+            "consultas": [
+              {
+                "pregunta": "credito(teo, C)",
+                "respuestas": [
+                  "C = 0"
+                ]
+              }
+            ],
+            "mensaje": "teo es vip y también moroso. Lo primero que manda es que es moroso: su crédito es 0."
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "credito(luis, 1000)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "Si pregunto credito(luis, 1000), debería contestar false. Da valor a C después del corte."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "C = 0"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta por el crédito de luis."
+          }
+        ]
+      },
+      "exito": "Los programas que aprueban tarjetas de crédito empezaron exactamente así: reglas en orden."
+    },
+    {
+      "id": "PRO-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Frases con huecos",
+      "explicacion": "Mostrar una frase con varios `write` es incómodo. `format(Texto, Datos)` la escribe de una vez: cada `~w` del texto es **un hueco**, y se rellenan en orden con la lista de datos.\n\n`~n` baja de línea. El texto va entre comillas dobles.",
+      "ejemplo": "?- format(\"Hola, ~w~n\", [ana]).\n?- format(\"~w + ~w son ~w~n\", [2, 3, 5]).\n",
+      "despues": "Muestra `Hola, ana` y `2 + 3 son 5`.",
+      "tarea": "Escribe `ficha(Nombre, Puntos)`: muestra una línea como `ana tiene 120 puntos`. Pruébala con ana y 120.",
+      "pista": "Dos huecos `~w` en el texto, y la lista `[N, P]` detrás.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "ficha(ana, 120)",
+                "orden": [
+                  "ana tiene 120 puntos",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "ficha(teo, 3)",
+                "orden": [
+                  "teo tiene 3 puntos",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "ana tiene 120 puntos"
+            ],
+            "mensaje": "La regla funciona. Ahora pruébala con ana y 120."
+          }
+        ]
+      },
+      "exito": "Con `format` el texto se lee casi igual en el programa que en la pantalla."
+    },
+    {
+      "id": "PRO-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Un hueco sin rellenar",
+      "explicacion": "`format` exige que haya **tantos datos como huecos**. Si sobran o faltan, el programa se detiene, y además deja a medias la línea que estaba escribiendo.",
+      "ejemplo": "?- X is 6 * 7, format(\"La respuesta es ~w~n\", [X]).\n",
+      "despues": "Un hueco y un dato: `La respuesta es 42`.",
+      "tarea": "Este programa debería mostrar `4 x 3 = 12`, y se detiene. Encuentra el dato que falta.",
+      "pista": "Cuenta los `~w` del texto y los datos de la lista.",
+      "inicial": "cobrar(P, C) :- T is P * C, format(\"~w x ~w = ~w~n\", [P, C]).\n\n?- cobrar(4, 3).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "cobrar(4, 3)",
+                "orden": [
+                  "4 x 3 = 12",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "cobrar(10, 2)",
+                "orden": [
+                  "10 x 2 = 20",
+                  "true"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Otra pista: la variable `T` se calculaba y no se usaba en ningún sitio."
+    },
+    {
+      "id": "PRO-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El recibo",
+      "explicacion": "Una regla puede encargarse de una línea, y `maplist` la usa con toda la lista. Para el total, `member` dentro de `aggregate_all` recorre las parejas.",
+      "ejemplo": "linea(N-G) :- format(\"* ~w: ~w goles~n\", [N, G]).\n\n?- maplist(linea, [ana-2, leo-1]).\n?- aggregate_all(sum(G), member(_-G, [ana-2, leo-1]), T).\n",
+      "despues": "Muestra las dos líneas y después contesta `T = 3`.",
+      "tarea": "Escribe `recibo(Lista)`, con una lista de parejas producto y precio. Cada producto va en su línea y al final el total:\n\n`pan: 3`\n\n`leche: 5`\n\n`Total: 8`\n\nPruébalo con `[pan-3, leche-5]`.",
+      "pista": "Tres pasos: mostrar las líneas, sumar los precios y mostrar el total.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "recibo([pan-3, leche-5])",
+                "orden": [
+                  "pan: 3",
+                  "leche: 5",
+                  "Total: 8",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "recibo([taxi-20])",
+                "orden": [
+                  "taxi: 20",
+                  "Total: 20",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "recibo([])",
+                "orden": [
+                  "Total: 0",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "pan: 3",
+              "leche: 5",
+              "Total: 8"
+            ],
+            "mensaje": "La regla funciona. Ahora pruébala con [pan-3, leche-5]."
+          }
+        ]
+      },
+      "exito": "Mostrar, calcular y cerrar: así se imprime el recibo de cualquier tienda."
+    },
+    {
+      "id": "PRO-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Mostrar todo lo que hay",
+      "explicacion": "`forall` también sirve para **hacer algo con cada respuesta**: por cada una, ejecuta la acción. Así recorres los hechos sin pasar por una lista.\n\nUna regla que no necesita datos se escribe sin paréntesis: `lista :- …`.",
+      "ejemplo": "color(rojo).\ncolor(azul).\n\ncolores :- forall(color(C), writeln(C)).\n\n?- colores.\n",
+      "despues": "Muestra `rojo` y `azul`, y termina con `true`.",
+      "tarea": "Escribe la regla `lista`, sin datos: muestra a cada alumno con un guion delante, como `- ana`. Después pruébala.",
+      "pista": "Por cada `alumno(X)`, un `format` con el guion y un hueco.",
+      "inicial": "alumno(ana).\nalumno(leo).\nalumno(sol).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "lista",
+                "orden": [
+                  "- ana",
+                  "- leo",
+                  "- sol",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "alumno(teo).",
+            "consultas": [
+              {
+                "pregunta": "lista",
+                "orden": [
+                  "- ana",
+                  "- leo",
+                  "- sol",
+                  "- teo",
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Si llega un alumno nuevo, también debería salir en la lista."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "- ana",
+              "- leo",
+              "- sol"
+            ],
+            "mensaje": "La regla funciona. Ahora pruébala con ?- lista."
+          }
+        ]
+      },
+      "exito": "Es lo más parecido a un `for` que vas a encontrar en Prolog."
+    },
+    {
+      "id": "PRO-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Todo salió bien, y dice que no",
+      "explicacion": "Un truco muy antiguo de Prolog: `fail` siempre falla. Al fallar, Prolog vuelve atrás a buscar otra respuesta, la muestra, falla otra vez… y así las recorre todas.\n\nEl problema es el final: cuando ya no quedan más, la regla entera contesta `false`.",
+      "ejemplo": "dia(sabado).\ndia(domingo).\n\nfinde :- dia(D), writeln(D), fail.\nfinde.\n\n?- finde.\n",
+      "despues": "La segunda regla, sin condiciones, recoge ese último fallo y contesta `true`.",
+      "tarea": "Este programa muestra los dos países, pero termina en `false`. Haz que termine en `true` sin quitar el `fail`.",
+      "pista": "Añade otra regla `todos`, sin ninguna condición, debajo de la primera.",
+      "inicial": "pais(peru).\npais(chile).\n\ntodos :- pais(X), writeln(X), fail.\n\n?- todos.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "todos",
+                "orden": [
+                  "peru",
+                  "chile",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "usa": "fail",
+            "mensaje": "Funciona. Pero este reto va de `fail`: déjalo donde estaba y añade una línea debajo."
+          }
+        ]
+      },
+      "exito": "Verás este truco en muchos programas viejos. Hoy se prefiere `forall`, que ya lo hace por dentro."
+    },
+    {
+      "id": "PRO-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La tabla de multiplicar",
+      "explicacion": "`between(1, 5, X)` va dando los números del 1 al 5. Con `forall`, repites algo un número fijo de veces.\n\nSi la acción tiene varios pasos, van entre paréntesis.",
+      "ejemplo": "cuadrados(N) :- forall(between(1, N, X), ( C is X * X, format(\"~w: ~w~n\", [X, C]) )).\n\n?- cuadrados(3).\n",
+      "despues": "Muestra `1: 1`, `2: 4` y `3: 9`.",
+      "tarea": "Escribe `tabla(N)`: muestra la tabla de N, del 1 al 5, con líneas como `7 x 1 = 7`. Pruébala con el 7.",
+      "pista": "Por cada I entre 1 y 5: calcula el resultado con `is` y muéstralo con tres huecos.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "tabla(7)",
+                "orden": [
+                  "7 x 1 = 7",
+                  "7 x 2 = 14",
+                  "7 x 3 = 21",
+                  "7 x 4 = 28",
+                  "7 x 5 = 35",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "tabla(2)",
+                "orden": [
+                  "2 x 1 = 2",
+                  "2 x 2 = 4",
+                  "2 x 3 = 6",
+                  "2 x 4 = 8",
+                  "2 x 5 = 10",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "7 x 1 = 7",
+              "7 x 5 = 35"
+            ],
+            "mensaje": "La regla funciona. Ahora pruébala con el 7."
+          }
+        ]
+      },
+      "exito": "Decides, frenas la búsqueda y muestras lo que quieres. Ya tienes todo para los acertijos."
+    }
+  ]
+}

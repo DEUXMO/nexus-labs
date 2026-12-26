@@ -1,0 +1,464 @@
+{
+  "id": "FOR-4",
+  "nombre": "Listas",
+  "pasos": [
+    "Crear una lista",
+    "Recorrer",
+    "Buscar",
+    "Cambiar la lista"
+  ],
+  "retos": [
+    {
+      "id": "FOR-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Muchos números, un nombre",
+      "explicacion": "`create notas` pone un nombre a un sitio de la memoria. Después, cada **coma** guarda un número a continuación: es una lista.\n\n`notas` deja la dirección del primero. Para llegar a los demás hay que avanzar casillas: `1 cells +` avanza una, `2 cells +` avanza dos. Y se lee con `@`.",
+      "ejemplo": "create notas 5 , 8 , 10 ,\nnotas @ .\nnotas 1 cells + @ .\nnotas 2 cells + @ .\n",
+      "despues": "Muestra `5 8 10`. El primero está a 0 casillas de distancia.",
+      "tarea": "Crea la lista `precios` con 12, 30 y 7. Después muestra el tercero.",
+      "pista": "La coma es una palabra: va con espacios, también después del último. El tercero está a 2 casillas.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "precios @ precios 1 cells + @ precios 2 cells + @",
+            "deja": [
+              12,
+              30,
+              7
+            ]
+          },
+          {
+            "salida": "7",
+            "mensaje": "La lista está bien. Ahora muestra solo el tercero: está a 2 casillas del primero."
+          },
+          {
+            "usa": [
+              "cells"
+            ],
+            "mensaje": "Muestra un 7, pero sácalo de la lista: precios 2 cells + @ ."
+          }
+        ]
+      },
+      "exito": "Una casilla ocupa 8 bytes. `cells` hace esa cuenta por ti: `2 cells` son 16."
+    },
+    {
+      "id": "FOR-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Un paso demasiado corto",
+      "explicacion": "La memoria se cuenta en **bytes**, y cada número de la lista ocupa 8. Si avanzas `1 +`, te quedas dentro del primer número y lees trozos de dos números mezclados.\n\n`1 cells +` avanza una casilla entera.",
+      "ejemplo": "create pares 2 , 4 , 6 ,\n1 cells .\n3 cells .\npares 1 cells + @ .\n",
+      "despues": "Una casilla son 8 bytes y tres son 24. Después muestra el 4.",
+      "tarea": "El programa debería mostrar la segunda edad, 8, y sale un disparate. Arréglalo.",
+      "pista": "Falta una palabra entre el 1 y el `+`.",
+      "inicial": "create edades 31 , 8 , 65 ,\n\\ la segunda edad\nedades 1 + @ .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": "8"
+          },
+          {
+            "usa": [
+              "edades",
+              "@"
+            ],
+            "mensaje": "Muestra un 8, pero léelo de la lista edades."
+          }
+        ]
+      },
+      "exito": "En los aparatos pequeños una casilla puede ocupar 2 o 4 bytes. Con `cells`, tu programa sirve en todos."
+    },
+    {
+      "id": "FOR-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "¿Cuántos días tiene abril?",
+      "explicacion": "Una lista con una palabra que la consulta es una **tabla**. Tú preguntas por el número y la palabra se encarga de encontrar la casilla.\n\nLa gente cuenta los meses desde el 1. La lista cuenta desde el 0.",
+      "ejemplo": "create sueldos 900 , 1200 , 2000 ,\n: sueldo ( puesto -- n ) 1- cells sueldos + @ ;\n2 sueldo .\n",
+      "despues": "El puesto 2 está en la casilla 1. Muestra 1200.",
+      "tarea": "Escribe `dias`, que recibe el número del mes, del 1 al 12, y deja cuántos días tiene. Muestra los de abril, que es el 4.",
+      "pista": "Resta 1, pásalo a casillas, suma la dirección de la lista y lee.",
+      "inicial": "create meses 31 , 28 , 31 , 30 , 31 , 30 , 31 , 31 , 30 , 31 , 30 , 31 ,\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "dias",
+            "pila": [
+              4
+            ],
+            "deja": [
+              30
+            ]
+          },
+          {
+            "llama": "dias",
+            "pila": [
+              1
+            ],
+            "deja": [
+              31
+            ]
+          },
+          {
+            "llama": "dias",
+            "pila": [
+              2
+            ],
+            "deja": [
+              28
+            ]
+          },
+          {
+            "llama": "dias",
+            "pila": [
+              12
+            ],
+            "deja": [
+              31
+            ]
+          },
+          {
+            "salida": "30",
+            "mensaje": "La palabra funciona. Ahora muestra los días de abril."
+          }
+        ]
+      },
+      "exito": "Con `if` harían falta doce preguntas. Con una tabla, ninguna."
+    },
+    {
+      "id": "FOR-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "De la primera a la última",
+      "explicacion": "Un ciclo y una lista se entienden muy bien: `i` va diciendo la casilla. En cada vuelta, `lista i cells + @` lee la que toca.",
+      "ejemplo": "create compra 3 , 12 , 5 ,\n: ver ( -- ) 3 0 do compra i cells + @ . loop ;\nver\n",
+      "despues": "Muestra `3 12 5`.",
+      "tarea": "Crea la lista `grados` con 18, 25, 21 y 30, y la palabra `ver`, que los muestra todos. Después úsala.",
+      "pista": "Son 4 casillas: la primera vuelta es la 0 y la última la 3.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "grados @ grados 3 cells + @",
+            "deja": [
+              18,
+              30
+            ]
+          },
+          {
+            "llama": "ver",
+            "pila": [],
+            "deja": [],
+            "salida": "18 25 21 30"
+          },
+          {
+            "prueba": "99 grados ! ver",
+            "deja": [],
+            "salida": "99 25 21 30",
+            "mensaje": "Si cambio el primer dato de la lista, ver debería mostrar el nuevo. Lee la lista en cada vuelta."
+          },
+          {
+            "salida": "18 25 21 30",
+            "mensaje": "La palabra funciona. Ahora úsala."
+          }
+        ]
+      },
+      "exito": "Con cien datos, el ciclo sería igual: solo cambia el número de vueltas."
+    },
+    {
+      "id": "FOR-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Más allá del final",
+      "explicacion": "La lista no sabe cuántos datos tiene. Si le pides uno de más, un Forth de verdad **no se queja**: te da lo que haya en ese sitio de la memoria, que puede ser cualquier cosa.\n\nEste editor sí te avisa. En una lista de 3, las casillas son la 0, la 1 y la 2.",
+      "ejemplo": "create dias 7 , 14 ,\n2 constant cuantos\n: ver ( -- ) cuantos 0 do dias i cells + @ . loop ;\nver\n",
+      "despues": "Una buena costumbre: guardar el tamaño en una constante y usarla en los ciclos.",
+      "tarea": "El programa muestra los tres datos y después se detiene por salirse. Arregla el ciclo.",
+      "pista": "¿Cuántas casillas tiene la lista?",
+      "inicial": "create votos 40 , 25 , 35 ,\n: ver ( -- ) 4 0 do votos i cells + @ . loop ;\nver\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "ver",
+            "pila": [],
+            "deja": [],
+            "salida": "40 25 35"
+          },
+          {
+            "salida": "40 25 35"
+          },
+          {
+            "usa": [
+              "do"
+            ],
+            "mensaje": "Muestra los datos con el ciclo."
+          }
+        ]
+      },
+      "exito": "Leer más allá del final de una lista ha causado fallos de seguridad famosos en todo el mundo."
+    },
+    {
+      "id": "FOR-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Sumar cualquier lista",
+      "explicacion": "Una palabra que recibe **la dirección y el tamaño** sirve para todas las listas, no solo para una.\n\nEn cada vuelta la pila tiene la dirección debajo y el total encima. `over` copia la dirección sin moverla.",
+      "ejemplo": "create a 1 , 2 , 3 ,\n\\ muestra el doble de cada uno\n: dobles ( dir n -- ) 0 ?do dup i cells + @ 2* . loop drop ;\na 3 dobles\n",
+      "despues": "Aquí solo hay una dirección en la pila, y basta con `dup`.",
+      "tarea": "Escribe `suma`, que recibe una dirección y un tamaño, y deja la suma. Crea la lista `notas` con 40, 35 y 50, y muestra cuánto suman.",
+      "pista": "Empieza con `0 swap`, para dejar el total entre la dirección y las vueltas. Al final, `nip` quita la dirección.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "notas 3 suma",
+            "deja": [
+              125
+            ]
+          },
+          {
+            "prueba": "create t 5 , 5 , 5 , 1 , t 4 suma",
+            "deja": [
+              16
+            ],
+            "mensaje": "La palabra tiene que servir para cualquier lista: con 5, 5, 5 y 1 debería dejar 16."
+          },
+          {
+            "prueba": "notas 0 suma",
+            "deja": [
+              0
+            ],
+            "mensaje": "Con 0 datos, la suma es 0. Usa ?do."
+          },
+          {
+            "salida": "125",
+            "mensaje": "La palabra funciona. Ahora muestra cuánto suman las notas."
+          }
+        ]
+      },
+      "exito": "Dirección y tamaño: esa pareja la vas a ver en cada nivel que queda."
+    },
+    {
+      "id": "FOR-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "El salto más largo",
+      "explicacion": "Para encontrar el mayor, quédate con el primero y ve comparando. `max` toma dos números y deja el más grande; `min`, el más pequeño.\n\nEs el mismo recorrido que `suma`, con otra operación.",
+      "ejemplo": "create precios 30 , 12 , 45 ,\n: menor ( dir n -- m ) over @ swap 1 ?do over i cells + @ min loop nip ;\nprecios 3 menor .\n",
+      "despues": "Empieza con el primero, `over @`, y compara desde la casilla 1. Muestra 12.",
+      "tarea": "Escribe `mayor`, que deja el número más grande de una lista. Crea la lista `saltos` con 420, 515 y 480, y muestra el más largo.",
+      "pista": "Solo cambia una palabra del ejemplo, además de los nombres.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "saltos 3 mayor",
+            "deja": [
+              515
+            ]
+          },
+          {
+            "prueba": "create t 9 , 1 , 3 , t 3 mayor",
+            "deja": [
+              9
+            ]
+          },
+          {
+            "prueba": "create t 1 , 2 , 7 , t 3 mayor",
+            "deja": [
+              7
+            ]
+          },
+          {
+            "prueba": "create t 5 , t 1 mayor",
+            "deja": [
+              5
+            ],
+            "mensaje": "Con una lista de un solo dato, ese es el mayor."
+          },
+          {
+            "salida": "515",
+            "mensaje": "La palabra funciona. Ahora muestra el salto más largo."
+          }
+        ]
+      },
+      "exito": "Sumar, buscar el mayor, contar: siempre el mismo esqueleto."
+    },
+    {
+      "id": "FOR-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El cero que gana siempre",
+      "explicacion": "Empezar en 0 va bien para sumar. Para buscar el mayor, el 0 **también compite**, y si todos los datos son negativos gana él, aunque no esté en la lista.\n\nEmpieza siempre con un dato de verdad: el primero.",
+      "ejemplo": "create t 5 , 9 ,\nt @ .\n: primero ( dir n -- x ) drop @ ;\nt 2 primero .\n",
+      "despues": "El primer dato se lee con `@`, sin avanzar ninguna casilla.",
+      "tarea": "La temperatura más alta de la semana fue -3, y el programa dice 0. Arréglalo para que sirva con cualquier lista.",
+      "pista": "Cambia el 0 inicial por el primer dato de la lista: `over @`.",
+      "inicial": "create frio -8 , -3 , -12 ,\n: mayor ( dir n -- m ) 0 swap 0 ?do over i cells + @ max loop nip ;\nfrio 3 mayor .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "frio 3 mayor",
+            "deja": [
+              -3
+            ]
+          },
+          {
+            "prueba": "create t 4 , 9 , 2 , t 3 mayor",
+            "deja": [
+              9
+            ]
+          },
+          {
+            "prueba": "create t -50 , -70 , t 2 mayor",
+            "deja": [
+              -50
+            ]
+          },
+          {
+            "salida": "-3"
+          }
+        ]
+      },
+      "exito": "Prueba tus palabras con datos raros: negativos, repetidos, uno solo. Ahí se esconden los fallos."
+    },
+    {
+      "id": "FOR-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Los días de helada",
+      "explicacion": "Para **contar** los que cumplen algo, el total sube 1 solo cuando la condición es cierta: `if 1+ then`.",
+      "ejemplo": "create notas 45 , 20 , 38 ,\n: aprobados ( dir n -- c ) 0 swap 0 ?do over i cells + @ 30 >= if 1+ then loop nip ;\nnotas 3 aprobados .\n",
+      "despues": "De los tres, aprueban dos. El `1+` actúa sobre el contador, que está encima de la pila.",
+      "tarea": "Escribe `heladas`, que cuenta cuántas temperaturas de una lista son menores que 0. Crea la lista `semana` con 4, -2, 0, -5 y 3, y muestra cuántos días heló.",
+      "pista": "`0<` pregunta si un número es negativo.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "semana 5 heladas",
+            "deja": [
+              2
+            ]
+          },
+          {
+            "prueba": "create t -1 , -1 , -1 , t 3 heladas",
+            "deja": [
+              3
+            ]
+          },
+          {
+            "prueba": "create t 1 , 2 , t 2 heladas",
+            "deja": [
+              0
+            ]
+          },
+          {
+            "salida": "2",
+            "mensaje": "La palabra funciona. Ahora muestra cuántos días heló."
+          }
+        ]
+      },
+      "exito": "Con otra condición cuentas otra cosa: ventas grandes, alumnos aprobados, mensajes sin leer."
+    },
+    {
+      "id": "FOR-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una lista vacía para llenar",
+      "explicacion": "Si todavía no tienes los datos, reserva el sitio: `create sala 5 cells allot` guarda 5 casillas. `sala 5 cells erase` las deja todas a 0.\n\nPara guardar en una casilla se calcula su dirección y se usa `!`, con el valor debajo.",
+      "ejemplo": "create caja 3 cells allot\ncaja 3 cells erase\n: guarda ( valor i -- ) cells caja + ! ;\n50 1 guarda\ncaja @ .\ncaja 1 cells + @ .\n",
+      "despues": "Muestra `0 50`: solo cambió la casilla 1.",
+      "tarea": "Un cine tiene 5 asientos. Crea la lista `asientos` con 5 casillas a 0, y la palabra `ocupa`, que recibe el número de asiento y guarda un 1 en su casilla. Ocupa el 2 y el 4.",
+      "pista": "En `ocupa`: calcula la dirección, pon un 1 y usa `swap`, porque la dirección va encima.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "asientos 5 cells erase 2 ocupa asientos 2 cells + @ asientos @",
+            "deja": [
+              1,
+              0
+            ]
+          },
+          {
+            "prueba": "asientos 5 cells erase 0 ocupa 4 ocupa asientos @ asientos 4 cells + @",
+            "deja": [
+              1,
+              1
+            ]
+          },
+          {
+            "usa": [
+              "2",
+              "4"
+            ],
+            "mensaje": "La palabra funciona. Ahora ocupa el 2 y el 4."
+          }
+        ]
+      },
+      "exito": "Reservar, limpiar y llenar. En Forth la memoria la organizas tú."
+    },
+    {
+      "id": "FOR-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Reservaste muy poco",
+      "explicacion": "`allot` cuenta en **bytes**. `3 allot` reserva 3 bytes, y en ellos no cabe ni un número, que ocupa 8.\n\nUn Forth de verdad te dejaría escribir igualmente, encima de lo que hubiera detrás. El fallo aparecería mucho después, en otra parte del programa.",
+      "ejemplo": "create fila 2 cells allot\n7 fila !\n9 fila 1 cells + !\nfila 1 cells + @ .\n",
+      "despues": "Dos casillas reservadas y dos usadas. Muestra 9.",
+      "tarea": "El programa quiere tres cajones, y se detiene al guardar en el primero. Arréglalo.",
+      "pista": "Falta decir que son casillas, no bytes.",
+      "inicial": "create cajones 3 allot\n: guarda ( valor i -- ) cells cajones + ! ;\n10 0 guarda 20 1 guarda 30 2 guarda\ncajones 2 cells + @ .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "5 0 guarda 6 1 guarda 7 2 guarda cajones @ cajones 1 cells + @ cajones 2 cells + @",
+            "deja": [
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "salida": "30"
+          }
+        ]
+      },
+      "exito": "Escribir donde no toca es uno de los errores más peligrosos en los lenguajes que tocan la memoria."
+    },
+    {
+      "id": "FOR-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La urna",
+      "explicacion": "Cada casilla puede ser un **contador**. El número que llega dice cuál sube.\n\n`+!` también funciona con una casilla de la lista: solo necesita su dirección.",
+      "ejemplo": "create dados 6 cells allot\ndados 6 cells erase\n: sale ( cara -- ) 1- cells dados + 1 swap +! ;\n4 sale 4 sale 1 sale\ndados 3 cells + @ .\n",
+      "despues": "La cara 4 salió dos veces, y su contador está en la casilla 3.",
+      "tarea": "Tres candidatos: el 0, el 1 y el 2. Crea la lista `votos` a cero, `vota`, que suma un voto al candidato, y `resultado`, que muestra los tres totales. Vota 0, 2, 2, 1 y 2, y muestra el resultado.",
+      "pista": "`vota` es como `ocupa`, con `+!` en vez de `!`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "votos 3 cells erase 1 vota 1 vota resultado",
+            "deja": [],
+            "salida": "0 2 0"
+          },
+          {
+            "prueba": "votos 3 cells erase 0 vota 1 vota 2 vota 2 vota resultado",
+            "deja": [],
+            "salida": "1 1 2"
+          },
+          {
+            "salida": "1 1 3",
+            "mensaje": "Las palabras funcionan. Ahora vota 0, 2, 2, 1 y 2, y muestra el resultado."
+          }
+        ]
+      },
+      "exito": "Contar por casillas es como se hacen los gráficos de barras. El siguiente nivel ya dibuja."
+    }
+  ]
+}

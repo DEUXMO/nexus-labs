@@ -1,0 +1,424 @@
+{
+  "id": "LUA-4",
+  "nombre": "Textos",
+  "pasos": [
+    "Medir y cortar",
+    "Buscar",
+    "Cambiar y dar forma",
+    "Patrones"
+  ],
+  "retos": [
+    {
+      "id": "LUA-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Medir y gritar",
+      "explicacion": "Con `#` delante, Lua dice **cuántas letras** tiene un texto.\n\nLos textos traen además sus propias funciones. Se usan con dos puntos: `nombre:upper()` devuelve el texto en mayúsculas y `nombre:lower()`, en minúsculas.",
+      "ejemplo": "local palabra = \"Nexus\"\nprint(#palabra)\nprint(palabra:lower())\n",
+      "despues": "Muestra 5 y `nexus`.",
+      "tarea": "La variable `nombre` guarda `Morgana`. Muestra cuántas letras tiene y después el nombre en mayúsculas:\n\n`Letras: 7`\n\n`MORGANA`",
+      "pista": "`#nombre` es un número, y se une al texto con `..`.",
+      "inicial": "local nombre = \"Morgana\"\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Letras: 7",
+              "MORGANA"
+            ]
+          },
+          {
+            "entradas": {
+              "nombre": "Bo"
+            },
+            "salida": [
+              "Letras: 2",
+              "BO"
+            ]
+          }
+        ]
+      },
+      "exito": "Ojo con las tildes: Lua cuenta bytes, y una `é` ocupa dos."
+    },
+    {
+      "id": "LUA-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Cortar por donde no era",
+      "explicacion": "`texto:sub(2, 4)` corta un trozo: de la letra 2 a la 4, **las dos incluidas**. La primera letra es la 1, no la 0.\n\nLos números negativos cuentan desde el final: `-1` es la última letra. Y si solo das un número, corta desde ahí hasta el final.",
+      "ejemplo": "local arma = \"espada\"\nprint(arma:sub(1, 3))\nprint(arma:sub(-3))\n",
+      "despues": "Muestra `esp` y `ada`.",
+      "tarea": "`ultima` debería devolver la última letra y devuelve dos. Arréglala para que muestre `o` y `s`.",
+      "pista": "Si empiezas en `#texto - 1` y terminas en `#texto`, ¿cuántas letras son?",
+      "inicial": "local function ultima(texto)\n    return texto:sub(#texto - 1, #texto)\nend\n\nprint(ultima(\"dragón rojo\"))\nprint(ultima(\"Nexus\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "ultima(\"Nexus\")",
+            "da": "s"
+          },
+          {
+            "prueba": "ultima(\"dragón rojo\")",
+            "da": "o"
+          },
+          {
+            "prueba": "ultima(\"z\")",
+            "da": "z"
+          },
+          {
+            "salida": [
+              "o",
+              "s"
+            ]
+          }
+        ]
+      },
+      "exito": "`texto:sub(-1)` hace lo mismo y se lee mejor."
+    },
+    {
+      "id": "LUA-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La palabra espejo",
+      "explicacion": "`palabra:reverse()` devuelve el texto al revés. Y dos textos se comparan con `==`, letra por letra: `\"Ana\"` y `\"ana\"` son distintos.\n\nUna comparación da `true` o `false`, y eso también se puede devolver.",
+      "ejemplo": "local clave = \"abrete\"\nprint(clave:reverse())\nprint(clave == \"Abrete\")\nprint(clave == (\"ABRETE\"):lower())\n",
+      "despues": "Muestra `eterba`, `false` y `true`.",
+      "tarea": "Una puerta mágica se abre con palabras que se leen igual al revés. Escribe `es_igual_al_reves`, que devuelve `true` o `false`. Las mayúsculas no cuentan: `Reconocer` sirve.",
+      "pista": "Pasa la palabra a minúsculas y compárala con ella misma al revés.",
+      "inicial": "-- escribe aquí la función es_igual_al_reves\n\nprint(es_igual_al_reves(\"Reconocer\"))\nprint(es_igual_al_reves(\"dragón\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "es_igual_al_reves(\"Reconocer\")",
+            "da": true
+          },
+          {
+            "prueba": "es_igual_al_reves(\"mapa\")",
+            "da": false
+          },
+          {
+            "prueba": "es_igual_al_reves(\"Ana\")",
+            "da": true
+          },
+          {
+            "prueba": "es_igual_al_reves(\"\")",
+            "da": true
+          },
+          {
+            "salida": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      "exito": "Esas palabras se llaman palíndromos."
+    },
+    {
+      "id": "LUA-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "¿Está o no está?",
+      "explicacion": "`texto:find(\"oro\")` busca un trozo y devuelve **en qué letra empieza**. Si no lo encuentra, devuelve `nil`.\n\nPara preguntar solo si está, se compara con `nil`: `texto:find(\"oro\") ~= nil` da `true` o `false`.",
+      "ejemplo": "local mensaje = \"Hay un cofre de oro\"\nprint(mensaje:find(\"cofre\"))\nprint(mensaje:find(\"plata\"))\n",
+      "despues": "Muestra `8 12`, donde empieza y donde termina, y después `nil`.",
+      "tarea": "Escribe `es_correo`, que devuelve `true` si el texto lleva una arroba y `false` si no.",
+      "pista": "Busca `\"@\"` y mira si lo que devuelve es distinto de `nil`.",
+      "inicial": "-- escribe aquí la función es_correo\n\nprint(es_correo(\"ana@nexus.co\"))\nprint(es_correo(\"ana.nexus.co\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "es_correo(\"ana@nexus.co\")",
+            "da": true
+          },
+          {
+            "prueba": "es_correo(\"ana.nexus.co\")",
+            "da": false
+          },
+          {
+            "prueba": "es_correo(\"@\")",
+            "da": true
+          },
+          {
+            "prueba": "es_correo(\"\")",
+            "da": false
+          },
+          {
+            "salida": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      "exito": "Es la primera pregunta que hace cualquier formulario de registro."
+    },
+    {
+      "id": "LUA-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El punto que vale por todo",
+      "explicacion": "`find` no busca textos normales, sino **patrones**. En un patrón, algunos signos son especiales, y el punto quiere decir «cualquier letra». Por eso lo encuentra siempre en la primera.\n\nPara buscar un punto de verdad hay dos formas: `find(\"%.\")`, con un `%` delante, o `find(\".\", 1, true)`, que busca desde la letra 1 el texto tal cual.",
+      "ejemplo": "local precio = \"4.50\"\nprint(precio:find(\".\"))\nprint(precio:find(\"%.\"))\n",
+      "despues": "La primera dice 1. La segunda, 2, que es donde está el punto.",
+      "tarea": "`sin_punto` debería quitar el final del nombre de un archivo y dejar `mapa` y `nivel2`. Muestra dos líneas vacías. Arréglala.",
+      "pista": "El fallo está en lo que se busca, no en cómo se corta.",
+      "inicial": "local function sin_punto(archivo)\n    local donde = archivo:find(\".\")\n    return archivo:sub(1, donde - 1)\nend\n\nprint(sin_punto(\"mapa.txt\"))\nprint(sin_punto(\"nivel2.lua\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "sin_punto(\"mapa.txt\")",
+            "da": "mapa"
+          },
+          {
+            "prueba": "sin_punto(\"a.b\")",
+            "da": "a"
+          },
+          {
+            "salida": [
+              "mapa",
+              "nivel2"
+            ]
+          }
+        ]
+      },
+      "exito": "Los signos especiales son `( ) . % + - * ? [ ^ $`. Ante la duda, `%` delante."
+    },
+    {
+      "id": "LUA-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Letra por letra",
+      "explicacion": "Para mirar un texto entero, letra por letra, se usa un `for` de 1 hasta `#texto`. La letra número `i` es `texto:sub(i, i)`: empieza en `i` y termina en `i`.",
+      "ejemplo": "local clave = \"sol\"\nfor i = 1, #clave do\n    print(i .. \": \" .. clave:sub(i, i))\nend\n",
+      "despues": "Muestra `1: s`, `2: o` y `3: l`.",
+      "tarea": "Escribe `contar`, que recibe un texto y una letra, y devuelve cuántas veces aparece. En `abracadabra` hay 5 letras `a`.",
+      "pista": "Una cuenta que empieza en 0, un ciclo y un `if`.",
+      "inicial": "-- escribe aquí la función contar\n\nprint(contar(\"abracadabra\", \"a\"))\nprint(contar(\"espada\", \"z\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "contar(\"abracadabra\", \"a\")",
+            "da": 5
+          },
+          {
+            "prueba": "contar(\"espada\", \"z\")",
+            "da": 0
+          },
+          {
+            "prueba": "contar(\"\", \"a\")",
+            "da": 0
+          },
+          {
+            "prueba": "contar(\"oso\", \"o\")",
+            "da": 2
+          },
+          {
+            "salida": [
+              "5",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "Con esto ya podrías escribir el juego del ahorcado."
+    },
+    {
+      "id": "LUA-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Textos con huecos",
+      "explicacion": "Unir muchos trozos con `..` se vuelve un lío. `string.format` recibe un texto **con huecos** y los datos para rellenarlos, en orden.\n\n`%s` es un texto, `%d` un número entero y `%.2f` un número con dos decimales.",
+      "ejemplo": "local heroe = \"Bruno\"\nprint(string.format(\"%s tiene %d vidas\", heroe, 3))\nprint(string.format(\"%.1f metros\", 1.756))\n",
+      "despues": "Muestra `Bruno tiene 3 vidas` y `1.8 metros`: también redondea.",
+      "tarea": "Con las tres variables, muestra:\n\n`Luna, nivel 7`\n\n`Total: $12.50`",
+      "pista": "El primer texto lleva `%s` y `%d`. El segundo, `%.2f` justo después del signo `$`.",
+      "inicial": "local jugador = \"Luna\"\nlocal nivel = 7\nlocal precio = 12.5\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Luna, nivel 7",
+              "Total: $12.50"
+            ]
+          },
+          {
+            "entradas": {
+              "jugador": "Teo",
+              "nivel": 12,
+              "precio": 3
+            },
+            "salida": [
+              "Teo, nivel 12",
+              "Total: $3.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Los precios con dos decimales salen siempre bien así."
+    },
+    {
+      "id": "LUA-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El cambio que no se queda",
+      "explicacion": "En Lua **un texto nunca cambia**. `nombre:upper()` no toca `nombre`: hace un texto nuevo y te lo entrega. Si no lo guardas, se pierde.",
+      "ejemplo": "local ciudad = \"cali\"\nlocal grande = ciudad:upper()\nprint(ciudad, grande)\n",
+      "despues": "Muestra `cali` y `CALI`. El primero sigue igual.",
+      "tarea": "El cartel debería decir `Bienvenida, LUNA` y dice `luna`. Arréglalo.",
+      "pista": "Guarda lo que devuelve `upper` en la misma variable.",
+      "inicial": "local nombre = \"luna\"\nnombre:upper()\nprint(\"Bienvenida, \" .. nombre)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Bienvenida, LUNA"
+            ]
+          },
+          {
+            "entradas": {
+              "nombre": "eva"
+            },
+            "salida": [
+              "Bienvenida, EVA"
+            ]
+          }
+        ]
+      },
+      "exito": "Vale para todas las funciones de textos: siempre devuelven uno nuevo."
+    },
+    {
+      "id": "LUA-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La barra de vida",
+      "explicacion": "`string.rep(\"ab\", 3)` repite un texto: `ababab`. Con 0 devuelve un texto vacío.\n\nPara dibujar una barra de 10 casillas hay que saber cuántas van llenas. Es una regla de tres: la vida por 10, dividida entre la máxima. Con `//` queda la parte entera.",
+      "ejemplo": "print(string.rep(\"=\", 12))\nprint(\"<\" .. string.rep(\" \", 4) .. \">\")\n",
+      "despues": "Sirve para líneas, marcos y espacios.",
+      "tarea": "Escribe `barra`, que recibe la vida y la vida máxima, y devuelve una barra de 10 casillas entre corchetes: `#` las llenas y `-` las vacías.\n\nCon 70 de 100 es `[#######---]`. Con 15 de 60, `[##--------]`.",
+      "pista": "Las llenas son `vida * 10 // maxima`. Las vacías, `10 - llenas`.",
+      "inicial": "-- escribe aquí la función barra\n\nprint(barra(70, 100))\nprint(barra(15, 60))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "barra(70, 100)",
+            "da": "[#######---]"
+          },
+          {
+            "prueba": "barra(15, 60)",
+            "da": "[##--------]"
+          },
+          {
+            "prueba": "barra(0, 50)",
+            "da": "[----------]"
+          },
+          {
+            "prueba": "barra(50, 50)",
+            "da": "[##########]"
+          },
+          {
+            "salida": [
+              "[#######---]",
+              "[##--------]"
+            ]
+          }
+        ]
+      },
+      "exito": "Ese dibujo ya podría ir en un juego."
+    },
+    {
+      "id": "LUA-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Cambiar unas letras por otras",
+      "explicacion": "`texto:gsub(\"a\", \"4\")` devuelve un texto nuevo con **todas** las `a` cambiadas por `4`.\n\nComo el resultado es un texto, se le puede pedir otra cosa detrás: `texto:gsub(…):gsub(…)`.",
+      "ejemplo": "local frase = \"sopa de letras\"\nlocal nueva = frase:gsub(\"s\", \"z\")\nprint(nueva)\n",
+      "despues": "Muestra `zopa de letraz`.",
+      "tarea": "Escribe `cifrar`, que cambia cada `a` por `4`, cada `e` por `3` y cada `o` por `0`. `ataque de noche` queda `4t4qu3 d3 n0ch3`.",
+      "pista": "Tres `gsub` seguidos. Guarda el resultado en una variable y devuélvela.",
+      "inicial": "-- escribe aquí la función cifrar\n\nprint(cifrar(\"ataque de noche\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "cifrar(\"ataque de noche\")",
+            "da": "4t4qu3 d3 n0ch3"
+          },
+          {
+            "prueba": "cifrar(\"sin\")",
+            "da": "sin"
+          },
+          {
+            "prueba": "cifrar(\"oeao\")",
+            "da": "0340"
+          },
+          {
+            "salida": [
+              "4t4qu3 d3 n0ch3"
+            ]
+          }
+        ]
+      },
+      "exito": "Ese cifrado es malísimo para secretos y muy bueno para practicar."
+    },
+    {
+      "id": "LUA-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El número que nadie pidió",
+      "explicacion": "`gsub` devuelve **dos** cosas: el texto nuevo y cuántos cambios hizo. Si se lo das directamente a `print`, muestra las dos.\n\nPara quedarte solo con la primera, guárdala en una variable. Lo que sobra se pierde, y aquí eso es justo lo que quieres.",
+      "ejemplo": "local texto, cambios = (\"banana\"):gsub(\"a\", \"o\")\nprint(texto)\nprint(cambios)\n",
+      "despues": "Muestra `bonono` y 3. A veces el número también sirve.",
+      "tarea": "El programa muestra un 3 al final que no debería estar. Arréglalo para que solo muestre `plata, plata y más plata`.",
+      "pista": "Crea una variable con el resultado y muestra esa variable.",
+      "inicial": "local frase = \"oro, oro y más oro\"\nprint(frase:gsub(\"oro\", \"plata\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "plata, plata y más plata"
+            ]
+          }
+        ]
+      },
+      "exito": "Unos paréntesis de más también valen: `print((frase:gsub(…)))` se queda con lo primero."
+    },
+    {
+      "id": "LUA-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Palabra por palabra",
+      "explicacion": "En un patrón, `%a` es «una letra», `%d` «una cifra» y `%s` «un espacio». Con un `+` detrás, «una o más». Así, `%a+` es una palabra entera.\n\n`frase:gmatch(\"%a+\")` las va entregando de una en una a un `for`.",
+      "ejemplo": "for numero in (\"12 orcos y 3 magos\"):gmatch(\"%d+\") do\n    print(numero)\nend\n",
+      "despues": "Muestra 12 y 3.",
+      "tarea": "Escribe `palabra_mas_larga`, que recibe una frase sin tildes y devuelve su palabra más larga. Si hay empate, la primera.",
+      "pista": "Guarda la mejor hasta ahora, que empieza siendo `\"\"`, y compara los tamaños con `#`.",
+      "inicial": "-- escribe aquí la función palabra_mas_larga\n\nprint(palabra_mas_larga(\"el dragon duerme en su cueva\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "palabra_mas_larga(\"el dragon duerme en su cueva\")",
+            "da": "dragon"
+          },
+          {
+            "prueba": "palabra_mas_larga(\"uno, dos y cuatro.\")",
+            "da": "cuatro"
+          },
+          {
+            "prueba": "palabra_mas_larga(\"\")",
+            "da": ""
+          },
+          {
+            "prueba": "palabra_mas_larga(\"aa bb cc\")",
+            "da": "aa"
+          },
+          {
+            "salida": [
+              "dragon"
+            ]
+          }
+        ]
+      },
+      "exito": "`%a` no conoce las tildes: ve `dragón` como dos palabras. Para eso hay bibliotecas."
+    }
+  ]
+}

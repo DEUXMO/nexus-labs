@@ -1,0 +1,433 @@
+{
+  "id": "FOR-3",
+  "nombre": "Guardar",
+  "pasos": [
+    "Variables",
+    "Sumar a lo guardado",
+    "Constantes y valores",
+    "Palabras con memoria"
+  ],
+  "retos": [
+    {
+      "id": "FOR-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un número con nombre",
+      "explicacion": "Con muchos números, la pila se vuelve un lío. Una **variable** guarda uno aparte, con nombre.\n\n- `variable puntos` la crea, con un 0 dentro.\n- `10 puntos !` guarda el 10. El signo `!` quiere decir «guardar».\n- `puntos @` pone en la pila lo que hay dentro. El signo `@` quiere decir «leer».",
+      "ejemplo": "variable puntos\n10 puntos !\npuntos @ .\n25 puntos !\npuntos @ .\n",
+      "despues": "Muestra `10 25`. Guardar otra vez borra lo de antes.",
+      "tarea": "Crea la variable `vidas`, guarda un 3 y muestra lo que hay dentro.",
+      "pista": "Tres líneas: crear, guardar y leer. Primero va el número y después el nombre.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "vidas @",
+            "deja": [
+              3
+            ]
+          },
+          {
+            "salida": "3",
+            "mensaje": "La variable está bien. Ahora muestra lo que hay dentro: vidas @ ."
+          }
+        ]
+      },
+      "exito": "`!` y `@` son las dos palabras más usadas de Forth. Se leen «store» y «fetch»."
+    },
+    {
+      "id": "FOR-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Un número rarísimo",
+      "explicacion": "El nombre de una variable, a solas, deja en la pila **su dirección**: el sitio de la memoria donde está guardada. Es un número grande que no significa nada para ti.\n\nLo que hay dentro se lee con `@`.",
+      "ejemplo": "variable edad\n30 edad !\nedad @ .\nedad @ 1+ .\n",
+      "despues": "Muestra `30 31`. Sin `@`, sumarías 1 a la dirección.",
+      "tarea": "`informe` debería decir `Hoy hace 22`, y sale un número enorme. Arréglalo.",
+      "pista": "Falta leer la variable antes de mostrarla.",
+      "inicial": "variable grados\n22 grados !\n: informe ( -- ) .\" Hoy hace \" grados . ;\ninforme\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "informe",
+            "pila": [],
+            "deja": [],
+            "salida": "Hoy hace 22"
+          },
+          {
+            "prueba": "35 grados ! informe",
+            "deja": [],
+            "salida": "Hoy hace 35",
+            "mensaje": "Si guardo un 35 en grados, el informe debería decir 35."
+          },
+          {
+            "salida": "Hoy hace 22"
+          }
+        ]
+      },
+      "exito": "Si ves un número gigante donde esperabas uno pequeño, casi seguro que falta un `@`."
+    },
+    {
+      "id": "FOR-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Cambiar dos cosas de sitio",
+      "explicacion": "En muchos lenguajes, para intercambiar dos variables hace falta una tercera. En Forth, no: **la pila guarda los valores** mientras cambias las variables.\n\nLee las dos primero y guarda después.",
+      "ejemplo": "variable x\nvariable total\n4 x !\n: suma-x ( -- ) total @ x @ + total ! ;\nsuma-x suma-x\ntotal @ .\n",
+      "despues": "Lee, calcula y guarda: 4, y después 8.",
+      "tarea": "Escribe `cambia`, que intercambia lo que hay en `a` y en `b`. Después úsala y muestra las dos: `9 5`.",
+      "pista": "Pon en la pila lo de `a` y lo de `b`. El de encima es el de `b`: guárdalo en `a`.",
+      "inicial": "variable a\nvariable b\n5 a !\n9 b !\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "5 a ! 9 b ! cambia a @ b @",
+            "deja": [
+              9,
+              5
+            ]
+          },
+          {
+            "prueba": "1 a ! 2 b ! cambia cambia a @ b @",
+            "deja": [
+              1,
+              2
+            ]
+          },
+          {
+            "salida": "9 5",
+            "mensaje": "La palabra funciona. Ahora úsala y muestra las dos variables, primero a y después b."
+          }
+        ]
+      },
+      "exito": "Fíjate en lo corto que es: leer, leer, guardar, guardar."
+    },
+    {
+      "id": "FOR-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Sumar sin sacar",
+      "explicacion": "Sumar algo a una variable es tan común que tiene su propia palabra: `+!`.\n\n`5 puntos +!` suma 5 a lo que ya había. Para restar, suma un número negativo.",
+      "ejemplo": "variable pasos\n100 pasos +!\n50 pasos +!\n-30 pasos +!\npasos @ .\n",
+      "despues": "Una variable nueva empieza en 0. Muestra 120.",
+      "tarea": "Escribe `gana`, que recibe unos puntos y los suma a la variable `puntos`. Gana 10, después 5, y muestra el total.",
+      "pista": "La palabra solo tiene dos cosas: el nombre de la variable y `+!`.",
+      "inicial": "variable puntos\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 puntos ! 10 gana puntos @",
+            "deja": [
+              10
+            ]
+          },
+          {
+            "prueba": "0 puntos ! 3 gana 4 gana puntos @",
+            "deja": [
+              7
+            ],
+            "mensaje": "Si gano 3 y después 4, debería tener 7. Hay que sumar a lo que ya había, no cambiarlo."
+          },
+          {
+            "salida": "15",
+            "mensaje": "La palabra funciona. Ahora gana 10, después 5, y muestra el total."
+          }
+        ]
+      },
+      "exito": "Sin `+!` sería `puntos @ + puntos !`. Hace lo mismo, con más pasos."
+    },
+    {
+      "id": "FOR-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Guardar al revés",
+      "explicacion": "`!` espera dos cosas en la pila, y el orden importa: debajo **qué** se guarda, y encima **dónde**.\n\nSi los cambias, Forth intenta usar el 1 como si fuera una dirección. En un computador antiguo eso podía apagarlo todo.",
+      "ejemplo": "variable luz\n: encender ( -- ) 1 luz ! ;\n: apagar ( -- ) 0 luz ! ;\nencender luz @ .\napagar luz @ .\n",
+      "despues": "Muestra `1 0`. Siempre el número primero.",
+      "tarea": "`empezar` debería guardar un 1 en `nivel`, y el programa se detiene. Arréglalo.",
+      "pista": "Cambia de sitio el número y el nombre.",
+      "inicial": "variable nivel\n: empezar ( -- ) nivel 1 ! ;\nempezar\nnivel @ .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "9 nivel ! empezar nivel @",
+            "deja": [
+              1
+            ]
+          },
+          {
+            "salida": "1"
+          }
+        ]
+      },
+      "exito": "Se lee así: «un 1, en nivel, guárdalo»."
+    },
+    {
+      "id": "FOR-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El récord",
+      "explicacion": "Una variable puede recordar **lo mejor que has visto**. Cada vez que llega un número, se compara con el guardado, y solo se cambia si lo supera.",
+      "ejemplo": "variable minimo\n100 minimo !\n: mira ( n -- ) dup minimo @ < if minimo ! else drop then ;\n40 mira 70 mira 25 mira\nminimo @ .\n",
+      "despues": "De 40, 70 y 25 recuerda el menor: 25. Las dos ramas gastan el número, una guardándolo y otra tirándolo.",
+      "tarea": "Escribe `apunta`, que recibe una puntuación y la guarda en `record` solo si es mayor que la que había. Apunta 30, 80 y 55, y muestra el récord.",
+      "pista": "Compara una copia con `record @`. Si no lo supera, tira el número con `drop`.",
+      "inicial": "variable record\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 record ! 30 apunta 80 apunta 55 apunta record @",
+            "deja": [
+              80
+            ]
+          },
+          {
+            "prueba": "0 record ! 10 apunta record @",
+            "deja": [
+              10
+            ]
+          },
+          {
+            "salida": "80",
+            "mensaje": "La palabra funciona. Ahora apunta 30, 80 y 55, y muestra el récord."
+          }
+        ]
+      },
+      "exito": "Así funciona el marcador de cualquier juego de máquina."
+    },
+    {
+      "id": "FOR-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Lo que nunca cambia",
+      "explicacion": "Una **constante** es un número con nombre que no cambia: `7 constant dias`. Primero el valor y después el nombre.\n\nSe usa sin `@`: escribir su nombre ya pone el valor en la pila.",
+      "ejemplo": "12 constant docena\n: huevos ( cajas -- n ) docena * ;\n4 huevos .\n",
+      "despues": "Muestra 48. La palabra se lee mejor que con un 12 suelto.",
+      "tarea": "Crea la constante `por-hora`, que vale 60. Con ella escribe `minutos`, que pasa horas a minutos, y muestra cuántos hay en 3 horas.",
+      "pista": "El nombre `por-hora` lleva un guion, y va todo junto: es una sola palabra.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "por-hora",
+            "deja": [
+              60
+            ]
+          },
+          {
+            "llama": "minutos",
+            "pila": [
+              3
+            ],
+            "deja": [
+              180
+            ]
+          },
+          {
+            "llama": "minutos",
+            "pila": [
+              10
+            ],
+            "deja": [
+              600
+            ]
+          },
+          {
+            "salida": "180",
+            "mensaje": "La palabra funciona. Ahora muestra los minutos de 3 horas."
+          },
+          {
+            "una_vez": [
+              "60"
+            ],
+            "mensaje": "Escribe el 60 una sola vez, en la constante, y usa su nombre en la palabra."
+          }
+        ]
+      },
+      "exito": "Si un día cambia el valor, lo cambias en un solo sitio."
+    },
+    {
+      "id": "FOR-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Leer lo que ya está leído",
+      "explicacion": "`@` toma lo que hay en la pila **como una dirección** y va a buscar allí. Una constante no deja una dirección, sino su valor.\n\nCon `precio @`, Forth va a mirar qué hay en el sitio número 5 de la memoria, que no es tuyo.",
+      "ejemplo": "variable saldo\n50 saldo !\n20 constant tope\n\nsaldo @ .\ntope .\n",
+      "despues": "La variable se lee con `@`. La constante, no.",
+      "tarea": "Este programa se detiene al calcular el total. Arréglalo sin quitar la constante.",
+      "pista": "Sobra una palabra.",
+      "inicial": "5 constant precio\n: pagar ( cantidad -- total ) precio @ * ;\n3 pagar .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "pagar",
+            "pila": [
+              3
+            ],
+            "deja": [
+              15
+            ]
+          },
+          {
+            "llama": "pagar",
+            "pila": [
+              10
+            ],
+            "deja": [
+              50
+            ]
+          },
+          {
+            "salida": "15"
+          },
+          {
+            "una_vez": [
+              "5"
+            ],
+            "mensaje": "Deja el 5 solo en la constante, y usa su nombre en la palabra."
+          }
+        ]
+      },
+      "exito": "Variables con `@`, constantes sin nada. Es cuestión de costumbre."
+    },
+    {
+      "id": "FOR-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Un valor que sí cambia",
+      "explicacion": "`value` es un punto medio: se usa como una constante, sin `@`, pero **se puede cambiar** con `to`.\n\nEs cómodo para algo que se lee muchas veces y se cambia pocas.",
+      "ejemplo": "3 value vidas\n: golpe ( -- ) vidas 1- to vidas ;\ngolpe\nvidas .\n",
+      "despues": "Muestra 2. Al cambiarlo, `to` va delante del nombre.",
+      "tarea": "Un juego empieza en el nivel 1. Crea `nivel` con `value` y escribe `sube`, que lo aumenta en 1. Sube dos veces y muestra el nivel.",
+      "pista": "Pon el nivel en la pila, súmale 1 y guárdalo con `to nivel`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "1 to nivel nivel",
+            "deja": [
+              1
+            ]
+          },
+          {
+            "prueba": "5 to nivel sube nivel",
+            "deja": [
+              6
+            ]
+          },
+          {
+            "salida": "3",
+            "mensaje": "La palabra funciona. Ahora sube dos veces y muestra el nivel."
+          }
+        ]
+      },
+      "exito": "`to` se parece más a los demás lenguajes: «ese valor, a nivel»."
+    },
+    {
+      "id": "FOR-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una palabra que se acuerda",
+      "explicacion": "Una palabra normal hace siempre lo mismo. Si usa una variable, puede **recordar** lo que pasó antes y contestar algo distinto cada vez.",
+      "ejemplo": "variable luz\n: pulsa ( -- n ) luz @ 0= luz ! luz @ ;\npulsa .\npulsa .\npulsa .\n",
+      "despues": "Muestra `-1 0 -1`: cada pulsación la enciende o la apaga.",
+      "tarea": "Escribe `paso`, que cuenta cuántas veces la has usado: la primera vez deja 1, la segunda 2… Usa la variable `pasos` para recordarlo. Úsala tres veces y muestra cada resultado.",
+      "pista": "Suma 1 a la variable y después lee lo que hay.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 pasos ! paso paso paso",
+            "deja": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "salida": "1 2 3",
+            "mensaje": "La palabra funciona. Ahora úsala tres veces y muestra cada resultado."
+          }
+        ]
+      },
+      "exito": "Así se numeran las facturas, los turnos del banco y los pedidos."
+    },
+    {
+      "id": "FOR-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La segunda vez sale mal",
+      "explicacion": "Una variable **no se vacía sola** entre un uso y otro. Si una palabra la usa para acumular, tiene que ponerla a cero al empezar.\n\nEstos fallos engañan mucho: la primera prueba siempre sale bien.",
+      "ejemplo": "variable cuenta\n: letras ( n -- ) 0 cuenta ! 0 ?do 1 cuenta +! loop cuenta @ . ;\n4 letras\n4 letras\n",
+      "despues": "Muestra `4 4`. Sin el `0 cuenta !` saldría `4 8`.",
+      "tarea": "`3 suma` debería dejar siempre 6, porque 1 + 2 + 3 son 6. La segunda vez deja 12. Arréglalo dentro de la palabra.",
+      "pista": "Lo primero que tiene que hacer `suma` es guardar un 0 en `total`.",
+      "inicial": "variable total\n: suma ( n -- s ) 1+ 1 ?do i total +! loop total @ ;\n3 suma .\n3 suma .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "3 suma 3 suma",
+            "deja": [
+              6,
+              6
+            ]
+          },
+          {
+            "prueba": "4 suma 1 suma",
+            "deja": [
+              10,
+              1
+            ]
+          },
+          {
+            "salida": "6 6"
+          }
+        ]
+      },
+      "exito": "Prueba siempre las cosas **dos veces**. Es la prueba más barata que existe."
+    },
+    {
+      "id": "FOR-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La hucha",
+      "explicacion": "Varias palabras pueden compartir una variable. Cada una hace una cosa, y juntas cuidan que el dato **siempre tenga sentido**.",
+      "ejemplo": "variable gente\n: entra ( -- ) gente @ 3 < if 1 gente +! else .\" Lleno \" then ;\n: sale ( -- ) gente @ 0> if -1 gente +! then ;\nentra entra entra entra\nsale\ngente @ .\n",
+      "despues": "La cuarta persona no cabe: muestra `Lleno` y después 2.",
+      "tarea": "Con la variable `saldo`, escribe `mete`, que suma dinero, y `saca`, que lo resta. Si no alcanza, `saca` muestra `No hay tanto` y no toca el saldo. Mete 100, saca 30 y muestra el saldo.",
+      "pista": "En `saca`, compara una copia con el saldo. Para restar: `negate` y `+!`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 saldo ! 100 mete 30 saca saldo @",
+            "deja": [
+              70
+            ],
+            "salida": ""
+          },
+          {
+            "prueba": "0 saldo ! 50 mete 80 saca saldo @",
+            "deja": [
+              50
+            ],
+            "salida": "No hay tanto"
+          },
+          {
+            "prueba": "0 saldo ! 50 mete 50 saca saldo @",
+            "deja": [
+              0
+            ],
+            "salida": "",
+            "mensaje": "Con 50 en la hucha se pueden sacar 50 justos."
+          },
+          {
+            "salida": "70",
+            "mensaje": "Las palabras funcionan. Ahora mete 100, saca 30 y muestra el saldo."
+          }
+        ]
+      },
+      "exito": "Nadie más toca `saldo` directamente. Esa costumbre evita la mitad de los errores."
+    }
+  ]
+}
