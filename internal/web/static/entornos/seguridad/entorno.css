@@ -152,7 +152,7 @@ body {
   text-overflow: ellipsis;
 }
 
-button:focus-visible, summary:focus-visible, pre:focus-visible {
+button:focus-visible, summary:focus-visible, pre:focus-visible, .guia-franja:focus-visible, .panel-izq:focus-visible {
   outline: 2px solid var(--senal);
   outline-offset: 2px;
 }
@@ -192,24 +192,7 @@ button:focus-visible, summary:focus-visible, pre:focus-visible {
   word-break: break-word;
 }
 
-.movil-tabs { display: none; border-bottom: 1px solid var(--linea); background: var(--fondo-codigo); }
-.movil-tab {
-  flex: 1;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--secundario);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 9px 8px;
-  cursor: pointer;
-}
-.movil-tab[aria-selected="true"] {
-  color: var(--texto);
-  background: var(--ruta-seguridad-suave);
-  border-bottom-color: var(--ruta-seguridad);
-}
+.solo-movil { display: none; }
 
 .cuerpo {
   flex: 1;
@@ -405,15 +388,19 @@ button:focus-visible, summary:focus-visible, pre:focus-visible {
 
 
 @media (max-width: 720px) {
-  html, body { height: auto; min-height: 100%; overflow-y: auto; }
-  .taller { height: auto; min-height: 100%; overflow: visible; }
-  .barra-superior { padding: 7px 10px; }
-  .guia-franja { grid-template-columns: 1fr; gap: 8px; padding: 8px 10px; }
-  .movil-tabs { display: flex; flex: none; }
-  .cuerpo { flex: none; display: block; overflow: visible; }
-  .panel-izq, .panel-der { overflow: visible; }
-  .taller[data-movil-pane="consola"] .panel-izq { display: none; }
+  .solo-ancho, .barra-superior, .paso-banner { display: none; } /* la misión ya está arriba, en «Tu tarea» */
+  .solo-movil { display: inline; }
+  .guia-paso summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; font-size: 0.84rem; }
+  .guia-paso summary::after { content: "▼"; font-size: 0.75rem; }
+  .guia-paso[open] summary::after { content: "▲"; }
+  .guia-franja { grid-template-columns: minmax(0, 1fr); gap: 10px; max-height: 8.5rem; padding: 10px 12px; overflow-y: auto; }
+  .guia-paso[open] ~ .cuerpo .atajos { display: none; } /* con la guía abierta, el sitio es para la terminal */
+  .cuerpo { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .taller[data-movil-pane="consola"] .panel-izq,
   .taller[data-movil-pane="killchain"] .panel-der { display: none; }
-  .panel-izq { border-right: 0; padding: 10px; gap: 8px; }
-  .res-salida { flex: none; min-height: 120px; max-height: 220px; }
+  .panel-izq { gap: 12px; border-right: 0; padding: 12px; }
+  .panel-izq .dato-caja, .panel-izq .acceso-pill, .panel-izq .kc-item { min-height: 40px; font-size: 0.84rem; }
+  .panel-izq .acceso-pill { display: flex; align-items: center; }
+  .panel-izq .defensa-card { font-size: 0.8rem; }
+  .res-salida { min-height: 72px; }
 }
