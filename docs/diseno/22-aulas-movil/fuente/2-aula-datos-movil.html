@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 22 · 2/4 · Consola SQL y Explorador NoSQL en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b; --linea: #24324a; --borde-control: #5e7393;
+      --texto: #e6edf6; --secundario: #a9b8cc; --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --ruta-datos: #2dd4bf;
+      --tok-kw: #2dd4bf; --tok-str: #86efac; --tok-num: #fbbf24; --tok-key: #7dd3fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9; --linea: #d5dde8; --borde-control: #64748b;
+      --texto: #0f1a2a; --secundario: #4a5a70; --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --ruta-datos: #0f766e;
+      --tok-kw: #0f766e; --tok-str: #166534; --tok-num: #92400e; --tok-key: #0369a1;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 84px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--fondo); }
+
+    .maqueta-bar {
+      padding: 6px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 5px; font-size: 10.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 26px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .aula-cab {
+      min-height: 54px; padding: 4px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-volver {
+      min-height: 44px; padding: 0 8px 0 4px; display: inline-flex; align-items: center; gap: 3px;
+      font-size: 12.5px; font-weight: 700; color: var(--senal); white-space: nowrap; flex-shrink: 0;
+    }
+    .cab-centro { min-width: 0; flex: 1; text-align: center; line-height: 1.2; }
+    .cab-centro strong { display: block; font-size: 12px; color: var(--texto); }
+    .cab-centro span { font-size: 10.5px; color: var(--secundario); font-variant-numeric: tabular-nums; }
+    .btn-tema {
+      min-height: 44px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .avance-franja {
+      padding: 6px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: grid; gap: 4px;
+    }
+    .avance-fila { display: flex; justify-content: space-between; font-size: 11px; color: var(--secundario); }
+    .avance-fila strong { color: var(--texto); }
+    .avance-track { height: 4px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; }
+    .avance-fill { display: block; height: 100%; border-radius: 999px; background: var(--ruta-datos); }
+
+    .top-tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    .top-tab { position: relative; min-height: 44px; border: 0; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--secundario); }
+    .top-tab[aria-selected="true"] { color: var(--texto); }
+    .top-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--ruta-datos); }
+
+    main > * { min-width: 0; }
+    main { flex: 1; padding: 10px 10px 84px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+    .entorno-card { min-width: 0; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; display: grid; }
+    .entorno-cab {
+      padding: 7px 10px; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .entorno-nom { font-size: 12px; font-weight: 800; color: var(--texto); }
+    .entorno-ver { font-size: 10.5px; font-weight: 700; color: var(--secundario); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo); }
+
+    details.esquema { border-bottom: 1px solid var(--linea); background: var(--superficie); }
+    details.esquema summary {
+      min-height: 44px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; list-style: none;
+    }
+    details.esquema summary::-webkit-details-marker { display: none; }
+    .esquema-body {
+      padding: 8px 10px 10px; border-top: 1px solid var(--linea); background: var(--fondo);
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--secundario); display: grid; gap: 5px;
+    }
+    .esquema-body strong { color: var(--texto); }
+
+    .editor-area { min-width: 0; max-width: 100%;
+      background: var(--fondo-codigo); padding: 10px 11px;
+      font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.55;
+      color: var(--texto); overflow-x: auto; white-space: pre; min-height: 106px;
+    }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .str { color: var(--tok-str); }
+    .num { color: var(--tok-num); }
+    .key { color: var(--tok-key); }
+
+    .chips-bar {
+      padding: 8px 10px; border-top: 1px solid var(--linea); background: var(--superficie);
+      display: flex; gap: 6px; overflow-x: auto;
+    }
+    .chip-cmd {
+      min-height: 36px; padding: 0 11px; border-radius: 8px; flex-shrink: 0;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 700; color: var(--texto);
+    }
+
+    .res-cab {
+      padding: 7px 10px; border-top: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; justify-content: space-between; align-items: center; font-size: 11.5px;
+    }
+    .pill-ok {
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--exito);
+      background: var(--exito-fondo); color: var(--exito-texto); font-size: 10.5px; font-weight: 800;
+    }
+
+    .table-region { min-width: 0; max-width: 100%; overflow-x: auto; max-height: 190px; background: var(--fondo); }
+    table { width: 100%; min-width: 340px; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky; top: 0; text-align: left; padding: 8px 10px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--texto);
+    }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid var(--linea); color: var(--secundario); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tbody td.val-hi { color: var(--exito-texto); font-weight: 700; }
+
+    .json-salida { min-width: 0; max-width: 100%;
+      padding: 10px 11px; background: var(--fondo-codigo); border-top: 1px solid var(--linea);
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.5;
+      overflow-x: auto; white-space: pre; color: var(--texto);
+    }
+
+    .barra-inf {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 390px; z-index: 20;
+      padding: 9px 10px max(10px, env(safe-area-inset-bottom));
+      background: var(--superficie); border-top: 1px solid var(--linea);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .btn-ico { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 18px; display: grid; place-items: center; }
+    .btn-run { flex: 1; min-height: 44px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--superficie-elevada); font-size: 12.5px; font-weight: 800; color: var(--texto); white-space: nowrap; }
+    .btn-comp { flex: 1.15; min-height: 44px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 22 · 2/4</strong> · Consola SQL y Explorador NoSQL móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-sql" aria-pressed="true">1 · Consola SQL</button>
+        <button type="button" class="modo-btn" id="est-nosql" aria-pressed="false">2 · Explorador NoSQL</button>
+      </div>
+    </div>
+
+    <header class="aula-cab">
+      <a class="btn-volver" href="#ruta">‹ Ruta</a>
+      <div class="cab-centro">
+        <strong id="cab-tit">Nivel 4 · Reto 2 de 4</strong>
+        <span id="cab-xp">SQL-4 · +90 XP</span>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </header>
+
+    <div class="avance-franja">
+      <div class="avance-fila">
+        <strong id="avance-parte">Parte 1 de 2 · SQL: tablas y relaciones</strong>
+        <span id="avance-pct">50 %</span>
+      </div>
+      <div class="avance-track"><span class="avance-fill" id="avance-fill" style="width: 50%;"></span></div>
+    </div>
+
+    <div class="top-tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" class="top-tab" aria-selected="false" tabindex="-1">Reto</button>
+      <button type="button" role="tab" class="top-tab" aria-selected="true">Práctica</button>
+    </div>
+
+    <main>
+      <!-- Consola SQL -->
+      <section class="entorno-card" id="panel-sql" aria-label="Consola SQL">
+        <div class="entorno-cab">
+          <span class="entorno-nom">Consola SQL</span>
+          <span class="entorno-ver">SQL en memoria</span>
+        </div>
+        <details class="esquema">
+          <summary><span>Tablas: alumnos, notas</span><span aria-hidden="true">▼</span></summary>
+          <div class="esquema-body">
+            <span><strong>alumnos</strong> (id, nombre, grupo)</span>
+            <span><strong>notas</strong> (id, alumno_id, nota)</span>
+          </div>
+        </details>
+        <div class="editor-area"><span class="kw">UPDATE</span> notas
+<span class="kw">SET</span> nota = <span class="num">4.8</span>
+<span class="kw">WHERE</span> alumno_id = <span class="num">2</span>;
+
+<span class="kw">SELECT</span> a.nombre, n.nota
+<span class="kw">FROM</span> alumnos a <span class="kw">JOIN</span> notas n
+  <span class="kw">ON</span> a.id = n.alumno_id;</div>
+        <div class="chips-bar" aria-label="Atajos SQL">
+          <button type="button" class="chip-cmd">SELECT</button>
+          <button type="button" class="chip-cmd">WHERE</button>
+          <button type="button" class="chip-cmd">JOIN</button>
+          <button type="button" class="chip-cmd">UPDATE</button>
+        </div>
+        <div class="res-cab">
+          <span class="pill-ok">3 filas · 1 actualizada</span>
+          <span class="mono" style="color:var(--secundario);">1.4 ms</span>
+        </div>
+        <div class="table-region" role="region" tabindex="0" aria-label="Resultados SQL desplazables">
+          <table>
+            <thead>
+              <tr><th>id</th><th>nombre</th><th>grupo</th><th>nota</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Ana Ruiz</td><td>A1</td><td>4.5</td></tr>
+              <tr><td>2</td><td>Diego Paz</td><td>A1</td><td class="val-hi">4.8</td></tr>
+              <tr><td>3</td><td>Sofía León</td><td>B2</td><td>4.2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Explorador NoSQL -->
+      <section class="entorno-card" id="panel-nosql" aria-label="Explorador NoSQL" hidden>
+        <div class="entorno-cab">
+          <span class="entorno-nom">Explorador NoSQL</span>
+          <span class="entorno-ver">Documentos JSON</span>
+        </div>
+        <details class="esquema">
+          <summary><span>Colecciones: productos</span><span aria-hidden="true">▼</span></summary>
+          <div class="esquema-body">
+            <span><strong>productos</strong> (sku, nombre, stock, tags[])</span>
+          </div>
+        </details>
+        <div class="editor-area">db.productos.<span class="kw">updateMany</span>(
+  { categoria: <span class="str">"audio"</span> },
+  { <span class="key">$inc</span>: { stock: <span class="num">5</span> },
+    <span class="key">$push</span>: { tags: <span class="str">"nuevo"</span> } }
+);
+db.productos.<span class="kw">find</span>({ categoria: <span class="str">"audio"</span> });</div>
+        <div class="chips-bar" aria-label="Atajos NoSQL">
+          <button type="button" class="chip-cmd">$set</button>
+          <button type="button" class="chip-cmd">$inc</button>
+          <button type="button" class="chip-cmd">$push</button>
+          <button type="button" class="chip-cmd">find()</button>
+        </div>
+        <div class="res-cab">
+          <span class="pill-ok">2 documentos actualizados</span>
+          <span class="mono" style="color:var(--secundario);">JSON</span>
+        </div>
+        <div class="json-salida">[
+  {
+    <span class="key">"sku"</span>: <span class="str">"AU-10"</span>,
+    <span class="key">"stock"</span>: <span class="num">17</span>,
+    <span class="key">"tags"</span>: [<span class="str">"usb"</span>, <span class="str">"nuevo"</span>]
+  },
+  {
+    <span class="key">"sku"</span>: <span class="str">"AU-22"</span>,
+    <span class="key">"stock"</span>: <span class="num">9</span>,
+    <span class="key">"tags"</span>: [<span class="str">"bt"</span>, <span class="str">"nuevo"</span>]
+  }
+]</div>
+      </section>
+    </main>
+
+    <div class="barra-inf" role="region" aria-label="Acciones del reto">
+      <button type="button" class="btn-ico" aria-label="Reiniciar base de datos">↺</button>
+      <button type="button" class="btn-run" id="btn-run">▶ Ejecutar SQL</button>
+      <button type="button" class="btn-comp">Comprobar</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    function aplicar(tipo) {
+      document.querySelectorAll('.modo-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.id === 'est-' + tipo)));
+      $('#panel-sql').hidden = tipo !== 'sql';
+      $('#panel-nosql').hidden = tipo !== 'nosql';
+      if (tipo === 'sql') {
+        $('#cab-tit').textContent = 'Nivel 4 · Reto 2 de 4';
+        $('#cab-xp').textContent = 'SQL-4 · +90 XP';
+        $('#avance-parte').textContent = 'Parte 1 de 2 · SQL: tablas y relaciones';
+        $('#avance-pct').textContent = '50 %';
+        $('#avance-fill').style.width = '50%';
+        $('#btn-run').textContent = '▶ Ejecutar SQL';
+      } else {
+        $('#cab-tit').textContent = 'Nivel 11 · Reto 3 de 4';
+        $('#cab-xp').textContent = 'NOSQL-3 · +100 XP';
+        $('#avance-parte').textContent = 'Parte 2 de 2 · NoSQL: JSON y agregaciones';
+        $('#avance-pct').textContent = '75 %';
+        $('#avance-fill').style.width = '75%';
+        $('#btn-run').textContent = '▶ Ejecutar consulta';
+      }
+    }
+    $('#est-sql').addEventListener('click', () => aplicar('sql'));
+    $('#est-nosql').addEventListener('click', () => aplicar('nosql'));
+
+    const btnTema = $('#btn-tema');
+    btnTema.addEventListener('click', () => {
+      const claro = document.documentElement.getAttribute('data-theme') !== 'claro';
+      document.documentElement.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      btnTema.setAttribute('aria-pressed', String(claro));
+      btnTema.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+  </script>
+</body>
+</html>
