@@ -23,13 +23,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 22: [22-aulas-movil/](22-aulas-movil/) | **Etapa 22 (móvil `390 px`):** las otras 6 aulas (`panel_propio: true`) — `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad`. |
 | **Aprobado y pendiente de programar** | Etapa 23: [23-bases-de-datos-entornos/](23-bases-de-datos-entornos/) | **Etapa 23 (PC y móvil):** entornos completos de Bases de Datos con múltiples BD (`+ Nueva BD`, `CREATE DATABASE`, `USE`/`\c`, `SHOW DATABASES`/`\l`, `DROP DATABASE`, `EXPLAIN`): `PostgreSQL (pgAdmin 4)` ↔ `MySQL (Workbench)` y `NoSQL` (`MongoDB Compass` multi-BD, `RedisInsight` y `Neo4j Browser`). |
 | **Aprobado y pendiente de programar** | Etapa 24: [24-bases-de-datos-catalogo/](24-bases-de-datos-catalogo/) | **Etapa 24 (PC y móvil):** catálogo de `03 · Bases de datos` separado en **Relacionales · SQL** (`PostgreSQL`, `MySQL`; comparten `SQL-1` a `SQL-8`) y **No relacionales · NoSQL** (`MongoDB`, `Redis`, `Neo4j`; niveles propios y aula dedicada sin mezclar pestañas), más `/admin` desplegable y `/cuenta`. |
+| **Aprobado y pendiente de programar** | Etapa 25: [25-migracion-progreso/](25-migracion-progreso/) | **Etapa 25 (Fase 5, interruptor `migracion-v1`):** importación opcional y aditiva de progreso JSON (`LOG-n` y `DOCK-n`) desde `/cuenta` sin pedir contraseña antigua, franja discreta ocultable en `/inicio`, tablero de corte/retiro en `/admin` y pasada móvil `390 px`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 24)
+## Índice completo de mockups (etapas 1 a 25)
 
-Inventario verificado en `docs/diseno/`: **371 imágenes PNG** y **90 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 24 añaden `294 PNG` y `45 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **387 imágenes PNG** y **93 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 25 añaden `310 PNG` y `48 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -57,7 +58,8 @@ Inventario verificado en `docs/diseno/`: **371 imágenes PNG** y **90 fuentes HT
 | 22 | [22-aulas-movil](22-aulas-movil/) | 20 | 4 | Pasada móvil `390 px` de las otras 6 aulas (`panel_propio: true`): `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad` |
 | 23 | [23-bases-de-datos-entornos](23-bases-de-datos-entornos/) | 24 | 4 | Entornos completos de Bases de Datos en PC y móvil: SQL multi-BD (`PostgreSQL` `pgAdmin 4` ↔ `MySQL` `Workbench`, `EXPLAIN` y `+ Nueva BD`) y NoSQL multi-BD (`MongoDB Compass`, `RedisInsight` y `Neo4j Browser` con grafo SVG académico) |
 | 24 | [24-bases-de-datos-catalogo](24-bases-de-datos-catalogo/) | 22 | 4 | Catálogo de Bases de datos en PC y móvil separado en Relacionales · SQL (`PostgreSQL`, `MySQL`) y No relacionales · NoSQL (`MongoDB`, `Redis`, `Neo4j`), aulas dedicadas sin pestañas cruzadas, `/admin` desplegable y `/cuenta` |
-| **Total** | | **371** | **90** | |
+| 25 | [25-migracion-progreso](25-migracion-progreso/) | 16 | 3 | Migración opcional de progreso (Fase 5, interruptor `migracion-v1`) en PC y móvil: importación JSON aditiva (`LOG-n` y `DOCK-n`) en `/cuenta`, aviso discreto ocultable en `/inicio` y control de corte/retiro en `/admin` |
+| **Total** | | **387** | **93** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -508,6 +510,24 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
 - **Arquitectura de 1 ruta y 2 familias (como `01 · Programación`):** mantener `03 · Bases de datos` en las 7 rutas de la portada y del radar; en **Relacionales · SQL** (`PostgreSQL` y `MySQL`), compartir los `8` niveles base (`SQL-1` a `SQL-8` + comandos multi-BD y `EXPLAIN` de la Etapa 23); en **No relacionales · NoSQL** (`MongoDB`, `Redis`, `Neo4j`), cada motor conserva su propia ruta de niveles (`NOSQL-1..8`, `REDIS-1..6`, `NEO-1..6`) y abre su aula dedicada sin pestañas de otros motores.
 - **Seguridad y CSP estricto:** no usar `Function(...)`, `eval` ni handlers inline al construir los simuladores o las vistas en Go; mantener los datos de ejemplo 100 % académicos generales.
 - **Accesibilidad y patrones web:** conservar `<fieldset>`/`<legend>` con radios ocultos mediante `clip-path`, `<button type="submit">` explícito sin auto-envío al cambiar de motor, `<details>` no exclusivos con marcador `::before` a la izquierda y `<dialog>` nativo (`showModal()`).
+
+## 25. Migración opcional de progreso (Fase 5)
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y controles táctiles `≥ 44 px`. Cubre la migración opcional y aditiva de avances (`LOG-n` y `DOCK-n`) desde un respaldo JSON sin pedir la contraseña anterior.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Mi cuenta (`/cuenta`, PC `1440 px`) | [Inicial oscuro](25-migracion-progreso/1-migracion-inicial-pc-oscuro.png) · [Inicial claro](25-migracion-progreso/2-migracion-inicial-pc-claro.png) · [Previa oscuro](25-migracion-progreso/3-migracion-previa-pc-oscuro.png) · [Previa claro](25-migracion-progreso/4-migracion-previa-pc-claro.png) · [Error oscuro](25-migracion-progreso/5-migracion-error-pc-oscuro.png) · [Error claro](25-migracion-progreso/6-migracion-error-pc-claro.png) · [Éxito oscuro](25-migracion-progreso/7-migracion-exito-pc-oscuro.png) · [Éxito claro](25-migracion-progreso/8-migracion-exito-pc-claro.png) | Selector de archivo JSON en español (`Elegir archivo JSON` / `Ningún archivo seleccionado`) o pegado manual, ayuda desplegable `<details>`, vista previa aditiva (`+22 retos`, `3 conservados`, `+220 XP`) antes de confirmar, error accesible en JSON inválido y reimportación segura sin duplicar XP |
+| Inicio (`/inicio`) y Admin (`/admin`, PC `1440 px`) | [Inicio oscuro](25-migracion-progreso/9-inicio-aviso-migracion-pc-oscuro.png) · [Inicio claro](25-migracion-progreso/10-inicio-aviso-migracion-pc-claro.png) · [Admin oscuro](25-migracion-progreso/11-admin-corte-fase5-pc-oscuro.png) · [Admin claro](25-migracion-progreso/12-admin-corte-fase5-pc-claro.png) | Franja discreta `< 64 px` no bloqueante y ocultable en `/inicio` junto a «Sigue donde lo dejaste» (`LOG-14`) y las 7 rutas; tablero de corte Fase 5 en `/admin` con interruptor `migracion-v1`, 3 KPIs (`18`, `342`, `0`), tabla anónima por iniciales (`AR`, `LV`, `SP`, `DM`), lista de verificación y retiro protegido por casilla |
+| Versión móvil (`390 px`) | [Previa oscuro](25-migracion-progreso/13-migracion-previa-movil-oscuro.png) · [Previa claro](25-migracion-progreso/14-migracion-previa-movil-claro.png) · [Éxito oscuro](25-migracion-progreso/15-migracion-exito-movil-oscuro.png) · [Éxito claro](25-migracion-progreso/16-migracion-exito-movil-claro.png) | Vista previa y confirmación en una columna con `<details>` de ayuda y botones táctiles `≥ 44 px` (`0 px` de desborde en `390` y `360 px`) |
+
+**Fuentes HTML interactivas:** [1-migracion-cuenta-pc.html](25-migracion-progreso/fuente/1-migracion-cuenta-pc.html) · [2-aviso-inicio-y-admin-corte-pc.html](25-migracion-progreso/fuente/2-aviso-inicio-y-admin-corte-pc.html) · [3-migracion-movil.html](25-migracion-progreso/fuente/3-migracion-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Importación aditiva e idempotente (`migracion-v1`):** aceptar JSON de `LOG-n` y `DOCK-n` sin pedir contraseña antigua, validar y mostrar vista previa antes de escribir en base de datos, y omitir retos ya completados para no duplicar XP ni sobrescribir progreso previo.
+- **Accesibilidad y claridad:** usar selector de archivo en español, `<details>` cerrado por defecto para la ayuda de exportación, `aria-invalid` inicial `"false"` sincronizado a `"true"` + `aria-describedby` dinámico y foco al campo inválido en error, y una sola región `role="status" aria-live="polite"`.
+- **Aviso y control de corte:** mantener la franja de `/inicio` compacta (`< 64 px`), no modal y ocultable; en `/admin`, mostrar solo iniciales en las migraciones recientes y bloquear `Retirar versión anterior` hasta que exista confirmación explícita.
 
 ## Comparativas de referencia (2026-12-23)
 
