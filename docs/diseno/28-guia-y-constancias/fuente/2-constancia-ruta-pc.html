@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 28 · 2/3 · Constancia de ruta y Mi cuenta (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --error-fondo: #2d1218;
+      --error-texto: #fda4af;
+      --error-borde: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --error-fondo: #fff1f2;
+      --error-texto: #9f1239;
+      --error-borde: #be123c;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 44px; }
+    .kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--senal); margin: 0 0 6px; }
+    .btn-senal {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 40px; padding: 0 18px; border-radius: 10px;
+      background: var(--senal); color: var(--tinta-senal);
+      border: 1px solid var(--senal); font-weight: 800; font-size: 13.5px; white-space: nowrap;
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 40px; padding: 0 16px; border-radius: 10px;
+      background: var(--superficie-elevada); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 13px; white-space: nowrap;
+    }
+
+    /* Diploma sobrio */
+    .diploma-wrap { max-width: 960px; margin: 0 auto; }
+    .diploma {
+      background: var(--superficie); border: 2px solid var(--borde-control); border-radius: 20px;
+      padding: 40px 44px 36px; position: relative;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+    }
+    .diploma-borde {
+      border: 1px solid var(--linea); border-radius: 14px; padding: 32px 34px;
+    }
+    .diploma-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--linea); padding-bottom: 18px; margin-bottom: 24px;
+    }
+    .diploma-brand { display: flex; align-items: center; gap: 12px; }
+    .diploma-brand strong { display: block; font-size: 16px; letter-spacing: 0.05em; }
+    .diploma-brand span { display: block; font-size: 12px; color: var(--secundario); }
+    .pill-ok {
+      display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px;
+      border-radius: 999px; background: var(--exito-fondo); color: var(--exito-texto);
+      border: 1px solid var(--exito); font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .diploma h1 { margin: 6px 0 8px; font-size: 38px; letter-spacing: -0.03em; line-height: 1.1; }
+    .diploma-sub { margin: 0 0 22px; font-size: 15.5px; color: var(--secundario); }
+    .diploma-sub strong { color: var(--texto); }
+
+    .metricas-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(220px, 1.45fr); gap: 12px;
+      margin-bottom: 24px;
+    }
+    .metrica {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .metrica span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); margin-bottom: 4px; }
+    .metrica strong { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .metrica strong.mono { font-size: 14.5px; }
+
+    .diploma-foot {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+      border-top: 1px solid var(--linea); padding-top: 18px;
+    }
+    .verif-box { display: flex; flex-direction: column; gap: 3px; }
+    .verif-box span { font-size: 11.5px; font-weight: 700; color: var(--secundario); text-transform: uppercase; letter-spacing: 0.06em; }
+    .verif-box code { font-size: 12.5px; color: var(--texto); }
+
+    .acciones-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; justify-content: space-between; }
+    .acciones-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .copy { display: inline-flex; align-items: center; gap: 8px; }
+    .copy-btn[data-copied] { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .copy-btn[data-failed] { border-color: var(--error-borde); background: var(--error-fondo); color: var(--error-texto); }
+    .copy-tip {
+      font-size: 12px; font-weight: 700; color: var(--exito-texto);
+      background: var(--exito-fondo); border: 1px solid var(--exito);
+      padding: 4px 10px; border-radius: 999px; opacity: 0; transition: opacity 0.15s ease;
+    }
+    .copy-tip:empty { display: inline-block; width: 0; padding: 0; border-width: 0; overflow: hidden; }
+    .copy-btn[data-copied] + .copy-tip, .copy-btn[data-failed] + .copy-tip { opacity: 1; }
+    .copy-btn[data-failed] + .copy-tip { color: var(--error-texto); background: var(--error-fondo); border-color: var(--error-borde); }
+
+    /* Vista Mi cuenta · Mis constancias */
+    .cuenta-wrap { max-width: 960px; margin: 0 auto; }
+    .cuenta-wrap h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.025em; }
+    .cuenta-sub { margin: 0 0 22px; color: var(--secundario); }
+    .seccion-bloque {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px;
+      padding: 20px 22px; margin-bottom: 16px;
+    }
+    .seccion-cab { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+    .seccion-cab h2 { margin: 0; font-size: 17px; }
+    .constancia-item {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 15px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .constancia-item + .constancia-item { margin-top: 10px; }
+    .item-info h3 { margin: 0 0 3px; font-size: 15px; }
+    .item-info p { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .item-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-mini {
+      height: 34px; padding: 0 13px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .btn-mini-pri { background: var(--senal); color: var(--tinta-senal); border-color: var(--senal); font-weight: 800; }
+
+    .progreso-fila { display: flex; flex-direction: column; gap: 6px; min-width: 240px; }
+    .progreso-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--secundario); font-weight: 600; font-variant-numeric: tabular-nums; }
+    progress {
+      width: 100%; height: 8px; appearance: none; border: none; border-radius: 999px;
+      background: var(--superficie-elevada); overflow: hidden;
+    }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .priv-box {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .priv-box > div { flex: 1 1 380px; min-width: 0; }
+    .priv-box p { margin: 2px 0 0; font-size: 12.5px; color: var(--secundario); }
+    .pill-info {
+      display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      font-size: 12px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+
+    /* Vista Constancia pendiente */
+    .pendiente-card {
+      max-width: 680px; margin: 24px auto 0;
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 18px;
+      padding: 32px 34px;
+    }
+    .pendiente-card h1 { margin: 12px 0 8px; font-size: 26px; letter-spacing: -0.02em; }
+    .pendiente-card > p { margin: 0 0 20px; color: var(--secundario); }
+    .pendiente-prog {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 16px; margin-bottom: 22px;
+    }
+    .pendiente-prog-cab { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+
+    .status-bar {
+      max-width: 960px; margin: 18px auto 0;
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 11px;
+      padding: 10px 16px; font-size: 12.5px; color: var(--secundario);
+    }
+
+    @media print {
+      .maqueta-bar, .cab, .acciones-row, .status-bar { display: none !important; }
+      body { background: #ffffff; color: #0f1a2a; }
+      main { padding: 0; max-width: none; }
+      .diploma { box-shadow: none; border-color: #64748b; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 28 · 2/3 · Constancia de ruta y Mi cuenta</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos" role="group" aria-label="Estados de la maqueta">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-constancia-ver" aria-pressed="true">1 · Constancia obtenida</button>
+      <button type="button" class="modo-btn" id="est-cuenta-constancias" aria-pressed="false">2 · Mis constancias (/cuenta)</button>
+      <button type="button" class="modo-btn" id="est-constancia-pendiente" aria-pressed="false">3 · Constancia pendiente</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+            <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+            <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+            <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+          <a href="#guia">Guía rápida</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">AR</span><span>Ana Ruiz</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Estado 1: Constancia obtenida (/constancias/programacion) -->
+    <section id="vista-constancia" class="diploma-wrap" aria-labelledby="titulo-diploma">
+      <div class="diploma">
+        <div class="diploma-borde">
+          <div class="diploma-top">
+            <div class="diploma-brand">
+              <svg class="iso" width="38" height="38" viewBox="0 0 32 32" fill="none" aria-hidden="true" style="width:38px;height:38px">
+                <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+                <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+                <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+                <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div>
+                <strong>NEXUS LABS</strong>
+                <span>Academia de programación desde cero</span>
+              </div>
+            </div>
+            <span class="pill-ok">✓ Constancia verificable</span>
+          </div>
+
+          <p class="kicker">Constancia de ruta completada</p>
+          <h1 id="titulo-diploma">Ana Ruiz</h1>
+          <p class="diploma-sub">Completó todos los niveles y retos prácticos de <strong>Ruta 01 · Programación (Python 3)</strong>, demostrando dominio paso a paso desde fundamentos hasta proyecto final.</p>
+
+          <div class="metricas-grid">
+            <div class="metrica"><span>Niveles superados</span><strong>19 de 19</strong></div>
+            <div class="metrica"><span>Retos validados</span><strong>228 retos</strong></div>
+            <div class="metrica"><span>Fecha de emisión</span><strong>26 dic 2026</strong></div>
+            <div class="metrica"><span>Folio único</span><strong class="mono">NL-2026-PROG-0482</strong></div>
+          </div>
+
+          <div class="diploma-foot">
+            <div class="verif-box">
+              <span>Enlace de verificación</span>
+              <code id="url-constancia">https://nexus-labs.app/verificar/NL-2026-PROG-0482</code>
+            </div>
+            <span class="pill-info" id="estado-priv-diploma">Enlace verificable activo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones-row">
+        <a href="#mis-constancias" id="link-volver-cuenta">‹ Volver a Mis constancias</a>
+        <div class="acciones-btns">
+          <span class="copy">
+            <button type="button" class="btn-sec copy-btn" command="--copy" commandfor="url-constancia" aria-label="Copiar enlace verificable de la constancia">Copiar enlace</button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+          <button type="button" class="btn-senal" id="btn-imprimir">Imprimir o guardar PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estado 2: Mis constancias en /cuenta -->
+    <section id="vista-cuenta" class="cuenta-wrap" hidden aria-labelledby="titulo-cuenta">
+      <p class="kicker">Mi cuenta · Logros y constancias</p>
+      <h1 id="titulo-cuenta">Mis constancias</h1>
+      <p class="cuenta-sub">Cada ruta completada al 100 % genera una constancia imprimible con folio único. Tú decides si se puede verificar con un enlace o mantenerla privada.</p>
+
+      <div class="seccion-bloque">
+        <div class="seccion-cab">
+          <h2>Privacidad de tus enlaces</h2>
+          <span class="pill-info" id="badge-priv">Enlace verificable</span>
+        </div>
+        <div class="priv-box">
+          <div>
+            <strong>Visibilidad pública del folio</strong>
+            <p id="desc-priv">Quien reciba tu enlace puede confirmar tu nombre, ruta completada y fecha de emisión. No se muestra tu correo.</p>
+          </div>
+          <button type="button" class="btn-sec" id="btn-privacidad">Cambiar a Solo para mí</button>
+        </div>
+      </div>
+
+      <div class="seccion-bloque">
+        <div class="seccion-cab">
+          <h2>Constancias obtenidas (2)</h2>
+        </div>
+        <div class="constancia-item">
+          <div class="item-info">
+            <h3>01 · Programación (Python 3)</h3>
+            <p>19 de 19 niveles · 228 retos · Emitida el 26 dic 2026 · Folio <code class="mono">NL-2026-PROG-0482</code></p>
+          </div>
+          <div class="item-acciones">
+            <span class="pill-ok">✓ Obtenida</span>
+            <button type="button" class="btn-mini btn-mini-pri" id="btn-abrir-prog">Ver constancia</button>
+          </div>
+        </div>
+        <div class="constancia-item">
+          <div class="item-info">
+            <h3>04 · Git</h3>
+            <p>10 de 10 niveles · 48 retos · Emitida el 18 dic 2026 · Folio <code class="mono">NL-2026-GIT-0319</code></p>
+          </div>
+          <div class="item-acciones">
+            <span class="pill-ok">✓ Obtenida</span>
+            <button type="button" class="btn-mini">Ver constancia</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="seccion-bloque">
+        <div class="seccion-cab">
+          <h2>Rutas en progreso (2)</h2>
+        </div>
+        <div class="constancia-item">
+          <div class="item-info">
+            <h3>02 · Web y API</h3>
+            <p>Completa los 3 niveles restantes para desbloquear tu constancia.</p>
+          </div>
+          <div class="progreso-fila">
+            <div class="progreso-meta"><span>7 de 10 niveles</span><span>70 %</span></div>
+            <progress value="7" max="10" aria-label="Avance en Web y API: 7 de 10 niveles">7 de 10</progress>
+          </div>
+        </div>
+        <div class="constancia-item">
+          <div class="item-info">
+            <h3>06 · Docker</h3>
+            <p>Completa los 3 niveles restantes para desbloquear tu constancia.</p>
+          </div>
+          <div class="progreso-fila">
+            <div class="progreso-meta"><span>5 de 8 niveles</span><span>63 %</span></div>
+            <progress value="5" max="8" aria-label="Avance en Docker: 5 de 8 niveles">5 de 8</progress>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estado 3: Constancia aún no disponible (/constancias/docker) -->
+    <section id="vista-pendiente" class="pendiente-card" hidden aria-labelledby="titulo-pendiente">
+      <span class="pill-info">Constancia en camino</span>
+      <h1 id="titulo-pendiente">Constancia aún no disponible</h1>
+      <p>Cuando completes todos los niveles de <strong>06 · Docker</strong>, aquí aparecerá tu constancia con folio único lista para imprimir o compartir.</p>
+
+      <div class="pendiente-prog">
+        <div class="pendiente-prog-cab">
+          <strong>06 · Docker</strong>
+          <span>5 de 8 niveles · Faltan 3 niveles</span>
+        </div>
+        <progress value="5" max="8" aria-label="Progreso en Docker: 5 de 8 niveles">5 de 8</progress>
+      </div>
+
+      <div class="acciones-btns">
+        <a class="btn-senal" href="#nivel-6">Continuar Nivel 6 →</a>
+        <a class="btn-sec" href="#mapa-docker">Ver mapa de la ruta</a>
+      </div>
+    </section>
+
+    <div class="status-bar" id="status-bar" role="status" aria-live="polite">Mostrando constancia verificable de Programación (Python 3).</div>
+  </main>
+
+  <script>
+    const vConst = document.getElementById("vista-constancia");
+    const vCuenta = document.getElementById("vista-cuenta");
+    const vPend = document.getElementById("vista-pendiente");
+    const statusBar = document.getElementById("status-bar");
+
+    let publica = true;
+
+    function legacyCopy(text) {
+      const prev = document.activeElement;
+      const field = Object.assign(document.createElement("textarea"), { value: text });
+      field.setAttribute("readonly", "");
+      field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+      document.body.append(field);
+      field.select();
+      try { return document.execCommand("copy"); }
+      finally { field.remove(); prev?.focus({ preventScroll: true }); }
+    }
+
+    const timers = new WeakMap();
+    let lastMsg = "";
+    function report(btn, ok) {
+      const tip = btn.nextElementSibling;
+      clearTimeout(timers.get(btn));
+      btn.removeAttribute("data-copied");
+      btn.removeAttribute("data-failed");
+      let msg = ok ? "Copiado" : "No se copió";
+      if (msg === lastMsg) msg += "\u00A0";
+      lastMsg = msg;
+      tip.textContent = "";
+      void btn.offsetWidth;
+      btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+      requestAnimationFrame(() => { tip.textContent = msg; });
+      timers.set(btn, setTimeout(() => {
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        tip.textContent = "";
+      }, 2000));
+    }
+
+    async function copy(btn, target) {
+      const text = target.innerText.trim();
+      if (!text) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else if (!legacyCopy(text)) {
+          throw new Error("fail");
+        }
+        report(btn, true);
+      } catch {
+        report(btn, legacyCopy(text));
+      }
+    }
+
+    if ("CommandEvent" in window) {
+      document.addEventListener("command", (e) => {
+        if (e.command === "--copy") copy(e.source, e.target);
+      }, true);
+    } else {
+      document.addEventListener("click", (e) => {
+        if (e.defaultPrevented) return;
+        const btn = e.target.closest('button[command="--copy"]');
+        if (!btn) return;
+        const target = document.getElementById(btn.getAttribute("commandfor"));
+        if (target) copy(btn, target);
+      });
+    }
+
+    function mostrar(id) {
+      vConst.hidden = id !== "est-constancia-ver";
+      vCuenta.hidden = id !== "est-cuenta-constancias";
+      vPend.hidden = id !== "est-constancia-pendiente";
+      document.querySelectorAll(".modo-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.id === id)));
+      if (id === "est-constancia-ver") statusBar.textContent = "Mostrando constancia verificable de Programación (Python 3).";
+      if (id === "est-cuenta-constancias") statusBar.textContent = "Mostrando Mis constancias en /cuenta: 2 obtenidas y 2 rutas en progreso.";
+      if (id === "est-constancia-pendiente") statusBar.textContent = "Constancia de Docker pendiente: faltan 3 niveles por completar.";
+    }
+
+    document.getElementById("est-constancia-ver").addEventListener("click", () => mostrar("est-constancia-ver"));
+    document.getElementById("est-cuenta-constancias").addEventListener("click", () => mostrar("est-cuenta-constancias"));
+    document.getElementById("est-constancia-pendiente").addEventListener("click", () => mostrar("est-constancia-pendiente"));
+    document.getElementById("btn-abrir-prog").addEventListener("click", () => mostrar("est-constancia-ver"));
+    document.getElementById("link-volver-cuenta").addEventListener("click", (e) => { e.preventDefault(); mostrar("est-cuenta-constancias"); });
+    document.getElementById("btn-imprimir").addEventListener("click", () => {
+      statusBar.textContent = "Vista preparada para impresión o guardado en PDF.";
+    });
+
+    const btnPriv = document.getElementById("btn-privacidad");
+    const badgePriv = document.getElementById("badge-priv");
+    const descPriv = document.getElementById("desc-priv");
+    const estPrivDip = document.getElementById("estado-priv-diploma");
+    btnPriv.addEventListener("click", () => {
+      publica = !publica;
+      if (publica) {
+        badgePriv.textContent = "Enlace verificable";
+        btnPriv.textContent = "Cambiar a Solo para mí";
+        descPriv.textContent = "Quien reciba tu enlace puede confirmar tu nombre, ruta completada y fecha de emisión. No se muestra tu correo.";
+        estPrivDip.textContent = "Enlace verificable activo";
+        statusBar.textContent = "Privacidad actualizada: tu enlace ahora es verificable.";
+      } else {
+        badgePriv.textContent = "Solo para mí";
+        btnPriv.textContent = "Activar enlace verificable";
+        descPriv.textContent = "Nadie puede consultar tu folio desde fuera. Solo tú puedes ver e imprimir tus constancias.";
+        estPrivDip.textContent = "Privada (solo para ti)";
+        statusBar.textContent = "Privacidad actualizada: tus constancias ahora son privadas.";
+      }
+    });
+
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+  </script>
+</body>
+</html>
