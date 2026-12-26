@@ -26,13 +26,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 25: [25-migracion-progreso/](25-migracion-progreso/) | **Etapa 25 (Fase 5, interruptor `migracion-v1`):** importación opcional y aditiva de progreso JSON (`LOG-n` y `DOCK-n`) desde `/cuenta` sin pedir contraseña antigua, franja discreta ocultable en `/inicio`, tablero de corte/retiro en `/admin` y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 26: [26-entrar-con-google/](26-entrar-con-google/) | **Etapa 26 (interruptor `oauth-google`):** acceso y registro opcional con Google (`/entrar`, `/crear-cuenta` conservando el avance de prueba), vinculación segura confirmando la contraseña local una vez, `Métodos de acceso` en `/cuenta` con protección anti-bloqueo y `<dialog>`, panel `/admin` y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 27: [27-niveles-con-candado/](27-niveles-con-candado/) | **Etapa 27 (interruptor `progresion-guiada`):** niveles en orden con candado en el mapa de Ruta, parte futura bloqueada con retorno directo al nivel activo, protección de acceso directo (`/aula/programacion/LOG-3`), confirmación de desbloqueo (`+120 XP`), control global y por ruta en `/admin` (`Ver como estudiante` / `Abrir como admin`) y pasada móvil `390 px`. |
+| **Aprobado y pendiente de programar** | Etapa 28: [28-guia-y-constancias/](28-guia-y-constancias/) | **Etapa 28 (interruptor `guia-y-constancias`):** página `/guia` con buscador, 7 rutas, 10 lenguajes y botón copiar accesible; constancia verificable imprimible `/constancias/<ruta>`, sección `Mis constancias` con control de privacidad en `/cuenta`, estado pendiente y versión móvil `390 px`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 27)
+## Índice completo de mockups (etapas 1 a 28)
 
-Inventario verificado en `docs/diseno/`: **419 imágenes PNG** y **99 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 27 añaden `342 PNG` y `54 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **435 imágenes PNG** y **102 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 28 añaden `358 PNG` y `57 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -63,7 +64,8 @@ Inventario verificado en `docs/diseno/`: **419 imágenes PNG** y **99 fuentes HT
 | 25 | [25-migracion-progreso](25-migracion-progreso/) | 16 | 3 | Migración opcional de progreso (Fase 5, interruptor `migracion-v1`) en PC y móvil: importación JSON aditiva (`LOG-n` y `DOCK-n`) en `/cuenta`, aviso discreto ocultable en `/inicio` y control de corte/retiro en `/admin` |
 | 26 | [26-entrar-con-google](26-entrar-con-google/) | 16 | 3 | Entrar con Google (interruptor `oauth-google`) en PC y móvil: acceso y registro conservando el avance de prueba, vinculación segura con contraseña actual, `Métodos de acceso` en `/cuenta` y control en `/admin` |
 | 27 | [27-niveles-con-candado](27-niveles-con-candado/) | 16 | 3 | Niveles en orden con candado (interruptor `progresion-guiada`) en PC y móvil: mapa de ruta, parte futura bloqueada, acceso directo protegido, desbloqueo, panel `/admin` por ruta y supervisión `Ver como estudiante` |
-| **Total** | | **419** | **99** | |
+| 28 | [28-guia-y-constancias](28-guia-y-constancias/) | 16 | 3 | Guía rápida `/guia` y Constancia de ruta (interruptor `guia-y-constancias`) en PC y móvil: buscador, 7 rutas, 10 lenguajes, botón copiar accesible, constancia imprimible con folio, privacidad en `/cuenta` y estado pendiente |
+| **Total** | | **435** | **102** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -568,6 +570,24 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
 - **Interruptor `progresion-guiada` y reglas garantizadas:** aplicar el candado de forma global o por ruta manteniendo siempre abierto el `Nivel 1` (prueba sin cuenta), sin bloquear jamás niveles ya completados y permitiendo a administradores abrir cualquier nivel para revisión. Apagar el interruptor es instantáneo y no altera avances guardados.
 - **Protección en servidor:** validar el requisito tanto en `calcularRuta` (`ruta.go`) como en `handleAulaReto` (`aula.go`) para que un enlace directo a un nivel bloqueado (`/aula/programacion/LOG-3`) redirija o muestre la vista informativa con el progreso pendiente.
 - **Accesibilidad y móvil:** usar `aria-disabled="true"` con `aria-describedby` en botones bloqueados para que sigan siendo enfocables por teclado y abran el `<dialog>` nativo de requisito, `<progress>` para el avance, `role="list"` donde se requiera, una sola región `role="status"` y controles táctiles `≥ 44 px`.
+
+## 28. Guía rápida (`/guia`) y Constancia de ruta
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y controles táctiles `≥ 44 px`. Define la página dedicada `/guia` reutilizando `guiasRapidas` (`internal/web/guias.go`) y el sistema de constancias verificables detrás del interruptor `guia-y-constancias`.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Guía rápida dedicada `/guia` (PC `1440 px`) | [Programación oscuro](28-guia-y-constancias/1-guia-programacion-pc-oscuro.png) · [Programación claro](28-guia-y-constancias/2-guia-programacion-pc-claro.png) · [Git copiado oscuro](28-guia-y-constancias/3-guia-git-copiado-pc-oscuro.png) · [Git copiado claro](28-guia-y-constancias/4-guia-git-copiado-pc-claro.png) · [Vacío oscuro](28-guia-y-constancias/5-guia-vacio-pc-oscuro.png) · [Vacío claro](28-guia-y-constancias/6-guia-vacio-pc-claro.png) | Buscador en vivo, filtros por las 7 rutas y 10 lenguajes de `Programación`, fichas reales de `guias.go`, botón copiar accesible con confirmación `Copiado` fuera del botón, `<details>` nativo para abrir la guía desde el aula y estado vacío con sugerencias clicables |
+| Constancia y `Mis constancias` (PC `1440 px`) | [Constancia oscuro](28-guia-y-constancias/7-constancia-obtenida-pc-oscuro.png) · [Constancia claro](28-guia-y-constancias/8-constancia-obtenida-pc-claro.png) · [Mi cuenta oscuro](28-guia-y-constancias/9-cuenta-constancias-pc-oscuro.png) · [Mi cuenta claro](28-guia-y-constancias/10-cuenta-constancias-pc-claro.png) · [Pendiente oscuro](28-guia-y-constancias/11-constancia-pendiente-pc-oscuro.png) · [Pendiente claro](28-guia-y-constancias/12-constancia-pendiente-pc-claro.png) | Constancia imprimible (`@media print`) con folio único `NL-2026-PROG-0482` y enlace verificable copiable; sección `Mis constancias` en `/cuenta` con selector `Enlace verificable` / `Solo para mí` sin exponer correo; pantalla serena para rutas aún incompletas (`06 · Docker`) |
+| Versión móvil (`390 px`) | [Guía oscuro](28-guia-y-constancias/13-guia-movil-oscuro.png) · [Guía claro](28-guia-y-constancias/14-guia-movil-claro.png) · [Constancia oscuro](28-guia-y-constancias/15-constancia-movil-oscuro.png) · [Constancia claro](28-guia-y-constancias/16-constancia-movil-claro.png) | Buscador y selector de ruta/lenguaje apilados, botón `Copiar` en flujo sin tapar el código, constancia con grilla `2×2` y enlace verificable completo con controles táctiles `≥ 44 px` (`0 px` de desborde en `390` y `360 px`) |
+
+**Fuentes HTML interactivas:** [1-guia-rapida-pc.html](28-guia-y-constancias/fuente/1-guia-rapida-pc.html) · [2-constancia-ruta-pc.html](28-guia-y-constancias/fuente/2-constancia-ruta-pc.html) · [3-guia-y-constancia-movil.html](28-guia-y-constancias/fuente/3-guia-y-constancia-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Reutilizar `guiasRapidas` y `guia-y-constancias`:** servir `/guia` directamente desde `internal/web/guias.go` sin duplicar listas de comandos; mantener la página y las constancias detrás del interruptor `guia-y-constancias`.
+- **Botón copiar y contenido desplegable accesibles:** usar Invoker Commands (`command="--copy"` + `commandfor`) con fallback `click`, región `role="status"` vacía fuera del botón (sin deshabilitarlo durante el mensaje y con `\u00A0` en repeticiones), y `<details>` nativo para la ayuda desplegable.
+- **Constancias imprimibles y privadas:** aplicar `@media print` ocultando cabecera y controles, permitir alternar entre `Enlace verificable` y `Solo para mí` desde `/cuenta` sin exponer jamás el correo en el enlace público, y respetar controles táctiles `≥ 44 px` en móvil.
 
 ## Comparativas de referencia (2026-12-23)
 
