@@ -18,7 +18,7 @@
 | COBOL | `cob` | 8 propios (`COB-1` a `COB-8`) | en el curso |
 | Ensamblador con lenguaje máquina | `asm` | 6 propios (`ASM-1` a `ASM-6`) | en el curso |
 | C | `c` | 8 propios (`C-1` a `C-8`) | en el curso |
-| Lua | `lua` | 1 propio (`LUA-1`) | en el curso |
+| Lua | `lua` | 8 propios (`LUA-1` a `LUA-8`) | en el curso |
 | Prolog | `pro` | 1 propio (`PRO-1`) | en el curso |
 | Forth | `for` | 1 propio (`FOR-1`) | en el curso, desactivado hasta que lo actives |
 | Fortran | `ftn` | 1 propio (`FTN-1`) | en el curso, desactivado hasta que lo actives |

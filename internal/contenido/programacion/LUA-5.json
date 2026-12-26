@@ -1,0 +1,483 @@
+{
+  "id": "LUA-5",
+  "nombre": "Listas",
+  "pasos": [
+    "Crear y leer",
+    "Recorrer",
+    "Añadir y quitar",
+    "Ordenar y unir"
+  ],
+  "retos": [
+    {
+      "id": "LUA-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una mochila con todo dentro",
+      "explicacion": "Una **lista** guarda muchos valores en una sola variable. Se escribe entre llaves, con comas: `{\"a\", \"b\"}`.\n\nCada valor tiene su número, y en Lua **se empieza a contar en el 1**. `mochila[1]` es el primero. Y `#mochila` dice cuántos hay, igual que con los textos.",
+      "ejemplo": "local puntos = {50, 80, 20}\nprint(puntos[2])\nprint(#puntos)\n",
+      "despues": "Muestra 80 y 3.",
+      "tarea": "Crea la lista `mochila` con `espada`, `poción` y `mapa`, en ese orden. Muestra la primera cosa y cuántas hay:\n\n`espada`\n\n`Cosas: 3`",
+      "pista": "Los textos van entre comillas dentro de las llaves.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "espada",
+              "Cosas: 3"
+            ]
+          },
+          {
+            "prueba": "mochila",
+            "da": [
+              "espada",
+              "poción",
+              "mapa"
+            ]
+          }
+        ]
+      },
+      "exito": "En Lua esa caja se llama **tabla**, y sirve para mucho más, como verás."
+    },
+    {
+      "id": "LUA-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La casilla cero",
+      "explicacion": "Casi todos los lenguajes cuentan las listas desde el 0. **Lua cuenta desde el 1.**\n\nSi pides una casilla que no existe, no hay aviso: te da `nil`. El problema aparece después, al usar ese `nil`.",
+      "ejemplo": "local dias = {\"lunes\", \"martes\"}\nprint(dias[0])\nprint(dias[2])\nprint(dias[3])\n",
+      "despues": "Muestra `nil`, `martes` y `nil`.",
+      "tarea": "Este programa lo escribió alguien que venía de otro lenguaje. Arréglalo para que muestre `Empieza Ana` y `Termina Carla`.",
+      "pista": "Los dos números están corridos por uno.",
+      "inicial": "local turnos = {\"Ana\", \"Beto\", \"Carla\"}\nprint(\"Empieza \" .. turnos[0])\nprint(\"Termina \" .. turnos[2])\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Empieza Ana",
+              "Termina Carla"
+            ]
+          }
+        ]
+      },
+      "exito": "El último se puede pedir sin saber cuántos hay: `turnos[#turnos]`."
+    },
+    {
+      "id": "LUA-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Cambiar de equipo",
+      "explicacion": "Una casilla se cambia con `=`, como una variable: `lista[2] = \"nuevo\"`.\n\nSi guardas algo en la casilla siguiente a la última, la lista crece. No hay que decirle a Lua cuántas va a tener.",
+      "ejemplo": "local notas = {5, 7}\nnotas[1] = 6\nnotas[3] = 9\nprint(notas[1], notas[2], notas[3])\nprint(#notas)\n",
+      "despues": "Muestra `6 7 9` y 3.",
+      "tarea": "La lista `equipo` ya tiene tres cosas. Cambia el `escudo` por una `capa` y añade un `anillo` en la casilla 4.\n\nMuestra `Último: anillo` sin escribir el número 4, y deja la línea que muestra las cuatro.",
+      "pista": "La última casilla es `equipo[#equipo]`.",
+      "inicial": "local equipo = {\"casco\", \"escudo\", \"botas\"}\n\nprint(equipo[1], equipo[2], equipo[3], equipo[4])\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Último: anillo",
+              "casco\tcapa\tbotas\tanillo"
+            ]
+          },
+          {
+            "prueba": "equipo",
+            "da": [
+              "casco",
+              "capa",
+              "botas",
+              "anillo"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "#equipo",
+            "mensaje": "Las dos líneas están bien. Pide la última casilla con `#equipo`, sin escribir su número."
+          }
+        ]
+      },
+      "exito": "Las listas de Lua crecen solas."
+    },
+    {
+      "id": "LUA-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Mirar la mochila entera",
+      "explicacion": "Para pasar por todas las casillas de una lista está `ipairs`. En cada vuelta da **dos** cosas: el número de la casilla y lo que hay dentro.\n\n`for i, cosa in ipairs(mochila) do`",
+      "ejemplo": "local colores = {\"rojo\", \"azul\"}\nfor i, color in ipairs(colores) do\n    print(color .. \" está en la \" .. i)\nend\n",
+      "despues": "Muestra `rojo está en la 1` y `azul está en la 2`.",
+      "tarea": "Muestra la mochila como un menú numerado:\n\n`1. espada`\n\n`2. poción`\n\n`3. mapa`",
+      "pista": "Une `i`, el texto `\". \"` y `cosa`.",
+      "inicial": "local mochila = {\"espada\", \"poción\", \"mapa\"}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "1. espada",
+              "2. poción",
+              "3. mapa"
+            ]
+          },
+          {
+            "entradas": {
+              "mochila": [
+                "arco"
+              ]
+            },
+            "salida": [
+              "1. arco"
+            ]
+          },
+          {
+            "entradas": {
+              "mochila": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "salida": [
+              "1. a",
+              "2. b",
+              "3. c",
+              "4. d"
+            ]
+          }
+        ]
+      },
+      "exito": "Con cien cosas en la mochila, el programa sería el mismo."
+    },
+    {
+      "id": "LUA-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Sumó otra cosa",
+      "explicacion": "`ipairs` da primero **el número de la casilla** y después el valor. Si solo pones un nombre, recibes el número.\n\nEl programa no se queja: suma 1 + 2 + 3 en vez de los premios.\n\nCuando el número no te interesa, se pone `_` en su sitio. Es una costumbre para decir «esto no lo uso».",
+      "ejemplo": "local letras = {\"a\", \"b\"}\nfor x in ipairs(letras) do\n    print(x)\nend\nfor _, x in ipairs(letras) do\n    print(x)\nend\n",
+      "despues": "El primer ciclo muestra 1 y 2. El segundo, `a` y `b`.",
+      "tarea": "Los premios suman 400 y el programa dice 6. Arréglalo.",
+      "pista": "Falta un nombre antes de `premio`.",
+      "inicial": "local premios = {100, 250, 50}\nlocal total = 0\nfor premio in ipairs(premios) do\n    total = total + premio\nend\nprint(\"Total: \" .. total)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Total: 400"
+            ]
+          },
+          {
+            "entradas": {
+              "premios": [
+                7
+              ]
+            },
+            "salida": [
+              "Total: 7"
+            ]
+          },
+          {
+            "entradas": {
+              "premios": [
+                1,
+                1,
+                1,
+                1
+              ]
+            },
+            "salida": [
+              "Total: 4"
+            ]
+          }
+        ]
+      },
+      "exito": "Un resultado raro sin ningún aviso es el fallo más difícil. Este ya lo conoces."
+    },
+    {
+      "id": "LUA-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La mejor partida",
+      "explicacion": "Para encontrar el mayor de una lista se guarda **el mejor visto hasta ahora** y se compara con cada uno. Si alguno lo supera, ocupa su lugar.\n\n¿Con qué se empieza? Con el primero de la lista. Si empiezas en 0 y todos los números son negativos, ganaría el 0, que ni siquiera está.",
+      "ejemplo": "local alturas = {12, 9, 15}\nlocal menor = alturas[1]\nfor _, a in ipairs(alturas) do\n    if a < menor then\n        menor = a\n    end\nend\nprint(menor)\n",
+      "despues": "Muestra 9.",
+      "tarea": "Escribe `mejor_puntaje`, que recibe una lista de números y devuelve el mayor. El programa muestra 95 y -3.",
+      "pista": "Empieza con `lista[1]`.",
+      "inicial": "-- escribe aquí la función mejor_puntaje\n\nprint(mejor_puntaje({40, 95, 70}))\nprint(mejor_puntaje({-8, -3, -20}))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "mejor_puntaje({40, 95, 70})",
+            "da": 95
+          },
+          {
+            "prueba": "mejor_puntaje({-8, -3, -20})",
+            "da": -3
+          },
+          {
+            "prueba": "mejor_puntaje({5})",
+            "da": 5
+          },
+          {
+            "prueba": "mejor_puntaje({9, 2, 1})",
+            "da": 9
+          },
+          {
+            "salida": [
+              "95",
+              "-3"
+            ]
+          }
+        ]
+      },
+      "exito": "El récord de cualquier juego se guarda así."
+    },
+    {
+      "id": "LUA-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Meter y sacar",
+      "explicacion": "`table.insert(lista, cosa)` añade algo **al final**. `table.remove(lista, 2)` saca lo que hay en la casilla 2, y los de detrás avanzan para no dejar hueco. Además, te entrega lo que sacó.\n\nSin número, `table.remove(lista)` saca el último.",
+      "ejemplo": "local cola = {\"Ana\", \"Leo\"}\ntable.insert(cola, \"Eva\")\nlocal sale = table.remove(cola, 1)\nprint(sale)\nprint(cola[1])\n",
+      "despues": "Muestra `Ana` y después `Leo`, que ahora es el primero.",
+      "tarea": "Añade una `antorcha` a la mochila. Después usa la `llave`: sácala y guarda lo que sale en `usada`. Muestra:\n\n`Usaste la llave`\n\n`Quedan 2`",
+      "pista": "La llave está en la casilla 2.",
+      "inicial": "local mochila = {\"mapa\", \"llave\"}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Usaste la llave",
+              "Quedan 2"
+            ]
+          },
+          {
+            "prueba": "mochila",
+            "da": [
+              "mapa",
+              "antorcha"
+            ]
+          }
+        ]
+      },
+      "exito": "Recoger y usar objetos: medio juego está hecho."
+    },
+    {
+      "id": "LUA-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Las cosas que se esconden",
+      "explicacion": "Al quitar la casilla 1, la que era la 2 **pasa a ser la 1**. Pero el ciclo ya va por la 2, y se la salta.\n\nLa solución es recorrer **de atrás hacia delante**. Así, lo que se mueve ya está revisado.",
+      "ejemplo": "local n = {1, 2, 3, 4}\nfor i = #n, 1, -1 do\n    if n[i] % 2 == 0 then\n        table.remove(n, i)\n    end\nend\nprint(#n, n[1], n[2])\n",
+      "despues": "Quita el 4 y después el 2. Quedan `2 1 3`: dos números, el 1 y el 3.",
+      "tarea": "`quitar_rotas` debería sacar todas las cosas rotas, y deja una dentro. Arréglala para que quede solo la espada y muestre 1.",
+      "pista": "Cambia solo la línea del `for`.",
+      "inicial": "local function quitar_rotas(cosas)\n    for i = 1, #cosas do\n        if cosas[i] == \"rota\" then\n            table.remove(cosas, i)\n        end\n    end\n    return cosas\nend\n\nprint(#quitar_rotas({\"rota\", \"rota\", \"espada\"}))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "quitar_rotas({\"rota\", \"rota\", \"espada\"})",
+            "da": [
+              "espada"
+            ]
+          },
+          {
+            "prueba": "quitar_rotas({\"arco\", \"rota\", \"rota\", \"rota\"})",
+            "da": [
+              "arco"
+            ]
+          },
+          {
+            "prueba": "quitar_rotas({\"rota\"})",
+            "da": []
+          },
+          {
+            "prueba": "quitar_rotas({\"arco\", \"pan\"})",
+            "da": [
+              "arco",
+              "pan"
+            ]
+          },
+          {
+            "salida": [
+              "1"
+            ]
+          }
+        ]
+      },
+      "exito": "Quitar mientras recorres falla en casi todos los lenguajes."
+    },
+    {
+      "id": "LUA-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Escoger a los mejores",
+      "explicacion": "A veces no quieres cambiar la lista, sino hacer **otra** con una parte. Se empieza con una vacía, `{}`, y se le va añadiendo lo que cumple una condición.\n\nLa original queda igual, y nadie se lleva una sorpresa.",
+      "ejemplo": "local palabras = {\"sol\", \"tormenta\", \"mar\"}\nlocal cortas = {}\nfor _, p in ipairs(palabras) do\n    if #p == 3 then\n        table.insert(cortas, p)\n    end\nend\nprint(#cortas, #palabras)\n",
+      "despues": "Muestra 2 y 3.",
+      "tarea": "Escribe `mas_fuertes`, que recibe una lista de fuerzas y un mínimo, y devuelve **una lista nueva** con las que llegan a ese mínimo, en el mismo orden.",
+      "pista": "Crea `pasan = {}`, recorre la lista, añade las que sean mayores o iguales, y devuélvela.",
+      "inicial": "-- escribe aquí la función mas_fuertes\n\nlocal equipo = mas_fuertes({12, 5, 30, 8, 10}, 10)\nprint(\"Pasan \" .. #equipo)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "mas_fuertes({12, 5, 30, 8, 10}, 10)",
+            "da": [
+              12,
+              30,
+              10
+            ]
+          },
+          {
+            "prueba": "mas_fuertes({1, 2}, 50)",
+            "da": []
+          },
+          {
+            "prueba": "mas_fuertes({}, 1)",
+            "da": []
+          },
+          {
+            "prueba": "#lista",
+            "prepara": "local lista = {1, 9, 2}\nmas_fuertes(lista, 5)",
+            "da": 3
+          },
+          {
+            "salida": [
+              "Pasan 3"
+            ]
+          }
+        ]
+      },
+      "exito": "Esa operación se llama filtrar."
+    },
+    {
+      "id": "LUA-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Ordenar y mostrar",
+      "explicacion": "`table.sort(lista)` ordena la lista: los números de menor a mayor y los textos por orden alfabético. **Cambia la misma lista**, y no devuelve nada.\n\n`table.concat(lista, \", \")` une todo en un solo texto, con lo que tú digas entre cada uno.",
+      "ejemplo": "local notas = {8, 3, 5}\ntable.sort(notas)\nprint(table.concat(notas, \" < \"))\n",
+      "despues": "Muestra `3 < 5 < 8`.",
+      "tarea": "Ordena la lista `nombres` y muéstrala en una línea: `Ana, Mateo, Zoe`.",
+      "pista": "Primero `table.sort(nombres)`, en su propia línea. Después, `print` con `table.concat`.",
+      "inicial": "local nombres = {\"Zoe\", \"Ana\", \"Mateo\"}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Ana, Mateo, Zoe"
+            ]
+          },
+          {
+            "entradas": {
+              "nombres": [
+                "b",
+                "c",
+                "a"
+              ]
+            },
+            "salida": [
+              "a, b, c"
+            ]
+          },
+          {
+            "entradas": {
+              "nombres": [
+                "solo"
+              ]
+            },
+            "salida": [
+              "solo"
+            ]
+          }
+        ]
+      },
+      "exito": "Dos líneas y la lista de clase está lista."
+    },
+    {
+      "id": "LUA-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Dos nombres y una sola lista",
+      "explicacion": "Con números y textos, `b = a` hace una copia. **Con tablas no**: los dos nombres señalan la misma tabla. Lo que cambies con uno se ve con el otro.\n\nPara tener dos hay que crear una nueva y copiar casilla por casilla.",
+      "ejemplo": "local a = {1, 2}\nlocal b = a\nb[1] = 99\nprint(a[1])\nprint(a == b)\n",
+      "despues": "Muestra 99 y `true`. Nunca hubo dos listas.",
+      "tarea": "Al ordenar la copia también se ordenó la original. Haz que `ordenada` sea una lista distinta, para que muestre `Primero en llegar: 30` y `El más bajo: 10`.",
+      "pista": "Empieza con `local ordenada = {}` y rellénala con un `for`.",
+      "inicial": "local original = {30, 10, 20}\nlocal ordenada = original\ntable.sort(ordenada)\nprint(\"Primero en llegar: \" .. original[1])\nprint(\"El más bajo: \" .. ordenada[1])\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Primero en llegar: 30",
+              "El más bajo: 10"
+            ]
+          },
+          {
+            "entradas": {
+              "original": [
+                5,
+                4
+              ]
+            },
+            "salida": [
+              "Primero en llegar: 5",
+              "El más bajo: 4"
+            ]
+          }
+        ]
+      },
+      "exito": "Lo mismo pasa al dar una tabla a una función: recibe la tuya, no una copia."
+    },
+    {
+      "id": "LUA-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El podio",
+      "explicacion": "`table.sort` acepta una función que dice **cuál va antes**. Recibe dos valores y devuelve `true` si el primero debe ir delante.\n\nPara ordenar de mayor a menor: `function(a, b) return a > b end`. Aquí la función se escribe en el mismo sitio donde se usa, sin ponerle nombre.",
+      "ejemplo": "local palabras = {\"montaña\", \"sol\", \"bosque\"}\ntable.sort(palabras, function(a, b) return #a < #b end)\nprint(palabras[1])\n",
+      "despues": "Ordena por tamaño, y el primero es `sol`.",
+      "tarea": "Escribe `podio`, que recibe una lista de puntajes y devuelve **los tres mejores**, del primero al tercero. La lista que recibe no debe cambiar.\n\nEl programa muestra `95 88 70`.",
+      "pista": "Copia la lista en otra, ordénala de mayor a menor y devuelve sus casillas 1, 2 y 3.",
+      "inicial": "-- escribe aquí la función podio\n\nprint(podio({40, 95, 70, 88}))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "podio({40, 95, 70, 88})",
+            "dan": [
+              95,
+              88,
+              70
+            ]
+          },
+          {
+            "prueba": "podio({1, 2, 3})",
+            "dan": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "prueba": "lista",
+            "prepara": "local lista = {5, 9, 7, 8}\npodio(lista)",
+            "da": [
+              5,
+              9,
+              7,
+              8
+            ]
+          },
+          {
+            "salida": [
+              "95\t88\t70"
+            ]
+          }
+        ]
+      },
+      "exito": "Con la función correcta, ordenas cualquier cosa."
+    }
+  ]
+}

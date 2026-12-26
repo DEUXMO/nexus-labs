@@ -1,0 +1,397 @@
+{
+  "id": "LUA-7",
+  "nombre": "Objetos",
+  "pasos": [
+    "Fichas con funciones",
+    "Un molde para muchos",
+    "Cada uno lo suyo",
+    "Heredar"
+  ],
+  "retos": [
+    {
+      "id": "LUA-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una ficha que sabe hacer cosas",
+      "explicacion": "Una función también cabe dentro de una tabla. Así la ficha tiene datos **y** cosas que sabe hacer. A eso se le llama **objeto**, y a sus funciones, **métodos**.\n\nSe escriben con dos puntos: `function perro:ladrar()`. Dentro, `self` es el propio objeto: `self.nombre` es su nombre.\n\nTambién se usan con dos puntos: `perro:ladrar()`.",
+      "ejemplo": "local puerta = {abierta = false}\n\nfunction puerta:abrir()\n    self.abierta = true\nend\n\npuerta:abrir()\nprint(puerta.abierta)\n",
+      "despues": "Muestra `true`.",
+      "tarea": "Dale a `perro` un método `ladrar`, que le quita 1 de `energia` y muestra `Toby dice guau`, usando su nombre. El programa lo llama dos veces y al final queda 1 de energía.",
+      "pista": "`function perro:ladrar()`, y dentro `self.energia` y `self.nombre`.",
+      "inicial": "local perro = {nombre = \"Toby\", energia = 3}\n\n-- escribe aquí el método ladrar\n\nperro:ladrar()\nperro:ladrar()\nprint(perro.energia)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Toby dice guau",
+              "Toby dice guau",
+              "1"
+            ]
+          },
+          {
+            "prueba": "perro.energia",
+            "prepara": "perro.nombre, perro.energia = \"Rex\", 10\nperro:ladrar()",
+            "da": 9,
+            "salida": [
+              "Rex dice guau"
+            ]
+          }
+        ]
+      },
+      "exito": "Llevas usando métodos desde los textos: `nombre:upper()` es uno."
+    },
+    {
+      "id": "LUA-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Un punto y dos puntos",
+      "explicacion": "`caja:meter(5)` es una forma corta de escribir `caja.meter(caja, 5)`. **Los dos puntos dan el objeto** como primer dato, y ese es `self`.\n\nCon un solo punto nadie lo da. Entonces `self` vale 5 y `n` no vale nada.\n\nCuando veas un error que habla de `self`, busca un punto donde iban dos.",
+      "ejemplo": "local gato = {nombre = \"Michi\"}\n\nfunction gato:saludar()\n    print(\"Soy \" .. self.nombre)\nend\n\ngato:saludar()\ngato.saludar(gato)\n",
+      "despues": "Las dos últimas líneas hacen lo mismo.",
+      "tarea": "El programa se detiene al meter 5 monedas. Arréglalo para que muestre 15. El método está bien.",
+      "pista": "Mira la línea que lo llama.",
+      "inicial": "local caja = {monedas = 10}\n\nfunction caja:meter(n)\n    self.monedas = self.monedas + n\nend\n\ncaja.meter(5)\nprint(caja.monedas)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "15"
+            ]
+          }
+        ]
+      },
+      "exito": "La mitad de los errores con objetos en Lua son este."
+    },
+    {
+      "id": "LUA-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El banco del pueblo",
+      "explicacion": "Un objeto puede **cuidar sus propios datos**. Si todo pasa por sus métodos, nadie deja el saldo en negativo por descuido.\n\nEs costumbre que un método así devuelva `true` si pudo hacerlo y `false` si no.",
+      "ejemplo": "local bolsa = {pociones = 1}\n\nfunction bolsa:usar()\n    if self.pociones == 0 then\n        return false\n    end\n    self.pociones = self.pociones - 1\n    return true\nend\n\nprint(bolsa:usar())\nprint(bolsa:usar())\n",
+      "despues": "La primera vez hay una poción. La segunda, ya no.",
+      "tarea": "Dale a `cuenta` dos métodos. `meter(cantidad)` suma al `saldo`. `sacar(cantidad)` resta y devuelve `true`. Si no alcanza, no cambia nada y devuelve `false`.\n\nEl programa muestra `false`, `true` y 120.",
+      "pista": "En `sacar`, primero el caso en que no alcanza.",
+      "inicial": "local cuenta = {saldo = 100}\n\n-- escribe aquí los métodos meter y sacar\n\ncuenta:meter(50)\nprint(cuenta:sacar(500))\nprint(cuenta:sacar(30))\nprint(cuenta.saldo)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "false",
+              "true",
+              "120"
+            ]
+          },
+          {
+            "prueba": "cuenta:sacar(8), cuenta.saldo",
+            "prepara": "cuenta.saldo = 8",
+            "dan": [
+              true,
+              0
+            ]
+          },
+          {
+            "prueba": "cuenta:sacar(9), cuenta.saldo",
+            "prepara": "cuenta.saldo = 8",
+            "dan": [
+              false,
+              8
+            ]
+          }
+        ]
+      },
+      "exito": "El saldo nunca queda en rojo."
+    },
+    {
+      "id": "LUA-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un molde de enemigos",
+      "explicacion": "No vas a escribir los métodos de cien enemigos uno por uno. Se hace un **molde** con los métodos, y cada enemigo solo lleva sus datos.\n\n`setmetatable(e, Enemigo)` une una ficha con su molde. Y `Enemigo.__index = Enemigo` quiere decir: «lo que no esté en la ficha, búscalo en el molde».\n\nEsas dos líneas se escriben siempre igual.",
+      "ejemplo": "local Gato = {}\nGato.__index = Gato\n\nfunction Gato.nuevo(nombre)\n    local g = {nombre = nombre}\n    return setmetatable(g, Gato)\nend\n\nfunction Gato:maullar()\n    print(self.nombre .. \": miau\")\nend\n\nlocal michi = Gato.nuevo(\"Michi\")\nmichi:maullar()\n",
+      "despues": "`michi` solo tiene un nombre. `maullar` lo encuentra en el molde.",
+      "tarea": "Escribe `Enemigo.nuevo`, que recibe un nombre y una vida, crea la ficha con esos dos datos y la une al molde. El programa muestra cómo rugen el Orco, con 50, y el Troll, con 120.",
+      "pista": "Dentro: `local e = {nombre = nombre, vida = vida}` y `return setmetatable(e, Enemigo)`.",
+      "inicial": "local Enemigo = {}\nEnemigo.__index = Enemigo\n\n-- escribe aquí la función Enemigo.nuevo\n\nfunction Enemigo:gritar()\n    print(self.nombre .. \" ruge con \" .. self.vida .. \" de vida\")\nend\n\nlocal orco = Enemigo.nuevo(\"Orco\", 50)\nlocal troll = Enemigo.nuevo(\"Troll\", 120)\norco:gritar()\ntroll:gritar()\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Orco ruge con 50 de vida",
+              "Troll ruge con 120 de vida"
+            ]
+          },
+          {
+            "prueba": "e.nombre, e.vida",
+            "prepara": "local e = Enemigo.nuevo(\"Rata\", 3)\ne:gritar()",
+            "dan": [
+              "Rata",
+              3
+            ],
+            "salida": [
+              "Rata ruge con 3 de vida"
+            ]
+          }
+        ]
+      },
+      "exito": "En otros lenguajes ese molde se llama **clase**. En Lua te la haces tú."
+    },
+    {
+      "id": "LUA-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El molde que nadie consulta",
+      "explicacion": "Unir la ficha con el molde no basta. Hay que decirle a Lua **dónde buscar** lo que falte, y eso es `__index`, con dos guiones bajos delante.\n\nSi se olvida, el objeto se crea bien y parece correcto. Falla la primera vez que le pides un método.",
+      "ejemplo": "local Pez = {}\nPez.__index = Pez\n\nfunction Pez:nadar()\n    print(\"glu glu\")\nend\n\nlocal nemo = setmetatable({}, Pez)\nnemo:nadar()\n",
+      "despues": "La segunda línea es la que hace que `nadar` aparezca.",
+      "tarea": "El cofre dice que no existe el método `abrir`, y ahí está. Arréglalo para que muestre `Encuentras 75 de oro`.",
+      "pista": "Compara las primeras líneas con las del ejemplo.",
+      "inicial": "local Cofre = {}\n\nfunction Cofre.nuevo(oro)\n    return setmetatable({oro = oro}, Cofre)\nend\n\nfunction Cofre:abrir()\n    print(\"Encuentras \" .. self.oro .. \" de oro\")\nend\n\nlocal c = Cofre.nuevo(75)\nc:abrir()\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Encuentras 75 de oro"
+            ]
+          },
+          {
+            "prueba": "Cofre.nuevo(1).oro",
+            "da": 1
+          }
+        ]
+      },
+      "exito": "Cuando un método «no existe» y lo estás viendo, busca el `__index`."
+    },
+    {
+      "id": "LUA-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La puerta y su llave",
+      "explicacion": "Ahora el molde entero, desde cero. Son siempre las mismas cuatro partes:\n\n1. La tabla vacía y su `__index`.\n\n2. La función que crea uno nuevo.\n\n3. Los métodos.\n\n4. Usarlo.",
+      "ejemplo": "local Lampara = {}\nLampara.__index = Lampara\n\nfunction Lampara.nueva()\n    return setmetatable({encendida = false}, Lampara)\nend\n\nfunction Lampara:pulsar()\n    self.encendida = not self.encendida\nend\n\nlocal l = Lampara.nueva()\nl:pulsar()\nprint(l.encendida)\n",
+      "despues": "`not` le da la vuelta: de `false` a `true`.",
+      "tarea": "Escribe el molde `Puerta`:\n\n`Puerta.nueva(llave)` crea una puerta cerrada que recuerda su llave.\n\n`abrir(llave)` la abre si la llave es la suya. Devuelve `true` si la puerta queda abierta y `false` si sigue cerrada.\n\nEl programa muestra `false` y `true`.",
+      "pista": "Cada puerta lleva dos datos: `llave` y `abierta`.",
+      "inicial": "-- escribe aquí el molde Puerta\n\nlocal torre = Puerta.nueva(\"plata\")\nprint(torre:abrir(\"oro\"))\nprint(torre:abrir(\"plata\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "false",
+              "true"
+            ]
+          },
+          {
+            "prueba": "a:abrir(\"1\"), b:abrir(\"1\"), b:abrir(\"2\")",
+            "prepara": "local a, b = Puerta.nueva(\"1\"), Puerta.nueva(\"2\")",
+            "dan": [
+              true,
+              false,
+              true
+            ]
+          },
+          {
+            "prueba": "p:abrir(\"x\"), p:abrir(\"mala\")",
+            "prepara": "local p = Puerta.nueva(\"x\")",
+            "dan": [
+              true,
+              true
+            ]
+          }
+        ]
+      },
+      "exito": "La última comprobación tenía miga: una puerta ya abierta sigue abierta aunque pruebes otra llave."
+    },
+    {
+      "id": "LUA-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Cada enemigo con su vida",
+      "explicacion": "Los métodos están una sola vez, en el molde. Los datos, en cada objeto. Por eso golpear a uno **no toca a los demás**.\n\n`math.max(0, x)` da el mayor de los dos. Es una forma corta de que algo no baje de 0.",
+      "ejemplo": "local Vaso = {}\nVaso.__index = Vaso\n\nfunction Vaso.nuevo()\n    return setmetatable({agua = 5}, Vaso)\nend\n\nfunction Vaso:beber(n)\n    self.agua = math.max(0, self.agua - n)\nend\n\nlocal mio, tuyo = Vaso.nuevo(), Vaso.nuevo()\nmio:beber(9)\nprint(mio.agua, tuyo.agua)\n",
+      "despues": "Muestra 0 y 5.",
+      "tarea": "Escribe dos métodos de `Enemigo`. `golpear(fuerza)` le quita vida, sin bajar de 0. `vive()` devuelve `true` si le queda vida.\n\nEl programa muestra `0 false` y `50 true`.",
+      "pista": "Los dos usan `self.vida`.",
+      "inicial": "local Enemigo = {}\nEnemigo.__index = Enemigo\n\nfunction Enemigo.nuevo(vida)\n    return setmetatable({vida = vida}, Enemigo)\nend\n\n-- escribe aquí los métodos golpear y vive\n\nlocal a = Enemigo.nuevo(50)\nlocal b = Enemigo.nuevo(50)\na:golpear(80)\nprint(a.vida, a:vive())\nprint(b.vida, b:vive())\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "0\tfalse",
+              "50\ttrue"
+            ]
+          },
+          {
+            "prueba": "e.vida, e:vive()",
+            "prepara": "local e = Enemigo.nuevo(10)\ne:golpear(4)\ne:golpear(5)",
+            "dan": [
+              1,
+              true
+            ]
+          },
+          {
+            "prueba": "e.vida, e:vive()",
+            "prepara": "local e = Enemigo.nuevo(10)\ne:golpear(10)",
+            "dan": [
+              0,
+              false
+            ]
+          }
+        ]
+      },
+      "exito": "Un molde, muchos enemigos, cada uno con su historia."
+    },
+    {
+      "id": "LUA-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La mochila compartida",
+      "explicacion": "Lo que está en el molde **es de todos**. Con un método es lo que quieres. Con una lista, no: todos meten sus cosas en la misma.\n\nCada objeto tiene que nacer con su propia lista, dentro de la función que lo crea.",
+      "ejemplo": "local Grupo = {}\nGrupo.__index = Grupo\n\nfunction Grupo.nuevo()\n    return setmetatable({gente = {}}, Grupo)\nend\n\nlocal a, b = Grupo.nuevo(), Grupo.nuevo()\nprint(a.gente == b.gente)\n",
+      "despues": "Muestra `false`: son dos listas distintas.",
+      "tarea": "Luna guarda una espada y aparece también en la mochila de Bruno. Arréglalo para que muestre `1 0`.",
+      "pista": "Mueve `cosas = {}` del molde a la ficha que se crea en `nueva`.",
+      "inicial": "local Mochila = {cosas = {}}\nMochila.__index = Mochila\n\nfunction Mochila.nueva()\n    return setmetatable({}, Mochila)\nend\n\nfunction Mochila:guardar(cosa)\n    table.insert(self.cosas, cosa)\nend\n\nlocal de_luna = Mochila.nueva()\nlocal de_bruno = Mochila.nueva()\nde_luna:guardar(\"espada\")\nprint(#de_luna.cosas, #de_bruno.cosas)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "1\t0"
+            ]
+          },
+          {
+            "prueba": "#a.cosas, #b.cosas",
+            "prepara": "local a, b = Mochila.nueva(), Mochila.nueva()\na:guardar(\"x\")\na:guardar(\"y\")\nb:guardar(\"z\")",
+            "dan": [
+              2,
+              1
+            ]
+          }
+        ]
+      },
+      "exito": "Los programadores de Python tropiezan con esto mismo."
+    },
+    {
+      "id": "LUA-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Sumar dos lugares",
+      "explicacion": "El molde puede enseñarle a Lua cosas nuevas. Si tiene una función `__add`, los objetos **se pueden sumar con** `+`. Si tiene `__tostring`, `print` y `tostring` saben cómo mostrarlos.\n\nTodos esos nombres llevan dos guiones bajos delante, como `__index`.",
+      "ejemplo": "local Dinero = {}\nDinero.__index = Dinero\n\nfunction Dinero.nuevo(pesos)\n    return setmetatable({pesos = pesos}, Dinero)\nend\n\nfunction Dinero.__tostring(d)\n    return \"$\" .. d.pesos\nend\n\nprint(tostring(Dinero.nuevo(20)))\n",
+      "despues": "Muestra `$20`. Sin `__tostring` saldría algo como `table: 0x5581…`.",
+      "tarea": "Un `Punto` tiene `x` e `y`. Escribe `__add`, que devuelve un punto nuevo con las `x` sumadas y las `y` sumadas, y `__tostring`, que lo muestra como `(4, 2)`.",
+      "pista": "`__add` recibe dos puntos y termina con `return Punto.nuevo(…)`. `__tostring` recibe uno y devuelve un texto.",
+      "inicial": "local Punto = {}\nPunto.__index = Punto\n\nfunction Punto.nuevo(x, y)\n    return setmetatable({x = x, y = y}, Punto)\nend\n\n-- escribe aquí __add y __tostring\n\nlocal heroe = Punto.nuevo(3, 4)\nlocal paso = Punto.nuevo(1, -2)\nprint(tostring(heroe + paso))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "(4, 2)"
+            ]
+          },
+          {
+            "prueba": "tostring(Punto.nuevo(0, 7))",
+            "da": "(0, 7)"
+          },
+          {
+            "prueba": "tostring(a + a + a), a.x",
+            "prepara": "local a = Punto.nuevo(1, 2)",
+            "dan": [
+              "(3, 6)",
+              1
+            ]
+          }
+        ]
+      },
+      "exito": "Así funcionan los vectores en los motores de juegos."
+    },
+    {
+      "id": "LUA-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "El jefe también es un enemigo",
+      "explicacion": "Un jefe sabe hacer todo lo de un enemigo y algo más. En vez de copiar los métodos, su molde puede decir: «lo que no tenga yo, búscalo en `Enemigo`». Eso es **heredar**.\n\n`local Jefe = setmetatable({}, {__index = Enemigo})`\n\nDespués, `Jefe` se escribe como cualquier otro molde.",
+      "ejemplo": "local Animal = {}\nAnimal.__index = Animal\n\nfunction Animal:comer()\n    print(\"ñam\")\nend\n\nlocal Pajaro = setmetatable({}, {__index = Animal})\nPajaro.__index = Pajaro\n\nfunction Pajaro:volar()\n    print(\"vuela\")\nend\n\nlocal loro = setmetatable({}, Pajaro)\nloro:comer()\nloro:volar()\n",
+      "despues": "`comer` no está en `loro` ni en `Pajaro`: Lua lo encuentra en `Animal`.",
+      "tarea": "El molde `Jefe` ya hereda de `Enemigo`. Dale un método propio, `amenazar`, que muestra `¡Nadie sale de aquí!`.\n\nEl programa muestra primero `Soy el Rey Orco`, que lo aprendió de `Enemigo`.",
+      "pista": "Es un método normal: `function Jefe:amenazar()`.",
+      "inicial": "local Enemigo = {}\nEnemigo.__index = Enemigo\n\nfunction Enemigo.nuevo(nombre)\n    return setmetatable({nombre = nombre}, Enemigo)\nend\n\nfunction Enemigo:saludar()\n    print(\"Soy \" .. self.nombre)\nend\n\nlocal Jefe = setmetatable({}, {__index = Enemigo})\nJefe.__index = Jefe\n\nfunction Jefe.nuevo(nombre)\n    return setmetatable({nombre = nombre}, Jefe)\nend\n\n-- escribe aquí el método amenazar\n\nlocal rey = Jefe.nuevo(\"el Rey Orco\")\nrey:saludar()\nrey:amenazar()\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Soy el Rey Orco",
+              "¡Nadie sale de aquí!"
+            ]
+          },
+          {
+            "prueba": "Enemigo.amenazar == nil",
+            "da": true
+          }
+        ]
+      },
+      "exito": "Un enemigo normal no sabe amenazar. El jefe sabe las dos cosas."
+    },
+    {
+      "id": "LUA-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Pedir ayuda al molde de arriba",
+      "explicacion": "El jefe tiene armadura: recibe la mitad del golpe. Su `golpear` tapa al de `Enemigo`, pero puede usarlo por dentro.\n\nEl fallo está en cómo. `Enemigo:golpear(…)` golpea **al molde**, no al jefe. Hay que decir a quién con un punto y `self`: `Enemigo.golpear(self, …)`.",
+      "ejemplo": "local Base = {}\nBase.__index = Base\n\nfunction Base:decir()\n    print(\"Hola, \" .. self.nombre)\nend\n\nlocal Hijo = setmetatable({}, {__index = Base})\nHijo.__index = Hijo\n\nfunction Hijo:decir()\n    Base.decir(self)\n    print(\"y adiós\")\nend\n\nsetmetatable({nombre = \"Leo\"}, Hijo):decir()\n",
+      "despues": "Muestra `Hola, Leo` y `y adiós`.",
+      "tarea": "El programa se detiene porque intenta quitarle vida al molde. Arréglalo para que el jefe quede con 85.",
+      "pista": "Un punto en vez de dos, y `self` como primer dato.",
+      "inicial": "local Enemigo = {}\nEnemigo.__index = Enemigo\n\nfunction Enemigo:golpear(fuerza)\n    self.vida = self.vida - fuerza\nend\n\nlocal Jefe = setmetatable({}, {__index = Enemigo})\nJefe.__index = Jefe\n\nfunction Jefe:golpear(fuerza)\n    Enemigo:golpear(fuerza // 2)\nend\n\nlocal rey = setmetatable({vida = 100}, Jefe)\nrey:golpear(30)\nprint(rey.vida)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "85"
+            ]
+          },
+          {
+            "prueba": "j.vida",
+            "prepara": "local j = setmetatable({vida = 10}, Jefe)\nj:golpear(10)",
+            "da": 5
+          }
+        ]
+      },
+      "exito": "Aquí es donde se ve para qué sirve saber que `:` es una forma corta."
+    },
+    {
+      "id": "LUA-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La arquera se queda sin flechas",
+      "explicacion": "Mira `contar`, en el molde `Heroe`: usa `self:atacar()`. Si el objeto tiene **su propio** `atacar`, usa ese. No hay que volver a escribir `contar`.\n\nEsa es la gracia de los objetos: cada uno contesta a su manera a la misma pregunta.",
+      "ejemplo": "local Figura = {}\nFigura.__index = Figura\nfunction Figura:lados() return 0 end\nfunction Figura:describir() return \"Tiene \" .. self:lados() .. \" lados\" end\n\nlocal Cuadro = setmetatable({}, {__index = Figura})\nCuadro.__index = Cuadro\nfunction Cuadro:lados() return 4 end\n\nprint(setmetatable({}, Cuadro):describir())\n",
+      "despues": "`describir` es de `Figura`, y aun así dice 4.",
+      "tarea": "Escribe el molde `Arquera`, que hereda de `Heroe`:\n\n`Arquera.nueva(nombre, flechas)` la crea.\n\n`atacar()` gasta una flecha y devuelve 25. Si no quedan, devuelve 1.\n\nEl programa muestra `Leo hace 10 de daño`, `Zoe hace 25 de daño` y `Zoe hace 1 de daño`.",
+      "pista": "Las dos primeras líneas son como las de `Cuadro`. Los datos son `nombre` y `flechas`.",
+      "inicial": "local Heroe = {}\nHeroe.__index = Heroe\n\nfunction Heroe.nuevo(nombre)\n    return setmetatable({nombre = nombre}, Heroe)\nend\n\nfunction Heroe:atacar()\n    return 10\nend\n\nfunction Heroe:contar()\n    return self.nombre .. \" hace \" .. self:atacar() .. \" de daño\"\nend\n\n-- escribe aquí el molde Arquera\n\nlocal zoe = Arquera.nueva(\"Zoe\", 1)\nprint(Heroe.nuevo(\"Leo\"):contar())\nprint(zoe:contar())\nprint(zoe:contar())\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Leo hace 10 de daño",
+              "Zoe hace 25 de daño",
+              "Zoe hace 1 de daño"
+            ]
+          },
+          {
+            "prueba": "a:atacar(), a:atacar(), a:atacar(), a.flechas",
+            "prepara": "local a = Arquera.nueva(\"Eva\", 2)",
+            "dan": [
+              25,
+              25,
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      "exito": "Molde, objetos y herencia: ya programas como los estudios de juegos."
+    }
+  ]
+}

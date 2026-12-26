@@ -1,0 +1,435 @@
+{
+  "id": "LUA-3",
+  "nombre": "Funciones",
+  "pasos": [
+    "Escribir una función",
+    "Recibir y devolver",
+    "Dentro y fuera",
+    "Funciones como datos"
+  ],
+  "retos": [
+    {
+      "id": "LUA-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primera función",
+      "explicacion": "`print` es una **función**: una orden con nombre. También puedes crear las tuyas.\n\nSe empieza con `local function`, el nombre y, entre paréntesis, los datos que recibe. Con `return` devuelve el resultado, y `end` la cierra.\n\nDespués se usa por su nombre las veces que quieras.",
+      "ejemplo": "local function cuadrado(n)\n    return n * n\nend\n\nprint(cuadrado(3))\nprint(cuadrado(10))\n",
+      "despues": "Muestra 9 y 100. `n` vale 3 en la primera llamada y 10 en la segunda.",
+      "tarea": "Un objeto mágico duplica el daño. Escribe la función `doble`, que recibe `n` y devuelve el doble. Tiene que mostrar 8 y 30.",
+      "pista": "Dentro solo hace falta una línea: `return n * 2`.",
+      "inicial": "-- escribe aquí la función doble\n\nprint(doble(4))\nprint(doble(15))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "doble(4)",
+            "da": 8
+          },
+          {
+            "prueba": "doble(0)",
+            "da": 0
+          },
+          {
+            "prueba": "doble(-7)",
+            "da": -14
+          },
+          {
+            "salida": [
+              "8",
+              "30"
+            ]
+          }
+        ]
+      },
+      "exito": "Desde ahora puedes inventar tus propias órdenes."
+    },
+    {
+      "id": "LUA-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Llamar a quien no ha llegado",
+      "explicacion": "Lua lee el programa **de arriba abajo**. Si usas una función antes de la línea que la crea, todavía no existe: vale `nil`, y no se puede llamar a algo que no está.",
+      "ejemplo": "local function saludar()\n    print(\"Buenos días\")\nend\n\nsaludar()\n",
+      "despues": "Primero se crea. Después se usa.",
+      "tarea": "El programa se detiene en la primera línea. Arréglalo para que muestre `Al ataque!!!`.",
+      "pista": "La función está bien. ¿Está en su sitio?",
+      "inicial": "gritar(\"Al ataque\")\n\nlocal function gritar(texto)\n    print(texto .. \"!!!\")\nend\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Al ataque!!!"
+            ]
+          },
+          {
+            "prueba": "gritar(\"Ya\")",
+            "salida": [
+              "Ya!!!"
+            ]
+          }
+        ]
+      },
+      "exito": "En Lua, las funciones van arriba y lo que las usa, debajo."
+    },
+    {
+      "id": "LUA-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Una función que muestra",
+      "explicacion": "No todas las funciones devuelven algo. Algunas solo **hacen** cosas, como mostrar un texto, y no llevan `return`.\n\nSi recibe varios datos, se separan con comas, y se dan en el mismo orden.",
+      "ejemplo": "local function turno(jugador, numero)\n    print(\"Turno \" .. numero .. \": juega \" .. jugador)\nend\n\nturno(\"Eva\", 1)\nturno(\"Leo\", 2)\n",
+      "despues": "Muestra `Turno 1: juega Eva` y `Turno 2: juega Leo`.",
+      "tarea": "Escribe `mostrar_vida`, que recibe un `nombre` y una `vida`, y muestra una línea como `Luna: 80 de 100`.\n\nSi la vida es menor que 30, muestra debajo `¡Cuidado!`.",
+      "pista": "Los datos van en ese orden: `mostrar_vida(nombre, vida)`. El `if` va dentro de la función.",
+      "inicial": "-- escribe aquí la función mostrar_vida\n\nmostrar_vida(\"Luna\", 80)\nmostrar_vida(\"Bruno\", 15)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Luna: 80 de 100",
+              "Bruno: 15 de 100",
+              "¡Cuidado!"
+            ]
+          },
+          {
+            "prueba": "mostrar_vida(\"Ana\", 30)",
+            "salida": [
+              "Ana: 30 de 100"
+            ]
+          },
+          {
+            "prueba": "mostrar_vida(\"Teo\", 29)",
+            "salida": [
+              "Teo: 29 de 100",
+              "¡Cuidado!"
+            ]
+          }
+        ]
+      },
+      "exito": "Dos llamadas, y no hubo que repetir nada."
+    },
+    {
+      "id": "LUA-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Devolver el mejor",
+      "explicacion": "`return` hace dos cosas: entrega el resultado y **termina la función**. Lo que hay debajo ya no se hace.\n\nPor eso muchas veces no hace falta un `else`: si llegaste hasta ahí, es que lo de arriba no se cumplió.",
+      "ejemplo": "local function puede_pasar(edad)\n    if edad >= 12 then\n        return \"Pasa\"\n    end\n    return \"Vuelve luego\"\nend\n\nprint(puede_pasar(20))\nprint(puede_pasar(7))\n",
+      "despues": "Con 20 termina en el primer `return`. Con 7 llega al segundo.",
+      "tarea": "Escribe `mayor`, que recibe dos puntuaciones y devuelve la más alta. El programa muestra 9 y 8.",
+      "pista": "Si `a` es mayor que `b`, devuelve `a`. Después del `if`, devuelve `b`.",
+      "inicial": "-- escribe aquí la función mayor\n\nprint(mayor(9, 4))\nprint(mayor(3, 8))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "mayor(9, 4)",
+            "da": 9
+          },
+          {
+            "prueba": "mayor(3, 8)",
+            "da": 8
+          },
+          {
+            "prueba": "mayor(5, 5)",
+            "da": 5
+          },
+          {
+            "prueba": "mayor(-3, -9)",
+            "da": -3
+          },
+          {
+            "salida": [
+              "9",
+              "8"
+            ]
+          }
+        ]
+      },
+      "exito": "Lua ya trae una: `math.max`. Ahora sabes cómo está hecha."
+    },
+    {
+      "id": "LUA-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La función que se calla",
+      "explicacion": "Una función sin `return` hace su trabajo y **no dice nada**. Quien la llama recibe `nil`.\n\nLua no avisa en la función. Avisa después, cuando intentas usar ese `nil`. Por eso el error puede señalar una línea que está bien.",
+      "ejemplo": "local function triple(n)\n    local resultado = n * 3\n    return resultado\nend\n\nprint(triple(5) + 1)\n",
+      "despues": "Muestra 16. Sin el `return`, la suma sería con nada.",
+      "tarea": "La tienda calcula bien el descuento, pero el resultado se pierde. Arréglala para que muestre `Pagas 150.0`.",
+      "pista": "El cálculo está en `final`. Falta entregarlo.",
+      "inicial": "local function precio_final(precio, descuento)\n    local final = precio - precio * descuento / 100\nend\n\nprint(\"Pagas \" .. precio_final(200, 25))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "precio_final(200, 25)",
+            "da": 150
+          },
+          {
+            "prueba": "precio_final(80, 0)",
+            "da": 80
+          },
+          {
+            "prueba": "precio_final(10, 50)",
+            "da": 5
+          },
+          {
+            "salida": [
+              "Pagas 150.0"
+            ]
+          }
+        ]
+      },
+      "exito": "El `.0` sale porque hay una división con `/`, que siempre da un número con decimales."
+    },
+    {
+      "id": "LUA-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Dos respuestas a la vez",
+      "explicacion": "En Lua una función puede devolver **varias cosas**, separadas por comas. Para guardarlas se ponen varias variables a la izquierda del `=`, también con comas.\n\nMuy pocos lenguajes lo hacen tan fácil.",
+      "ejemplo": "local function extremos(a, b)\n    if a < b then\n        return a, b\n    end\n    return b, a\nend\n\nlocal menor, mayor = extremos(8, 3)\nprint(menor, mayor)\n",
+      "despues": "Muestra 3 y 8.",
+      "tarea": "Escribe `repartir`, que recibe las monedas de un cofre y cuántos jugadores hay, y devuelve **dos** números: cuántas le tocan a cada uno y cuántas sobran. Con 17 y 5, son 3 y 2.",
+      "pista": "La parte entera de la división es `//` y lo que sobra, `%`.",
+      "inicial": "-- escribe aquí la función repartir\n\nlocal cada, sobran = repartir(17, 5)\nprint(\"Cada uno: \" .. cada)\nprint(\"Sobran: \" .. sobran)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "repartir(17, 5)",
+            "dan": [
+              3,
+              2
+            ]
+          },
+          {
+            "prueba": "repartir(20, 4)",
+            "dan": [
+              5,
+              0
+            ]
+          },
+          {
+            "prueba": "repartir(3, 10)",
+            "dan": [
+              0,
+              3
+            ]
+          },
+          {
+            "salida": [
+              "Cada uno: 3",
+              "Sobran: 2"
+            ]
+          }
+        ]
+      },
+      "exito": "Lua usa esto en muchas de sus funciones. Lo verás al buscar en textos."
+    },
+    {
+      "id": "LUA-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Un valor por si falta",
+      "explicacion": "Si llamas a una función y no le das todos sus datos, Lua no protesta: los que faltan valen `nil`.\n\n`or` entrega lo primero que no sea `nil` ni `false`. Por eso `nombre or \"nadie\"` da el nombre si lo hay, y si no, `\"nadie\"`. Es la forma normal de poner **un valor por defecto**.",
+      "ejemplo": "local function atacar(fuerza)\n    fuerza = fuerza or 10\n    return fuerza * 2\nend\n\nprint(atacar(50))\nprint(atacar())\n",
+      "despues": "Muestra 100 y 20.",
+      "tarea": "Escribe `saludar`, que recibe un nombre y devuelve `Hola, Luna`. Si no recibe ninguno, devuelve `Hola, forastero`.",
+      "pista": "La primera línea de la función: `nombre = nombre or \"forastero\"`.",
+      "inicial": "-- escribe aquí la función saludar\n\nprint(saludar(\"Luna\"))\nprint(saludar())\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "saludar(\"Luna\")",
+            "da": "Hola, Luna"
+          },
+          {
+            "prueba": "saludar()",
+            "da": "Hola, forastero"
+          },
+          {
+            "prueba": "saludar(\"Teo\")",
+            "da": "Hola, Teo"
+          },
+          {
+            "salida": [
+              "Hola, Luna",
+              "Hola, forastero"
+            ]
+          }
+        ]
+      },
+      "exito": "Verás ese `or` en casi todos los programas de Lua."
+    },
+    {
+      "id": "LUA-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La función que toca lo ajeno",
+      "explicacion": "Una función puede ver y cambiar las variables de fuera. Si dentro escribes `total = …` sin `local`, **no creas una variable nueva**: cambias la de fuera.\n\nCon `local` nace una que solo existe dentro, aunque se llame igual.",
+      "ejemplo": "local n = 1\n\nlocal function probar()\n    local n = 99\n    return n\nend\n\nprint(probar())\nprint(n)\n",
+      "despues": "Muestra 99 y 1: la de fuera no se enteró.",
+      "tarea": "Después de calcular un bono, el total del jugador pasa de 500 a 130. Arregla la función para que muestre `Con bono: 130` y `Total: 500`.",
+      "pista": "Falta una palabra dentro de la función.",
+      "inicial": "local total = 500\n\nlocal function con_bono(puntos)\n    total = puntos + 100\n    return total\nend\n\nprint(\"Con bono: \" .. con_bono(30))\nprint(\"Total: \" .. total)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Con bono: 130",
+              "Total: 500"
+            ]
+          },
+          {
+            "prueba": "con_bono(1)",
+            "da": 101
+          }
+        ]
+      },
+      "exito": "Pon `local` siempre. Quítalo solo cuando de verdad quieras cambiar lo de fuera."
+    },
+    {
+      "id": "LUA-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La función que se llama a sí misma",
+      "explicacion": "¿De cuántas formas se pueden poner en fila 5 cartas? Son `5 * 4 * 3 * 2 * 1`, y se llama **factorial**.\n\nMíralo así: el factorial de 5 es 5 por el factorial de 4. Y el de 4, 4 por el de 3. Una función puede decir eso mismo **llamándose a sí misma**.\n\nHace falta un caso en el que pare. Aquí, el factorial de 1 es 1.",
+      "ejemplo": "local function bajar(piso)\n    if piso == 0 then\n        print(\"Planta baja\")\n        return\n    end\n    print(\"Piso \" .. piso)\n    bajar(piso - 1)\nend\n\nbajar(2)\n",
+      "despues": "Cada llamada pide un piso menos, hasta llegar a 0.",
+      "tarea": "Escribe `factorial`, que recibe `n` y devuelve su factorial llamándose a sí misma. El de 0 y el de 1 valen 1. Con 5 da 120.",
+      "pista": "Primero el caso que para: si `n <= 1`, devuelve 1. Después, `n * factorial(n - 1)`.",
+      "inicial": "-- escribe aquí la función factorial\n\nprint(factorial(5))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "factorial(5)",
+            "da": 120
+          },
+          {
+            "prueba": "factorial(1)",
+            "da": 1
+          },
+          {
+            "prueba": "factorial(0)",
+            "da": 1
+          },
+          {
+            "prueba": "factorial(10)",
+            "da": 3628800
+          },
+          {
+            "salida": [
+              "120"
+            ]
+          }
+        ]
+      },
+      "exito": "Esto se llama recursión. Dentro de poco te servirá para recorrer mapas."
+    },
+    {
+      "id": "LUA-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una función dentro de otra",
+      "explicacion": "En Lua una función es **un valor como otro**. Se puede guardar en una variable y dársela a otra función.\n\nPara darla se escribe solo su nombre, sin paréntesis. Quien la recibe la usa con el nombre que le puso.\n\nLos juegos lo hacen mucho: «cuando toquen este botón, usa esta función».",
+      "ejemplo": "local function repetir(veces, accion)\n    for i = 1, veces do\n        accion(i)\n    end\nend\n\nrepetir(3, print)\n",
+      "despues": "Muestra 1, 2 y 3. `accion` es `print` con otro nombre.",
+      "tarea": "Escribe `dos_veces`, que recibe una función `f` y un número `n`, usa la función con el número y la vuelve a usar con el resultado. Con `mas_diez` y 5, devuelve 25.",
+      "pista": "Por dentro: `f(n)` es la primera vez. Dale ese resultado a `f` otra vez.",
+      "inicial": "-- escribe aquí la función dos_veces\n\nlocal function mas_diez(n)\n    return n + 10\nend\n\nprint(dos_veces(mas_diez, 5))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "dos_veces(mas_diez, 5)",
+            "da": 25
+          },
+          {
+            "prueba": "dos_veces(function(x) return x * 3 end, 2)",
+            "da": 18
+          },
+          {
+            "prueba": "dos_veces(function(t) return t .. \"a\" end, \"j\")",
+            "da": "jaa"
+          },
+          {
+            "salida": [
+              "25"
+            ]
+          }
+        ]
+      },
+      "exito": "Acabas de escribir una función que trabaja con funciones."
+    },
+    {
+      "id": "LUA-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El salto que se adelanta",
+      "explicacion": "`saltar` y `saltar()` no son lo mismo. Sin paréntesis es **la función**, para que otro la use después. Con paréntesis **la usas ya**, y lo que das es lo que devuelve. Si no devuelve nada, das `nil`.",
+      "ejemplo": "local function sumar(a, b)\n    return a + b\nend\n\nlocal operacion = sumar\nprint(operacion(2, 3))\n",
+      "despues": "`operacion` es la misma función con otro nombre.",
+      "tarea": "El personaje salta antes de pulsar el botón, y después el programa se detiene. Arréglalo para que muestre `Pulsas A` y debajo `¡Salto!`.",
+      "pista": "Sobran dos signos en la última línea.",
+      "inicial": "local function al_pulsar(boton, accion)\n    print(\"Pulsas \" .. boton)\n    accion()\nend\n\nlocal function saltar()\n    print(\"¡Salto!\")\nend\n\nal_pulsar(\"A\", saltar())\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pulsas A",
+              "¡Salto!"
+            ]
+          },
+          {
+            "prueba": "al_pulsar(\"B\", function() print(\"Agacharse\") end)",
+            "salida": [
+              "Pulsas B",
+              "Agacharse"
+            ]
+          }
+        ]
+      },
+      "exito": "Es uno de los fallos más comunes al programar botones, en cualquier lenguaje."
+    },
+    {
+      "id": "LUA-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Una función con memoria",
+      "explicacion": "Una función puede crear otra y devolverla. La nueva **recuerda las variables** que había a su alrededor cuando nació, aunque la primera ya haya terminado.\n\nY cada vez que se crea una, tiene su propia memoria.",
+      "ejemplo": "local function crear_saludo(palabra)\n    return function(nombre)\n        return palabra .. \", \" .. nombre\n    end\nend\n\nlocal formal = crear_saludo(\"Buenas tardes\")\nlocal amigo = crear_saludo(\"Qué más\")\nprint(formal(\"Ana\"))\nprint(amigo(\"Leo\"))\n",
+      "despues": "Cada saludo recuerda su palabra.",
+      "tarea": "Escribe `crear_contador`, que devuelve una función. Cada vez que se usa esa función, devuelve un número más: 1, 2, 3…\n\nDos contadores no se mezclan. El programa muestra 1, 2 y 1.",
+      "pista": "`local cuenta = 0` va en la de fuera. La de dentro le suma 1 y la devuelve.",
+      "inicial": "-- escribe aquí la función crear_contador\n\nlocal monedas = crear_contador()\nlocal enemigos = crear_contador()\nprint(monedas())\nprint(monedas())\nprint(enemigos())\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "1",
+              "2",
+              "1"
+            ]
+          },
+          {
+            "prueba": "c(), c(), c()",
+            "prepara": "local c = crear_contador()",
+            "dan": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "prueba": "a(), b(), a()",
+            "prepara": "local a, b = crear_contador(), crear_contador()",
+            "dan": [
+              1,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "exito": "Se llama *closure*, y es una de las ideas más potentes de Lua."
+    }
+  ]
+}
