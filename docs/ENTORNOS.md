@@ -61,7 +61,7 @@ Aula (código principal)                      Entorno (caja aislada)
 |---|---|---|
 | Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 96 `COB`, 72 `ASM`, 96 `C`, 96 `LUA`, 96 `PRO`, 96 `FOR`, 96 `FTN` y 96 `TS`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
-| Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend y `WEB-9`, primer servidor) | P3 Ola 2 · `entorno-web` (16 retos `WEB-1…3` y `WEB-9`, `tests/entornos/web/probar.cjs`) |
+| Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend, `WEB-9` primer servidor y `WEB-10` proyecto final con `servidor.js`) | P3 Ola 2 · `entorno-web` (28 retos `WEB-1…3`, `WEB-9` y `WEB-10`, `tests/entornos/web/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | Consola SQL (`sql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (SQL) | P3 Ola 3 · `entorno-sql` (32 retos `SQL-1…8`, `tests/entornos/sql/probar.cjs`) |
 | Explorador NoSQL (`nosql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (NoSQL) | P3 Ola 3 · `entorno-nosql` (32 retos `NOSQL-1…8`, `tests/entornos/nosql/probar.cjs`) |

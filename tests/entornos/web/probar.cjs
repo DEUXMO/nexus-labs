@@ -11,13 +11,13 @@ const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web
 
 vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'comprobar.js'), 'utf8'), { filename: 'comprobar.js' });
 assert(global.WebComprobar, 'WebComprobar no quedó expuesto');
-assert.strictEqual(global.WebComprobar.contar(), 16, 'Se esperaban 16 validadores WEB-1..3 y WEB-9');
+assert.strictEqual(global.WebComprobar.contar(), 28, 'Se esperaban 28 validadores: WEB-1..3, WEB-9 y el proyecto final WEB-10');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalCasos = 0;
 
-for (const n of [1, 2, 3, 9]) {
+for (const n of [1, 2, 3, 9, 10]) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `WEB-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `WEB-${n}`);
   for (const reto of nivel.retos) {
@@ -32,7 +32,7 @@ for (const n of [1, 2, 3, 9]) {
     for (const archivos of [sol.files, ...(sol.otras || []), ...sol.bad]) {
       totalCasos++;
       for (const [nombre, texto] of Object.entries(archivos)) {
-        assert(['index.html', 'styles.css', 'app.js'].includes(nombre), `${reto.id}: archivo desconocido ${nombre}`);
+        assert(['index.html', 'styles.css', 'servidor.js', 'app.js'].includes(nombre), `${reto.id}: archivo desconocido ${nombre}`);
         assert.notStrictEqual(texto, reto.inicial[nombre], `${reto.id}: el caso es igual al código inicial`);
       }
     }

@@ -2,7 +2,7 @@
   'use strict';
 
   var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
-  var ORDEN_ARCHIVOS = ['index.html', 'styles.css', 'app.js'];
+  var ORDEN_ARCHIVOS = ['index.html', 'styles.css', 'servidor.js', 'app.js'];
 
   var taller = document.getElementById('taller');
   var tabCodigo = document.getElementById('tab-codigo');
@@ -107,7 +107,19 @@
       '.card{border-color:' + borde + ';}' +
       '.nexus-preview-error{color:' + errColor + ';font-family:monospace;font-size:12px;margin-top:12px;}\n';
     var cssDataUrl = 'data:text/css;charset=utf-8,' + encodeURIComponent(cssBase + String(archivos['styles.css'] || ''));
-    var jsCodigo = [
+    // Proyecto final (WEB-10): con servidor.js, la vista previa usa el servidor del alumno.
+    var conServidor = typeof archivos['servidor.js'] === 'string';
+    var jsServidor = conServidor ? [
+      'try {',
+      root.WebBucles.proteger(String(archivos['servidor.js'])),
+      '} catch (err) {',
+      '  var ps = document.createElement("pre");',
+      '  ps.className = "nexus-preview-error";',
+      '  ps.textContent = "Error en servidor.js: " + (err && err.message ? err.message : String(err));',
+      '  document.body.appendChild(ps);',
+      '}'
+    ] : [];
+    var jsCodigo = jsServidor.concat([
       'try {',
       root.WebBucles.proteger(String(archivos['app.js'] || '')),
       '} catch (err) {',
@@ -116,7 +128,7 @@
       '  p.textContent = "Error JS: " + (err && err.message ? err.message : String(err));',
       '  document.body.appendChild(p);',
       '}'
-    ].join('\n');
+    ]).join('\n');
     // Sin esto, una llave sin cerrar dejaba la vista previa en blanco y sin ninguna explicación.
     var ayudas = [
       root.WebBucles.guardia,
@@ -127,12 +139,26 @@
       '  p.textContent = "Error JS: " + String(e.message || "revisa app.js").replace(/^Uncaught /, "");',
       '  document.body.appendChild(p);',
       '});',
+    ].concat(conServidor ? [
+      'window.fetch = function (url, op) {',
+      '  op = op || {};',
+      '  var cuerpo; if (op.body !== undefined) { try { cuerpo = JSON.parse(op.body); } catch (e) { cuerpo = op.body; } }',
+      '  var r;',
+      '  if (typeof responder !== "function") r = { estado: 500, cuerpo: { error: "servidor.js no tiene la función responder" } };',
+      '  else { try { r = responder({ metodo: String(op.method || "GET").toUpperCase(), ruta: String(url), cuerpo: cuerpo }); }',
+      '    catch (e) { r = { estado: 500, cuerpo: { error: "El servidor falló: " + (e && e.message) } }; } }',
+      '  if (!r || typeof r !== "object") r = { estado: 500, cuerpo: { error: "El servidor no respondió" } };',
+      '  var estado = Number(r.estado) || 500;',
+      '  var copia = JSON.parse(JSON.stringify(r.cuerpo === undefined ? null : r.cuerpo));',
+      '  return Promise.resolve({ ok: estado >= 200 && estado < 300, status: estado, json: function () { return Promise.resolve(copia); } });',
+      '};'
+    ] : [
       'window.fetch = function (url, op) {',
       '  var crear = op && String(op.method).toUpperCase() === "POST";',
       '  return Promise.resolve({ ok: true, status: crear ? 201 : 200, json: function () {',
       '    return Promise.resolve({ ok: true, data: crear ? { id: 4 } : [{ id: 1, nombre: "Teclado Mecánico", precio: 95 }] }); } });',
       '};'
-    ].join('\n');
+    ]).join('\n');
     var ayudasDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(ayudas);
     var jsDataUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(jsCodigo);
     var doc = construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, jsDataUrl);
