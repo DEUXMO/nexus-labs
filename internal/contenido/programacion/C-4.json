@@ -1,0 +1,1103 @@
+{
+  "id": "C-4",
+  "nombre": "Listas",
+  "pasos": [
+    "Varias casillas",
+    "Recorrer una lista",
+    "Buscar y ordenar",
+    "Tablas"
+  ],
+  "retos": [
+    {
+      "id": "C-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Muchos números con un solo nombre",
+      "explicacion": "Una **lista** guarda varios valores del mismo tipo, uno al lado del otro. Entre corchetes se dice cuántas casillas tiene, y entre llaves, sus valores:\n\n`int notas[3] = {70, 85, 90};`\n\nCada casilla tiene un número, y se empieza a contar **en el 0**. La primera es `notas[0]` y la tercera, `notas[2]`.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int notas[3] = {70, 85, 90};\n    printf(\"%d\\n\", notas[0]);\n    printf(\"%d\\n\", notas[2]);\n    return 0;\n}\n",
+      "despues": "Muestra 70 y 90.",
+      "tarea": "Crea la lista `temperaturas` con cinco números enteros: 18, 21, 25, 23 y 19. Muestra la primera y la última:\n\n`Primera: 18`\n\n`Última: 19`\n\nSaca los dos valores de la lista.",
+      "pista": "Con cinco casillas, la última no es la 5.",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "temperaturas": "int[]"
+            },
+            "datos": {
+              "temperaturas": [
+                18,
+                21,
+                25,
+                23,
+                19
+              ]
+            },
+            "salida": [
+              "Primera: 18",
+              "Última: 19"
+            ]
+          },
+          {
+            "entradas": {
+              "temperaturas": [
+                3,
+                0,
+                0,
+                0,
+                8
+              ]
+            },
+            "salida": [
+              "Primera: 3",
+              "Última: 8"
+            ]
+          }
+        ]
+      },
+      "exito": "Se cuenta desde 0 porque el número dice cuánto hay que avanzar desde el principio."
+    },
+    {
+      "id": "C-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Salirse de la lista",
+      "explicacion": "Con 4 casillas, los números van del 0 al 3. La casilla 4 **no existe**.\n\nLo peligroso es que C no te avisa. En un programa de verdad leería lo que hubiera al lado en la memoria: un número cualquiera, o el dato de otra persona. Muchos ataques a programas famosos empezaron así.\n\nEste editor sí vigila, y te dice qué casilla pediste.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int dados[3] = {4, 6, 1};\n    for (int i = 0; i < 3; i++) {\n        printf(\"%d \", dados[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "despues": "`i < 3` da tres vueltas: 0, 1 y 2.",
+      "tarea": "Este programa suma las ventas de cuatro días. Se sale de la lista. Arréglalo para que muestre `Total: 190`.",
+      "pista": "¿Cuánto vale `i` en la última vuelta?",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    int ventas[4] = {50, 20, 80, 40};\n    int total = 0;\n    for (int i = 0; i <= 4; i++) {\n        total += ventas[i];\n    }\n    printf(\"Total: %d\\n\", total);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Total: 190"
+            ]
+          },
+          {
+            "entradas": {
+              "ventas": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            "salida": [
+              "Total: 10"
+            ]
+          }
+        ]
+      },
+      "exito": "Con listas se usa `<`, y no `<=`. Casi siempre."
+    },
+    {
+      "id": "C-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Cambiar dos de sitio",
+      "explicacion": "Una casilla se usa como cualquier variable: se lee, se cambia y se suma. `lista[2] = 8;` guarda un 8 en la tercera.\n\nPara **intercambiar** dos valores no basta con copiar uno en otro, porque el que había se borra. Hace falta una tercera variable que lo guarde un momento.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int a = 1;\n    int b = 2;\n    int guardado = a;\n    a = b;\n    b = guardado;\n    printf(\"%d %d\\n\", a, b);\n    return 0;\n}\n",
+      "despues": "Muestra `2 1`.",
+      "tarea": "En la fila de un banco, la primera persona y la última se cambian de sitio. Intercambia la primera y la última casilla de `turno` y muestra la fila entera en una sola línea, con un espacio después de cada número:\n\n`9 12 5 7`",
+      "pista": "Guarda `turno[0]` en otra variable antes de cambiarlo. Muestra con un ciclo.",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    int turno[4] = {7, 12, 5, 9};\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "turno": [
+                9,
+                12,
+                5,
+                7
+              ]
+            },
+            "salida": [
+              "9 12 5 7"
+            ]
+          },
+          {
+            "entradas": {
+              "turno": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            "datos": {
+              "turno": [
+                4,
+                2,
+                3,
+                1
+              ]
+            },
+            "salida": [
+              "4 2 3 1"
+            ]
+          }
+        ]
+      },
+      "exito": "Ese intercambio es la pieza con la que se ordena cualquier lista. Llegará en un momento."
+    },
+    {
+      "id": "C-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Darle una lista a una función",
+      "explicacion": "Una función puede recibir una lista. En sus datos se escribe con los corchetes vacíos: `int lista[]`.\n\nLa función **no sabe cuántas casillas tiene**. Hay que decírselo en otro dato, que casi siempre se llama `n`.\n\nAl llamarla se pone solo el nombre de la lista, sin corchetes.",
+      "ejemplo": "#include <stdio.h>\n\nint primera_mas_ultima(int lista[], int n) {\n    return lista[0] + lista[n - 1];\n}\n\nint main(void) {\n    int notas[3] = {70, 85, 90};\n    printf(\"%d\\n\", primera_mas_ultima(notas, 3));\n    return 0;\n}\n",
+      "despues": "70 más 90 es 160. La última casilla siempre es la `n - 1`.",
+      "tarea": "Escribe `sumar`, que recibe una lista de enteros y cuántos tiene, y devuelve la suma de todos.",
+      "pista": "Una variable que empieza en 0 y un ciclo que va de 0 hasta antes de `n`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función sumar\n\nint main(void) {\n    int ventas[4] = {50, 20, 80, 40};\n    printf(\"%d\\n\", sumar(ventas, 4));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                50,
+                20,
+                80,
+                40
+              ],
+              4
+            ],
+            "devuelve": 190
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                7
+              ],
+              1
+            ],
+            "devuelve": 7
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                -3,
+                3,
+                10,
+                -2
+              ],
+              4
+            ],
+            "devuelve": 8
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              2
+            ],
+            "devuelve": 3
+          },
+          {
+            "salida": [
+              "190"
+            ]
+          }
+        ]
+      },
+      "exito": "La misma función suma 4 ventas o un millón."
+    },
+    {
+      "id": "C-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El mayor de unos números negativos",
+      "explicacion": "Para encontrar el mayor de una lista se guarda **el mejor que has visto hasta ahora** y se compara con cada uno. Si alguno lo supera, ocupa su lugar.\n\nLa pregunta es con qué empezar. Si empiezas en 0, funciona hasta que todos los números son menores que 0. Entonces gana el 0, **que ni siquiera está en la lista**.\n\nLo seguro es empezar con el primero de la lista.",
+      "ejemplo": "#include <stdio.h>\n\nint menor(int lista[], int n) {\n    int min = lista[0];\n    for (int i = 1; i < n; i++) {\n        if (lista[i] < min) {\n            min = lista[i];\n        }\n    }\n    return min;\n}\n\nint main(void) {\n    int precios[4] = {30, 12, 45, 18};\n    printf(\"%d\\n\", menor(precios, 4));\n    return 0;\n}\n",
+      "despues": "Muestra 12. Con `min = 0` diría que hay algo gratis.",
+      "tarea": "`mayor` acierta con las temperaturas de Bogotá, 19, y falla con las del Polo: dice 0, y la mayor es -8. Arréglala.",
+      "pista": "Cambia el valor con que empieza `max`.",
+      "inicial": "#include <stdio.h>\n\nint mayor(int lista[], int n) {\n    int max = 0;\n    for (int i = 0; i < n; i++) {\n        if (lista[i] > max) {\n            max = lista[i];\n        }\n    }\n    return max;\n}\n\nint main(void) {\n    int bogota[3] = {14, 19, 12};\n    int polo[3] = {-20, -8, -31};\n    printf(\"%d\\n\", mayor(bogota, 3));\n    printf(\"%d\\n\", mayor(polo, 3));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "mayor",
+            "args": [
+              [
+                14,
+                19,
+                12
+              ],
+              3
+            ],
+            "devuelve": 19
+          },
+          {
+            "llama": "mayor",
+            "args": [
+              [
+                -20,
+                -8,
+                -31
+              ],
+              3
+            ],
+            "devuelve": -8
+          },
+          {
+            "llama": "mayor",
+            "args": [
+              [
+                -5
+              ],
+              1
+            ],
+            "devuelve": -5
+          },
+          {
+            "llama": "mayor",
+            "args": [
+              [
+                -60,
+                -45
+              ],
+              2
+            ],
+            "devuelve": -45
+          },
+          {
+            "llama": "mayor",
+            "args": [
+              [
+                3,
+                9,
+                9
+              ],
+              3
+            ],
+            "devuelve": 9
+          },
+          {
+            "salida": [
+              "19",
+              "-8"
+            ]
+          }
+        ]
+      },
+      "exito": "Empezar con un dato de la lista nunca falla. Empezar con uno inventado, a veces."
+    },
+    {
+      "id": "C-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "¿Cuántos pasan del promedio?",
+      "explicacion": "Algunas preguntas necesitan recorrer la lista **dos veces**. No puedes saber quién pasa del promedio hasta que lo tienes calculado, y para eso hay que verlos todos.\n\nCuando pasa eso, suele quedar más claro con dos funciones: una para cada pregunta.",
+      "ejemplo": "#include <stdio.h>\n\nint contar_mayores(int lista[], int n, int limite) {\n    int cuantos = 0;\n    for (int i = 0; i < n; i++) {\n        if (lista[i] > limite) {\n            cuantos++;\n        }\n    }\n    return cuantos;\n}\n\nint main(void) {\n    int edades[4] = {15, 22, 18, 40};\n    printf(\"%d\\n\", contar_mayores(edades, 4, 17));\n    return 0;\n}\n",
+      "despues": "Tres personas tienen más de 17.",
+      "tarea": "Escribe `sobre_promedio`, que recibe una lista de notas `double` y cuántas son, y devuelve cuántas están **por encima** del promedio.\n\nCon 3.0, 4.5, 2.5, 5.0 y 4.0 el promedio es 3.8, y tres lo pasan.",
+      "pista": "Escribe antes una función `promedio` y úsala. Recuerda sumar con `double`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función sobre_promedio\n\nint main(void) {\n    double notas[5] = {3.0, 4.5, 2.5, 5.0, 4.0};\n    printf(\"%d\\n\", sobre_promedio(notas, 5));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sobre_promedio",
+            "args": [
+              [
+                3.0,
+                4.5,
+                2.5,
+                5.0,
+                4.0
+              ],
+              5
+            ],
+            "devuelve": 3
+          },
+          {
+            "llama": "sobre_promedio",
+            "args": [
+              [
+                4,
+                4,
+                4
+              ],
+              3
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "sobre_promedio",
+            "args": [
+              [
+                1,
+                1,
+                1,
+                5
+              ],
+              4
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "sobre_promedio",
+            "args": [
+              [
+                2,
+                3
+              ],
+              2
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "sobre_promedio",
+            "args": [
+              [
+                0.5,
+                0.5,
+                0.5,
+                0.9
+              ],
+              4
+            ],
+            "devuelve": 1
+          },
+          {
+            "salida": [
+              "3"
+            ]
+          }
+        ]
+      },
+      "exito": "Primero una vuelta para saber. Después otra para contar."
+    },
+    {
+      "id": "C-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Buscar en una lista",
+      "explicacion": "Buscar es recorrer la lista hasta encontrar lo que quieres y decir **en qué casilla está**.\n\nHace falta una respuesta para cuando no está. Se usa -1, porque ninguna casilla tiene ese número.\n\nEn una función, `return` sale en cuanto lo encuentra. No hace falta `break`.",
+      "ejemplo": "#include <stdio.h>\n\nint hay_cero(int lista[], int n) {\n    for (int i = 0; i < n; i++) {\n        if (lista[i] == 0) {\n            return 1;\n        }\n    }\n    return 0;\n}\n\nint main(void) {\n    int datos[4] = {3, 0, 8, 1};\n    printf(\"%d\\n\", hay_cero(datos, 4));\n    return 0;\n}\n",
+      "despues": "El `return 0` está **después** del ciclo: solo se llega si no apareció ninguno.",
+      "tarea": "Escribe `buscar`, que recibe una lista, cuántos tiene y un `valor`, y devuelve el número de la casilla donde está. Si no está, devuelve -1.\n\nSi está varias veces, devuelve la primera.",
+      "pista": "Devuelve `i`, no el valor. El `return -1` va fuera del ciclo.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función buscar\n\nint main(void) {\n    int codigos[5] = {104, 250, 317, 89, 412};\n    printf(\"%d\\n\", buscar(codigos, 5, 317));\n    printf(\"%d\\n\", buscar(codigos, 5, 999));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "buscar",
+            "args": [
+              [
+                104,
+                250,
+                317,
+                89,
+                412
+              ],
+              5,
+              317
+            ],
+            "devuelve": 2
+          },
+          {
+            "llama": "buscar",
+            "args": [
+              [
+                104,
+                250,
+                317,
+                89,
+                412
+              ],
+              5,
+              999
+            ],
+            "devuelve": -1
+          },
+          {
+            "llama": "buscar",
+            "args": [
+              [
+                104,
+                250
+              ],
+              2,
+              104
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "buscar",
+            "args": [
+              [
+                5,
+                8,
+                5,
+                8
+              ],
+              4,
+              8
+            ],
+            "devuelve": 1
+          },
+          {
+            "salida": [
+              "2",
+              "-1"
+            ]
+          }
+        ]
+      },
+      "exito": "Así busca tu computador en una lista que no está ordenada: de una en una."
+    },
+    {
+      "id": "C-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La lista que encoge",
+      "explicacion": "`sizeof` dice cuántos bytes ocupa algo. `sizeof(lista) / sizeof(lista[0])` da cuántas casillas hay: todo, dividido entre lo que ocupa una.\n\nFunciona **donde se creó la lista**. Dentro de una función, no. La función no recibe la lista entera, sino el sitio donde empieza, y eso ocupa siempre 8 bytes. La cuenta da 2, tenga las casillas que tenga.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int dias[7] = {0};\n    int n = sizeof(dias) / sizeof(dias[0]);\n    printf(\"%d\\n\", n);\n    return 0;\n}\n",
+      "despues": "Un `int` ocupa 4 bytes y la lista 28. Muestra 7. `{0}` pone todas las casillas en 0.",
+      "tarea": "`contar_ceros` solo mira las dos primeras casillas y dice 1. Hay 3 ceros. Arréglala: que reciba `n` como segundo dato, y dáselo desde `main`.",
+      "pista": "Quita la línea del `sizeof` de la función y añade `int n` a sus datos. En `main`, la lista tiene 6.",
+      "inicial": "#include <stdio.h>\n\nint contar_ceros(int lista[]) {\n    int n = sizeof(lista) / sizeof(lista[0]);\n    int ceros = 0;\n    for (int i = 0; i < n; i++) {\n        if (lista[i] == 0) {\n            ceros++;\n        }\n    }\n    return ceros;\n}\n\nint main(void) {\n    int datos[6] = {4, 0, 7, 0, 0, 2};\n    printf(\"%d\\n\", contar_ceros(datos));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "contar_ceros",
+            "args": [
+              [
+                4,
+                0,
+                7,
+                0,
+                0,
+                2
+              ],
+              6
+            ],
+            "devuelve": 3
+          },
+          {
+            "llama": "contar_ceros",
+            "args": [
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              8
+            ],
+            "devuelve": 8
+          },
+          {
+            "llama": "contar_ceros",
+            "args": [
+              [
+                1
+              ],
+              1
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "3"
+            ]
+          }
+        ]
+      },
+      "exito": "Por eso en C las listas viajan siempre con su tamaño al lado."
+    },
+    {
+      "id": "C-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Ordenar de menor a mayor",
+      "explicacion": "La forma más fácil de ordenar se llama **burbuja**. Miras dos vecinos. Si están al revés, los intercambias, y pasas a los dos siguientes. Al llegar al final, el mayor ya está en su sitio.\n\nRepitiendo eso tantas veces como casillas, todo queda ordenado. Es un ciclo dentro de otro.\n\nUna función que cambia las casillas de una lista **cambia la de verdad**, no una copia.",
+      "ejemplo": "#include <stdio.h>\n\nvoid poner_en_cero(int lista[], int n) {\n    for (int i = 0; i < n; i++) {\n        lista[i] = 0;\n    }\n}\n\nint main(void) {\n    int datos[3] = {5, 6, 7};\n    poner_en_cero(datos, 3);\n    printf(\"%d %d %d\\n\", datos[0], datos[1], datos[2]);\n    return 0;\n}\n",
+      "despues": "Muestra `0 0 0`: la lista de `main` cambió.",
+      "tarea": "Escribe `ordenar`, que recibe una lista de enteros y cuántos tiene, y la deja ordenada de menor a mayor. No devuelve nada.",
+      "pista": "Compara `lista[i]` con `lista[i + 1]`. Para no salirte, `i` llega hasta antes de `n - 1`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función ordenar\n\nint main(void) {\n    int alturas[5] = {172, 158, 190, 165, 181};\n    ordenar(alturas, 5);\n    for (int i = 0; i < 5; i++) {\n        printf(\"%d \", alturas[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                172,
+                158,
+                190,
+                165,
+                181
+              ],
+              5
+            ],
+            "queda": [
+              [
+                158,
+                165,
+                172,
+                181,
+                190
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                5,
+                4,
+                3,
+                2,
+                1
+              ],
+              5
+            ],
+            "queda": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              3
+            ],
+            "queda": [
+              [
+                1,
+                2,
+                3
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                7,
+                -2,
+                7,
+                0
+              ],
+              4
+            ],
+            "queda": [
+              [
+                -2,
+                0,
+                7,
+                7
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                9
+              ],
+              1
+            ],
+            "queda": [
+              [
+                9
+              ],
+              null
+            ]
+          },
+          {
+            "salida": [
+              "158 165 172 181 190"
+            ]
+          }
+        ]
+      },
+      "exito": "Has escrito uno de los programas más famosos de la historia de la informática."
+    },
+    {
+      "id": "C-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una tabla con filas y columnas",
+      "explicacion": "Una lista puede tener listas dentro. Así se hace una **tabla**: `int sala[3][4]` tiene 3 filas de 4 casillas.\n\nPara llegar a una casilla hacen falta dos números: **primero la fila y después la columna**. `sala[0][3]` es la última de la primera fila.\n\nPara recorrerla entera, un ciclo dentro de otro.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int tabla[2][3] = {\n        {1, 2, 3},\n        {4, 5, 6}\n    };\n    printf(\"%d\\n\", tabla[1][0]);\n    for (int f = 0; f < 2; f++) {\n        for (int c = 0; c < 3; c++) {\n            printf(\"%d \", tabla[f][c]);\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}\n",
+      "despues": "`tabla[1][0]` es 4. Después muestra las dos filas.",
+      "tarea": "Un cine tiene 3 filas de 4 sillas. Un 1 es una silla ocupada y un 0, una libre. Escribe `libres`, que recibe la sala y devuelve cuántas sillas quedan.",
+      "pista": "Recorre las filas, y dentro de cada fila, las sillas. Suma 1 por cada 0.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función libres: recibe int sala[3][4]\n\nint main(void) {\n    int sala[3][4] = {\n        {1, 0, 0, 1},\n        {1, 1, 0, 1},\n        {0, 0, 0, 1}\n    };\n    printf(\"Libres: %d\\n\", libres(sala));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "libres",
+            "args": [
+              [
+                [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            ],
+            "devuelve": 6
+          },
+          {
+            "llama": "libres",
+            "args": [
+              [
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            ],
+            "devuelve": 12
+          },
+          {
+            "llama": "libres",
+            "args": [
+              [
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              ]
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "libres",
+            "args": [
+              [
+                [
+                  1,
+                  1,
+                  1,
+                  0
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              ]
+            ],
+            "devuelve": 1
+          },
+          {
+            "salida": [
+              "Libres: 6"
+            ]
+          }
+        ]
+      },
+      "exito": "Una foto es lo mismo: una tabla muy grande, con un número en cada punto."
+    },
+    {
+      "id": "C-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Filas y columnas al revés",
+      "explicacion": "El fallo típico de las tablas es cambiar el orden de los dos números. Si la tabla es cuadrada, el programa funciona y **da otro resultado sin avisar**.\n\nAyuda mucho ponerles nombre. Con `ventas[tienda][mes]` se ve enseguida si están bien. Con `ventas[i][j]`, no.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int notas[2][3] = {\n        {3, 4, 5},\n        {1, 2, 3}\n    };\n    int suma = 0;\n    for (int alumno = 0; alumno < 2; alumno++) {\n        suma += notas[alumno][2];\n    }\n    printf(\"%d\\n\", suma);\n    return 0;\n}\n",
+      "despues": "Suma la tercera nota de cada alumno: 5 más 3.",
+      "tarea": "Una cadena tiene 3 tiendas, en las filas, y anota 5 meses, en las columnas. `total_mes` debería sumar lo que vendieron **todas las tiendas en un mes**. Con el mes 0 tiene que dar 33. Arréglala.",
+      "pista": "La tabla es `ventas[3][5]`: el primer número es la tienda.",
+      "inicial": "#include <stdio.h>\n\nint total_mes(int ventas[3][5], int mes) {\n    int total = 0;\n    for (int t = 0; t < 3; t++) {\n        total += ventas[mes][t];\n    }\n    return total;\n}\n\nint main(void) {\n    // 3 tiendas (filas) y 5 meses (columnas)\n    int ventas[3][5] = {\n        {10, 20, 30, 40, 50},\n        {11, 21, 31, 41, 51},\n        {12, 22, 32, 42, 52}\n    };\n    printf(\"%d\\n\", total_mes(ventas, 0));\n    printf(\"%d\\n\", total_mes(ventas, 4));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "total_mes",
+            "args": [
+              [
+                [
+                  10,
+                  20,
+                  30,
+                  40,
+                  50
+                ],
+                [
+                  11,
+                  21,
+                  31,
+                  41,
+                  51
+                ],
+                [
+                  12,
+                  22,
+                  32,
+                  42,
+                  52
+                ]
+              ],
+              0
+            ],
+            "devuelve": 33
+          },
+          {
+            "llama": "total_mes",
+            "args": [
+              [
+                [
+                  10,
+                  20,
+                  30,
+                  40,
+                  50
+                ],
+                [
+                  11,
+                  21,
+                  31,
+                  41,
+                  51
+                ],
+                [
+                  12,
+                  22,
+                  32,
+                  42,
+                  52
+                ]
+              ],
+              4
+            ],
+            "devuelve": 153
+          },
+          {
+            "llama": "total_mes",
+            "args": [
+              [
+                [
+                  10,
+                  20,
+                  30,
+                  40,
+                  50
+                ],
+                [
+                  11,
+                  21,
+                  31,
+                  41,
+                  51
+                ],
+                [
+                  12,
+                  22,
+                  32,
+                  42,
+                  52
+                ]
+              ],
+              2
+            ],
+            "devuelve": 93
+          },
+          {
+            "salida": [
+              "33",
+              "153"
+            ]
+          }
+        ]
+      },
+      "exito": "El mes 4 ni siquiera existía como fila. El editor te lo avisó; otro compilador, no."
+    },
+    {
+      "id": "C-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿Quién ganó el tres en raya?",
+      "explicacion": "Una tabla también puede guardar letras. Con `char tablero[3][3]` cabe una partida de **tres en raya**, también llamado triqui o gato.\n\nSe gana con tres iguales en una fila, en una columna o en una de las dos diagonales. En la diagonal, los dos números son iguales: `[0][0]`, `[1][1]` y `[2][2]`. En la otra suman 2.",
+      "ejemplo": "#include <stdio.h>\n\nint fila_llena(char tablero[2][2], int fila) {\n    return tablero[fila][0] != ' ' && tablero[fila][1] != ' ';\n}\n\nint main(void) {\n    char t[2][2] = {{'X', ' '}, {'O', 'X'}};\n    printf(\"%d %d\\n\", fila_llena(t, 0), fila_llena(t, 1));\n    return 0;\n}\n",
+      "despues": "Muestra `0 1`: solo la segunda fila está llena.",
+      "tarea": "Escribe `gana`, que recibe el tablero y una letra, `quien`, y devuelve 1 si esa letra tiene tres en raya y 0 si no.\n\nMira las 3 filas, las 3 columnas y las 2 diagonales.",
+      "pista": "Un solo ciclo de 3 vueltas sirve para mirar a la vez la fila `i` y la columna `i`. Las diagonales van aparte.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función gana: recibe char tablero[3][3] y char quien\n\nint main(void) {\n    char tablero[3][3] = {\n        {'X', 'O', 'O'},\n        {' ', 'X', 'O'},\n        {' ', ' ', 'X'}\n    };\n    printf(\"X: %d\\n\", gana(tablero, 'X'));\n    printf(\"O: %d\\n\", gana(tablero, 'O'));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  "X",
+                  "O",
+                  "O"
+                ],
+                [
+                  " ",
+                  "X",
+                  "O"
+                ],
+                [
+                  " ",
+                  " ",
+                  "X"
+                ]
+              ],
+              "X"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  "X",
+                  "O",
+                  "O"
+                ],
+                [
+                  " ",
+                  "X",
+                  "O"
+                ],
+                [
+                  " ",
+                  " ",
+                  "X"
+                ]
+              ],
+              "O"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  "O",
+                  "O",
+                  "O"
+                ],
+                [
+                  "X",
+                  "X",
+                  " "
+                ],
+                [
+                  " ",
+                  " ",
+                  " "
+                ]
+              ],
+              "O"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  "X",
+                  "O",
+                  " "
+                ],
+                [
+                  "X",
+                  "O",
+                  " "
+                ],
+                [
+                  "X",
+                  " ",
+                  " "
+                ]
+              ],
+              "X"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  "X",
+                  " ",
+                  "O"
+                ],
+                [
+                  "X",
+                  "O",
+                  " "
+                ],
+                [
+                  "O",
+                  " ",
+                  " "
+                ]
+              ],
+              "O"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  "X",
+                  "O",
+                  "X"
+                ],
+                [
+                  "X",
+                  "O",
+                  "O"
+                ],
+                [
+                  "O",
+                  "X",
+                  "X"
+                ]
+              ],
+              "X"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  " ",
+                  " ",
+                  "X"
+                ],
+                [
+                  " ",
+                  "O",
+                  "X"
+                ],
+                [
+                  "O",
+                  " ",
+                  "X"
+                ]
+              ],
+              "X"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "gana",
+            "args": [
+              [
+                [
+                  " ",
+                  " ",
+                  " "
+                ],
+                [
+                  "O",
+                  "O",
+                  " "
+                ],
+                [
+                  "X",
+                  "X",
+                  "X"
+                ]
+              ],
+              "X"
+            ],
+            "devuelve": 1
+          },
+          {
+            "salida": [
+              "X: 1",
+              "O: 0"
+            ]
+          }
+        ]
+      },
+      "exito": "Ya puedes hacer juegos. El ajedrez es la misma idea, con 64 casillas."
+    }
+  ]
+}

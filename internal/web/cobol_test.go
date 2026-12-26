@@ -194,13 +194,13 @@ func TestAprenderConC(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="c"`}, nil)
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/C-1.1.2", []string{`data-lenguaje-activo="c"`, `data-entorno="programacion"`, "main.c", "C17"}, []string{"Paso a paso"})
 	n.completar("C-1.1.1")
 	n.escoger("asm")
 	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 72 retos"}, nil)
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Lua entra igual: su nivel, su editor y su avance aparte.
@@ -214,7 +214,7 @@ func TestAprenderConLua(t *testing.T) {
 	n.debe("/aula/programacion/LUA-1.1.2", []string{`data-lenguaje-activo="lua"`, `data-entorno="programacion"`, "main.lua", "Lua 5.4"}, []string{"Paso a paso"})
 	n.completar("LUA-1.1.1")
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 96 retos"}, nil)
 	n.escoger("lua")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }

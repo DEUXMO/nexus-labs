@@ -1,0 +1,737 @@
+{
+  "id": "C-6",
+  "nombre": "Punteros",
+  "pasos": [
+    "Direcciones",
+    "Cambiar desde una función",
+    "Punteros y listas",
+    "Devolver una dirección"
+  ],
+  "retos": [
+    {
+      "id": "C-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "La dirección de una variable",
+      "explicacion": "Cada variable vive en un sitio de la memoria, y ese sitio tiene un número: su **dirección**. `&puntos` da la dirección de `puntos`.\n\nUn **puntero** es una variable que guarda una dirección. Se crea con un asterisco: `int *p = &puntos;` se lee «`p` apunta a `puntos`».\n\nCon `*p` vas a esa dirección y usas lo que hay allí. Es como tener la dirección de una casa y entrar en ella.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int edad = 30;\n    int *p = &edad;\n    printf(\"%d\\n\", *p);\n    *p = 31;\n    printf(\"%d\\n\", edad);\n    return 0;\n}\n",
+      "despues": "Muestra 30 y 31. La segunda línea cambió `edad` sin nombrarla.",
+      "tarea": "La variable `puntos` vale 100. Crea un puntero `p` que apunte a ella y, **usando** `p`, cambia su valor a 250. Muestra `puntos`.",
+      "pista": "`&` para apuntar y `*` para entrar.",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    int puntos = 100;\n\n\n    printf(\"%d\\n\", puntos);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "p": "int *"
+            },
+            "datos": {
+              "puntos": 250
+            },
+            "salida": [
+              "250"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "*p =",
+            "mensaje": "El valor cambió. Falta hacerlo con el puntero: `*p = 250;`."
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "puntos = 250",
+            "mensaje": "Cambia el valor con el puntero, `*p`, y no con el nombre de la variable."
+          }
+        ]
+      },
+      "exito": "Es la idea más famosa de C. Lo que viene ahora explica para qué sirve."
+    },
+    {
+      "id": "C-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El puntero que no apunta a nada",
+      "explicacion": "Crear un puntero **no** crea el sitio al que apunta. Un puntero recién creado guarda una dirección cualquiera, la que hubiera en la memoria.\n\nEscribir ahí es como echar una carta a una dirección inventada. A veces el programa se cae, y a veces estropea otra cosa sin avisar, que es peor.\n\nAntes de usar `*p`, `p` tiene que apuntar a algo.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int nivel = 1;\n    int *p = &nivel;\n    *p = *p * 5;\n    printf(\"%d\\n\", nivel);\n    return 0;\n}\n",
+      "despues": "`p` nace apuntando a `nivel`.",
+      "tarea": "Este programa quiere sumar 20 al saldo con un puntero, y nadie le dijo a dónde apunta. Arréglalo para que muestre `Saldo: 100`.",
+      "pista": "Dale su dirección al crearlo.",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    int saldo = 80;\n    int *p;\n    *p = *p + 20;\n    printf(\"Saldo: %d\\n\", saldo);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Saldo: 100"
+            ],
+            "datos": {
+              "saldo": 100
+            }
+          },
+          {
+            "entradas": {
+              "saldo": 5
+            },
+            "salida": [
+              "Saldo: 25"
+            ]
+          }
+        ]
+      },
+      "exito": "Un puntero sin dirección es de los fallos más difíciles de encontrar en un programa grande."
+    },
+    {
+      "id": "C-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Un premio para quien va ganando",
+      "explicacion": "Un puntero puede apuntar a una variable o a otra, y se decide mientras el programa corre. `p = &a;` cambia **a dónde apunta**. `*p = 5;` cambia **lo que hay allí**.\n\nSi las dos cosas se te mezclan, léelas en voz alta: `p` es la dirección y `*p` es lo que hay en la casa.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int izquierda = 1;\n    int derecha = 2;\n    int *p = &izquierda;\n    *p = 10;\n    p = &derecha;\n    *p = 20;\n    printf(\"%d %d\\n\", izquierda, derecha);\n    return 0;\n}\n",
+      "despues": "Muestra `10 20`: el mismo puntero cambió dos variables.",
+      "tarea": "En un juego, quien va ganando recibe 10 puntos más. Haz que el puntero `mayor` apunte a `ana` o a `luis`, al que tenga más puntos, y suma 10 a través de él. Muestra:\n\n`Ana: 40`\n\n`Luis: 75`",
+      "pista": "Un `if` decide la dirección. La suma va después, una sola vez.",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    int ana = 40;\n    int luis = 65;\n    int *mayor;\n\n    printf(\"Ana: %d\\n\", ana);\n    printf(\"Luis: %d\\n\", luis);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Ana: 40",
+              "Luis: 75"
+            ]
+          },
+          {
+            "entradas": {
+              "ana": 90
+            },
+            "salida": [
+              "Ana: 100",
+              "Luis: 65"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "*mayor",
+            "mensaje": "Los puntos están bien. Súmalos con `*mayor`, que para eso apunta a quien va ganando."
+          }
+        ]
+      },
+      "exito": "El programa no sabe de quién es el puntero. Solo sabe a dónde ir."
+    },
+    {
+      "id": "C-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una función que sí cambia tu variable",
+      "explicacion": "En el nivel 3 viste que una función trabaja con una copia. Si en vez del valor le das **la dirección**, puede ir hasta tu variable y cambiarla.\n\nLa función recibe un puntero, `int *n`, y usa `*n`. Quien la llama pone el `&`: `sumar_uno(&visitas)`.\n\nVer un `&` en una llamada avisa: «esta función puede cambiarla».",
+      "ejemplo": "#include <stdio.h>\n\nvoid vaciar(int *caja) {\n    *caja = 0;\n}\n\nint main(void) {\n    int monedas = 12;\n    vaciar(&monedas);\n    printf(\"%d\\n\", monedas);\n    return 0;\n}\n",
+      "despues": "Muestra 0. `monedas` cambió de verdad.",
+      "tarea": "Escribe `sumar_uno`, que recibe la dirección de un entero y le suma 1. No devuelve nada. `main` la llama dos veces, y 9 tiene que terminar en 11.",
+      "pista": "Dentro de la función, el valor es `*n`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función sumar_uno\n\nint main(void) {\n    int visitas = 9;\n    sumar_uno(&visitas);\n    sumar_uno(&visitas);\n    printf(\"%d\\n\", visitas);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sumar_uno",
+            "args": [
+              [
+                9
+              ]
+            ],
+            "queda": [
+              [
+                10
+              ]
+            ]
+          },
+          {
+            "llama": "sumar_uno",
+            "args": [
+              [
+                -1
+              ]
+            ],
+            "queda": [
+              [
+                0
+              ]
+            ]
+          },
+          {
+            "salida": [
+              "11"
+            ]
+          }
+        ]
+      },
+      "exito": "Así funciona `scanf`, la función de C que lee del teclado: por eso lleva `&`."
+    },
+    {
+      "id": "C-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El intercambio que no intercambia",
+      "explicacion": "Esta función intercambia bien `a` y `b`… que son copias. Cuando termina, las copias desaparecen y `main` sigue igual.\n\nPara arreglarla hay que cambiar tres cosas, y si falta una no funciona: los datos pasan a ser **punteros**, dentro se usa `*`, y en la llamada va `&`.\n\n`guardado` sigue siendo un `int` normal, porque guarda un valor.",
+      "ejemplo": "#include <stdio.h>\n\nvoid doblar(int *n) {\n    int antes = *n;\n    *n = antes * 2;\n}\n\nint main(void) {\n    int precio = 15;\n    doblar(&precio);\n    printf(\"%d\\n\", precio);\n    return 0;\n}\n",
+      "despues": "Muestra 30. Las tres cosas están: `int *n`, `*n` y `&precio`.",
+      "tarea": "Arregla `intercambiar` para que el programa muestre `3 7`.",
+      "pista": "Empieza por la primera línea: `int *a, int *b`. Después, pon `*` donde uses el valor.",
+      "inicial": "#include <stdio.h>\n\nvoid intercambiar(int a, int b) {\n    int guardado = a;\n    a = b;\n    b = guardado;\n}\n\nint main(void) {\n    int primero = 7;\n    int segundo = 3;\n    intercambiar(primero, segundo);\n    printf(\"%d %d\\n\", primero, segundo);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "intercambiar",
+            "args": [
+              [
+                7
+              ],
+              [
+                3
+              ]
+            ],
+            "queda": [
+              [
+                3
+              ],
+              [
+                7
+              ]
+            ]
+          },
+          {
+            "llama": "intercambiar",
+            "args": [
+              [
+                0
+              ],
+              [
+                -5
+              ]
+            ],
+            "queda": [
+              [
+                -5
+              ],
+              [
+                0
+              ]
+            ]
+          },
+          {
+            "salida": [
+              "3 7"
+            ],
+            "datos": {
+              "primero": 3,
+              "segundo": 7
+            }
+          }
+        ]
+      },
+      "exito": "Con esa función ya no hay que escribir las tres líneas cada vez que ordenas algo."
+    },
+    {
+      "id": "C-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Devolver dos resultados",
+      "explicacion": "`return` entrega un solo valor. Si una función tiene que dar dos, se le pasan **las direcciones donde dejarlos**.\n\nQuien llama crea las variables, sin valor, y la función las rellena. Por eso aquí sí está bien que `min` y `max` empiecen vacías.",
+      "ejemplo": "#include <stdio.h>\n\nvoid dividir(int a, int b, int *cociente, int *resto) {\n    *cociente = a / b;\n    *resto = a % b;\n}\n\nint main(void) {\n    int c, r;\n    dividir(17, 5, &c, &r);\n    printf(\"%d y sobran %d\\n\", c, r);\n    return 0;\n}\n",
+      "despues": "Muestra `3 y sobran 2`.",
+      "tarea": "Escribe `extremos`, que recibe una lista, cuántos tiene y dos direcciones, `min` y `max`. Deja en ellas el número más pequeño y el más grande.",
+      "pista": "Empieza poniendo el primero de la lista en `*min` y en `*max`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función extremos\n\nint main(void) {\n    int temperaturas[5] = {18, 25, 12, 30, 21};\n    int min, max;\n    extremos(temperaturas, 5, &min, &max);\n    printf(\"De %d a %d\\n\", min, max);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "extremos",
+            "args": [
+              [
+                18,
+                25,
+                12,
+                30,
+                21
+              ],
+              5,
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            "queda": [
+              null,
+              null,
+              [
+                12
+              ],
+              [
+                30
+              ]
+            ]
+          },
+          {
+            "llama": "extremos",
+            "args": [
+              [
+                -4,
+                -9,
+                -1
+              ],
+              3,
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            "queda": [
+              null,
+              null,
+              [
+                -9
+              ],
+              [
+                -1
+              ]
+            ]
+          },
+          {
+            "llama": "extremos",
+            "args": [
+              [
+                5
+              ],
+              1,
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            "queda": [
+              null,
+              null,
+              [
+                5
+              ],
+              [
+                5
+              ]
+            ]
+          },
+          {
+            "llama": "extremos",
+            "args": [
+              [
+                1,
+                2,
+                3
+              ],
+              3,
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            "queda": [
+              null,
+              null,
+              [
+                1
+              ],
+              [
+                3
+              ]
+            ]
+          },
+          {
+            "salida": [
+              "De 12 a 30"
+            ]
+          }
+        ]
+      },
+      "exito": "Muchas funciones de C trabajan así: el resultado por una dirección, y con `return`, si todo salió bien."
+    },
+    {
+      "id": "C-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Caminar por una lista",
+      "explicacion": "El nombre de una lista, usado solo, es **la dirección de su primera casilla**. Por eso las funciones reciben un puntero, y por eso cambian la lista de verdad.\n\nSumarle 1 a un puntero no avanza un byte: avanza **una casilla**. `*(p + 2)` es lo mismo que `p[2]`. Los corchetes son una forma más cómoda de escribirlo.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int datos[3] = {10, 20, 30};\n    int *p = datos;\n    printf(\"%d %d\\n\", *p, *(p + 2));\n    p = p + 1;\n    printf(\"%d\\n\", *p);\n    return 0;\n}\n",
+      "despues": "Muestra `10 30` y después `20`.",
+      "tarea": "Escribe `sumar`, que recibe un puntero `p` y cuántos números hay, y devuelve la suma. Hazlo **sin corchetes**, con `*` y sumas.\n\nFíjate en `main`: `ventas + 2` suma solo las dos últimas.",
+      "pista": "En cada vuelta, el valor es `*(p + i)`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función sumar, sin corchetes\n\nint main(void) {\n    int ventas[4] = {50, 20, 80, 40};\n    printf(\"%d\\n\", sumar(ventas, 4));\n    printf(\"%d\\n\", sumar(ventas + 2, 2));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                50,
+                20,
+                80,
+                40
+              ],
+              4
+            ],
+            "devuelve": 190
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                7,
+                1
+              ],
+              1
+            ],
+            "devuelve": 7
+          },
+          {
+            "llama": "sumar",
+            "args": [
+              [
+                -3,
+                3,
+                10
+              ],
+              3
+            ],
+            "devuelve": 10
+          },
+          {
+            "salida": [
+              "190",
+              "120"
+            ]
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "p[",
+            "mensaje": "La suma es correcta. En este reto se hace sin corchetes: `*(p + i)`."
+          }
+        ]
+      },
+      "exito": "Ya sabes por qué se cuenta desde 0: la primera casilla está a 0 pasos del principio."
+    },
+    {
+      "id": "C-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "¿Quién se mueve, el valor o el puntero?",
+      "explicacion": "`*p++` engaña a todo el mundo. El `++` va primero con lo que tiene pegado, que es `p`. Así que avanza **el puntero**, y el valor se queda como estaba.\n\nPara sumarle 1 al valor hacen falta paréntesis: `(*p)++`.\n\nSi tienes dudas, escríbelo en dos líneas. Se entiende mejor y hace lo mismo.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int n[2] = {5, 8};\n    int *p = n;\n    (*p)++;\n    printf(\"%d\\n\", n[0]);\n    p++;\n    printf(\"%d\\n\", *p);\n    return 0;\n}\n",
+      "despues": "`(*p)++` cambia el 5 por un 6. `p++` pasa a la casilla del 8.",
+      "tarea": "`subir_todos` tendría que sumar 1 a cada precio: `11 21 31`. Ahora no cambia ninguno. Arréglala.",
+      "pista": "Son dos pasos: subir el valor y pasar a la casilla siguiente.",
+      "inicial": "#include <stdio.h>\n\nvoid subir_todos(int *p, int n) {\n    for (int i = 0; i < n; i++) {\n        *p++;\n    }\n}\n\nint main(void) {\n    int precios[3] = {10, 20, 30};\n    subir_todos(precios, 3);\n    printf(\"%d %d %d\\n\", precios[0], precios[1], precios[2]);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "subir_todos",
+            "args": [
+              [
+                10,
+                20,
+                30
+              ],
+              3
+            ],
+            "queda": [
+              [
+                11,
+                21,
+                31
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "subir_todos",
+            "args": [
+              [
+                0,
+                -1
+              ],
+              2
+            ],
+            "queda": [
+              [
+                1,
+                0
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "subir_todos",
+            "args": [
+              [
+                1,
+                1,
+                1
+              ],
+              2
+            ],
+            "queda": [
+              [
+                2,
+                2,
+                1
+              ],
+              null
+            ]
+          },
+          {
+            "salida": [
+              "11 21 31"
+            ]
+          }
+        ]
+      },
+      "exito": "Dos líneas claras valen más que una que hay que pensar."
+    },
+    {
+      "id": "C-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Darle la vuelta a una lista",
+      "explicacion": "Dos punteros a la misma lista se pueden **comparar**. `izq < der` dice si el primero va por delante.\n\nCon eso se le da la vuelta a una lista sin necesitar otra. Un puntero empieza en la primera casilla y otro en la última. Se intercambian los valores, cada uno da un paso hacia el centro, y se para cuando se cruzan.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    int n[4] = {1, 2, 3, 4};\n    int *izq = n;\n    int *der = n + 3;\n    while (izq < der) {\n        printf(\"%d-%d \", *izq, *der);\n        izq++;\n        der--;\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "despues": "Muestra `1-4 2-3`.",
+      "tarea": "Escribe `invertir`, que recibe una lista y cuántos tiene, y la deja al revés: `1 2 3 4 5` queda en `5 4 3 2 1`.",
+      "pista": "La última casilla está en `lista + n - 1`. Dentro del ciclo va el intercambio de siempre.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función invertir\n\nint main(void) {\n    int fila[5] = {1, 2, 3, 4, 5};\n    invertir(fila, 5);\n    for (int i = 0; i < 5; i++) {\n        printf(\"%d \", fila[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "invertir",
+            "args": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              5
+            ],
+            "queda": [
+              [
+                5,
+                4,
+                3,
+                2,
+                1
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "invertir",
+            "args": [
+              [
+                1,
+                2
+              ],
+              2
+            ],
+            "queda": [
+              [
+                2,
+                1
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "invertir",
+            "args": [
+              [
+                9
+              ],
+              1
+            ],
+            "queda": [
+              [
+                9
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "invertir",
+            "args": [
+              [
+                4,
+                3,
+                2,
+                1
+              ],
+              4
+            ],
+            "queda": [
+              [
+                1,
+                2,
+                3,
+                4
+              ],
+              null
+            ]
+          },
+          {
+            "salida": [
+              "5 4 3 2 1"
+            ]
+          }
+        ]
+      },
+      "exito": "Sin pedir memoria y con la mitad de vueltas. Eso es pensar en C."
+    },
+    {
+      "id": "C-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Devolver una dirección",
+      "explicacion": "Una función también puede devolver un puntero: `char *buscar_letra(…)`. En vez de decir «está en la casilla 3», entrega la dirección y desde ahí se puede seguir.\n\nPara decir «no hay nada» existe una dirección especial, `NULL`. No apunta a ningún sitio, y usar `*` con ella detiene el programa. Por eso, **antes de usar lo que te devuelven, se pregunta si es** `NULL`.",
+      "ejemplo": "#include <stdio.h>\n\nint *primer_negativo(int *lista, int n) {\n    for (int i = 0; i < n; i++) {\n        if (lista[i] < 0) {\n            return &lista[i];\n        }\n    }\n    return NULL;\n}\n\nint main(void) {\n    int saldos[3] = {50, -20, 70};\n    int *p = primer_negativo(saldos, 3);\n    if (p != NULL) {\n        *p = 0;\n    }\n    printf(\"%d\\n\", saldos[1]);\n    return 0;\n}\n",
+      "despues": "Encontró el -20 y, con su dirección, lo cambió por 0.",
+      "tarea": "Escribe `buscar_letra`, que recibe un texto y una letra, y devuelve la dirección de la primera vez que aparece. Si no está, devuelve `NULL`.\n\nMostrar el texto desde ahí da el resto: con `murcielago` y `c` sale `cielago`.",
+      "pista": "Avanza el puntero `texto` mientras no llegue al final. Si `*texto` es la letra, devuelve `texto`.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función buscar_letra\n\nint main(void) {\n    char *p = buscar_letra(\"murcielago\", 'c');\n    if (p != NULL) {\n        printf(\"%s\\n\", p);\n    }\n    if (buscar_letra(\"sol\", 'x') == NULL) {\n        printf(\"No está\\n\");\n    }\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "buscar_letra",
+            "args": [
+              "murcielago",
+              "c"
+            ],
+            "devuelve": "cielago"
+          },
+          {
+            "llama": "buscar_letra",
+            "args": [
+              "sol",
+              "s"
+            ],
+            "devuelve": "sol"
+          },
+          {
+            "llama": "buscar_letra",
+            "args": [
+              "sol",
+              "l"
+            ],
+            "devuelve": "l"
+          },
+          {
+            "llama": "buscar_letra",
+            "args": [
+              "banana",
+              "n"
+            ],
+            "devuelve": "nana"
+          },
+          {
+            "salida": [
+              "cielago",
+              "No está"
+            ]
+          }
+        ]
+      },
+      "exito": "C trae esa función: se llama `strchr`. Ya has escrito dos de las suyas."
+    },
+    {
+      "id": "C-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La dirección de una casa derribada",
+      "explicacion": "Las variables de una función **desaparecen cuando termina**. Si devuelves la dirección de una de ellas, entregas la dirección de una casa que ya no existe.\n\nLo traicionero es que a veces parece funcionar, hasta que otra función usa esa memoria.\n\nSí puedes devolver una dirección que te dieron, o la de algo que sigue existiendo después.",
+      "ejemplo": "#include <stdio.h>\n\nint *segunda(int *lista) {\n    return lista + 1;\n}\n\nint main(void) {\n    int datos[3] = {4, 5, 6};\n    int *p = segunda(datos);\n    *p = 50;\n    printf(\"%d\\n\", datos[1]);\n    return 0;\n}\n",
+      "despues": "La lista es de `main`, así que su dirección sigue valiendo.",
+      "tarea": "`mayor` recibe dos direcciones y tiene que devolver **la que apunta al número más grande**. Devuelve la de una variable suya. Arréglala para que el programa muestre `12 0`.",
+      "pista": "No hace falta crear nada: devuelve `a` o devuelve `b`.",
+      "inicial": "#include <stdio.h>\n\nint *mayor(int *a, int *b) {\n    int m = *a > *b ? *a : *b;\n    return &m;\n}\n\nint main(void) {\n    int ana = 12;\n    int luis = 30;\n    int *p = mayor(&ana, &luis);\n    *p = 0;\n    printf(\"%d %d\\n\", ana, luis);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "12 0"
+            ]
+          },
+          {
+            "entradas": {
+              "ana": 50
+            },
+            "salida": [
+              "0 30"
+            ]
+          },
+          {
+            "entradas": {
+              "ana": -1,
+              "luis": -9
+            },
+            "salida": [
+              "0 -9"
+            ]
+          }
+        ]
+      },
+      "exito": "Si una función devuelve una dirección, pregúntate: ¿eso sigue vivo cuando termine?"
+    },
+    {
+      "id": "C-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Lo que va después de la arroba",
+      "explicacion": "Un puntero a un texto puede apuntar **a la mitad**. Si `p` apunta a la arroba de `ana@nexus.co`, `p + 1` apunta a `nexus.co`. No hay que copiar nada.\n\nMira `main`: `char *correos[3]` es una lista de punteros, uno por cada texto. Así se guardan en C varios textos de distinto largo.",
+      "ejemplo": "#include <stdio.h>\n\nchar *sin_signo(char *numero) {\n    if (*numero == '-') {\n        return numero + 1;\n    }\n    return numero;\n}\n\nint main(void) {\n    printf(\"%s %s\\n\", sin_signo(\"-45\"), sin_signo(\"12\"));\n    return 0;\n}\n",
+      "despues": "Muestra `45 12`. El primero empieza una casilla más allá.",
+      "tarea": "Escribe `dominio`, que recibe un correo y devuelve la dirección de lo que va **después** de la arroba. Devuelve `NULL` si no hay arroba o si después de ella no hay nada.",
+      "pista": "Recorre hasta encontrar `'@'`. Antes de devolver `correo + 1`, mira si ahí está el final.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función dominio\n\nint main(void) {\n    char *correos[3] = {\"ana@nexus.co\", \"sin arroba\", \"luis@\"};\n    for (int i = 0; i < 3; i++) {\n        char *d = dominio(correos[i]);\n        if (d == NULL) {\n            printf(\"%s: no vale\\n\", correos[i]);\n        } else {\n            printf(\"%s\\n\", d);\n        }\n    }\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "dominio",
+            "args": [
+              "ana@nexus.co"
+            ],
+            "devuelve": "nexus.co"
+          },
+          {
+            "llama": "dominio",
+            "args": [
+              "a@b"
+            ],
+            "devuelve": "b"
+          },
+          {
+            "salida": [
+              "nexus.co",
+              "sin arroba: no vale",
+              "luis@: no vale"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste los punteros. Es el nivel que más cuesta, y el que más enseña cómo funciona un computador."
+    }
+  ]
+}
