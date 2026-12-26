@@ -249,6 +249,24 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio**');
   const enlaceInicio = (await page.locator('.cabecera-nombre > span:not(.cabecera-avatar):visible').innerText()).trim();
   ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
+  if (await page.locator('.radar').count()) {
+    // Etapa 20: con teclado o tocando la gráfica se elige una ruta, y se ve solo su ficha.
+    const ficha = async () => (await page.locator('.radar-ficha:visible h3').allTextContents()).join();
+    ok(`${id}: el radar abre en la ruta donde sigues`, (await ficha()) === 'Programación', await ficha());
+    // La posición la da la página: en WebKit, boundingBox() de Playwright sitúa mal los textos de un SVG.
+    const punto = await page.locator('.radar-punto-4 .radar-nombre').evaluate((e) => {
+      e.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.mouse.click(punto.x, punto.y);
+    ok(`${id}: tocar el radar elige esa ruta`, (await ficha()) === 'Git', await ficha());
+    await page.locator('#eje-4').press('ArrowUp');
+    ok(`${id}: la lista del radar se maneja con el teclado`, (await ficha()) === 'Bases de datos', await ficha());
+    const fuera = await page.locator('.radar').evaluate((r) => [...r.querySelectorAll('.radar-lado *')].filter((e) => e.offsetParent && !e.closest('.solo-lectores') && e.getBoundingClientRect().right > r.getBoundingClientRect().right).length);
+    ok(`${id}: nada se sale de la tarjeta del radar`, fuera === 0, String(fuera));
+    await page.locator('.radar').screenshot({ path: `${OUT}${id}-radar.png` });
+  }
   if (vista.isMobile) {
     // Etapa 21: la cabecera de la ruta no se parte en columnas, la parte elegida queda a la vista y nada se sale de su tarjeta.
     const otra = await page.context().newPage();
@@ -1325,7 +1343,10 @@ if (process.env.SEGURIDAD === '1') {
 if (process.env.ADMIN === '1') {
   const correo = process.env.ADMIN_TEST_EMAIL || 'admin@academia.local';
   const cambiar = async (page, nombre) => {
-    await Promise.all([page.waitForLoadState('load'), page.locator(`.admin-interruptor[aria-label="${nombre}"]`).click()]);
+    // Se marca la página de antes para esperar a la nueva: la vieja puede tener ya un aviso, y se leería sin el cambio.
+    await page.evaluate(() => { window.paginaDeAntes = true; });
+    await page.locator(`.admin-interruptor[aria-label="${nombre}"]`).click();
+    await page.waitForFunction(() => !window.paginaDeAntes && document.readyState === 'complete');
     await page.waitForSelector('.aviso-listo, .admin-confirmar');
   };
   const encendido = (page, nombre) => page.locator(`.admin-interruptor[aria-label="${nombre}"]`).getAttribute('aria-checked');
