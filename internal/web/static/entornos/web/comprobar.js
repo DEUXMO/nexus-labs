@@ -184,7 +184,7 @@
         var l = estilo($('#lista'));
         if (!/grid/.test(l.display)) falta('La lista todavía no es una rejilla: agrega display: grid dentro de #lista.');
         if (!(parseFloat(l.rowGap || l.gap) > 0 || parseFloat(l.columnGap) > 0)) falta('Separa los productos: agrega gap dentro de #lista, por ejemplo gap: 8px.');
-        if (l.listStyleType !== 'none' && !/(^|\s)none(\s|$)/.test(l.listStyle || '')) falta('Quita las viñetas de la lista con list-style: none dentro de #lista.');
+        if (l.listStyleType !== 'none' && String(l.listStyle || '').trim() !== 'none') falta('Quita las viñetas de la lista con list-style: none dentro de #lista.');
         return '¡La tienda se acomoda sola en el celular y en el computador!';
       },
       'WEB-10.2.1': function () {
@@ -274,7 +274,7 @@
         return esperar().then(function () {
           if ($('#lista img') || $('#lista script') || $('#lista b')) falta('Un nombre de producto se convirtió en código de la página: con innerHTML, cualquiera que escriba un nombre puede meter etiquetas. Usa textContent.');
           if (usaInner) falta('Pinta la lista sin innerHTML: document.createElement("li") y li.textContent.');
-          if (!tiene('<img')) falta('El producto con etiquetas en el nombre debe verse como texto en la lista.');
+          if (!tiene('<b>')) falta('El producto con etiquetas en el nombre debe verse como texto en la lista.');
           return '¡Bien visto! Lo que viene de afuera se muestra como texto, nunca como código.';
         });
       },
