@@ -12,6 +12,10 @@ for (const nivel of niveles) {
     assert(s && s.mal.length > 0, `${reto.id}: faltan su solución o sus errores típicos`);
     const bien = evaluar(reto.comprobar, s.solucion, correr);
     assert(bien.aprobado, `${reto.id}: la solución no aprueba (${bien.mensaje})`);
+    for (const o of s.otras || []) {
+      const otra = evaluar(reto.comprobar, o, correr);
+      assert(otra.aprobado, `${reto.id}: otra solución buena no aprueba (${otra.mensaje}):\n${o}`);
+    }
     const inicial = evaluar(reto.comprobar, texto(reto.inicial), correr);
     assert(!inicial.aprobado && inicial.mensaje, `${reto.id}: lo inicial aprueba solo o no explica nada`);
     for (const m of s.mal) {
@@ -27,20 +31,22 @@ for (const nivel of niveles) {
 // El motor muestra lo mismo que gfortran (referencia.json lo escribe comparar.cjs con el compilador de verdad).
 const referencia = JSON.parse(leer('tests', 'entornos', 'programacion', 'fortran', 'referencia.json')).programas;
 assert.deepStrictEqual(programas.map((p) => p[0]).sort(), Object.keys(referencia).sort(), 'referencia.json está desactualizada: pasa comparar.cjs');
-for (const [nombre, codigo] of programas) {
-  assert.strictEqual(simular(codigo), referencia[nombre], `${nombre}: no coincide con gfortran`);
+for (const [nombre, codigo, caso] of programas) {
+  assert.strictEqual(simular(codigo, caso), referencia[nombre], `${nombre}: no coincide con gfortran`);
 }
 
 const programa = (cuerpo) => `program prueba\nimplicit none\ninteger :: i, n = 3\nreal :: x = 2.5, v(3) = [1.0, 2.0, 3.0]\n${cuerpo}\nend program prueba\n`;
 
 // La guía rápida solo enseña líneas que funcionan.
 const guia = leer('internal', 'web', 'guias.go').split('\t"ftn": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
-assert(lineas.length >= 6, 'guía rápida de Fortran demasiado corta');
-const crean = /::/;
+const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
+assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de Fortran: hay una fila que esta prueba no lee');
+const modulos = lineas.filter((l) => /^module/.test(l));
+const piezas = lineas.filter((l) => /^(real function|subroutine)/.test(l));
+const crean = lineas.filter((l) => /::/.test(l) && !modulos.includes(l) && !piezas.includes(l));
 for (const l of lineas) {
-  const cuerpo = /^program/.test(l) ? null : [...lineas.filter((x) => crean.test(x) && x !== l), l].join('\n');
-  const r = correr(cuerpo === null ? l : `program guia\nimplicit none\ninteger :: i\n${cuerpo.split(/; /).join('\n')}\nend program guia\n`);
+  const suelta = [...modulos, ...piezas, ...crean].includes(l) || /^use/.test(l) ? '' : l;
+  const r = correr(`${modulos.join('\n')}\nprogram guia\nuse medidas\nimplicit none\ninteger :: i\n${crean.join('\n')}\n${suelta.split(/; /).join('\n')}\ncontains\n${piezas.join('\n')}\nend program guia\n`);
   assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
 }
 
@@ -62,6 +68,14 @@ for (const [nombre, codigo] of [
   ['listas y listas', programa('do i = 1, 900000\n  v = v * 1.0 + v * 1.0 + v * 1.0\nend do')],
   ['número que no cabe', programa('n = 2147483647\nn = n + 1')],
   ['lista enorme', 'program p\nreal :: v(99999999)\nend program p\n'],
+  ['línea demasiado larga', programa(`n = 1${' + 1'.repeat(40)}`)],
+  ['sin final entre dos', programa('call uno()\ncontains\nrecursive subroutine uno()\n  call otra()\nend subroutine\nrecursive subroutine otra()\n  call uno()\nend subroutine')],
+  ['llamadas sin final', programa('n = f(1)\ncontains\nrecursive integer function f(k) result(r)\n  integer, intent(in) :: k\n  r = f(k + 1)\nend function')],
+  ['memoria sin fin', 'program p\ninteger, allocatable :: v(:)\nallocate (v(2000000000))\nend program p\n'],
+  ['lista que no para de crecer', 'program p\ninteger, allocatable :: v(:)\nallocate (v(1))\nv = 1\ndo\n  v = [v, v]\nend do\nend program p\n'],
+  ['texto que no para de crecer', programa("print *, repeat('ab', 2000000000)")],
+  ['tabla enorme', 'program p\nreal :: t(50000, 50000)\nend program p\n'],
+  ['multiplicar tablas sin parar', 'program p\nreal :: t(60, 60) = 0.5\ndo\n  t = matmul(t, t) * 0.01\nend do\nend program p\n'],
 ]) {
   const t0 = Date.now();
   const r = correr(codigo);
