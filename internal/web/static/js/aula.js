@@ -693,15 +693,20 @@
 
   // ---------- Carga inicial de datos del reto con recuperación ----------
 
-  function cargarDatos() {
+  // Una petición puede quedarse colgada sin dar error (visto en CI con el motor de Safari). La primera se corta
+  // a los 8 s y se repite sola; si la segunda tampoco llega en 20 s, sale el aviso con «Reintentar».
+  function cargarDatos(repetida) {
     mostrarCargando('Cargando el reto…', 'Preparando el editor y tu borrador guardado.', 'Un momento');
-    fetch(base + '/datos', { credentials: 'same-origin' })
+    var corte = new AbortController();
+    var reloj = setTimeout(function () { corte.abort(); }, repetida ? 20000 : 8000);
+    fetch(base + '/datos', { credentials: 'same-origin', signal: corte.signal })
       .then(function (r) {
         if (r.status === 401) throw new Error('sesion');
         if (!r.ok) throw new Error(r.status);
         return r.json();
       })
       .then(function (d) {
+        clearTimeout(reloj);
         datos = d;
         ocultarAvisoGuardado();
         if (entornoListo) {
@@ -712,11 +717,13 @@
         }
       })
       .catch(function (e) {
+        clearTimeout(reloj);
+        if (corte.signal.aborted && !repetida) { cargarDatos(true); return; }
         ocultarCargando();
         var msg = e && e.message === 'sesion'
           ? 'Tu sesión terminó. Vuelve a entrar en otra pestaña y pulsa Reintentar.'
           : 'No se pudo cargar el reto. Revisa tu conexión y pulsa Reintentar sin perder tu progreso.';
-        mostrarAvisoGuardado(msg, cargarDatos);
+        mostrarAvisoGuardado(msg, function () { cargarDatos(true); });
       });
   }
 
@@ -727,5 +734,7 @@
   marco.addEventListener('load', function () {
     if (!entornoListo) enviar('ping');
   });
+  // Lo mismo si lo que no llega es el editor: se vuelve a pedir una vez.
+  setTimeout(function () { if (!entornoListo) marco.src = marco.src; }, 12000);
   cargarDatos();
 })();
