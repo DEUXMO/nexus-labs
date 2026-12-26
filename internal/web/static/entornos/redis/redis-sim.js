@@ -220,7 +220,7 @@
         bases[activa].set(a[1], e);
         return 'OK';
       },
-      KEYS: function (a) { return lista(Array.from(bases[activa].keys()).filter(function (k) { return encaja(a[0], k); })); },
+      KEYS: function (a) { if (a[0].indexOf('[') >= 0) falla('ERR', 'En este simulador los patrones usan * y ?, sin corchetes.'); return lista(Array.from(bases[activa].keys()).filter(function (k) { return encaja(a[0], k); })); },
       DBSIZE: function () { return num(bases[activa].size); },
       FLUSHDB: function () { bases[activa].clear(); return 'OK'; },
       SELECT: function (a) {

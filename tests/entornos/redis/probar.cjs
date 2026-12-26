@@ -61,7 +61,6 @@ const casos = {
   'SELECT 1\nFLUSHDB\nSELECT 0\nDBSIZE': '(integer) 5',
   'KEYS *:ana': '1) "sesion:ana"',
   'KEYS cache?ranking': '1) "cache:ranking"',
-  'KEYS [a-z]*': '(empty array)',
   'RENAME sesion:ana sesion:eva\nTTL sesion:eva': '(integer) 3600',
 };
 for (const [texto, esperado] of Object.entries(casos)) assert.equal(una(texto), esperado, texto);
@@ -70,7 +69,7 @@ const errores = {
   'GET alumno:101': 'WRONGTYPE', 'LPUSH ranking:notas a': 'WRONGTYPE', 'INCR sesion:ana': 'número entero',
   'SET a hola mundo': 'comillas', 'SET a "hola': 'cerrar las comillas', 'SET a "b"c': 'espacio', 'SET a b EX': 'segundos', 'SET a b EX 0': 'mayor que 0',
   'SET a b NX XX': 'No entiendo', 'SET a': 'SET clave valor', 'GET a b': 'Sobran', 'HSET f a': 'HSET clave campo valor', 'HSET f a 1 b': 'dos en dos',
-  'ZADD z ana 5': 'antes del miembro', 'SELECT 16': '0 a la 15', 'SELECT uno': 'número entero', 'volar': 'No conozco', constructor: 'No conozco', 'INCRBY n 9999999999999999': 'número entero',
+  'ZADD z ana 5': 'antes del miembro', 'KEYS [a-z]*': 'sin corchetes', 'SELECT 16': '0 a la 15', 'SELECT uno': 'número entero', 'volar': 'No conozco', constructor: 'No conozco', 'INCRBY n 9999999999999999': 'número entero',
 };
 for (const [texto, parte] of Object.entries(errores)) {
   const r = una(texto);
