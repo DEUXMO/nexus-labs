@@ -18,17 +18,18 @@
   {{if .Ruta}}<script src="{{asset "js/ruta.js"}}" defer></script>{{end}}
   {{if or .Inicio.Rutas .Admin}}<script src="{{asset "js/inicio.js"}}" defer></script>{{end}}
 </head>
-<body{{if .Aula}} class="pagina-aula"{{end}}>
+<body{{with .Aula}} class="pagina-aula{{if .PanelPropio}} pagina-taller{{end}}"{{end}}>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <header class="cabecera">
     <div class="contenedor cabecera-fila">
       {{if .Aula}}
       <div class="aula-marca">{{template "marca" .}}</div>
+      {{if .Aula.PanelPropio}}<a class="volver-ruta" href="/rutas/{{.Aula.Curso.Slug}}"><span aria-hidden="true">‹ </span><span class="solo-lectores">Volver a la </span>Ruta</a>{{end}}
       {{with .Aula}}
       <nav class="migas" aria-label="Estás en" data-ruta="{{.Curso.Slug}}">
         <a href="/rutas/{{.Curso.Slug}}">{{.Curso.Nombre}}</a><span class="migas-sep" aria-hidden="true">›</span><span aria-current="page">Nivel {{.Nivel.Numero}} · {{.Nivel.Nombre}}</span>
       </nav>
-      <p class="migas-movil" aria-hidden="true"><strong>Nivel {{.Nivel.Numero}} · Reto {{.NumeroReto}} de {{.TotalRetos}}</strong><span>{{.Nivel.Nombre}}</span></p>
+      <p class="migas-movil" aria-hidden="true"><strong>Nivel {{.Nivel.Numero}} · Reto {{.NumeroReto}} de {{.TotalRetos}}</strong><span>{{if .PanelPropio}}{{.Reto.ID}} · {{if .Completado}}superado{{else}}+{{.XPReto}} XP{{end}}{{else}}{{.Nivel.Nombre}}{{end}}</span></p>
       {{end}}
       {{else if .Usuario}}
       <div class="cabecera-marca">{{template "marca" .}}{{if not .Usuario.EsAdmin}}<span class="cabecera-rol">Estudiante</span>{{end}}</div>
@@ -54,6 +55,7 @@
         <a class="boton boton-secundario cabecera-guardar" href="/crear-cuenta">Crear cuenta</a>
         {{else if .Aula}}
         <p class="marcador-mini"><span class="marcador-mini-racha"><strong id="racha">{{.Resumen.Racha}} {{if eq .Resumen.Racha 1}}día{{else}}días{{end}}</strong> de racha <span aria-hidden="true">·</span></span> <span class="marcador-mini-xp"><strong id="xp">{{.Resumen.XP}}</strong> XP</span></p>
+        {{if .Aula.PanelPropio}}<button class="boton-tema" type="button" id="boton-tema" aria-pressed="false">Tema claro</button>{{end}}
         {{else}}
         <button class="boton-tema" type="button" id="boton-tema" aria-pressed="false">Tema claro</button>
         {{end}}

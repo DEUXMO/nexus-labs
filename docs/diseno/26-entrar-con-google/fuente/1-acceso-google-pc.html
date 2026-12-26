@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 26 · 1/3 · Entrar y crear cuenta con Google (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --ico-py: #fdba74;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --ico-py: #9a3412;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14.5px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 60px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .marca {
+      display: inline-flex; align-items: center; gap: 9px;
+      color: var(--texto); font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; display: block; }
+    .cab-der { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .btn-tema {
+      height: 36px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-sec-cab {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 36px; padding: 0 15px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+
+    main {
+      max-width: 1020px; margin: 0 auto; padding: 28px 28px 40px;
+      display: grid; gap: 20px;
+    }
+    .volver {
+      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+      font-size: 13.5px; font-weight: 600; color: var(--secundario);
+    }
+    .volver:hover { color: var(--texto); }
+
+    .grid-acceso {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+      gap: 48px; align-items: start;
+    }
+    .col-izq { padding-top: 4px; display: grid; gap: 18px; min-width: 0; }
+    .kicker {
+      display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--senal); margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 10px; font-size: clamp(32px, 3.2vw, 42px); font-weight: 800;
+      line-height: 1.09; letter-spacing: -0.028em;
+    }
+    .subtitulo { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--secundario); max-width: 440px; }
+
+    .tarjeta-ctx {
+      padding: 19px 20px; border-radius: 16px;
+      border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 10px; max-width: 450px;
+    }
+    .tarjeta-ctx h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--texto); }
+    .tarjeta-ctx p { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .tarjeta-avance {
+      border-color: color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 7%, var(--superficie));
+    }
+    .av-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .pill-py {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--ico-py) 45%, var(--linea));
+      background: color-mix(in srgb, var(--ico-py) 12%, var(--superficie));
+      color: var(--ico-py); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .avance-mini { position: relative; height: 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; padding: 0 9px; }
+    .avance-mini::before, .avm-lleno { content: ""; position: absolute; left: 9px; top: 9px; height: 2px; border-radius: 2px; }
+    .avance-mini::before { right: 9px; background: var(--linea); }
+    .avm-lleno { width: calc(3 / 12 * (100% - 18px)); background: var(--senal); }
+    .avm-dot { position: relative; justify-self: start; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; border: 1.5px solid var(--borde-control); background: var(--fondo); }
+    .avm-dot.hecho { border-color: var(--senal); background: var(--senal); }
+    .avm-marca { position: absolute; left: calc(9px + 3 / 12 * (100% - 18px)); top: 1px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 3px solid var(--senal); background: radial-gradient(circle, var(--senal) 0 38%, var(--fondo) 44%); pointer-events: none; }
+
+    .lista-puntos { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 440px; }
+    .lista-puntos li {
+      position: relative; padding-left: 20px; font-size: 13.5px; color: var(--secundario);
+    }
+    .lista-puntos li::before {
+      content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--senal);
+    }
+
+    /* Tarjeta derecha de acceso */
+    .cuenta-tarjeta {
+      padding: 24px 24px 22px; border-radius: 18px;
+      border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 14px; min-width: 0;
+    }
+    .cuenta-tarjeta h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; }
+    .cuenta-detalle { margin: -8px 0 0; font-size: 13.5px; color: var(--secundario); }
+
+    .btn-google {
+      width: 100%; min-height: 46px; padding: 0 16px; border-radius: 11px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 14.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap;
+    }
+    .btn-google:hover { border-color: var(--senal); }
+    .google-sub { margin: -7px 0 0; font-size: 12px; color: var(--secundario); text-align: center; }
+
+    .separador-o {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 11.5px; font-weight: 700; color: var(--secundario); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .separador-o::before, .separador-o::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
+
+    .alerta-err {
+      padding: 11px 13px; border-radius: 11px;
+      border: 1px solid var(--error-borde); background: var(--error-fondo); color: var(--error);
+      font-size: 13px; line-height: 1.45; font-weight: 600;
+    }
+    .nota-vincular {
+      padding: 12px 13px; border-radius: 11px;
+      border: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto);
+      font-size: 13px; line-height: 1.45;
+    }
+    .identidad-google {
+      padding: 11px 13px; border-radius: 11px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+    }
+    .identidad-google strong { display: block; color: var(--texto); }
+    .identidad-google span { color: var(--secundario); font-size: 12px; }
+
+    form.form-auth { display: grid; gap: 13px; }
+    .campo { display: grid; gap: 5px; }
+    .campo-lbl-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .campo label { font-size: 13px; font-weight: 700; color: var(--texto); }
+    .olvide { font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+    .campo input {
+      width: 100%; height: 42px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--fondo); color: var(--texto); font-size: 14px;
+    }
+    .campo input[aria-invalid="true"] {
+      border-color: var(--error-borde); box-shadow: inset 0 0 0 1px var(--error-borde);
+    }
+    .campo-clave { position: relative; display: flex; align-items: center; }
+    .campo-clave input { padding-right: 78px; }
+    .btn-mostrar {
+      position: absolute; right: 5px; height: 32px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12px; font-weight: 700;
+    }
+    .campo-ayuda { margin: 0; font-size: 12px; color: var(--secundario); }
+    .campo-err { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--error); }
+
+    .btn-pri {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; height: 46px; padding: 0 18px; border-radius: 11px;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 14.5px; font-weight: 800; white-space: nowrap;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; height: 42px; padding: 0 16px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 13.5px; font-weight: 700; white-space: nowrap;
+    }
+
+    .cuenta-pie {
+      border-top: 1px solid var(--linea); padding-top: 12px;
+      display: grid; gap: 4px; font-size: 13px; color: var(--secundario); text-align: center;
+    }
+    .cuenta-pie p { margin: 0; }
+    .cuenta-pie a { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    .cuenta-pie small { font-size: 12px; color: var(--secundario); }
+
+    .status-aviso {
+      margin: 0; padding: 9px 13px; border-radius: 10px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12.5px; color: var(--secundario); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 26 · 1/3 · Entrar y crear cuenta con Google</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-entrar" aria-pressed="true">1 · Entrar con Google</button>
+      <button type="button" class="modo-btn" id="est-crear" aria-pressed="false">2 · Crear cuenta con avance</button>
+      <button type="button" class="modo-btn" id="est-vincular" aria-pressed="false">3 · Vincular cuenta existente</button>
+      <button type="button" class="modo-btn" id="est-error" aria-pressed="false">4 · Error o cancelado</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <a class="marca" href="#portada">
+        <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+          <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+          <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+        </svg>
+        <span>NEXUS LABS</span>
+      </a>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="btn-sec-cab" id="cab-accion" href="#crear">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <a class="volver" href="#portada"><span aria-hidden="true">‹</span> Volver a la portada</a>
+
+    <div class="grid-acceso">
+      <!-- COLUMNA IZQUIERDA (contexto dinámico) -->
+      <section class="col-izq" aria-labelledby="titulo-principal">
+        <div>
+          <span class="kicker" id="kicker-izq">Acceso a tu cuenta</span>
+          <h1 id="titulo-principal">Entrar</h1>
+          <p class="subtitulo" id="sub-izq">Sigue donde lo dejaste: tu reto actual, tu racha y tus XP te esperan.</p>
+        </div>
+
+        <div class="tarjeta-ctx" id="ctx-primera">
+          <h2>¿Primera vez en NEXUS LABS?</h2>
+          <p>Puedes probar el nivel 1 de Programación gratis y sin cuenta antes de registrarte.</p>
+          <a class="btn-sec" href="#prueba" style="width:fit-content;">Probar nivel 1 sin cuenta</a>
+        </div>
+
+        <div class="tarjeta-ctx tarjeta-avance" id="ctx-avance" hidden>
+          <div class="av-cab">
+            <strong>Nivel 1 · 3 de 12 retos</strong>
+            <span class="pill-py">Python 3</span>
+          </div>
+          <div class="avance-mini" aria-hidden="true">
+            <span class="avm-lleno"></span>
+            <span class="avm-dot hecho"></span><span class="avm-dot hecho"></span><span class="avm-dot hecho"></span>
+            <span class="avm-dot"></span><span class="avm-dot"></span><span class="avm-dot"></span>
+            <span class="avm-dot"></span><span class="avm-dot"></span><span class="avm-dot"></span>
+            <span class="avm-dot"></span><span class="avm-dot"></span><span class="avm-dot"></span>
+            <span class="avm-marca"></span>
+          </div>
+          <p>Al entrar con Google o crear tu cuenta con correo, se guardan estos <strong>3 retos</strong> para seguir desde cualquier computador.</p>
+        </div>
+
+        <div class="tarjeta-ctx" id="ctx-vincular" hidden>
+          <h2>Por qué pedimos este paso</h2>
+          <p>Así evitamos que alguien vincule su Google a un correo que ya tiene cuenta aquí. Solo se hace una vez y después puedes entrar de cualquiera de las dos formas.</p>
+        </div>
+
+        <ul class="lista-puntos" id="ctx-puntos">
+          <li>Tu avance queda en tu cuenta: sigues desde cualquier computador.</li>
+          <li>Entra con Google o con tu correo: tú eliges en cualquier momento.</li>
+          <li>Nunca publicamos nada ni pedimos permisos de Drive o Gmail.</li>
+        </ul>
+      </section>
+
+      <!-- COLUMNA DERECHA: TARJETA ENTRAR (Estados 1 y 4) -->
+      <section class="cuenta-tarjeta" id="card-entrar" aria-labelledby="tit-entrar">
+        <h2 id="tit-entrar">Accede a tu cuenta</h2>
+        <p class="cuenta-detalle">Elige Google para entrar en un clic o usa tu correo.</p>
+
+        <div class="alerta-err" id="err-google" role="alert" hidden>
+          Cancelaste el acceso con Google o no pudimos verificarlo en este momento. No se hizo ningún cambio: intenta de nuevo o entra con tu correo y contraseña.
+        </div>
+
+        <button type="button" class="btn-google" id="btn-google-entrar">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span id="txt-google-entrar">Continuar con Google</span>
+        </button>
+
+        <div class="separador-o" aria-hidden="true">o usa tu correo</div>
+
+        <form class="form-auth" id="form-entrar" method="post" action="/entrar" novalidate>
+          <div class="campo">
+            <label for="ent-correo">Correo</label>
+            <input id="ent-correo" name="correo" type="email" required maxlength="254" autocomplete="username" inputmode="email" spellcheck="false" enterkeyhint="next" placeholder="ana@ejemplo.com" aria-invalid="false">
+            <p class="campo-err" id="err-ent-correo" hidden>Escribe un correo válido.</p>
+          </div>
+          <div class="campo">
+            <div class="campo-lbl-fila">
+              <label for="ent-clave">Contraseña</label>
+              <a class="olvide" href="#recuperar">Olvidé mi contraseña</a>
+            </div>
+            <div class="campo-clave">
+              <input id="ent-clave" name="clave" type="password" required maxlength="200" autocomplete="current-password" enterkeyhint="done" placeholder="Tu contraseña" aria-invalid="false">
+              <button type="button" class="btn-mostrar" data-target="ent-clave" aria-controls="ent-clave" aria-pressed="false">Mostrar</button>
+            </div>
+            <p class="campo-err" id="err-ent-clave" hidden>Escribe tu contraseña para entrar.</p>
+          </div>
+          <button type="submit" class="btn-pri">Entrar <span aria-hidden="true">→</span></button>
+        </form>
+
+        <div class="cuenta-pie">
+          <p>¿No tienes cuenta? <a href="#crear" id="link-a-crear">Crear cuenta</a></p>
+          <small>Por tu seguridad, tras 5 intentos fallidos hay que esperar 15 minutos.</small>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: TARJETA CREAR CUENTA (Estado 2) -->
+      <section class="cuenta-tarjeta" id="card-crear" aria-labelledby="tit-crear" hidden>
+        <h2 id="tit-crear">Guarda tu avance gratis</h2>
+        <p class="cuenta-detalle">Usa Google o crea una contraseña solo para NEXUS LABS.</p>
+
+        <button type="button" class="btn-google" id="btn-google-crear">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Crear cuenta con Google</span>
+        </button>
+        <p class="google-sub">Sin crear una contraseña nueva · Puedes añadir una luego en Mi cuenta.</p>
+
+        <div class="separador-o" aria-hidden="true">o regístrate con tu correo</div>
+
+        <form class="form-auth" id="form-crear" method="post" action="/crear-cuenta" novalidate>
+          <div class="campo">
+            <label for="reg-nombre">¿Cómo te llamamos?</label>
+            <input id="reg-nombre" name="nombre" type="text" required maxlength="60" autocomplete="name" enterkeyhint="next" placeholder="Ana Ruiz" aria-invalid="false">
+            <p class="campo-err" id="err-reg-nombre" hidden>Escribe cómo prefieres que te llamemos.</p>
+          </div>
+          <div class="campo">
+            <label for="reg-correo">Correo</label>
+            <input id="reg-correo" name="correo" type="email" required maxlength="254" autocomplete="username" inputmode="email" spellcheck="false" enterkeyhint="next" placeholder="ana@ejemplo.com" aria-invalid="false">
+            <p class="campo-err" id="err-reg-correo" hidden>Escribe un correo válido.</p>
+          </div>
+          <div class="campo">
+            <label for="reg-clave">Contraseña</label>
+            <div class="campo-clave">
+              <input id="reg-clave" name="clave" type="password" required minlength="10" maxlength="200" autocomplete="new-password" enterkeyhint="done" placeholder="Una frase fácil de recordar" aria-invalid="false">
+              <button type="button" class="btn-mostrar" data-target="reg-clave" aria-controls="reg-clave" aria-pressed="false">Mostrar</button>
+            </div>
+            <p class="campo-ayuda">Mínimo 10 caracteres. Se admiten frases y caracteres Unicode.</p>
+            <p class="campo-err" id="err-reg-clave" hidden>Usa al menos 10 caracteres.</p>
+          </div>
+          <button type="submit" class="btn-pri">Crear cuenta y guardar mi avance <span aria-hidden="true">→</span></button>
+        </form>
+
+        <div class="cuenta-pie">
+          <p>¿Ya tienes cuenta? <a href="#entrar" id="link-a-entrar">Entrar</a></p>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: VINCULAR CUENTA EXISTENTE (Estado 3) -->
+      <section class="cuenta-tarjeta" id="card-vincular" aria-labelledby="tit-vincular" hidden>
+        <h2 id="tit-vincular">Confirma tu contraseña actual</h2>
+        <p class="cuenta-detalle">Ya existe una cuenta con ese correo en NEXUS LABS.</p>
+
+        <div class="identidad-google">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <div>
+            <strong class="mono">ana@ejemplo.com</strong>
+            <span>Correo verificado por Google</span>
+          </div>
+        </div>
+
+        <div class="nota-vincular">
+          Por seguridad, pedimos tu contraseña actual de NEXUS LABS <strong>una sola vez</strong> para unir ambos accesos y proteger tu progreso contra vinculaciones no autorizadas.
+        </div>
+
+        <form class="form-auth" id="form-vincular" method="post" action="/auth/google/vincular" novalidate>
+          <div class="campo">
+            <label for="vin-clave">Contraseña actual de NEXUS LABS</label>
+            <div class="campo-clave">
+              <input id="vin-clave" name="clave" type="password" required maxlength="200" autocomplete="current-password" enterkeyhint="done" placeholder="Tu contraseña actual" aria-invalid="false">
+              <button type="button" class="btn-mostrar" data-target="vin-clave" aria-controls="vin-clave" aria-pressed="false">Mostrar</button>
+            </div>
+            <p class="campo-err" id="err-vin-clave" hidden>Escribe tu contraseña actual para confirmar el vínculo.</p>
+          </div>
+          <button type="submit" class="btn-pri">Confirmar y vincular Google <span aria-hidden="true">→</span></button>
+          <button type="button" class="btn-sec" id="btn-cancelar-vincular">Cancelar</button>
+        </form>
+
+        <div class="cuenta-pie">
+          <small>Si no recuerdas tu contraseña, <a href="#recuperar">recupérala por correo</a> antes de vincular Google.</small>
+        </div>
+      </section>
+    </div>
+
+    <p class="status-aviso" id="live-status" role="status" aria-live="polite">Listo para entrar con Google o con tu correo.</p>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const btns = {
+      entrar: $("est-entrar"),
+      crear: $("est-crear"),
+      vincular: $("est-vincular"),
+      error: $("est-error")
+    };
+
+    function clearErr(inputId, errId) {
+      const inp = $(inputId);
+      const err = $(errId);
+      inp.setAttribute("aria-invalid", "false");
+      inp.removeAttribute("aria-describedby");
+      err.hidden = true;
+    }
+
+    function showErr(inputId, errId) {
+      const inp = $(inputId);
+      const err = $(errId);
+      inp.setAttribute("aria-invalid", "true");
+      inp.setAttribute("aria-describedby", errId);
+      err.hidden = false;
+      inp.focus();
+    }
+
+    function setEstado(clave) {
+      Object.entries(btns).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === clave)));
+      $("card-entrar").hidden = !(clave === "entrar" || clave === "error");
+      $("card-crear").hidden = clave !== "crear";
+      $("card-vincular").hidden = clave !== "vincular";
+      $("err-google").hidden = clave !== "error";
+      $("txt-google-entrar").textContent = clave === "error" ? "Reintentar con Google" : "Continuar con Google";
+
+      const enCrear = clave === "crear";
+      const enVinc = clave === "vincular";
+      $("ctx-primera").hidden = enCrear || enVinc;
+      $("ctx-avance").hidden = !enCrear;
+      $("ctx-vincular").hidden = !enVinc;
+
+      if (enCrear) {
+        $("kicker-izq").textContent = "Guarda tu avance";
+        $("titulo-principal").textContent = "Crea tu cuenta gratis";
+        $("sub-izq").textContent = "Solo te toma un minuto. Guarda tus retos, tu racha y tus XP desde cualquier computador.";
+        $("cab-accion").textContent = "Entrar";
+      } else if (enVinc) {
+        $("kicker-izq").textContent = "Seguridad de tu cuenta";
+        $("titulo-principal").textContent = "Vincular Google";
+        $("sub-izq").textContent = "Un solo paso para activar el acceso con Google en tu cuenta existente.";
+        $("cab-accion").textContent = "Crear cuenta";
+      } else {
+        $("kicker-izq").textContent = "Acceso a tu cuenta";
+        $("titulo-principal").textContent = "Entrar";
+        $("sub-izq").textContent = "Sigue donde lo dejaste: tu reto actual, tu racha y tus XP te esperan.";
+        $("cab-accion").textContent = "Crear cuenta";
+      }
+
+      const msgs = {
+        entrar: "Listo para entrar con Google o con tu correo.",
+        crear: "Puedes crear tu cuenta con Google o con correo conservando tus 3 retos.",
+        vincular: "Verificación requerida: confirma tu contraseña actual para vincular Google.",
+        error: "No se pudo completar el acceso con Google. El formulario de correo sigue disponible."
+      };
+      $("live-status").textContent = msgs[clave];
+    }
+
+    Object.entries(btns).forEach(([k, b]) => b.addEventListener("click", () => setEstado(k)));
+    $("link-a-crear").addEventListener("click", e => { e.preventDefault(); setEstado("crear"); });
+    $("link-a-entrar").addEventListener("click", e => { e.preventDefault(); setEstado("entrar"); });
+    $("btn-cancelar-vincular").addEventListener("click", () => setEstado("entrar"));
+
+    $("btn-google-entrar").addEventListener("click", () => setEstado("vincular"));
+    $("btn-google-crear").addEventListener("click", () => {
+      $("live-status").textContent = "Simulación: cuenta creada con Google y 3 retos guardados.";
+    });
+
+    document.querySelectorAll(".btn-mostrar").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inp = $(btn.dataset.target);
+        const visible = inp.type === "text";
+        inp.type = visible ? "password" : "text";
+        btn.textContent = visible ? "Mostrar" : "Ocultar";
+        btn.setAttribute("aria-pressed", String(!visible));
+      });
+    });
+
+    $("form-entrar").addEventListener("submit", e => {
+      e.preventDefault();
+      clearErr("ent-correo", "err-ent-correo");
+      clearErr("ent-clave", "err-ent-clave");
+      const correo = $("ent-correo").value.trim();
+      if (!correo || !correo.includes("@")) { showErr("ent-correo", "err-ent-correo"); return; }
+      if (!$("ent-clave").value) { showErr("ent-clave", "err-ent-clave"); return; }
+      $("live-status").textContent = "Datos válidos. Entrando a tu cuenta…";
+    });
+
+    $("form-crear").addEventListener("submit", e => {
+      e.preventDefault();
+      clearErr("reg-nombre", "err-reg-nombre");
+      clearErr("reg-correo", "err-reg-correo");
+      clearErr("reg-clave", "err-reg-clave");
+      if (!$("reg-nombre").value.trim()) { showErr("reg-nombre", "err-reg-nombre"); return; }
+      const correo = $("reg-correo").value.trim();
+      if (!correo || !correo.includes("@")) { showErr("reg-correo", "err-reg-correo"); return; }
+      if ($("reg-clave").value.length < 10) { showErr("reg-clave", "err-reg-clave"); return; }
+      $("live-status").textContent = "Cuenta creada. Tus 3 retos están guardados.";
+    });
+
+    $("form-vincular").addEventListener("submit", e => {
+      e.preventDefault();
+      clearErr("vin-clave", "err-vin-clave");
+      if (!$("vin-clave").value) { showErr("vin-clave", "err-vin-clave"); return; }
+      $("live-status").textContent = "Cuenta de Google vinculada con éxito a ana@ejemplo.com.";
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>

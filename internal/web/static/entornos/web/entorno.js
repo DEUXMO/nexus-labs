@@ -5,8 +5,6 @@
   var ORDEN_ARCHIVOS = ['index.html', 'styles.css', 'servidor.js', 'app.js'];
 
   var taller = document.getElementById('taller');
-  var tabCodigo = document.getElementById('tab-codigo');
-  var tabVista = document.getElementById('tab-vista');
   var btnActualizar = document.getElementById('btn-actualizar');
   var pestanasEl = document.getElementById('pestanas-archivos');
   var editorEl = document.getElementById('editor-codigo');
@@ -33,15 +31,11 @@
     var v = vista === 'vista' ? 'vista' : 'codigo';
     taller.setAttribute('data-vista', v);
     var enCodigo = v === 'codigo';
-    tabCodigo.setAttribute('aria-selected', enCodigo ? 'true' : 'false');
-    tabCodigo.tabIndex = enCodigo ? 0 : -1;
-    tabVista.setAttribute('aria-selected', enCodigo ? 'false' : 'true');
-    tabVista.tabIndex = enCodigo ? -1 : 0;
+    renderPestanas();
+    if (!enCodigo) actualizarVistaPrevia();
+    avisar('accion', { texto: enCodigo ? '▶ Vista previa' : 'Ver el código' });
     if (enfocar && enCodigo) editorEl.focus();
   }
-
-  tabCodigo.addEventListener('click', function () { mostrarVistaMovil('codigo', true); });
-  tabVista.addEventListener('click', function () { mostrarVistaMovil('vista', false); actualizarVistaPrevia(); });
 
   function listaArchivos() {
     var res = [];
@@ -59,20 +53,34 @@
     var nombres = listaArchivos();
     if (nombres.length === 0) return;
     if (nombres.indexOf(archivoActivo) < 0) archivoActivo = nombres[0];
+    var enCodigo = taller.getAttribute('data-vista') === 'codigo';
     nombres.forEach(function (nombre) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'pestana';
       b.textContent = nombre;
       b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', nombre === archivoActivo ? 'true' : 'false');
+      b.setAttribute('aria-selected', enCodigo && nombre === archivoActivo ? 'true' : 'false');
       b.addEventListener('click', function () {
         archivoActivo = nombre;
-        renderPestanas();
-        editorEl.focus();
+        mostrarVistaMovil('codigo', true);
       });
       pestanasEl.appendChild(b);
     });
+    // En el teléfono no caben juntos el código y la página: la vista previa es una pestaña más.
+    var vista = document.createElement('button');
+    vista.type = 'button';
+    vista.id = 'tab-vista';
+    vista.className = 'pestana solo-movil';
+    vista.textContent = 'Vista previa';
+    vista.setAttribute('role', 'tab');
+    vista.setAttribute('aria-controls', 'panel-previo');
+    vista.setAttribute('aria-selected', enCodigo ? 'false' : 'true');
+    vista.addEventListener('click', function () {
+      mostrarVistaMovil('vista', false);
+      document.getElementById('tab-vista').focus();
+    });
+    pestanasEl.appendChild(vista);
     editorEl.value = Object.prototype.hasOwnProperty.call(archivos, archivoActivo) ? archivos[archivoActivo] : '';
     avisar('barra', { texto: archivoActivo });
   }
@@ -233,9 +241,8 @@
     else if (/^WEB-(?:2|3|9)\./.test(valId)) archivoActivo = 'app.js';
     else archivoActivo = 'index.html';
 
-    renderPestanas();
-    actualizarVistaPrevia();
     mostrarVistaMovil('codigo', false);
+    actualizarVistaPrevia();
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -279,6 +286,9 @@
             original: ''
           });
         });
+        break;
+      case 'accion':
+        mostrarVistaMovil(taller.getAttribute('data-vista') === 'codigo' ? 'vista' : 'codigo', true);
         break;
       case 'enfocar':
         editorEl.focus();

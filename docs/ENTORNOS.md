@@ -27,6 +27,8 @@ Aula (código principal)                      Entorno (caja aislada)
 
 **Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
 
+**Botón propio en el teléfono:** si el entorno manda `accion {texto}`, el aula enseña ese botón en la barra de abajo (solo en el teléfono) y, al tocarlo, le devuelve `accion`. El entorno esconde entonces el suyo. Puede cambiar el texto cuando quiera (`▶ Vista previa` / `Ver el código`).
+
 **Marco común:** el aula pone la guía rápida, «Reiniciar» (se puede deshacer), «Comprobar» y la barra de estado. Un entorno con `panel_propio` no repite título, pie ni esos botones: lo que tenga que contar va en `barra`.
 
 **Terminal de una línea** (`static/js/terminal-entorno.js` y `static/css/terminal-entorno.css`, compartidos por Git, Linux y Seguridad): Enter ejecuta y las flechas recuperan lo escrito. El borrador es la lista de comandos y se repite entera sobre el estado inicial, con 40 comandos como máximo. `tests/entornos/marco.cjs` comprueba que una errata no impide aprobar y que la guía rápida (`internal/web/guias.go`) solo enseña órdenes que funcionan.

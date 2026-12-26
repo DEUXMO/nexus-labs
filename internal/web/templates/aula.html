@@ -8,7 +8,13 @@
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
   data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
 
-  <div class="aula-pestanas" role="tablist" aria-label="Qué quieres ver">
+  {{if .PanelPropio}}
+  <div class="avance-movil" data-ruta="{{.Curso.Slug}}">
+    <p>{{$partes := len .Pasos}}{{range .Pasos}}{{if .Actual}}<strong>Parte {{.Numero}} de {{$partes}} · {{.Nombre}}</strong>{{end}}{{end}}<span id="avance-texto">{{.AvanceNivel}} %</span></p>
+    <progress class="ruta-progreso" id="avance-nivel" value="{{.HechosNivel}}" max="{{.TotalRetos}}" aria-label="Retos superados de este nivel">{{.HechosNivel}} de {{.TotalRetos}}</progress>
+  </div>
+  {{end}}
+  <div class="aula-pestanas" data-ruta="{{.Curso.Slug}}" role="tablist" aria-label="Qué quieres ver">
     <button type="button" role="tab" id="pestana-reto" aria-controls="aula-leccion" aria-selected="true">Reto</button>
     <button type="button" role="tab" id="pestana-codigo" aria-controls="aula-practica" aria-selected="false" tabindex="-1">{{if .PanelPropio}}Práctica{{else}}Código{{end}}</button>
   </div>
@@ -53,7 +59,7 @@
           {{if or .Ejemplo .Despues}}
           <div class="guia-parte">
             <h2 class="guia-cabeza"><span class="guia-num" aria-hidden="true">2</span>Mira el ejemplo</h2>
-            {{with .Ejemplo}}<pre class="aula-ejemplo" id="ejemplo"><code>{{.}}</code></pre>{{end}}
+            {{with .Ejemplo}}<pre class="aula-ejemplo" id="ejemplo" tabindex="0"><code>{{.}}</code></pre>{{end}}
             {{if and .EditorVacio .Ejemplo}}
             <div class="ejemplo-memoria" id="ejemplo-memoria" hidden>
               <span id="ejemplo-memoria-texto">Ahora escríbelo tú, de memoria.</span>
@@ -89,6 +95,7 @@
             <div class="aula-pista-texto"><h3>Pista</h3>{{texto .Pista}}</div>
           </details>
           {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
+          {{if .PanelPropio}}<button type="button" class="ide-boton" data-guia aria-haspopup="dialog" hidden>Abrir la guía rápida</button>{{end}}
         </div>
       </details>
 
@@ -120,7 +127,7 @@
             <div class="ide-principal">
               <div class="ide-pestanas">
                 <span class="ide-pestana"{{if and $l (not .PanelPropio)}} data-tipo="{{$l}}"{{end}}>{{if .PanelPropio}}{{.NombreTaller}}{{else}}{{.Archivo}}{{end}}</span>
-                {{if .PanelPropio}}<button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
+                {{if .PanelPropio}}{{with .DetalleTaller}}<span class="taller-detalle">{{.}}</span>{{end}}<button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
               </div>
               {{if not .PanelPropio}}
               <div class="ide-camino"><p>nivel-{{.Nivel.Numero}} › {{.Archivo}}</p><button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button></div>
@@ -210,7 +217,9 @@
                 <span class="ide-version">{{.Version}} · se ejecuta en tu navegador</span>
                 <div class="aula-acciones">
                   <button type="button" class="boton boton-principal boton-escribir" id="escribir">{{if .PanelPropio}}Abrir la práctica{{else}}Escribir el código{{end}}</button>
-                  <button type="button" class="boton boton-secundario" id="ejecutar" disabled><span aria-hidden="true">▶ </span>Ejecutar</button>
+                  {{if and .PanelPropio .Entorno}}<button type="button" class="boton boton-secundario barra-reiniciar" data-reiniciar aria-label="{{.EtiquetaReiniciar}} el reto"><span aria-hidden="true">↺</span></button>
+                  <button type="button" class="boton boton-secundario" id="accion-propia" hidden disabled></button>
+                  {{end}}<button type="button" class="boton boton-secundario" id="ejecutar" disabled><span aria-hidden="true">▶ </span>Ejecutar</button>
                   <button type="button" class="boton boton-principal" id="comprobar" disabled>Comprobar</button>
                   {{if .Siguiente}}<a class="boton boton-principal" id="siguiente" href="{{.Siguiente}}" hidden>{{.SiguienteTexto}}</a>{{end}}
                 </div>
