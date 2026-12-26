@@ -74,7 +74,7 @@ func TestLoNuevoLlegaDesactivado(t *testing.T) {
 	s, admin := servidorConPanel(t)
 	visita := &navegador{t: t, h: s.Handler()}
 	visita.debe("/", []string{"<h3>COBOL</h3>", "<h3>Lua</h3>", "<h3>Python</h3>"}, []string{"<h3>Prolog</h3>"})
-	admin.debe("/admin", []string{fmt.Sprintf("6 de %d lenguajes activos · 19 base + %d propios", totalLenguajes(s), totalLenguajes(s)-2), "Recién agregado", "1 nivel propio · PRO-1", "19 niveles · compartidos con JavaScript", "Ensamblador con lenguaje máquina", "Todavía no hay cambios."}, []string{"admin-modulo\" open"})
+	admin.debe("/admin", []string{fmt.Sprintf("6 de %d lenguajes activos · 19 base + %d propios", totalLenguajes(s), totalLenguajes(s)-2), "Recién agregado", "8 niveles propios · PRO-1 a PRO-8", "19 niveles · compartidos con JavaScript", "Ensamblador con lenguaje máquina", "Todavía no hay cambios."}, []string{"admin-modulo\" open"})
 	admin.cambiar("lenguaje:programacion/pro", "si", "aviso=visibilidad")
 	visita.debe("/", []string{"<h3>Prolog</h3>"}, nil)
 	admin.debe("/admin?abrir=programacion", []string{fmt.Sprintf("7 de %d lenguajes activos", totalLenguajes(s)), `admin-modulo" open`, "Jefa activó <strong>Prolog</strong> (<code>pro</code>) en 01 Programación."}, nil)

@@ -1,0 +1,479 @@
+{
+  "id": "FTN-3",
+  "nombre": "Textos y formatos",
+  "pasos": [
+    "Unir textos",
+    "Letra por letra",
+    "Columnas a medida",
+    "De número a texto"
+  ],
+  "retos": [
+    {
+      "id": "FTN-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Pegar textos",
+      "explicacion": "`//` une dos textos. Pero en Fortran un texto ocupa **siempre su largo completo**: si caben 10 letras y pones 5, el resto son espacios.\n\n`trim(nombre)` quita los espacios del final.",
+      "ejemplo": "program viajes\n  implicit none\n  character(len=12) :: ciudad = 'Cali'\n\n  print *, '[' // ciudad // ']'\n  print *, '[' // trim(ciudad) // ']'\n  print *, len(ciudad), len_trim(ciudad)\nend program viajes\n",
+      "despues": "Con los corchetes se ven los espacios. `len` da el sitio reservado y `len_trim`, las letras de verdad: 12 y 4.",
+      "tarea": "Declara `nombre` con sitio para 10 letras y el valor `Marta`. Muestra `Hola, Marta!`, sin espacios antes del signo.",
+      "pista": "Une tres partes con `//`. La de en medio es `trim(nombre)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "nombre": "character"
+            }
+          },
+          {
+            "salida": [
+              "Hola, Marta!"
+            ]
+          },
+          {
+            "entradas": {
+              "nombre": "Leo"
+            },
+            "salida": [
+              "Hola, Leo!"
+            ]
+          },
+          {
+            "usa": [
+              "//"
+            ],
+            "mensaje": "Sale bien. Ahora une las partes con //."
+          }
+        ]
+      },
+      "exito": "Los demás lenguajes guardan solo las letras. Fortran reserva el sitio desde el principio, y por eso es tan rápido."
+    },
+    {
+      "id": "FTN-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El texto recortado",
+      "explicacion": "Si un texto no cabe en su variable, Fortran **corta lo que sobra y no avisa**. No es un error: es la forma en que guarda los textos.\n\nCuenta las letras, o deja sitio de más: los espacios se quitan con `trim`.",
+      "ejemplo": "program corta\n  implicit none\n  character(len=4) :: fruta\n\n  fruta = 'manzana'\n  print *, fruta\n  fruta = 'uva'\n  print *, '[' // fruta // ']'\nend program corta\n",
+      "despues": "Muestra `manz`, y después `[uva ]` con un espacio.",
+      "tarea": "Debería mostrar `Medellin: 8 horas`, y muestra `Medel`. Arréglalo, y deja sitio hasta para 20 letras.",
+      "pista": "Cambia el número de `len`.",
+      "inicial": "program viaje\n  implicit none\n  character(len=5) :: ciudad = 'Medellin'\n  integer :: horas = 8\n\n  print *, trim(ciudad) // ':', horas, 'horas'\nend program viaje\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Medellin: 8 horas"
+            ]
+          },
+          {
+            "entradas": {
+              "ciudad": "Santiago de Cali"
+            },
+            "salida": [
+              "Santiago de Cali: 8 horas"
+            ],
+            "mensaje": "Probé con «Santiago de Cali» y no cabe. Deja sitio para 20 letras."
+          }
+        ]
+      },
+      "exito": "Este recorte silencioso ha dejado a mucha gente sin su apellido en un recibo."
+    },
+    {
+      "id": "FTN-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Un correo para cada uno",
+      "explicacion": "El resultado de unir textos se puede guardar en otra variable, siempre que quepa.\n\n`len_trim` dice cuántas letras tiene, sin contar los espacios del final.",
+      "ejemplo": "program guardar\n  implicit none\n  character(len=10) :: tema = 'clima'\n  character(len=20) :: archivo\n\n  archivo = trim(tema) // '.txt'\n  print *, trim(archivo), len_trim(archivo)\nend program guardar\n",
+      "despues": "Muestra `clima.txt 9`.",
+      "tarea": "Con `nombre` en `ana` y `apellido` en `ruiz`, los dos con 15 letras, forma en `correo` el texto `ana.ruiz@nexus.lab`. Muéstralo, y debajo `Letras: 18`.",
+      "pista": "A `correo` dale 30 letras. Cada parte variable lleva su `trim`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "nombre": "character",
+              "apellido": "character",
+              "correo": "character"
+            }
+          },
+          {
+            "salida": [
+              "ana.ruiz@nexus.lab",
+              "Letras: 18"
+            ]
+          },
+          {
+            "entradas": {
+              "nombre": "juan",
+              "apellido": "mora"
+            },
+            "salida": [
+              "juan.mora@nexus.lab",
+              "Letras: 19"
+            ]
+          }
+        ]
+      },
+      "exito": "Así se crean las cuentas de una universidad entera en un segundo."
+    },
+    {
+      "id": "FTN-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un trozo del texto",
+      "explicacion": "Con dos posiciones entre paréntesis tomas un trozo: `fecha(1:4)` va de la letra 1 a la 4, **con las dos incluidas**.\n\nSi dejas vacío un lado, llega hasta el borde: `fecha(6:)` es de la 6 hasta el final.\n\nOjo: entre dos textos `print` **no pone espacio**. Si lo quieres, escríbelo dentro del primero.",
+      "ejemplo": "program carro\n  implicit none\n  character(len=6) :: placa = 'KLM482'\n\n  print *, 'Letras: ', placa(1:3)\n  print *, 'Numeros: ', placa(4:)\nend program carro\n",
+      "despues": "Muestra `Letras: KLM` y `Numeros: 482`.",
+      "tarea": "`fecha` guarda `2026-07-20`. Muestra tres líneas: `Dia: 20`, `Mes: 07` y `Anno: 2026`.",
+      "pista": "El año son las letras de la 1 a la 4. El guion es la 5, así que el mes son la 6 y la 7.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "fecha": "character"
+            }
+          },
+          {
+            "salida": [
+              "Dia: 20",
+              "Mes: 07",
+              "Anno: 2026"
+            ]
+          },
+          {
+            "entradas": {
+              "fecha": "1957-04-15"
+            },
+            "salida": [
+              "Dia: 15",
+              "Mes: 04",
+              "Anno: 1957"
+            ],
+            "mensaje": "Probé con otra fecha, 1957-04-15, y los trozos no salen. Tómalos de la variable fecha."
+          }
+        ]
+      },
+      "exito": "El 15 de abril de 1957 se entregó el primer Fortran. ¡Ya tiene unos añitos!"
+    },
+    {
+      "id": "FTN-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Una sola letra",
+      "explicacion": "En una lista, `v(1)` es el primer dato. En un texto **eso no vale**: siempre hacen falta las dos posiciones, aunque sean la misma. La primera letra es `nombre(1:1)`.",
+      "ejemplo": "program letras\n  implicit none\n  character(len=5) :: palabra = 'nube'\n\n  print *, palabra(2:2)\n  print *, palabra(4:4)\nend program letras\n",
+      "despues": "Muestra `u` y `e`.",
+      "tarea": "Arregla el programa para que muestre `Inicial: L`.",
+      "pista": "De la 1 a la 1.",
+      "inicial": "program inicial\n  implicit none\n  character(len=10) :: nombre = 'Lucia'\n\n  print *, 'Inicial: ', nombre(1)\nend program inicial\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Inicial: L"
+            ]
+          },
+          {
+            "entradas": {
+              "nombre": "Beto"
+            },
+            "salida": [
+              "Inicial: B"
+            ]
+          }
+        ]
+      },
+      "exito": "Un texto de Fortran no es una lista de letras: es una sola cosa, de la que tomas trozos."
+    },
+    {
+      "id": "FTN-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Contar vocales",
+      "explicacion": "`index(texto, trozo)` dice **en qué letra empieza** el trozo dentro del texto, o 0 si no está.\n\nHay un truco muy usado: para saber si una letra es una vocal, se busca dentro de `'aeiou'`.",
+      "ejemplo": "program busca\n  implicit none\n  character(len=20) :: frase = 'sol y luna'\n\n  print *, index(frase, 'luna')\n  print *, index(frase, 'mar')\n  print *, index('0123456789', '7') > 0\nend program busca\n",
+      "despues": "`luna` empieza en la 7. `mar` no está: 0. Y el 7 sí es una cifra: `T`.",
+      "tarea": "Cuenta cuántas vocales tiene `frase`, letra por letra, y muestra `Vocales: 7`. La frase es `el mar esta en calma`, con sitio para 20 letras.",
+      "pista": "Recorre de 1 a `len_trim(frase)`. La letra de cada vuelta es `frase(i:i)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "frase": "character"
+            }
+          },
+          {
+            "salida": [
+              "Vocales: 7"
+            ]
+          },
+          {
+            "entradas": {
+              "frase": "xyz"
+            },
+            "salida": [
+              "Vocales: 0"
+            ]
+          },
+          {
+            "entradas": {
+              "frase": "murcielago"
+            },
+            "salida": [
+              "Vocales: 5"
+            ]
+          }
+        ]
+      },
+      "exito": "Cambia `aeiou` por otras letras y tendrás un contador de lo que quieras."
+    },
+    {
+      "id": "FTN-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Tú decides cómo se ve",
+      "explicacion": "Con `print *` Fortran elige los espacios y los decimales. Si quieres decidir tú, cambias el asterisco por un **formato** entre comillas y paréntesis:\n\n- `a`: un texto.\n- `i5`: un entero en 5 sitios.\n- `f8.2`: un número con decimales en 8 sitios, 2 de ellos tras el punto.",
+      "ejemplo": "program medidas\n  implicit none\n  integer :: puertas = 4\n  real :: alto = 1.4567\n\n  print '(a, i3)', 'Puertas:', puertas\n  print '(a, f6.2)', 'Alto:', alto\nend program medidas\n",
+      "despues": "Muestra `Puertas:  4` y `Alto:  1.46`, con el último decimal redondeado.",
+      "tarea": "Declara `total` con 1234.5 y muestra `Total: 1234.50`: el texto, y el número en 8 sitios con 2 decimales.",
+      "pista": "El formato es `'(a, f8.2)'`, y después van una coma, el texto y la variable.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "total": "real"
+            }
+          },
+          {
+            "salida": [
+              "Total: 1234.50"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "total": 7
+            },
+            "salida": [
+              "Total:    7.00"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "total": 99.999
+            },
+            "salida": [
+              "Total:  100.00"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "El dinero siempre con dos decimales: ahora tus recibos parecen de verdad."
+    },
+    {
+      "id": "FTN-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Solo salen asteriscos",
+      "explicacion": "Si un número **no cabe** en el ancho que le diste, Fortran no lo recorta, porque engañaría. Llena el sitio de asteriscos: `*`.\n\nEl ancho cuenta todo: las cifras, el signo menos, el punto y los decimales. `**-12.50` necesita 6 sitios.**",
+      "ejemplo": "program anchos\n  implicit none\n\n  print '(i2)', 99\n  print '(i2)', 100\n  print '(i4)', 100\nend program anchos\n",
+      "despues": "Muestra `99`, `` y ` **100`.**",
+      "tarea": "Febrero sale como `***`. Dales a los dos 6 sitios, para que queden alineados.**",
+      "pista": "Cambia el número que va después de la `i`, en las dos líneas.",
+      "inicial": "program ventas\n  implicit none\n  integer :: enero = 850, febrero = 1250\n\n  print '(a, i3)', 'Enero:  ', enero\n  print '(a, i3)', 'Febrero:', febrero\nend program ventas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Enero:     850",
+              "Febrero:  1250"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "enero": 123456,
+              "febrero": -9
+            },
+            "salida": [
+              "Enero:  123456",
+              "Febrero:    -9"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Si algún día ves asteriscos en un informe, ya sabes qué pasó: la columna se quedó pequeña."
+    },
+    {
+      "id": "FTN-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La tabla del banco",
+      "explicacion": "Los formatos brillan dentro de un ciclo: todas las filas usan el mismo y **las columnas quedan derechas**.\n\nPara el título, `a10` pone un texto en 10 sitios, pegado a la derecha.",
+      "ejemplo": "program tabla\n  implicit none\n  integer :: i\n\n  print '(a5, a8)', 'x', 'raiz'\n  do i = 1, 3\n    print '(i5, f8.3)', i, sqrt(real(i))\n  end do\nend program tabla\n",
+      "despues": "Cada columna del título tiene el mismo ancho que sus números: 5 y 8.",
+      "tarea": "Ahorras 1000.0 en `saldo` y el banco suma un 10 % cada año. Muestra una tabla con el título `Anno` y `Saldo`, y tres filas: el número de año en 4 sitios y el saldo en 10, con 2 decimales.",
+      "pista": "El título lleva `'(a4, a10)'` y las filas, `'(i4, f10.2)'`. Sumar un 10 % es multiplicar por 1.1.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "saldo": "real"
+            }
+          },
+          {
+            "salida": [
+              "Anno     Saldo",
+              "   1   1100.00",
+              "   2   1210.00",
+              "   3   1331.00"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "saldo": 200
+            },
+            "salida": [
+              "Anno     Saldo",
+              "   1    220.00",
+              "   2    242.00",
+              "   3    266.20"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "El tercer año ganas más que el primero: son los intereses de los intereses."
+    },
+    {
+      "id": "FTN-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Escribir dentro de un texto",
+      "explicacion": "`//` une textos, y un número no es un texto. Primero hay que convertirlo.\n\n`write (texto, '(i0)') n` hace lo mismo que mostrar, pero el resultado **se guarda en la variable** en vez de salir por la pantalla. `i0` usa justo los sitios que hacen falta.",
+      "ejemplo": "program letreros\n  implicit none\n  integer :: piso = 12\n  character(len=5) :: letrero\n\n  write (letrero, '(i0)') piso\n  print *, 'Piso-' // trim(letrero) // '-A'\nend program letreros\n",
+      "despues": "Muestra `Piso-12-A`.",
+      "tarea": "Con `numero` en 7, forma y muestra el nombre `foto_7.png`. Usa una variable `texto` con sitio para 10 letras.",
+      "pista": "Dos líneas: el `write` que llena `texto`, y el `print` que une las tres partes.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "numero": "integer",
+              "texto": "character"
+            }
+          },
+          {
+            "salida": [
+              "foto_7.png"
+            ]
+          },
+          {
+            "entradas": {
+              "numero": 245
+            },
+            "salida": [
+              "foto_245.png"
+            ]
+          }
+        ]
+      },
+      "exito": "Así se nombran solos los miles de archivos de una simulación."
+    },
+    {
+      "id": "FTN-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Las nueve y cinco",
+      "explicacion": "`i2` reserva dos sitios y rellena con espacios. Una hora necesita **ceros**: con `i2.2` siempre se ven dos cifras.\n\nEl primer número es el ancho y el segundo, cuántas cifras como mínimo.",
+      "ejemplo": "program serie\n  implicit none\n  integer :: n = 42\n\n  print '(i5)', n\n  print '(i5.5)', n\n  print '(a, i3.3)', 'Agente ', 7\nend program serie\n",
+      "despues": "Muestra `   42`, `00042` y `Agente 007`.",
+      "tarea": "El reloj muestra ` 9: 5`. Haz que muestre `09:05`.",
+      "pista": "Los dos números llevan el mismo cambio.",
+      "inicial": "program reloj\n  implicit none\n  integer :: horas = 9, minutos = 5\n\n  print '(i2, a, i2)', horas, ':', minutos\nend program reloj\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "09:05"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "horas": 14,
+              "minutos": 30
+            },
+            "salida": [
+              "14:30"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "horas": 0,
+              "minutos": 0
+            },
+            "salida": [
+              "00:00"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Los ceros de delante no cambian el número, pero sí cómo se lee."
+    },
+    {
+      "id": "FTN-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Sacar números de un texto",
+      "explicacion": "El camino contrario también existe. `read (texto, *) a, b` lee lo que dice el texto y lo reparte en las variables, separando por espacios.\n\nCada variable recibe su tipo: un `real` puede leer `12.5`, y un `integer`, `3`.",
+      "ejemplo": "program punto\n  implicit none\n  character(len=15) :: dato = '4 7 1.5'\n  integer :: x, y\n  real :: peso\n\n  read (dato, *) x, y, peso\n  print *, x + y, peso * 2\nend program punto\n",
+      "despues": "Muestra `11 3.0`.",
+      "tarea": "`linea` guarda `12.5 3`: un `precio` y una `cantidad`. Léelos y muestra `Total:` con el producto, en 8 sitios y con 2 decimales.",
+      "pista": "`read (linea, *) precio, cantidad`, en el mismo orden en que están escritos.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "linea": "character",
+              "precio": "real",
+              "cantidad": "integer"
+            }
+          },
+          {
+            "salida": [
+              "Total:   37.50"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "linea": "4.25 10"
+            },
+            "salida": [
+              "Total:   42.50"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Los datos de las estaciones del clima llegan así, en líneas de texto."
+    }
+  ]
+}

@@ -1,0 +1,496 @@
+{
+  "id": "FOR-2",
+  "nombre": "Repetir",
+  "pasos": [
+    "Contar con do y loop",
+    "Acumular",
+    "Repetir hasta",
+    "Repetir mientras"
+  ],
+  "retos": [
+    {
+      "id": "FOR-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Del cero al cuatro",
+      "explicacion": "Para repetir se usa `do` … `loop`, siempre dentro de una palabra. Antes de `do` van dos números: **primero el final y después el principio**.\n\nDentro del ciclo, `i` pone en la pila el número de la vuelta. El final no se incluye: `5 0 do` da las vueltas 0, 1, 2, 3 y 4.",
+      "ejemplo": ": saluda 3 0 do .\" Hola \" loop ;\n: vueltas 3 0 do i . loop ;\nsaluda\nvueltas\n",
+      "despues": "Muestra `Hola` tres veces, y después `0 1 2`.",
+      "tarea": "Crea la palabra `cuenta`, que muestra los números del 0 al 4. Después úsala.",
+      "pista": "Son 5 vueltas que empiezan en 0: `5 0 do`. Dentro, `i .`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cuenta",
+            "pila": [],
+            "deja": [],
+            "salida": "0 1 2 3 4"
+          },
+          {
+            "salida": "0 1 2 3 4",
+            "mensaje": "La palabra funciona. Ahora úsala: escribe cuenta en una línea aparte."
+          }
+        ]
+      },
+      "exito": "Restar los dos números te dice cuántas vueltas da: 5 menos 0, cinco."
+    },
+    {
+      "id": "FOR-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El diez que no sale",
+      "explicacion": "El final de `do` es **donde se para**, no el último que se usa. Con `4 1 do` las vueltas son 1, 2 y 3.\n\nPor eso, para llegar hasta un número, el final es uno más.",
+      "ejemplo": ": hasta-cuatro 4 1 do i . loop ;\n: con-el-cuatro 5 1 do i . loop ;\nhasta-cuatro cr\ncon-el-cuatro\n",
+      "despues": "La primera muestra `1 2 3`. La segunda, `1 2 3 4`.",
+      "tarea": "La palabra `diez` debería mostrar del 1 al 10, y se queda en el 9. Arréglala.",
+      "pista": "Cambia solo el primer número.",
+      "inicial": ": diez 10 1 do i . loop ;\ndiez\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "diez",
+            "pila": [],
+            "deja": [],
+            "salida": "1 2 3 4 5 6 7 8 9 10"
+          },
+          {
+            "salida": "1 2 3 4 5 6 7 8 9 10"
+          }
+        ]
+      },
+      "exito": "Contar uno de más o de menos es el error más repetido de la programación, en todos los lenguajes."
+    },
+    {
+      "id": "FOR-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La tabla de multiplicar",
+      "explicacion": "Los números que ya estaban en la pila siguen ahí durante el ciclo. Si cada vuelta necesita uno, saca una copia con `dup`. Al terminar sobra el original: tíralo con `drop`.",
+      "ejemplo": ": mas ( n -- ) 4 1 do dup i + . loop drop ;\n10 mas\n",
+      "despues": "Muestra `11 12 13`, y la pila queda vacía.",
+      "tarea": "Escribe `tabla`, que recibe un número y muestra sus cinco primeros múltiplos: con el 7, `7 14 21 28 35`. Después pruébala con el 7.",
+      "pista": "Las vueltas van del 1 al 5. En cada una: copia, multiplica por `i` y muestra.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "tabla",
+            "pila": [
+              7
+            ],
+            "deja": [],
+            "salida": "7 14 21 28 35"
+          },
+          {
+            "llama": "tabla",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "3 6 9 12 15"
+          },
+          {
+            "salida": "7 14 21 28 35",
+            "mensaje": "La palabra funciona. Ahora pruébala con el 7: 7 tabla"
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Mira la columna de la pila a la derecha: al terminar tiene que estar vacía."
+    },
+    {
+      "id": "FOR-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un poco más cada día",
+      "explicacion": "Para sumar muchos números, deja un total en la pila **antes** del ciclo, empezando en 0. Cada vuelta le suma algo, y al final el total sigue ahí.",
+      "ejemplo": ": pares ( -- total ) 0 5 1 do i 2* + loop ;\npares .\n",
+      "despues": "Suma 2 + 4 + 6 + 8 y muestra 20.",
+      "tarea": "Ahorras 1 moneda el primer día, 2 el segundo, 3 el tercero… Escribe `ahorro`, que deja cuánto tienes después de 10 días. Después muéstralo.",
+      "pista": "Empieza con un `0`. Las vueltas van del 1 al 10, y en cada una se suma `i`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "ahorro",
+            "pila": [],
+            "deja": [
+              55
+            ]
+          },
+          {
+            "salida": "55",
+            "mensaje": "La palabra funciona. Ahora muestra el resultado: ahorro ."
+          },
+          {
+            "usa": [
+              "do"
+            ],
+            "mensaje": "El total es ese, pero deja que lo sume Forth con un ciclo."
+          }
+        ]
+      },
+      "exito": "La primera moneda parece poca cosa, y en diez días son 55."
+    },
+    {
+      "id": "FOR-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Cero vueltas",
+      "explicacion": "`do` siempre da **al menos una vuelta**, y si el final y el principio son iguales no sabe dónde parar: sigue casi para siempre.\n\nCuando el número de vueltas puede ser cero, usa `?do`: mira antes de empezar, y si no hay nada que hacer, se salta el ciclo.",
+      "ejemplo": ": puntos ( n -- ) 0 ?do .\" *\" loop ;\n3 puntos\n0 puntos\n",
+      "despues": "Muestra tres asteriscos y después nada, sin quejarse.",
+      "tarea": "`suma` funciona con el 4, pero con el 0 se queda dando vueltas. Arréglala: la suma de nada es 0.",
+      "pista": "Es un solo signo.",
+      "inicial": ": suma ( n -- total ) 0 swap 0 do i + loop ;\n4 suma .\n0 suma .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "suma",
+            "pila": [
+              4
+            ],
+            "deja": [
+              6
+            ]
+          },
+          {
+            "llama": "suma",
+            "pila": [
+              0
+            ],
+            "deja": [
+              0
+            ]
+          },
+          {
+            "llama": "suma",
+            "pila": [
+              10
+            ],
+            "deja": [
+              45
+            ]
+          },
+          {
+            "salida": "6 0"
+          }
+        ]
+      },
+      "exito": "Las listas vacías y los ceros llegan tarde o temprano. `?do` es la opción prudente."
+    },
+    {
+      "id": "FOR-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Potencias",
+      "explicacion": "Dentro del ciclo, `over` copia el **segundo** de la pila. Así puedes tener debajo un número que se usa en cada vuelta, y encima el resultado que va creciendo.\n\n`nip` tira el segundo y deja el de encima.",
+      "ejemplo": ": sumas ( n veces -- r ) 0 swap 0 ?do over + loop nip ;\n5 3 sumas .\n",
+      "despues": "Suma 5 tres veces: 15. Al final, `nip` se lleva el 5 que quedó debajo.",
+      "tarea": "Escribe `potencia`, que recibe la base y el exponente: `2 10 potencia` multiplica el 2 diez veces y deja 1024. Cualquier número elevado a 0 da 1. Muestra 2 elevado a 10.",
+      "pista": "Es como `sumas`, pero multiplicando. Y para multiplicar se empieza en 1, no en 0.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "potencia",
+            "pila": [
+              2,
+              10
+            ],
+            "deja": [
+              1024
+            ]
+          },
+          {
+            "llama": "potencia",
+            "pila": [
+              5,
+              3
+            ],
+            "deja": [
+              125
+            ]
+          },
+          {
+            "llama": "potencia",
+            "pila": [
+              7,
+              0
+            ],
+            "deja": [
+              1
+            ]
+          },
+          {
+            "llama": "potencia",
+            "pila": [
+              9,
+              1
+            ],
+            "deja": [
+              9
+            ]
+          },
+          {
+            "salida": "1024",
+            "mensaje": "La palabra funciona. Ahora muestra 2 elevado a 10."
+          }
+        ]
+      },
+      "exito": "Diez veces el doble ya pasa de mil. Por eso un kilobyte son 1024."
+    },
+    {
+      "id": "FOR-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Repetir hasta que se cumpla",
+      "explicacion": "Con `do` sabes cuántas vueltas quieres. Si no lo sabes, usa `begin` … `until`: repite **hasta que** se cumpla la condición que pones antes de `until`.\n\nLa condición gasta su número, así que se compara una copia: `dup 100 >`.",
+      "ejemplo": ": baja ( n -- ) begin dup . 1- dup 0= until drop ;\n4 baja\n",
+      "despues": "Muestra `4 3 2 1`. Cuando llega a 0, para.",
+      "tarea": "Escribe `supera`, que duplica un número una y otra vez hasta que pase de 100, y deja el resultado. Pruébala con el 3 y muéstralo: 3, 6, 12, 24, 48, 96, **192**.",
+      "pista": "Dentro del ciclo van dos cosas: duplicar con `2*`, y mirar si la copia es mayor que 100.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "supera",
+            "pila": [
+              3
+            ],
+            "deja": [
+              192
+            ]
+          },
+          {
+            "llama": "supera",
+            "pila": [
+              50
+            ],
+            "deja": [
+              200
+            ],
+            "mensaje": "Con 50 debería dejar 200: el 100 justo todavía no pasa de 100."
+          },
+          {
+            "llama": "supera",
+            "pila": [
+              60
+            ],
+            "deja": [
+              120
+            ]
+          },
+          {
+            "salida": "192",
+            "mensaje": "La palabra funciona. Ahora pruébala con el 3 y muestra el resultado."
+          }
+        ]
+      },
+      "exito": "El `until` va al final, así que el ciclo da siempre al menos una vuelta."
+    },
+    {
+      "id": "FOR-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El ciclo que no avanza",
+      "explicacion": "Un ciclo solo termina si **algo cambia** en cada vuelta y se acerca al final. Si no, la condición es siempre la misma y no para nunca.\n\nAntes de ejecutar un ciclo, pregúntate: ¿qué es distinto en la próxima vuelta?",
+      "ejemplo": ": sube ( n -- ) begin dup . 1+ dup 5 = until drop ;\n2 sube\n",
+      "despues": "Muestra `2 3 4`. El `1+` es lo que lo acerca al 5.",
+      "tarea": "Este programa debería mostrar `3 2 1`, y muestra el 3 sin parar. Añade lo que falta.",
+      "pista": "Después de mostrar el número hay que restarle 1.",
+      "inicial": ": baja ( n -- ) begin dup . dup 0= until drop ;\n3 baja\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "baja",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "3 2 1"
+          },
+          {
+            "llama": "baja",
+            "pila": [
+              1
+            ],
+            "deja": [],
+            "salida": "1"
+          },
+          {
+            "salida": "3 2 1"
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Todos los programadores han escrito alguna vez un ciclo sin fin. Aquí el editor lo detiene por ti."
+    },
+    {
+      "id": "FOR-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Cuántas cifras tiene?",
+      "explicacion": "Dividir entre 10 quita la última cifra: `2026 10 /` deja 202. Si repites hasta llegar a 0, el número de vueltas es el número de cifras.\n\nCuando llevas dos números en la pila, `swap` pone encima el que toca en cada momento.",
+      "ejemplo": "\\ veces que se puede partir por la mitad\n: mitades ( n -- veces ) 0 swap begin 2/ swap 1+ swap dup 0= until drop ;\n8 mitades .\n",
+      "despues": "8, 4, 2, 1, 0: son 4 pasos.",
+      "tarea": "Escribe `cifras`, que dice cuántas cifras tiene un número. El 0 tiene una. Muestra las de 2026.",
+      "pista": "Lleva dos números: debajo la cuenta, que empieza en 0, y encima lo que queda del número.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cifras",
+            "pila": [
+              2026
+            ],
+            "deja": [
+              4
+            ]
+          },
+          {
+            "llama": "cifras",
+            "pila": [
+              7
+            ],
+            "deja": [
+              1
+            ]
+          },
+          {
+            "llama": "cifras",
+            "pila": [
+              0
+            ],
+            "deja": [
+              1
+            ],
+            "mensaje": "El 0 también tiene una cifra. Con until, el ciclo da siempre al menos una vuelta."
+          },
+          {
+            "llama": "cifras",
+            "pila": [
+              100000
+            ],
+            "deja": [
+              6
+            ]
+          },
+          {
+            "salida": "4",
+            "mensaje": "La palabra funciona. Ahora muestra cuántas cifras tiene 2026."
+          }
+        ]
+      },
+      "exito": "Con `until` el caso del 0 sale solo. Con otro ciclo habría que tratarlo aparte."
+    },
+    {
+      "id": "FOR-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Mirar antes de entrar",
+      "explicacion": "`begin` … `while` … `repeat` pregunta **antes** de cada vuelta. Entre `begin` y `while` va la condición, y entre `while` y `repeat`, lo que se repite.\n\nSi la condición no se cumple desde el principio, no da ninguna vuelta.",
+      "ejemplo": ": come ( panes -- ) begin dup 0> while .\" Ñam \" 1- repeat drop ;\n2 come\n0 come\n",
+      "despues": "Con 2 panes come dos veces. Con 0, ninguna.",
+      "tarea": "Escribe `atras`, una cuenta atrás que muestra desde el número hasta 1 y termina con `Ya`. Con 0 solo muestra `Ya`. Pruébala con el 3.",
+      "pista": "La condición es `dup 0>`. Dentro: muestra una copia y resta 1. Al salir queda un 0 en la pila.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "atras",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "3 2 1 Ya"
+          },
+          {
+            "llama": "atras",
+            "pila": [
+              0
+            ],
+            "deja": [],
+            "salida": "Ya",
+            "mensaje": "Con 0 solo tiene que mostrar «Ya», y no dejar nada en la pila."
+          },
+          {
+            "salida": "3 2 1 Ya",
+            "mensaje": "La palabra funciona. Ahora pruébala con el 3."
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Regla práctica: si puede haber cero vueltas, usa `while`. Si siempre hay una, `until`."
+    },
+    {
+      "id": "FOR-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Ya lo encontraste, para",
+      "explicacion": "Un ciclo `do` da todas sus vueltas, aunque ya tengas lo que buscabas. `leave` lo corta **en ese momento** y sigue detrás de `loop`.\n\nCasi siempre va dentro de un `if`.",
+      "ejemplo": ": hasta-el-cinco 100 0 do i . i 5 = if leave then loop ;\nhasta-el-cinco\n",
+      "despues": "Muestra del 0 al 5, y las otras 94 vueltas no las da.",
+      "tarea": "Este programa muestra `21 28 35`, y solo tiene que mostrar el primero. Haz que pare al encontrarlo.",
+      "pista": "Pon `leave` justo antes de `then`.",
+      "inicial": "\\ el primer número entre 20 y 40 que se divide entre 7\n: busca 41 20 do i 7 mod 0= if i . then loop ;\nbusca\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "busca",
+            "pila": [],
+            "deja": [],
+            "salida": "21"
+          },
+          {
+            "usa": [
+              "leave"
+            ],
+            "mensaje": "Muestra lo que toca. Ahora consíguelo con leave, sin cambiar los números del ciclo."
+          },
+          {
+            "usa": [
+              "41",
+              "20"
+            ],
+            "mensaje": "Deja el ciclo de 20 a 40 como estaba, y córtalo con leave."
+          }
+        ]
+      },
+      "exito": "Con tres números da igual. Con tres millones, parar a tiempo es la diferencia entre un segundo y un minuto."
+    },
+    {
+      "id": "FOR-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El juego del pum",
+      "explicacion": "En una rueda, cada persona dice un número. Si es múltiplo de 3, dice **pum**.\n\n`i 3 mod` es lo que sobra al dividir entre 3: si es 0, es múltiplo.",
+      "ejemplo": ": tipo ( -- ) 5 1 do i 2 mod 0= if .\" par \" else .\" impar \" then loop ;\ntipo\n",
+      "tarea": "Escribe `juego`: cuenta del 1 al 15 y en los múltiplos de 3 muestra `pum`. Empieza así: `1 2 pum 4 5 pum`. Después úsala.",
+      "pista": "Un ciclo del 1 al 15 y un `if` … `else` … `then` dentro. Deja un espacio después de pum.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "juego",
+            "pila": [],
+            "deja": [],
+            "salida": "1 2 pum 4 5 pum 7 8 pum 10 11 pum 13 14 pum"
+          },
+          {
+            "salida": "1 2 pum 4 5 pum 7 8 pum 10 11 pum 13 14 pum",
+            "mensaje": "La palabra funciona. Ahora úsala."
+          }
+        ]
+      },
+      "exito": "Es la versión corta de una pregunta clásica en entrevistas de trabajo para programadores."
+    }
+  ]
+}

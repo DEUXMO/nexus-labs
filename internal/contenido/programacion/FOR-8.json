@@ -1,0 +1,525 @@
+{
+  "id": "FOR-8",
+  "nombre": "Proyecto: posar una nave",
+  "pasos": [
+    "El tablero",
+    "La física",
+    "El piloto",
+    "El alunizaje"
+  ],
+  "retos": [
+    {
+      "id": "FOR-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Los mandos de la nave",
+      "explicacion": "Vas a programar una nave que se posa en la Luna. Forth se usó en naves y telescopios de verdad, porque ocupa poco y contesta rápido.\n\nTodo programa grande empieza por decidir **qué hay que recordar**. Aquí, tres cosas: la altura, la velocidad de bajada y la gasolina.",
+      "ejemplo": "variable pila-restante\nvariable pasos\n: enciende ( -- ) 100 pila-restante ! 0 pasos ! ;\n: estado ( -- ) pila-restante @ 5 .r pasos @ 5 .r cr ;\nenciende estado\n",
+      "despues": "Un robot, con dos datos: una palabra los prepara y otra los muestra en columnas.",
+      "tarea": "Crea las variables `altura`, `velocidad` y `gasolina`. Escribe `empieza`, que las pone en 100, 0 y 40, y `tablero`, que muestra las tres en ese orden, en 4 sitios cada una, y baja de línea. Usa las dos.",
+      "pista": "Es el ejemplo con tres variables y `4 .r`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "empieza altura @ velocidad @ gasolina @",
+            "deja": [
+              100,
+              0,
+              40
+            ]
+          },
+          {
+            "prueba": "5 altura ! 6 velocidad ! 7 gasolina ! empieza altura @ velocidad @ gasolina @",
+            "deja": [
+              100,
+              0,
+              40
+            ],
+            "mensaje": "La palabra empieza tiene que dejar los tres valores del principio, aunque hayan cambiado."
+          },
+          {
+            "prueba": "9 altura ! 12 velocidad ! 3 gasolina ! tablero",
+            "deja": [],
+            "salida": "   9  12   3",
+            "exacta": true
+          },
+          {
+            "salida": " 100   0  40",
+            "exacta": true,
+            "mensaje": "Las palabras funcionan. Ahora usa empieza y después tablero."
+          }
+        ]
+      },
+      "exito": "Con `empieza` podrás repetir el vuelo todas las veces que quieras."
+    },
+    {
+      "id": "FOR-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La barra que se sale",
+      "explicacion": "Una barra de gasolina ocupa siempre lo mismo: las casillas llenas y las vacías **suman 10**. Si hay 4 llenas, las vacías son 10 menos 4.",
+      "ejemplo": ": corazones ( vidas -- )\n  dup 0 ?do .\" V\" loop\n  3 swap - 0 ?do .\" _\" loop ;\n2 corazones cr\n0 corazones\n",
+      "despues": "Con 2 vidas muestra `VV_`, y con ninguna, `___`.",
+      "tarea": "Con 40 de gasolina, la barra debería ser `####......`, y muestra diez puntos en vez de seis. Arréglala.",
+      "pista": "Cambia el `10` de la tercera línea por `10 swap -`, y mira si todavía sobra el `drop`.",
+      "inicial": "\\ una barra de 10: llena con # y vacía con .\n: barra ( n -- )\n  10 / dup 0 ?do [char] # emit loop\n  10 0 ?do [char] . emit loop drop ;\n40 barra\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "barra",
+            "pila": [
+              40
+            ],
+            "deja": [],
+            "salida": "####......"
+          },
+          {
+            "llama": "barra",
+            "pila": [
+              100
+            ],
+            "deja": [],
+            "salida": "##########"
+          },
+          {
+            "llama": "barra",
+            "pila": [
+              0
+            ],
+            "deja": [],
+            "salida": ".........."
+          },
+          {
+            "llama": "barra",
+            "pila": [
+              75
+            ],
+            "deja": [],
+            "salida": "#######..."
+          },
+          {
+            "salida": "####......"
+          }
+        ]
+      },
+      "exito": "Prueba siempre los extremos: vacía del todo y llena del todo."
+    },
+    {
+      "id": "FOR-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Dibujar la nave",
+      "explicacion": "La pantalla se dibuja de arriba abajo, pero la altura se cuenta de abajo arriba. Con 6 filas, la de arriba es la 5 y la del suelo la 0: por eso la fila es `5 i -`.\n\nCada fila son 20 metros: `altura @ 20 /` dice en cuál está la nave.",
+      "ejemplo": "variable sitio\n: pista ( -- ) 8 0 do i sitio @ = if .\" o\" else .\" _\" then loop cr ;\n2 sitio ! pista\n5 sitio ! pista\n",
+      "despues": "El mismo truco, de lado: la bola sale en su casilla y el resto son rayas.",
+      "tarea": "Escribe `escena`, que dibuja 6 filas: una `A` en la fila de la nave y un `.` en las demás. Pon la altura en 60 y dibújala.",
+      "pista": "En cada vuelta compara la fila, `5 i -`, con `altura @ 20 /`. Después de cada una, `cr`.",
+      "inicial": "variable altura\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "60 altura ! escena",
+            "deja": [],
+            "salida": ".\n.\nA\n.\n.\n."
+          },
+          {
+            "prueba": "100 altura ! escena",
+            "deja": [],
+            "salida": "A\n.\n.\n.\n.\n."
+          },
+          {
+            "prueba": "0 altura ! escena",
+            "deja": [],
+            "salida": ".\n.\n.\n.\n.\nA",
+            "mensaje": "Con altura 0, la nave está en el suelo: la última fila."
+          },
+          {
+            "salida": ".\n.\nA\n.\n.\n.",
+            "mensaje": "La palabra funciona. Ahora pon la altura en 60 y dibuja la escena."
+          }
+        ]
+      },
+      "exito": "Ya tienes un dibujo que cambia solo con cambiar un número."
+    },
+    {
+      "id": "FOR-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "La Luna tira de la nave",
+      "explicacion": "Un juego avanza **a pasos**: aquí, cada paso es un segundo. En cada uno pasan dos cosas, siempre en el mismo orden:\n\n1. La Luna atrae la nave: la velocidad de bajada sube 2.\n2. La nave baja tantos metros como diga la velocidad.",
+      "ejemplo": "variable dinero\nvariable gasto\n100 dinero ! 5 gasto !\n: dia ( -- ) 1 gasto +! gasto @ negate dinero +! ;\ndia dia\ndinero @ .\n",
+      "despues": "Cada día se gasta 1 más: 6 y 7. Quedan 87.",
+      "tarea": "Escribe `cae`, que hace un segundo de caída. Después empieza, cae tres veces y muestra la altura: baja 2, 4 y 6, y quedan 88.",
+      "pista": "`2 velocidad +!`, y después resta la velocidad de la altura con `negate` y `+!`.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "empieza cae altura @ velocidad @",
+            "deja": [
+              98,
+              2
+            ]
+          },
+          {
+            "prueba": "empieza cae cae cae altura @ velocidad @",
+            "deja": [
+              88,
+              6
+            ]
+          },
+          {
+            "salida": "88",
+            "mensaje": "La palabra funciona. Ahora empieza, cae tres veces y muestra la altura."
+          }
+        ]
+      },
+      "exito": "Los simuladores de vuelo hacen lo mismo, con pasos mucho más cortos."
+    },
+    {
+      "id": "FOR-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Debajo del suelo",
+      "explicacion": "Si la nave está a 5 metros y baja 11, la cuenta dice -6: ¡estaría enterrada! El programa hace lo que le dijiste, no lo que pasa de verdad.\n\nPara que un número no pase de un tope están `max` y `min`: `0 max` deja un 0 si el número es negativo.",
+      "ejemplo": "-6 0 max .\n8 0 max .\n: volumen ( n -- v ) 0 max 10 min ;\n25 volumen .\n",
+      "despues": "Muestra `0 8 10`. El último queda entre 0 y 10.",
+      "tarea": "Cambia `cae` para que la altura nunca sea menor que 0.",
+      "pista": "Calcula la altura nueva en la pila, ponle `0 max` y guárdala con `!`.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! velocidad @ negate altura +! ;\nempieza\n5 altura ! 9 velocidad !\ncae\naltura @ .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "empieza 5 altura ! 9 velocidad ! cae altura @ velocidad @",
+            "deja": [
+              0,
+              11
+            ],
+            "mensaje": "A 5 metros y con velocidad 9, la nave llega al suelo: altura 0, y la velocidad sube a 11."
+          },
+          {
+            "prueba": "empieza cae cae cae altura @",
+            "deja": [
+              88
+            ]
+          },
+          {
+            "prueba": "empieza 4 altura ! 2 velocidad ! cae altura @",
+            "deja": [
+              0
+            ]
+          },
+          {
+            "salida": "0"
+          }
+        ]
+      },
+      "exito": "Poner topes a los números evita muchos comportamientos raros en los juegos."
+    },
+    {
+      "id": "FOR-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Encender el motor",
+      "explicacion": "El motor frena la caída, y gasta gasolina: **1 de gasolina quita 1 de velocidad**.\n\nSi pides más de lo que queda, se usa solo lo que hay. Para eso, `min` con la gasolina.",
+      "ejemplo": "variable agua\n10 agua !\n: riega ( n -- ) agua @ min dup negate agua +! . ;\n4 riega\n9 riega\nagua @ .\n",
+      "despues": "Riega 4, después los 6 que quedan, y el depósito acaba en 0.",
+      "tarea": "Escribe `frena`, que recibe cuánto motor usar y resta eso de la gasolina y de la velocidad. Empieza, cae dos veces, frena 3 y muestra la velocidad y la gasolina.",
+      "pista": "`gasolina @ min` te da lo que se puede usar de verdad. Resta una copia de cada variable.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! altura @ velocidad @ - 0 max altura ! ;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "empieza cae cae 3 frena velocidad @ gasolina @",
+            "deja": [
+              1,
+              37
+            ]
+          },
+          {
+            "prueba": "empieza 20 velocidad ! 5 gasolina ! 8 frena velocidad @ gasolina @",
+            "deja": [
+              15,
+              0
+            ],
+            "mensaje": "Si quedan 5 de gasolina y pido 8, solo se usan 5: la velocidad pasa de 20 a 15 y la gasolina queda en 0."
+          },
+          {
+            "prueba": "empieza 7 velocidad ! 0 frena velocidad @ gasolina @",
+            "deja": [
+              7,
+              40
+            ]
+          },
+          {
+            "salida": "1 37",
+            "mensaje": "La palabra funciona. Ahora empieza, cae dos veces, frena 3 y muestra la velocidad y la gasolina."
+          }
+        ]
+      },
+      "exito": "La nave ya tiene física. Falta alguien que la pilote."
+    },
+    {
+      "id": "FOR-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Hasta tocar el suelo",
+      "explicacion": "¿Cuántos segundos tarda en caer? No lo sabemos, así que toca `begin` … `while` … `repeat`: **mientras** la altura sea mayor que 0, un segundo más.\n\nLa cuenta de segundos va en la pila, esperando debajo.",
+      "ejemplo": "variable velas\n5 velas !\n: soplos ( -- n ) 0 begin velas @ 0> while -2 velas +! 1+ repeat ;\nsoplos .\n",
+      "despues": "Cada soplo apaga 2 velas. Con 5 hacen falta 3.",
+      "tarea": "Escribe `caida`: empieza el vuelo, deja caer la nave sin frenar hasta el suelo, y deja en la pila cuántos segundos tardó. Muestra los segundos y la velocidad del golpe.",
+      "pista": "Después de `empieza`, un `0` para la cuenta. En cada vuelta, `cae 1+`.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! altura @ velocidad @ - 0 max altura ! ;\n: frena ( n -- ) gasolina @ min dup negate gasolina +! negate velocidad +! ;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "caida altura @ velocidad @",
+            "deja": [
+              10,
+              0,
+              20
+            ]
+          },
+          {
+            "prueba": "caida caida",
+            "deja": [
+              10,
+              10
+            ],
+            "mensaje": "Si uso caida dos veces, debería dejar 10 las dos. Empieza el vuelo de nuevo dentro de la palabra."
+          },
+          {
+            "salida": "10 20",
+            "mensaje": "La palabra funciona. Ahora muestra los segundos y la velocidad del golpe."
+          }
+        ]
+      },
+      "exito": "10 segundos y un golpe a 20. Nadie querría ir en esa nave: hay que frenar."
+    },
+    {
+      "id": "FOR-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El piloto que no baja",
+      "explicacion": "`piloto` decide cuánto motor usar en cada segundo. Este siempre frena 3, y la Luna solo acelera 2: la nave **sube** hasta que se queda sin gasolina, y después cae como una piedra.\n\nUn buen piloto mira los instrumentos antes de decidir.",
+      "ejemplo": "variable grados\n: estufa ( -- n ) grados @ 18 < if 5 else 0 then ;\n12 grados ! estufa .\n21 grados ! estufa .\n",
+      "despues": "Con frío pone 5, y con calor no gasta: `5 0`.",
+      "tarea": "Cambia `piloto` para que use 2 de motor solo cuando la velocidad sea mayor que 4, y 0 en los demás casos.",
+      "pista": "`velocidad @ 4 >`, y un `if` que deje un número en cada rama.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! altura @ velocidad @ - 0 max altura ! ;\n: frena ( n -- ) gasolina @ min dup negate gasolina +! negate velocidad +! ;\n: piloto ( -- n ) 3 ;\n: vuela ( -- s )\n  empieza 0\n  begin altura @ 0> while\n    piloto frena cae 1+\n  repeat ;\nvuela .\nvelocidad @ .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "0 velocidad ! piloto 4 velocidad ! piloto 5 velocidad ! piloto 9 velocidad ! piloto",
+            "deja": [
+              0,
+              0,
+              2,
+              2
+            ],
+            "mensaje": "Con velocidad 0 y 4 debería dejar 0. Con 5 y 9, debería dejar 2."
+          },
+          {
+            "prueba": "vuela velocidad @ gasolina @",
+            "deja": [
+              18,
+              6,
+              10
+            ]
+          },
+          {
+            "salida": "18 6"
+          }
+        ]
+      },
+      "exito": "Llega a 6 en vez de 20, y todavía le sobra gasolina."
+    },
+    {
+      "id": "FOR-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cambiar de piloto",
+      "explicacion": "Para comparar pilotos no hace falta copiar el vuelo entero. Si `vuela` recibe **el piloto como dato**, sirve para todos: en cada segundo lo ejecuta y usa el número que deja.",
+      "ejemplo": ": juega ( xt -- ) 3 0 do dup execute . loop drop ;\n: prudente ( -- n ) 1 ;\n: valiente ( -- n ) 5 ;\n' prudente juega cr\n' valiente juega\n",
+      "despues": "El mismo juego con dos jugadores: `1 1 1` y `5 5 5`.",
+      "tarea": "Escribe `vuela`, que recibe un piloto y hace el vuelo completo. Escribe dos: `quieto`, que siempre deja 0, y `suave`, que deja 2 si la velocidad pasa de 4 y si no 0. Vuela con los dos y muestra la velocidad de cada golpe.",
+      "pista": "Dentro del ciclo: `dup execute frena cae`. Al terminar, tira el piloto con `drop`.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! altura @ velocidad @ - 0 max altura ! ;\n: frena ( n -- ) gasolina @ min dup negate gasolina +! negate velocidad +! ;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "' quieto vuela velocidad @",
+            "deja": [
+              20
+            ]
+          },
+          {
+            "prueba": "' suave vuela velocidad @",
+            "deja": [
+              6
+            ]
+          },
+          {
+            "prueba": ": tope velocidad @ ; ' tope vuela velocidad @ altura @",
+            "deja": [
+              16,
+              0
+            ],
+            "mensaje": "Debería servir con otro piloto: probé uno que frena todo lo que puede."
+          },
+          {
+            "salida": "20 6",
+            "mensaje": "Las palabras funcionan. Ahora vuela con quieto y con suave, y muestra la velocidad de cada golpe."
+          }
+        ]
+      },
+      "exito": "Así se prueban los pilotos automáticos: mil vuelos en el computador antes del primero de verdad."
+    },
+    {
+      "id": "FOR-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "¿Qué tal el aterrizaje?",
+      "explicacion": "La velocidad al tocar el suelo decide cómo salió. Son tres resultados, y eso se escribe bien con preguntas que **salen en cuanto saben la respuesta**.",
+      "ejemplo": ": clima ( grados -- )\n  dup 0 <= if drop .\" Hielo\" exit then\n  20 <= if .\" Fresco\" exit then\n  .\" Calor\" ;\n-3 clima cr\n15 clima\n",
+      "despues": "Muestra `Hielo` y `Fresco`.",
+      "tarea": "Escribe `nota`, que recibe la velocidad: hasta 4 muestra `Perfecto`, hasta 10 `Con golpe`, y si es más, `Choque`. Pruébala con 6.",
+      "pista": "La primera pregunta usa una copia. No olvides el `drop` antes de salir.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "nota",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "Perfecto"
+          },
+          {
+            "llama": "nota",
+            "pila": [
+              4
+            ],
+            "deja": [],
+            "salida": "Perfecto"
+          },
+          {
+            "llama": "nota",
+            "pila": [
+              6
+            ],
+            "deja": [],
+            "salida": "Con golpe"
+          },
+          {
+            "llama": "nota",
+            "pila": [
+              10
+            ],
+            "deja": [],
+            "salida": "Con golpe"
+          },
+          {
+            "llama": "nota",
+            "pila": [
+              20
+            ],
+            "deja": [],
+            "salida": "Choque"
+          },
+          {
+            "salida": "Con golpe",
+            "mensaje": "La palabra funciona. Ahora pruébala con 6."
+          }
+        ]
+      },
+      "exito": "El piloto suave saca «Con golpe». En el siguiente reto lo mejoras."
+    },
+    {
+      "id": "FOR-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Sin gasolina a mitad de camino",
+      "explicacion": "Este piloto quiere bajar muy despacio desde el principio, y **gasta toda la gasolina arriba**. Cuando de verdad hace falta frenar, ya no queda.\n\nLos pilotos de verdad hacen lo contrario: caen libres al principio y frenan al final, cuando el suelo está cerca.",
+      "ejemplo": "variable quedan\n: ritmo ( -- n ) quedan @ 10 > if 1 else 4 then ;\n30 quedan ! ritmo .\n8 quedan ! ritmo .\n",
+      "despues": "Un corredor que guarda fuerzas: va a 1 y, en los últimos 10, a 4.",
+      "tarea": "Cambia `piloto` para que la nave se pose con `Perfecto`. Hay muchas formas de lograrlo: prueba la tuya.",
+      "pista": "Mientras la altura sea mayor que 40, deja 0. Después, frena lo que sobre de 2: `velocidad @ 2 - 0 max`.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! altura @ velocidad @ - 0 max altura ! ;\n: frena ( n -- ) gasolina @ min dup negate gasolina +! negate velocidad +! ;\n: nota ( v -- )\n  dup 4 <= if drop .\" Perfecto\" exit then\n  10 <= if .\" Con golpe\" exit then\n  .\" Choque\" ;\n: piloto ( -- n ) velocidad @ 2 > if 2 else 0 then ;\n: mision ( -- )\n  empieza\n  begin altura @ 0> while piloto frena cae repeat\n  velocidad @ nota ;\nmision\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "mision altura @",
+            "deja": [
+              0
+            ],
+            "salida": "Perfecto",
+            "mensaje": "La nave no se posa con «Perfecto» todavía: tiene que tocar el suelo a 4 o menos. Prueba a frenar más tarde y con más fuerza."
+          },
+          {
+            "prueba": "empieza gasolina @ altura @",
+            "deja": [
+              40,
+              100
+            ],
+            "mensaje": "No cambies el principio del vuelo: 100 de altura y 40 de gasolina. El reto está en el piloto."
+          },
+          {
+            "prueba": "5 nota",
+            "deja": [],
+            "salida": "Con golpe",
+            "mensaje": "No cambies la palabra nota: con 5 tiene que decir «Con golpe»."
+          },
+          {
+            "prueba": "empieza 0 gasolina ! 6 frena cae velocidad @",
+            "deja": [
+              2
+            ],
+            "mensaje": "No cambies el motor ni la caída: sin gasolina, la nave no puede frenar."
+          },
+          {
+            "salida": "Perfecto"
+          }
+        ]
+      },
+      "exito": "Encender el motor lo más tarde posible ahorra gasolina. Los cohetes que vuelven a posarse hacen justo eso."
+    },
+    {
+      "id": "FOR-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La misión completa",
+      "explicacion": "Ya tienes todas las piezas: los datos, la física, el motor, el piloto y la nota. Solo falta **juntarlas**, y en Forth eso es escribir una palabra más, con los nombres de las otras.",
+      "ejemplo": ": despierta .\" Buenos dias\" cr ;\n: desayuna .\" Pan y cafe\" cr ;\n: sale .\" A trabajar\" cr ;\n: manana ( -- ) despierta desayuna sale ;\nmanana\n",
+      "despues": "Si las palabras pequeñas tienen buenos nombres, la grande se lee como una frase.",
+      "tarea": "Escribe `tablero`, que muestra altura, velocidad y gasolina en 4 sitios cada una y baja de línea. Escribe `mision`: empieza, muestra el tablero, y en cada segundo pilota, frena, cae y vuelve a mostrarlo. Al final, la nota. ¡Y a volar!",
+      "pista": "El ciclo es `begin altura @ 0> while piloto frena cae tablero repeat`.",
+      "inicial": "variable altura\nvariable velocidad\nvariable gasolina\n: empieza ( -- ) 100 altura ! 0 velocidad ! 40 gasolina ! ;\n: cae ( -- ) 2 velocidad +! altura @ velocidad @ - 0 max altura ! ;\n: frena ( n -- ) gasolina @ min dup negate gasolina +! negate velocidad +! ;\n: nota ( v -- )\n  dup 4 <= if drop .\" Perfecto\" exit then\n  10 <= if .\" Con golpe\" exit then\n  .\" Choque\" ;\n: piloto ( -- n )\n  altura @ 40 > if 0 exit then\n  velocidad @ 2 - 0 max ;\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "9 altura ! 12 velocidad ! 3 gasolina ! tablero",
+            "deja": [],
+            "salida": "   9  12   3",
+            "exacta": true
+          },
+          {
+            "prueba": "mision",
+            "deja": [],
+            "salida": " 100   0  40\n  98   2  40\n  94   4  40\n  88   6  40\n  80   8  40\n  70  10  40\n  58  12  40\n  44  14  40\n  28  16  40\n  24   4  26\n  20   4  24\n  16   4  22\n  12   4  20\n   8   4  18\n   4   4  16\n   0   4  14\nPerfecto",
+            "exacta": true,
+            "mensaje": "El tablero tiene que salir al empezar y después de cada segundo, y al final la nota. En cada segundo, en este orden: piloto, frena, cae y tablero."
+          },
+          {
+            "salida": " 100   0  40\n  98   2  40\n  94   4  40\n  88   6  40\n  80   8  40\n  70  10  40\n  58  12  40\n  44  14  40\n  28  16  40\n  24   4  26\n  20   4  24\n  16   4  22\n  12   4  20\n   8   4  18\n   4   4  16\n   0   4  14\nPerfecto",
+            "exacta": true,
+            "mensaje": "Las palabras funcionan. Ahora usa mision."
+          }
+        ]
+      },
+      "exito": "Has programado un alunizaje en Forth, desde la pila vacía. Bienvenido al club."
+    }
+  ]
+}

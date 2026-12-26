@@ -1,0 +1,705 @@
+{
+  "id": "PRO-2",
+  "nombre": "Reglas que se encadenan",
+  "pasos": [
+    "Dos caminos",
+    "Reglas sobre reglas",
+    "Reglas que se llaman a sí mismas",
+    "Contar"
+  ],
+  "retos": [
+    {
+      "id": "PRO-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Dos caminos para lo mismo",
+      "explicacion": "A veces algo es cierto por más de un motivo. Entonces escribes **dos reglas con el mismo nombre**, una por motivo.\n\nProlog prueba la primera, después la segunda, y te da las respuestas de las dos. Es su forma de decir «o».",
+      "ejemplo": "carnivoro(leon).\nvenenoso(escorpion).\n\npeligroso(X) :- carnivoro(X).\npeligroso(X) :- venenoso(X).\n\n?- peligroso(X).\n",
+      "despues": "Contesta `leon` y `escorpion`: cada uno llega por su regla.",
+      "tarea": "Aquí hay perros, gatos y un pez. Escribe `mascota(X)` con dos reglas: algo es mascota si es perro, y también si es gato. Después pregunta qué mascotas hay.",
+      "pista": "Las dos reglas empiezan igual: `mascota(X) :-`. Solo cambia lo que va detrás.",
+      "inicial": "perro(rex).\nperro(toby).\ngato(luna).\npez(nemo).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mascota(X)",
+                "respuestas": [
+                  "X = rex",
+                  "X = toby",
+                  "X = luna"
+                ]
+              },
+              {
+                "pregunta": "mascota(nemo)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "gato(michi). perro(bruno).",
+            "consultas": [
+              {
+                "pregunta": "mascota(michi)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "mascota(bruno)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir también para perros y gatos nuevos. Usa una variable."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "rex",
+              "luna"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta qué mascotas hay, con una variable."
+          }
+        ]
+      },
+      "exito": "Cada regla es un camino. Prolog los recorre todos sin que se lo pidas."
+    },
+    {
+      "id": "PRO-2.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La coma que no deja pasar a nadie",
+      "explicacion": "En español decimos «entran gratis los niños **y** los jubilados». Pero nadie es las dos cosas a la vez.\n\nEn Prolog, la coma exige que se cumpla todo para la misma persona. Si basta con una de las dos, son dos reglas.",
+      "ejemplo": "vuela(aguila).\nvuela(murcielago).\nnada(pez).\nnada(pinguino).\n\nlas_dos(X) :- vuela(X), nada(X).\nalguna(X) :- vuela(X).\nalguna(X) :- nada(X).\n\n?- las_dos(X).\n?- alguna(X).\n",
+      "despues": "La primera contesta `false`. La segunda, los cuatro animales.",
+      "tarea": "En este parque entran gratis los niños y los jubilados, pero el programa no deja pasar a nadie. Arréglalo.",
+      "pista": "Parte la regla en dos: una para `nino` y otra para `jubilado`.",
+      "inicial": "nino(leo).\nnino(sara).\njubilado(jose).\nadulto(ana).\n\ngratis(X) :- nino(X), jubilado(X).\n\n?- gratis(X).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "gratis(X)",
+                "respuestas": [
+                  "X = leo",
+                  "X = sara",
+                  "X = jose"
+                ]
+              }
+            ],
+            "mensaje": "Deberían entrar gratis leo, sara y jose, y nadie más. La coma pide que alguien sea niño y jubilado a la vez."
+          },
+          {
+            "agrega": "jubilado(eva).",
+            "consultas": [
+              {
+                "pregunta": "gratis(eva)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Si añado una jubilada nueva, debería entrar gratis. Usa la variable en las dos reglas."
+          }
+        ]
+      },
+      "exito": "Cuando una pregunta contesta `false` y no lo esperabas, mira si una coma pide demasiado."
+    },
+    {
+      "id": "PRO-2.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "¿Quién tiene descuento?",
+      "explicacion": "Cada camino puede pedir sus propias condiciones. Uno puede llevar una comparación y otro no.\n\nCuando escribas varias reglas con el mismo nombre, ponlas **seguidas**. Así se leen como una sola idea.",
+      "ejemplo": "llego_a(ana, 7).\nllego_a(luis, 9).\navisa(luis).\n\npuntual(X) :- llego_a(X, H), H =< 8.\npuntual(X) :- avisa(X).\n\n?- puntual(X).\n",
+      "tarea": "Una tienda da descuento a quien compra por 100 o más, y también a los socios, compren lo que compren. Escribe `descuento(X)` y pregunta quién lo tiene.",
+      "pista": "En la primera regla, consigue el total con `compra(X, T)` y después compáralo.",
+      "inicial": "compra(ana, 150).\ncompra(luis, 40).\ncompra(eva, 90).\ncompra(teo, 100).\nsocio(luis).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "descuento(ana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "descuento(luis)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "descuento(teo)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "descuento(eva)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "socio(mia). compra(pau, 99). compra(rita, 500).",
+            "consultas": [
+              {
+                "pregunta": "descuento(mia)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "descuento(pau)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "descuento(rita)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir para cualquiera: con una socia nueva, una compra de 99 y otra de 500, no contesta bien."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "ana",
+              "luis",
+              "teo"
+            ],
+            "no_muestra_fin": [
+              "eva"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta quién tiene descuento."
+          }
+        ]
+      },
+      "exito": "Cambiar una condición de la tienda es cambiar una línea. Por eso Prolog se usa para escribir reglas de negocio."
+    },
+    {
+      "id": "PRO-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Reglas hechas de reglas",
+      "explicacion": "Una regla puede usar otras reglas tuyas, no solo hechos. Así cada idea se escribe **una vez**, y las siguientes se apoyan en ella.\n\nAquí `progenitor` ya junta padres y madres. Quien la use no tiene que volver a pensar en eso.",
+      "ejemplo": "hoja(perejil).\nraiz(zanahoria).\nfresca(perejil).\nfresca(zanahoria).\n\nverdura(X) :- hoja(X).\nverdura(X) :- raiz(X).\nensalada(X) :- verdura(X), fresca(X).\n\n?- ensalada(X).\n",
+      "despues": "Contesta `perejil` y `zanahoria`. `ensalada` no necesita saber de hojas ni de raíces.",
+      "tarea": "Usa `progenitor` para escribir `abuelo(X, Z)`, que valga para abuelos y abuelas. Después pregunta quiénes son los de `leo`.",
+      "pista": "X es progenitor de alguien, y ese alguien es progenitor de Z.",
+      "inicial": "padre(juan, ana).\nmadre(rosa, ana).\nmadre(ana, leo).\npadre(luis, leo).\npadre(leo, mia).\n\nprogenitor(X, Y) :- padre(X, Y).\nprogenitor(X, Y) :- madre(X, Y).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "abuelo(X, leo)",
+                "respuestas": [
+                  "X = juan",
+                  "X = rosa"
+                ]
+              },
+              {
+                "pregunta": "abuelo(X, mia)",
+                "respuestas": [
+                  "X = ana",
+                  "X = luis"
+                ]
+              },
+              {
+                "pregunta": "abuelo(leo, X)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "madre(mia, nico).",
+            "consultas": [
+              {
+                "pregunta": "abuelo(leo, nico)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Si mia tuviera un hijo, leo debería ser su abuelo. Usa la regla progenitor en los dos pasos."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "juan",
+              "rosa"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta quiénes son los abuelos de leo."
+          }
+        ]
+      },
+      "exito": "Sin `progenitor` harían falta cuatro reglas: padre del padre, padre de la madre y las otras dos."
+    },
+    {
+      "id": "PRO-2.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La variable que quedó suelta",
+      "explicacion": "Dos condiciones se conectan porque comparten una variable. Si el nombre no coincide, cada una va por su cuenta y Prolog encuentra respuestas de más.\n\nUna pista muy buena: una variable que sale **una sola vez** en la regla casi siempre es un error. Cuando de verdad te da igual un dato, se escribe `_`.",
+      "ejemplo": "vive(ana, lima).\nvive(beto, quito).\npais(lima, peru).\npais(quito, ecuador).\n\nnacion(X, P) :- vive(X, C), pais(C, P).\nviajero(X) :- vive(X, _).\n\n?- nacion(ana, P).\n?- viajero(X).\n",
+      "despues": "La `C` une las dos condiciones. El `_` dice «en alguna ciudad, me da igual cuál».",
+      "tarea": "Según este programa, ana es tía de `leo` y también de `mia`, que no es de su familia. Encuentra la variable suelta y arréglala.",
+      "pista": "Cuenta cuántas veces sale cada variable en la regla. Hay dos que salen una sola vez.",
+      "inicial": "hermanos(ana, beto).\nhermanos(beto, ana).\nprogenitor(beto, leo).\nprogenitor(carla, mia).\n\ntio(X, S) :- hermanos(X, P), progenitor(Q, S).\n\n?- tio(ana, S).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "tio(ana, S)",
+                "respuestas": [
+                  "S = leo"
+                ]
+              }
+            ],
+            "mensaje": "ana solo es tía de leo, porque beto es su hermano. La persona de las dos condiciones tiene que ser la misma variable."
+          },
+          {
+            "agrega": "hermanos(dora, carla).",
+            "consultas": [
+              {
+                "pregunta": "tio(dora, S)",
+                "respuestas": [
+                  "S = mia"
+                ]
+              }
+            ],
+            "mensaje": "Si dora fuera hermana de carla, debería ser tía de mia, y de nadie más."
+          }
+        ]
+      },
+      "exito": "El Prolog de tu computador avisa de esto con las palabras «singleton variables»."
+    },
+    {
+      "id": "PRO-2.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El alquiler de coches",
+      "explicacion": "Cuando una regla se hace larga, saca una parte a otra regla con un buen nombre. Se lee mejor y la puedes usar en más sitios.",
+      "ejemplo": "puntos(rio, 21).\npuntos(sol, 9).\nsancionado(rio).\n\nbuen_equipo(X) :- puntos(X, P), P > 5.\nclasifica(X) :- buen_equipo(X), \\+ sancionado(X).\n\n?- clasifica(X).\n",
+      "tarea": "Escribe dos reglas. `adulto(X)`: tiene 18 años o más. `alquila(X)`: es adulto, tiene licencia y no tiene multas. Después pregunta quién puede alquilar.",
+      "pista": "El «no» es `\\+`, y va al final, cuando ya se sabe quién es X.",
+      "inicial": "edad(ana, 30).\nedad(luis, 16).\nedad(eva, 25).\nedad(teo, 41).\nlicencia(ana).\nlicencia(eva).\nlicencia(luis).\nmulta(eva).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "adulto(ana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "adulto(luis)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "adulto(teo)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "alquila(X)",
+                "respuestas": [
+                  "X = ana"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "licencia(teo). edad(rosa, 18). licencia(rosa).",
+            "consultas": [
+              {
+                "pregunta": "alquila(teo)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "alquila(rosa)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir para cualquiera: si teo se saca la licencia puede alquilar, y con 18 años justos también."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "ana"
+            ],
+            "no_muestra_fin": [
+              "eva",
+              "luis"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta quién puede alquilar."
+          }
+        ]
+      },
+      "exito": "Tres condiciones de la vida real en una línea que se lee casi como una frase."
+    },
+    {
+      "id": "PRO-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una regla que se usa a sí misma",
+      "explicacion": "¿Cuántas reglas hacen falta para decir «antepasado»? Padre, abuelo, bisabuelo… no terminarías nunca. La solución es una regla que **se usa a sí misma**. Se llama recursión.\n\nSiempre lleva dos partes:\n\n- **El caso fácil**, que contesta directamente.\n- **El caso largo**, que da un paso y deja el resto a la misma regla.",
+      "ejemplo": "padre(jose, juan).\npadre(juan, ana).\npadre(ana, leo).\n\nantepasado(X, Y) :- padre(X, Y).\nantepasado(X, Y) :- padre(X, Z), antepasado(Z, Y).\n\n?- antepasado(jose, Y).\n",
+      "despues": "Contesta `juan`, `ana` y `leo`. Con cien generaciones, las reglas serían las mismas dos.",
+      "tarea": "El libro está sobre la caja, la caja sobre la mesa y la mesa sobre la alfombra. Escribe `encima(X, Y)`: X está encima de Y, aunque haya cosas en medio. Después pregunta encima de qué está el `libro`.",
+      "pista": "Es igual que `antepasado`, con `sobre` en vez de `padre`.",
+      "inicial": "sobre(libro, caja).\nsobre(caja, mesa).\nsobre(mesa, alfombra).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "encima(libro, Y)",
+                "respuestas": [
+                  "Y = caja",
+                  "Y = mesa",
+                  "Y = alfombra"
+                ]
+              },
+              {
+                "pregunta": "encima(X, alfombra)",
+                "respuestas": [
+                  "X = mesa",
+                  "X = caja",
+                  "X = libro"
+                ]
+              },
+              {
+                "pregunta": "encima(mesa, libro)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "sobre(alfombra, piso).",
+            "consultas": [
+              {
+                "pregunta": "encima(libro, piso)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Si la alfombra está sobre el piso, el libro también está encima del piso. La regla tiene que dar los pasos que hagan falta."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "caja",
+              "mesa",
+              "alfombra"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta encima de qué está el libro."
+          }
+        ]
+      },
+      "exito": "Acabas de escribir tu primera regla recursiva, la idea más poderosa de Prolog."
+    },
+    {
+      "id": "PRO-2.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La búsqueda que no termina",
+      "explicacion": "Prolog lee las condiciones de izquierda a derecha. Si lo primero que hace una regla es llamarse a sí misma, entra otra vez en ella sin haber avanzado nada. Y otra. Y otra.\n\nPor eso el orden importa: **primero el paso, después la llamada**. Y el caso fácil, arriba.",
+      "ejemplo": "jefe(marta, ivan).\njefe(ivan, nora).\n\nmanda(X, Y) :- jefe(X, Y).\nmanda(X, Y) :- jefe(X, Z), manda(Z, Y).\n\n?- manda(marta, Y).\n",
+      "despues": "Cada vez que `manda` se llama a sí misma, ya bajó un escalón con `jefe`.",
+      "tarea": "Este programa se queda dando vueltas y no dice a dónde se llega desde `cali`. Cambia el orden para que lo diga.",
+      "pista": "El caso fácil va primero. En el otro, da un paso con `tren` antes de llamar a `llega`.",
+      "inicial": "tren(cali, bogota).\ntren(bogota, tunja).\ntren(tunja, cucuta).\n\nllega(X, Y) :- llega(X, Z), tren(Z, Y).\nllega(X, Y) :- tren(X, Y).\n\n?- llega(cali, Y).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "llega(cali, Y)",
+                "respuestas": [
+                  "Y = bogota",
+                  "Y = tunja",
+                  "Y = cucuta"
+                ]
+              },
+              {
+                "pregunta": "llega(cucuta, Y)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "tren(cucuta, leticia).",
+            "consultas": [
+              {
+                "pregunta": "llega(cali, leticia)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Si añado un tren más, debería llegarse también a la ciudad nueva."
+          }
+        ]
+      },
+      "exito": "Las mismas palabras en otro orden: antes no terminaba, y ahora contesta al instante."
+    },
+    {
+      "id": "PRO-2.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El veneno sube por la cadena",
+      "explicacion": "Una regla recursiva se usa como cualquier otra: puede ser una condición más dentro de otra regla.",
+      "ejemplo": "enlace(casa, blog).\nenlace(blog, tienda).\nrota(tienda).\n\nlleva(X, Y) :- enlace(X, Y).\nlleva(X, Y) :- enlace(X, Z), lleva(Z, Y).\navisar(X) :- lleva(X, Y), rota(Y).\n\n?- avisar(X).\n",
+      "tarea": "Una mosca tóxica contamina a quien la come, y a quien se come a ese animal. Escribe `cadena(X, Y)`: X come a Y, directamente o por medio de otros. Con ella, escribe `riesgo(X)`: X acaba comiendo algo tóxico. Pregunta quién está en riesgo.",
+      "pista": "`cadena` es recursiva, como `encima`. `riesgo` son dos condiciones: una `cadena` hasta Y, y que Y sea tóxica.",
+      "inicial": "come(aguila, serpiente).\ncome(serpiente, rana).\ncome(rana, mosca).\ncome(garza, rana).\ntoxica(mosca).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "cadena(aguila, X)",
+                "respuestas": [
+                  "X = serpiente",
+                  "X = rana",
+                  "X = mosca"
+                ]
+              },
+              {
+                "pregunta": "riesgo(aguila)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "riesgo(garza)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "riesgo(rana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "riesgo(mosca)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "come(zorro, garza). come(vaca, pasto).",
+            "consultas": [
+              {
+                "pregunta": "riesgo(zorro)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "riesgo(vaca)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir para cualquier animal. Un zorro que come garzas corre riesgo, y una vaca que come pasto, no."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "aguila",
+              "garza"
+            ],
+            "no_muestra_fin": [
+              "mosca"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta quién está en riesgo."
+          }
+        ]
+      },
+      "exito": "Así se rastrean también las noticias falsas, los contagios y las piezas defectuosas de una fábrica."
+    },
+    {
+      "id": "PRO-2.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Cuenta atrás",
+      "explicacion": "Con la recursión también se cuenta. La regla hace su parte con `N`, calcula el número siguiente con `is` y se llama con él.\n\nPara mostrar algo en pantalla está `writeln(…)`, que lo escribe y baja de línea. Un texto con mayúsculas, espacios o signos va entre comillas simples.",
+      "ejemplo": "salta(0) :- writeln('Ya').\nsalta(N) :- N > 0, writeln('Salto'), M is N - 1, salta(M).\n\n?- salta(2).\n",
+      "despues": "Muestra `Salto`, `Salto` y `Ya`. El `true` del final dice que todo se cumplió.",
+      "tarea": "Escribe `cuenta(N)`: muestra los números de N hasta 1 y, al llegar a 0, `¡Despegue!`. Pregunta por `cuenta(3)`.",
+      "pista": "El caso fácil es el 0. En el otro: comprobar que `N > 0`, mostrar N, restar 1 y seguir.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "cuenta(3)",
+                "orden": [
+                  "3",
+                  "2",
+                  "1",
+                  "¡Despegue!",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "cuenta(1)",
+                "orden": [
+                  "1",
+                  "¡Despegue!",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "3",
+              "2",
+              "1",
+              "¡Despegue!"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por cuenta(3)."
+          }
+        ]
+      },
+      "exito": "Prolog no tiene `for` ni `while`. Con la recursión no los echa de menos."
+    },
+    {
+      "id": "PRO-2.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Después del cero viene el menos uno",
+      "explicacion": "El factorial de 4 es 4 × 3 × 2 × 1. La respuesta `24` sale bien, y aun así Prolog sigue buscando: el 0 también encaja en la segunda regla, porque `N` puede ser cualquier cosa. Baja a -1, a -2, y no para.\n\nSi el caso fácil es el 0, el otro tiene que decir que es **solo para los demás**: `N > 0`.",
+      "ejemplo": "pares(0, 0).\npares(N, S) :- N > 0, M is N - 2, pares(M, R), S is N + R.\n\n?- pares(6, S).\n",
+      "despues": "Suma 6 + 4 + 2 y contesta 12, una sola vez.",
+      "tarea": "Este programa encuentra la respuesta, pero después da demasiadas vueltas. Haz que conteste `F = 24` y se detenga.",
+      "pista": "Añade una condición al principio de la segunda regla.",
+      "inicial": "factorial(0, 1).\nfactorial(N, F) :- M is N - 1, factorial(M, G), F is N * G.\n\n?- factorial(4, F).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "factorial(4, F)",
+                "respuestas": [
+                  "F = 24"
+                ]
+              },
+              {
+                "pregunta": "factorial(0, F)",
+                "respuestas": [
+                  "F = 1"
+                ]
+              },
+              {
+                "pregunta": "factorial(6, F)",
+                "respuestas": [
+                  "F = 720"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Si una pregunta da la respuesta buena y luego no termina, busca una regla que acepta también el caso fácil."
+    },
+    {
+      "id": "PRO-2.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La pirámide de vasos",
+      "explicacion": "Para calcular con recursión, piensa al revés: si ya tuvieras resuelto el problema **un poco más pequeño**, ¿qué te faltaría añadir?\n\nPrimero se llama a la regla con el número menor. Después se usa su resultado.",
+      "ejemplo": "% doblar(N, H): el grosor tras doblar un papel N veces\ndoblar(0, 1).\ndoblar(N, H) :- N > 0, M is N - 1, doblar(M, G), H is G * 2.\n\n?- doblar(10, H).\n",
+      "despues": "Con 10 dobleces, el papel es 1024 veces más grueso.",
+      "tarea": "Una pirámide de vasos tiene 1 vaso arriba, 2 debajo, después 3… Escribe `vasos(N, T)`: con N pisos hacen falta T vasos. Con 0 pisos son 0. Pregunta cuántos hacen falta para 5 pisos.",
+      "pista": "Una pirámide de N pisos es la de N - 1 pisos, más N vasos debajo.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "vasos(0, T)",
+                "respuestas": [
+                  "T = 0"
+                ]
+              },
+              {
+                "pregunta": "vasos(1, T)",
+                "respuestas": [
+                  "T = 1"
+                ]
+              },
+              {
+                "pregunta": "vasos(5, T)",
+                "respuestas": [
+                  "T = 15"
+                ]
+              },
+              {
+                "pregunta": "vasos(10, T)",
+                "respuestas": [
+                  "T = 55"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "T = 15"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta cuántos vasos hacen falta para 5 pisos."
+          }
+        ]
+      },
+      "exito": "Ya encadenas reglas, y hasta les pides que se llamen a sí mismas. Con eso puedes recorrer cualquier cosa, empezando por las listas."
+    }
+  ]
+}

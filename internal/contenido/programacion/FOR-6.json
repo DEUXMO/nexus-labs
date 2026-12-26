@@ -1,0 +1,670 @@
+{
+  "id": "FOR-6",
+  "nombre": "Más control",
+  "pasos": [
+    "Elegir con case",
+    "La otra pila",
+    "Salir antes",
+    "Llamarse a sí misma"
+  ],
+  "retos": [
+    {
+      "id": "FOR-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Elegir entre muchos",
+      "explicacion": "Muchos `if` seguidos cansan. `case` compara un número con varios valores:\n\n- `1 of … endof` se ejecuta si el número es 1.\n- Lo que va antes de `endcase` es para cuando no coincide ninguno.",
+      "ejemplo": ": boton ( n -- )\n  case\n    1 of .\" Cafe\" endof\n    2 of .\" Te\" endof\n    .\" Pulsa 1 o 2\"\n  endcase ;\n2 boton cr\n9 boton\n",
+      "despues": "Muestra `Te` y después `Pulsa 1 o 2`.",
+      "tarea": "Escribe `luz`: con 1 muestra `Para`, con 2 `Cuidado`, con 3 `Sigue`, y con cualquier otro `No existe`. Pruébala con el 3.",
+      "pista": "Copia el ejemplo, añade una línea más y cambia los textos.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "luz",
+            "pila": [
+              1
+            ],
+            "deja": [],
+            "salida": "Para"
+          },
+          {
+            "llama": "luz",
+            "pila": [
+              2
+            ],
+            "deja": [],
+            "salida": "Cuidado"
+          },
+          {
+            "llama": "luz",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "Sigue"
+          },
+          {
+            "llama": "luz",
+            "pila": [
+              7
+            ],
+            "deja": [],
+            "salida": "No existe"
+          },
+          {
+            "salida": "Sigue",
+            "mensaje": "La palabra funciona. Ahora pruébala con el 3."
+          }
+        ]
+      },
+      "exito": "`case` ya se encarga de tirar el número: al terminar, la pila queda vacía."
+    },
+    {
+      "id": "FOR-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Endcase se lleva el de encima",
+      "explicacion": "Cuando no coincide nada, el número que preguntabas **sigue en la pila**, y `endcase` tira el que esté encima. Si tú acabas de poner un resultado, ¡tira el tuyo!\n\nLa solución es cambiar el orden con `swap`: el resultado debajo y el número encima.",
+      "ejemplo": ": patas ( n -- p )\n  case\n    1 of 2 endof\n    2 of 4 endof\n    -1 swap\n  endcase ;\n1 patas .\n7 patas .\n",
+      "despues": "Muestra `2 -1`. Sin el `swap`, el segundo sería 7.",
+      "tarea": "`8 precio` debería dejar 0, y deja 8. Arréglalo.",
+      "pista": "Mira la línea del `0`.",
+      "inicial": "\\ 1 entrada, 2 menú, otro: gratis\n: precio ( n -- pesos )\n  case\n    1 of 10 endof\n    2 of 25 endof\n    0\n  endcase ;\n2 precio .\n8 precio .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "precio",
+            "pila": [
+              1
+            ],
+            "deja": [
+              10
+            ]
+          },
+          {
+            "llama": "precio",
+            "pila": [
+              2
+            ],
+            "deja": [
+              25
+            ]
+          },
+          {
+            "llama": "precio",
+            "pila": [
+              8
+            ],
+            "deja": [
+              0
+            ]
+          },
+          {
+            "llama": "precio",
+            "pila": [
+              30
+            ],
+            "deja": [
+              0
+            ]
+          },
+          {
+            "salida": "25 0"
+          }
+        ]
+      },
+      "exito": "Es una de las trampas más conocidas de Forth. Ahora ya no te pilla."
+    },
+    {
+      "id": "FOR-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La calculadora",
+      "explicacion": "Dentro de cada `of`, el número comparado ya no está: ves la pila **como estaba debajo**. Así puedes hacer una cuenta distinta en cada caso.\n\nLas letras y los signos también sirven, porque son números.",
+      "ejemplo": ": cambia ( n modo -- r )\n  case\n    [char] d of 2* endof\n    [char] m of 2/ endof\n  endcase ;\n10 char d cambia .\n10 char m cambia .\n",
+      "despues": "Con `d` hace el doble y con `m` la mitad: `20 5`.",
+      "tarea": "Escribe `calcula`, que recibe dos números y un signo: `+`, `-` o `x`, y deja el resultado. Muestra 8 por 3.",
+      "pista": "Tres casos. En el primero, `[char] + of + endof`: el primer `+` es la letra y el segundo, la suma.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "8 3 char + calcula",
+            "deja": [
+              11
+            ]
+          },
+          {
+            "prueba": "8 3 char - calcula",
+            "deja": [
+              5
+            ]
+          },
+          {
+            "prueba": "8 3 char x calcula",
+            "deja": [
+              24
+            ]
+          },
+          {
+            "salida": "24",
+            "mensaje": "La palabra funciona. Ahora muestra 8 por 3."
+          }
+        ]
+      },
+      "exito": "Tu calculadora de la pila acaba de aprender a escuchar órdenes."
+    },
+    {
+      "id": "FOR-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "La otra pila",
+      "explicacion": "A veces el número de encima estorba. Forth tiene **otra pila** para apartarlo un momento:\n\n- `>r` se lleva el de encima a la otra pila.\n- `r>` lo trae de vuelta.\n\nTodo lo que mandas tiene que volver antes de que acabe la palabra.",
+      "ejemplo": "\\ multiplica los dos de abajo y suma el de encima\n: paquete ( cantidad peso caja -- total ) >r * r> + ;\n3 20 5 paquete .\n",
+      "despues": "Aparta el 5, multiplica 3 × 20, y trae el 5: 65.",
+      "tarea": "Compras dos cosas y te hacen una rebaja. Escribe `cuenta`, que suma los dos precios y resta la rebaja, apartándola con `>r`. Muestra 40 y 25 con rebaja de 10.",
+      "pista": "Aparta, suma, trae y resta.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cuenta",
+            "pila": [
+              40,
+              25,
+              10
+            ],
+            "deja": [
+              55
+            ]
+          },
+          {
+            "llama": "cuenta",
+            "pila": [
+              5,
+              5,
+              0
+            ],
+            "deja": [
+              10
+            ]
+          },
+          {
+            "llama": "cuenta",
+            "pila": [
+              100,
+              1,
+              50
+            ],
+            "deja": [
+              51
+            ]
+          },
+          {
+            "usa": [
+              ">r",
+              "r>"
+            ],
+            "mensaje": "El resultado está bien. Ahora hazlo con la otra pila: >r y r>."
+          },
+          {
+            "salida": "55",
+            "mensaje": "La palabra funciona. Ahora muestra la cuenta de 40 y 25 con rebaja de 10."
+          }
+        ]
+      },
+      "exito": "Forth guarda ahí también por dónde iba cada palabra. Por eso hay que dejarla como estaba."
+    },
+    {
+      "id": "FOR-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Lo que se fue y no volvió",
+      "explicacion": "Forth usa la otra pila para saber **a dónde volver** cuando una palabra termina. Si dejas un número allí, se lo encuentra al salir y se pierde.\n\nEn cada palabra, el número de `>r` y de `r>` tiene que ser el mismo.",
+      "ejemplo": ": bien ( a b c -- r ) >r + r> * ;\n2 3 4 bien .\n",
+      "despues": "Un `>r`, un `r>`. Deja 20.",
+      "tarea": "`pedido` se detiene al terminar. Falta sumar el envío, que sigue apartado. Arréglalo: 3 por 20, más 7, son 67.",
+      "pista": "Trae el envío y súmalo.",
+      "inicial": "\\ cantidad por precio, más el envío\n: pedido ( cantidad precio envio -- total ) >r * ;\n3 20 7 pedido .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "pedido",
+            "pila": [
+              3,
+              20,
+              7
+            ],
+            "deja": [
+              67
+            ]
+          },
+          {
+            "llama": "pedido",
+            "pila": [
+              1,
+              50,
+              0
+            ],
+            "deja": [
+              50
+            ]
+          },
+          {
+            "salida": "67"
+          }
+        ]
+      },
+      "exito": "En un computador antiguo, este error lo dejaba congelado."
+    },
+    {
+      "id": "FOR-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Mirar sin sacar",
+      "explicacion": "`r@` copia lo que hay en la otra pila **sin sacarlo**. Sirve cuando necesitas el mismo número varias veces.\n\nAl final hay que sacarlo de verdad: `r> drop`.",
+      "ejemplo": "\\ n por a, y n por b\n: ambos ( a b n -- r ) >r r@ * swap r@ * + r> drop ;\n2 3 10 ambos .\n",
+      "despues": "Usa el 10 dos veces: 30 + 20 son 50.",
+      "tarea": "Dos equipos ganan los mismos puntos extra. Escribe `premio`, que recibe los puntos de cada uno y el extra, y deja los dos con el extra sumado, en el mismo orden. Pruébalo con 10, 20 y un extra de 5, y muestra los dos.",
+      "pista": "Suma `r@` al de encima, `swap`, suma `r@` al otro, y `swap` para dejarlos como estaban.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "premio",
+            "pila": [
+              10,
+              20,
+              5
+            ],
+            "deja": [
+              15,
+              25
+            ]
+          },
+          {
+            "llama": "premio",
+            "pila": [
+              1,
+              2,
+              0
+            ],
+            "deja": [
+              1,
+              2
+            ]
+          },
+          {
+            "llama": "premio",
+            "pila": [
+              0,
+              0,
+              9
+            ],
+            "deja": [
+              9,
+              9
+            ]
+          },
+          {
+            "salida": "25 15",
+            "mensaje": "La palabra funciona. Ahora pruébala con 10, 20 y 5, y muestra los dos: . ."
+          }
+        ]
+      },
+      "exito": "Con dos pilas se hacen cosas que con una serían un baile de `swap` y `rot`."
+    },
+    {
+      "id": "FOR-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Terminar antes",
+      "explicacion": "`exit` sale de la palabra **en ese momento**. Sirve para quitarse de encima los casos especiales primero, sin meter un `if` dentro de otro.\n\nAntes de salir, deja la pila como prometiste.",
+      "ejemplo": ": envio ( compra -- costo )\n  dup 100 >= if drop 0 exit then\n  50 >= if 4 exit then\n  9 ;\n120 envio .\n70 envio .\n10 envio .\n",
+      "despues": "Cada pregunta resuelve un caso: `0 4 9`.",
+      "tarea": "En un museo, los menores de 12 pagan 5; de 65 en adelante, 8; y los demás, 15. Escribe `entrada`, que recibe la edad y deja el precio. Muestra lo que paga alguien de 30.",
+      "pista": "La primera pregunta usa una copia, porque la segunda también necesita la edad.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "entrada",
+            "pila": [
+              8
+            ],
+            "deja": [
+              5
+            ]
+          },
+          {
+            "llama": "entrada",
+            "pila": [
+              70
+            ],
+            "deja": [
+              8
+            ]
+          },
+          {
+            "llama": "entrada",
+            "pila": [
+              30
+            ],
+            "deja": [
+              15
+            ]
+          },
+          {
+            "llama": "entrada",
+            "pila": [
+              12
+            ],
+            "deja": [
+              15
+            ],
+            "mensaje": "Con 12 años ya no es menor de 12: paga 15."
+          },
+          {
+            "llama": "entrada",
+            "pila": [
+              65
+            ],
+            "deja": [
+              8
+            ],
+            "mensaje": "Con 65 justos ya paga 8."
+          },
+          {
+            "salida": "15",
+            "mensaje": "La palabra funciona. Ahora muestra lo que paga alguien de 30."
+          }
+        ]
+      },
+      "exito": "Una condición por línea, y el caso normal al final. Se lee de arriba abajo."
+    },
+    {
+      "id": "FOR-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Salir desde dentro de un ciclo",
+      "explicacion": "Un ciclo `do` guarda sus cuentas en la **otra pila**. Si sales con `exit` y las dejas allí, Forth no sabe volver.\n\nAntes hay que soltarlas con `unloop`. `leave`, en cambio, solo sale del ciclo y no lo necesita.",
+      "ejemplo": ": primero ( -- n )\n  100 1 do\n    i i * 50 > if i unloop exit then\n  loop 0 ;\nprimero .\n",
+      "despues": "El primer número cuyo cuadrado pasa de 50 es el 8.",
+      "tarea": "`divisor` debería dejar 5 para el 35, y falla al salir. Arréglalo.",
+      "pista": "`i` se lee antes de soltar el ciclo: `i unloop exit`.",
+      "inicial": "\\ el divisor más pequeño, sin contar el 1\n: divisor ( n -- d )\n  dup 2 ?do\n    dup i mod 0= if drop i exit then\n  loop ;\n35 divisor .\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "divisor",
+            "pila": [
+              35
+            ],
+            "deja": [
+              5
+            ]
+          },
+          {
+            "llama": "divisor",
+            "pila": [
+              12
+            ],
+            "deja": [
+              2
+            ]
+          },
+          {
+            "llama": "divisor",
+            "pila": [
+              49
+            ],
+            "deja": [
+              7
+            ]
+          },
+          {
+            "llama": "divisor",
+            "pila": [
+              13
+            ],
+            "deja": [
+              13
+            ],
+            "mensaje": "El 13 solo se divide entre sí mismo: debería dejar 13."
+          },
+          {
+            "salida": "5"
+          }
+        ]
+      },
+      "exito": "`unloop exit` va siempre junto. Apréndelo como una sola cosa."
+    },
+    {
+      "id": "FOR-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Números primos",
+      "explicacion": "Un número es **primo** si solo se divide entre 1 y entre sí mismo. Para saberlo, se prueba con todos los de en medio: si alguno lo divide, ya no hace falta seguir.\n\n`true` deja -1 y `false` deja 0. Por costumbre, las palabras que contestan sí o no terminan en `?`.",
+      "ejemplo": ": cuadrado? ( n -- f )\n  dup 0 ?do\n    i i * over = if drop true unloop exit then\n  loop drop false ;\n9 cuadrado? .\n10 cuadrado? .\n",
+      "despues": "El 9 es 3 × 3, y contesta -1. El 10 no es cuadrado de nadie: 0.",
+      "tarea": "Escribe `primo?`, que contesta si un número es primo; el 0 y el 1 no lo son. Con ella, escribe `primos`, que muestra los menores que un número. Muestra los menores que 30.",
+      "pista": "Prueba desde el 2 hasta el anterior al número. Si uno lo divide, `drop false unloop exit`. Si el ciclo termina, es primo.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "primo?",
+            "pila": [
+              7
+            ],
+            "deja": [
+              -1
+            ]
+          },
+          {
+            "llama": "primo?",
+            "pila": [
+              9
+            ],
+            "deja": [
+              0
+            ]
+          },
+          {
+            "llama": "primo?",
+            "pila": [
+              2
+            ],
+            "deja": [
+              -1
+            ],
+            "mensaje": "El 2 es primo, y es el único par que lo es."
+          },
+          {
+            "llama": "primo?",
+            "pila": [
+              1
+            ],
+            "deja": [
+              0
+            ],
+            "mensaje": "El 1 no es primo."
+          },
+          {
+            "llama": "primos",
+            "pila": [
+              12
+            ],
+            "deja": [],
+            "salida": "2 3 5 7 11"
+          },
+          {
+            "salida": "2 3 5 7 11 13 17 19 23 29",
+            "mensaje": "Las palabras funcionan. Ahora muestra los menores que 30."
+          }
+        ]
+      },
+      "exito": "Los primos grandes protegen tus mensajes y tus compras por internet."
+    },
+    {
+      "id": "FOR-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una palabra que se llama a sí misma",
+      "explicacion": "El factorial de 5 es 5 × 4 × 3 × 2 × 1. Míralo de otra forma: es **5 por el factorial de 4**.\n\nUna palabra puede usarse a sí misma con `recurse`. Solo necesita un caso fácil donde parar.",
+      "ejemplo": ": suma-hasta ( n -- s ) dup 0> if dup 1- recurse + else drop 0 then ;\n4 suma-hasta .\n",
+      "despues": "4 más la suma hasta 3, que es 3 más la suma hasta 2… y en el 0 para. Muestra 10.",
+      "tarea": "Escribe `factorial`. Para el 1 y el 0 vale 1. Muestra el factorial de 5.",
+      "pista": "Si es mayor que 1: copia, resta 1, `recurse` y multiplica. Si no, deja un 1.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "factorial",
+            "pila": [
+              5
+            ],
+            "deja": [
+              120
+            ]
+          },
+          {
+            "llama": "factorial",
+            "pila": [
+              1
+            ],
+            "deja": [
+              1
+            ]
+          },
+          {
+            "llama": "factorial",
+            "pila": [
+              0
+            ],
+            "deja": [
+              1
+            ],
+            "mensaje": "El factorial de 0 es 1."
+          },
+          {
+            "llama": "factorial",
+            "pila": [
+              10
+            ],
+            "deja": [
+              3628800
+            ]
+          },
+          {
+            "salida": "120",
+            "mensaje": "La palabra funciona. Ahora muestra el factorial de 5."
+          }
+        ]
+      },
+      "exito": "Con ciclo también sale. La gracia es poder pensarlo de las dos maneras."
+    },
+    {
+      "id": "FOR-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "¿Y cuándo para?",
+      "explicacion": "Cada vez que una palabra se llama a sí misma, Forth apunta a dónde volver. Si nunca para, **se queda sin sitio** donde apuntar.\n\nLo primero que se escribe es la salida, y después el resto.",
+      "ejemplo": ": mitades ( n -- )\n  dup 0= if drop exit then\n  dup . 2/ recurse ;\n20 mitades\n",
+      "despues": "Muestra `20 10 5 2 1`. Al llegar a 0, sale.",
+      "tarea": "`atras` debería mostrar `3 2 1` y parar. Añade la salida.",
+      "pista": "Al principio de la palabra: si es 0, tira el número y sal.",
+      "inicial": ": atras ( n -- ) dup . 1- recurse ;\n3 atras\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "atras",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "3 2 1"
+          },
+          {
+            "llama": "atras",
+            "pila": [
+              0
+            ],
+            "deja": [],
+            "salida": ""
+          },
+          {
+            "salida": "3 2 1"
+          },
+          {
+            "pila_vacia": true
+          }
+        ]
+      },
+      "exito": "Toda palabra que se llama a sí misma necesita dos cosas: una salida, y acercarse a ella."
+    },
+    {
+      "id": "FOR-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Un truco de hace 2300 años",
+      "explicacion": "Quieres cortar dos cintas, de 48 y 36, en trozos iguales lo más largos posible. La respuesta es su **máximo común divisor**.\n\nEuclides encontró la forma de hallarlo: cambia el par por *el segundo* y *lo que sobra al dividir el primero entre el segundo*. Cuando el segundo es 0, el primero es la respuesta.",
+      "ejemplo": "\\ el mismo cambio, paso a paso\n48 36 .s cr\nswap over mod .s cr\nswap over mod .s\n",
+      "despues": "48 y 36 pasan a 36 y 12, luego a 12 y 0. `.s` muestra la pila sin tocarla.",
+      "tarea": "Escribe `mcd` con `recurse`: si el de encima es 0, tíralo y sal; si no, haz el cambio y vuelve a empezar. Muestra el de 48 y 36.",
+      "pista": "El cambio está en el ejemplo: `swap over mod`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "mcd",
+            "pila": [
+              48,
+              36
+            ],
+            "deja": [
+              12
+            ]
+          },
+          {
+            "llama": "mcd",
+            "pila": [
+              100,
+              75
+            ],
+            "deja": [
+              25
+            ]
+          },
+          {
+            "llama": "mcd",
+            "pila": [
+              17,
+              5
+            ],
+            "deja": [
+              1
+            ]
+          },
+          {
+            "llama": "mcd",
+            "pila": [
+              7,
+              0
+            ],
+            "deja": [
+              7
+            ]
+          },
+          {
+            "salida": "12",
+            "mensaje": "La palabra funciona. Ahora muestra el de 48 y 36."
+          }
+        ]
+      },
+      "exito": "Es de los programas más antiguos que se conocen, y se usa todavía en cada móvil."
+    }
+  ]
+}

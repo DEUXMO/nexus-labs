@@ -1,0 +1,717 @@
+{
+  "id": "PRO-8",
+  "nombre": "Memoria y proyecto",
+  "pasos": [
+    "Hechos que cambian",
+    "Viajar sin perderse",
+    "Planear",
+    "El caso del museo"
+  ],
+  "retos": [
+    {
+      "id": "PRO-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Prolog aprende algo nuevo",
+      "explicacion": "Hasta ahora los hechos no cambiaban. Con `assertz(Hecho)`, el programa **añade un hecho** mientras corre, y las preguntas siguientes ya lo saben.\n\nLos hechos que van a cambiar se anuncian arriba del todo, con su nombre, una barra y cuántos datos llevan: `:- dynamic compra/1.`",
+      "ejemplo": ":- dynamic visto/1.\n\nmirar(X) :- assertz(visto(X)).\n\n?- visto(X).\n?- mirar(luna), mirar(marte).\n?- visto(X).\n",
+      "despues": "La primera pregunta es `false`. La última ya encuentra `luna` y `marte`.",
+      "tarea": "Una lista de la compra empieza vacía. Anuncia `compra/1` y escribe `anotar(X)`, que añade X a la lista. Anota `pan` y `leche`, y después pregunta qué hay que comprar.",
+      "pista": "La regla es una sola condición: `assertz(compra(X))`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "compra(X)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "anotar(huevos), compra(X)",
+                "respuestas": [
+                  "X = huevos"
+                ]
+              },
+              {
+                "pregunta": "anotar(cafe), compra(X)",
+                "respuestas": [
+                  "X = huevos",
+                  "X = cafe"
+                ]
+              }
+            ]
+          },
+          {
+            "usa": "dynamic",
+            "mensaje": "Falta anunciar arriba que compra va a cambiar: :- dynamic compra/1."
+          },
+          {
+            "preguntas": 2,
+            "muestra": [
+              "X = pan",
+              "X = leche"
+            ],
+            "mensaje": "La regla funciona. Ahora anota pan y leche, y después pregunta qué hay que comprar."
+          }
+        ]
+      },
+      "exito": "Tu programa ya tiene memoria. Dura mientras corre: al ejecutarlo otra vez, empieza de cero."
+    },
+    {
+      "id": "PRO-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Dos marcadores a la vez",
+      "explicacion": "`assertz` **añade**, no cambia. Después de sumar, el marcador viejo sigue ahí, y Prolog cree que tienes 0 puntos y también 10.\n\nPara cambiar un hecho hay que borrar el anterior con `retract(Hecho)`. De paso, `retract` te da el valor que tenía.",
+      "ejemplo": ":- dynamic luz/1.\nluz(apagada).\n\nencender :- retract(luz(_)), assertz(luz(encendida)).\n\n?- luz(L).\n?- encender, luz(L).\n",
+      "despues": "Antes, `apagada`. Después, solo `encendida`.",
+      "tarea": "Al sumar 10 puntos, este programa contesta `P = 0` y `P = 10`. Arréglalo para que solo haya un marcador.",
+      "pista": "Cambia la primera condición de `sumar`: en vez de mirar los puntos, bórralos con `retract`.",
+      "inicial": ":- dynamic puntos/1.\npuntos(0).\n\nsumar(N) :- puntos(P), Q is P + N, assertz(puntos(Q)).\n\n?- sumar(10).\n?- puntos(P).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "puntos(P)",
+                "respuestas": [
+                  "P = 0"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "sumar(10), puntos(P)",
+                "respuestas": [
+                  "P = 10"
+                ]
+              },
+              {
+                "pregunta": "sumar(5), puntos(P)",
+                "respuestas": [
+                  "P = 15"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Borrar el viejo y guardar el nuevo: así se actualiza un dato en Prolog."
+    },
+    {
+      "id": "PRO-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La biblioteca",
+      "explicacion": "Antes de cambiar algo, **comprueba que se puede**. Si una condición falla, la regla se detiene ahí y no llega al `assertz`.",
+      "ejemplo": ":- dynamic aparcado/2.\nplaza(uno).\nplaza(dos).\n\nentra(C, P) :- plaza(P), \\+ aparcado(_, P), !, assertz(aparcado(C, P)).\nsale(C) :- retract(aparcado(C, _)).\n\n?- entra(taxi, P).\n?- entra(moto, P).\n?- entra(bus, P).\n",
+      "despues": "El taxi va a la `uno`, la moto a la `dos`, y el bus se queda fuera: `false`.",
+      "tarea": "Escribe `prestar(Libro, Persona)`: el libro existe, nadie lo tiene, y se guarda `prestado(Libro, Persona)`. Y `devolver(Libro)`, que borra el préstamo. Presta `momo` a ana y comprueba quién lo tiene.",
+      "pista": "«Nadie lo tiene» es `\\+ prestado(L, _)`. Para devolver basta con `retract`.",
+      "inicial": ":- dynamic prestado/2.\nlibro(quijote).\nlibro(momo).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "prestar(momo, ana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "prestado(L, P)",
+                "respuestas": [
+                  "L = momo, P = ana"
+                ]
+              },
+              {
+                "pregunta": "prestar(momo, luis)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "devolver(momo)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "prestado(momo, P)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "prestar(momo, luis), prestado(momo, P)",
+                "respuestas": [
+                  "P = luis"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "prestar(biblia, ana)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "devolver(quijote)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "No se puede prestar un libro que no existe, ni devolver uno que nadie tiene."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "ana"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora presta momo a ana y pregunta quién lo tiene."
+          }
+        ]
+      },
+      "exito": "Comprobar, cambiar y deshacer: ya tienes la base de cualquier programa de gestión."
+    },
+    {
+      "id": "PRO-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El camino completo",
+      "explicacion": "Saber que se llega está bien. Saber **por dónde** es mejor. Basta con que la regla recursiva fabrique también la lista de paradas.\n\nEl caso fácil: para ir de un sitio a él mismo, el camino es ese sitio.",
+      "ejemplo": "puerta(sala, pasillo).\npuerta(pasillo, cocina).\n\ncamino(X, X, [X]).\ncamino(X, Y, [X|R]) :- puerta(X, Z), camino(Z, Y, R).\n\n?- camino(sala, cocina, L).\n",
+      "despues": "Contesta `L = [sala,pasillo,cocina]`.",
+      "tarea": "Escribe `ruta(X, Y, L)`: L es la lista de ciudades por las que se pasa en tren de X a Y. Pregunta las rutas de `cali` a `tunja`.",
+      "pista": "Es la misma forma que `camino`, con `tren`.",
+      "inicial": "tren(cali, armenia).\ntren(armenia, bogota).\ntren(cali, neiva).\ntren(neiva, bogota).\ntren(bogota, tunja).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "ruta(cali, tunja, L)",
+                "respuestas": [
+                  "L = [cali,armenia,bogota,tunja]",
+                  "L = [cali,neiva,bogota,tunja]"
+                ]
+              },
+              {
+                "pregunta": "ruta(neiva, bogota, L)",
+                "respuestas": [
+                  "L = [neiva,bogota]"
+                ]
+              },
+              {
+                "pregunta": "ruta(tunja, cali, L)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [cali,armenia,bogota,tunja]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta las rutas de cali a tunja."
+          }
+        ]
+      },
+      "exito": "Hay dos rutas, y Prolog da las dos. Un navegador hace esto mismo, y después elige la más corta."
+    },
+    {
+      "id": "PRO-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Dando vueltas a la manzana",
+      "explicacion": "Si las calles forman un círculo, la búsqueda puede dar vueltas para siempre: plaza, parque, museo, plaza…\n\nLa solución es llevar una lista de **sitios ya vistos** y no volver a pisarlos. La lista viaja como un dato más y crece en cada paso.",
+      "ejemplo": "hilo(a, b).\nhilo(b, a).\nhilo(b, c).\n\nva(X, X, _).\nva(X, Y, V) :- hilo(X, Z), \\+ member(Z, V), va(Z, Y, [Z|V]).\n\n?- va(a, c, [a]).\n",
+      "despues": "Desde b no vuelve a `a`, porque ya está en la lista.",
+      "tarea": "Este programa ya lleva la lista `Vistos`, pero nunca la mira, y da rutas cada vez más largas. Haz que no repita sitios.",
+      "pista": "Después de elegir Z, comprueba que **no** está en `Vistos`.",
+      "inicial": "calle(plaza, parque).\ncalle(parque, museo).\ncalle(museo, plaza).\ncalle(museo, puerto).\n\nir(X, X, _, [X]).\nir(X, Y, Vistos, [X|R]) :- calle(X, Z), ir(Z, Y, [Z|Vistos], R).\n\npaseo(X, Y, L) :- ir(X, Y, [X], L).\n\n?- paseo(plaza, puerto, L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "paseo(plaza, puerto, L)",
+                "respuestas": [
+                  "L = [plaza,parque,museo,puerto]"
+                ]
+              },
+              {
+                "pregunta": "paseo(museo, parque, L)",
+                "respuestas": [
+                  "L = [museo,plaza,parque]"
+                ]
+              },
+              {
+                "pregunta": "paseo(puerto, plaza, L)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "calle(hotel, plaza).",
+            "consultas": [
+              {
+                "pregunta": "paseo(hotel, puerto, L)",
+                "respuestas": [
+                  "L = [hotel,plaza,parque,museo,puerto]"
+                ]
+              }
+            ],
+            "mensaje": "Si añado un hotel antes de la plaza, la búsqueda vuelve a dar vueltas. Cada sitio nuevo tiene que entrar en la lista de vistos."
+          }
+        ]
+      },
+      "exito": "Llevar la cuenta de lo visitado es lo que evita que un robot aspirador se quede en la misma esquina."
+    },
+    {
+      "id": "PRO-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El vuelo más barato",
+      "explicacion": "Junta dos cosas que ya sabes: una ruta que además **suma el precio**, y elegir la mejor de todas las respuestas.",
+      "ejemplo": "paso(a, b, 5).\npaso(b, d, 5).\npaso(a, d, 20).\n\nva(X, X, 0, [X]).\nva(X, Y, C, [X|R]) :- paso(X, Z, P), va(Z, Y, D, R), C is P + D.\n\n?- va(a, d, C, L).\n?- findall(C-L, va(a, d, C, L), Vs), msort(Vs, [Mejor|_]).\n",
+      "despues": "Hay dos caminos, de 10 y de 20. El primero de la lista ordenada es el más barato.",
+      "tarea": "Escribe `viaje(X, Y, Coste, Ruta)`, con todas las rutas y su precio, y `barato(X, Y, Coste, Ruta)`, con la más barata. Pregunta por la más barata de `bogota` a `santiago`.",
+      "pista": "El coste de quedarse en el sitio es 0. Para `barato`: junta parejas `Coste-Ruta`, ordénalas y quédate con la primera.",
+      "inicial": "vuelo(bogota, lima, 200).\nvuelo(bogota, quito, 90).\nvuelo(quito, lima, 70).\nvuelo(lima, santiago, 150).\nvuelo(quito, santiago, 260).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "viaje(bogota, lima, C, L)",
+                "respuestas": [
+                  "C = 200, L = [bogota,lima]",
+                  "C = 160, L = [bogota,quito,lima]"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "barato(bogota, santiago, C, L)",
+                "respuestas": [
+                  "C = 310, L = [bogota,quito,lima,santiago]"
+                ]
+              },
+              {
+                "pregunta": "barato(quito, santiago, C, L)",
+                "respuestas": [
+                  "C = 220, L = [quito,lima,santiago]"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "vuelo(bogota, santiago, 99).",
+            "consultas": [
+              {
+                "pregunta": "barato(bogota, santiago, C, L)",
+                "respuestas": [
+                  "C = 99, L = [bogota,santiago]"
+                ]
+              }
+            ],
+            "mensaje": "Si aparece un vuelo directo por 99, debería ser el más barato."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "310"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta por la ruta más barata de bogota a santiago."
+          }
+        ]
+      },
+      "exito": "El vuelo directo casi nunca es el más barato. Ya sabes cómo lo averiguan los buscadores."
+    },
+    {
+      "id": "PRO-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Un robot que planea",
+      "explicacion": "Un plan es una ruta, pero entre **situaciones** en vez de ciudades. Solo hay que decir qué se puede hacer: `mueve(Acción, Antes, Después)`.\n\nLa regla `plan` ya está escrita, y sirve para cualquier problema. Busca acciones hasta llegar, sin repetir situaciones.",
+      "ejemplo": "plan(E, E, _, []).\nplan(E, F, V, [A|As]) :- mueve(A, E, S), \\+ member(S, V), plan(S, F, [S|V], As).\n\nmueve(abrir, cerrada, abierta).\nmueve(cruzar, abierta, dentro).\n\n?- plan(cerrada, dentro, [cerrada], Pasos).\n",
+      "despues": "Contesta `Pasos = [abrir,cruzar]`.",
+      "tarea": "Un ascensor se mueve entre los pisos 1 y 4. Escribe dos reglas: `mueve(subir, P, S)`, si está por debajo del 4, y `mueve(bajar, P, S)`, si está por encima del 1. Pregunta el plan para ir del 1 al 3.",
+      "pista": "El piso nuevo se calcula con `is`. La condición va antes.",
+      "inicial": "% plan(Desde, Hasta, Vistos, Pasos)\nplan(E, E, _, []).\nplan(E, F, V, [A|As]) :- mueve(A, E, S), \\+ member(S, V), plan(S, F, [S|V], As).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mueve(A, 1, S)",
+                "respuestas": [
+                  "A = subir, S = 2"
+                ]
+              },
+              {
+                "pregunta": "mueve(A, 4, S)",
+                "respuestas": [
+                  "A = bajar, S = 3"
+                ]
+              },
+              {
+                "pregunta": "mueve(A, 2, S)",
+                "respuestas": [
+                  "A = subir, S = 3",
+                  "A = bajar, S = 1"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "plan(1, 3, [1], P)",
+                "respuestas": [
+                  "P = [subir,subir]"
+                ]
+              },
+              {
+                "pregunta": "plan(4, 1, [4], P)",
+                "respuestas": [
+                  "P = [bajar,bajar,bajar]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "[subir,subir]"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta el plan para ir del piso 1 al 3."
+          }
+        ]
+      },
+      "exito": "Tú describes el mundo y Prolog hace el plan. Así trabajaban los primeros robots con inteligencia artificial."
+    },
+    {
+      "id": "PRO-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El robot que se cayó del mapa",
+      "explicacion": "Prolog se toma al pie de la letra lo que puede hacer el robot. Si no dices dónde está la pared, el robot la atraviesa y sigue: 0, -1, -2… Ahí fuera hay infinitas situaciones, y la búsqueda no acaba.\n\nCada acción necesita **su límite**.",
+      "ejemplo": "% una planta de 3 metros como mucho\ncrece(A, B) :- A < 3, B is A + 1.\n\n?- crece(2, B).\n?- crece(3, B).\n",
+      "despues": "Con 3 metros ya no crece: `false`.",
+      "tarea": "El robot tiene que ir de `1-1` a `2-2`, pero la búsqueda no termina. A una de las cuatro acciones le falta el límite. Encuéntrala y arréglala.",
+      "pista": "Tres reglas tienen dos condiciones. Una solo tiene una.",
+      "inicial": "plan(E, E, _, []).\nplan(E, F, V, [A|As]) :- mueve(A, E, S), \\+ member(S, V), plan(S, F, [S|V], As).\n\n% el robot está en X-Y, en un cuarto de 2 x 2\nmueve(derecha, X-Y, Z-Y) :- X < 2, Z is X + 1.\nmueve(izquierda, X-Y, Z-Y) :- X > 1, Z is X - 1.\nmueve(arriba, X-Y, X-Z) :- Y < 2, Z is Y + 1.\nmueve(abajo, X-Y, X-Z) :- Z is Y - 1.\n\n?- plan(1-1, 2-2, [1-1], Pasos).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mueve(A, 1-1, S)",
+                "respuestas": [
+                  "A = derecha, S = 2-1",
+                  "A = arriba, S = 1-2"
+                ]
+              },
+              {
+                "pregunta": "mueve(A, 2-2, S)",
+                "respuestas": [
+                  "A = izquierda, S = 1-2",
+                  "A = abajo, S = 2-1"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "plan(1-1, 2-2, [1-1], P)",
+                "respuestas": [
+                  "P = [derecha,arriba]",
+                  "P = [arriba,derecha]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Un límite olvidado también tumba programas de verdad: siempre hay alguien que llega al borde."
+    },
+    {
+      "id": "PRO-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Las dos jarras",
+      "explicacion": "Un clásico: tienes una jarra de 5 litros y otra de 3, sin marcas, y necesitas **4 litros exactos**. La situación es una pareja: `Grande-Pequeña`.\n\nPara pasar agua de una a otra, se mueve lo que haya o lo que quepa, lo que sea menor. Eso es `min(…)`.",
+      "ejemplo": "% un cubo de 10 litros que recibe agua de otro\nechar(A-B, C-D) :- M is min(A, 10 - B), C is A - M, D is B + M.\n\n?- echar(6-7, S).\n?- echar(2-1, S).\n",
+      "despues": "En el primer caso solo caben 3 litros. En el segundo caben los 2.",
+      "tarea": "Escribe tres reglas, con G en la jarra grande y P en la pequeña:\n\n- `mueve(llenar, G-P, 5-P)`: si la grande no está llena.\n- `mueve(vaciar, G-P, G-0)`: vacía la pequeña, si tiene algo.\n- `mueve(pasar, G-P, H-Q)`: pasa agua de la grande a la pequeña, si hay agua y si cabe.\n\nPregunta el plan para tener 4 litros en la grande, y corta con `!` tras el primero.",
+      "pista": "En `pasar`, a la pequeña le caben `3 - P` litros. La pregunta es `plan(0-0, 4-_, [0-0], Pasos), !`.",
+      "inicial": "plan(E, E, _, []).\nplan(E, F, V, [A|As]) :- mueve(A, E, S), \\+ member(S, V), plan(S, F, [S|V], As).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mueve(A, 0-0, S)",
+                "respuestas": [
+                  "A = llenar, S = 5-0"
+                ]
+              },
+              {
+                "pregunta": "mueve(A, 5-0, S)",
+                "respuestas": [
+                  "A = pasar, S = 2-3"
+                ]
+              },
+              {
+                "pregunta": "mueve(A, 2-3, S)",
+                "respuestas": [
+                  "A = llenar, S = 5-3",
+                  "A = vaciar, S = 2-0"
+                ]
+              },
+              {
+                "pregunta": "mueve(pasar, 5-2, S)",
+                "respuestas": [
+                  "S = 4-3"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "plan(0-0, 4-_, [0-0], P), !",
+                "respuestas": [
+                  "P = [llenar,pasar,vaciar,pasar,llenar,pasar]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "[llenar,pasar,vaciar,pasar,llenar,pasar]"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta el plan para tener 4 litros en la grande."
+          }
+        ]
+      },
+      "exito": "En una película famosa, dos héroes tenían treinta segundos para resolver esto. A Prolog le sobran casi todos."
+    },
+    {
+      "id": "PRO-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "El caso del museo: los presentes",
+      "explicacion": "Anoche robaron un diamante en el museo. Tienes las cámaras, los testimonios y Prolog.\n\nUn detective escribe primero **los hechos**, sin opinar. Las conclusiones van en reglas. Así, si aparece otra prueba, las conclusiones cambian solas.",
+      "ejemplo": "huella(gato, cocina).\nhuella(perro, jardin).\nroto(cocina).\n\nrompio(X) :- roto(L), huella(X, L).\n\n?- rompio(X).\n",
+      "despues": "El lugar L une las dos pistas: dónde pasó y quién estuvo ahí.",
+      "tarea": "Escribe `pudo(X)`: X estaba en el lugar del robo, a la hora del robo. Usa el hecho `robo`, sin copiar la hora ni el lugar en la regla. Pregunta quién pudo ser.",
+      "pista": "Consigue el lugar y la hora con `robo(L, H)`, y busca quién estaba allí.",
+      "inicial": "% estaba(Persona, Lugar, Hora)\nestaba(nora, museo, 21).\nestaba(nora, casa, 23).\nestaba(bruno, museo, 22).\nestaba(ciro, cine, 22).\nestaba(dalia, museo, 22).\nestaba(ciro, museo, 23).\n\nrobo(museo, 22).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "pudo(X)",
+                "respuestas": [
+                  "X = bruno",
+                  "X = dalia"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "estaba(eloy, museo, 22).",
+            "consultas": [
+              {
+                "pregunta": "pudo(X)",
+                "respuestas": [
+                  "X = bruno",
+                  "X = dalia",
+                  "X = eloy"
+                ]
+              }
+            ],
+            "mensaje": "Si una cámara muestra a eloy en el museo a las 22, también pudo ser él."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "X = bruno",
+              "X = dalia"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta quién pudo ser."
+          }
+        ]
+      },
+      "exito": "Dos sospechosos. nora se fue antes, y ciro llegó tarde."
+    },
+    {
+      "id": "PRO-8.4.2",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El caso del museo: las mentiras",
+      "explicacion": "Cada uno contó dónde estaba. Una mentira es una **contradicción**: dos hechos sobre la misma persona y la misma hora que no pueden ser ciertos a la vez.",
+      "ejemplo": "pesa(maleta, 20).\ndeclara(maleta, 15).\npesa(bolso, 5).\ndeclara(bolso, 5).\n\nfalso(X) :- declara(X, A), pesa(X, B), A \\= B.\n\n?- falso(X).\n",
+      "despues": "La maleta pesa 20 y declararon 15. El bolso está bien.",
+      "tarea": "Escribe `miente(X)`: X dijo que estaba en un lugar, y a esa misma hora las cámaras lo muestran en otro. Pregunta quién miente.",
+      "pista": "Dos lugares, A y B, y la misma hora H en los dos hechos. Al final, que A y B sean distintos.",
+      "inicial": "% estaba: lo que muestran las cámaras. dijo: lo que cuenta cada uno.\nestaba(bruno, museo, 22).\nestaba(dalia, museo, 22).\nestaba(nora, casa, 22).\nestaba(ciro, cine, 22).\n\ndijo(bruno, museo, 22).\ndijo(dalia, casa, 22).\ndijo(nora, casa, 22).\ndijo(ciro, bar, 22).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "miente(X)",
+                "respuestas": [
+                  "X = dalia",
+                  "X = ciro"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "estaba(nora, bar, 20). dijo(bruno, cine, 19).",
+            "consultas": [
+              {
+                "pregunta": "miente(X)",
+                "respuestas": [
+                  "X = dalia",
+                  "X = ciro"
+                ]
+              }
+            ],
+            "mensaje": "Dos lugares a horas distintas no son una mentira. La hora tiene que ser la misma en los dos hechos."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "X = dalia",
+              "X = ciro"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta quién miente."
+          }
+        ]
+      },
+      "exito": "ciro mintió, pero estaba en el cine. Mentir no lo hace culpable: falta juntar las pistas."
+    },
+    {
+      "id": "PRO-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El caso del museo: la solución",
+      "explicacion": "Es la hora de cerrar el caso. Un culpable cumple las tres cosas: pudo hacerlo, miente y tenía un motivo.\n\nEscribe una regla por idea y júntalas al final. Es la forma de trabajar de todo este curso: **piezas pequeñas que se entienden solas**.",
+      "ejemplo": "sabe(leo, cocinar).\ntiene(leo, tiempo).\nsabe(ana, cocinar).\n\ncandidato(X) :- sabe(X, cocinar), tiene(X, tiempo).\naviso :- forall(candidato(X), format(\"Cocina: ~w~n\", [X])).\n\n?- aviso.\n",
+      "despues": "Muestra `Cocina: leo`.",
+      "tarea": "Escribe las cinco reglas:\n\n- `pudo(X)` y `miente(X)`, como en los dos retos anteriores.\n- `motivo(X)`: debe más de 1000.\n- `culpable(X)`: cumple las tres.\n- `informe`: muestra `Culpable: ` y el nombre.\n\nDespués pide el informe.",
+      "pista": "`culpable` son tres condiciones seguidas. `informe` usa `forall` y `format`.",
+      "inicial": "robo(museo, 22).\n\nestaba(bruno, museo, 22).\nestaba(dalia, museo, 22).\nestaba(nora, casa, 22).\nestaba(ciro, cine, 22).\n\ndijo(bruno, museo, 22).\ndijo(dalia, casa, 22).\ndijo(nora, casa, 22).\ndijo(ciro, bar, 22).\n\ndebe(dalia, 9000).\ndebe(ciro, 50).\ndebe(bruno, 7000).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "pudo(X)",
+                "respuestas": [
+                  "X = bruno",
+                  "X = dalia"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "miente(X)",
+                "respuestas": [
+                  "X = dalia",
+                  "X = ciro"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "motivo(X)",
+                "respuestas": [
+                  "X = dalia",
+                  "X = bruno"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "culpable(X)",
+                "respuestas": [
+                  "X = dalia"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "informe",
+                "orden": [
+                  "Culpable: dalia",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "estaba(eloy, museo, 22). dijo(eloy, cine, 22). debe(eloy, 1001). estaba(fito, museo, 22). dijo(fito, cine, 22). debe(fito, 1000).",
+            "consultas": [
+              {
+                "pregunta": "culpable(X)",
+                "respuestas": [
+                  "X = dalia",
+                  "X = eloy"
+                ]
+              },
+              {
+                "pregunta": "culpable(fito)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir con pruebas nuevas. eloy, que debe 1001, sería culpable. fito, que debe 1000 justos, no."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "Culpable: dalia"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pide el informe con ?- informe."
+          }
+        ]
+      },
+      "exito": "Caso cerrado. Empezaste contándole a Prolog que un perro es un perro, y terminas resolviendo un robo. Eso es la programación lógica."
+    }
+  ]
+}
