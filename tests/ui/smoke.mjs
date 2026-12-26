@@ -1029,6 +1029,7 @@ if (process.env.WEB === '1') {
         await ir(page, `${BASE}/aula/${reto}`);
         await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
         await page.click('#pestana-codigo');
+        await page.setViewportSize({ width: 360, height: 740 }); // el teléfono más estrecho que se cuida
         const mal = await page.evaluate(() => {
           const caja = (s) => document.querySelector(s).getBoundingClientRect();
           const res = [];
@@ -1038,11 +1039,16 @@ if (process.env.WEB === '1') {
           }
           const hueco = caja('.aula-acciones').top - caja('#entorno').bottom;
           if (hueco < -1 || hueco > 24) res.push(`entre el entorno y la barra hay ${Math.round(hueco)}px`);
+          // La barra es fija: si no cabe, se corta sin que haya scroll.
+          for (const b of document.querySelectorAll('.aula-acciones .boton')) {
+            if (b.offsetParent && (b.getBoundingClientRect().right > innerWidth - 8 || b.scrollWidth > b.clientWidth)) res.push(`«${b.textContent.trim()}» no cabe`);
+          }
           if (document.documentElement.scrollWidth > innerWidth) res.push('scroll horizontal');
           return res;
         });
         ok(`${id}: ${nombre} cabe en el teléfono y sus botones se tocan bien`, mal.length === 0, mal.join(' | '));
         await page.screenshot({ path: `${OUT}aula-movil-${nombre}.png` });
+        await page.setViewportSize(vista.viewport);
       }
     }
 
@@ -1086,10 +1092,22 @@ if (process.env.DATOS === '1') {
     await editorSql.waitFor({ state: 'visible' });
     ok(`${id}: botón Ejecutar exterior oculto en Consola SQL`, !(await page.isVisible('#ejecutar')));
     await escribir(editorSql, 'SELECT * FROM alumnos;');
-    await marcoSql.locator('#btn-ejecutar').click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoSql.locator('#btn-ejecutar').click();
     await marcoSql.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
     const altoSql = await marcoSql.locator('#res-envoltura').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: tabla SQL visible con altura cómoda`, altoSql >= 120, `${Math.round(altoSql)}px`);
+    if (vista.isMobile) {
+      // Etapa 22: las tablas se despliegan con sus columnas, y los atajos escriben donde está el cursor.
+      ok(`${id}: las tablas llegan plegadas`, !(await marcoSql.locator('.tabla-cols').first().isVisible()));
+      await marcoSql.locator('#ver-esquema').click();
+      ok(`${id}: al abrirlas se ven sus columnas`, (await marcoSql.locator('.tabla-cols').first().isVisible()) && (await marcoSql.locator('.tabla-cols').first().textContent()).includes('nombre'));
+      await marcoSql.locator('#ver-esquema').click();
+      await escribir(editorSql, 'SELECT * FROM alumnos');
+      await marcoSql.locator('.atajo', { hasText: 'WHERE' }).click();
+      ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
+      await escribir(editorSql, 'SELECT * FROM alumnos;');
+    }
     const tablaSql = await marcoSql.locator('#res-tbody').textContent();
     ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
 
@@ -1117,7 +1135,8 @@ if (process.env.DATOS === '1') {
     await editorNoSql.waitFor({ state: 'visible' });
     ok(`${id}: botón Ejecutar exterior oculto en Explorador NoSQL`, !(await page.isVisible('#ejecutar')));
     await escribir(editorNoSql, 'db.productos.find()');
-    await marcoNoSql.locator('#btn-ejecutar').click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoNoSql.locator('#btn-ejecutar').click();
     await marcoNoSql.locator('#res-estado', { hasText: 'OK' }).waitFor({ timeout: 5000 });
     const altoNoSql = await marcoNoSql.locator('#res-json').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: visor JSON NoSQL visible con altura cómoda`, altoNoSql >= 120, `${Math.round(altoNoSql)}px`);

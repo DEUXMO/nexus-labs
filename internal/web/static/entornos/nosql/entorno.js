@@ -38,6 +38,27 @@
     }
   });
 
+  // ---------- Teléfono: esquema plegado y atajos que se escriben donde está el cursor ----------
+
+  var botonEsquema = document.getElementById('ver-esquema');
+  function abrirEsquema(si) { botonEsquema.setAttribute('aria-expanded', si ? 'true' : 'false'); }
+  botonEsquema.addEventListener('click', function () { abrirEsquema(botonEsquema.getAttribute('aria-expanded') !== 'true'); });
+
+  var atajosEl = document.getElementById('atajos');
+  atajosEl.addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
+  atajosEl.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('atajo')) return;
+    var desde = editorEl.selectionStart;
+    // El cursor queda dentro: «$set: { | }» o «find(|)».
+    var orden = e.target.textContent;
+    var texto = orden === 'find()' ? orden : orden + ': {  }';
+    editorEl.setRangeText(texto, desde, editorEl.selectionEnd, 'end');
+    var dentro = desde + texto.length - (orden === 'find()' ? 1 : 2);
+    editorEl.focus();
+    editorEl.setSelectionRange(dentro, dentro);
+    programarBorrador();
+  });
+
   function renderColecciones(resumen, indices) {
     listaColEl.textContent = '';
     var lista = resumen || [];
@@ -56,11 +77,13 @@
       b.addEventListener('click', function () {
         editorEl.value = 'db.' + c.nombre + '.find()';
         programarBorrador();
+        abrirEsquema(false);
         ejecutarConsulta();
       });
       li.appendChild(b);
       listaColEl.appendChild(li);
     });
+    document.getElementById('esquema-nombres').textContent = 'Colecciones: ' + lista.map(function (x) { return x.nombre; }).join(', ');
     var numIdx = (indices || []).length;
     avisar('barra', { texto: lista.length + (lista.length === 1 ? ' colección' : ' colecciones') + ' · ' + numIdx + (numIdx === 1 ? ' índice' : ' índices') });
   }
@@ -109,6 +132,8 @@
     resEstadoEl.setAttribute('data-nivel', 'neutro');
     resMensajeEl.textContent = 'Pulsa «Ejecutar consulta» para ver los documentos JSON.';
     resJsonEl.textContent = 'Aquí aparecerán los documentos JSON devueltos por tu consulta.';
+    abrirEsquema(false);
+    avisar('accion', { texto: '▶ Ejecutar consulta' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -141,6 +166,9 @@
           linea: null,
           original: ''
         });
+        break;
+      case 'accion':
+        ejecutarConsulta();
         break;
       case 'enfocar':
         editorEl.focus();
