@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 24 · 1/4 · Elegir motor de Bases de datos en PC (1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-linea: #7e90aa;
+      --db-pg: #38bdf8;
+      --db-my: #fbbf24;
+      --db-mg: #34d399;
+      --db-rd: #fb7185;
+      --db-nj: #c084fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-linea: #4a5a70;
+      --db-pg: #0369a1;
+      --db-my: #b45309;
+      --db-mg: #047857;
+      --db-rd: #be123c;
+      --db-nj: #7e22ce;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); }
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px; height: 1px;
+      margin: -1px; padding: 0; border: 0;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .maqueta-bar {
+      min-height: 34px;
+      padding: 4px 24px;
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); font-weight: 700; }
+    .maqueta-modos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 23px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab {
+      height: 54px;
+      background: var(--superficie);
+      border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1160px; margin: 0 auto; padding-inline: 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 9px;
+      color: var(--texto); text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 23px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 14px; font-weight: 600; color: var(--secundario); text-decoration: none; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a:hover { color: var(--texto); }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 33px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); text-decoration: none; white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    .principal {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 18px 28px 22px;
+    }
+    .volver {
+      display: inline-flex; align-items: center; gap: 5px;
+      margin-bottom: 8px; font-size: 13px; font-weight: 700;
+      color: var(--secundario); text-decoration: none;
+    }
+    .volver:hover { color: var(--texto); }
+    .encabezado { margin-bottom: 18px; }
+    .kicker {
+      display: inline-block;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--senal); text-transform: uppercase; margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(27px, 2.7vw, 33px);
+      font-weight: 800; line-height: 1.12; letter-spacing: -0.025em;
+    }
+    .subtitulo {
+      margin: 0; font-size: 14.5px; color: var(--secundario); max-width: 820px;
+    }
+
+    .md-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .selector-form { display: grid; gap: 18px; min-width: 0; }
+    .familia-fs {
+      margin: 0;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--linea);
+      background: color-mix(in srgb, var(--superficie) 55%, var(--fondo));
+      display: grid;
+      gap: 9px;
+      min-width: 0;
+    }
+    .familia-fs legend {
+      padding: 0 8px;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--texto);
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      border-radius: 999px;
+      line-height: 22px;
+    }
+    .familia-nota {
+      margin: -2px 2px 2px;
+      font-size: 12.5px; color: var(--secundario); line-height: 1.4;
+    }
+    .familia-stack { display: grid; gap: 9px; }
+
+    .motor-opt {
+      position: relative;
+      display: flex; align-items: center; gap: 12px;
+      min-height: 66px; padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--linea);
+      background: var(--superficie);
+      cursor: pointer;
+      min-width: 0;
+      transition: background-color 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .motor-opt:hover { border-color: var(--borde-control); }
+    .motor-opt:has(> input:checked) {
+      border-color: var(--senal);
+      box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 9%, var(--superficie));
+    }
+    .motor-opt:has(> input:focus-visible) {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+
+    .db-ico {
+      width: 38px; height: 32px; border-radius: 7px;
+      background: var(--superficie-elevada);
+      border: 1px solid var(--linea);
+      border-left: 3.5px solid var(--ico-c, var(--senal));
+      color: var(--texto);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11.5px; font-weight: 800;
+      display: inline-grid; place-items: center; flex-shrink: 0;
+    }
+    .db-ico-lg { width: 46px; height: 38px; font-size: 14px; border-left-width: 4.5px; }
+    .acento-pg { --ico-c: var(--db-pg); }
+    .acento-my { --ico-c: var(--db-my); }
+    .acento-mg { --ico-c: var(--db-mg); }
+    .acento-rd { --ico-c: var(--db-rd); }
+    .acento-nj { --ico-c: var(--db-nj); }
+
+    .opt-body { min-width: 0; flex: 1; display: grid; gap: 3px; }
+    .opt-tit-fila { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .opt-nom { font-size: 15px; font-weight: 800; color: var(--texto); line-height: 1.2; }
+    .opt-sub { font-size: 12px; color: var(--secundario); line-height: 1.3; }
+
+    .radio-dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 2px solid var(--borde-control); background: var(--fondo);
+      flex-shrink: 0;
+    }
+    .motor-opt:has(> input:checked) .radio-dot {
+      border-color: var(--senal);
+      background: radial-gradient(circle, var(--senal) 0 42%, var(--superficie) 48%);
+    }
+
+    .pill-rec {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--exito) 55%, var(--linea));
+      background: var(--exito-fondo); color: var(--exito-texto);
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-fam {
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada); color: var(--texto);
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-sel {
+      display: none;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--senal);
+      background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto);
+      font-size: 10.5px; font-weight: 800; white-space: nowrap;
+    }
+    .motor-opt:has(> input:checked) .pill-sel { display: inline-flex; align-items: center; }
+
+    /* Columna derecha: vista previa en vivo */
+    .preview-panel {
+      position: sticky; top: 18px;
+      background: var(--superficie);
+      border: 1px solid var(--linea);
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: grid; gap: 14px;
+      min-width: 0;
+    }
+    .pv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .pv-cab { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .pv-nom { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
+    .pv-det { display: block; font-size: 12.5px; font-weight: 600; color: var(--secundario); margin-top: 3px; }
+    .pv-desc { margin: 0; font-size: 14px; color: var(--secundario); line-height: 1.5; }
+
+    .pv-stats {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+    .stat-mini {
+      padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 2px; min-width: 0;
+    }
+    .stat-etq { font-size: 11px; font-weight: 700; color: var(--secundario); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 13px; font-weight: 800; color: var(--texto); }
+
+    .caja-codigo {
+      border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo-codigo); overflow: hidden;
+    }
+    .cc-barra {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 13px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .cc-archivo { color: var(--texto); font-weight: 700; }
+    .cc-cuerpo {
+      display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px;
+      padding: 13px 14px; font-size: 12.5px; line-height: 1.62;
+    }
+    .cc-nums { color: var(--c-linea); text-align: right; user-select: none; white-space: pre; }
+    .cc-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--texto); }
+    .tok-k { color: var(--c-clave); font-weight: 600; }
+    .tok-s { color: var(--c-cadena); }
+    .tok-n { color: var(--c-numero); font-weight: 600; }
+    .cc-salida {
+      padding: 8px 14px; border-top: 1px solid var(--linea);
+      background: var(--exito-fondo); color: var(--exito-texto);
+      font-size: 12px; font-weight: 700;
+    }
+
+    .pv-puntos { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+    .pv-puntos li {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 13px; line-height: 1.44; color: var(--secundario);
+    }
+    .punto-ico { color: var(--senal); font-weight: 800; line-height: 1.35; flex-shrink: 0; }
+
+    .pv-confirmar {
+      padding-top: 14px; border-top: 1px solid var(--linea);
+      display: grid; gap: 10px;
+    }
+    .btn-pri {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 46px; padding: 0 22px; border-radius: 10px;
+      border: 1px solid var(--senal); background: var(--senal);
+      color: var(--tinta-senal); font-size: 14.5px; font-weight: 800; white-space: nowrap; width: 100%;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .pv-nota { margin: 0; font-size: 12.5px; color: var(--secundario); line-height: 1.42; }
+    .status-aviso {
+      margin: 0; padding: 8px 12px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12px; font-weight: 600; color: var(--secundario);
+    }
+
+    .franja-inf {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      font-size: 13px; color: var(--secundario);
+    }
+    .franja-inf strong { color: var(--texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 24 · 1/4 · Catálogo de Bases de datos (/rutas/bases-de-datos)</strong> — Maqueta visual (sin cambios en el código)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-pg" aria-pressed="true">1 · PostgreSQL (SQL)</button>
+      <button type="button" class="modo-btn" id="est-my" aria-pressed="false">2 · MySQL (SQL)</button>
+      <button type="button" class="modo-btn" id="est-rd" aria-pressed="false">3 · Redis (Clave-valor)</button>
+      <button type="button" class="modo-btn" id="est-nj" aria-pressed="false">4 · Neo4j (Grafos)</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" aria-current="page">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span>Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="principal">
+    <a class="volver" href="#rutas">← Volver a rutas</a>
+    <div class="encabezado">
+      <span class="kicker">Ruta 03 de 07 · Bases de datos</span>
+      <h1 id="tit-ruta-bd">¿Con qué base de datos quieres practicar?</h1>
+      <p class="subtitulo">Igual que en Programación, primero eliges la familia y el motor: los <strong>relacionales (SQL)</strong> comparten los 8 niveles base; en los <strong>no relacionales (NoSQL)</strong> cada motor abre su propia ruta y herramienta dedicada.</p>
+    </div>
+
+    <div class="md-grid">
+      <form id="form-motor-bd" class="selector-form" method="POST" action="/rutas/bases-de-datos/motor" aria-labelledby="tit-ruta-bd">
+        <fieldset class="familia-fs">
+          <legend>Relacionales · SQL (2 motores · comparten 8 niveles base)</legend>
+          <p class="familia-nota">Datos organizados en tablas con filas y relaciones. Aprendes SQL una vez y puedes practicarlo en pgAdmin 4 o MySQL Workbench con múltiples bases de datos.</p>
+          <div class="familia-stack">
+            <label class="motor-opt" for="m-pg">
+              <input class="visually-hidden" type="radio" id="m-pg" name="motor" value="pg" checked>
+              <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+              <span class="opt-body">
+                <span class="opt-tit-fila">
+                  <span class="opt-nom">PostgreSQL</span>
+                  <span class="pill-rec">Recomendado</span>
+                  <span class="pill-sel">Seleccionado</span>
+                </span>
+                <span class="opt-sub">pgAdmin 4 · :5432 · 8 niveles SQL compartidos + multi-BD y EXPLAIN</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </label>
+
+            <label class="motor-opt" for="m-my">
+              <input class="visually-hidden" type="radio" id="m-my" name="motor" value="my">
+              <span class="db-ico acento-my" aria-hidden="true">MY</span>
+              <span class="opt-body">
+                <span class="opt-tit-fila">
+                  <span class="opt-nom">MySQL</span>
+                  <span class="pill-ok">Misma base SQL</span>
+                  <span class="pill-sel">Seleccionado</span>
+                </span>
+                <span class="opt-sub">MySQL Workbench · :3306 · 8 niveles SQL compartidos + dialecto MySQL</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="familia-fs">
+          <legend>No relacionales · NoSQL (3 motores · cada uno con sus niveles)</legend>
+          <p class="familia-nota">Sin tablas rígidas: cada motor resuelve un problema distinto (documentos JSON, memoria rápida o redes de relaciones) y tiene sus propios niveles.</p>
+          <div class="familia-stack">
+            <label class="motor-opt" for="m-mg">
+              <input class="visually-hidden" type="radio" id="m-mg" name="motor" value="mg">
+              <span class="db-ico acento-mg" aria-hidden="true">MG</span>
+              <span class="opt-body">
+                <span class="opt-tit-fila">
+                  <span class="opt-nom">MongoDB</span>
+                  <span class="pill-fam">Documentos · 8 niveles</span>
+                  <span class="pill-sel">Seleccionado</span>
+                </span>
+                <span class="opt-sub">MongoDB Compass · :27017 · Colecciones JSON, agregaciones y multi-BD</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </label>
+
+            <label class="motor-opt" for="m-rd">
+              <input class="visually-hidden" type="radio" id="m-rd" name="motor" value="rd">
+              <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+              <span class="opt-body">
+                <span class="opt-tit-fila">
+                  <span class="opt-nom">Redis</span>
+                  <span class="pill-fam">Clave-valor · 6 niveles</span>
+                  <span class="pill-sel">Seleccionado</span>
+                </span>
+                <span class="opt-sub">RedisInsight · :6379 · Caché en memoria, TTL, listas, hashes y ranking</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </label>
+
+            <label class="motor-opt" for="m-nj">
+              <input class="visually-hidden" type="radio" id="m-nj" name="motor" value="nj">
+              <span class="db-ico acento-nj" aria-hidden="true">NJ</span>
+              <span class="opt-body">
+                <span class="opt-tit-fila">
+                  <span class="opt-nom">Neo4j</span>
+                  <span class="pill-fam">Grafos · 6 niveles</span>
+                  <span class="pill-sel">Seleccionado</span>
+                </span>
+                <span class="opt-sub">Neo4j Browser · :7687 · Nodos, relaciones Cypher y grafo visual SVG</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </label>
+          </div>
+        </fieldset>
+      </form>
+
+      <aside class="preview-panel" aria-label="Vista previa del motor seleccionado">
+        <div class="pv-top">
+          <span class="pill-fam" id="pv-familia">Familia: Relacional · SQL</span>
+          <span class="pill-ok" id="pv-niveles">8 niveles base · SQL-1 a SQL-8</span>
+        </div>
+
+        <div class="pv-cab">
+          <span class="db-ico db-ico-lg acento-pg" id="pv-ico" aria-hidden="true">PG</span>
+          <div>
+            <h2 class="pv-nom" id="pv-nom">PostgreSQL</h2>
+            <span class="pv-det" id="pv-det">pgAdmin 4 · puerto :5432 · recomendado para empezar</span>
+          </div>
+        </div>
+
+        <p class="pv-desc" id="pv-desc">Ideal si nunca has tocado una base de datos. Aprendes a crear tus propias bases, diseñar tablas relacionadas y medir cómo acelerar búsquedas con índices.</p>
+
+        <div class="pv-stats">
+          <div class="stat-mini">
+            <span class="stat-etq">Herramienta dedicada</span>
+            <span class="stat-val" id="pv-herr">pgAdmin 4</span>
+          </div>
+          <div class="stat-mini">
+            <span class="stat-etq">Modelo de datos</span>
+            <span class="stat-val" id="pv-modelo">Tablas, filas y claves</span>
+          </div>
+        </div>
+
+        <div class="caja-codigo">
+          <div class="cc-barra">
+            <span class="cc-archivo mono" id="pv-archivo">academia_db.sql</span>
+            <span id="pv-leng-lbl">PostgreSQL · ejemplo real</span>
+          </div>
+          <div class="cc-cuerpo mono">
+            <div class="cc-nums" id="pv-nums">1
+2
+3</div>
+            <pre class="cc-pre" id="pv-codigo"></pre>
+          </div>
+          <div class="cc-salida mono" id="pv-salida">→ 3 filas devueltas · 1.2 ms (academia_db)</div>
+        </div>
+
+        <ul class="pv-puntos" id="pv-puntos"></ul>
+
+        <div class="pv-confirmar">
+          <button type="submit" form="form-motor-bd" class="btn-pri" id="btn-submit-motor">Entrar al aula con PostgreSQL →</button>
+          <p class="pv-nota">Tu elección abre el aula dedicada solo a ese motor (sin pestañas mezcladas). Podrás cambiar cuando quieras desde <strong>Mi cuenta</strong> conservando tu avance.</p>
+          <p class="status-aviso" id="estado-anuncio" role="status" aria-live="polite">Motor elegido: PostgreSQL (Relacional · SQL · pgAdmin 4).</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="franja-inf">
+      <span><strong>¿Tienes dudas?</strong> Empieza por <strong>PostgreSQL</strong> si buscas aprender tablas y consultas desde cero; explora <strong>NoSQL</strong> cuando necesites documentos, caché o grafos.</span>
+      <span class="mono">CSP estricto · simuladores en memoria</span>
+    </div>
+  </main>
+
+  <script>
+    const DATOS_MOTOR = {
+      pg: {
+        cod: "PG", acento: "acento-pg", nom: "PostgreSQL",
+        det: "pgAdmin 4 · puerto :5432 · recomendado para empezar",
+        fam: "Familia: Relacional · SQL",
+        niv: "8 niveles base · SQL-1 a SQL-8",
+        herr: "pgAdmin 4",
+        modelo: "Tablas, filas y claves",
+        desc: "Ideal si nunca has tocado una base de datos. Aprendes a crear tus propias bases, diseñar tablas relacionadas y medir cómo acelerar búsquedas con índices.",
+        archivo: "academia_db.sql",
+        lbl: "PostgreSQL · multi-BD",
+        nums: "1\n2\n3\n4",
+        codigo: '<span class="tok-k">CREATE DATABASE</span> mi_tienda;\n<span class="tok-k">\\c</span> mi_tienda\n<span class="tok-k">SELECT</span> nombre, carrera\n<span class="tok-k">FROM</span> alumnos <span class="tok-k">LIMIT</span> <span class="tok-n">3</span>;',
+        salida: "→ Base creada y 3 filas devueltas · 1.2 ms",
+        puntos: [
+          "Comparte los 8 niveles base SQL con MySQL (igual que Python y JS).",
+          "Crea y alterna múltiples bases con CREATE DATABASE, \\l y \\c.",
+          "Inspecciona planes de ejecución EXPLAIN (Seq Scan vs. Index Scan)."
+        ],
+        cta: "Entrar al aula con PostgreSQL →",
+        anuncio: "Motor elegido: PostgreSQL (Relacional · SQL · pgAdmin 4)."
+      },
+      my: {
+        cod: "MY", acento: "acento-my", nom: "MySQL",
+        det: "MySQL Workbench · puerto :3306 · dialecto MySQL",
+        fam: "Familia: Relacional · SQL",
+        niv: "8 niveles base · SQL-1 a SQL-8",
+        herr: "MySQL Workbench",
+        modelo: "Tablas, filas y claves",
+        desc: "Muy presente en sitios web y servidores. Practicas los mismos 8 niveles SQL con los comandos propios de MySQL: SHOW DATABASES, USE y AUTO_INCREMENT.",
+        archivo: "mi_tienda.sql",
+        lbl: "MySQL · dialecto propio",
+        nums: "1\n2\n3\n4",
+        codigo: '<span class="tok-k">CREATE DATABASE</span> mi_tienda;\n<span class="tok-k">USE</span> mi_tienda;\n<span class="tok-k">SHOW DATABASES</span>;\n<span class="tok-k">SELECT</span> titulo <span class="tok-k">FROM</span> asignaturas;',
+        salida: "→ 2 bases visibles · academia_db, mi_tienda",
+        puntos: [
+          "Comparte los 8 niveles base SQL con PostgreSQL sin repetir teoría.",
+          "Abre directamente en MySQL Workbench, sin mezcla con pgAdmin 4.",
+          "Práctica con EXPLAIN y creación de nuevas bases mediante diálogo o SQL."
+        ],
+        cta: "Entrar al aula con MySQL →",
+        anuncio: "Motor elegido: MySQL (Relacional · SQL · MySQL Workbench)."
+      },
+      mg: {
+        cod: "MG", acento: "acento-mg", nom: "MongoDB",
+        det: "MongoDB Compass · puerto :27017 · documentos JSON",
+        fam: "Familia: No relacional · Documentos",
+        niv: "8 niveles propios · NOSQL-1 a NOSQL-8",
+        herr: "MongoDB Compass",
+        modelo: "Colecciones y documentos",
+        desc: "Guarda información flexible en formato JSON parecido a un objeto de programación. Ideal para catálogos, perfiles y reportes con tuberías de agregación.",
+        archivo: "catalogo.mongo",
+        lbl: "MongoDB · colecciones",
+        nums: "1\n2\n3\n4",
+        codigo: '<span class="tok-k">use</span> mi_catalogo\n<span class="tok-k">show dbs</span>\ndb.alumnos.<span class="tok-k">find</span>(\n  { activo: <span class="tok-n">true</span> }\n);',
+        salida: "→ 4 documentos encontrados en mi_catalogo.alumnos",
+        puntos: [
+          "Ruta propia de 8 niveles: lectura, $set, $inc, $match y $group.",
+          "Crea nuevas bases y colecciones con use y db.createCollection().",
+          "Aula dedicada a MongoDB Compass, sin pestañas de Redis ni Neo4j."
+        ],
+        cta: "Entrar al aula con MongoDB →",
+        anuncio: "Motor elegido: MongoDB (No relacional · Documentos · MongoDB Compass)."
+      },
+      rd: {
+        cod: "RD", acento: "acento-rd", nom: "Redis",
+        det: "RedisInsight · puerto :6379 · en memoria RAM",
+        fam: "Familia: No relacional · Clave-valor",
+        niv: "6 niveles propios · REDIS-1 a REDIS-6",
+        herr: "RedisInsight",
+        modelo: "Claves, estructuras y TTL",
+        desc: "Almacena datos en memoria para respuestas instantáneas. Aprendes sesiones con expiración (TTL), contadores, listas de tareas y tablas de clasificación.",
+        archivo: "sesiones.redis",
+        lbl: "Redis · clave-valor",
+        nums: "1\n2\n3\n4",
+        codigo: '<span class="tok-k">SET</span> sesion:ana <span class="tok-s">"activa"</span> <span class="tok-k">EX</span> <span class="tok-n">3600</span>\n<span class="tok-k">GET</span> sesion:ana\n<span class="tok-k">TTL</span> sesion:ana\n<span class="tok-k">ZREVRANGE</span> ranking <span class="tok-n">0</span> <span class="tok-n">2</span>;',
+        salida: '→ "activa" · expira en 3598 s · db0',
+        puntos: [
+          "Ruta propia de 6 niveles dedicada a velocidad, caché y vencimientos.",
+          "Explora db0 y db1 con tipos STRING, HASH, LIST y ZSET.",
+          "Aula dedicada a RedisInsight con visor de expiración TTL en vivo."
+        ],
+        cta: "Entrar al aula con Redis →",
+        anuncio: "Motor elegido: Redis (No relacional · Clave-valor · RedisInsight)."
+      },
+      nj: {
+        cod: "NJ", acento: "acento-nj", nom: "Neo4j",
+        det: "Neo4j Browser · puerto :7687 · lenguaje Cypher",
+        fam: "Familia: No relacional · Grafos",
+        niv: "6 niveles propios · NEO-1 a NEO-6",
+        herr: "Neo4j Browser",
+        modelo: "Nodos y relaciones",
+        desc: "Pensado para datos altamente conectados: rutas de estudio, recomendaciones o mapas. Escribes consultas Cypher legibles y ves el grafo dibujado en vivo.",
+        archivo: "red_academica.cypher",
+        lbl: "Neo4j · grafos",
+        nums: "1\n2\n3",
+        codigo: '<span class="tok-k">MATCH</span> (e:Estudiante)-[:CURSA]->(r:Ruta)\n<span class="tok-k">RETURN</span> e.nombre, r.titulo\n<span class="tok-k">LIMIT</span> <span class="tok-n">5</span>;',
+        salida: "→ 4 nodos · 4 relaciones · Ana CURSA Bases de datos",
+        puntos: [
+          "Ruta propia de 6 niveles desde nodos básicos hasta caminos cortos.",
+          "Ejemplos 100 % académicos: estudiantes, rutas, proyectos y temas.",
+          "Aula dedicada a Neo4j Browser con grafo SVG y tabla Cypher."
+        ],
+        cta: "Entrar al aula con Neo4j →",
+        anuncio: "Motor elegido: Neo4j (No relacional · Grafos · Neo4j Browser)."
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    const radios = Array.from(document.querySelectorAll('input[name="motor"]'));
+    const modoBtns = {
+      pg: $("est-pg"),
+      my: $("est-my"),
+      rd: $("est-rd"),
+      nj: $("est-nj")
+    };
+
+    function aplicarMotor(key) {
+      const d = DATOS_MOTOR[key];
+      if (!d) return;
+      const radio = document.getElementById("m-" + key);
+      if (radio) radio.checked = true;
+      $("pv-familia").textContent = d.fam;
+      $("pv-niveles").textContent = d.niv;
+      const ico = $("pv-ico");
+      ico.textContent = d.cod;
+      ico.className = "db-ico db-ico-lg " + d.acento;
+      $("pv-nom").textContent = d.nom;
+      $("pv-det").textContent = d.det;
+      $("pv-desc").textContent = d.desc;
+      $("pv-herr").textContent = d.herr;
+      $("pv-modelo").textContent = d.modelo;
+      $("pv-archivo").textContent = d.archivo;
+      $("pv-leng-lbl").textContent = d.lbl;
+      $("pv-nums").textContent = d.nums;
+      $("pv-codigo").innerHTML = d.codigo;
+      $("pv-salida").textContent = d.salida;
+      $("pv-puntos").innerHTML = d.puntos
+        .map(t => '<li><span class="punto-ico" aria-hidden="true">›</span><span>' + t + '</span></li>')
+        .join("");
+      $("btn-submit-motor").textContent = d.cta;
+      $("estado-anuncio").textContent = d.anuncio;
+      Object.entries(modoBtns).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === key)));
+    }
+
+    radios.forEach(r => r.addEventListener("change", () => aplicarMotor(r.value)));
+    Object.entries(modoBtns).forEach(([k, b]) => b.addEventListener("click", () => aplicarMotor(k)));
+
+    $("form-motor-bd").addEventListener("submit", e => {
+      e.preventDefault();
+      const sel = radios.find(r => r.checked)?.value || "pg";
+      $("estado-anuncio").textContent = "Redirigiendo al aula dedicada de " + DATOS_MOTOR[sel].nom + " (solo maqueta).";
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+
+    aplicarMotor("pg");
+  </script>
+</body>
+</html>
