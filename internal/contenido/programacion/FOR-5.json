@@ -1,0 +1,490 @@
+{
+  "id": "FOR-5",
+  "nombre": "Textos",
+  "pasos": [
+    "Dibujar con letras",
+    "Dirección y tamaño",
+    "Letra por letra",
+    "Números bien puestos"
+  ],
+  "retos": [
+    {
+      "id": "FOR-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una letra es un número",
+      "explicacion": "Por dentro, cada letra es un número: la `A` es el 65. `emit` toma un número y muestra su letra.\n\nPara no aprenderte los números, dentro de una palabra se escribe `[char] A`: pone en la pila el número de esa letra.",
+      "ejemplo": "65 emit\n: ola ( n -- ) 0 ?do [char] ~ emit loop ;\n5 ola\n",
+      "despues": "Muestra una `A` y después cinco `~`.",
+      "tarea": "Escribe `fila`, que recibe un número y muestra esa cantidad de `#` seguidas. Muestra una de 8.",
+      "pista": "Dentro del ciclo: `[char] # emit`, con espacios entre las tres cosas.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "fila",
+            "pila": [
+              8
+            ],
+            "deja": [],
+            "salida": "########"
+          },
+          {
+            "llama": "fila",
+            "pila": [
+              3
+            ],
+            "deja": [],
+            "salida": "###"
+          },
+          {
+            "llama": "fila",
+            "pila": [
+              0
+            ],
+            "deja": [],
+            "salida": "",
+            "mensaje": "Con 0 no se dibuja nada, y el programa no se queda dando vueltas. Usa ?do."
+          },
+          {
+            "salida": "########",
+            "mensaje": "La palabra funciona. Ahora muestra una fila de 8."
+          }
+        ]
+      },
+      "exito": "Con `emit` dibujas cualquier cosa: solo hay que decidir qué letra va en cada sitio."
+    },
+    {
+      "id": "FOR-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Dentro o fuera",
+      "explicacion": "Hay dos formas de pedir el número de una letra:\n\n- `char A`, **fuera** de las palabras.\n- `[char] A`, **dentro** de una palabra, entre `:` y `;`.\n\nLos corchetes le dicen a Forth que tome la letra ahora, mientras crea la palabra, y no cuando se use.",
+      "ejemplo": "char A .\n: letra ( -- ) [char] A emit ;\nletra\n",
+      "despues": "Fuera, `char`. Dentro, `[char]`. Muestra `65 A`.",
+      "tarea": "`barra` debería mostrar `====` y falla. Arréglala.",
+      "pista": "Faltan dos corchetes.",
+      "inicial": ": barra ( n -- ) 0 ?do char = emit loop ;\n4 barra\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "barra",
+            "pila": [
+              4
+            ],
+            "deja": [],
+            "salida": "===="
+          },
+          {
+            "llama": "barra",
+            "pila": [
+              2
+            ],
+            "deja": [],
+            "salida": "=="
+          },
+          {
+            "salida": "===="
+          }
+        ]
+      },
+      "exito": "Forth lee de izquierda a derecha y una sola vez. Muchas de sus rarezas vienen de ahí."
+    },
+    {
+      "id": "FOR-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Un ciclo dentro de otro",
+      "explicacion": "Para dibujar filas y columnas se mete **un ciclo dentro de otro**. El de fuera da una vuelta por fila; el de dentro, una por letra.\n\nDentro del segundo, `i` es la columna, y `j` es la vuelta del ciclo de fuera: la fila.",
+      "ejemplo": ": tablero ( -- ) 3 0 do 3 0 do j i + . loop cr loop ;\ntablero\n",
+      "despues": "Suma la fila y la columna: `0 1 2`, `1 2 3` y `2 3 4`.",
+      "tarea": "Escribe `marco`, que recibe el ancho y el alto y dibuja un rectángulo lleno de `#`. Dibuja uno de 6 de ancho y 3 de alto.",
+      "pista": "El alto está encima, y es para el ciclo de fuera. El ancho se necesita en cada fila: usa `dup`. Tras cada fila, `cr`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "marco",
+            "pila": [
+              6,
+              3
+            ],
+            "deja": [],
+            "salida": "######\n######\n######"
+          },
+          {
+            "llama": "marco",
+            "pila": [
+              2,
+              4
+            ],
+            "deja": [],
+            "salida": "##\n##\n##\n##"
+          },
+          {
+            "llama": "marco",
+            "pila": [
+              1,
+              1
+            ],
+            "deja": [],
+            "salida": "#"
+          },
+          {
+            "salida": "######\n######\n######",
+            "mensaje": "La palabra funciona. Ahora dibuja uno de 6 de ancho y 3 de alto."
+          }
+        ]
+      },
+      "exito": "Una pantalla es eso mismo: filas y columnas de puntos de color."
+    },
+    {
+      "id": "FOR-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un texto son dos números",
+      "explicacion": "`s\" Hola\"` no muestra el texto: lo guarda y deja **dos números** en la pila. Debajo, la dirección de la primera letra; encima, cuántas letras son.\n\n`type` toma esos dos números y muestra el texto.",
+      "ejemplo": "s\" Buenos dias\" type cr\ns\" Buenos dias\" nip .\n",
+      "despues": "La segunda línea tira la dirección y muestra el tamaño: 11, contando el espacio.",
+      "tarea": "Escribe `saluda`, que recibe un nombre y muestra `Hola, Marta!` con el nombre que sea. Pruébala con `s\" Marta\"`.",
+      "pista": "Tres partes: `.\" Hola, \"`, luego `type`, y al final `.\" !\"`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "s\" Marta\" saluda",
+            "deja": [],
+            "salida": "Hola, Marta!"
+          },
+          {
+            "prueba": "s\" Leo\" saluda",
+            "deja": [],
+            "salida": "Hola, Leo!",
+            "mensaje": "Con el nombre Leo debería mostrar «Hola, Leo!». Usa el texto que llega en la pila."
+          },
+          {
+            "salida": "Hola, Marta!",
+            "mensaje": "La palabra funciona. Ahora pruébala con el nombre Marta."
+          }
+        ]
+      },
+      "exito": "Dirección y tamaño: igual que las listas. Un texto es una lista de letras."
+    },
+    {
+      "id": "FOR-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Copiar solo la mitad",
+      "explicacion": "Un texto ocupa **dos sitios** de la pila. `dup` copia solo uno, el tamaño, y todo se descoloca.\n\nPara los pares están `2dup`, `2drop` y `2swap`, que hacen lo mismo de dos en dos.",
+      "ejemplo": ": tamano ( dir n -- ) 2dup type space nip . ;\ns\" gato\" tamano\ns\" perro\" 2drop\n",
+      "despues": "Muestra `gato 4`. El último texto se tira entero.",
+      "tarea": "`eco` debería mostrar `hola hola`, y falla. Arréglala.",
+      "pista": "Hay que copiar los dos números antes del primer `type`.",
+      "inicial": ": eco ( dir n -- ) dup type space type ;\ns\" hola\" eco\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "s\" hola\" eco",
+            "deja": [],
+            "salida": "hola hola"
+          },
+          {
+            "prueba": "s\" si\" eco",
+            "deja": [],
+            "salida": "si si"
+          },
+          {
+            "salida": "hola hola"
+          }
+        ]
+      },
+      "exito": "Cuando algo falla con un texto, cuenta primero cuántos números hay en la pila."
+    },
+    {
+      "id": "FOR-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Subrayar un título",
+      "explicacion": "El tamaño sirve para más cosas que mostrar el texto. Por ejemplo, para dibujar algo **del mismo ancho**.",
+      "ejemplo": "\\ pone un texto a la derecha, en 10 espacios\n: derecha ( dir n -- ) 10 over - spaces type ;\ns\" pan\" derecha cr\ns\" tomate\" derecha\n",
+      "despues": "`spaces` muestra tantos espacios como le digas: 10 menos los que ocupa el texto.",
+      "tarea": "Escribe `titulo`, que muestra un texto y, en la línea de abajo, una fila de `-` del mismo largo. Pruébala con `s\" Lista de compras\"`.",
+      "pista": "Copia el par con `2dup`, muestra una copia y baja de línea. De la otra solo quieres el tamaño: `nip`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "s\" Lista de compras\" titulo",
+            "deja": [],
+            "salida": "Lista de compras\n----------------"
+          },
+          {
+            "prueba": "s\" Pan\" titulo",
+            "deja": [],
+            "salida": "Pan\n---"
+          },
+          {
+            "salida": "Lista de compras\n----------------",
+            "mensaje": "La palabra funciona. Ahora pruébala con «Lista de compras»."
+          }
+        ]
+      },
+      "exito": "Cambia el texto y la raya se ajusta sola."
+    },
+    {
+      "id": "FOR-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Letra por letra",
+      "explicacion": "Cada letra ocupa **un solo byte**, así que para avanzar basta con sumar `i`: aquí no hace falta `cells`.\n\nY para leer un byte está `c@`, con la c de «carácter».",
+      "ejemplo": "s\" SOL\" drop c@ emit cr\ns\" SOL\" drop 2 + c@ emit cr\n: codigos ( dir n -- ) 0 ?do dup i + c@ . loop drop ;\ns\" SOL\" codigos\n",
+      "despues": "Muestra la primera letra, la tercera, y los números de las tres: `83 79 76`.",
+      "tarea": "Escribe `deletrea`, que muestra un texto con un espacio entre las letras: `C A S A`. Pruébala con `s\" CASA\"`.",
+      "pista": "Es como `codigos`, pero con `emit` y `space` en vez del punto.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "s\" CASA\" deletrea",
+            "deja": [],
+            "salida": "C A S A"
+          },
+          {
+            "prueba": "s\" OK\" deletrea",
+            "deja": [],
+            "salida": "O K"
+          },
+          {
+            "salida": "C A S A",
+            "mensaje": "La palabra funciona. Ahora pruébala con CASA."
+          }
+        ]
+      },
+      "exito": "Una letra con tilde ocupa dos bytes. Por eso aquí usamos palabras sin tilde."
+    },
+    {
+      "id": "FOR-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Demasiadas letras a la vez",
+      "explicacion": "`@` lee una casilla entera: 8 bytes, o sea, ocho letras juntas en un solo número. `c@` lee un byte: una letra.\n\n- Números en una lista: `cells` y `@`.\n- Letras en un texto: `c@`, sin `cells`.",
+      "ejemplo": "create datos 65 , 66 ,\ndatos 1 cells + @ emit\ns\" AB\" drop 1 + c@ emit\n",
+      "despues": "Muestra `BB`: la segunda de cada uno, leída como toca.",
+      "tarea": "`inicial` debería mostrar la primera letra de un nombre, y falla. Arréglala.",
+      "pista": "Falta una letra.",
+      "inicial": ": inicial ( dir n -- ) drop @ emit ;\ns\" Lucia\" inicial\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "s\" Lucia\" inicial",
+            "deja": [],
+            "salida": "L"
+          },
+          {
+            "prueba": "s\" Bernardo Ruiz\" inicial",
+            "deja": [],
+            "salida": "B"
+          },
+          {
+            "salida": "L"
+          }
+        ]
+      },
+      "exito": "Lo mismo pasa al guardar: `!` para una casilla y `c!` para una letra."
+    },
+    {
+      "id": "FOR-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Cuántas veces sale la a?",
+      "explicacion": "Buscar en un texto es como buscar en una lista: se recorre, se lee cada letra y se compara.\n\nLas letras se comparan con `=`, porque son números. La `a` y la `A` son números distintos.",
+      "ejemplo": ": espacios ( dir n -- c ) 0 swap 0 ?do over i + c@ bl = if 1+ then loop nip ;\ns\" uno dos tres\" espacios .\n",
+      "despues": "`bl` es el número del espacio en blanco. En ese texto hay 2.",
+      "tarea": "Escribe `aes`, que cuenta cuántas `a` minúsculas tiene un texto. Muestra cuántas hay en `la casa blanca`.",
+      "pista": "Cambia `bl` por `[char] a`, y los nombres.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "s\" la casa blanca\" aes",
+            "deja": [
+              5
+            ]
+          },
+          {
+            "prueba": "s\" perro\" aes",
+            "deja": [
+              0
+            ]
+          },
+          {
+            "prueba": "s\" aaa\" aes",
+            "deja": [
+              3
+            ]
+          },
+          {
+            "salida": "5",
+            "mensaje": "La palabra funciona. Ahora muestra cuántas a hay en «la casa blanca»."
+          }
+        ]
+      },
+      "exito": "Los buscadores de texto, los correctores y los filtros de correo empiezan por aquí."
+    },
+    {
+      "id": "FOR-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Columnas derechas",
+      "explicacion": "Los números de distinto tamaño no quedan alineados. `.r` reserva un ancho: `7 4 .r` muestra el 7 **ocupando 4 sitios**, pegado a la derecha.",
+      "ejemplo": ": precio ( n -- ) .\" $\" 6 .r cr ;\n5 precio\n120 precio\n14500 precio\n",
+      "despues": "Los tres terminan en la misma columna, como en una factura.",
+      "tarea": "Escribe `linea`, que muestra un número en 3 sitios, su cuadrado en 6 y baja de línea. Con ella, escribe `tabla`, que lo hace con el 8, el 9 y el 10. Después úsala.",
+      "pista": "`dup 3 .r` muestra el número. Luego `dup *` y `6 .r`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "linea",
+            "pila": [
+              8
+            ],
+            "deja": [],
+            "salida": "  8    64",
+            "exacta": true
+          },
+          {
+            "llama": "linea",
+            "pila": [
+              10
+            ],
+            "deja": [],
+            "salida": " 10   100",
+            "exacta": true
+          },
+          {
+            "llama": "tabla",
+            "pila": [],
+            "deja": [],
+            "salida": "  8    64\n  9    81\n 10   100",
+            "exacta": true
+          },
+          {
+            "salida": "  8    64\n  9    81\n 10   100",
+            "exacta": true,
+            "mensaje": "La palabra funciona. Ahora usa tabla."
+          }
+        ]
+      },
+      "exito": "Si un número no cabe en su ancho, sale entero igualmente. Nunca se corta."
+    },
+    {
+      "id": "FOR-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El espacio que sobra",
+      "explicacion": "El punto siempre deja **un espacio detrás** del número. Entre números sueltos va bien, pero en medio de una hora o de un precio molesta.\n\nCon `0 .r` el número ocupa justo lo que necesita, sin nada detrás.",
+      "ejemplo": ": nota ( n -- ) 0 .r .\" /50\" ;\n42 nota\n",
+      "despues": "Muestra `42/50`, todo junto.",
+      "tarea": "`hora` muestra `9 :45` y debería mostrar `9:45`. Arréglala.",
+      "pista": "Cambia el primer punto. El segundo también, si quieres que no quede un espacio al final.",
+      "inicial": ": hora ( h m -- ) swap . .\" :\" . ;\n9 45 hora\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "hora",
+            "pila": [
+              9,
+              45
+            ],
+            "deja": [],
+            "salida": "9:45",
+            "exacta": true
+          },
+          {
+            "llama": "hora",
+            "pila": [
+              12,
+              30
+            ],
+            "deja": [],
+            "salida": "12:30",
+            "exacta": true
+          },
+          {
+            "salida": "9:45",
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Detalles así son los que distinguen un programa hecho con cuidado."
+    },
+    {
+      "id": "FOR-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El cronómetro",
+      "explicacion": "Un cronómetro muestra `02:05`, no `2:5`. Los números menores que 10 llevan un cero delante, y eso lo pones tú.\n\nPara separar minutos y segundos, `60 /mod` divide y deja las dos cosas: debajo lo que sobra, y encima cuántas veces cabe.",
+      "ejemplo": "125 60 /mod . .\n: dulces ( n -- ) 6 /mod . .\" cajas y \" . .\" sueltos\" ;\n20 dulces\n",
+      "despues": "125 segundos son 2 minutos y 5 segundos.",
+      "tarea": "Escribe `dos`, que muestra un número con dos cifras: el 5 como `05`. Con ella escribe `reloj`, que recibe segundos y muestra `02:05`. Pruébala con 125.",
+      "pista": "Tras `60 /mod`, los minutos están encima: `dos`, los dos puntos y otra vez `dos`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "dos",
+            "pila": [
+              5
+            ],
+            "deja": [],
+            "salida": "05",
+            "exacta": true
+          },
+          {
+            "llama": "dos",
+            "pila": [
+              42
+            ],
+            "deja": [],
+            "salida": "42",
+            "exacta": true
+          },
+          {
+            "llama": "dos",
+            "pila": [
+              10
+            ],
+            "deja": [],
+            "salida": "10",
+            "exacta": true
+          },
+          {
+            "llama": "reloj",
+            "pila": [
+              125
+            ],
+            "deja": [],
+            "salida": "02:05",
+            "exacta": true
+          },
+          {
+            "llama": "reloj",
+            "pila": [
+              600
+            ],
+            "deja": [],
+            "salida": "10:00",
+            "exacta": true
+          },
+          {
+            "salida": "02:05",
+            "exacta": true,
+            "mensaje": "La palabra funciona. Ahora pruébala con 125."
+          }
+        ]
+      },
+      "exito": "Una palabra pequeña, `dos`, y la grande casi se lee sola. Ese es el estilo de Forth."
+    }
+  ]
+}
