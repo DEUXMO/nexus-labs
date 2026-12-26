@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 23 · 3/4 · Entorno SQL multi-BD en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b; --linea: #24324a; --borde-control: #5e7393;
+      --texto: #e6edf6; --secundario: #a9b8cc; --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --aviso-fondo: #2b210e; --aviso-texto: #fde68a; --aviso-borde: #d97706;
+      --motor-pg: #38bdf8; --motor-pg-tinta: #04121f;
+      --motor-my: #fbbf24; --motor-my-tinta: #1f1302;
+      --tok-kw: #7dd3fc; --tok-str: #86efac; --tok-num: #fde68a;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9; --linea: #d5dde8; --borde-control: #64748b;
+      --texto: #0f1a2a; --secundario: #4a5a70; --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --aviso-fondo: #fef3c7; --aviso-texto: #92400e; --aviso-borde: #b45309;
+      --motor-pg: #0369a1; --motor-pg-tinta: #ffffff;
+      --motor-my: #b45309; --motor-my-tinta: #ffffff;
+      --tok-kw: #0369a1; --tok-str: #166534; --tok-num: #92400e;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 84px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--fondo); }
+    .maqueta-bar { padding: 6px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); display: grid; gap: 5px; font-size: 10.5px; color: var(--secundario); }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn { min-height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--borde-control); background: var(--superficie); font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .modo-btn[aria-pressed="true"] { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto); }
+
+    .aula-cab { min-height: 54px; padding: 4px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .btn-volver { min-height: 44px; padding: 0 8px 0 4px; display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--senal); white-space: nowrap; flex-shrink: 0; }
+    .cab-centro { min-width: 0; flex: 1; text-align: center; line-height: 1.2; }
+    .cab-centro strong { display: block; font-size: 12px; }
+    .cab-centro span { font-size: 10.5px; color: var(--secundario); }
+    .btn-tema { min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+
+    .avance-franja { padding: 6px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: grid; gap: 4px; }
+    .avance-fila { display: flex; justify-content: space-between; font-size: 11px; color: var(--secundario); }
+    .avance-fila strong { color: var(--texto); }
+    .avance-track { height: 4px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; }
+    .avance-fill { display: block; height: 100%; width: 25%; border-radius: 999px; background: var(--c-motor, var(--motor-pg)); }
+
+    .top-tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    .top-tab { position: relative; min-height: 44px; border: 0; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--secundario); }
+    .top-tab[aria-selected="true"] { color: var(--texto); }
+    .top-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--c-motor, var(--motor-pg)); }
+
+    main { flex: 1; padding: 10px 10px 84px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+    main > * { min-width: 0; }
+
+    .motor-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 3px; border-radius: 11px; border: 1px solid var(--linea); background: var(--superficie); }
+    .motor-btn {
+      min-height: 44px; padding: 0 8px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; font-size: 12.5px; font-weight: 700; color: var(--secundario);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .motor-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .motor-btn[aria-pressed="true"] { background: var(--superficie-elevada); color: var(--texto); border-color: var(--c-motor, var(--motor-pg)); }
+
+    .bd-bar {
+      padding: 6px 10px; border-radius: 11px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .bd-act { min-width: 0; font-size: 12px; color: var(--secundario); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bd-act strong { color: var(--texto); font-family: "JetBrains Mono", monospace; }
+    .btn-nueva-bd {
+      min-height: 44px; padding: 0 11px; border-radius: 9px; flex-shrink: 0;
+      border: 1px solid var(--c-motor, var(--motor-pg));
+      background: color-mix(in srgb, var(--c-motor, var(--motor-pg)) 15%, var(--fondo));
+      font-size: 12px; font-weight: 800; color: var(--texto); white-space: nowrap;
+    }
+
+    .entorno-card { min-width: 0; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; display: grid; }
+    .entorno-card > * { min-width: 0; }
+    .sub-tabs { min-width: 0; max-width: 100%; display: flex; overflow-x: auto; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada); }
+    .sub-tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .sub-tab[aria-selected="true"] { color: var(--texto); }
+    .sub-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--c-motor, var(--motor-pg)); }
+
+    .editor-area { min-width: 0; max-width: 100%; background: var(--fondo-codigo); padding: 10px 11px; font-family: "JetBrains Mono", monospace; font-size: 11.8px; line-height: 1.55; overflow-x: auto; white-space: pre; min-height: 132px; color: var(--texto); }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .num { color: var(--tok-num); }
+
+    .chips-bar { min-width: 0; max-width: 100%; padding: 8px; border-top: 1px solid var(--linea); background: var(--superficie); display: flex; gap: 6px; overflow-x: auto; }
+    .chip-cmd { min-height: 44px; padding: 0 11px; border-radius: 8px; flex-shrink: 0; border: 1px solid var(--borde-control); background: var(--fondo); font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+
+    .res-cab { padding: 7px 10px; border-top: 1px solid var(--linea); background: var(--superficie-elevada); display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+    .pill-ok { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--exito); background: var(--exito-fondo); color: var(--exito-texto); font-size: 10.5px; font-weight: 800; }
+
+    .table-region { min-width: 0; max-width: 100%; overflow-x: auto; background: var(--fondo); }
+    table { width: 100%; min-width: 310px; border-collapse: collapse; font-size: 12px; }
+    thead th { text-align: left; padding: 8px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); font-family: "JetBrains Mono", monospace; font-size: 11px; }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid var(--linea); color: var(--secundario); }
+    tbody td strong { color: var(--texto); }
+
+    .bases-pane { padding: 10px; display: grid; gap: 9px; background: var(--fondo); }
+    details.db-node { border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); overflow: hidden; }
+    details.db-node.is-activa { border-color: var(--c-motor, var(--motor-pg)); box-shadow: inset 3px 0 0 var(--c-motor, var(--motor-pg)); }
+    details.db-node > summary { min-height: 44px; list-style: none; padding: 6px 11px; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    details.db-node > summary::-webkit-details-marker { display: none; }
+    details.db-node > summary::before { content: "▸"; color: var(--secundario); font-size: 11px; }
+    details.db-node[open] > summary::before { transform: rotate(90deg); color: var(--texto); }
+    .badge-mini { margin-left: auto; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario); }
+    .badge-activa { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .badge-prot { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .db-body { padding: 8px 11px 11px; border-top: 1px solid var(--linea); display: grid; gap: 6px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--secundario); }
+    .db-body strong { color: var(--texto); }
+    .btn-pri-full { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800; }
+    .btn-sec-full { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 13px; font-weight: 700; }
+
+    .explain-pane { padding: 10px; display: grid; gap: 8px; background: var(--fondo); }
+    .plan-box { padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--superficie); display: grid; gap: 4px; font-size: 12px; color: var(--secundario); }
+    .plan-box strong { color: var(--texto); }
+    .plan-box.ok { border-color: var(--exito); }
+
+    .barra-inf { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 390px; z-index: 20; padding: 9px 10px max(10px, env(safe-area-inset-bottom)); background: var(--superficie); border-top: 1px solid var(--linea); display: flex; gap: 8px; align-items: center; }
+    .btn-ico { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 18px; display: grid; place-items: center; }
+    .btn-run { flex: 1; min-height: 44px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--superficie-elevada); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+    .btn-comp { flex: 1.15; min-height: 44px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+
+    dialog.dlg-bd { width: min(358px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--borde-control); border-radius: 14px; background: var(--superficie); color: var(--texto); }
+    dialog.dlg-bd[open] { display: grid; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { background: rgba(4, 10, 20, 0.72); overflow: hidden; overscroll-behavior: contain; }
+    .dlg-cab { padding: 13px 15px 9px; border-bottom: 1px solid var(--linea); display: flex; justify-content: space-between; align-items: center; }
+    .dlg-cab h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .dlg-body { padding: 12px 15px; display: grid; gap: 10px; }
+    .campo { display: grid; gap: 4px; }
+    .campo label { font-size: 12px; font-weight: 700; }
+    .campo input { min-height: 44px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--borde-control); background: var(--fondo); }
+    .sql-preview { padding: 9px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo-codigo); font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--tok-kw); }
+    .dlg-pie { padding: 10px 15px 14px; border-top: 1px solid var(--linea); display: grid; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap" id="wrap" style="--c-motor: var(--motor-pg);">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 23 · 3/4</strong> · Entorno SQL multi-BD móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-sql-consulta" aria-pressed="true">1 · Consulta PG</button>
+        <button type="button" class="modo-btn" id="est-sql-bases" aria-pressed="false">2 · Bases (MySQL)</button>
+      </div>
+    </div>
+
+    <header class="aula-cab">
+      <a class="btn-volver" href="#ruta">‹ Ruta</a>
+      <div class="cab-centro">
+        <strong>Nivel 7 · Reto 1 de 4</strong>
+        <span>SQL-7.1.1 · +100 XP</span>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </header>
+
+    <div class="avance-franja">
+      <div class="avance-fila"><strong>Parte 1 de 2 · SQL relacional</strong><span>25 %</span></div>
+      <div class="avance-track"><span class="avance-fill"></span></div>
+    </div>
+
+    <div class="top-tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" class="top-tab" aria-selected="false" tabindex="-1">Reto</button>
+      <button type="button" role="tab" class="top-tab" aria-selected="true">Práctica</button>
+    </div>
+
+    <main>
+      <div class="motor-bar" role="toolbar" aria-label="Motor SQL">
+        <div role="group" aria-label="Seleccionar motor" style="display:contents;">
+          <button type="button" class="motor-btn" id="m-pg" aria-pressed="true"><span class="motor-dot" style="background:var(--motor-pg);" aria-hidden="true"></span>PostgreSQL</button>
+          <button type="button" class="motor-btn" id="m-my" aria-pressed="false"><span class="motor-dot" style="background:var(--motor-my);" aria-hidden="true"></span>MySQL</button>
+        </div>
+      </div>
+
+      <div class="bd-bar">
+        <span class="bd-act">BD activa: <strong id="bd-activa-lbl">mi_tienda</strong></span>
+        <button type="button" class="btn-nueva-bd" id="btn-abrir-bd">+ Nueva BD</button>
+      </div>
+      <p id="status-m" role="status" style="margin:0;font-size:11.5px;color:var(--secundario);">postgres@5432 · 2 bases en memoria</p>
+
+      <section class="entorno-card" aria-label="Consola SQL multi-BD">
+        <div class="sub-tabs" role="tablist" aria-label="Paneles SQL">
+          <button type="button" role="tab" class="sub-tab" id="st-consulta" aria-selected="true">Consulta</button>
+          <button type="button" role="tab" class="sub-tab" id="st-bases" aria-selected="false" tabindex="-1">Bases (2)</button>
+          <button type="button" role="tab" class="sub-tab" id="st-explain" aria-selected="false" tabindex="-1">EXPLAIN</button>
+        </div>
+
+        <div id="pane-consulta">
+          <div class="editor-area" id="sql-area"><span class="kw">CREATE DATABASE</span> mi_tienda;
+<span class="kw">\c</span> mi_tienda
+<span class="kw">CREATE TABLE</span> categorias (
+  id <span class="kw">INTEGER PRIMARY KEY</span>,
+  nombre <span class="kw">VARCHAR</span>(<span class="num">80</span>) <span class="kw">NOT NULL</span>
+);</div>
+          <div class="chips-bar" aria-label="Atajos SQL">
+            <button type="button" class="chip-cmd">CREATE DATABASE</button>
+            <button type="button" class="chip-cmd">USE</button>
+            <button type="button" class="chip-cmd">CREATE TABLE</button>
+            <button type="button" class="chip-cmd">EXPLAIN</button>
+          </div>
+          <div class="res-cab">
+            <span class="pill-ok">2 bases · 0.84 ms</span>
+            <span class="mono" style="color:var(--secundario);">UTF8</span>
+          </div>
+          <div class="table-region" role="region" tabindex="0" aria-label="Resultados SQL">
+            <table>
+              <thead><tr><th>base_de_datos</th><th>tablas</th><th>estado</th></tr></thead>
+              <tbody id="tbody-m"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bases-pane" id="pane-bases" hidden>
+          <div id="tree-m" style="display:grid;gap:8px;"></div>
+          <button type="button" class="btn-pri-full" id="btn-nueva-bd-lista">+ Nueva base de datos</button>
+        </div>
+
+        <div class="explain-pane" id="pane-explain" hidden>
+          <article class="plan-box"><strong>Sin índice · Seq Scan</strong><span>18.4 ms · 12 480 filas leídas</span></article>
+          <article class="plan-box ok"><strong>Con índice · Index Scan</strong><span>0.42 ms · idx_inscripciones_alumno</span></article>
+        </div>
+      </section>
+    </main>
+
+    <div class="barra-inf" role="region" aria-label="Acciones del reto">
+      <button type="button" class="btn-ico" aria-label="Reiniciar base de datos">↺</button>
+      <button type="button" class="btn-run">▶ Ejecutar SQL</button>
+      <button type="button" class="btn-comp">Comprobar</button>
+    </div>
+
+    <dialog class="dlg-bd" id="dlg-nueva-bd-m" aria-labelledby="dlg-m-tit">
+      <div class="dlg-cab">
+        <h1 id="dlg-m-tit">Nueva base de datos</h1>
+        <form method="dialog"><button class="btn-ico" value="cancel" aria-label="Cerrar">✕</button></form>
+      </div>
+      <form method="dialog">
+        <div class="dlg-body">
+          <div class="campo">
+            <label for="inp-m-bd">Nombre</label>
+            <input id="inp-m-bd" type="text" value="inventario_lab" autocomplete="off" autofocus>
+          </div>
+          <div class="sql-preview" id="prev-m">CREATE DATABASE inventario_lab;</div>
+        </div>
+        <div class="dlg-pie">
+          <button type="button" class="btn-pri-full" id="btn-crear-m">Crear base</button>
+          <button type="submit" class="btn-sec-full" value="cancel" formnovalidate>Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const dlg = $('#dlg-nueva-bd-m');
+    let motor = 'pg', bdActiva = 'mi_tienda';
+    let bases = [
+      { nombre: 'academia_db', prot: true, tablas: ['alumnos (3 cols)', 'asignaturas (2 cols)', 'inscripciones (3 cols)', 'notas (3 cols)'] },
+      { nombre: 'mi_tienda', prot: false, tablas: ['categorias (id, nombre)'] }
+    ];
+
+    function render() {
+      $('#wrap').style.setProperty('--c-motor', motor === 'pg' ? 'var(--motor-pg)' : 'var(--motor-my)');
+      $('#m-pg').setAttribute('aria-pressed', String(motor === 'pg'));
+      $('#m-my').setAttribute('aria-pressed', String(motor === 'my'));
+      $('#bd-activa-lbl').textContent = bdActiva;
+      $('#st-bases').textContent = `Bases (${bases.length})`;
+      $('#status-m').textContent = `${motor === 'pg' ? 'postgres@5432' : 'root@3306'} · ${bases.length} bases en memoria`;
+
+      $('#sql-area').innerHTML = motor === 'pg'
+        ? `<span class="kw">CREATE DATABASE</span> mi_tienda;\n<span class="kw">\\c</span> mi_tienda\n<span class="kw">CREATE TABLE</span> categorias (\n  id <span class="kw">INTEGER PRIMARY KEY</span>,\n  nombre <span class="kw">VARCHAR</span>(<span class="num">80</span>) <span class="kw">NOT NULL</span>\n);`
+        : `<span class="kw">SHOW DATABASES</span>;\n<span class="kw">USE</span> mi_tienda;\n<span class="kw">CREATE TABLE</span> categorias (\n  id <span class="kw">INT AUTO_INCREMENT PRIMARY KEY</span>,\n  nombre <span class="kw">VARCHAR</span>(<span class="num">80</span>) <span class="kw">NOT NULL</span>\n);`;
+
+      $('#tbody-m').innerHTML = bases.map((b) => `<tr><td><strong>${b.nombre}</strong></td><td>${b.tablas.length}</td><td>${b.nombre === bdActiva ? 'ACTIVA' : 'LISTA'}</td></tr>`).join('');
+      $('#tree-m').innerHTML = bases.map((b) => {
+        const act = b.nombre === bdActiva;
+        const badge = act ? '<span class="badge-mini badge-activa">Activa</span>' : '<span class="badge-mini badge-prot">Protegida</span>';
+        return `<details class="db-node ${act ? 'is-activa' : ''}" open>
+          <summary><span>${b.nombre}</span>${badge}</summary>
+          <div class="db-body">${b.tablas.map((t) => `<span>• ${t}</span>`).join('') || '<span>Sin tablas todavía.</span>'}
+          ${act ? '' : `<button type="button" class="btn-sec-full btn-usar-m" data-bd="${b.nombre}">Usar ${b.nombre}</button>`}</div>
+        </details>`;
+      }).join('');
+      document.querySelectorAll('.btn-usar-m').forEach((btn) => btn.addEventListener('click', () => { bdActiva = btn.dataset.bd; render(); }));
+    }
+
+    function setTab(t) {
+      ['consulta', 'bases', 'explain'].forEach((k) => {
+        $('#st-' + k).setAttribute('aria-selected', String(k === t));
+        $('#pane-' + k).hidden = k !== t;
+      });
+    }
+    function setEsc(e) {
+      $('#est-sql-consulta').setAttribute('aria-pressed', String(e === 'consulta'));
+      $('#est-sql-bases').setAttribute('aria-pressed', String(e === 'bases'));
+      if (e === 'consulta') { motor = 'pg'; setTab('consulta'); }
+      else { motor = 'my'; setTab('bases'); }
+      render();
+    }
+
+    $('#est-sql-consulta').addEventListener('click', () => setEsc('consulta'));
+    $('#est-sql-bases').addEventListener('click', () => setEsc('bases'));
+    $('#m-pg').addEventListener('click', () => { motor = 'pg'; render(); });
+    $('#m-my').addEventListener('click', () => { motor = 'my'; render(); });
+    $('#st-consulta').addEventListener('click', () => setTab('consulta'));
+    $('#st-bases').addEventListener('click', () => setTab('bases'));
+    $('#st-explain').addEventListener('click', () => setTab('explain'));
+
+    $('#btn-abrir-bd').addEventListener('click', () => dlg.showModal());
+    $('#btn-nueva-bd-lista').addEventListener('click', () => dlg.showModal());
+    $('#inp-m-bd').addEventListener('input', () => {
+      const c = ($('#inp-m-bd').value || 'nueva_bd').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      $('#prev-m').textContent = `CREATE DATABASE ${c};`;
+    });
+    $('#btn-crear-m').addEventListener('click', () => {
+      const c = ($('#inp-m-bd').value || '').toLowerCase().replace(/[^a-z0-9_]/g, '_').trim();
+      if (!c || bases.some((b) => b.nombre === c)) return;
+      bases.push({ nombre: c, prot: false, tablas: [] });
+      bdActiva = c; dlg.close('created'); render();
+    });
+
+    const btnTema = $('#btn-tema');
+    btnTema.addEventListener('click', () => {
+      const claro = document.documentElement.getAttribute('data-theme') !== 'claro';
+      document.documentElement.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      btnTema.setAttribute('aria-pressed', String(claro));
+      btnTema.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+
+    render();
+  </script>
+</body>
+</html>

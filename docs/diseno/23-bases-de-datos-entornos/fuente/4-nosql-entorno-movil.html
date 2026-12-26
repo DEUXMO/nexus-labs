@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 23 · 4/4 · Entorno NoSQL multi-BD en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b; --linea: #24324a; --borde-control: #5e7393;
+      --texto: #e6edf6; --secundario: #a9b8cc; --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --m-mongo: #2dd4bf; --m-redis: #fb7185; --m-neo: #c084fc;
+      --tok-kw: #5eead4; --tok-str: #86efac; --tok-num: #fde68a; --tok-key: #7dd3fc;
+      --n-est: #1d4ed8; --n-ruta: #6d28d9; --n-proy: #0f766e; --n-txt: #ffffff;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9; --linea: #d5dde8; --borde-control: #64748b;
+      --texto: #0f1a2a; --secundario: #4a5a70; --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --m-mongo: #0f766e; --m-redis: #be123c; --m-neo: #7e22ce;
+      --tok-kw: #0f766e; --tok-str: #166534; --tok-num: #92400e; --tok-key: #0369a1;
+      --n-est: #1d4ed8; --n-ruta: #6d28d9; --n-proy: #0f766e; --n-txt: #ffffff;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 84px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; background: var(--fondo); color: var(--texto); font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, [tabindex="0"]:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--fondo); }
+    .maqueta-bar { padding: 6px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); display: grid; gap: 5px; font-size: 10.5px; color: var(--secundario); }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn { min-height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--borde-control); background: var(--superficie); font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .modo-btn[aria-pressed="true"] { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto); }
+
+    .aula-cab { min-height: 54px; padding: 4px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .btn-volver { min-height: 44px; padding: 0 8px 0 4px; display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--senal); white-space: nowrap; flex-shrink: 0; }
+    .cab-centro { min-width: 0; flex: 1; text-align: center; line-height: 1.2; }
+    .cab-centro strong { display: block; font-size: 12px; }
+    .cab-centro span { font-size: 10.5px; color: var(--secundario); }
+    .btn-tema { min-height: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+
+    .avance-franja { padding: 6px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: grid; gap: 4px; }
+    .avance-fila { display: flex; justify-content: space-between; font-size: 11px; color: var(--secundario); }
+    .avance-fila strong { color: var(--texto); }
+    .avance-track { height: 4px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; }
+    .avance-fill { display: block; height: 100%; width: 50%; border-radius: 999px; background: var(--c-motor, var(--m-mongo)); }
+
+    .top-tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    .top-tab { position: relative; min-height: 44px; border: 0; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--secundario); }
+    .top-tab[aria-selected="true"] { color: var(--texto); }
+    .top-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--c-motor, var(--m-mongo)); }
+
+    main { flex: 1; padding: 10px 10px 84px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+    main > * { min-width: 0; }
+
+    .motor-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 3px; border-radius: 11px; border: 1px solid var(--linea); background: var(--superficie); }
+    .motor-btn { min-height: 44px; padding: 0 6px; border-radius: 8px; border: 1px solid transparent; background: transparent; font-size: 12px; font-weight: 700; color: var(--secundario); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .motor-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .motor-btn[aria-pressed="true"] { background: var(--superficie-elevada); color: var(--texto); border-color: var(--c-motor, var(--m-mongo)); }
+
+    .bd-bar { padding: 6px 10px; border-radius: 11px; border: 1px solid var(--linea); background: var(--superficie); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .bd-act { min-width: 0; font-size: 12px; color: var(--secundario); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bd-act strong { color: var(--texto); font-family: "JetBrains Mono", monospace; }
+    .btn-nueva-bd { min-height: 44px; padding: 0 11px; border-radius: 9px; flex-shrink: 0; border: 1px solid var(--c-motor, var(--m-mongo)); background: color-mix(in srgb, var(--c-motor, var(--m-mongo)) 15%, var(--fondo)); font-size: 12px; font-weight: 800; color: var(--texto); white-space: nowrap; }
+
+    .entorno-card { min-width: 0; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; display: grid; }
+    .sub-tabs { min-width: 0; max-width: 100%; display: flex; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada); overflow-x: auto; }
+    .sub-tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .sub-tab[aria-selected="true"] { color: var(--texto); }
+    .sub-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--c-motor, var(--m-mongo)); }
+
+    .editor-area { min-width: 0; max-width: 100%; background: var(--fondo-codigo); padding: 10px 11px; font-family: "JetBrains Mono", monospace; font-size: 11.8px; line-height: 1.52; overflow-x: auto; white-space: pre; color: var(--texto); }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .str { color: var(--tok-str); }
+    .num { color: var(--tok-num); }
+    .key { color: var(--tok-key); }
+    .ok-txt { color: var(--exito-texto); }
+
+    .res-cab { padding: 7px 10px; border-top: 1px solid var(--linea); background: var(--superficie-elevada); display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+    .pill-ok { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--exito); background: var(--exito-fondo); color: var(--exito-texto); font-size: 10.5px; font-weight: 800; }
+
+    .json-salida { min-width: 0; max-width: 100%; padding: 10px 11px; background: var(--fondo); border-top: 1px solid var(--linea); font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.5; white-space: pre; overflow-x: auto; }
+    .lista-m { padding: 10px; display: grid; gap: 8px; background: var(--fondo); }
+    .item-m { padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--superficie); display: flex; justify-content: space-between; align-items: center; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+
+    .grafo-box { padding: 10px 6px; background: var(--superficie); display: grid; justify-items: center; border-bottom: 1px solid var(--linea); }
+    .grafo-svg { width: 100%; max-width: 348px; height: auto; display: block; }
+    .edge-line { stroke: var(--borde-control); stroke-width: 2; }
+    .edge-bg { fill: var(--superficie); }
+    .edge-lbl { fill: var(--texto); font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 700; }
+    .node-sub { fill: var(--texto); font-family: "Plus Jakarta Sans", sans-serif; font-size: 11px; font-weight: 700; }
+    .node-txt { fill: var(--n-txt); font-family: "Plus Jakarta Sans", sans-serif; font-size: 10.5px; font-weight: 800; }
+
+    .table-region { min-width: 0; max-width: 100%; overflow-x: auto; background: var(--fondo); }
+    table { width: 100%; min-width: 290px; border-collapse: collapse; font-size: 12px; }
+    thead th { text-align: left; padding: 7px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); font-family: "JetBrains Mono", monospace; font-size: 11px; }
+    tbody td { padding: 7px 10px; border-bottom: 1px solid var(--linea); color: var(--secundario); font-family: "JetBrains Mono", monospace; font-size: 11.5px; }
+    tbody td strong { color: var(--texto); }
+
+    .barra-inf { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 390px; z-index: 20; padding: 9px 10px max(10px, env(safe-area-inset-bottom)); background: var(--superficie); border-top: 1px solid var(--linea); display: flex; gap: 8px; align-items: center; }
+    .btn-ico { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 18px; display: grid; place-items: center; }
+    .btn-run { flex: 1; min-height: 44px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--superficie-elevada); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+    .btn-comp { flex: 1.15; min-height: 44px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+
+    dialog.dlg-bd { width: min(358px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--borde-control); border-radius: 14px; background: var(--superficie); color: var(--texto); }
+    dialog.dlg-bd[open] { display: grid; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { background: rgba(4, 10, 20, 0.72); overflow: hidden; overscroll-behavior: contain; }
+    .dlg-cab { padding: 13px 15px 9px; border-bottom: 1px solid var(--linea); display: flex; justify-content: space-between; align-items: center; }
+    .dlg-cab h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .dlg-body { padding: 12px 15px; display: grid; gap: 10px; }
+    .campo { display: grid; gap: 4px; }
+    .campo label { font-size: 12px; font-weight: 700; }
+    .campo input { min-height: 44px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--borde-control); background: var(--fondo); }
+    .sql-preview { padding: 9px; border-radius: 8px; border: 1px solid var(--linea); background: var(--fondo-codigo); font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--tok-kw); white-space: pre; }
+    .dlg-pie { padding: 10px 15px 14px; border-top: 1px solid var(--linea); display: grid; gap: 8px; }
+    .btn-pri-full { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+    .btn-sec-full { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--fondo); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap" id="wrap" style="--c-motor: var(--m-mongo);">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 23 · 4/4</strong> · Entorno NoSQL multi-BD móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-nosql-mongo" aria-pressed="true">1 · MongoDB</button>
+        <button type="button" class="modo-btn" id="est-nosql-grafos" aria-pressed="false">2 · Neo4j grafos</button>
+      </div>
+    </div>
+
+    <header class="aula-cab">
+      <a class="btn-volver" href="#ruta">‹ Ruta</a>
+      <div class="cab-centro">
+        <strong>Nivel 15 · Reto 1 de 4</strong>
+        <span>NOSQL-7.1.1 · +110 XP</span>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </header>
+
+    <div class="avance-franja">
+      <div class="avance-fila"><strong>Parte 2 de 2 · NoSQL moderno</strong><span>50 %</span></div>
+      <div class="avance-track"><span class="avance-fill"></span></div>
+    </div>
+
+    <div class="top-tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" class="top-tab" aria-selected="false" tabindex="-1">Reto</button>
+      <button type="button" role="tab" class="top-tab" aria-selected="true">Práctica</button>
+    </div>
+
+    <main>
+      <div class="motor-bar" role="toolbar" aria-label="Motor NoSQL">
+        <div role="group" aria-label="Seleccionar motor" style="display:contents;">
+          <button type="button" class="motor-btn" id="m-mongo" aria-pressed="true"><span class="motor-dot" style="background:var(--m-mongo);" aria-hidden="true"></span>MongoDB</button>
+          <button type="button" class="motor-btn" id="m-redis" aria-pressed="false"><span class="motor-dot" style="background:var(--m-redis);" aria-hidden="true"></span>Redis</button>
+          <button type="button" class="motor-btn" id="m-neo" aria-pressed="false"><span class="motor-dot" style="background:var(--m-neo);" aria-hidden="true"></span>Neo4j</button>
+        </div>
+      </div>
+
+      <div class="bd-bar" id="bd-bar">
+        <span class="bd-act">BD: <strong id="bd-lbl">mi_catalogo</strong></span>
+        <button type="button" class="btn-nueva-bd" id="btn-abrir-ns">+ Nueva BD</button>
+      </div>
+
+      <!-- MongoDB -->
+      <section class="entorno-card" id="vista-mongo" aria-label="MongoDB Compass">
+        <div class="sub-tabs" role="tablist" aria-label="Paneles MongoDB">
+          <button type="button" role="tab" class="sub-tab mg-tab" data-m="cons" aria-selected="true">Consulta</button>
+          <button type="button" role="tab" class="sub-tab mg-tab" data-m="bases" aria-selected="false" tabindex="-1">Bases (2)</button>
+        </div>
+        <div id="mg-cons">
+          <div class="editor-area"><span class="kw">use</span> mi_catalogo;
+db.<span class="kw">createCollection</span>(<span class="str">"libros"</span>);
+db.libros.<span class="kw">find</span>();</div>
+          <div class="res-cab"><span class="pill-ok">2 documentos</span><span class="mono" style="color:var(--secundario);">JSON</span></div>
+          <div class="json-salida">{
+  <span class="key">"_id"</span>: <span class="str">"lib_01"</span>,
+  <span class="key">"titulo"</span>: <span class="str">"Estructuras claras"</span>,
+  <span class="key">"anio"</span>: <span class="num">2025</span>
+}
+{
+  <span class="key">"_id"</span>: <span class="str">"lib_02"</span>,
+  <span class="key">"titulo"</span>: <span class="str">"SQL y documentos"</span>,
+  <span class="key">"anio"</span>: <span class="num">2026</span>
+}</div>
+        </div>
+        <div class="lista-m" id="mg-bases" hidden>
+          <div class="item-m"><span>tienda_db</span><span style="color:var(--secundario);">2 col.</span></div>
+          <div class="item-m" style="border-color:var(--m-mongo);"><span>mi_catalogo</span><span class="ok-txt">Activa</span></div>
+        </div>
+      </section>
+
+      <!-- Redis -->
+      <section class="entorno-card" id="vista-redis" aria-label="RedisInsight" hidden>
+        <div class="sub-tabs" role="tablist" aria-label="Paneles Redis">
+          <button type="button" role="tab" class="sub-tab rd-tab" data-r="cons" aria-selected="true">Consola</button>
+          <button type="button" role="tab" class="sub-tab rd-tab" data-r="claves" aria-selected="false" tabindex="-1">Claves (db0)</button>
+        </div>
+        <div class="editor-area" id="rd-cons">127.0.0.1:6379&gt; <span class="kw">SET</span> cache:catalogo <span class="str">"activo"</span> <span class="kw">EX</span> <span class="num">120</span>
+<span class="ok-txt">OK (0.28 ms · RAM)</span>
+
+127.0.0.1:6379&gt; <span class="kw">TTL</span> cache:catalogo
+<span class="ok-txt">(integer) 120</span></div>
+        <div class="lista-m" id="rd-claves" hidden>
+          <div class="item-m"><span>cache:catalogo</span><span>120 s</span></div>
+          <div class="item-m"><span>sesion:ana</span><span>600 s</span></div>
+          <div class="item-m"><span>ranking:retos</span><span>∞</span></div>
+        </div>
+      </section>
+
+      <!-- Neo4j -->
+      <section class="entorno-card" id="vista-neo" aria-label="Neo4j Browser" hidden>
+        <div class="sub-tabs" role="tablist" aria-label="Paneles Neo4j">
+          <button type="button" role="tab" class="sub-tab neo-tab" data-n="grafo" aria-selected="true">Grafo</button>
+          <button type="button" role="tab" class="sub-tab neo-tab" data-n="cypher" aria-selected="false" tabindex="-1">Cypher</button>
+        </div>
+        <div id="neo-grafo">
+          <div class="grafo-box">
+            <svg class="grafo-svg" viewBox="0 0 340 200" role="img" aria-label="Grafo académico con estudiantes, rutas y proyectos">
+              <title>Grafo de relaciones académicas</title>
+              <line class="edge-line" x1="56" y1="62" x2="170" y2="54"/>
+              <line class="edge-line" x1="56" y1="62" x2="170" y2="148"/>
+              <line class="edge-line" x1="56" y1="148" x2="170" y2="148"/>
+              <line class="edge-line" x1="170" y1="54" x2="284" y2="62"/>
+              <line class="edge-line" x1="170" y1="148" x2="284" y2="148"/>
+
+              <rect class="edge-bg" x="92" y="47" width="44" height="16" rx="4"/>
+              <text class="edge-lbl" x="114" y="59" text-anchor="middle">CURSA</text>
+              <rect class="edge-bg" x="92" y="140" width="44" height="16" rx="4"/>
+              <text class="edge-lbl" x="114" y="152" text-anchor="middle">CURSA</text>
+              <rect class="edge-bg" x="202" y="47" width="50" height="16" rx="4"/>
+              <text class="edge-lbl" x="227" y="59" text-anchor="middle">DOMINA</text>
+              <rect class="edge-bg" x="202" y="140" width="50" height="16" rx="4"/>
+              <text class="edge-lbl" x="227" y="152" text-anchor="middle">DOMINA</text>
+
+              <circle cx="56" cy="62" r="24" fill="var(--n-est)"/>
+              <text class="node-txt" x="56" y="66" text-anchor="middle">Ana</text>
+              <text class="node-sub" x="56" y="28" text-anchor="middle">:Estudiante</text>
+
+              <circle cx="56" cy="148" r="24" fill="var(--n-est)"/>
+              <text class="node-txt" x="56" y="152" text-anchor="middle">Diego</text>
+              <text class="node-sub" x="56" y="188" text-anchor="middle">:Estudiante</text>
+
+              <circle cx="170" cy="54" r="26" fill="var(--n-ruta)"/>
+              <text class="node-txt" x="170" y="58" text-anchor="middle">SQL</text>
+              <text class="node-sub" x="170" y="18" text-anchor="middle">:Ruta</text>
+
+              <circle cx="170" cy="148" r="26" fill="var(--n-ruta)"/>
+              <text class="node-txt" x="170" y="152" text-anchor="middle">NoSQL</text>
+              <text class="node-sub" x="170" y="190" text-anchor="middle">:Ruta</text>
+
+              <circle cx="284" cy="62" r="25" fill="var(--n-proy)"/>
+              <text class="node-txt" x="284" y="66" text-anchor="middle">Tienda</text>
+              <text class="node-sub" x="284" y="28" text-anchor="middle">:Proyecto</text>
+
+              <circle cx="284" cy="148" r="25" fill="var(--n-proy)"/>
+              <text class="node-txt" x="284" y="152" text-anchor="middle">Biblio</text>
+              <text class="node-sub" x="284" y="188" text-anchor="middle">:Proyecto</text>
+            </svg>
+          </div>
+          <div class="res-cab"><span class="pill-ok">3 filas Cypher</span><span class="mono" style="color:var(--secundario);">bolt:7687</span></div>
+          <div class="table-region" role="region" tabindex="0" aria-label="Filas Cypher devueltas">
+            <table>
+              <thead><tr><th>origen</th><th>relación</th><th>destino</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Ana</strong></td><td>CURSA</td><td>SQL</td></tr>
+                <tr><td><strong>Ana</strong></td><td>CURSA</td><td>NoSQL</td></tr>
+                <tr><td><strong>Diego</strong></td><td>CURSA</td><td>NoSQL</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="editor-area" id="neo-cypher" hidden><span class="kw">MATCH</span> (e:Estudiante)-[r:CURSA]-&gt;(x)
+<span class="kw">RETURN</span> e.nombre, <span class="kw">type</span>(r), x.titulo;</div>
+      </section>
+    </main>
+
+    <div class="barra-inf" role="region" aria-label="Acciones del reto">
+      <button type="button" class="btn-ico" aria-label="Reiniciar base de datos">↺</button>
+      <button type="button" class="btn-run">▶ Ejecutar</button>
+      <button type="button" class="btn-comp">Comprobar</button>
+    </div>
+
+    <dialog class="dlg-bd" id="dlg-nueva-bd-ns-m" aria-labelledby="dlg-nsm-tit">
+      <div class="dlg-cab">
+        <h1 id="dlg-nsm-tit">Nueva base documental</h1>
+        <form method="dialog"><button class="btn-ico" value="cancel" aria-label="Cerrar">✕</button></form>
+      </div>
+      <form method="dialog">
+        <div class="dlg-body">
+          <div class="campo">
+            <label for="inp-nsm-bd">Nombre</label>
+            <input id="inp-nsm-bd" type="text" value="biblioteca_lab" autocomplete="off" autofocus>
+          </div>
+          <div class="sql-preview" id="prev-nsm">use biblioteca_lab
+db.createCollection("autores")</div>
+        </div>
+        <div class="dlg-pie">
+          <button type="button" class="btn-pri-full" id="btn-crear-nsm">Crear base</button>
+          <button type="submit" class="btn-sec-full" value="cancel" formnovalidate>Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const dlg = $('#dlg-nueva-bd-ns-m');
+
+    function setMotor(m) {
+      const col = m === 'mongo' ? 'var(--m-mongo)' : m === 'redis' ? 'var(--m-redis)' : 'var(--m-neo)';
+      $('#wrap').style.setProperty('--c-motor', col);
+      $('#m-mongo').setAttribute('aria-pressed', String(m === 'mongo'));
+      $('#m-redis').setAttribute('aria-pressed', String(m === 'redis'));
+      $('#m-neo').setAttribute('aria-pressed', String(m === 'neo'));
+      $('#vista-mongo').hidden = m !== 'mongo';
+      $('#vista-redis').hidden = m !== 'redis';
+      $('#vista-neo').hidden = m !== 'neo';
+      $('#bd-bar').hidden = m !== 'mongo';
+    }
+
+    $('#est-nosql-mongo').addEventListener('click', () => {
+      $('#est-nosql-mongo').setAttribute('aria-pressed', 'true');
+      $('#est-nosql-grafos').setAttribute('aria-pressed', 'false');
+      setMotor('mongo');
+    });
+    $('#est-nosql-grafos').addEventListener('click', () => {
+      $('#est-nosql-mongo').setAttribute('aria-pressed', 'false');
+      $('#est-nosql-grafos').setAttribute('aria-pressed', 'true');
+      setMotor('neo');
+    });
+    $('#m-mongo').addEventListener('click', () => setMotor('mongo'));
+    $('#m-redis').addEventListener('click', () => setMotor('redis'));
+    $('#m-neo').addEventListener('click', () => setMotor('neo'));
+
+    document.querySelectorAll('.mg-tab').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.mg-tab').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      $('#mg-cons').hidden = b.dataset.m !== 'cons';
+      $('#mg-bases').hidden = b.dataset.m !== 'bases';
+    }));
+    document.querySelectorAll('.rd-tab').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.rd-tab').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      $('#rd-cons').hidden = b.dataset.r !== 'cons';
+      $('#rd-claves').hidden = b.dataset.r !== 'claves';
+    }));
+    document.querySelectorAll('.neo-tab').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.neo-tab').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      $('#neo-grafo').hidden = b.dataset.n !== 'grafo';
+      $('#neo-cypher').hidden = b.dataset.n !== 'cypher';
+    }));
+
+    $('#btn-abrir-ns').addEventListener('click', () => dlg.showModal());
+    $('#inp-nsm-bd').addEventListener('input', () => {
+      const c = ($('#inp-nsm-bd').value || 'nueva_bd').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      $('#prev-nsm').textContent = `use ${c}\ndb.createCollection("autores")`;
+    });
+    $('#btn-crear-nsm').addEventListener('click', () => {
+      const c = ($('#inp-nsm-bd').value || '').toLowerCase().replace(/[^a-z0-9_]/g, '_').trim();
+      if (!c) return;
+      $('#bd-lbl').textContent = c;
+      dlg.close('created');
+    });
+
+    const btnTema = $('#btn-tema');
+    btnTema.addEventListener('click', () => {
+      const claro = document.documentElement.getAttribute('data-theme') !== 'claro';
+      document.documentElement.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      btnTema.setAttribute('aria-pressed', String(claro));
+      btnTema.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+  </script>
+</body>
+</html>

@@ -21,13 +21,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 20: [20-radar-progreso/](20-radar-progreso/) | **Etapa 20 (Fase 4, interruptor `radar`):** radar heptagonal real de las 7 rutas (90 niveles) en PC (`1440 px`) y móvil (`390 px`), SVG inline `< 4 KB` y tabla accesible. |
 | **Aprobado y pendiente de programar** | Etapa 21: [21-estudiante-movil/](21-estudiante-movil/) | **Etapa 21 (móvil `390 px`):** `/rutas/<slug>` (partes deslizables, proyecto final y `Próximamente`), `/cuenta` (10 lenguajes y estado pausado) y `404`/`500`. |
 | **Aprobado y pendiente de programar** | Etapa 22: [22-aulas-movil/](22-aulas-movil/) | **Etapa 22 (móvil `390 px`):** las otras 6 aulas (`panel_propio: true`) — `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad`. |
+| **Aprobado y pendiente de programar** | Etapa 23: [23-bases-de-datos-entornos/](23-bases-de-datos-entornos/) | **Etapa 23 (PC y móvil):** entornos completos de Bases de Datos con múltiples BD (`+ Nueva BD`, `CREATE DATABASE`, `USE`/`\c`, `SHOW DATABASES`/`\l`, `DROP DATABASE`, `EXPLAIN`): `PostgreSQL (pgAdmin 4)` ↔ `MySQL (Workbench)` y `NoSQL` (`MongoDB Compass` multi-BD, `RedisInsight` y `Neo4j Browser`). |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 22)
+## Índice completo de mockups (etapas 1 a 23)
 
-Inventario verificado en `docs/diseno/`: **325 imágenes PNG** y **82 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 22 añaden `248 PNG` y `37 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **349 imágenes PNG** y **86 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 23 añaden `272 PNG` y `41 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -53,7 +54,8 @@ Inventario verificado en `docs/diseno/`: **325 imágenes PNG** y **82 fuentes HT
 | 20 | [20-radar-progreso](20-radar-progreso/) | 12 | 2 | Radar de progreso (Fase 4, interruptor `radar`) en PC y móvil: gráfica heptagonal SVG inline de las 7 rutas (90 niveles), estados `En curso`, `Día 1` y `Completo`, y tabla accesible |
 | 21 | [21-estudiante-movil](21-estudiante-movil/) | 18 | 3 | Pasada móvil `390 px` de Estudiante: `/rutas/<slug>` (`LOG-4..9`, `WEB-10` y `Próximamente`), `/cuenta` con los 10 lenguajes y estado pausado, y páginas `404`/`500` |
 | 22 | [22-aulas-movil](22-aulas-movil/) | 20 | 4 | Pasada móvil `390 px` de las otras 6 aulas (`panel_propio: true`): `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad` |
-| **Total** | | **325** | **82** | |
+| 23 | [23-bases-de-datos-entornos](23-bases-de-datos-entornos/) | 24 | 4 | Entornos completos de Bases de Datos en PC y móvil: SQL multi-BD (`PostgreSQL` `pgAdmin 4` ↔ `MySQL` `Workbench`, `EXPLAIN` y `+ Nueva BD`) y NoSQL multi-BD (`MongoDB Compass`, `RedisInsight` y `Neo4j Browser` con grafo SVG académico) |
+| **Total** | | **349** | **86** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -464,6 +466,27 @@ Paquete visual móvil (`390 px`, verificado en `360 px`) aprobado por el dueño 
 - **No renderizar `.maqueta-bar`:** solo alterna estados en la maqueta.
 - **Nombres oficiales (`ficha.json`):** respetar exactamente `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad`.
 - **Barra inferior fija:** aplicar `padding-bottom: max(10px, env(safe-area-inset-bottom))` y `scroll-padding-bottom` en `html` para que el teclado virtual o el borde inferior del teléfono no oculten el contenido activo.
+
+## 23. Entornos completos de Bases de Datos (SQL multi-BD y NoSQL)
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA (incluidos nodos del grafo SVG y diálogos `<dialog>` modales) y áreas táctiles `≥ 44 px`. Recupera la potencia de herramientas reales de `operacion-fortaleza` con la limpieza visual Taller Sereno v2.5 y enfoque académico general desde cero.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| SQL multi-BD en PC (`1440 px`) | [pgAdmin oscuro](23-bases-de-datos-entornos/1-sql-pgadmin-multibd-pc-oscuro.png) · [pgAdmin claro](23-bases-de-datos-entornos/2-sql-pgadmin-multibd-pc-claro.png) · [MySQL oscuro](23-bases-de-datos-entornos/3-sql-mysql-workbench-pc-oscuro.png) · [MySQL claro](23-bases-de-datos-entornos/4-sql-mysql-workbench-pc-claro.png) · [EXPLAIN oscuro](23-bases-de-datos-entornos/5-sql-explain-plan-pc-oscuro.png) · [EXPLAIN claro](23-bases-de-datos-entornos/6-sql-explain-plan-pc-claro.png) · [Diálogo oscuro](23-bases-de-datos-entornos/7-sql-nueva-bd-dialogo-pc-oscuro.png) · [Diálogo claro](23-bases-de-datos-entornos/8-sql-nueva-bd-dialogo-pc-claro.png) | Selector en 1 clic `PostgreSQL · pgAdmin 4` (`:5432`) ↔ `MySQL · Workbench` (`:3306`), explorador `252 px` con `academia_db` (`Protegida`) y `mi_tienda` (`Propia`) sin columnas recortadas, `<dialog>` `+ Nueva BD` con comando SQL equivalente en vivo, pestañas `Consulta`, `Estructura (DDL)` y `Plan EXPLAIN` (`Seq Scan` vs `Index Scan` B-Tree) |
+| NoSQL multi-BD en PC (`1440 px`) | [MongoDB oscuro](23-bases-de-datos-entornos/9-nosql-mongodb-multibd-pc-oscuro.png) · [MongoDB claro](23-bases-de-datos-entornos/10-nosql-mongodb-multibd-pc-claro.png) · [Diálogo oscuro](23-bases-de-datos-entornos/11-nosql-nueva-bd-dialogo-pc-oscuro.png) · [Diálogo claro](23-bases-de-datos-entornos/12-nosql-nueva-bd-dialogo-pc-claro.png) · [Redis oscuro](23-bases-de-datos-entornos/13-nosql-redis-clave-valor-pc-oscuro.png) · [Redis claro](23-bases-de-datos-entornos/14-nosql-redis-clave-valor-pc-claro.png) · [Neo4j oscuro](23-bases-de-datos-entornos/15-nosql-neo4j-grafos-pc-oscuro.png) · [Neo4j claro](23-bases-de-datos-entornos/16-nosql-neo4j-grafos-pc-claro.png) | Selector `MongoDB Compass` (`use`, `show dbs`, `db.createCollection`, `+ Nueva BD`), `RedisInsight` (`db0`/`db1`, `STRING`/`HASH`/`ZSET`/`LIST`, `TTL`) y `Neo4j Browser` (grafo SVG académico `:Estudiante`/`:Ruta`/`:Proyecto` + `Filas Cypher devueltas`) |
+| SQL multi-BD en móvil (`390 px`) | [Consulta PG oscuro](23-bases-de-datos-entornos/17-sql-pgadmin-movil-oscuro.png) · [Consulta PG claro](23-bases-de-datos-entornos/18-sql-pgadmin-movil-claro.png) · [Bases MySQL oscuro](23-bases-de-datos-entornos/19-sql-explorador-bases-movil-oscuro.png) · [Bases MySQL claro](23-bases-de-datos-entornos/20-sql-explorador-bases-movil-claro.png) | Selector `PostgreSQL | MySQL`, barra `BD activa` + `+ Nueva BD` (`<dialog>`), sub-pestañas `Consulta | Bases (2) | EXPLAIN`, chips rápidos (`44 px`) y tabla desplazable sin recorte |
+| NoSQL multi-BD en móvil (`390 px`) | [MongoDB oscuro](23-bases-de-datos-entornos/21-nosql-mongodb-movil-oscuro.png) · [MongoDB claro](23-bases-de-datos-entornos/22-nosql-mongodb-movil-claro.png) · [Neo4j oscuro](23-bases-de-datos-entornos/23-nosql-neo4j-grafos-movil-oscuro.png) · [Neo4j claro](23-bases-de-datos-entornos/24-nosql-neo4j-grafos-movil-claro.png) | Selector `MongoDB | Redis | Neo4j`, barra `+ Nueva BD` en MongoDB, grafo SVG legible (`max-width: 348px`) con etiquetas `CURSA` y `DOMINA` simétricas y tabla Cypher desplazable |
+
+**Fuentes HTML interactivas:** [1-sql-entorno-pc.html](23-bases-de-datos-entornos/fuente/1-sql-entorno-pc.html) · [2-nosql-entorno-pc.html](23-bases-de-datos-entornos/fuente/2-nosql-entorno-pc.html) · [3-sql-entorno-movil.html](23-bases-de-datos-entornos/fuente/3-sql-entorno-movil.html) · [4-nosql-entorno-movil.html](23-bases-de-datos-entornos/fuente/4-nosql-entorno-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Seguridad y CSP estricto:** no copiar `Function(...)` ni handlers inline de `operacion-fortaleza`. Implementar los comandos multi-BD en los simuladores seguros de `internal/web/static/entornos/sql/sql-sim.js` y `nosql/nosql-sim.js` (manteniendo el perfil CSP `estricto`):
+  - **SQL:** añadir `CREATE DATABASE [IF NOT EXISTS]`, `USE` / `\c`, `SHOW DATABASES` / `\l`, `DROP DATABASE` (protegiendo la BD base del reto) y `EXPLAIN` (sin romper `SQL-1..8`).
+  - **NoSQL:** añadir `use <bd>`, `show dbs`, `db.createCollection()`, `drop()` y selector de motores para **Redis** (`SET`/`GET`/`TTL`/`HGETALL`) y **Neo4j** (subconjunto seguro de `MATCH ... RETURN` con grafo SVG).
+- **Separación pedagógica:** mantener ejemplos académicos generales (`alumnos`, `asignaturas`, `inscripciones`, `notas`, `tienda_db`, `mi_catalogo`, `:Estudiante`/`:Ruta`/`:Proyecto`) en la ruta de Bases de datos; dejar ataques/defensa en Ciberseguridad.
+- **Fuentes y accesibilidad:** usar `<dialog>` nativo (`showModal()`, `overscroll-behavior: contain`), `role="toolbar"` con `aria-pressed` solo en selectores excluyentes, y `min-width: 0` en hijos de grid con scroll horizontal.
 
 ## Comparativas de referencia (2026-12-23)
 
