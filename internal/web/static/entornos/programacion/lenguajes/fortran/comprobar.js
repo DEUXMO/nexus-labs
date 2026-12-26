@@ -1,6 +1,9 @@
 // Comprobador de los retos de Fortran. Es la misma pieza en el navegador y en las pruebas automáticas.
 // Un reto se comprueba con una lista de casos, escritos como datos (internal/contenido):
 //   { entradas: { variable: valor }, tipos: { variable: 'real' }, datos: { variable: valor }, salida: [línea, …], usa: [texto, …], mensaje: 'si falla' }
+//   { prueba: 'print *, doble(4)', salida: [línea, …], dice: 'doble(4)' }
+// «prueba» son líneas que se ejecutan en vez del programa principal: usan las funciones que escribió el alumno.
+// «no_usa» es lo contrario de «usa». Con «exacta: true» también cuentan los espacios: es para lo que va en columnas.
 // «entradas» cambia el valor con que se declaran esas variables, para comprobar que el programa funciona con otros números.
 (function (raiz) {
   'use strict';
@@ -36,7 +39,7 @@
   // El primer motivo por el que un caso no se cumple, o '' si está bien. Si lo que falla es la pantalla, va con
   // «comparar»: el aula pone lo mostrado junto a lo esperado.
   function revisar(caso, r, codigo) {
-    var antes = cuando(caso.entradas), i, n;
+    var antes = caso.prueba ? 'probé ' + (caso.dice || caso.prueba.replace(/^print \*, /, '')).split('\n').map(function (x) { return '`' + x.trim() + '`'; }).join(' ') + '. ' : cuando(caso.entradas), i, n;
     var nombres = Object.keys(caso.tipos || {}).concat(Object.keys(caso.entradas || {}), Object.keys(caso.datos || {}));
     for (i = 0; i < nombres.length; i++) {
       n = nombres[i];
@@ -51,22 +54,32 @@
       if (!iguales(ver(r.datos[n].valor), ver(caso.datos[n]))) return caso.mensaje || mayuscula(antes + 'al final `' + n + '` vale ' + ver(r.datos[n].valor) + ' y debería valer ' + ver(caso.datos[n]) + '.');
     }
     if (caso.salida) {
-      var salida = lineas(r.texto);
-      if (salida.length !== caso.salida.length || !salida.every(function (l, k) { return iguales(l, caso.salida[k]); })) {
-        return caso.mensaje || {
+      var salida = caso.exacta ? r.texto.replace(/\s+$/, '').split('\n').map(function (x) { return x.replace(/\s+$/, ''); }) : lineas(r.texto);
+      if (caso.exacta ? salida.join('\n') !== caso.salida.join('\n') : salida.length !== caso.salida.length || !salida.every(function (l, k) { return iguales(l, caso.salida[k]); })) {
+        if (caso.mensaje) return caso.mensaje;
+        if (caso.prueba && salida.length < 2 && caso.salida.length < 2) return antes + (salida.length && salida[0] ? 'Da ' + corta(salida[0]) : 'No da nada') + ', y debería dar ' + caso.salida[0] + '.';
+        if (caso.prueba) return { mensaje: antes + 'No da lo que pide la tarea.', comparar: { tuyo: salida.slice(0, 20).map(corta).join('\n'), esperado: caso.salida.join('\n') } };
+        if (caso.exacta && salida.length === caso.salida.length && lineas(r.texto).every(function (l, k) { return l === lineas(caso.salida.join('\n') + '\n')[k]; })) return { mensaje: antes + 'los datos están bien. Fíjate en los espacios: cada columna tiene su ancho.', comparar: { tuyo: salida.join('\n'), esperado: caso.salida.join('\n') } };
+        return {
           mensaje: antes + (salida.length ? 'el programa funciona, pero no muestra lo que pide la tarea.' : 'el programa todavía no muestra nada.'),
           comparar: { tuyo: salida.slice(0, 20).map(corta).join('\n'), esperado: caso.salida.join('\n') }
         };
       }
     }
     var limpio = ' ' + codigo.replace(/!.*$/gm, '').replace(/'[^'\n]*'|"[^"\n]*"/g, ' ').toLowerCase().replace(/\s+/g, ' ') + ' ';
-    for (i = 0; i < (caso.usa || []).length; i++) {
-      if (!new RegExp('(^|[^a-z0-9_])' + caso.usa[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, ' ?') + '([^a-z0-9_]|$)').test(limpio)) return caso.mensaje || 'El resultado está bien, pero falta usar `' + caso.usa[i] + '`.';
-    }
+    function sale(x) { return new RegExp('(^|[^a-z0-9_])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, ' ?') + '([^a-z0-9_]|$)').test(limpio); }
+    for (i = 0; i < (caso.usa || []).length; i++) if (!sale(caso.usa[i])) return caso.mensaje || 'El resultado está bien, pero falta usar `' + caso.usa[i] + '`.';
+    for (i = 0; i < (caso.no_usa || []).length; i++) if (sale(caso.no_usa[i])) return caso.mensaje || 'El resultado está bien. Ahora consíguelo sin `' + caso.no_usa[i] + '`.';
     return '';
   }
 
-  // correr(codigo, valores) es NexusFortran.correr.
+  function conPrueba(error, caso) {
+    if (error.falta) return 'A tu programa le falta `' + error.falta + '`. Créala con ese nombre exacto.';
+    var que = (caso.dice || caso.prueba.replace(/^print \*, /, '')).split('\n')[0].trim();
+    return caso.mensaje || 'Probé `' + que + '`, y el programa se detiene. ' + error.mensaje;
+  }
+
+  // correr(codigo, valores, extra) es NexusFortran.correr.
   function evaluar(spec, codigo, correr) {
     var base = correr(codigo);
     var res = { aprobado: false, mensaje: '', detalle: [], salida: lineas(base.texto), linea: null, original: '', preparado: base.preparado, base: base };
@@ -78,8 +91,8 @@
     var casos = (spec && spec.casos) || [];
     if (!casos.length) { res.mensaje = 'Este reto no tiene comprobación.'; return res; }
     for (var i = 0; i < casos.length; i++) {
-      var r = casos[i].entradas ? correr(codigo, casos[i].entradas) : base;
-      var motivo = r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r, codigo);
+      var c = casos[i], r = c.entradas || c.prueba ? correr(codigo, c.entradas, c) : base;
+      var motivo = r.error && c.prueba ? conPrueba(r.error, c) : r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r, codigo);
       if (motivo) { res.mensaje = mayuscula(motivo.mensaje || motivo); res.comparar = motivo.comparar || null; return res; }
     }
     res.aprobado = true;

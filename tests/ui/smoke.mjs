@@ -580,6 +580,7 @@ for (const vista of vistas) {
   if (vista.isMobile) await page.click('.tarea-plegable summary');
   await page.click(vista.isMobile ? '.tarea-reiniciar' : '#reiniciar');
   await page.waitForSelector('#aviso-vaciado:not([hidden])');
+  await marcoPy.locator('#colores', { hasText: 'cantidad' }).waitFor({ state: 'detached' }); // el marco se vacía un instante después
   const trasVaciar = await editor.inputValue();
   await page.click('#recuperar-codigo');
   await page.waitForSelector('#aviso-vaciado', { state: 'hidden' });
@@ -1438,7 +1439,7 @@ const submodulos = [
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', mas: ['LUA-2', 'LUA-3', 'LUA-4', 'LUA-5', 'LUA-6', 'LUA-7', 'LUA-8'], archivo: 'main.lua', error: 2 },
   { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', mas: ['PRO-2', 'PRO-3', 'PRO-4', 'PRO-5', 'PRO-6', 'PRO-7', 'PRO-8'], archivo: 'main.pl', error: 3 },
   { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', mas: ['FOR-2', 'FOR-3', 'FOR-4', 'FOR-5', 'FOR-6', 'FOR-7', 'FOR-8'], archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
-  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
+  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', mas: ['FTN-2', 'FTN-3', 'FTN-4', 'FTN-5', 'FTN-6', 'FTN-7', 'FTN-8'], archivo: 'main.f90', error: 1 },
   { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },
 ];
 // Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de

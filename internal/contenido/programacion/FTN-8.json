@@ -1,0 +1,505 @@
+{
+  "id": "FTN-8",
+  "nombre": "Proyecto: el calor",
+  "pasos": [
+    "La barra",
+    "El tiempo pasa",
+    "La placa",
+    "El mapa"
+  ],
+  "retos": [
+    {
+      "id": "FTN-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una barra de metal",
+      "explicacion": "En este proyecto vas a simular **cómo viaja el calor**, igual que los programas que predicen el clima o prueban el motor de un avión.\n\nEmpezamos con una barra de metal, cortada en 10 trozos. Cada trozo tiene una temperatura: la barra es una lista.\n\nLos dos extremos están pegados a algo: uno a una llama y el otro a un hielo. Esos no cambian nunca.",
+      "ejemplo": "program cuerda\n  implicit none\n  real :: h(6) = 5.0\n\n  h(1) = 0.0\n  h(6) = 9.0\n  print '(6f5.1)', h\nend program cuerda\n",
+      "despues": "Una cuerda con los dos extremos sujetos y el resto a la misma altura.",
+      "tarea": "Crea `t`, con 10 temperaturas a 20.0 grados. Pon el primer trozo a 100.0 y el último a 0.0. Muéstralas en una línea, cada una en 6 sitios y con 1 decimal.",
+      "pista": "El formato es `'(10f6.1)'`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "t": "real"
+            }
+          },
+          {
+            "datos": {
+              "t": [
+                100,
+                20,
+                20,
+                20,
+                20,
+                20,
+                20,
+                20,
+                20,
+                0
+              ]
+            },
+            "mensaje": "La barra no es la de la tarea: 100 en el primer trozo, 0 en el último y 20 en los demás."
+          },
+          {
+            "salida": [
+              " 100.0  20.0  20.0  20.0  20.0  20.0  20.0  20.0  20.0   0.0"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Con 10 trozos se ve bien. Un programa de verdad usa miles."
+    },
+    {
+      "id": "FTN-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El calor que corre demasiado",
+      "explicacion": "La regla del calor es muy sencilla: en cada paso, un trozo toma **la media de sus dos vecinos**.\n\nPero todos cambian **a la vez**. Con un ciclo, el trozo 3 ya usa el valor nuevo del 2, el 4 usa el nuevo del 3… y el calor cruza media barra en un solo paso.\n\nLa solución ya la conoces: con tramos, Fortran lee todo antes de guardar.",
+      "ejemplo": "program vecinos\n  implicit none\n  integer :: v(5) = [0, 8, 0, 8, 0]\n\n  v(2:4) = v(1:3) + v(3:5)\n  print *, v\nend program vecinos\n",
+      "despues": "Cada uno de los del medio suma sus dos vecinos de antes: `0 0 16 0 0`.",
+      "tarea": "Debería salir `100 60 20 20 10 0`: solo cambian los que están junto a un extremo. Arréglalo con tramos.",
+      "pista": "Los del medio son `t(2:5)`. Sus vecinos de la izquierda, `t(1:4)`; los de la derecha, `t(3:6)`.",
+      "inicial": "program paso_malo\n  implicit none\n  real :: t(6) = [100.0, 20.0, 20.0, 20.0, 20.0, 0.0]\n  integer :: i\n\n  do i = 2, 5\n    t(i) = (t(i - 1) + t(i + 1)) / 2\n  end do\n  print '(6f7.2)', t\nend program paso_malo\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              " 100.00  60.00  20.00  20.00  10.00   0.00"
+            ],
+            "exacta": true
+          },
+          {
+            "entradas": {
+              "t": [
+                0,
+                0,
+                64,
+                0,
+                0,
+                0
+              ]
+            },
+            "salida": [
+              "   0.00  32.00   0.00  32.00   0.00   0.00"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Este fallo no detiene el programa: da un clima equivocado. Por eso hay que entender lo que se calcula."
+    },
+    {
+      "id": "FTN-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Un paso para cualquier barra",
+      "explicacion": "La regla del paso merece su propia subrutina. Así servirá para una barra de 5 trozos o de 5000.\n\nDentro, `n = size(t)` dice cuántos hay, y los tramos se escriben con `n`: los del medio son `t(2:n - 1)`.",
+      "ejemplo": "program suaves\n  implicit none\n  real :: v(4) = [1.0, 2.0, 3.0, 4.0]\n\n  call baja(v)\n  print '(4f5.1)', v\n\ncontains\n\n  subroutine baja(v)\n    real, intent(inout) :: v(:)\n    integer :: n\n    n = size(v)\n    v(2:n) = v(2:n) - v(1:n - 1)\n  end subroutine baja\n\nend program suaves\n",
+      "despues": "Cada uno menos el anterior, con una lista de cualquier tamaño: `1 1 1 1`.",
+      "tarea": "Escribe la subrutina `paso`, que recibe una barra de cualquier tamaño y hace un paso de calor. En el programa, empieza con 80, 0, 0, 0 y 0, y muestra la barra después de cada uno de 3 pasos, con el formato `'(5f7.2)'`.",
+      "pista": "`t(2:n - 1) = (t(1:n - 2) + t(3:n)) / 2`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "real :: b(4) = [8.0, 0.0, 0.0, 4.0]\ncall paso(b)\nprint *, b",
+            "salida": [
+              "8 4 2 4"
+            ],
+            "mensaje": "Probé un paso con 8, 0, 0 y 4, y debería quedar 8, 4, 2 y 4."
+          },
+          {
+            "prueba": "real :: b(7) = [0.0, 0.0, 0.0, 16.0, 0.0, 0.0, 0.0]\ncall paso(b)\ncall paso(b)\nprint *, b",
+            "salida": [
+              "0 4 0 8 0 4 0"
+            ],
+            "mensaje": "Probé dos pasos en una barra de 7 con un 16 en el centro, y debería quedar 0, 4, 0, 8, 0, 4 y 0."
+          },
+          {
+            "salida": [
+              "  80.00  40.00   0.00   0.00   0.00",
+              "  80.00  40.00  20.00   0.00   0.00",
+              "  80.00  50.00  20.00  10.00   0.00"
+            ],
+            "exacta": true,
+            "mensaje": "La subrutina está bien. Ahora haz los tres pasos en el programa y muestra la barra después de cada uno."
+          }
+        ]
+      },
+      "exito": "Mira las tres filas: el calor avanza un trozo en cada paso."
+    },
+    {
+      "id": "FTN-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Doscientos pasos después",
+      "explicacion": "Un paso cambia poco. Lo interesante aparece cuando **el tiempo pasa**: cientos de pasos.\n\nMostrar todos sería demasiado. `mod(i, 50) == 0` se cumple en el 50, el 100, el 150… y así ves la barra de vez en cuando.",
+      "ejemplo": "program gota\n  implicit none\n  real :: agua = 100.0\n  integer :: i\n\n  do i = 1, 30\n    agua = agua * 0.9\n    if (mod(i, 10) == 0) print '(i3, f7.2)', i, agua\n  end do\nend program gota\n",
+      "despues": "Treinta pasos y solo tres líneas.",
+      "tarea": "El programa ya tiene la subrutina y una barra de 9 trozos con el primero a 100. Haz 200 pasos y muestra la barra cada 50, con el número de paso delante: `'(i4, 9f7.2)'`.",
+      "pista": "Dentro del `do`: primero el paso y después el `if`.",
+      "inicial": "program calor\n  implicit none\n  real :: t(9) = 0.0\n  integer :: i\n\n  t(1) = 100.0\n\ncontains\n\n  subroutine paso(t)\n    real, intent(inout) :: t(:)\n    integer :: n\n\n    n = size(t)\n    t(2:n - 1) = (t(1:n - 2) + t(3:n)) / 2\n  end subroutine paso\n\nend program calor\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "  50 100.00  87.02  74.19  61.35  48.85  36.35  24.19  12.02   0.00",
+              " 100 100.00  87.49  74.98  62.48  49.98  37.48  24.98  12.49   0.00",
+              " 150 100.00  87.50  75.00  62.50  50.00  37.50  25.00  12.50   0.00",
+              " 200 100.00  87.50  75.00  62.50  50.00  37.50  25.00  12.50   0.00"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Al final queda una rampa perfecta, de 100 a 0. En física se llama equilibrio, y tu programa lo encontró solo."
+    },
+    {
+      "id": "FTN-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Parar cuando ya no cambia",
+      "explicacion": "¿Cuántos pasos hacen falta? Mejor que adivinar: parar **cuando la barra ya casi no cambie**. Se guarda la de antes, se hace un paso y se mira la mayor diferencia.\n\nPero ojo: si la barra se enfría, todas las diferencias son **negativas**, y un número negativo siempre es menor que 0.1. Lo que importa es cuánto cambió, no hacia dónde: `abs` quita el signo.",
+      "ejemplo": "program cambio\n  implicit none\n  real :: a(3) = [5.0, 9.0, 2.0], b(3) = [4.0, 3.0, 2.0]\n\n  print *, maxval(b - a)\n  print *, maxval(abs(b - a))\nend program cambio\n",
+      "despues": "El mayor cambio fue de 6, hacia abajo. Sin `abs` parece que nada cambió: 0.",
+      "tarea": "Esta barra se enfría y el programa se detiene en el primer paso, demasiado pronto. Arréglalo.",
+      "pista": "`maxval(abs(t - antes))`.",
+      "inicial": "program espera\n  implicit none\n  real :: t(5) = [0.0, 50.0, 50.0, 50.0, 0.0], antes(5)\n  integer :: pasos = 0\n\n  do\n    antes = t\n    call paso(t)\n    pasos = pasos + 1\n    if (maxval(t - antes) < 0.1) exit\n  end do\n  print *, 'Pasos:', pasos\n  print '(5f6.2)', t\n\ncontains\n\n  subroutine paso(t)\n    real, intent(inout) :: t(:)\n    integer :: n\n\n    n = size(t)\n    t(2:n - 1) = (t(1:n - 2) + t(3:n)) / 2\n  end subroutine paso\n\nend program espera\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pasos: 17",
+              "0.00 0.10 0.20 0.10 0.00"
+            ]
+          },
+          {
+            "entradas": {
+              "t": [
+                0,
+                0,
+                80,
+                0,
+                0
+              ]
+            },
+            "salida": [
+              "Pasos: 20",
+              "0.00 0.00 0.08 0.00 0.00"
+            ]
+          },
+          {
+            "entradas": {
+              "t": [
+                90,
+                0,
+                0,
+                0,
+                90
+              ]
+            },
+            "salida": [
+              "Pasos: 19",
+              "90.00 89.91 89.82 89.91 90.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Así deciden los programas de ciencia que ya terminaron: cuando el cambio es más pequeño que lo que importa."
+    },
+    {
+      "id": "FTN-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "¿Cuánto tarda?",
+      "explicacion": "Una función puede tener listas propias **del mismo tamaño que la que recibe**: `real :: t(size(inicio))`.\n\nEso permite trabajar con una copia y dejar en paz la original, que llegó con `intent(in)`.",
+      "ejemplo": "program duplica\n  implicit none\n\n  print *, ultimo([1.0, 2.0, 3.0])\n\ncontains\n\n  real function ultimo(v)\n    real, intent(in) :: v(:)\n    real :: copia(size(v))\n    copia = v * 2\n    ultimo = copia(size(copia))\n  end function ultimo\n\nend program duplica\n",
+      "despues": "`copia` tiene 3 sitios porque llegaron 3 números. Muestra 6.",
+      "tarea": "Escribe la función `tarda`, que recibe una barra y un límite, y devuelve cuántos pasos hacen falta hasta que el mayor cambio sea menor que el límite. No puede tocar la barra que recibe. Muestra cuánto tarda la barra 0, 50, 50, 50, 0 con el límite 0.1 y con 0.001.",
+      "pista": "Es el ciclo del reto anterior, con `t` como copia de la barra que llega.",
+      "inicial": "program calor\n  implicit none\n\n  ! usa aqui tu funcion\n\ncontains\n\n  subroutine paso(t)\n    real, intent(inout) :: t(:)\n    integer :: n\n\n    n = size(t)\n    t(2:n - 1) = (t(1:n - 2) + t(3:n)) / 2\n  end subroutine paso\n\nend program calor\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "print *, tarda([0.0, 50.0, 50.0, 50.0, 0.0], 0.1)",
+            "salida": [
+              "17"
+            ],
+            "mensaje": "Probé tarda([0.0, 50.0, 50.0, 50.0, 0.0], 0.1) y no da los pasos que tocan. Cuenta un paso cada vez, y mira el mayor cambio con abs."
+          },
+          {
+            "prueba": "print *, tarda([0.0, 0.0, 0.0], 0.1)",
+            "salida": [
+              "1"
+            ],
+            "mensaje": "Una barra que no cambia tarda 1 paso: hay que dar uno para saberlo."
+          },
+          {
+            "prueba": "real :: b(4) = [90.0, 0.0, 0.0, 0.0]\nprint *, tarda(b, 1.0)\nprint *, b",
+            "salida": [
+              "7",
+              "90 0 0 0"
+            ],
+            "mensaje": "Probé con la barra 90, 0, 0, 0 y límite 1.0. Tiene que dar los pasos justos y no cambiar la barra que recibe."
+          },
+          {
+            "salida": [
+              "17",
+              "31"
+            ],
+            "mensaje": "La función está bien. Ahora muestra lo que tarda la barra con el límite 0.1 y, debajo, con 0.001."
+          }
+        ]
+      },
+      "exito": "Pedir cien veces más precisión no cuesta cien veces más pasos. Buena noticia."
+    },
+    {
+      "id": "FTN-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "De la barra a la placa",
+      "explicacion": "El mundo no es una línea. Una placa de metal, un lago o un mapa del clima son **tablas**: cada sitio, una temperatura.\n\nAhora los bordes son filas y columnas enteras.",
+      "ejemplo": "program piscina\n  implicit none\n  real :: h(3, 4) = 1.0\n  integer :: i\n\n  h(:, 1) = 0.0\n  h(3, :) = 9.0\n  do i = 1, 3\n    print '(4f5.1)', h(i, :)\n  end do\nend program piscina\n",
+      "despues": "La primera columna a 0 y la última fila a 9. La esquina se queda con lo último que se guardó.",
+      "tarea": "Crea la placa `t`, de 4 filas y 6 columnas, a 0 grados. Pon la fila de arriba a 100.0 y la de abajo a 50.0. Muéstrala fila por fila con `'(6f6.1)'`.",
+      "pista": "La de arriba es la fila 1, `t(1, :)`, y la de abajo, la 4.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "t": "real"
+            }
+          },
+          {
+            "salida": [
+              " 100.0 100.0 100.0 100.0 100.0 100.0",
+              "   0.0   0.0   0.0   0.0   0.0   0.0",
+              "   0.0   0.0   0.0   0.0   0.0   0.0",
+              "  50.0  50.0  50.0  50.0  50.0  50.0"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Ya tienes el mapa. Ahora hay que hacer que el calor se mueva por él."
+    },
+    {
+      "id": "FTN-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Los bordes no tienen vecinos",
+      "explicacion": "En la placa cada sitio tiene **cuatro vecinos**: arriba, abajo, izquierda y derecha. La regla es la misma: tomar su media.\n\nPero un sitio del borde no tiene los cuatro. Si lo calculas, te sales de la tabla. Además, los bordes son los que mandan el calor: **no deben cambiar**.",
+      "ejemplo": "program interior\n  implicit none\n  integer :: t(3, 4) = 0, i, j\n\n  do i = 2, 2\n    do j = 2, 3\n      t(i, j) = 1\n    end do\n  end do\n  do i = 1, 3\n    print '(4i3)', t(i, :)\n  end do\nend program interior\n",
+      "despues": "En una tabla de 3 x 4 solo hay dos sitios de dentro.",
+      "tarea": "El programa se sale de la tabla. Haz que calcule solo los sitios de dentro.",
+      "pista": "En una placa de 4 x 4, los de dentro van de la 2 a la 3.",
+      "inicial": "program placa\n  implicit none\n  real :: t(4, 4) = 0.0, nueva(4, 4)\n  integer :: i, j\n\n  t(1, :) = 100.0\n  nueva = t\n  do i = 1, 4\n    do j = 1, 4\n      nueva(i, j) = (t(i - 1, j) + t(i + 1, j) + t(i, j - 1) + t(i, j + 1)) / 4\n    end do\n  end do\n  t = nueva\n  do i = 1, 4\n    print '(4f7.2)', t(i, :)\n  end do\nend program placa\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              " 100.00 100.00 100.00 100.00",
+              "   0.00  25.00  25.00   0.00",
+              "   0.00   0.00   0.00   0.00",
+              "   0.00   0.00   0.00   0.00"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Los bordes son lo más delicado de cualquier simulación. Los programas del clima les dedican capítulos enteros."
+    },
+    {
+      "id": "FTN-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La placa entera, de una vez",
+      "explicacion": "También en una tabla valen los tramos: `t(2:3, 1:2)` es un **cuadro** de filas y columnas. Así, los vecinos de arriba de todo el interior son un cuadro, y los de abajo, otro.\n\nSi una línea queda muy larga, se corta con `&` y sigue en la de abajo.",
+      "ejemplo": "program cuadros\n  implicit none\n  integer :: t(3, 3), i\n\n  t = 0\n  t(1:2, 2:3) = 5\n  t(2:3, 1) = t(1:2, 2) &\n    + 1\n  do i = 1, 3\n    print '(3i3)', t(i, :)\n  end do\nend program cuadros\n",
+      "despues": "Un cuadro de cincos, y dos seises copiados de otra columna.",
+      "tarea": "Escribe la subrutina `paso` para una placa de cualquier tamaño: cada sitio de dentro toma la media de sus cuatro vecinos, todos a la vez. En el programa, una placa de 5 x 5 a 0 grados con la fila de arriba a 80.0. Haz 100 pasos y muéstrala con `'(5f7.2)'`.",
+      "pista": "Recibe `t(:, :)`. Con `f = size(t, 1)` y `c = size(t, 2)`, el interior es `t(2:f - 1, 2:c - 1)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "real :: p(3, 3) = 0.0\np(1, 2) = 4.0\np(2, 1) = 8.0\ncall paso(p)\nprint *, p(2, 2)\nprint *, p(1, 2), p(2, 1), p(3, 3)",
+            "salida": [
+              "3",
+              "4 8 0"
+            ],
+            "mensaje": "Probé un paso en una placa de 3 x 3 con un 4 arriba y un 8 a la izquierda. El centro debería quedar en 3 y los bordes, igual."
+          },
+          {
+            "prueba": "real :: p(4, 5) = 0.0\np(1, :) = 16.0\ncall paso(p)\ncall paso(p)\nprint *, p(2, :)\nprint *, p(3, :)",
+            "salida": [
+              "0 5 6 5 0",
+              "0 1 1 1 0"
+            ],
+            "mensaje": "Probé dos pasos en una placa de 4 x 5 con la fila de arriba a 16, y no sale lo esperado. Todos los sitios cambian a la vez."
+          },
+          {
+            "salida": [
+              "  80.00  80.00  80.00  80.00  80.00",
+              "   0.00  34.29  42.14  34.29   0.00",
+              "   0.00  15.00  20.00  15.00   0.00",
+              "   0.00   5.71   7.86   5.71   0.00",
+              "   0.00   0.00   0.00   0.00   0.00"
+            ],
+            "exacta": true,
+            "mensaje": "La subrutina está bien. Ahora haz los 100 pasos y muestra la placa."
+          }
+        ]
+      },
+      "exito": "El centro queda en 20: justo la media de los cuatro lados, 80, 0, 0 y 0."
+    },
+    {
+      "id": "FTN-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una letra para cada calor",
+      "explicacion": "Una tabla de números cuesta leerla. Un **dibujo** se entiende de un vistazo: a cada temperatura, un signo, de menos a más tinta.\n\nCon `tonos = ' .o#@'` hay cinco signos. Si cada uno cubre 20 grados, `int(grados / 20) + 1` dice cuál toca, y `tonos(i:i)` lo toma.",
+      "ejemplo": "program nota_letra\n  implicit none\n\n  print *, letra(35), letra(82)\n\ncontains\n\n  character function letra(puntos)\n    integer, intent(in) :: puntos\n    character(len=4), parameter :: notas = 'DCBA'\n    integer :: i\n    i = puntos / 25 + 1\n    letra = notas(i:i)\n  end function letra\n\nend program nota_letra\n",
+      "despues": "35 puntos es una `C` y 82, una `A`: muestra `CA`.",
+      "tarea": "Escribe la función `letra`, que recibe grados con decimales, de 0 a 99, y devuelve un signo de `' .o#@'`: uno por cada 20 grados. Muestra en una línea los de 0.0, 25.0, 50.0, 65.0 y 90.0.",
+      "pista": "`character function letra(grados)`. El primer signo es un espacio.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "print *, '[', letra(0.0), ']'",
+            "salida": [
+              "[ ]"
+            ],
+            "mensaje": "Probé letra(0.0), y debería dar un espacio, el primer signo."
+          },
+          {
+            "prueba": "print *, letra(20.0)",
+            "salida": [
+              "."
+            ],
+            "mensaje": "Probé letra(20.0), y debería dar el segundo signo, un punto."
+          },
+          {
+            "prueba": "print *, letra(39.9)",
+            "salida": [
+              "."
+            ],
+            "mensaje": "Probé letra(39.9), y debería dar el segundo signo, un punto."
+          },
+          {
+            "prueba": "print *, letra(50.0)",
+            "salida": [
+              "o"
+            ]
+          },
+          {
+            "prueba": "print *, letra(79.0)",
+            "salida": [
+              "#"
+            ]
+          },
+          {
+            "prueba": "print *, letra(99.0)",
+            "salida": [
+              "@"
+            ]
+          },
+          {
+            "salida": [
+              ".o#@"
+            ],
+            "mensaje": "La función está bien. Ahora muestra en una línea los signos de 0.0, 25.0, 50.0, 65.0 y 90.0."
+          }
+        ]
+      },
+      "exito": "Con esto, cualquier tabla se convierte en un mapa."
+    },
+    {
+      "id": "FTN-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Justo en el tope",
+      "explicacion": "Con 100 grados exactos, `int(100 / 20) + 1` es **6**, y solo hay 5 signos. El caso de la orilla, otra vez.\n\n`min(i, 5)` no deja pasar de 5, y `max(i, 1)` no deja bajar de 1. Los dos juntos mantienen un número siempre dentro.\n\nEn el programa, `advance='no'` muestra sin bajar de línea.",
+      "ejemplo": "program volumen\n  implicit none\n  integer :: v\n\n  do v = -5, 15, 10\n    print *, max(0, min(10, v))\n  end do\nend program volumen\n",
+      "despues": "Con -5, 5 y 15 muestra `0`, `5` y `10`.",
+      "tarea": "El programa se detiene con el último trozo, el de 100 grados. Arregla `letra` para que nunca se salga, tampoco con temperaturas bajo cero.",
+      "pista": "Después de calcular `i`, ponle los dos topes: `i = max(1, min(5, i))`.",
+      "inicial": "program mapa\n  implicit none\n  real :: t(5) = [0.0, 30.0, 55.0, 80.0, 100.0]\n  integer :: j\n\n  do j = 1, 5\n    write (*, '(a)', advance='no') letra(t(j))\n  end do\n  print *, '<'\n\ncontains\n\n  character function letra(grados)\n    real, intent(in) :: grados\n    character(len=5), parameter :: tonos = ' .o#@'\n    integer :: i\n\n    i = int(grados / 20) + 1\n    letra = tonos(i:i)\n  end function letra\n\nend program mapa\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "print *, letra(100.0), letra(500.0)",
+            "salida": [
+              "@@"
+            ],
+            "mensaje": "Probé con 100 y con 500 grados, y los dos deberían dar el último signo, @."
+          },
+          {
+            "prueba": "print *, '[', letra(-15.0), letra(-300.0), ']'",
+            "salida": [
+              "[ ]"
+            ],
+            "mensaje": "Probé con -15 y con -300 grados, y los dos deberían dar el primer signo, un espacio."
+          },
+          {
+            "prueba": "print *, letra(55.0)",
+            "salida": [
+              "o"
+            ]
+          },
+          {
+            "salida": [
+              ".o@@ <"
+            ]
+          }
+        ]
+      },
+      "exito": "Una función que aguanta cualquier dato es una función en la que puedes confiar."
+    },
+    {
+      "id": "FTN-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La simulación completa",
+      "explicacion": "Ya tienes las piezas en un módulo: el paso y la letra. Falta **dibujar la placa entera** y poner todo a funcionar.\n\nPara mostrar una fila de signos juntos: `print '(*(a))', (letra(t(i, j)), j = 1, n)`. El asterisco del formato repite tantas veces como haga falta.",
+      "ejemplo": "program filas\n  implicit none\n  integer :: i, j\n\n  do i = 1, 3\n    print '(*(a))', ('*', j = 1, i)\n  end do\nend program filas\n",
+      "despues": "Una escalera de asteriscos: 1, 2 y 3.",
+      "tarea": "Añade al módulo la subrutina `dibuja`, que recibe una placa de cualquier tamaño y muestra una línea de signos por fila. En el programa: una placa de 8 filas y 16 columnas a 0 grados, con la fila 1 entera a 100.0 y, en la fila 8, las columnas de la 6 a la 11 también a 100.0. Haz 60 pasos y dibújala.",
+      "pista": "`dibuja` es un `do` por las filas. En el programa: los bordes, un `do` con 60 `call paso(t)`, y `call dibuja(t)`.",
+      "inicial": "module calor\n  implicit none\n\ncontains\n\n  subroutine paso(t)\n    real, intent(inout) :: t(:, :)\n    integer :: f, c\n\n    f = size(t, 1)\n    c = size(t, 2)\n    t(2:f - 1, 2:c - 1) = (t(1:f - 2, 2:c - 1) + t(3:f, 2:c - 1) &\n      + t(2:f - 1, 1:c - 2) + t(2:f - 1, 3:c)) / 4\n  end subroutine paso\n\n  character function letra(grados)\n    real, intent(in) :: grados\n    character(len=5), parameter :: tonos = ' .o#@'\n    integer :: i\n\n    i = max(1, min(5, int(grados / 20) + 1))\n    letra = tonos(i:i)\n  end function letra\n\nend module calor\n\nprogram simulacion\n  use calor\n  implicit none\n\nend program simulacion\n",
+      "comprobar": {
+        "casos": [
+          {
+            "prueba": "real :: p(2, 3)\np(1, :) = [0.0, 30.0, 50.0]\np(2, :) = [70.0, 90.0, 10.0]\ncall dibuja(p)",
+            "salida": [
+              " .o",
+              "#@"
+            ],
+            "exacta": true,
+            "mensaje": "Probé a dibujar una placa de 2 x 3, con 0, 30 y 50 arriba y 70, 90 y 10 abajo. Deberían salir dos líneas de tres signos: espacio, punto y o; y debajo #, @ y espacio."
+          },
+          {
+            "salida": [
+              "@@@@@@@@@@@@@@@@",
+              " o##@@@@@@@@##o",
+              " .o###@@@@###o.",
+              " ..o########o..",
+              "  ..o######o..",
+              "   .o######o.",
+              "    .#@@@@#.",
+              "     @@@@@@"
+            ],
+            "exacta": true
+          }
+        ]
+      },
+      "exito": "Mira el dibujo: el calor baja desde arriba y sube desde la hornilla. Acabas de programar, desde cero, lo mismo que hace un centro del clima. ¡Enhorabuena!"
+    }
+  ]
+}
