@@ -1436,7 +1436,7 @@ const submodulos = [
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', mas: ['ASM-2', 'ASM-3', 'ASM-4', 'ASM-5', 'ASM-6'], archivo: 'main.s', error: 2 },
   { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', mas: ['C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'], archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', mas: ['LUA-2', 'LUA-3', 'LUA-4', 'LUA-5', 'LUA-6', 'LUA-7', 'LUA-8'], archivo: 'main.lua', error: 2 },
-  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
+  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', mas: ['PRO-2', 'PRO-3', 'PRO-4', 'PRO-5', 'PRO-6', 'PRO-7', 'PRO-8'], archivo: 'main.pl', error: 3 },
   { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
   { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
   { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },

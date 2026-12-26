@@ -1,0 +1,475 @@
+{
+  "id": "PRO-7",
+  "nombre": "Acertijos",
+  "pasos": [
+    "Probar todo",
+    "Repartir sin repetir",
+    "Colocar",
+    "El gran acertijo"
+  ],
+  "retos": [
+    {
+      "id": "PRO-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Propón y comprueba",
+      "explicacion": "Prolog brilla con los acertijos, y casi todos se resuelven igual: **propón** valores y **comprueba** si cumplen.\n\n`between(0, 10, A)` propone. Para comprobar una cuenta se usa `=:=`, que calcula los dos lados y mira si dan lo mismo.",
+      "ejemplo": "?- between(1, 20, X), X * X =:= 49.\n?- between(1, 9, A), between(1, 9, B), A + B =:= 4.\n",
+      "despues": "La primera encuentra `X = 7`. La segunda, las tres parejas que suman 4.",
+      "tarea": "Tienes monedas de 5 y billetes de 2. ¿Cómo se pagan 16 exactos? Escribe `pago(A, B)`: con A monedas de 5 y B billetes de 2. Pregunta todas las formas.",
+      "pista": "Propón A y B entre 0 y 10, y comprueba que `5 * A + 2 * B` da 16.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "pago(A, B)",
+                "respuestas": [
+                  "A = 0, B = 8",
+                  "A = 2, B = 3"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "A = 0, B = 8",
+              "A = 2, B = 3"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta todas las formas de pagar."
+          }
+        ]
+      },
+      "exito": "No le dijiste cómo buscar. Describiste qué es una solución, y eso bastó."
+    },
+    {
+      "id": "PRO-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La misma solución dos veces",
+      "explicacion": "Un rectángulo de 3 × 8 y uno de 8 × 3 son el mismo, solo que girado. Pero para Prolog `A = 3, B = 8` y `A = 8, B = 3` son dos respuestas.\n\nPara quitar esas repeticiones, **pon un orden**: exige que A no sea mayor que B.",
+      "ejemplo": "?- between(1, 5, A), between(1, 5, B), A + B =:= 6.\n?- between(1, 5, A), between(1, 5, B), A =< B, A + B =:= 6.\n",
+      "despues": "La primera da 5 respuestas. La segunda, 3: cada pareja una sola vez.",
+      "tarea": "Este programa busca rectángulos de área 24 y encuentra cada uno dos veces. Haz que salga una sola vez, con el lado corto primero.",
+      "pista": "Añade una comparación entre A y B.",
+      "inicial": "rectangulo(A, B) :- between(1, 20, A), between(1, 20, B), A * B =:= 24.\n\n?- rectangulo(A, B).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "rectangulo(A, B)",
+                "respuestas": [
+                  "A = 2, B = 12",
+                  "A = 3, B = 8",
+                  "A = 4, B = 6"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "A esto se le llama «romper la simetría». En acertijos grandes ahorra horas de cálculo."
+    },
+    {
+      "id": "PRO-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Las edades de los hijos",
+      "explicacion": "Si propones demasiado, el programa tarda. Hay dos formas de ayudarlo:\n\n- Empieza cada `between` **donde acabó el anterior**: `between(A, 36, B)`.\n- Comprueba cada condición **en cuanto puedas**, sin esperar al final.",
+      "ejemplo": "trio(A, B, C) :- between(1, 9, A), between(A, 9, B), between(B, 9, C), A + B + C =:= 6.\n\n?- trio(A, B, C).\n",
+      "despues": "Los tres tríos que suman 6, cada uno una vez y en orden.",
+      "tarea": "Una madre dice: «Tengo tres hijos. Sus edades multiplicadas dan 36, y sumadas dan 13». Escribe `hijos(A, B, C)`, de menor a mayor, y pregunta todas las posibilidades.",
+      "pista": "Tres `between`, cada uno empezando en el anterior, y las dos cuentas con `=:=`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "hijos(A, B, C)",
+                "respuestas": [
+                  "A = 1, B = 6, C = 6",
+                  "A = 2, B = 2, C = 9"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "A = 1, B = 6, C = 6",
+              "A = 2, B = 2, C = 9"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta todas las posibilidades."
+          }
+        ]
+      },
+      "exito": "Hay dos. El acertijo original sigue: «al mayor le gusta el piano». Como hay **un** mayor, son 2, 2 y 9."
+    },
+    {
+      "id": "PRO-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Todas las formas de ordenar",
+      "explicacion": "`permutation(Lista, P)` propone **todos los órdenes posibles** de una lista: 6 si hay tres elementos, 24 si hay cuatro.\n\nDespués, tú compruebas los que valen.",
+      "ejemplo": "?- permutation([1, 2, 3], P).\n?- permutation([1, 2, 3], [A, B, C]), A + B =:= C.\n",
+      "despues": "Recibir el orden en un dibujo, `[A, B, C]`, hace muy cómodo escribir las condiciones.",
+      "tarea": "ana, beto y carla hacen fila. ana no va primera, y beto no va el último. Escribe `fila(L)` con los órdenes posibles y pregúntalos.",
+      "pista": "Recibe el orden en `[P, S, T]`, pon las condiciones con `\\=` y haz que L sea esa lista.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "fila(L)",
+                "respuestas": [
+                  "L = [beto,ana,carla]",
+                  "L = [beto,carla,ana]",
+                  "L = [carla,beto,ana]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [beto,ana,carla]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por los órdenes posibles."
+          }
+        ]
+      },
+      "exito": "De 6 órdenes quedan 3. En una fila de diez personas habría más de tres millones que mirar."
+    },
+    {
+      "id": "PRO-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Beto trabaja los tres días",
+      "explicacion": "Si eliges a cada uno por separado, **nada impide elegir dos veces al mismo**. Prolog no supone que las cosas sean distintas: hay que decirlo.\n\n`permutation` ya reparte sin repetir. La otra forma es comparar todos con `\\=`.",
+      "ejemplo": "?- member(A, [1, 2]), member(B, [1, 2]).\n?- permutation([1, 2], [A, B]).\n",
+      "despues": "La primera da 4 parejas, con repetidos. La segunda, solo las 2 sin repetir.",
+      "tarea": "Lunes, martes y miércoles hay guardia, y cada persona hace **un** día. ana no puede el lunes ni carla el miércoles. El programa repite gente: arréglalo.",
+      "pista": "Cambia los tres `persona(…)` por una sola `permutation` con los tres nombres.",
+      "inicial": "persona(ana).\npersona(beto).\npersona(carla).\n\nguardia([L, M, X]) :- persona(L), persona(M), persona(X), L \\= ana, X \\= carla.\n\n?- guardia(G).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "guardia(G)",
+                "respuestas": [
+                  "G = [beto,carla,ana]",
+                  "G = [carla,ana,beto]",
+                  "G = [carla,beto,ana]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "«Todos distintos» es la condición más olvidada de los acertijos."
+    },
+    {
+      "id": "PRO-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Los calcetines, antes que los zapatos",
+      "explicacion": "Muchos problemas son de **orden**: esto antes que aquello. Con `antes`, que ya conoces del nivel de listas, cada requisito es una línea.\n\nUna regla larga se puede partir en varios renglones. Solo importan las comas y el punto final.",
+      "ejemplo": "antes(X, Y, L) :- append(_, [X|R], L), member(Y, R).\n\ntorta(L) :-\n    permutation([mezclar, hornear, decorar], L),\n    antes(mezclar, hornear, L),\n    antes(hornear, decorar, L).\n\n?- torta(L).\n",
+      "despues": "De seis órdenes, solo uno sirve.",
+      "tarea": "Hay que ponerse `camisa`, `corbata`, `calcetines` y `zapatos`. La camisa va antes que la corbata, los calcetines antes que los zapatos, y la corbata antes que los zapatos. Escribe `vestirse(L)` con todos los órdenes que valen, y pregúntalos.",
+      "pista": "Una `permutation` con las cuatro prendas y tres `antes`.",
+      "inicial": "antes(X, Y, L) :- append(_, [X|R], L), member(Y, R).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "vestirse(L)",
+                "respuestas": [
+                  "L = [camisa,corbata,calcetines,zapatos]",
+                  "L = [camisa,calcetines,corbata,zapatos]",
+                  "L = [calcetines,camisa,corbata,zapatos]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [camisa,corbata,calcetines,zapatos]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta todos los órdenes."
+          }
+        ]
+      },
+      "exito": "Así deciden los programas en qué orden instalar las piezas que dependen unas de otras."
+    },
+    {
+      "id": "PRO-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Pintar un mapa",
+      "explicacion": "En un mapa, dos países vecinos no pueden llevar el mismo color. Para Prolog es un acertijo más: propón un color para cada uno y comprueba **las fronteras**.",
+      "ejemplo": "color(rojo).\ncolor(azul).\n\n% A y B son vecinos, y B y C también\nhilera(A, B, C) :- color(A), color(B), color(C), A \\= B, B \\= C.\n\n?- hilera(A, B, C).\n",
+      "despues": "En una hilera bastan dos colores, porque A y C no se tocan.",
+      "tarea": "Tres países, y los tres se tocan entre sí. Escribe `mapa(A, B, C)` con todas las fronteras. Pregunta cómo queda si A es `rojo`.",
+      "pista": "Tres colores y tres fronteras: A con B, B con C y A con C.",
+      "inicial": "color(rojo).\ncolor(verde).\ncolor(azul).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mapa(rojo, B, C)",
+                "respuestas": [
+                  "B = verde, C = azul",
+                  "B = azul, C = verde"
+                ]
+              },
+              {
+                "pregunta": "mapa(rojo, rojo, X)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "mapa(rojo, X, rojo)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "B = verde, C = azul"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta cómo queda si A es rojo."
+          }
+        ]
+      },
+      "exito": "En 1976 un computador ayudó a demostrar que con cuatro colores se pinta cualquier mapa plano."
+    },
+    {
+      "id": "PRO-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La diagonal olvidada",
+      "explicacion": "Hay que poner 4 reinas en un tablero de 4 × 4 sin que se ataquen. La lista dice en qué fila va cada una: `[2, 4, 1, 3]` es fila 2 en la primera columna, fila 4 en la segunda…\n\nCon `permutation` nunca comparten fila ni columna. Faltan las diagonales, y hay **dos**: la que sube y la que baja. A distancia D, son `Q + D` y `Q - D`.",
+      "ejemplo": "% ¿se atacan en diagonal dos reinas a distancia D?\natacan(Q, P, D) :- P =:= Q + D.\natacan(Q, P, D) :- P =:= Q - D.\n\n?- atacan(1, 3, 2).\n?- atacan(4, 3, 1).\n?- atacan(1, 4, 2).\n",
+      "despues": "Las dos primeras parejas se atacan, una subiendo y otra bajando. La tercera no.",
+      "tarea": "El programa solo mira la diagonal que sube, y da soluciones falsas como `[4,3,2,1]`. Añade la otra diagonal.",
+      "pista": "Dentro de `libre`, copia la condición con `Q + D` y cambia el más por un menos.",
+      "inicial": "reinas(L) :- permutation([1, 2, 3, 4], L), seguras(L).\n\nseguras([]).\nseguras([Q|R]) :- libre(Q, 1, R), seguras(R).\n\n% ninguna reina de la lista ataca a Q en diagonal\nlibre(_, _, []).\nlibre(Q, D, [P|R]) :- P =\\= Q + D, E is D + 1, libre(Q, E, R).\n\n?- reinas(L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "reinas(L)",
+                "respuestas": [
+                  "L = [2,4,1,3]",
+                  "L = [3,1,4,2]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Este mismo programa resuelve el problema de las 8 reinas, famoso desde 1848. Solo cambia la primera lista."
+    },
+    {
+      "id": "PRO-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cuatro en un banco",
+      "explicacion": "`append(_, [X, Y|_], L)` dice que X e Y van seguidos, **en ese orden**. «Juntos» es otra cosa: también vale al revés. Son dos reglas.",
+      "ejemplo": "seguidos(X, Y, L) :- append(_, [X, Y|_], L).\n\n?- seguidos(a, b, [c, a, b]).\n?- seguidos(b, a, [c, a, b]).\n",
+      "despues": "La primera es `true` y la segunda `false`: el orden cuenta.",
+      "tarea": "ana, beto, carla y dora se sientan en un banco. ana quiere ir junto a dora. beto y carla están peleados y **no** pueden ir juntos. Escribe `juntos(X, Y, L)`, que valga en los dos sentidos, y con ella `banco(L)`. Pregunta las posibilidades.",
+      "pista": "`juntos` son dos reglas. En `banco`, usa `\\+` para lo que no puede pasar.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "juntos(a, b, [c, a, b])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "juntos(b, a, [c, a, b])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "juntos(a, c, [a, b, c])",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "banco(L)",
+                "respuestas": [
+                  "L = [beto,ana,dora,carla]",
+                  "L = [beto,dora,ana,carla]",
+                  "L = [carla,ana,dora,beto]",
+                  "L = [carla,dora,ana,beto]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [beto,ana,dora,carla]"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta las posibilidades."
+          }
+        ]
+      },
+      "exito": "Con más invitados y más peleas, es el problema de las mesas de una boda."
+    },
+    {
+      "id": "PRO-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una calle con huecos",
+      "explicacion": "Los grandes acertijos empiezan con un **dibujo lleno de huecos**. `L = [_, _, _]` es una calle de tres casas de las que no sabemos nada.\n\nCada pista rellena algún hueco: `member(casa(ana, roja), L)` dice que en alguna de las casas vive ana y que es roja. Prolog prueba dónde encaja.",
+      "ejemplo": "calle(L) :-\n    L = [_, _],\n    member(casa(ana, roja), L),\n    member(casa(leo, azul), L),\n    L = [casa(leo, _)|_].\n\n?- calle(L).\n",
+      "despues": "La última pista, «la primera casa es de leo», deja una sola posibilidad.",
+      "tarea": "En una calle hay tres casas. En una vive `ana` y es `roja`. La primera casa es `azul`. En la última vive `leo`. También hay una casa de `sol` y una `verde`. Escribe `calle(L)`, con casas de la forma `casa(Persona, Color)`, y pregúntala.",
+      "pista": "La primera casa se dibuja `L = [casa(_, azul)|_]`. La última, `L = [_, _, casa(leo, _)]`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "calle(L)",
+                "respuestas": [
+                  "L = [casa(sol,azul),casa(ana,roja),casa(leo,verde)]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [casa(sol,azul),casa(ana,roja),casa(leo,verde)]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por la calle."
+          }
+        ]
+      },
+      "exito": "Nadie dijo dónde vive sol ni de qué color es la casa de leo. Prolog lo dedujo."
+    },
+    {
+      "id": "PRO-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Al lado, pero ¿de qué lado?",
+      "explicacion": "«Al lado» vale para la izquierda y para la derecha. Si la regla solo mira un lado, una pista verdadera puede volverse imposible, y entonces el acertijo entero contesta `false`.\n\nCuando un acertijo no tenga solución, prueba las reglas pequeñas **por separado**.",
+      "ejemplo": "al_lado(X, Y, L) :- append(_, [X, Y|_], L).\n\n?- al_lado(a, b, [a, b, c]).\n?- al_lado(b, a, [a, b, c]).\n",
+      "despues": "Aquí falta un lado: la segunda debería ser `true`.",
+      "tarea": "En esta calle, la casa del perro está al lado de la del gato. El programa dice que no hay solución, y sí la hay. Arregla `al_lado`.",
+      "pista": "Añade una segunda regla con X e Y cambiadas de sitio.",
+      "inicial": "al_lado(X, Y, L) :- append(_, [X, Y|_], L).\n\ncalle(L) :-\n    L = [casa(_, _), casa(_, _), casa(_, _)],\n    L = [_, casa(ana, _), _],\n    member(casa(leo, gato), L),\n    al_lado(casa(_, perro), casa(_, gato), L),\n    member(casa(sol, _), L),\n    member(casa(_, pez), L),\n    L = [casa(leo, _)|_].\n\n?- calle(L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "al_lado(b, a, [a, b, c])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "al_lado(a, b, [a, b, c])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "al_lado(a, c, [a, b, c])",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "calle(L)",
+                "respuestas": [
+                  "L = [casa(leo,gato),casa(ana,perro),casa(sol,pez)]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Un `false` en un acertijo casi siempre quiere decir que una regla pide de más, no que no haya solución."
+    },
+    {
+      "id": "PRO-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿Quién tiene el pez?",
+      "explicacion": "Este acertijo es primo de uno muy famoso, el de la cebra. Cada casa tiene tres datos: `casa(Persona, Color, Mascota)`.\n\nEscribe las pistas una por una, en el orden en que las lees. Lo que no se sabe va con `_`.",
+      "ejemplo": "caja(L) :-\n    L = [_, _],\n    member(caja(rey, oro), L),\n    member(caja(_, plata), L),\n    L = [caja(paje, _)|_].\n\ntiene(P, M) :- caja(L), member(caja(P, M), L).\n\n?- tiene(paje, M).\n",
+      "despues": "Una segunda regla mira dentro de la solución para contestar una pregunta concreta.",
+      "tarea": "Tres casas en fila:\n\n- El `ingles` vive en la casa `roja`.\n- El `espanol` tiene un `perro`.\n- El `noruego` vive en la primera casa.\n- La casa `azul` está al lado de la del noruego.\n- En la casa `verde` hay un `gato`.\n- Alguien tiene un `pez`.\n\nEscribe `calles(L)` con todas las pistas y `dueno(P)`: P tiene el pez. Después pregunta quién es.",
+      "pista": "Una línea por pista. Para `dueno`, busca en la calle resuelta la casa que tiene el `pez`.",
+      "inicial": "al_lado(X, Y, L) :- append(_, [X, Y|_], L).\nal_lado(X, Y, L) :- append(_, [Y, X|_], L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "calles(L)",
+                "respuestas": [
+                  "L = [casa(noruego,verde,gato),casa(espanol,azul,perro),casa(ingles,roja,pez)]"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "dueno(P)",
+                "respuestas": [
+                  "P = ingles"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "P = ingles"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta quién tiene el pez."
+          }
+        ]
+      },
+      "exito": "Seis pistas, y ni una sola orden de cómo resolverlo. Esa es la magia de Prolog."
+    }
+  ]
+}

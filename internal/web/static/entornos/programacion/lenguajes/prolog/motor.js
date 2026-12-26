@@ -1,6 +1,6 @@
 // Motor de Prolog: lee hechos, reglas y preguntas (?- …), y muestra las respuestas de cada pregunta en orden.
 // Entiende lo que se enseña en los niveles PRO: hechos, variables, reglas, «y», «o», «no», comparar y calcular,
-// más unas cuantas listas. Tiene tope de pasos, de respuestas y de texto. No usa red ni eval.
+// listas, buscar todas las respuestas, decidir, mostrar textos y hechos que cambian. Tiene tope de pasos, de respuestas y de texto. No usa red ni eval.
 // Se compara con SWI-Prolog en tests/entornos/programacion/prolog/comparar.cjs.
 (function (raiz) {
   'use strict';
@@ -12,8 +12,8 @@
   var MAX_HONDO = 400;
 
   function tiene(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function Aviso(linea, mensaje) { this.linea = linea; this.mensaje = mensaje; }
-  function fallar(linea, mensaje) { throw new Aviso(linea, mensaje); }
+  function Aviso(linea, mensaje, falta) { this.linea = linea; this.mensaje = mensaje; this.falta = falta || null; }
+  function fallar(linea, mensaje, falta) { throw new Aviso(linea, mensaje, falta); }
 
   // ---------- Términos ----------
   // Átomo {k:'a', n}, número {k:'n', v, real}, texto {k:'s', v}, variable {k:'v', n, de}, compuesto {k:'c', n, a:[…], l}.
@@ -36,7 +36,7 @@
     '+': [500, 'yfx'], '-': [500, 'yfx'], '*': [400, 'yfx'], '/': [400, 'yfx'], '//': [400, 'yfx'], 'mod': [400, 'yfx'], 'rem': [400, 'yfx'], 'div': [400, 'yfx'],
     '**': [200, 'xfx'], '^': [200, 'xfy']
   };
-  var DELANTE = { ':-': [1200, 'fx'], '?-': [1200, 'fx'], '\\+': [900, 'fy'], '-': [200, 'fy'], '+': [200, 'fy'] };
+  var DELANTE = { ':-': [1200, 'fx'], '?-': [1200, 'fx'], 'dynamic': [1150, 'fx'], '\\+': [900, 'fy'], '-': [200, 'fy'], '+': [200, 'fy'] };
 
   // ---------- Palabras del programa ----------
 
@@ -107,7 +107,7 @@
   // ---------- De palabras a cláusulas ----------
 
   function leer(s) {
-    var ts = palabras(s), p = 0, clausulas = [], vars, hondo = 0;
+    var ts = palabras(s), p = 0, clausulas = [], vars, veces, hondo = 0;
     function hay(v) { var t = ts[p]; return !!t && t.t === 'signo' && t.v === v; }
     function mostrar(t) { return t.t === 'texto' ? 'un texto' : '`' + t.v + '`'; }
     // Una cláusula que no se entiende: casi siempre falta el punto de la línea anterior.
@@ -136,7 +136,8 @@
         if (t.t === 'var') {
           if (t.junto) fallar(t.l, 'El nombre de un hecho o de una regla empieza por minúscula: `' + t.v.charAt(0).toLowerCase() + t.v.slice(1) + '(…)`. Con mayúscula es una variable.');
           if (t.v === '_') return [nueva('_'), 0];
-          if (!tiene(vars, t.v)) vars[t.v] = nueva(t.v);
+          if (!tiene(vars, t.v)) { vars[t.v] = nueva(t.v); veces[t.v] = 0; }
+          veces[t.v]++;
           return [vars[t.v], 0];
         }
         if (t.t === 'signo') {
@@ -200,6 +201,7 @@
     }
     while (p < ts.length) {
       vars = Object.create(null);
+      veces = Object.create(null);
       var t0 = ts[p], x = termino(1200), t = ts[p];
       if (!t) fallar(ts[p - 1].l, 'Falta un punto `.` al final de esta línea. En Prolog cada hecho, regla o pregunta termina en punto.');
       if (t.t !== 'fin') {
@@ -215,7 +217,7 @@
       }
       var fuente = s.slice(t0.i, t.i).replace(/%[^\n]*/g, '').replace(/\s+/g, ' ').trim() + '.';
       p++;
-      clausulas.push({ x: x, l: t0.l, vars: vars, fuente: fuente });
+      clausulas.push({ x: x, l: t0.l, vars: vars, fuente: fuente, solas: Object.keys(veces).filter(function (n) { return veces[n] === 1 && n[0] !== '_'; }) });
     }
     return clausulas;
   }
@@ -275,17 +277,34 @@
   var BIBLIOTECA = [
     'member(X, [X|_]).', 'member(X, [_|T]) :- member(X, T).',
     'append([], L, L).', 'append([H|T], L, [H|R]) :- append(T, L, R).',
-    'reverse(L, R) :- reverse_(L, [], R).', 'reverse_([], R, R).', 'reverse_([H|T], A, R) :- reverse_(T, [H|A], R).',
+    'reverse(L, R) :- reverse_(L, [], R, R).', 'reverse_([], R, R, []).', 'reverse_([H|T], A, R, [_|N]) :- reverse_(T, [H|A], R, N).',
     'last([X], X).', 'last([_,Y|T], X) :- last([Y|T], X).',
     'sum_list(L, S) :- sum_list_(L, 0, S).', 'sum_list_([], S, S).', 'sum_list_([H|T], A, S) :- B is A+H, sum_list_(T, B, S).',
     'max_list([H|T], M) :- max_list_(T, H, M).', 'max_list_([], M, M).', 'max_list_([H|T], A, M) :- B is max(A,H), max_list_(T, B, M).',
-    'min_list([H|T], M) :- min_list_(T, H, M).', 'min_list_([], M, M).', 'min_list_([H|T], A, M) :- B is min(A,H), min_list_(T, B, M).'
+    'min_list([H|T], M) :- min_list_(T, H, M).', 'min_list_([], M, M).', 'min_list_([H|T], A, M) :- B is min(A,H), min_list_(T, B, M).',
+    'sumlist(L, S) :- sum_list(L, S).', 'memberchk(X, L) :- member(X, L), !.', 'once(G) :- call(G), !.', 'ignore(G) :- call(G), !.', 'ignore(_).', 'repeat.', 'repeat :- repeat.',
+    'select(X, [X|T], T).', 'select(X, [H|T], [H|R]) :- select(X, T, R).',
+    'permutation(L, P) :- is_list(L), !, length(L, N), length(P, N), permutation_(L, P).', 'permutation(L, P) :- length(P, N), length(L, N), permutation_(L, P).',
+    'permutation_([], []).', 'permutation_(L, [X|P]) :- select(X, L, R), permutation_(R, P).',
+    'nth0(I, L, X) :- integer(I), !, I >= 0, nth_fijo_(I, L, X).', 'nth0(I, _, _) :- nonvar(I), !, nth_mal_(I).', 'nth0(I, L, X) :- nth_(L, 0, I, X).', 'nth1(I, L, X) :- integer(I), !, I >= 1, J is I-1, nth_fijo_(J, L, X).', 'nth1(I, _, _) :- nonvar(I), !, nth_mal_(I).', 'nth1(I, L, X) :- nth_(L, 1, I, X).',
+    'nth_fijo_(0, [X|_], Y) :- !, X = Y.', 'nth_fijo_(I, [_|T], X) :- J is I-1, nth_fijo_(J, T, X).', 'nth_([X|_], N, N, X).', 'nth_([_|T], N, I, X) :- M is N+1, nth_(T, M, I, X).',
+    'delete([], _, []).', 'delete([H|T], X, R) :- H \\= X, !, R = [H|S], delete(T, X, S).', 'delete([_|T], X, R) :- delete(T, X, R).',
+    'exclude(P, L, R) :- filtra_(L, P, R, _).', 'include(P, L, R) :- filtra_(L, P, _, R).', 'partition(P, L, S, N) :- filtra_(L, P, N, S).',
+    'filtra_([], _, [], []).', 'filtra_([H|T], P, N, S) :- ( call(P, H) -> S = [H|S1], N = N1 ; N = [H|N1], S = S1 ), filtra_(T, P, N1, S1).',
+    'maplist(P, L) :- mapa_(L, P).', 'mapa_([], _).', 'mapa_([A|T], P) :- call(P, A), mapa_(T, P).',
+    'maplist(P, L, M) :- mapa_(L, M, P).', 'mapa_([], [], _).', 'mapa_([A|T], [B|U], P) :- call(P, A, B), mapa_(T, U, P).',
+    'maplist(P, L, M, N) :- mapa_(L, M, N, P).', 'mapa_([], [], [], _).', 'mapa_([A|T], [B|U], [C|V], P) :- call(P, A, B, C), mapa_(T, U, V, P).',
+    'foldl(P, L, A, Z) :- pliega_(L, P, A, Z).', 'pliega_([], _, Z, Z).', 'pliega_([H|T], P, A, Z) :- call(P, H, A, B), pliega_(T, P, B, Z).',
+    'numlist(A, B, L) :- A =< B, !, numeros_(A, B, L).', 'numeros_(B, B, L) :- !, L = [B].', 'numeros_(A, B, [A|T]) :- C is A+1, numeros_(C, B, T).',
+    'subtract([], _, []).', 'subtract([H|T], L, R) :- memberchk(H, L), !, subtract(T, L, R).', 'subtract([H|T], L, [H|R]) :- subtract(T, L, R).',
+    'intersection([], _, []).', 'intersection([H|T], L, R) :- memberchk(H, L), !, R = [H|S], intersection(T, L, S).', 'intersection([_|T], L, R) :- intersection(T, L, R).',
+    'union([], L, L).', 'union([H|T], L, R) :- memberchk(H, L), !, union(T, L, R).', 'union([H|T], L, [H|R]) :- union(T, L, R).'
   ].join('\n');
-  var DESPUES = ('assert asserta assertz retract retractall read format atom_string atom_chars atom_codes atomic_list_concat number_codes sub_atom string_concat string_length split_string ' +
-    'setof bagof aggregate_all nth0 nth1 msort sort predsort exclude include maplist foldl select permutation sumlist functor arg copy_term catch throw consult halt nb_getval nb_setval ' +
-    'delete subtract list_to_set succ plus tab print_message string_chars string_codes concat_atom once ignore repeat').split(' ');
-  var DE_OTRO = { print: 'Para mostrar un texto se usa `write(…)`. Para ver una respuesta basta con preguntar: `?- …`.', not: 'En Prolog, «no» se escribe `\\+`.', printf: 'Para mostrar un texto se usa `write(…)`.' };
-  var CONTROL = { ',/2': 1, ';/2': 1, '->/2': 1, '\\+/1': 1, '!/0': 1, 'true/0': 1, 'fail/0': 1, 'false/0': 1, 'findall/3': 1, 'forall/2': 1, 'between/3': 1 };
+  var DESPUES = ('read atom_string atom_codes number_codes sub_atom string_concat string_length split_string ' +
+    'setof bagof predsort keysort functor arg copy_term catch throw consult halt nb_getval nb_setval flatten sumlist last sort ' +
+    'plus print_message string_chars string_codes concat_atom listing trace discontiguous clause abolish string_to_atom term_to_atom number_vars tabling').split(' ');
+  var DE_OTRO = { format: 'A `format` se le da el texto y, después, una sola lista con todos los datos: `format("~w y ~w~n", [A, B])`.', append: 'A `append` se le dan tres datos: dos listas y la unión de las dos.', len: 'El tamaño de una lista se pide con `length(Lista, N)`.', sum: 'Los números de una lista se suman con `sum_list(Lista, S)`.', contains: 'Para saber si algo está en una lista se usa `member(X, Lista)`.', print: 'Para mostrar un texto se usa `write(…)`. Para ver una respuesta basta con preguntar: `?- …`.', not: 'En Prolog, «no» se escribe `\\+`.', printf: 'Para mostrar un texto se usa `write(…)`.' };
+  var CONTROL = { ',/2': 1, ';/2': 1, '->/2': 1, '\\+/1': 1, '!/0': 1, 'true/0': 1, 'fail/0': 1, 'false/0': 1, 'findall/3': 1, 'forall/2': 1, 'between/3': 1, 'aggregate_all/3': 1, 'retract/1': 1 };
 
   function parecido(a, b) {
     if (a === b || Math.abs(a.length - b.length) > 1 || a.length < 3) return false;
@@ -310,7 +329,7 @@
   }
 
   function mundo() {
-    var base = Object.create(null), huella = [], pasos = 0, salida = [], largo = 0;
+    var base = Object.create(null), huella = [], pasos = 0, salida = [], largo = 0, guardados = 0, copias = 0;
     function decir(s, l) { largo += s.length; if (largo > MAX_SALIDA) fallar(l, 'El programa muestra demasiado texto.'); salida.push(s); }
     function atar(v, t) { v.de = t; huella.push(v); }
     function soltar(n) { while (huella.length > n) huella.pop().de = null; }
@@ -336,6 +355,7 @@
     function copiar(t, m) {
       t = ver(t);
       if (t.k === 'v') return m.get(t) || (m.set(t, nueva(t.n)), m.get(t));
+      if (t.k === 'c' && ++copias > 2e7) fallar(0, 'vueltas');
       return t.k === 'c' ? comp(t.n, t.a.map(function (x) { return copiar(x, m); }), t.l) : t;
     }
     function calcular(t, l) {
@@ -344,6 +364,10 @@
       if (t.k === 'v') fallar(l, 'Aquí se calcula con ' + (t.n === '_' ? 'una variable' : '`' + t.n + '`') + ', que todavía no tiene valor. Consigue primero su valor, y pon la cuenta después.');
       if (t.k === 's') fallar(l, 'Con un texto no se pueden hacer cuentas.');
       if (t.k === 'a') { if (t.n === 'pi') return numero(Math.PI, true); if (t.n === 'e') return numero(Math.E, true); fallar(l, '`' + t.n + '` no es un número, y aquí hace falta uno.'); }
+      if (t.n === '[|]') fallar(l, 'Con una lista no se pueden hacer cuentas. Primero saca un número de ella.');
+      if (!(t.a.length === 1 && /^([-+]|abs|sqrt|float|round|truncate|integer|floor|ceiling)$/.test(t.n) || t.a.length === 2 && /^([-+*\/^]|\*\*|\/\/|mod|rem|div|max|min)$/.test(t.n))) {
+        fallar(l, '`' + t.n + '(…)` no da un número dentro de una cuenta.' + (Object.keys(base).some(function (k) { return base[k].n === t.n; }) || tiene(DIRECTOS, t.n + '/2') ? ' Ponlo antes, como una condición aparte, y usa aquí su resultado.' : ''));
+      }
       var a = calcular(t.a[0], l), b = t.a.length > 1 ? calcular(t.a[1], l) : null, r, dec;
       if (t.a.length === 1) {
         switch (t.n) {
@@ -390,7 +414,65 @@
     function comoLista(t) {
       var xs = [];
       for (t = ver(t); t.k === 'c' && t.n === '[|]'; t = ver(t.a[1])) xs.push(t.a[0]);
+      pasos += xs.length; // recorrer una lista larga también cuenta como trabajo
       return t.k === 'a' && t.n === '[]' ? xs : null;
+    }
+    function completa(t, quien, l) {
+      var xs = comoLista(t);
+      if (!xs) fallar(l, ver(t).k === 'v' ? '`' + quien + '` necesita una lista, y `' + ver(t).n + '` todavía no tiene valor.' : '`' + quien + '` necesita una lista completa, entre corchetes.');
+      return xs;
+    }
+    function ordenada(t, quien, l) { return completa(t, quien, l).map(ver).sort(orden); }
+    function sinIguales(xs) { return xs.filter(function (x, i) { return !i || orden(xs[i - 1], x) !== 0; }); }
+    function plano(t, quien, l) {
+      if (t.k === 'v') fallar(l, '`' + quien + '` necesita una palabra, y ' + (t.n === '_' ? 'aquí hay una variable' : '`' + t.n + '`') + ' todavía no tiene valor.');
+      if (t.k === 'c') fallar(l, '`' + quien + '` necesita una palabra o un número, y le llegó `' + escribir(t, true, 999) + '`.');
+      return t.k === 's' ? t.v : escribir(t, false);
+    }
+    // format: ~w pone un dato, ~n baja de línea. Los datos van en una lista.
+    function conFormato(f, datos, l) {
+      var texto = plano(ver(f), 'format', l), xs = comoLista(datos) || [datos], i = 0;
+      var r = '', desde = 0;
+      // Si algo falla a medias, lo que ya se había mostrado se queda.
+      function mal(porque) { if (r) decir(r, l); fallar(l, porque); }
+      texto.replace(/~(?:(\d+))?([\s\S]?)/g, function (todo, n, c, donde) { r += texto.slice(desde, donde); desde = donde + todo.length; r += marca(n, c); });
+      function marca(n, c) {
+        if (c === '~') return '~';
+        if (c === 'n') return '\n'.repeat(Math.min(n === undefined ? 1 : Number(n), 1000));
+        if (!/^[wpqadf]$/.test(c)) mal('No conozco `~' + (n || '') + c + '`. Usa `~w` para poner un dato y `~n` para bajar de línea.');
+        if (i >= xs.length) mal('En `format` hay más marcas `~' + c + '` que datos en la lista.');
+        var x = ver(xs[i++]);
+        if (c === 'w' || c === 'p' || c === 'q') return escribir(x, c !== 'w');
+        if (c === 'a') { if (x.k !== 'a' && x.k !== 's') mal('`~a` es solo para palabras. Usa `~w`, que sirve para todo.'); return escribir(x, false); }
+        if (c === 'd') {
+          if (x.k !== 'n' || x.real) mal('`~d` es solo para números enteros. Usa `~w`, que sirve para todo.');
+          if (n && Number(n)) { var s = String(Math.abs(x.v)).padStart(Number(n) + 1, '0'); return (x.v < 0 ? '-' : '') + s.slice(0, -n) + '.' + s.slice(-n); }
+          return String(x.v);
+        }
+        return calcular(x, l).v.toFixed(Math.min(n === undefined ? 6 : Number(n), 50));
+      }
+      r += texto.slice(desde);
+      if (i < xs.length) mal('En `format` hay más datos en la lista que marcas `~w` en el texto.');
+      return r;
+    }
+    // Hechos que cambian mientras el programa corre: solo los anunciados con «dynamic» o los que nacen con assertz.
+    function cambiable(t, l) {
+      var k = clave(t);
+      if (tiene(DIRECTOS, k) || tiene(CONTROL, k)) fallar(l, '`' + t.n + '` ya existe en Prolog y no se puede cambiar. Usa otro nombre.');
+      if (!base[k] || !base[k].mio) base[k] = { mio: true, n: t.n, cs: [], cambia: true };
+      if (!base[k].cambia) fallar(l, 'Los hechos `' + t.n + '` no se pueden cambiar mientras el programa corre. Anúncialo arriba del todo: `:- dynamic ' + t.n + '/' + (t.a ? t.a.length : 0) + '.`');
+      return base[k];
+    }
+    function borrar(q, c) { c.fuera = true; q.cs = q.cs.filter(function (x) { return x !== c; }); }
+    function apuntar(t, l, primero) {
+      t = copiar(t, new Map());
+      var regla = t.k === 'c' && t.n === ':-' && t.a.length === 2, cabeza = regla ? ver(t.a[0]) : t;
+      if (cabeza.k === 'v') fallar(l, 'Aquí se guarda ' + (cabeza.n === '_' ? 'una variable' : '`' + cabeza.n + '`') + ', que todavía no tiene valor.');
+      if (cabeza.k !== 'a' && cabeza.k !== 'c') fallar(l, 'Solo se pueden guardar hechos y reglas, como `gato(luna)`.');
+      var q = cambiable(cabeza, l), c = { x: t, cuerpo: regla, l: l, primero: indice(cabeza) };
+      if (++guardados > 20000) fallar(l, 'vueltas');
+      q.cs = primero ? [c].concat(q.cs) : q.cs.concat([c]); // una búsqueda en marcha sigue con la lista de antes
+      return true;
     }
     // Los que se resuelven de una vez: sí o no.
     var DIRECTOS = {
@@ -416,9 +498,92 @@
         return igualar(a[1], numero(Array.from(t.k === 's' ? t.v : escribir(t, false)).length));
       },
       'length/2': function (a, l) {
-        var xs = comoLista(a[0]);
-        if (!xs) fallar(l, '`length` necesita una lista completa, entre corchetes.');
-        return igualar(a[1], numero(xs.length));
+        var xs = comoLista(a[0]), cuantos = ver(a[1]);
+        if (cuantos.k !== 'v' && (cuantos.k !== 'n' || cuantos.real)) fallar(l, 'El segundo dato de `length` es el tamaño, un número entero, y le llegó `' + escribir(cuantos, true, 999) + '`.');
+        if (xs) return igualar(a[1], numero(xs.length));
+        // «length(L, 3)» también sirve al revés: arma una lista con tres sitios vacíos.
+        var t = ver(a[0]), n = ver(a[1]), hay = 0;
+        while (t.k === 'c' && t.n === '[|]') { hay++; t = ver(t.a[1]); }
+        pasos += hay;
+        if (t.k !== 'v') fallar(l, '`length` necesita una lista, entre corchetes, y le llegó `' + escribir(a[0], true, 999) + '`.');
+        if (n.k !== 'n' || n.real) fallar(l, '`length` necesita la lista o el tamaño, y aquí no tiene ninguno de los dos.');
+        if (n.v < 0) fallar(l, 'Una lista no puede tener un tamaño negativo.');
+        if (n.v < hay) return false;
+        if (n.v > 10000) fallar(l, 'Esa lista es demasiado larga para este editor.');
+        for (xs = []; hay < n.v; hay++) xs.push(nueva('_'));
+        return igualar(t, lista(xs));
+      },
+      'nth_mal_/1': function (a, l) { return fallar(l, 'La posición en la lista es un número entero, y le llegó `' + escribir(a[0], true, 999) + '`.'); },
+      'msort/2': function (a, l) { return igualar(a[1], lista(ordenada(a[0], 'msort', l))); },
+      'sort/2': function (a, l) { return igualar(a[1], lista(sinIguales(ordenada(a[0], 'sort', l)))); },
+      'sort/4': function (a, l) {
+        var k = ver(a[0]), o = ver(a[1]), cual = String(o.n).replace(/^@/, ''), sentido = { '<': 1, '=<': 1, '>': -1, '>=': -1 }[cual];
+        if (k.k !== 'n' || k.real || k.v < 0) fallar(l, 'El primer dato de `sort` es la posición por la que se ordena. Pon `0` para ordenar por todo.');
+        if (!sentido) fallar(l, 'El segundo dato de `sort` dice el orden: `@=<` de menor a mayor, o `@>=` de mayor a menor.');
+        var dato = function (x) {
+          x = ver(x);
+          if (!k.v) return x;
+          if (x.k !== 'c' || x.a.length < k.v) fallar(l, '`' + escribir(x, true, 999) + '` no tiene un dato número ' + k.v + ' por el que ordenar.');
+          return x.a[k.v - 1];
+        };
+        var xs = completa(a[2], 'sort', l).map(function (x, i) { return [dato(x), i, x]; }).sort(function (x, y) { return sentido * orden(x[0], y[0]) || x[1] - y[1]; });
+        if (cual === '<' || cual === '>') xs = xs.filter(function (x, i) { return !i || orden(xs[i - 1][0], x[0]) !== 0; });
+        return igualar(a[3], lista(xs.map(function (x) { return x[2]; })));
+      },
+      'list_to_set/2': function (a, l) {
+        var xs = completa(a[0], 'list_to_set', l);
+        return igualar(a[1], lista(xs.filter(function (x, i) { pasos += i; for (var j = 0; j < i; j++) if (orden(xs[j], x) === 0) return false; return true; })));
+      },
+      'succ/2': function (a, l) {
+        var x = ver(a[0]), y = ver(a[1]);
+        if (x.k === 'n' && !x.real && x.v >= 0) return igualar(y, entero(x.v + 1, l));
+        if (y.k === 'n' && !y.real && x.k === 'v') return y.v > 0 && igualar(x, numero(y.v - 1));
+        return fallar(l, '`succ` necesita un número entero que no sea negativo.');
+      },
+      'tab/1': function (a, l) { var n = calcular(a[0], l); if (n.real) fallar(l, '`tab` necesita un número entero de espacios.'); if (n.v > MAX_SALIDA) fallar(l, 'El programa muestra demasiado texto.'); decir(n.v > 0 ? ' '.repeat(n.v) : '', l); return true; },
+      'atom_chars/2': function (a, l) {
+        var t = ver(a[0]);
+        if (t.k !== 'v') return igualar(a[1], lista(Array.from(plano(t, 'atom_chars', l)).map(atomo)));
+        return igualar(t, atomo(completa(a[1], 'atom_chars', l).map(function (x) { return plano(ver(x), 'atom_chars', l); }).join('')));
+      },
+      'atom_number/2': function (a, l) {
+        var t = ver(a[0]), n = ver(a[1]);
+        if (t.k === 'v') { if (n.k !== 'n') fallar(l, '`atom_number` necesita la palabra o el número.'); return igualar(t, atomo(escribir(n, false))); }
+        var s = plano(t, 'atom_number', l), m = /^[+-]?\d+(\.\d+)?$/.exec(s);
+        return !!m && igualar(n, m[1] ? numero(Number(s), true) : entero(Number(s), l));
+      },
+      'atom_concat/3': function (a, l) { return igualar(a[2], atomo(plano(ver(a[0]), 'atom_concat', l) + plano(ver(a[1]), 'atom_concat', l))); },
+      'upcase_atom/2': function (a, l) { return igualar(a[1], atomo(plano(ver(a[0]), 'upcase_atom', l).toUpperCase())); },
+      'atomic_list_concat/2': function (a, l) { return igualar(a[1], atomo(completa(a[0], 'atomic_list_concat', l).map(function (x) { return plano(ver(x), 'atomic_list_concat', l); }).join(''))); },
+      'atomic_list_concat/3': function (a, l) {
+        var sep = plano(ver(a[1]), 'atomic_list_concat', l), xs = comoLista(a[0]);
+        if (xs && xs.every(function (x) { return ver(x).k !== 'v'; })) return igualar(a[2], atomo(xs.map(function (x) { return plano(ver(x), 'atomic_list_concat', l); }).join(sep)));
+        if (!sep) fallar(l, 'Para partir una palabra hace falta un separador, como `\'-\'`.');
+        return igualar(a[0], lista(plano(ver(a[2]), 'atomic_list_concat', l).split(sep).map(atomo)));
+      },
+      'format/1': function (a, l) { decir(conFormato(a[0], VACIA, l), l); return true; },
+      'format/2': function (a, l) { decir(conFormato(a[0], a[1], l), l); return true; },
+      'assertz/1': function (a, l) { return apuntar(a[0], l, false); }, 'assert/1': function (a, l) { return apuntar(a[0], l, false); }, 'asserta/1': function (a, l) { return apuntar(a[0], l, true); },
+      'retractall/1': function (a, l) {
+        var t = ver(a[0]);
+        if (t.k !== 'a' && t.k !== 'c') fallar(l, '`retractall` necesita el hecho que hay que borrar.');
+        var q = cambiable(t, l);
+        q.cs.slice().forEach(function (c) {
+          var h = huella.length, x = copiar(c.x, new Map());
+          if (igualar(c.cuerpo ? x.a[0] : x, t)) borrar(q, c);
+          soltar(h);
+        });
+        return true;
+      },
+      'dynamic/1': function (a, l) {
+        var t = ver(a[0]);
+        if (t.k === 'c' && (t.n === ',' && t.a.length === 2)) return DIRECTOS['dynamic/1']([t.a[0]], l) && DIRECTOS['dynamic/1']([t.a[1]], l);
+        var n = t.k === 'c' && t.n === '/' && t.a.length === 2 && ver(t.a[0]), q = n && ver(t.a[1]);
+        if (!n || n.k !== 'a' || q.k !== 'n' || q.real) fallar(l, 'Se escribe el nombre, una barra y cuántos datos lleva: `:- dynamic puntos/1.`');
+        var k = n.n + '/' + q.v;
+        if (!base[k] || !base[k].mio) base[k] = { mio: true, n: n.n, cs: [] };
+        base[k].cambia = true;
+        return true;
       }
     };
 
@@ -446,12 +611,14 @@
       var n = t.n, cuantos = t.k === 'c' ? t.a.length : 0;
       var datos = function (q) { return q === 1 ? '1 dato' : q + ' datos'; };
       if (tiene(DE_OTRO, n)) fallar(l, DE_OTRO[n]);
+      var suyo = Object.keys(base).concat(Object.keys(DIRECTOS), Object.keys(CONTROL)).filter(function (k) { return k.replace(/\/\d+$/, '') === n && !(base[k] && base[k].mio); }).map(function (k) { return Number(k.split('/').pop()); });
+      if (suyo.length && !/_$/.test(n)) fallar(l, 'A `' + n + '` se le ' + (Math.max.apply(null, suyo) === 1 ? 'da ' : 'dan ') + suyo.sort().filter(function (x, i) { return suyo.indexOf(x) === i; }).join(' o ') + (Math.max.apply(null, suyo) === 1 ? ' dato' : ' datos') + ', y aquí lleva ' + datos(cuantos) + '.');
       var otros = Object.keys(base).filter(function (k) { return base[k].mio; });
       var mismo = otros.filter(function (k) { return base[k].n === n; })[0];
       if (mismo) fallar(l, '`' + n + '` está en tu programa con ' + datos(Number(mismo.split('/').pop())) + ' entre paréntesis, y aquí lleva ' + datos(cuantos) + '.');
       if (DESPUES.indexOf(n) >= 0) fallar(l, '`' + n + '` existe en Prolog, pero este editor todavía no lo usa. En este nivel no te hace falta.');
       var cerca = otros.filter(function (k) { return parecido(base[k].n, n); })[0];
-      fallar(l, 'No hay ningún hecho ni regla que se llame `' + n + '`' + (cuantos ? ' con ' + datos(cuantos) : '') + '.' + (cerca ? ' ¿Querías escribir `' + base[cerca].n + '`?' : ' Revisa que esté escrito igual que arriba.'));
+      fallar(l, 'No hay ningún hecho ni regla que se llame `' + n + '`' + (cuantos ? ' con ' + datos(cuantos) : '') + '.' + (cerca ? ' ¿Querías escribir `' + base[cerca].n + '`?' : ' Revisa que esté escrito igual que arriba.'), { nombre: n, datos: cuantos });
     }
 
     // Busca respuestas de una en una. Devuelve una función: true si hay otra respuesta, false si ya no quedan.
@@ -502,7 +669,9 @@
             }
             if (t.n === 'call' && a.length) {
               var c0 = ver(a[0]);
-              if (a.length > 1 && c0.k !== 'v') c0 = comp(c0.n, (c0.a || []).concat(a.slice(1)), l);
+              if (c0.k === 'v') fallar(l, (c0.n === '_' ? 'Aquí hace falta el nombre de una regla' : '`' + c0.n + '`, con mayúscula, es una variable sin valor') + '. El nombre de una regla empieza por minúscula.');
+              if (a.length > 1 && c0.k !== 'a' && c0.k !== 'c' || c0.n === '[|]') fallar(l, 'Aquí hace falta el nombre de una regla, y hay `' + escribir(c0, true, 999) + '`.');
+              if (a.length > 1) c0 = comp(c0.n, (c0.a || []).concat(a.slice(1)), l);
               sigue = { t: c0, l: l, corte: puntos.length, s: s };
               continue;
             }
@@ -514,6 +683,38 @@
               sigue = s;
               continue;
             }
+            if (k === 'aggregate_all/3') {
+              var que = ver(a[0]), tipo = clave(que);
+              if (!/^(count\/0|(sum|max|min)\/1|(max|min)\/2|bag\/1|set\/1)$/.test(tipo)) fallar(l, '`aggregate_all` empieza por lo que quieres saber: `count`, `sum(X)`, `max(X)` o `min(X)`.');
+              var ga = huella.length, mas = buscar(a[1], l), gs = [], res = null, con = null;
+              while (mas()) {
+                if (tipo === 'count/0') gs.push(1);
+                else if (tipo === 'bag/1' || tipo === 'set/1') gs.push(copiar(que.a[0], new Map()));
+                else {
+                  var v1 = calcular(que.a[0], l);
+                  if (que.n === 'sum') res = res ? calcular(comp('+', [res, v1]), l) : v1;
+                  else if (!res || (que.n === 'max' ? v1.v > res.v : v1.v < res.v)) { res = v1; con = que.a[1] ? copiar(que.a[1], new Map()) : null; }
+                }
+                if (gs.length > 20000) fallar(l, 'vueltas');
+              }
+              soltar(ga);
+              if (tipo === 'count/0') res = numero(gs.length);
+              else if (tipo === 'bag/1') res = lista(gs);
+              else if (tipo === 'set/1') res = lista(sinIguales(gs.sort(orden)));
+              else if (que.n === 'sum') res = res || numero(0);
+              if (!res) continue siguiente; // max y min de nada no contestan
+              if (!igualar(a[2], con ? comp(que.n, [res, con]) : res)) continue siguiente;
+              sigue = s;
+              continue;
+            }
+            if (k === 'retract/1') {
+              var rt = ver(a[0]), rr = rt.k === 'c' && rt.n === ':-' && rt.a.length === 2, rc = rr ? ver(rt.a[0]) : rt;
+              if (rc.k !== 'a' && rc.k !== 'c') fallar(l, '`retract` necesita el hecho que hay que borrar.');
+              sigue = quitar(puntos, cambiable(rc, l), rt, rr, s);
+              if (!sigue) continue siguiente;
+              if (sigue === FIN) sigue = null;
+              continue;
+            }
             if (k === 'forall/2') {
               var ha = huella.length, falla = buscar(comp(',', [a[0], comp('\\+', [a[1]], l)], l), l)();
               soltar(ha);
@@ -522,7 +723,7 @@
               continue;
             }
             if (k === 'between/3') {
-              var de = calcular(a[0], l), hasta = calcular(a[1], l);
+              var tope = ver(a[1]), de = calcular(a[0], l), hasta = tope.k === 'a' && /^inf(inite)?$/.test(tope.n) ? numero(Infinity) : calcular(a[1], l);
               var cual = ver(a[2]);
               if (de.real || hasta.real || cual.k !== 'v' && (cual.k !== 'n' || cual.real)) fallar(l, '`between` es solo para números enteros.');
               sigue = entre(puntos, a[2], de.v, hasta.v, s);
@@ -560,13 +761,32 @@
       }
       return dar();
     }
+    function quitar(puntos, pred, t, regla, s) {
+      var i = 0, cs = pred.cs;
+      function dar() {
+        while (i < cs.length) {
+          var c = cs[i++], h = huella.length;
+          if (++pasos > MAX_PASOS) fallar(0, 'vueltas');
+          if (c.fuera || !regla && c.cuerpo) continue;
+          var x = copiar(c.x, new Map());
+          if (igualar(regla && !c.cuerpo ? comp(':-', [x, atomo('true')]) : x, t)) {
+            borrar(pred, c);
+            if (i < cs.length) puntos.push({ h: h, gen: dar });
+            return s || FIN;
+          }
+          soltar(h);
+        }
+        return null;
+      }
+      return dar();
+    }
     function clausulas(puntos, pred, meta, l, s) {
       var i = 0, cs = pred.cs, n = cs.length, ind = indice(meta);
       function dar() {
         while (i < n) {
           var c = cs[i++];
           if (++pasos > MAX_PASOS) fallar(l, 'vueltas');
-          if (ind !== null && c.primero !== null && c.primero !== ind) continue;
+          if (c.fuera || ind !== null && c.primero !== null && c.primero !== ind) continue;
           var hondo = puntos.length, h = huella.length;
           var queda = false;
           for (var j = i; j < n; j++) if (ind === null || cs[j].primero === null || cs[j].primero === ind) { queda = true; break; }
@@ -587,8 +807,9 @@
     return {
       agregar: agregar,
       salida: salida,
+      directo: function (k, a, l) { return DIRECTOS[k](a, l); },
       preguntar: function (meta, vars, l, solo) {
-        pasos = 0;
+        pasos = copias = 0;
         var r = [], nombres = Object.keys(vars).filter(function (n) { return n[0] !== '_'; });
         var otra = buscar(meta, l);
         try {
@@ -622,19 +843,29 @@
   }
 
   var biblioteca = null;
+  // Un error dentro de la biblioteca se cuenta en la línea del alumno que la usó.
+  function sinLinea(t) { t.l = 0; (t.a || []).forEach(sinLinea); }
 
   // extra: { agrega: 'hechos.', consultas: ['pregunta', …] }, para que el comprobador pregunte a las reglas del alumno.
   function correr(codigo, extra) {
-    var r = { lineas: [], preguntas: 0, hechos: 0, respuestas: [], error: null, preparado: false };
+    var r = { lineas: [], preguntas: 0, hechos: 0, respuestas: [], solas: [], error: null, preparado: false };
     try {
       codigo = String(codigo).replace(/\r\n?/g, '\n');
       if (codigo.length > MAX_CODIGO) fallar(1, 'El programa es demasiado largo para este editor.');
       var cs = leer(codigo), m = mundo(), dudas = [];
-      biblioteca = biblioteca || leer(BIBLIOTECA);
+      if (!biblioteca) { biblioteca = leer(BIBLIOTECA); biblioteca.forEach(function (c) { sinLinea(c.x); }); }
       biblioteca.forEach(function (c) { m.agregar(c, false); });
       cs.concat(extra && extra.agrega ? leer(extra.agrega) : []).forEach(function (c) {
-        if (c.x.k === 'c' && c.x.a.length === 1 && (c.x.n === '?-' || c.x.n === ':-')) dudas.push(c);
-        else { m.agregar(c, true); r.hechos++; }
+        if (c.x.k === 'c' && c.x.a.length === 1 && (c.x.n === '?-' || c.x.n === ':-')) {
+          var o = c.x.a[0];
+          if (o.k === 'c' && o.n === 'dynamic' && o.a.length === 1) m.directo('dynamic/1', o.a, c.l);
+          else dudas.push(c);
+        } else {
+          m.agregar(c, true);
+          r.hechos++;
+          // Una variable que sale una sola vez en una regla suele ser una errata. Prolog también lo avisa.
+          if (c.x.k === 'c' && c.x.n === ':-') c.solas.forEach(function (n) { r.solas.push({ nombre: n, linea: c.l }); });
+        }
       });
       r.preparado = true;
       if (!extra) dudas.forEach(function (c) {
@@ -655,7 +886,7 @@
       });
     } catch (e) {
       if (!(e instanceof Aviso)) throw e;
-      r.error = { linea: e.linea, mensaje: e.mensaje };
+      r.error = { linea: e.linea, mensaje: e.mensaje, falta: e.falta };
     }
     return r;
   }
