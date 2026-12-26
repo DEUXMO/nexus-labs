@@ -1115,11 +1115,11 @@ if (process.env.DATOS === '1') {
     const altoSql = await marcoSql.locator('#res-envoltura').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: tabla SQL visible con altura cómoda`, altoSql >= 120, `${Math.round(altoSql)}px`);
     if (vista.isMobile) {
-      // Etapa 22: las tablas se despliegan con sus columnas, y los atajos escriben donde está el cursor.
-      ok(`${id}: las tablas llegan plegadas`, !(await marcoSql.locator('.tabla-cols').first().isVisible()));
-      await marcoSql.locator('#ver-esquema').click();
-      ok(`${id}: al abrirlas se ven sus columnas`, (await marcoSql.locator('.tabla-cols').first().isVisible()) && (await marcoSql.locator('.tabla-cols').first().textContent()).includes('nombre'));
-      await marcoSql.locator('#ver-esquema').click();
+      // Etapa 22: las tablas tienen su pestaña, con sus columnas, y los atajos escriben donde está el cursor.
+      await marcoSql.locator('#tab-bases').click();
+      await marcoSql.locator('.tabla summary', { hasText: 'alumnos' }).click();
+      ok(`${id}: en «Bases» se ven las columnas de una tabla`, (await marcoSql.locator('.tabla[open] .columnas').textContent()).includes('nombre'));
+      await marcoSql.locator('#tab-consulta').click();
       await escribir(editorSql, 'SELECT * FROM alumnos');
       await marcoSql.locator('.atajo', { hasText: 'WHERE' }).click();
       ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
@@ -1127,6 +1127,32 @@ if (process.env.DATOS === '1') {
     }
     const tablaSql = await marcoSql.locator('#res-tbody').textContent();
     ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
+
+    // Etapa 23: una base nueva escribe su SQL en la consulta, y el plan cambia al crear un índice.
+    const ejecutarSql = () => (vista.isMobile ? page.click('#accion-propia') : marcoSql.locator('#btn-ejecutar').click());
+    if (vista.isMobile) await marcoSql.locator('#tab-bases').click();
+    await marcoSql.locator('#btn-nueva-bd').click();
+    await marcoSql.locator('#nombre-bd').fill('Mi Tienda');
+    await marcoSql.locator('#crear-bd').click();
+    ok(`${id}: un nombre de base no válido se explica`, (await marcoSql.locator('#error-bd').textContent()).includes('guion bajo'));
+    await marcoSql.locator('#nombre-bd').fill('mi_tienda');
+    await marcoSql.locator('#nombre-bd').press('Enter');
+    ok(`${id}: «+ Nueva BD» escribe el SQL y se cambia a ella`, (await editorSql.inputValue()).endsWith('CREATE DATABASE mi_tienda;\n\\c mi_tienda') &&
+      (await marcoSql.locator('#conexion').textContent()) === 'postgres@5432 · mi_tienda' && !(await marcoSql.locator('#dialogo-bd').isVisible()));
+    if (vista.isMobile) await marcoSql.locator('#tab-bases').click();
+    await marcoSql.locator('.motor[data-motor=my]').click();
+    if (!(await marcoSql.locator('.btn-usar', { hasText: 'Usar academia_db' }).isVisible())) await marcoSql.locator('.base > summary', { hasText: 'academia_db' }).click();
+    await marcoSql.locator('.btn-usar', { hasText: 'Usar academia_db' }).click();
+    ok(`${id}: en MySQL se cambia de base con USE`, (await editorSql.inputValue()).endsWith('\nUSE academia_db;'));
+    await page.screenshot({ path: `${OUT}sql-bases-${vista.nombre}.png` });
+    await escribir(editorSql, 'CREATE INDEX idx_correo ON alumnos (correo);\nSELECT nombre FROM alumnos WHERE correo = \'ana@nexus.dev\';');
+    await marcoSql.locator('#tab-plan').click();
+    ok(`${id}: el plan compara sin índice y con él`, (await marcoSql.locator('.plan .insignia').allTextContents()).join() === 'Seq Scan,Index Scan');
+    await page.screenshot({ path: `${OUT}sql-plan-${vista.nombre}.png` });
+    await ejecutarSql();
+    ok(`${id}: ejecutar desde el plan enseña el resultado`, await marcoSql.locator('#res-tbody', { hasText: 'Ana' }).isVisible());
+    await marcoSql.locator('#tab-consulta').click();
+    await escribir(editorSql, 'SELECT * FROM alumnos;');
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });

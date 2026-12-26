@@ -515,6 +515,26 @@
 
   function redondear(v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }
 
+  function sentencias(sql) {
+    var grupos = [[]];
+    leerFichas(sql).forEach(function (f) {
+      if (f.t === 'op' && f.v === ';') grupos.push([]);
+      else grupos[grupos.length - 1].push(f);
+    });
+    return grupos.filter(function (g) { return g.length; });
+  }
+
+  // Añade una sentencia al final de lo escrito, cerrando antes con «;» lo que quedó abierto.
+  function agregar(sql, nueva) {
+    var antes = String(sql || '').replace(/\s+$/, '');
+    if (!antes) return nueva;
+    var fichas = [];
+    try { fichas = leerFichas(antes); } catch (e) { if (!e.sql) throw e; return antes + '\n' + nueva; }
+    var fin = fichas[fichas.length - 1];
+    var abierta = fin && !(fin.t === 'op' && fin.v === ';');
+    return antes + (!abierta ? '' : /--[^\n]*$/.test(antes) ? '\n;' : ';') + '\n' + nueva;
+  }
+
   // Una expresión otra vez en SQL, para contarla en el plan.
   function texto(n) {
     if (n.k === 'val') return n.v === null ? 'NULL' : typeof n.v === 'string' ? "'" + n.v.replace(/'/g, "''") + "'" : String(n.v);
@@ -942,7 +962,9 @@
           indice: elegido ? elegido.ix.nombre : null, condicion: cond.map(texto).join(' AND '),
           filtro: propias.filter(function (e) { return cond.indexOf(e) < 0; }).map(texto).join(' AND '),
           filtroUnion: union.filter(function (e) { return cond.indexOf(e) < 0; }).map(texto).join(' AND '),
-          filas: filas.length, leidas: leidas
+          filas: filas.length, leidas: leidas,
+          // La columna que se compara con «=» y que un índice nuevo aceleraría.
+          sugerida: elegido ? null : utiles.map(comparada).filter(function (x) { return x && x.op === '='; }).map(function (x) { return x.c.c; })[0] || null
         };
       });
 
@@ -983,7 +1005,7 @@
       return {
         ok: true, tipo: 'explain', columnas: ['plan'], filas: lineas.map(function (l) { return { plan: l }; }), afectadas: 0, plan: accesos,
         mensaje: !accesos.length ? 'Plan de la consulta: no lee ninguna tabla.'
-          : conIndice ? 'Usa un índice: va directo a las filas que coinciden. Con tablas tan pequeñas, un servidor real quizá leería todo.'
+          : conIndice ? 'Usa un índice: va directo a las filas que coinciden.'
           : 'Sin índice que ayude: lee las tablas enteras.'
       };
     }
@@ -1138,29 +1160,50 @@
       throw fallo('Sentencia no reconocida.');
     }
 
+    // El plan del último SELECT, tal como está la base al llegar a él, y el mismo sin los índices creados.
+    function planes(sql) {
+      var r = null;
+      try {
+        sentencias(String(sql || '').slice(0, MAX_INPUT)).forEach(function (g) {
+          var a = new Lector(g).leer();
+          var sel = a.k === 'select' ? a : a.k === 'explain' ? a.s : null;
+          if (sel) {
+            var con = explicar(sel);
+            var guardados = indices;
+            indices = [];
+            r = { ok: true, con: con, sin: explicar(sel) };
+            indices = guardados;
+          } else ejecutarUna(a);
+        });
+      } catch (e) {
+        if (!e.sql) throw e;
+        return { ok: false, error: e.message };
+      }
+      return r || { ok: false, error: 'Escribe un SELECT en «Consulta» para ver cómo se leen sus tablas.' };
+    }
+
     function ejecutar(sql) {
       var entrada = String(sql || '');
       var ultimo = null;
+      var mensajes = [];
       try {
         if (entrada.length > MAX_INPUT) throw fallo('La consulta es demasiado larga (máximo 64 KB).');
-        var grupos = [[]];
-        leerFichas(entrada).forEach(function (f) {
-          if (f.t === 'op' && f.v === ';') grupos.push([]);
-          else grupos[grupos.length - 1].push(f);
-        });
-        grupos = grupos.filter(function (g) { return g.length; });
+        var grupos = sentencias(entrada);
         if (!grupos.length) throw fallo('Escribe una sentencia SQL antes de ejecutar.');
         grupos.forEach(function (g) {
           ultimo = ejecutarUna(new Lector(g).leer());
           historial.push({ ok: true, tipo: ultimo.tipo });
+          mensajes.push({ ok: true, texto: ultimo.mensaje });
         });
       } catch (e) {
         if (!e.sql) throw e;
         ultimo = { ok: false, error: e.message, columnas: [], filas: [] };
         historial.push({ ok: false });
+        mensajes.push({ ok: false, texto: e.message });
       }
       ultimo.tablas = esquemaResumen();
       ultimo.indices = indices.slice();
+      ultimo.mensajes = mensajes;
       ultimo.bases = resumenBases();
       ultimo.baseActiva = activa;
       ultimo.enTransaccion = !!snapshot;
@@ -1192,10 +1235,10 @@
       };
     }
 
-    return { ejecutar: ejecutar, reiniciar: reiniciar, estado: estado };
+    return { ejecutar: ejecutar, planes: planes, reiniciar: reiniciar, estado: estado };
   }
 
-  var api = { create: crearMotor };
+  var api = { create: crearMotor, agregar: agregar };
   root.SqlSim = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

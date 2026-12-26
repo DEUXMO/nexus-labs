@@ -107,6 +107,25 @@ assert.equal(textoPlan, `Limit
 falla('EXPLAIN DELETE FROM alumnos;', 'plan de un SELECT');
 falla('EXPLAIN SELECT nada FROM alumnos;', 'no existe');
 
+// El plan compara el último SELECT con los índices creados y sin ellos, y no cambia nada al mirar.
+const mirar = SqlSim.create();
+const p1 = mirar.planes(`${indice} SELECT * FROM inscripciones WHERE alumno_id = 1; SELECT * FROM inscripciones WHERE curso_id = 1;`);
+assert.deepEqual([p1.sin.plan[0].tipo, p1.con.plan[0].tipo, p1.con.plan[0].sugerida], ['Seq Scan', 'Seq Scan', 'curso_id']);
+const p2 = SqlSim.create().planes(`${indice} EXPLAIN SELECT * FROM inscripciones WHERE alumno_id = 1;`);
+assert.deepEqual([p2.sin.plan[0].tipo, p2.con.plan[0].tipo, p2.con.plan[0].sugerida], ['Seq Scan', 'Index Scan', null]);
+assert.equal(mirar.estado().indices.length, 1, 'Los índices siguen ahí después de mirar el plan');
+assert.equal(SqlSim.create().planes('CREATE TABLE t (id INT);').ok, false);
+assert.equal(SqlSim.create().planes('SELECT * FROM nada;').ok, false);
+
+// Lo que escriben los botones queda siempre como SQL válido, sea cual sea el final de la consulta.
+for (const antes of ['', '-- Define la tabla\n', 'SELECT 1', 'SELECT 1;', 'SELECT 1; -- listo', 'SELECT 1 -- sin cerrar', '\\l', "SELECT '-- texto'", '/* nota */', 'SELECT 1;\n\n  ']) {
+  const { res, st } = correr(SqlSim.agregar(antes, 'CREATE DATABASE nueva;\n\\c nueva'));
+  assert.equal(res.ok, true, `«${antes}»: ${res.error}`);
+  assert.equal(st.baseActiva, 'nueva', antes);
+}
+const cuatro = correr('SELECT 1; CREATE DATABASE a; USE a; USE nada;').res;
+assert.deepEqual(cuatro.mensajes.map((m) => m.ok), [true, true, true, false], 'Un mensaje por sentencia');
+
 // Trabajar en otra base no cambia la nota, ni para bien ni para mal.
 const sol7 = soluciones['SQL-7.1.1'].solucion;
 assert.equal(SqlComprobar.validar('SQL-7.1.1', `${crear}${sol7}`).ok, true, 'Una base de más no estorba');
