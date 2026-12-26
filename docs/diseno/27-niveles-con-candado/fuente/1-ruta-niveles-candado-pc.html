@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 27 · 1/3 · Ruta con niveles en orden y candado (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --ruta-prog: #38bdf8;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --ruta-prog: #0369a1;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 15px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 20px; }
+    .migas { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secundario); }
+    .migas a { color: var(--secundario); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .migas [aria-current="page"] { color: var(--texto); font-weight: 700; }
+
+    .ruta-cabeza {
+      padding: 22px 24px; border-radius: 18px;
+      border: 1px solid var(--linea); border-left: 4px solid var(--ruta-prog);
+      background: var(--superficie);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .rc-izq { display: flex; align-items: flex-start; gap: 15px; min-width: 0; flex: 1 1 420px; }
+    .ruta-icono {
+      width: 46px; height: 46px; border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--ruta-prog) 45%, var(--linea));
+      background: color-mix(in srgb, var(--ruta-prog) 12%, var(--superficie-elevada));
+      color: var(--ruta-prog); display: grid; place-items: center; flex-shrink: 0;
+    }
+    .ruta-orden { margin: 0 0 3px; font-size: 12.5px; font-weight: 700; color: var(--ruta-prog); }
+    h1 { margin: 0; font-size: clamp(26px, 2.8vw, 32px); font-weight: 800; line-height: 1.14; letter-spacing: -0.025em; }
+    .entrada { margin: 5px 0 0; font-size: 14px; color: var(--secundario); }
+    .ruta-accion { display: grid; gap: 7px; justify-items: end; flex-shrink: 0; }
+    .ruta-accion p { margin: 0; font-size: 12.5px; color: var(--secundario); text-align: right; }
+
+    progress.barra-prog {
+      appearance: none; -webkit-appearance: none;
+      width: 210px; height: 8px; border: 0; border-radius: 999px;
+      background: var(--superficie-elevada); overflow: hidden;
+    }
+    progress.barra-prog::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress.barra-prog::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress.barra-prog::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .btn-pri, .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 40px; padding: 0 18px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-pri { border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-sec { border: 1px solid var(--borde-control); background: var(--superficie-elevada); color: var(--texto); }
+
+    /* Tira de 6 Partes */
+    .partes-lbl { margin: 0 0 8px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--secundario); }
+    .partes-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .parte-btn {
+      text-align: left; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 3px; color: var(--texto); min-width: 0;
+    }
+    .parte-btn[aria-pressed="true"] {
+      border-color: var(--senal); box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 9%, var(--superficie));
+    }
+    .parte-btn.bloqueada { border-style: dashed; border-color: var(--borde-control); }
+    .pb-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .parte-btn[aria-pressed="true"] .pb-top span:first-child { color: var(--senal); font-weight: 800; }
+    .parte-btn strong { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pb-meta { font-size: 11px; color: var(--secundario); }
+
+    .aviso-parte {
+      padding: 13px 16px; border-radius: 12px;
+      border: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      font-size: 13px; font-weight: 600;
+    }
+
+    /* Rejilla de 3 tarjetas de nivel */
+    .tarjetas-nivel {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+    }
+    .tarjeta-nivel {
+      padding: 18px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .tarjeta-nivel.aqui {
+      border-color: var(--senal); box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 6%, var(--superficie));
+    }
+    .tarjeta-nivel.bloqueado {
+      border-style: dashed; border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie) 90%, var(--fondo));
+    }
+    .tn-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tn-num {
+      padding: 2px 9px; border-radius: 7px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); color: var(--senal);
+      font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-aqui { border-color: color-mix(in srgb, var(--senal) 50%, var(--linea)); background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--texto); }
+    .pill-lock { border-color: var(--borde-control); background: var(--superficie-elevada); color: var(--texto); }
+
+    .tn-meta-lbl { margin: 0; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secundario); }
+    .tarjeta-nivel h3 { margin: -5px 0 0; font-size: 17px; font-weight: 800; }
+    .tn-res { margin: 0; font-size: 13.5px; color: var(--secundario); flex: 1; }
+    .tn-req {
+      margin: 0; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12px; font-weight: 600; color: var(--secundario);
+    }
+    .tn-datos {
+      margin: 0; padding-top: 10px; border-top: 1px solid var(--linea);
+      display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px;
+    }
+    .tn-datos dt { display: inline; color: var(--secundario); font-weight: 600; }
+    .tn-datos dd { display: inline; margin: 0 0 0 5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tn-foot { display: flex; justify-content: flex-end; }
+    .tn-enlace {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 13px; font-weight: 800; color: var(--senal);
+    }
+    .btn-req {
+      height: 32px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    /* Pantallas centradas (Estados 3 y 4) */
+    .resguardo-card {
+      max-width: 680px; width: 100%; margin: 12px auto 0; padding: 28px;
+      border-radius: 18px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 16px;
+    }
+    .resguardo-card h2 { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.18; letter-spacing: -0.02em; }
+    .resguardo-card p { margin: 0; font-size: 14.5px; color: var(--secundario); }
+    .prog-box {
+      padding: 15px 16px; border-radius: 13px; border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 8px;
+    }
+    .prog-box-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+    .desbloqueo-box {
+      padding: 18px; border-radius: 14px; border: 1px solid var(--exito); background: var(--exito-fondo); color: var(--exito-texto);
+      display: grid; gap: 6px;
+    }
+    .desbloqueo-box h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--exito-texto); }
+    .desbloqueo-box p { margin: 0; font-size: 13.5px; color: var(--exito-texto); }
+    .acciones-resg { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    dialog.dlg-req {
+      width: min(460px, calc(100vw - 32px)); padding: 22px;
+      border-radius: 16px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+      overscroll-behavior: contain;
+    }
+    dialog.dlg-req::backdrop { background: rgba(4, 10, 20, 0.72); }
+    dialog.dlg-req h3 { margin: 0 0 8px; font-size: 19px; font-weight: 800; }
+    dialog.dlg-req p { margin: 0 0 16px; font-size: 13.5px; color: var(--secundario); }
+    .dlg-acc { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+    .status-aviso {
+      margin: 0; padding: 9px 13px; border-radius: 10px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12.5px; color: var(--secundario); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 27 · 1/3 · Ruta con niveles en orden y candado</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-parte1" aria-pressed="true">1 · Parte 1 con candado</button>
+      <button type="button" class="modo-btn" id="est-parte2" aria-pressed="false">2 · Parte futura bloqueada</button>
+      <button type="button" class="modo-btn" id="est-enlace-bloqueado" aria-pressed="false">3 · Acceso directo bloqueado</button>
+      <button type="button" class="modo-btn" id="est-desbloqueo" aria-pressed="false">4 · Nivel desbloqueado</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" aria-current="page">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span>Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="migas" aria-label="Estás en">
+      <a href="#inicio">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Programación</span>
+    </nav>
+
+    <!-- ESTADOS 1 y 2: Mapa de ruta -->
+    <section id="vista-ruta" style="display:grid; gap:18px;" aria-labelledby="tit-ruta">
+      <div class="ruta-cabeza">
+        <div class="rc-izq">
+          <span class="ruta-icono" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+            </svg>
+          </span>
+          <div>
+            <p class="ruta-orden">Ruta 01 · 6 partes · 19 niveles · Aprendes con Python 3</p>
+            <h1 id="tit-ruta">Programación</h1>
+            <p class="entrada">Avanza en orden: completar cada nivel abre el siguiente sin saltos ni huecos.</p>
+          </div>
+        </div>
+        <div class="ruta-accion">
+          <a class="btn-pri" href="#nivel2">Continuar Nivel 2 <span aria-hidden="true">→</span></a>
+          <progress class="barra-prog" value="1" max="19" aria-label="Niveles completados">1 de 19</progress>
+          <p>1 de 19 niveles · 17 de 228 retos</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="partes-lbl">Partes de la ruta · elige una para ver el temario</p>
+        <div class="partes-grid">
+          <button type="button" class="parte-btn" id="tab-p1" aria-pressed="true">
+            <span class="pb-top"><span>Parte 1</span><span>1 de 3</span></span>
+            <strong>Fundamentos</strong>
+            <span class="pb-meta">En curso</span>
+          </button>
+          <button type="button" class="parte-btn bloqueada" id="tab-p2" aria-pressed="false">
+            <span class="pb-top"><span>Parte 2</span><span>Candado</span></span>
+            <strong>Organizar código</strong>
+            <span class="pb-meta">Desde Nivel 4</span>
+          </button>
+          <button type="button" class="parte-btn bloqueada" aria-pressed="false" disabled>
+            <span class="pb-top"><span>Parte 3</span><span>Candado</span></span>
+            <strong>Estructuras</strong>
+            <span class="pb-meta">Desde Nivel 7</span>
+          </button>
+          <button type="button" class="parte-btn bloqueada" aria-pressed="false" disabled>
+            <span class="pb-top"><span>Parte 4</span><span>Candado</span></span>
+            <strong>Archivos y datos</strong>
+            <span class="pb-meta">Desde Nivel 10</span>
+          </button>
+          <button type="button" class="parte-btn bloqueada" aria-pressed="false" disabled>
+            <span class="pb-top"><span>Parte 5</span><span>Candado</span></span>
+            <strong>Pruebas y orden</strong>
+            <span class="pb-meta">Desde Nivel 13</span>
+          </button>
+          <button type="button" class="parte-btn bloqueada" aria-pressed="false" disabled>
+            <span class="pb-top"><span>Parte 6</span><span>Candado</span></span>
+            <strong>Proyecto final</strong>
+            <span class="pb-meta">Desde Nivel 16</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Parte 1 -->
+      <div id="grid-p1" style="display:grid; gap:12px;">
+        <h2 style="margin:0; font-size:19px; font-weight:800;">Parte 1 · Fundamentos</h2>
+        <ol class="tarjetas-nivel" role="list">
+          <li class="tarjeta-nivel">
+            <div class="tn-cab"><span class="tn-num">01</span><span class="pill pill-ok"><span aria-hidden="true">✓</span> Completado</span></div>
+            <p class="tn-meta-lbl">Nivel 1 · <code>LOG-1</code></p>
+            <h3>Primeros pasos</h3>
+            <p class="tn-res">Escribir instrucciones claras y ver tu primera salida en pantalla.</p>
+            <dl class="tn-datos"><div><dt>Retos</dt><dd>12 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+            <div class="tn-foot"><a class="tn-enlace" href="#log1">Repasar</a></div>
+          </li>
+          <li class="tarjeta-nivel aqui" aria-current="step">
+            <div class="tn-cab"><span class="tn-num">02</span><span class="pill pill-aqui"><span aria-hidden="true">◉</span> Estás aquí</span></div>
+            <p class="tn-meta-lbl">Nivel 2 · <code>LOG-2</code></p>
+            <h3>Variables y datos</h3>
+            <p class="tn-res">Guardar textos y números para reutilizarlos en tus programas.</p>
+            <dl class="tn-datos"><div><dt>Retos</dt><dd>5 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+            <div class="tn-foot"><a class="tn-enlace" href="#log2">Continuar <span aria-hidden="true">→</span></a></div>
+          </li>
+          <li class="tarjeta-nivel bloqueado">
+            <div class="tn-cab">
+              <span class="tn-num">03</span>
+              <span class="pill pill-lock">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                <span>Bloqueado</span>
+              </span>
+            </div>
+            <p class="tn-meta-lbl">Nivel 3 · <code>LOG-3</code></p>
+            <h3>Decisiones</h3>
+            <p class="tn-res">Usar condiciones para que tu programa elija qué camino tomar.</p>
+            <p class="tn-req" id="req-log3">Completa el Nivel 2 para abrirlo (te faltan 7 retos).</p>
+            <dl class="tn-datos"><div><dt>Retos</dt><dd>0 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+            <div class="tn-foot">
+              <button type="button" class="btn-req" id="btn-req-log3" aria-disabled="true" aria-describedby="req-log3">Ver requisito</button>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- Parte 2 bloqueada -->
+      <div id="grid-p2" style="display:grid; gap:12px;" hidden>
+        <div class="aviso-parte">
+          <span>Esta parte se abre al completar el <strong>Nivel 3</strong> · Vas en el <strong>Nivel 2</strong> (5 de 12 retos).</span>
+          <button type="button" class="btn-sec" id="btn-volver-n2" style="height:34px;">Volver al Nivel 2 →</button>
+        </div>
+        <h2 style="margin:0; font-size:19px; font-weight:800;">Parte 2 · Organizar código</h2>
+        <ol class="tarjetas-nivel" role="list">
+          <li class="tarjeta-nivel bloqueado">
+            <div class="tn-cab"><span class="tn-num">04</span><span class="pill pill-lock">Bloqueado</span></div>
+            <p class="tn-meta-lbl">Nivel 4 · <code>LOG-4</code></p>
+            <h3>Ciclos y repetición</h3>
+            <p class="tn-res">Repetir acciones de forma ordenada con contadores y límites claros.</p>
+            <p class="tn-req" id="req-log4">Completa el Nivel 3 para abrirlo.</p>
+            <dl class="tn-datos"><div><dt>Retos</dt><dd>0 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+            <div class="tn-foot"><button type="button" class="btn-req" data-req="Nivel 4 · Ciclos y repetición" aria-disabled="true" aria-describedby="req-log4">Ver requisito</button></div>
+          </li>
+          <li class="tarjeta-nivel bloqueado">
+            <div class="tn-cab"><span class="tn-num">05</span><span class="pill pill-lock">Bloqueado</span></div>
+            <p class="tn-meta-lbl">Nivel 5 · <code>LOG-5</code></p>
+            <h3>Listas y recorridos</h3>
+            <p class="tn-res">Agrupar varios valores en orden y recorrerlos paso a paso.</p>
+            <p class="tn-req" id="req-log5">Completa el Nivel 4 para abrirlo.</p>
+            <dl class="tn-datos"><div><dt>Retos</dt><dd>0 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+            <div class="tn-foot"><button type="button" class="btn-req" data-req="Nivel 5 · Listas y recorridos" aria-disabled="true" aria-describedby="req-log5">Ver requisito</button></div>
+          </li>
+          <li class="tarjeta-nivel bloqueado">
+            <div class="tn-cab"><span class="tn-num">06</span><span class="pill pill-lock">Bloqueado</span></div>
+            <p class="tn-meta-lbl">Nivel 6 · <code>LOG-6</code></p>
+            <h3>Diccionarios</h3>
+            <p class="tn-res">Relacionar claves con valores para consultar datos por nombre.</p>
+            <p class="tn-req" id="req-log6">Completa el Nivel 5 para abrirlo.</p>
+            <dl class="tn-datos"><div><dt>Retos</dt><dd>0 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+            <div class="tn-foot"><button type="button" class="btn-req" data-req="Nivel 6 · Diccionarios" aria-disabled="true" aria-describedby="req-log6">Ver requisito</button></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ESTADO 3: Acceso directo bloqueado -->
+    <section class="resguardo-card" id="vista-bloqueado" aria-labelledby="tit-bloq" hidden>
+      <div><span class="pill pill-lock">Nivel bloqueado todavía</span></div>
+      <h2 id="tit-bloq">Nivel 3 · Decisiones aún no está abierto</h2>
+      <p>Intentaste abrir directamente <code>/aula/programacion/LOG-3</code>. Para avanzar con bases firmes, primero termina el nivel anterior.</p>
+      <div class="prog-box">
+        <div class="prog-box-top"><strong>Nivel 2 · Variables y datos</strong><span>5 de 12 retos · Faltan 7 retos</span></div>
+        <progress class="barra-prog" style="width:100%;" value="5" max="12" aria-label="Avance del Nivel 2">5 de 12</progress>
+      </div>
+      <div class="acciones-resg">
+        <a class="btn-pri" href="#log2">Ir al Nivel 2 (tu nivel actual) <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn-sec" id="btn-ver-mapa">Ver mapa de la ruta</button>
+      </div>
+    </section>
+
+    <!-- ESTADO 4: Nivel desbloqueado -->
+    <section class="resguardo-card" id="vista-desbloqueo" aria-labelledby="tit-desbl" hidden>
+      <div><span class="pill pill-ok">Candado abierto</span></div>
+      <h2 id="tit-desbl">Nivel 2 completado (+120 XP)</h2>
+      <p>Terminaste los <strong>12 de 12 retos</strong> de Variables y datos (<code>LOG-2</code>).</p>
+      <div class="desbloqueo-box">
+        <h3>Nivel 3 · Decisiones ya está disponible</h3>
+        <p>12 retos listos para practicar en Python 3. Tu avance anterior queda guardado para repasar cuando quieras.</p>
+      </div>
+      <div class="acciones-resg">
+        <a class="btn-pri" href="#log3">Abrir Nivel 3 <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn-sec" id="btn-desbl-mapa">Volver a la ruta</button>
+      </div>
+    </section>
+
+    <p class="status-aviso" id="live-status" role="status" aria-live="polite">Modo progresión guiada activo: el Nivel 3 se abrirá al completar el Nivel 2.</p>
+  </main>
+
+  <dialog class="dlg-req" id="dlg-req" aria-labelledby="tit-dlg-req">
+    <h3 id="tit-dlg-req">Nivel 3 · Decisiones está bloqueado</h3>
+    <p id="txt-dlg-req">Completa el <strong>Nivel 2 · Variables y datos</strong> (5 de 12 retos hechos; te faltan 7) para abrir este nivel en orden.</p>
+    <div class="dlg-acc">
+      <button type="button" class="btn-sec" id="btn-dlg-cerrar">Cerrar</button>
+      <a class="btn-pri" href="#log2" id="btn-dlg-ir">Ir al Nivel 2 →</a>
+    </div>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const dlg = $("dlg-req");
+    const btns = {
+      parte1: $("est-parte1"),
+      parte2: $("est-parte2"),
+      bloqueado: $("est-enlace-bloqueado"),
+      desbloqueo: $("est-desbloqueo")
+    };
+
+    function setEstado(clave) {
+      Object.entries(btns).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === clave)));
+      const enRuta = clave === "parte1" || clave === "parte2";
+      $("vista-ruta").hidden = !enRuta;
+      $("vista-bloqueado").hidden = clave !== "bloqueado";
+      $("vista-desbloqueo").hidden = clave !== "desbloqueo";
+
+      if (enRuta) {
+        const p2 = clave === "parte2";
+        $("grid-p1").hidden = p2;
+        $("grid-p2").hidden = !p2;
+        $("tab-p1").setAttribute("aria-pressed", String(!p2));
+        $("tab-p2").setAttribute("aria-pressed", String(p2));
+      }
+      const msgs = {
+        parte1: "Modo progresión guiada activo: el Nivel 3 se abrirá al completar el Nivel 2.",
+        parte2: "Visualizando temario bloqueado de la Parte 2 (se abre al completar el Nivel 3).",
+        bloqueado: "Acceso directo protegido: primero completa el Nivel 2 (faltan 7 retos).",
+        desbloqueo: "Candado abierto: Nivel 3 · Decisiones listo para empezar."
+      };
+      $("live-status").textContent = msgs[clave];
+    }
+
+    Object.entries(btns).forEach(([k, b]) => b.addEventListener("click", () => setEstado(k)));
+    $("tab-p1").addEventListener("click", () => setEstado("parte1"));
+    $("tab-p2").addEventListener("click", () => setEstado("parte2"));
+    $("btn-volver-n2").addEventListener("click", () => setEstado("parte1"));
+    $("btn-ver-mapa").addEventListener("click", () => setEstado("parte1"));
+    $("btn-desbl-mapa").addEventListener("click", () => setEstado("parte1"));
+
+    document.querySelectorAll(".btn-req").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nom = btn.dataset.req || "Nivel 3 · Decisiones";
+        $("tit-dlg-req").textContent = nom + " está bloqueado";
+        $("txt-dlg-req").innerHTML = "Completa los niveles anteriores hasta el <strong>Nivel 2 · Variables y datos</strong> (te faltan 7 retos) para abrirlo en orden.";
+        dlg.showModal();
+      });
+    });
+    $("btn-dlg-cerrar").addEventListener("click", () => dlg.close());
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>
