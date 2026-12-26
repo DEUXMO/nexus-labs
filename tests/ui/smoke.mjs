@@ -253,6 +253,8 @@ for (const vista of vistas) {
     // Etapa 20: con teclado o tocando la gráfica se elige una ruta, y se ve solo su ficha.
     const ficha = async () => (await page.locator('.radar-ficha:visible h3').allTextContents()).join();
     ok(`${id}: el radar abre en la ruta donde sigues`, (await ficha()) === 'Programación', await ficha());
+    // A la vista antes de tocar: WebKit ignora los toques fuera de la ventana.
+    await page.locator('.radar-punto-4 .radar-nombre').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const punto = await page.locator('.radar-punto-4 .radar-nombre').boundingBox();
     await page.mouse.click(punto.x + punto.width / 2, punto.y + punto.height / 2);
     ok(`${id}: tocar el radar elige esa ruta`, (await ficha()) === 'Git', await ficha());
