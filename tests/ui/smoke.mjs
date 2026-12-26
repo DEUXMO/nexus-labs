@@ -1209,6 +1209,21 @@ if (process.env.GITLINUX === '1') {
     ok(`${id}: git init inicializa el repositorio en memoria`, salidaGit.toLowerCase().includes('repositorio'));
     const altoGit = await marcoGit.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: salida Git visible con altura cómoda`, altoGit >= 120, `${Math.round(altoGit)}px`);
+    if (vista.isMobile) {
+      // Etapa 22: en el teléfono, cambios e historial son pestañas, y los atajos escriben sin ejecutar.
+      await marcoGit.locator('#ver-cambios').click();
+      const sinPreparar = await marcoGit.locator('#lista-sin li').count();
+      await marcoGit.locator('#lista-sin button >> nth=0').click();
+      ok(`${id}: «+ Preparar» funciona en la pestaña Cambios`, sinPreparar > 0 && (await marcoGit.locator('#lista-prep li').count()) === 1 && await marcoGit.locator('#lista-prep').isVisible());
+      await marcoGit.locator('#atajos button', { hasText: 'git commit' }).click();
+      ok(`${id}: el atajo deja el cursor entre las comillas`, (await editorGit.evaluate((e) => `${e.value} ${e.selectionStart}`)) === 'git commit -m "" 15');
+      await editorGit.fill('git status');
+      await marcoGit.locator('#btn-ejecutar').click();
+      ok(`${id}: al ejecutar vuelve a la terminal`, await marcoGit.locator('#res-salida').isVisible());
+      await page.click('#accion-propia');
+      await marcoGit.locator('#res-salida:empty').waitFor({ state: 'attached', timeout: 5000 });
+      ok(`${id}: «Limpiar» vacía la vista sin borrar lo hecho`, (await marcoGit.locator('#lista-prep li').count()) === 1);
+    }
 
     if (!vista.isMobile) {
       const antes = await marcoGit.locator('#lista-sin li').count();

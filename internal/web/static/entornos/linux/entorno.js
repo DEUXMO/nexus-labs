@@ -47,6 +47,8 @@
     });
   }
 
+  var elegirVista = root.NexusTerminal.vistas(document.getElementById('taller'), document.getElementById('vistas'));
+
   var terminal = root.NexusTerminal.crear({
     entrada: editorEl,
     salida: document.getElementById('res-salida'),
@@ -61,8 +63,10 @@
       resEstadoEl.setAttribute('data-nivel', !texto ? 'neutro' : r.ultimoOk ? 'ok' : 'error');
       return r;
     },
+    alEnviar: function () { elegirVista('terminal'); },
     alCambiar: function (texto) { avisar('cambio', { codigo: texto, generacion: generacionActual }); }
   });
+  root.NexusTerminal.atajos(document.getElementById('atajos'), editorEl, terminal);
 
   function cargarReto(m) {
     generacionActual = (m && Number.isFinite(m.generacion)) ? m.generacion : 0;
@@ -75,6 +79,8 @@
       inicial = m.archivos['comandos.sh'];
     }
     terminal.cargar(inicial);
+    elegirVista('terminal');
+    avisar('accion', { texto: 'Limpiar' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -103,6 +109,10 @@
         var rC = terminal.enviar();
         var res = root.LinuxComprobar.validar(id, terminal.texto(), sim, rC);
         avisar('resultado', { aprobado: !!(res && res.ok), mensaje: (res && res.msg) || '', salida: [], linea: null, original: '' });
+        break;
+      case 'accion': // solo limpia la vista: los comandos siguen contando
+        elegirVista('terminal');
+        terminal.agregar('clear');
         break;
       case 'enfocar': editorEl.focus(); break;
       case 'ping': avisar('listo', { capacidades: CAPACIDADES }); break;

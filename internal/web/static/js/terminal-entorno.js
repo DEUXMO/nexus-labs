@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
 
-  // o: { entrada, salida, boton, max, vacio, correr(texto) → {ok, salida}, alCambiar(texto) }
+  // o: { entrada, salida, boton, max, vacio, correr(texto) → {ok, salida}, alCambiar(texto), alEnviar() }
   function crear(o) {
     var lineas = [];
     var posicion = 0;
@@ -45,7 +45,9 @@
     function enviar() {
       var v = o.entrada.value;
       o.entrada.value = '';
-      return v.trim() ? agregar(v) : ultimo;
+      if (!v.trim()) return ultimo;
+      if (o.alEnviar) o.alEnviar(); // lo que responda se lee en la terminal
+      return agregar(v);
     }
 
     o.entrada.addEventListener('keydown', function (e) {
@@ -54,10 +56,13 @@
         enviar();
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
-        posicion = Math.max(0, Math.min(lineas.length, posicion + (e.key === 'ArrowUp' ? -1 : 1)));
-        o.entrada.value = lineas[posicion] || '';
+        mover(e.key === 'ArrowUp' ? -1 : 1);
       }
     });
+    function mover(cuanto) {
+      posicion = Math.max(0, Math.min(lineas.length, posicion + cuanto));
+      o.entrada.value = lineas[posicion] || '';
+    }
     // Un campo de una línea juntaría varios comandos pegados: aquí se ejecutan uno a uno.
     o.entrada.addEventListener('paste', function (e) {
       var pegado = e.clipboardData ? e.clipboardData.getData('text') : '';
@@ -75,6 +80,7 @@
       texto: texto,
       agregar: agregar,
       enviar: enviar,
+      anterior: function () { mover(-1); },
       cargar: function (codigo) {
         lineas = String(codigo || '').split(/\r?\n/).filter(function (l) { return l.trim() && l.trim()[0] !== '#'; });
         posicion = lineas.length;
@@ -85,5 +91,49 @@
     };
   }
 
-  root.NexusTerminal = { crear: crear };
+  // Teléfono: pestañas que cambian lo que se ve en el taller (data-vista). Devuelve la función para elegir una.
+  function vistas(taller, pestanas) {
+    var botones = Array.prototype.slice.call(pestanas.querySelectorAll('button'));
+    function elegir(nombre) {
+      taller.setAttribute('data-vista', nombre);
+      botones.forEach(function (b) {
+        var activa = b.getAttribute('data-vista') === nombre;
+        b.setAttribute('aria-selected', activa ? 'true' : 'false');
+        b.tabIndex = activa ? 0 : -1;
+      });
+    }
+    pestanas.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b) elegir(b.getAttribute('data-vista'));
+    });
+    pestanas.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var i = botones.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : -1);
+      var b = botones[(i + botones.length) % botones.length];
+      elegir(b.getAttribute('data-vista'));
+      b.focus();
+    });
+    return elegir;
+  }
+
+  // Teléfono: atajos que escriben un comando sin ejecutarlo. La barra «|» de data-escribe dice dónde queda el
+  // cursor. El teclado del teléfono no tiene flechas: «↑» trae el comando anterior.
+  function atajos(caja, entrada, terminal) {
+    caja.addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
+    caja.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-anterior')) {
+        terminal.anterior();
+        entrada.focus();
+        return;
+      }
+      var partes = b.getAttribute('data-escribe').split('|');
+      entrada.value = partes.join('');
+      entrada.focus();
+      entrada.setSelectionRange(partes[0].length, partes[0].length);
+    });
+  }
+
+  root.NexusTerminal = { crear: crear, vistas: vistas, atajos: atajos };
 })(window);
