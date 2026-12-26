@@ -1,0 +1,489 @@
+{
+  "id": "TS-7",
+  "nombre": "Clases",
+  "pasos": [
+    "Tu primera clase",
+    "Lo que no se toca",
+    "Clases con familia",
+    "Clases para cualquier tipo"
+  ],
+  "retos": [
+    {
+      "id": "TS-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Datos y acciones juntos",
+      "explicacion": "Una **clase** es un molde: dice qué datos tiene una cosa y qué sabe hacer. Con `new` sacas todas las que quieras, cada una con sus propios datos.\n\nLas funciones de dentro se llaman métodos y van sin la palabra `function`. `this` quiere decir «esta misma».",
+      "ejemplo": "class Contador {\n  valor: number = 0;\n\n  sube(): void {\n    this.valor++;\n  }\n}\n\nconst goles = new Contador();\nconst faltas = new Contador();\n\ngoles.sube();\ngoles.sube();\nconsole.log(goles.valor);\nconsole.log(faltas.valor);\n",
+      "despues": "Son dos contadores distintos: `2` y `0`.",
+      "tarea": "Escribe la clase `Cuenta`, con un dato `saldo` que empieza en 0 y un método `ingresar`, que recibe un monto y lo suma al saldo. Crea una, ingresa 100 y después 50, y muestra su saldo: `150`.",
+      "pista": "Dentro del método: `this.saldo += monto;`. Se crea con `const mia = new Cuenta();`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const c = new Cuenta(); c.ingresar(30); c.ingresar(5); return c.saldo; })()",
+            "da": 35,
+            "mensaje": "Probé una cuenta nueva: ingresé 30 y 5, y el saldo debería ser 35."
+          },
+          {
+            "llama": "new Cuenta().saldo",
+            "da": 0,
+            "mensaje": "Una cuenta nueva empieza con 0."
+          },
+          {
+            "rechaza": "new Cuenta().ingresar('30');",
+            "mensaje": "El monto es un número: monto: number."
+          },
+          {
+            "salida": [
+              "150"
+            ]
+          }
+        ]
+      },
+      "exito": "El personaje de un juego, un botón o un pedido: todo eso puede ser una clase."
+    },
+    {
+      "id": "TS-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Se te olvidó this",
+      "explicacion": "Dentro de un método, los datos de la clase se piden **siempre con** `this`. `grados` a secas sería una variable suelta, y no hay ninguna con ese nombre.\n\nEn otros lenguajes se puede omitir. Aquí no.",
+      "ejemplo": "class Lampara {\n  encendida: boolean = false;\n\n  pulsar(): void {\n    this.encendida = !this.encendida;\n  }\n}\n\nconst mesa = new Lampara();\nmesa.pulsar();\nconsole.log(mesa.encendida);\n",
+      "despues": "Cada pulsación le da la vuelta: muestra `true`.",
+      "tarea": "TypeScript avisa dentro del método. Arréglalo para que muestre `22`.",
+      "pista": "Falta `this.` en los dos sitios donde pone `grados`.",
+      "inicial": "class Termo {\n  grados: number = 20;\n\n  subir(): void {\n    grados = grados + 1;\n  }\n}\n\nconst sala = new Termo();\nsala.subir();\nsala.subir();\nconsole.log(sala.grados);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "22"
+            ]
+          },
+          {
+            "llama": "(() => { const t = new Termo(); t.subir(); return t.grados; })()",
+            "da": 21,
+            "mensaje": "Probé un termo nuevo: tras subir una vez, debería marcar 21."
+          }
+        ]
+      },
+      "exito": "Fíjate en el aviso: el propio TypeScript te propone `this.grados`."
+    },
+    {
+      "id": "TS-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Nacer con sus datos",
+      "explicacion": "El **constructor** es lo primero que se ejecuta al hacer `new`. Recibe los datos y los guarda: `this.nombre = nombre`.\n\nA la izquierda, con `this`, el dato de la clase. A la derecha, lo que acaba de llegar.",
+      "ejemplo": "class Rectangulo {\n  base: number;\n  altura: number;\n\n  constructor(base: number, altura: number) {\n    this.base = base;\n    this.altura = altura;\n  }\n\n  area(): number {\n    return this.base * this.altura;\n  }\n}\n\nconsole.log(new Rectangulo(3, 4).area());\n",
+      "despues": "Muestra `12`.",
+      "tarea": "Escribe la clase `Producto`, que se crea con un nombre y un precio. Su método `conIva` devuelve el precio con un 19 % más. Crea una `silla` de 200 y muestra su nombre y su precio con IVA: `238`.",
+      "pista": "El precio con IVA: `this.precio * 119 / 100`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "new Producto('mesa', 100).conIva()",
+            "da": 119
+          },
+          {
+            "llama": "new Producto('mesa', 100).nombre",
+            "da": "mesa"
+          },
+          {
+            "llama": "new Producto('vaso', 0).conIva()",
+            "da": 0
+          },
+          {
+            "rechaza": "new Producto('mesa');",
+            "mensaje": "Un producto necesita su nombre y su precio en el constructor."
+          },
+          {
+            "rechaza": "new Producto('mesa', '100');",
+            "mensaje": "El precio es un número: precio: number."
+          },
+          {
+            "salida": [
+              "silla",
+              "238"
+            ]
+          }
+        ]
+      },
+      "exito": "Un `new` sin precio no pasa la revisión: ya no hay productos a medias."
+    },
+    {
+      "id": "TS-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Prohibido tocar",
+      "explicacion": "`private` delante de un dato lo esconde: **solo la propia clase** puede leerlo o cambiarlo. Desde fuera, TypeScript no deja.\n\nPara qué sirve: si el único camino es un método, ese método puede poner las reglas.",
+      "ejemplo": "class Volumen {\n  private nivel: number = 5;\n\n  subir(): void {\n    if (this.nivel < 10) {\n      this.nivel++;\n    }\n  }\n\n  ver(): number {\n    return this.nivel;\n  }\n}\n\nconst radio = new Volumen();\nradio.subir();\nconsole.log(radio.ver());\n",
+      "despues": "Muestra `6`. `radio.nivel = 900` no pasaría la revisión.",
+      "tarea": "Escribe la clase `Hucha`, con un dato **privado** `monedas` que empieza en 0. El método `meter` suma las que recibe, pero solo si son más de 0. El método `total` devuelve cuántas hay. Mete 10, después -4, y muestra el total: `10`.",
+      "pista": "`private monedas: number = 0;`. En `meter`, un `if` antes de sumar.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const h = new Hucha(); h.meter(3); h.meter(4); return h.total(); })()",
+            "da": 7,
+            "mensaje": "Probé una hucha nueva: metí 3 y 4, y el total debería ser 7."
+          },
+          {
+            "llama": "(() => { const h = new Hucha(); h.meter(3); h.meter(-3); return h.total(); })()",
+            "da": 3,
+            "mensaje": "Meter -3 monedas no debería hacer nada: sería sacarlas."
+          },
+          {
+            "rechaza": "new Hucha().monedas;",
+            "mensaje": "Esconde las monedas: private monedas."
+          },
+          {
+            "salida": [
+              "10"
+            ]
+          }
+        ]
+      },
+      "exito": "Tus datos ya solo cambian por donde tú dices."
+    },
+    {
+      "id": "TS-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Un dato sin estrenar",
+      "explicacion": "Cada dato de la clase tiene que recibir su valor **al nacer**: en su propia línea, con `=`, o en el constructor. Si no, valdría `undefined`, y `undefined + 5` da `NaN`.\n\nEn una clase también vale `readonly`: se guarda en el constructor y ya no cambia.",
+      "ejemplo": "class Partida {\n  readonly inicio: number;\n  vidas: number = 3;\n\n  constructor(inicio: number) {\n    this.inicio = inicio;\n  }\n}\n\nconst p = new Partida(2026);\nconsole.log(p.vidas);\nconsole.log(p.inicio);\n",
+      "despues": "`vidas` se estrena en su línea; `inicio`, en el constructor.",
+      "tarea": "Los puntos nunca reciben su primer valor. Arréglalo para que muestre `Ana: 5`.",
+      "pista": "Todos los jugadores empiezan con 0 puntos.",
+      "inicial": "class Jugador {\n  readonly nombre: string;\n  puntos: number;\n\n  constructor(nombre: string) {\n    this.nombre = nombre;\n  }\n\n  gana(n: number): void {\n    this.puntos += n;\n  }\n}\n\nconst ana = new Jugador('Ana');\nana.gana(5);\nconsole.log(`${ana.nombre}: ${ana.puntos}`);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "new Jugador('Leo').puntos",
+            "da": 0,
+            "mensaje": "Un jugador nuevo debería empezar con 0 puntos."
+          },
+          {
+            "llama": "(() => { const j = new Jugador('Leo'); j.gana(2); j.gana(3); return j.puntos; })()",
+            "da": 5,
+            "mensaje": "Probé un jugador nuevo: ganó 2 y 3, y debería tener 5."
+          },
+          {
+            "rechaza": "new Jugador('Leo').nombre = 'x';",
+            "mensaje": "Deja el nombre como estaba: readonly."
+          },
+          {
+            "salida": [
+              "Ana: 5"
+            ]
+          }
+        ]
+      },
+      "exito": "En JavaScript, el marcador habría dicho `Ana: NaN`."
+    },
+    {
+      "id": "TS-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La cuenta del banco",
+      "explicacion": "Hay un atajo. Si en el constructor escribes `private saldo: number` o `readonly titular: string`, TypeScript **crea el dato y lo guarda** por ti. No hace falta declararlo arriba ni repetir `this.saldo = saldo`.",
+      "ejemplo": "class Carta {\n  constructor(readonly palo: string, private valor: number) {}\n\n  gana(otra: Carta): boolean {\n    return this.valor > otra.valor;\n  }\n}\n\nconst as = new Carta('oros', 11);\nconst dos = new Carta('copas', 2);\nconsole.log(as.gana(dos));\nconsole.log(as.palo);\n",
+      "despues": "Las llaves del constructor quedan vacías: ya está todo hecho.",
+      "tarea": "Escribe la clase `CuentaBancaria`, que se crea con un `titular` de solo lectura y un `saldo` privado. `retirar` recibe un monto: si alcanza, lo resta y devuelve `true`; si no, devuelve `false` y no toca nada. `ver` devuelve un texto como `Ana tiene 70`. Con Ana y 100, retira 30, intenta retirar 500 y muestra las dos respuestas y lo que queda.",
+      "pista": "`constructor(readonly titular: string, private saldo: number) {}`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const c = new CuentaBancaria('Eva', 50); return [c.retirar(50), c.retirar(1), c.ver()]; })()",
+            "da": [
+              true,
+              false,
+              "Eva tiene 0"
+            ],
+            "mensaje": "Con 50 de saldo se pueden retirar 50 justos, y después ya no alcanza para 1."
+          },
+          {
+            "rechaza": "new CuentaBancaria('Eva', 5).saldo;",
+            "mensaje": "Esconde el saldo: private saldo: number."
+          },
+          {
+            "rechaza": "new CuentaBancaria('Eva', 5).titular = 'x';",
+            "mensaje": "El titular no puede cambiar: readonly titular: string."
+          },
+          {
+            "acepta": "const t: string = new CuentaBancaria('Eva', 5).titular;",
+            "mensaje": "El titular sí se puede leer desde fuera: readonly, y no private."
+          },
+          {
+            "salida": [
+              "true",
+              "false",
+              "Ana tiene 70"
+            ]
+          }
+        ]
+      },
+      "exito": "Compárala con la `Cuenta` del nivel 1. La idea es la misma, y ahora nadie puede inventarse el saldo."
+    },
+    {
+      "id": "TS-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Clases que heredan",
+      "explicacion": "Un vendedor es un empleado **con algo más**. En vez de copiar la clase, se amplía: `class Vendedor extends Empleado`. Recibe todo lo del empleado, y añade o cambia lo suyo.\n\n- `super.pago()` usa el método de la clase de arriba.\n- `protected` es como `private`, pero las clases hijas sí pueden usarlo.",
+      "ejemplo": "class Animal {\n  constructor(readonly nombre: string) {}\n\n  habla(): string {\n    return `${this.nombre} hace un ruido`;\n  }\n}\n\nclass Perro extends Animal {\n  habla(): string {\n    return `${super.habla()}: guau`;\n  }\n}\n\nconsole.log(new Perro('Toby').habla());\n",
+      "despues": "Muestra `Toby hace un ruido: guau`.",
+      "tarea": "`Empleado` ya está escrita. Escribe la clase `Vendedor`, que la amplía: tiene un dato `ventas`, que empieza en 0, y su `pago` es el de cualquier empleado más 10 por cada venta. Con Luis, que gana 1000 y ha hecho 7 ventas, muestra su pago: `1070`.",
+      "pista": "El nuevo `pago` devuelve `super.pago() + this.ventas * 10`.",
+      "inicial": "class Empleado {\n  constructor(readonly nombre: string, protected sueldo: number) {}\n\n  pago(): number {\n    return this.sueldo;\n  }\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const v = new Vendedor('Eva', 500); v.ventas = 3; return v.pago(); })()",
+            "da": 530,
+            "mensaje": "Probé una vendedora con 500 de sueldo y 3 ventas, y debería cobrar 530."
+          },
+          {
+            "llama": "new Vendedor('Eva', 500).pago()",
+            "da": 500,
+            "mensaje": "Sin ventas, cobra solo su sueldo: 500."
+          },
+          {
+            "llama": "new Empleado('Leo', 80).pago()",
+            "da": 80,
+            "mensaje": "Deja la clase Empleado como estaba."
+          },
+          {
+            "acepta": "const e: Empleado = new Vendedor('Eva', 5);",
+            "mensaje": "Un vendedor también es un empleado: class Vendedor extends Empleado."
+          },
+          {
+            "usa": [
+              "extends Empleado",
+              "super.pago()"
+            ],
+            "mensaje": "Funciona. Ahora amplía Empleado con extends, y usa su pago con super.pago()."
+          },
+          {
+            "salida": [
+              "1070"
+            ]
+          }
+        ]
+      },
+      "exito": "Si mañana cambia cómo cobra un empleado, el vendedor se entera solo."
+    },
+    {
+      "id": "TS-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Primero, la clase de arriba",
+      "explicacion": "Si una clase hija tiene su propio constructor, lo primero que debe hacer es **llamar al de arriba** con `super(…)`. Así se preparan los datos heredados.\n\nHasta entonces, `this` todavía no existe.",
+      "ejemplo": "class Bebida {\n  constructor(readonly ml: number) {}\n}\n\nclass Cafe extends Bebida {\n  constructor(readonly tueste: string) {\n    super(200);\n  }\n}\n\nconst c = new Cafe('oscuro');\nconsole.log(c.ml);\nconsole.log(c.tueste);\n",
+      "despues": "Todos los cafés tienen 200 ml. Cada uno, su tueste.",
+      "tarea": "Una moto tiene siempre 2 ruedas. Arregla su constructor para que muestre `Honda` y `2`.",
+      "pista": "La primera línea del constructor: `super(2);`.",
+      "inicial": "class Vehiculo {\n  constructor(readonly ruedas: number) {}\n}\n\nclass Moto extends Vehiculo {\n  readonly marca: string;\n\n  constructor(marca: string) {\n    this.marca = marca;\n  }\n}\n\nconst mia = new Moto('Honda');\nconsole.log(mia.marca);\nconsole.log(mia.ruedas);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Honda",
+              "2"
+            ]
+          },
+          {
+            "llama": "new Moto('Yamaha').ruedas",
+            "da": 2,
+            "mensaje": "Todas las motos tienen 2 ruedas."
+          },
+          {
+            "llama": "new Vehiculo(4).ruedas",
+            "da": 4,
+            "mensaje": "Deja la clase Vehiculo como estaba."
+          }
+        ]
+      },
+      "exito": "Primero los cimientos y después el tejado."
+    },
+    {
+      "id": "TS-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Un contrato entre clases",
+      "explicacion": "Una `interface` también puede pedir **métodos**. Una clase que dice `implements Figura` se compromete a tenerlos, y TypeScript lo comprueba.\n\nA quien use una `Figura` le da igual cuál sea: sabe que puede pedirle el área.",
+      "ejemplo": "interface Aviso {\n  enviar(texto: string): string;\n}\n\nclass Correo implements Aviso {\n  enviar(texto: string): string {\n    return `Correo: ${texto}`;\n  }\n}\n\nclass Mensaje implements Aviso {\n  enviar(texto: string): string {\n    return `Mensaje: ${texto.toUpperCase()}`;\n  }\n}\n\nconst canales: Aviso[] = [new Correo(), new Mensaje()];\nfor (const c of canales) {\n  console.log(c.enviar('hola'));\n}\n",
+      "despues": "El ciclo no pregunta quién es cada uno: `Correo: hola` y `Mensaje: HOLA`.",
+      "tarea": "Escribe las clases `Cuadrado`, que se crea con su lado, y `Rectangulo`, que se crea con base y altura. Las dos cumplen el contrato `Figura`. Escribe también `areaTotal`, que recibe una lista de figuras y devuelve la suma de sus áreas. Muestra la de un cuadrado de 3 y un rectángulo de 2 por 5: `19`.",
+      "pista": "`class Cuadrado implements Figura`. En `areaTotal`, un ciclo que suma `f.area()`.",
+      "inicial": "interface Figura {\n  area(): number;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "new Cuadrado(4).area()",
+            "da": 16
+          },
+          {
+            "llama": "new Rectangulo(2, 3).area()",
+            "da": 6
+          },
+          {
+            "llama": "areaTotal([new Cuadrado(1), new Cuadrado(2)])",
+            "da": 5
+          },
+          {
+            "llama": "areaTotal([])",
+            "da": 0
+          },
+          {
+            "acepta": "class Circulo2 implements Figura { area(): number { return 1; } } areaTotal([new Circulo2()]);",
+            "mensaje": "areaTotal tiene que aceptar cualquier Figura: figuras: Figura[]."
+          },
+          {
+            "usa": [
+              "class Cuadrado implements Figura",
+              "class Rectangulo implements Figura"
+            ],
+            "mensaje": "Funciona. Ahora di que las dos clases cumplen el contrato: implements Figura."
+          },
+          {
+            "salida": [
+              "19"
+            ]
+          }
+        ]
+      },
+      "exito": "Puedes añadir el círculo dentro de un año sin tocar `areaTotal`."
+    },
+    {
+      "id": "TS-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Una pila de lo que sea",
+      "explicacion": "Las clases también pueden tener un hueco para el tipo: `class Pila<T>`. Al crearla dices de qué es: `new Pila<string>()`.\n\nEn una pila, **lo último que entra es lo primero que sale**. Como los platos.",
+      "ejemplo": "class Caja<T> {\n  private dentro: T | undefined = undefined;\n\n  guardar(cosa: T): void {\n    this.dentro = cosa;\n  }\n\n  abrir(): T | undefined {\n    return this.dentro;\n  }\n}\n\nconst joyero = new Caja<string>();\njoyero.guardar('anillo');\nconsole.log(joyero.abrir());\n",
+      "despues": "`joyero.guardar(5)` no pasaría la revisión: esta caja es de textos.",
+      "tarea": "Escribe la clase `Pila<T>`, con una lista privada. `poner` añade un dato encima; `sacar` quita el de encima y lo devuelve (`undefined` si no hay); `cuantos` dice cuántos quedan. Con una pila de textos, pon `hondo` y `plano`, saca uno y muéstralo, y muestra cuántos quedan.",
+      "pista": "La lista: `private datos: T[] = [];`. `push` añade al final y `pop` saca el último.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const p = new Pila(); p.poner(1); p.poner(2); p.poner(3); return [p.sacar(), p.sacar(), p.cuantos()]; })()",
+            "da": [
+              3,
+              2,
+              1
+            ],
+            "mensaje": "Probé a poner 1, 2 y 3 y a sacar dos. Deberían salir 3 y 2, y quedar 1."
+          },
+          {
+            "llama": "new Pila().sacar() === undefined",
+            "da": true,
+            "mensaje": "De una pila vacía debería salir undefined."
+          },
+          {
+            "rechaza": "new Pila<string>().poner(5);",
+            "mensaje": "Una pila de textos solo acepta textos: poner(dato: T)."
+          },
+          {
+            "rechaza": "const n: number | undefined = new Pila<string>().sacar();",
+            "mensaje": "De una pila de textos salen textos: sacar(): T | undefined."
+          },
+          {
+            "salida": [
+              "plano",
+              "1"
+            ]
+          }
+        ]
+      },
+      "exito": "El botón «deshacer» de cualquier programa es una pila."
+    },
+    {
+      "id": "TS-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El método que perdió a su dueño",
+      "explicacion": "`this` es **quien está a la izquierda del punto** al usar el método. En `puerta.sonar()`, es `puerta`.\n\nPero si das `puerta.sonar` a otra función, viaja solo el método, sin su dueño. Cuando lo usen, `this` será `undefined`.\n\nTypeScript no avisa de esto. La solución es envolverlo: `() => puerta.sonar()`.",
+      "ejemplo": "class Perro {\n  nombre: string = 'Toby';\n\n  ladrar(): string {\n    return `${this.nombre}: guau`;\n  }\n}\n\nfunction dos(f: () => string): void {\n  console.log(f());\n  console.log(f());\n}\n\nconst p = new Perro();\ndos(() => p.ladrar());\n",
+      "despues": "Dentro de la flecha hay un punto con su dueño a la izquierda. Funciona.",
+      "tarea": "El programa se detiene al pulsar. Arregla las dos últimas líneas para que muestre `Ring 1` y `Ring 2`.",
+      "pista": "`pulsar(() => puerta.sonar());`.",
+      "inicial": "class Timbre {\n  veces: number = 0;\n\n  sonar(): void {\n    this.veces++;\n    console.log(`Ring ${this.veces}`);\n  }\n}\n\nfunction pulsar(accion: () => void): void {\n  accion();\n}\n\nconst puerta = new Timbre();\npulsar(puerta.sonar);\npulsar(puerta.sonar);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Ring 1",
+              "Ring 2"
+            ]
+          },
+          {
+            "usa": [
+              "pulsar(("
+            ],
+            "mensaje": "Suena bien, pero pásale el método a pulsar, dentro de una flecha: () => puerta.sonar()."
+          }
+        ]
+      },
+      "exito": "Uno de los fallos más famosos de JavaScript. Ya sabes de dónde viene."
+    },
+    {
+      "id": "TS-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El inventario",
+      "explicacion": "Un método puede usar otros métodos de su clase, siempre con `this`: `this.hay(cosa)`.\n\nSi escribes bien una pregunta pequeña, como «¿cuántos hay?», las demás se apoyan en ella y salen más cortas.",
+      "ejemplo": "class Agenda {\n  private citas: Record<string, string> = {};\n\n  libre(hora: string): boolean {\n    return this.citas[hora] === undefined;\n  }\n\n  apuntar(hora: string, quien: string): string {\n    if (!this.libre(hora)) {\n      return 'Ocupado';\n    }\n    this.citas[hora] = quien;\n    return 'Apuntado';\n  }\n}\n\nconst hoy = new Agenda();\nconsole.log(hoy.apuntar('10:00', 'Ana'));\nconsole.log(hoy.apuntar('10:00', 'Luis'));\n",
+      "despues": "`apuntar` se apoya en `libre`: `Apuntado` y `Ocupado`.",
+      "tarea": "Escribe la clase `Inventario`, con un diccionario privado. `hay` recibe un nombre y devuelve cuántos quedan (0 si nunca hubo). `agregar` recibe nombre y cantidad, y los suma. `sacar` los resta y devuelve `true` si alcanza; si no, devuelve `false` y no toca nada. Agrega 100 clavos y 20 más. Muestra qué pasa al sacar 50 clavos, al sacar 1 de tuercas, y cuántos clavos hay.",
+      "pista": "Empieza por `hay`: `return this.stock[cosa] ?? 0;`. Los otros dos la usan.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const i = new Inventario(); i.agregar('a', 5); i.agregar('a', 2); return [i.hay('a'), i.hay('b')]; })()",
+            "da": [
+              7,
+              0
+            ],
+            "mensaje": "Probé a agregar 5 y 2 de lo mismo: debería haber 7, y 0 de lo que nunca hubo."
+          },
+          {
+            "llama": "(() => { const i = new Inventario(); i.agregar('a', 5); return [i.sacar('a', 5), i.sacar('a', 1), i.hay('a')]; })()",
+            "da": [
+              true,
+              false,
+              0
+            ],
+            "mensaje": "Con 5, debería poder sacar los 5, y después no poder sacar otro."
+          },
+          {
+            "llama": "(() => { const i = new Inventario(); i.agregar('a', 5); i.sacar('a', 9); return i.hay('a'); })()",
+            "da": 5,
+            "mensaje": "Si no alcanza, sacar no debería tocar nada: tenían que seguir los 5."
+          },
+          {
+            "rechaza": "new Inventario().agregar('a', '5');",
+            "mensaje": "La cantidad es un número."
+          },
+          {
+            "salida": [
+              "true",
+              "false",
+              "70"
+            ]
+          }
+        ]
+      },
+      "exito": "Datos protegidos, reglas claras y métodos que se ayudan. Estás listo para el proyecto final."
+    }
+  ]
+}

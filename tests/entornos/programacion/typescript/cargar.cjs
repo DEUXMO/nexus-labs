@@ -30,7 +30,12 @@ for (const nivel of niveles) {
   for (const reto of nivel.retos) {
     const s = soluciones[reto.id];
     programas.push([`${reto.id} ejemplo`, texto(reto.ejemplo)], [`${reto.id} inicial`, texto(reto.inicial)], [`${reto.id} solución`, s.solucion]);
+    (s.otras || []).forEach((m, i) => programas.push([`${reto.id} otra ${i + 1}`, m]));
     s.mal.forEach((m, i) => programas.push([`${reto.id} error ${i + 1}`, m]));
+    // Las líneas que el comprobador añade detrás del programa: unas las tiene que rechazar y otras no.
+    reto.comprobar.casos.forEach((c, i) => {
+      if (c.rechaza || c.acepta) programas.push([`${reto.id} caso ${i + 1}`, `${s.solucion}\n${c.rechaza || c.acepta}\n`]);
+    });
   }
 }
 

@@ -1,0 +1,489 @@
+{
+  "id": "TS-6",
+  "nombre": "Funciones a fondo",
+  "pasos": [
+    "Datos que se pueden omitir",
+    "Funciones como dato",
+    "Para cualquier tipo",
+    "Cuando algo falla"
+  ],
+  "retos": [
+    {
+      "id": "TS-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un valor por si no lo dan",
+      "explicacion": "Un dato puede tener **un valor de siempre**: `urgente: boolean = false`. Si quien llama no lo da, se usa ese.\n\nAsí, lo normal se pide corto, y lo especial se dice.",
+      "ejemplo": "function saludo(nombre: string, idioma: string = 'es'): string {\n  if (idioma === 'en') {\n    return `Hello ${nombre}`;\n  }\n  return `Hola ${nombre}`;\n}\n\nconsole.log(saludo('Ana'));\nconsole.log(saludo('Ana', 'en'));\n",
+      "despues": "Muestra `Hola Ana` y `Hello Ana`.",
+      "tarea": "Escribe la función `envio`, que recibe los kilos y si es urgente. Cobra 5 por kilo y 10 más si es urgente. Si no se dice nada, **no** es urgente. Muestra lo que cuestan 3 kilos normales y 3 urgentes.",
+      "pista": "El segundo dato: `urgente: boolean = false`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "envio(2)",
+            "da": 10
+          },
+          {
+            "llama": "envio(2, false)",
+            "da": 10
+          },
+          {
+            "llama": "envio(2, true)",
+            "da": 20
+          },
+          {
+            "llama": "envio(0, true)",
+            "da": 10
+          },
+          {
+            "rechaza": "envio(2, 'si');",
+            "mensaje": "Lo segundo es un sí o no: urgente: boolean = false."
+          },
+          {
+            "salida": [
+              "15",
+              "25"
+            ]
+          }
+        ]
+      },
+      "exito": "Las buenas funciones piden poco y se explican solas."
+    },
+    {
+      "id": "TS-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Lo que puede faltar, al final",
+      "explicacion": "Un dato con `?` se puede omitir. Pero los datos se dan **por orden**: si el que puede faltar va primero, al escribir solo uno nadie sabe cuál es.\n\nPor eso, los que pueden faltar van siempre **al final**.",
+      "ejemplo": "function cafe(tipo: string, azucar?: number): string {\n  return `${tipo} con ${azucar ?? 0} de azucar`;\n}\n\nconsole.log(cafe('Negro'));\nconsole.log(cafe('Corto', 2));\n",
+      "despues": "Muestra `Negro con 0 de azucar` y `Corto con 2 de azucar`.",
+      "tarea": "La factura recibe un total y, a veces, una propina. Pon los datos en el orden correcto para que muestre `50` y `55`.",
+      "pista": "Cambia de sitio los dos datos de la función. Las llamadas ya están bien.",
+      "inicial": "function factura(propina?: number, total: number): number {\n  return total + (propina ?? 0);\n}\n\nconsole.log(factura(50));\nconsole.log(factura(50, 5));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "factura(80)",
+            "da": 80
+          },
+          {
+            "llama": "factura(80, 20)",
+            "da": 100
+          },
+          {
+            "rechaza": "factura();",
+            "mensaje": "El total es obligatorio: no lleva el signo ?."
+          },
+          {
+            "salida": [
+              "50",
+              "55"
+            ]
+          }
+        ]
+      },
+      "exito": "Mira cualquier función que uses: lo que se puede omitir está siempre al final."
+    },
+    {
+      "id": "TS-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Los que quieras",
+      "explicacion": "`console.log` acepta un dato, o tres, o diez. Tú también puedes: con tres puntos, `...numeros: number[]`, la función recibe **los que le den**, y dentro son una lista.",
+      "ejemplo": "function sumar(...numeros: number[]): number {\n  let total: number = 0;\n  for (const n of numeros) {\n    total += n;\n  }\n  return total;\n}\n\nconsole.log(sumar(1, 2));\nconsole.log(sumar(1, 2, 3, 4));\nconsole.log(sumar());\n",
+      "despues": "Sirve con cualquier cantidad: `3`, `10` y `0`.",
+      "tarea": "Escribe la función `mayor`, que recibe los números que le den y devuelve el más grande. Si no le dan ninguno, devuelve 0. Muestra el mayor de 3, 9 y 4, y el de 7 solo.",
+      "pista": "Empieza por el primero, `numeros[0] ?? 0`, y cámbialo cada vez que encuentres uno más grande.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "mayor(3, 9, 4)",
+            "da": 9
+          },
+          {
+            "llama": "mayor(7)",
+            "da": 7
+          },
+          {
+            "llama": "mayor(1, 5, 8, 2)",
+            "da": 8
+          },
+          {
+            "llama": "mayor()",
+            "da": 0
+          },
+          {
+            "llama": "mayor(-5, -2, -8)",
+            "da": -2,
+            "mensaje": "El mayor de -5, -2 y -8 es -2. Empieza por el primero de la lista, no por 0."
+          },
+          {
+            "rechaza": "mayor([1, 2]);",
+            "mensaje": "Los números se dan sueltos, no en una lista: ...numeros: number[]."
+          },
+          {
+            "salida": [
+              "9",
+              "7"
+            ]
+          }
+        ]
+      },
+      "exito": "Así funciona `Math.max` por dentro."
+    },
+    {
+      "id": "TS-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una función que recibe funciones",
+      "explicacion": "Una función también es un dato: se puede guardar en una variable y **dársela a otra función**. Es lo que haces con `map`.\n\nSu tipo dice qué recibe y qué devuelve: `(n: number) => number`.",
+      "ejemplo": "function dosVeces(f: (n: number) => number, dato: number): number {\n  return f(f(dato));\n}\n\nconst triple = (n: number): number => n * 3;\n\nconsole.log(dosVeces(triple, 2));\nconsole.log(dosVeces((n) => n + 5, 1));\n",
+      "despues": "2 por 3 son 6, y otra vez por 3, `18`. Después, 1 + 5 + 5 son `11`.",
+      "tarea": "Escribe la función `aplicar`, que recibe una lista de números y una función, y devuelve una lista nueva con el resultado de aplicarla a cada uno. Muestra 1, 2 y 3 multiplicados por 10 y, debajo, con 1 más cada uno.",
+      "pista": "El segundo dato es `cambio: (n: number) => number`. Dentro del ciclo se usa como cualquier función: `cambio(n)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "aplicar([4, 5], (n) => n * n)",
+            "da": [
+              16,
+              25
+            ]
+          },
+          {
+            "llama": "aplicar([], (n) => n)",
+            "da": []
+          },
+          {
+            "rechaza": "aplicar([1], 5);",
+            "mensaje": "Lo segundo es una función: cambio: (n: number) => number."
+          },
+          {
+            "rechaza": "aplicar([1], (n) => 'a');",
+            "mensaje": "La función que recibe devuelve un número: (n: number) => number."
+          },
+          {
+            "salida": [
+              "[ 10, 20, 30 ]",
+              "[ 2, 3, 4 ]"
+            ]
+          }
+        ]
+      },
+      "exito": "Acabas de escribir tu propio `map`. Ya no tiene secretos."
+    },
+    {
+      "id": "TS-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Dársela o usarla",
+      "explicacion": "- `aplaudir` es **la función**, para dársela a alguien.\n- `aplaudir()` es **usarla ahora mismo**.\n\nSi se la das a otra con los paréntesis puestos, no le das la función: le das lo que devolvió.\n\n`void` quiere decir «no devuelve nada».",
+      "ejemplo": "function llamar(f: () => string): string {\n  return f().toUpperCase();\n}\n\nfunction saludo(): string {\n  return 'hola';\n}\n\nconsole.log(llamar(saludo));\n",
+      "despues": "`saludo` va sin paréntesis: es `llamar` quien la usa. Muestra `HOLA`.",
+      "tarea": "Tiene que aplaudir 3 veces: `Clap`, `Clap` y `Clap`. Arregla la última línea.",
+      "pista": "Quita los paréntesis de `aplaudir`.",
+      "inicial": "function repetir(veces: number, tarea: () => void): void {\n  for (let i = 0; i < veces; i++) {\n    tarea();\n  }\n}\n\nfunction aplaudir(): void {\n  console.log('Clap');\n}\n\nrepetir(3, aplaudir());\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Clap",
+              "Clap",
+              "Clap"
+            ]
+          },
+          {
+            "usa": [
+              "repetir(3, "
+            ],
+            "mensaje": "Aplaude tres veces, pero deja que lo haga repetir."
+          },
+          {
+            "llama": "typeof repetir",
+            "da": "function",
+            "mensaje": "Deja la función repetir como estaba."
+          }
+        ]
+      },
+      "exito": "Botones, relojes y avisos funcionan así: les das una función, y ellos la usan cuando toca."
+    },
+    {
+      "id": "TS-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Una función con memoria",
+      "explicacion": "Una función puede **devolver otra función**. Y la que sale recuerda las variables de donde nació, aunque la primera ya haya terminado.\n\nCada vez que la creas, estrena sus propias variables. Nadie más puede tocarlas.",
+      "ejemplo": "function crearSaludo(palabra: string): (nombre: string) => string {\n  return (nombre) => `${palabra}, ${nombre}`;\n}\n\nconst formal = crearSaludo('Buenos dias');\nconst cercano = crearSaludo('Hola');\n\nconsole.log(formal('Ana'));\nconsole.log(cercano('Luis'));\n",
+      "despues": "Cada una recuerda su palabra: `Buenos dias, Ana` y `Hola, Luis`.",
+      "tarea": "Escribe la función `crearContador`, que devuelve una función sin datos. Cada vez que se use, esa función devuelve un número más: 1, 2, 3… Crea `visitas`, úsala tres veces y muestra lo que da la tercera: `3`.",
+      "pista": "La variable `cuenta` va fuera de la función que devuelves. El tipo de lo que sale es `() => number`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "(() => { const c = crearContador(); return [c(), c(), c()]; })()",
+            "da": [
+              1,
+              2,
+              3
+            ],
+            "mensaje": "Un contador recién creado debería dar 1, 2 y 3."
+          },
+          {
+            "llama": "(() => { const a = crearContador(); const b = crearContador(); a(); a(); return b(); })()",
+            "da": 1,
+            "mensaje": "Dos contadores no deberían mezclarse. Crea la cuenta dentro de crearContador."
+          },
+          {
+            "salida": [
+              "3"
+            ]
+          }
+        ]
+      },
+      "exito": "Se llama clausura, y es una de las ideas más potentes de este lenguaje."
+    },
+    {
+      "id": "TS-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Un tipo que se decide después",
+      "explicacion": "¿Cómo se escribe una función que sirve para listas de números **y** de textos, sin perder los avisos? Con un tipo que se llena después: `<T>`.\n\n`T` es un hueco. Al llamar con números, `T` es `number`; con textos, es `string`. TypeScript lo adivina solo.",
+      "ejemplo": "function primero<T>(lista: T[]): T | undefined {\n  return lista[0];\n}\n\nconst n = primero([7, 9]);\nconst s = primero(['sol', 'mar']);\n\nconsole.log(n);\nconsole.log(s);\n",
+      "despues": "TypeScript sabe que `n` es un número y `s`, un texto. Si la lista está vacía, no hay primero: por eso `| undefined`.",
+      "tarea": "Escribe la función `ultimo`, que recibe una lista de cualquier tipo y devuelve su último dato. Muestra el último de 4, 8 y 15, y el de `'ana'` y `'luis'`.",
+      "pista": "`function ultimo<T>(lista: T[]): T | undefined`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "ultimo([4, 8, 15])",
+            "da": 15
+          },
+          {
+            "llama": "ultimo(['a'])",
+            "da": "a"
+          },
+          {
+            "llama": "ultimo([true, false])",
+            "da": false
+          },
+          {
+            "acepta": "const p: number | undefined = ultimo([1, 2]); const q: string | undefined = ultimo(['a']);",
+            "mensaje": "Lo que devuelve tiene que ser del mismo tipo que la lista: T | undefined."
+          },
+          {
+            "rechaza": "const p: string | undefined = ultimo([1, 2]);",
+            "mensaje": "Con una lista de números, el último es un número. Usa <T>, para que no se pierda el tipo."
+          },
+          {
+            "salida": [
+              "15",
+              "luis"
+            ]
+          }
+        ]
+      },
+      "exito": "`map`, `filter` y `find` están escritas exactamente así."
+    },
+    {
+      "id": "TS-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Solo para textos",
+      "explicacion": "Esta función no mira qué hay en la lista: solo le da la vuelta. Pero su tipo dice `string[]`, y con números TypeScript avisa.\n\nCopiarla y cambiarle el tipo sería escribir dos veces lo mismo. Con `<T>` basta una.",
+      "ejemplo": "function repetido<T>(dato: T, veces: number): T[] {\n  const lista: T[] = [];\n  for (let i = 0; i < veces; i++) {\n    lista.push(dato);\n  }\n  return lista;\n}\n\nconsole.log(repetido('ja', 3));\nconsole.log(repetido(0, 2));\n",
+      "despues": "Con textos da una lista de textos; con números, de números.",
+      "tarea": "Cambia la primera línea de la función para que sirva con listas de cualquier tipo. Debe mostrar `[ 'c', 'b', 'a' ]` y `[ 3, 2, 1 ]`.",
+      "pista": "`<T>` después del nombre, y `T[]` en los dos sitios.",
+      "inicial": "function alReves(lista: string[]): string[] {\n  return [...lista].reverse();\n}\n\nconsole.log(alReves(['a', 'b', 'c']));\nconsole.log(alReves([1, 2, 3]));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "[ 'c', 'b', 'a' ]",
+              "[ 3, 2, 1 ]"
+            ]
+          },
+          {
+            "acepta": "const x: number[] = alReves([1]); const y: boolean[] = alReves([true]);",
+            "mensaje": "Tiene que devolver una lista del mismo tipo que recibe: T[]."
+          },
+          {
+            "rechaza": "const x: string[] = alReves([1]);",
+            "mensaje": "Con una lista de números tiene que devolver números. Usa <T>, para que no se pierda el tipo."
+          }
+        ]
+      },
+      "exito": "Una función, todos los tipos, y ni un aviso perdido."
+    },
+    {
+      "id": "TS-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El mayor, según tú",
+      "explicacion": "¿Cuál es la palabra más larga? ¿Y el viaje más lejano? Son **la misma pregunta** con distinta medida.\n\nSi la función recibe la lista y también **cómo medir** cada dato, sirve para todo. `-Infinity` es menor que cualquier número: buen sitio para empezar.",
+      "ejemplo": "function contarSi<T>(lista: T[], prueba: (dato: T) => boolean): number {\n  let cuenta: number = 0;\n  for (const dato of lista) {\n    if (prueba(dato)) {\n      cuenta++;\n    }\n  }\n  return cuenta;\n}\n\nconsole.log(contarSi([4, 9, 12], (n) => n > 5));\nconsole.log(contarSi(['si', 'no', 'si'], (t) => t === 'si'));\n",
+      "despues": "Las dos veces, `2`. La función no sabe de números ni de textos: solo pregunta.",
+      "tarea": "Escribe la función `elMayor`, que recibe una lista y una función que mide cada dato, y devuelve el dato con la mayor medida (`undefined` si la lista está vacía). Muestra la palabra más larga entre `'sol'`, `'estrella'` y `'luna'`. Muestra también el nombre `n` del viaje con más `km`, entre A, con 5, y B, con 9.",
+      "pista": "La medida es `medida: (dato: T) => number`. Guarda dos cosas: el mejor dato y su medida. Para el viaje, `?.n` al final.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "elMayor(['sol', 'estrella', 'luna'], (p) => p.length)",
+            "da": "estrella"
+          },
+          {
+            "llama": "elMayor([3, -8, 5], (n) => -n)",
+            "da": -8
+          },
+          {
+            "llama": "elMayor([-3, -8], (n) => n)",
+            "da": -3,
+            "mensaje": "Con -3 y -8, el mayor es -3. No empieces en 0: empieza en -Infinity."
+          },
+          {
+            "llama": "elMayor([], (n) => 1) === undefined",
+            "da": true,
+            "mensaje": "Con una lista vacía debería devolver undefined."
+          },
+          {
+            "rechaza": "const x: number | undefined = elMayor(['a'], (p) => p.length);",
+            "mensaje": "Devuelve un dato de la lista, no su medida: T | undefined."
+          },
+          {
+            "salida": [
+              "estrella",
+              "B"
+            ]
+          }
+        ]
+      },
+      "exito": "Con esta función encuentras lo más caro, lo más cercano o lo más nuevo. Solo cambia la medida."
+    },
+    {
+      "id": "TS-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Avisar y atrapar",
+      "explicacion": "Si una función no puede cumplir, puede **lanzar un error**: `throw new Error('motivo')`. El programa se detiene ahí… salvo que alguien lo atrape.\n\nLo que va dentro de `try { … }` se intenta. Si algo falla, se salta a `catch (e) { … }` y el programa sigue.",
+      "ejemplo": "function edad(texto: string): number {\n  if (texto === '') {\n    throw new Error('Falta la edad');\n  }\n  return Number(texto);\n}\n\ntry {\n  console.log(edad('20'));\n  console.log(edad(''));\n  console.log('Aqui no se llega');\n} catch (e) {\n  console.log('Algo fallo');\n}\nconsole.log('Fin');\n",
+      "despues": "Muestra `20`, `Algo fallo` y `Fin`. La línea después del error se salta.",
+      "tarea": "Escribe la función `raiz`, que devuelve la raíz con `Math.sqrt(n)`. Si el número es negativo, lanza un error con el texto `No hay raiz de un negativo`. Muestra la raíz de 9. Después intenta mostrar la de -1 y, si falla, muestra `No se pudo`.",
+      "pista": "El `if` con el `throw` va antes del `return`. La segunda llamada, dentro de un `try`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "raiz(16)",
+            "da": 4
+          },
+          {
+            "llama": "raiz(0)",
+            "da": 0,
+            "mensaje": "La raíz de 0 es 0: no es un número negativo."
+          },
+          {
+            "llama": "(() => { try { raiz(-4); return 'nada'; } catch (e) { return e.message; } })()",
+            "da": "No hay raiz de un negativo",
+            "mensaje": "Con -4, la función debería lanzar un error que diga: No hay raiz de un negativo."
+          },
+          {
+            "salida": [
+              "3",
+              "No se pudo"
+            ]
+          }
+        ]
+      },
+      "exito": "Un fallo atrapado a tiempo es solo un mensaje."
+    },
+    {
+      "id": "TS-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "¿Qué has atrapado?",
+      "explicacion": "En el `catch` puede caer **cualquier cosa**, no solo errores. Por eso `e` es de tipo `unknown`: «no sé qué es».\n\nAntes de usarlo hay que mirar. `e instanceof Error` pregunta si es un error de verdad; dentro de ese `if` ya tienes `e.message`.",
+      "ejemplo": "function motivo(e: unknown): string {\n  if (e instanceof Error) {\n    return e.message;\n  }\n  return 'Fallo desconocido';\n}\n\nconsole.log(motivo(new Error('Sin luz')));\nconsole.log(motivo(42));\n",
+      "despues": "Muestra `Sin luz` y `Fallo desconocido`.",
+      "tarea": "El programa debería mostrar el motivo: `Clave incorrecta`. Arregla el `catch`.",
+      "pista": "Dentro del `catch`, un `if (e instanceof Error) { … }`.",
+      "inicial": "function abrir(clave: string): string {\n  if (clave !== 'sesamo') {\n    throw new Error('Clave incorrecta');\n  }\n  return 'Abierto';\n}\n\ntry {\n  console.log(abrir('gato'));\n} catch (e) {\n  console.log(e.message);\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Clave incorrecta"
+            ]
+          },
+          {
+            "usa": [
+              "e.message"
+            ],
+            "mensaje": "El texto está bien, pero sácalo del error: e.message."
+          }
+        ]
+      },
+      "exito": "`unknown` es el tipo honesto: obliga a preguntar antes de suponer."
+    },
+    {
+      "id": "TS-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Un formulario a prueba de todo",
+      "explicacion": "`Number('hola')` no se queja: da `NaN`, que quiere decir «esto no es un número». Y `NaN` no es igual a nada, ni a sí mismo: se pregunta con `Number.isNaN(n)`.\n\nPara elegir entre dos valores en una línea existe `condición ? si : no`.",
+      "ejemplo": "const n: number = Number('tres');\n\nconsole.log(n);\nconsole.log(Number.isNaN(n));\nconsole.log(Number.isNaN(n) ? 'Escribe un numero' : 'Bien');\n",
+      "despues": "Muestra `NaN`, `true` y `Escribe un numero`.",
+      "tarea": "Escribe la función `leerEdad`, que recibe un texto y devuelve la edad. Si no es un número, lanza el error `eso no es un numero`. Si es menor que 0 o mayor que 120, lanza `esa edad no puede ser`. Escribe también `probar`, que recibe un texto y devuelve `Edad: 30` o `Error: ` con el motivo. Pruébala con `'30'`, `'hola'` y `'500'`.",
+      "pista": "`probar` lleva dentro un `try` que devuelve la edad y un `catch` que devuelve el motivo, con `e instanceof Error`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "leerEdad('45')",
+            "da": 45
+          },
+          {
+            "llama": "probar('45')",
+            "da": "Edad: 45"
+          },
+          {
+            "llama": "probar('abc')",
+            "da": "Error: eso no es un numero"
+          },
+          {
+            "llama": "probar('-3')",
+            "da": "Error: esa edad no puede ser"
+          },
+          {
+            "llama": "probar('0')",
+            "da": "Edad: 0",
+            "mensaje": "Con 0 años no hay error: es un recién nacido."
+          },
+          {
+            "llama": "probar('120')",
+            "da": "Edad: 120",
+            "mensaje": "120 todavía se acepta."
+          },
+          {
+            "llama": "probar('121')",
+            "da": "Error: esa edad no puede ser"
+          },
+          {
+            "salida": [
+              "Edad: 30",
+              "Error: eso no es un numero",
+              "Error: esa edad no puede ser"
+            ]
+          }
+        ]
+      },
+      "exito": "Un formulario que no se cae, escriban lo que escriban. Eso es programar para personas."
+    }
+  ]
+}

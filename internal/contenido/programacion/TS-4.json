@@ -1,0 +1,507 @@
+{
+  "id": "TS-4",
+  "nombre": "Listas que trabajan",
+  "pasos": [
+    "Cambiar la lista",
+    "Transformar con map",
+    "Elegir con filter",
+    "Resumir y ordenar"
+  ],
+  "retos": [
+    {
+      "id": "TS-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una lista que crece",
+      "explicacion": "Una lista puede cambiar aunque se cree con `const`: lo que no cambia es **qué lista es**.\n\n- `lista.push(dato)` añade al final.\n- `lista[1] = dato` cambia el que está en esa posición.\n- `lista[lista.length - 1]` es el último.",
+      "ejemplo": "const tareas: string[] = ['leer', 'correr'];\n\ntareas.push('cocinar');\ntareas[1] = 'nadar';\nconsole.log(tareas);\nconsole.log(tareas.length);\n",
+      "despues": "Muestra `[ 'leer', 'nadar', 'cocinar' ]` y `3`.",
+      "tarea": "Crea la lista `cola`, de textos, con `'Ana'` y `'Luis'`. Añade a `'Eva'` al final. Muestra cuántas personas hay, la primera y la última.",
+      "pista": "El último se busca con `cola.length - 1`, para que sirva con cualquier lista.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "cola": "string[]"
+            }
+          },
+          {
+            "salida": [
+              "3",
+              "Ana",
+              "Eva"
+            ]
+          },
+          {
+            "entradas": {
+              "cola": [
+                "Leo",
+                "Mar",
+                "Sol"
+              ]
+            },
+            "salida": [
+              "4",
+              "Leo",
+              "Eva"
+            ]
+          },
+          {
+            "usa": [
+              "cola.push("
+            ],
+            "mensaje": "El resultado está bien. Añade a Eva con push."
+          }
+        ]
+      },
+      "exito": "`push` es lo que ocurre cada vez que llega un mensaje nuevo a un chat."
+    },
+    {
+      "id": "TS-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Dos nombres, una lista",
+      "explicacion": "`const copia = original` **no copia nada**: le pone un segundo nombre a la misma lista. Lo que hagas con uno se ve en el otro.\n\nPara copiarla de verdad: `[...original]`. Los tres puntos sacan los datos, y los corchetes hacen una lista nueva con ellos.",
+      "ejemplo": "const a: number[] = [1, 2];\nconst b: number[] = [...a, 3];\n\nconsole.log(a);\nconsole.log(b);\n",
+      "despues": "`a` sigue con dos datos: `[ 1, 2 ]` y `[ 1, 2, 3 ]`.",
+      "tarea": "Al añadir huevos a la copia, el original no debería cambiar. Tiene que mostrar `2` y `3`. Arréglalo.",
+      "pista": "Cambia solo la línea que crea `copia`.",
+      "inicial": "const original: string[] = ['pan', 'leche'];\nconst copia: string[] = original;\n\ncopia.push('huevos');\nconsole.log(original.length);\nconsole.log(copia.length);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "2",
+              "3"
+            ]
+          },
+          {
+            "entradas": {
+              "original": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            "salida": [
+              "3",
+              "4"
+            ]
+          },
+          {
+            "llama": "original",
+            "da": [
+              "pan",
+              "leche"
+            ],
+            "mensaje": "La lista original también cambió: siguen siendo la misma lista. Crea copia con [...original]."
+          },
+          {
+            "usa": [
+              "copia.push("
+            ],
+            "mensaje": "El resultado está bien, pero deja la línea que añade los huevos a la copia."
+          }
+        ]
+      },
+      "exito": "Este fallo borra datos en silencio. Ya sabes reconocerlo."
+    },
+    {
+      "id": "TS-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La cola del banco",
+      "explicacion": "Para sacar datos de una lista:\n\n- `lista.shift()` saca **el primero** y te lo da.\n- `lista.pop()` saca **el último**.\n\nSi la lista está vacía, dan `undefined`. TypeScript lo sabe, y te obliga a mirarlo.\n\nFíjate en que `const persona = …` va sin tipo: TypeScript lo deduce solo.",
+      "ejemplo": "const platos: string[] = ['hondo', 'plano'];\nconst ultimo = platos.pop();\n\nif (ultimo !== undefined) {\n  console.log(ultimo.toUpperCase());\n}\nconsole.log(platos);\n",
+      "despues": "Muestra `PLANO`, y en la lista queda solo `[ 'hondo' ]`.",
+      "tarea": "Escribe la función `atender`, que recibe una lista de nombres y saca al primero. Devuelve `Pasa` y su nombre. Si no hay nadie, devuelve `No hay nadie`. Con una cola de Ana y Luis, muestra tres veces lo que devuelve.",
+      "pista": "Guarda lo que da `cola.shift()` y pregunta si es `undefined`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "atender(['Eva', 'Leo'])",
+            "da": "Pasa Eva"
+          },
+          {
+            "llama": "atender([])",
+            "da": "No hay nadie"
+          },
+          {
+            "llama": "(() => { const c = ['Eva', 'Leo', 'Mar']; atender(c); return c; })()",
+            "da": [
+              "Leo",
+              "Mar"
+            ],
+            "mensaje": "Después de atender a Eva, en la cola deberían quedar Leo y Mar. Usa shift, que saca al primero."
+          },
+          {
+            "salida": [
+              "Pasa Ana",
+              "Pasa Luis",
+              "No hay nadie"
+            ]
+          }
+        ]
+      },
+      "exito": "Impresoras, bancos y servidores funcionan con colas como esta."
+    },
+    {
+      "id": "TS-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Transformar todos a la vez",
+      "explicacion": "`map` hace lo mismo con cada dato y devuelve **una lista nueva**, del mismo tamaño.\n\nLe das una función muy corta, con flecha: `(p) => p + 5` se lee «con `p`, dame `p + 5`». No lleva `return` ni llaves.",
+      "ejemplo": "const nombres: string[] = ['ana', 'luis'];\n\nconsole.log(nombres.map((n) => n.length));\nconsole.log(nombres.map((n) => n.toUpperCase()));\nconsole.log(nombres);\n",
+      "despues": "Salen `[ 3, 4 ]` y `[ 'ANA', 'LUIS' ]`. La lista original sigue igual.",
+      "tarea": "Crea la lista `precios`, de números, con 100, 200 y 50. Con `map`, crea `conEnvio`, donde cada precio lleva 5 más. Muestra `conEnvio`.",
+      "pista": "`precios.map((p) => p + 5)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "precios": "number[]",
+              "conEnvio": "number[]"
+            }
+          },
+          {
+            "salida": [
+              "[ 105, 205, 55 ]"
+            ]
+          },
+          {
+            "entradas": {
+              "precios": [
+                1,
+                2
+              ]
+            },
+            "salida": [
+              "[ 6, 7 ]"
+            ]
+          },
+          {
+            "usa": [
+              ".map("
+            ],
+            "mensaje": "El resultado está bien. Ahora consíguelo con map."
+          }
+        ]
+      },
+      "exito": "Antes habrías escrito un ciclo de cuatro líneas. Ahora es una idea en una línea."
+    },
+    {
+      "id": "TS-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Las llaves piden return",
+      "explicacion": "Una función de flecha se escribe de dos formas:\n\n- **Sin llaves**, devuelve lo que calcula: `(h) => h * 12`.\n- **Con llaves**, es una función normal, y hay que decir `return`.\n\nSi pones llaves y olvidas el `return`, no devuelve nada.",
+      "ejemplo": "const notas: number[] = [55, 80];\n\nconst textos: string[] = notas.map((n) => {\n  if (n >= 60) {\n    return 'pasa';\n  }\n  return 'no pasa';\n});\nconsole.log(textos);\n",
+      "despues": "Las llaves sirven cuando hacen falta varias líneas: `[ 'no pasa', 'pasa' ]`.",
+      "tarea": "Cada hora se paga a 12. Debería mostrar `[ 96, 72, 108 ]`. Arréglalo.",
+      "pista": "Pon `return` delante de la cuenta, o quita las llaves y el punto y coma.",
+      "inicial": "const horas: number[] = [8, 6, 9];\nconst pagos: number[] = horas.map((h) => {\n  h * 12;\n});\n\nconsole.log(pagos);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "pagos": "number[]"
+            }
+          },
+          {
+            "salida": [
+              "[ 96, 72, 108 ]"
+            ]
+          },
+          {
+            "entradas": {
+              "horas": [
+                1,
+                10
+              ]
+            },
+            "salida": [
+              "[ 12, 120 ]"
+            ]
+          }
+        ]
+      },
+      "exito": "TypeScript vio el hueco: te prometieron números y no llegaba ninguno."
+    },
+    {
+      "id": "TS-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "De fichas a etiquetas",
+      "explicacion": "`map` no está obligado a devolver lo mismo que recibe. De una lista de objetos puede salir una lista de textos.\n\n`Producto[]` es una lista de productos: cualquier tipo tuyo sirve con los corchetes.",
+      "ejemplo": "interface Viaje {\n  destino: string;\n  km: number;\n}\n\nconst viajes: Viaje[] = [\n  { destino: 'Cali', km: 460 },\n  { destino: 'Pasto', km: 800 },\n];\n\nconsole.log(viajes.map((v) => v.km));\n",
+      "despues": "De cada viaje toma solo los kilómetros: `[ 460, 800 ]`.",
+      "tarea": "Describe un `Producto` con `nombre` y `precio`. Escribe la función `etiquetas`, que recibe una lista de productos y devuelve una lista de textos como `Pan: 3`. Muestra las etiquetas de un Pan de 3 y un Queso de 12.",
+      "pista": "Dentro de `map`, una flecha con comillas invertidas: `` (p) => `${p.nombre}: ${p.precio}` ``.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "acepta": "const x: Producto = { nombre: 'Te', precio: 5 };"
+          },
+          {
+            "rechaza": "const x: Producto = { nombre: 'Te', precio: '5' };",
+            "mensaje": "En Producto, el precio es un número."
+          },
+          {
+            "llama": "etiquetas([{ nombre: 'Te', precio: 5 }])",
+            "da": [
+              "Te: 5"
+            ]
+          },
+          {
+            "llama": "etiquetas([])",
+            "da": []
+          },
+          {
+            "salida": [
+              "[ 'Pan: 3', 'Queso: 12' ]"
+            ]
+          }
+        ]
+      },
+      "exito": "Las páginas de las tiendas hacen esto: una lista de datos entra y una lista de tarjetas sale."
+    },
+    {
+      "id": "TS-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Quedarse con algunos",
+      "explicacion": "`filter` se queda **solo con los datos que cumplen** la condición, en una lista nueva y en el mismo orden.\n\nLa flecha contesta sí o no: `(n) => n >= 60`.",
+      "ejemplo": "const temperaturas: number[] = [18, 31, 25, 35];\nconst calor: number[] = temperaturas.filter((t) => t > 30);\n\nconsole.log(calor);\nconsole.log(calor.length);\n",
+      "despues": "Hay dos días de más de 30 grados: `[ 31, 35 ]` y `2`.",
+      "tarea": "Escribe la función `aprobadas`, que recibe una lista de notas y devuelve solo las de 60 o más. Muestra las de la lista 55, 80, 60 y 32.",
+      "pista": "`notas.filter((n) => n >= 60)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "aprobadas([55, 80, 60, 32])",
+            "da": [
+              80,
+              60
+            ]
+          },
+          {
+            "llama": "aprobadas([10, 20])",
+            "da": []
+          },
+          {
+            "llama": "aprobadas([])",
+            "da": []
+          },
+          {
+            "rechaza": "aprobadas(['80']);",
+            "mensaje": "Recibe una lista de números: number[]."
+          },
+          {
+            "salida": [
+              "[ 80, 60 ]"
+            ]
+          }
+        ]
+      },
+      "exito": "Cada vez que filtras por precio en una tienda, por debajo pasa esto."
+    },
+    {
+      "id": "TS-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Buscar puede no encontrar",
+      "explicacion": "`find` da **el primero** que cumple la condición. ¿Y si no hay ninguno? Da `undefined`.\n\nTypeScript lo tiene en cuenta: lo que sale de `find` puede faltar, y no te deja usarlo hasta que lo compruebes.",
+      "ejemplo": "const ciudades: string[] = ['Cali', 'Pasto'];\nconst larga = ciudades.find((c) => c.length > 10);\n\nif (larga === undefined) {\n  console.log('No hay ninguna');\n} else {\n  console.log(larga);\n}\n",
+      "despues": "Ninguna pasa de 10 letras: `No hay ninguna`.",
+      "tarea": "Si el contacto no está, `llamar` tiene que devolver `No esta en la agenda`. Arréglalo para que muestre `555-02` y `No esta en la agenda`.",
+      "pista": "Antes del `return`, un `if` que pregunte si `quien` es `undefined`.",
+      "inicial": "interface Contacto {\n  nombre: string;\n  telefono: string;\n}\n\nconst agenda: Contacto[] = [\n  { nombre: 'Ana', telefono: '555-01' },\n  { nombre: 'Luis', telefono: '555-02' },\n];\n\nfunction llamar(nombre: string): string {\n  const quien = agenda.find((c) => c.nombre === nombre);\n  return quien.telefono;\n}\n\nconsole.log(llamar('Luis'));\nconsole.log(llamar('Eva'));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "llamar('Ana')",
+            "da": "555-01"
+          },
+          {
+            "llama": "llamar('Zoe')",
+            "da": "No esta en la agenda"
+          },
+          {
+            "salida": [
+              "555-02",
+              "No esta en la agenda"
+            ]
+          }
+        ]
+      },
+      "exito": "El fallo que más páginas detiene en el mundo, y aquí no pasa de un aviso."
+    },
+    {
+      "id": "TS-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Qué hay que pedir?",
+      "explicacion": "Estas funciones se **encadenan**: lo que sale de una entra en la siguiente. Primero `filter` elige y después `map` transforma.\n\nHay dos más, que contestan sí o no:\n\n- `lista.some(…)`: ¿lo cumple **alguno**?\n- `lista.every(…)`: ¿lo cumplen **todos**?",
+      "ejemplo": "const edades: number[] = [12, 40, 17];\n\nconsole.log(edades.some((e) => e < 18));\nconsole.log(edades.every((e) => e < 18));\nconsole.log(edades.filter((e) => e < 18).map((e) => 18 - e));\n",
+      "despues": "Hay algún menor, pero no todos. A los menores les faltan `[ 6, 1 ]` años.",
+      "tarea": "El programa ya tiene la bodega. Escribe la función `porPedir`, que recibe una lista de productos y devuelve los nombres de los que tienen menos de 5. Muestra los de `bodega` y, debajo, si hay **alguno** con cantidad 0.",
+      "pista": "`lista.filter(…).map(…)`. Para la segunda línea, `bodega.some((p) => p.cantidad === 0)`.",
+      "inicial": "interface Producto {\n  nombre: string;\n  cantidad: number;\n}\n\nconst bodega: Producto[] = [\n  { nombre: 'arroz', cantidad: 20 },\n  { nombre: 'sal', cantidad: 2 },\n  { nombre: 'cafe', cantidad: 0 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "porPedir([{ nombre: 'te', cantidad: 5 }, { nombre: 'pan', cantidad: 4 }])",
+            "da": [
+              "pan"
+            ],
+            "mensaje": "Con 5 unidades todavía no hay que pedir; con 4, sí."
+          },
+          {
+            "llama": "porPedir([])",
+            "da": []
+          },
+          {
+            "salida": [
+              "[ 'sal', 'cafe' ]",
+              "true"
+            ]
+          },
+          {
+            "usa": [
+              ".some("
+            ],
+            "mensaje": "La respuesta está bien. Deja que la encuentre some."
+          }
+        ]
+      },
+      "exito": "Dos preguntas de verdad a una bodega de verdad, en dos líneas."
+    },
+    {
+      "id": "TS-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Toda la lista en un dato",
+      "explicacion": "`reduce` recorre la lista **llevando una cuenta**. La flecha recibe dos cosas: lo que llevas y el dato de ahora. Devuelve lo que llevas después.\n\nEl `0` del final es con cuánto empiezas.",
+      "ejemplo": "const pesos: number[] = [2, 5, 1];\n\nconsole.log(pesos.reduce((suma, p) => suma + p, 0));\nconsole.log(pesos.reduce((mayor, p) => Math.max(mayor, p), 0));\n",
+      "despues": "Primero suma, 8. Después se va quedando con el mayor, 5.",
+      "tarea": "Escribe la función `total`, que recibe una lista de ventas y devuelve su suma, usando `reduce`. Muestra el total de 120, 80 y 50.",
+      "pista": "`ventas.reduce((suma, v) => suma + v, 0)`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "total([120, 80, 50])",
+            "da": 250
+          },
+          {
+            "llama": "total([7])",
+            "da": 7
+          },
+          {
+            "llama": "total([])",
+            "da": 0,
+            "mensaje": "Sin ventas, el total es 0. ¿Pusiste el 0 del final?"
+          },
+          {
+            "salida": [
+              "250"
+            ]
+          },
+          {
+            "usa": [
+              ".reduce("
+            ],
+            "mensaje": "El total está bien. Ahora consíguelo con reduce."
+          }
+        ]
+      },
+      "exito": "`map` transforma, `filter` elige y `reduce` resume. Con las tres se hace casi todo."
+    },
+    {
+      "id": "TS-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Ordenados como palabras",
+      "explicacion": "`sort()` a secas ordena **como en un diccionario**, incluso los números. Por eso el 100 va antes que el 25: el `1` va antes que el `2`.\n\nPara ordenar números se le da una flecha que resta: `(a, b) => a - b`. Si sale negativo, `a` va primero. Con `b - a` queda de mayor a menor.",
+      "ejemplo": "const notas: number[] = [70, 100, 85];\n\nnotas.sort((a, b) => b - a);\nconsole.log(notas);\nconsole.log(['pera', 'uva', 'higo'].sort());\n",
+      "despues": "De mayor a menor: `[ 100, 85, 70 ]`. Con palabras, `sort()` sí hace lo que esperas.",
+      "tarea": "Los tiempos deberían quedar de menor a mayor: `[ 9, 25, 30, 100 ]`. Arréglalo.",
+      "pista": "Dale a `sort` la flecha que resta.",
+      "inicial": "const tiempos: number[] = [30, 9, 100, 25];\n\ntiempos.sort();\nconsole.log(tiempos);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "[ 9, 25, 30, 100 ]"
+            ]
+          },
+          {
+            "entradas": {
+              "tiempos": [
+                5,
+                40,
+                3
+              ]
+            },
+            "salida": [
+              "[ 3, 5, 40 ]"
+            ]
+          },
+          {
+            "usa": [
+              ".sort("
+            ],
+            "mensaje": "El orden está bien. Consíguelo con sort."
+          }
+        ]
+      },
+      "exito": "TypeScript no avisa, porque los tipos están bien. Este hay que saberlo."
+    },
+    {
+      "id": "TS-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿Cuánto vendió cada quien?",
+      "explicacion": "Una pregunta larga se responde por pasos: **elegir** las que interesan, **tomar** el dato que hace falta y **resumirlo**.\n\nPuedes escribir cada paso en su línea, empezando por el punto.",
+      "ejemplo": "const palabras: string[] = ['sol', 'luna', 'mar', 'cielo'];\n\nconst letras: number = palabras\n  .filter((p) => p.length === 3)\n  .map((p) => p.length)\n  .reduce((suma, n) => suma + n, 0);\nconsole.log(letras);\n",
+      "despues": "Dos palabras de 3 letras: 6 en total.",
+      "tarea": "El programa ya tiene las ventas del mes. Escribe la función `vendido`, que recibe la lista de ventas y un nombre, y devuelve cuánto vendió esa persona. Muestra lo de Ana y lo de Luis: `290` y `150`.",
+      "pista": "`filter` por el vendedor, `map` para quedarte con el monto y `reduce` para sumar.",
+      "inicial": "interface Venta {\n  vendedor: string;\n  monto: number;\n}\n\nconst mes: Venta[] = [\n  { vendedor: 'Ana', monto: 200 },\n  { vendedor: 'Luis', monto: 150 },\n  { vendedor: 'Ana', monto: 90 },\n];\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "vendido(mes, 'Ana')",
+            "da": 290
+          },
+          {
+            "llama": "vendido(mes, 'Luis')",
+            "da": 150
+          },
+          {
+            "llama": "vendido(mes, 'Zoe')",
+            "da": 0,
+            "mensaje": "Zoe no vendió nada: debería dar 0."
+          },
+          {
+            "llama": "vendido([{ vendedor: 'Zoe', monto: 5 }], 'Zoe')",
+            "da": 5,
+            "mensaje": "Probé con otra lista de ventas, y no la usa. Dentro de la función, trabaja con la lista que recibe."
+          },
+          {
+            "salida": [
+              "290",
+              "150"
+            ]
+          }
+        ]
+      },
+      "exito": "Eso es un informe de ventas. Las empresas pagan por programas que hacen esto."
+    }
+  ]
+}

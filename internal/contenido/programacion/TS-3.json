@@ -1,0 +1,448 @@
+{
+  "id": "TS-3",
+  "nombre": "Textos por dentro",
+  "pasos": [
+    "Letra por letra",
+    "Partir y unir",
+    "Buscar y cambiar",
+    "Números bonitos"
+  ],
+  "retos": [
+    {
+      "id": "TS-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Letra por letra",
+      "explicacion": "Un texto es una fila de letras, y cada una tiene su posición, **empezando en 0**.\n\n- `texto[0]`: la primera letra.\n- `texto.length`: cuántas hay.\n- `texto.toUpperCase()`: el mismo texto en mayúsculas.",
+      "ejemplo": "const palabra: string = 'nube';\n\nconsole.log(palabra[0]);\nconsole.log(palabra[palabra.length - 1]);\nconsole.log(palabra.toUpperCase());\n",
+      "despues": "La primera, la última y todas en mayúsculas: `n`, `e` y `NUBE`.",
+      "tarea": "Escribe la función `iniciales`, que recibe un nombre y un apellido, y devuelve sus iniciales en mayúsculas, cada una con su punto. Muestra las de `'ana'` y `'lopez'`: `A.L.`",
+      "pista": "Con comillas invertidas: `` `${nombre[0]}.${apellido[0]}.` ``, y al final `.toUpperCase()`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "iniciales('ana', 'lopez')",
+            "da": "A.L."
+          },
+          {
+            "llama": "iniciales('Gabo', 'marquez')",
+            "da": "G.M."
+          },
+          {
+            "rechaza": "iniciales('ana', 5);",
+            "mensaje": "Los dos datos son textos: string."
+          },
+          {
+            "salida": [
+              "A.L."
+            ]
+          }
+        ]
+      },
+      "exito": "Así nacen los circulitos con tus iniciales que ves en tantas aplicaciones."
+    },
+    {
+      "id": "TS-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El texto que no cambia",
+      "explicacion": "Un texto **nunca se modifica**. `texto.toUpperCase()` no lo cambia: devuelve uno nuevo. Si no lo guardas, se pierde.\n\n`trim()` quita los espacios del principio y del final. Tampoco cambia el original.",
+      "ejemplo": "let ciudad: string = 'cali';\n\nciudad.toUpperCase();\nconsole.log(ciudad);\nciudad = ciudad.toUpperCase();\nconsole.log(ciudad);\n",
+      "despues": "La primera vez sale `cali`; la segunda, `CALI`, porque ya se guardó.",
+      "tarea": "El código debería salir limpio y en mayúsculas: `[AB12]`. Guarda cada cambio.",
+      "pista": "Delante de las dos líneas falta `codigo =`.",
+      "inicial": "let codigo: string = '  ab12 ';\n\ncodigo.trim();\ncodigo.toUpperCase();\nconsole.log(`[${codigo}]`);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "[AB12]"
+            ]
+          },
+          {
+            "entradas": {
+              "codigo": " x9  "
+            },
+            "salida": [
+              "[X9]"
+            ]
+          }
+        ]
+      },
+      "exito": "Con los números pasa igual, pero nadie espera que `n + 1;` cambie a `n`."
+    },
+    {
+      "id": "TS-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Contar vocales",
+      "explicacion": "`for (const letra of texto)` recorre un texto letra por letra, igual que una lista.\n\n`'aeiou'.includes(letra)` contesta si esa letra está dentro. Es más corto que preguntar cinco veces.\n\nY `toLowerCase()` lo pasa todo a minúsculas: así no importa cómo esté escrito.",
+      "ejemplo": "let espacios: number = 0;\n\nfor (const letra of 'a la mar') {\n  if (letra === ' ') {\n    espacios++;\n  }\n}\nconsole.log(espacios);\n",
+      "despues": "Hay `2` espacios.",
+      "tarea": "Escribe la función `vocales`, que recibe un texto y devuelve cuántas vocales sin tilde tiene, sean mayúsculas o minúsculas. Muestra las de `'Murcielago'`, que son 5.",
+      "pista": "Recorre `texto.toLowerCase()` y suma 1 cuando `'aeiou'` incluya la letra.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "vocales('Murcielago')",
+            "da": 5
+          },
+          {
+            "llama": "vocales('')",
+            "da": 0
+          },
+          {
+            "llama": "vocales('xyz')",
+            "da": 0
+          },
+          {
+            "llama": "vocales('AEIOU aeiou')",
+            "da": 10,
+            "mensaje": "Las mayúsculas también cuentan. Pasa antes el texto a minúsculas."
+          },
+          {
+            "salida": [
+              "5"
+            ]
+          }
+        ]
+      },
+      "exito": "Con el mismo ciclo puedes contar letras, espacios o signos."
+    },
+    {
+      "id": "TS-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Partir y volver a unir",
+      "explicacion": "- `texto.split(' ')` **parte** un texto por los espacios y devuelve una lista.\n- `lista.join('-')` **une** una lista en un texto, con ese signo en medio.\n\nSon opuestas, y juntas sirven para casi todo.",
+      "ejemplo": "const fecha: string = '2026-12-25';\nconst partes: string[] = fecha.split('-');\n\nconsole.log(partes);\nconsole.log(partes[0]);\nconsole.log(partes.join('/'));\n",
+      "despues": "`partes` es una lista de tres textos. Al unirla con `/`, sale `2026/12/25`.",
+      "tarea": "Guarda en `frase` el texto `'el cafe esta listo'`. Pártelo en una lista llamada `palabras`, de tipo `string[]`. Muestra cuántas palabras hay y, debajo, la frase con guiones: `el-cafe-esta-listo`.",
+      "pista": "`frase.split(' ')` para partir y `palabras.join('-')` para unir.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "frase": "string",
+              "palabras": "string[]"
+            }
+          },
+          {
+            "salida": [
+              "4",
+              "el-cafe-esta-listo"
+            ]
+          },
+          {
+            "entradas": {
+              "frase": "hola mundo"
+            },
+            "salida": [
+              "2",
+              "hola-mundo"
+            ]
+          }
+        ]
+      },
+      "exito": "Mira la dirección de cualquier noticia en internet: está hecha exactamente así."
+    },
+    {
+      "id": "TS-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Partes que parecen números",
+      "explicacion": "Lo que sale de `split` son **textos**, aunque parezcan números. Si los sumas, se pegan: `0` y `'10'` dan `'010'`.\n\nTypeScript se da cuenta y no deja ejecutar. Hay que convertir cada parte.",
+      "ejemplo": "const medidas: string = '3x4';\nconst lados: string[] = medidas.split('x');\n\nconsole.log(Number(lados[0]) * Number(lados[1]));\n",
+      "despues": "Muestra `12`.",
+      "tarea": "La suma de los gastos debería ser `35`. Arregla la línea de la cuenta sin tocar `gastos`.",
+      "pista": "`g` es un texto. Conviértelo justo antes de sumarlo: `Number(g)`.",
+      "inicial": "const gastos: string = '10,20,5';\nlet total: number = 0;\n\nfor (const g of gastos.split(',')) {\n  total = total + g;\n}\nconsole.log(total);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "gastos": "string",
+              "total": "number"
+            }
+          },
+          {
+            "salida": [
+              "35"
+            ]
+          },
+          {
+            "entradas": {
+              "gastos": "1,2,3,4"
+            },
+            "salida": [
+              "10"
+            ]
+          }
+        ]
+      },
+      "exito": "En JavaScript habría salido `010205`, y nadie se habría enterado."
+    },
+    {
+      "id": "TS-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Cada palabra con mayúscula",
+      "explicacion": "`texto.slice(1)` da el texto **desde la posición 1 hasta el final**: todo menos la primera letra. Con dos números, `slice(0, 3)`, toma desde la 0 y se detiene **antes** de la 3.\n\nCon `+` se pegan dos textos. Y `lista.push(dato)` añade un dato al final de una lista.",
+      "ejemplo": "const palabra: string = 'montana';\n\nconsole.log(palabra.slice(0, 5));\nconsole.log(palabra.slice(5));\nconsole.log(palabra[0].toUpperCase() + palabra.slice(1));\n",
+      "despues": "Muestra `monta`, `na` y `Montana`.",
+      "tarea": "Escribe la función `titulo`, que recibe un texto y lo devuelve con la primera letra de cada palabra en mayúscula. Muestra el de `'cien anos de soledad'`: `Cien Anos De Soledad`.",
+      "pista": "Parte por espacios, arregla cada palabra, guárdalas en una lista y únela con espacios.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "titulo('cien anos de soledad')",
+            "da": "Cien Anos De Soledad"
+          },
+          {
+            "llama": "titulo('hola')",
+            "da": "Hola"
+          },
+          {
+            "llama": "titulo('a b c')",
+            "da": "A B C"
+          },
+          {
+            "salida": [
+              "Cien Anos De Soledad"
+            ]
+          }
+        ]
+      },
+      "exito": "Partir, cambiar y unir: tres pasos que verás una y otra vez."
+    },
+    {
+      "id": "TS-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "¿Dónde está?",
+      "explicacion": "`texto.indexOf('@')` dice **en qué posición** aparece algo por primera vez. Si no está, devuelve -1.\n\nCon la posición y `slice` puedes tomar lo que va antes o después.",
+      "ejemplo": "const hora: string = '14:35';\nconst punto: number = hora.indexOf(':');\n\nconsole.log(punto);\nconsole.log(hora.slice(0, punto));\nconsole.log(hora.slice(punto + 1));\n",
+      "despues": "Los dos puntos están en la posición 2. Antes va `14` y después, `35`.",
+      "tarea": "Escribe la función `dominio`, que recibe un correo y devuelve lo que va después de la arroba. Muestra el de `'ana@correo.com'`.",
+      "pista": "Busca la arroba con `indexOf` y toma desde la posición siguiente: `+ 1`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "dominio('ana@correo.com')",
+            "da": "correo.com"
+          },
+          {
+            "llama": "dominio('x@y.co')",
+            "da": "y.co"
+          },
+          {
+            "rechaza": "dominio(5);",
+            "mensaje": "El correo es un texto: string."
+          },
+          {
+            "salida": [
+              "correo.com"
+            ]
+          }
+        ]
+      },
+      "exito": "Así sabe un programa de qué empresa es un correo."
+    },
+    {
+      "id": "TS-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Solo cambió el primero",
+      "explicacion": "`texto.replace(a, b)` cambia `a` por `b`, pero **solo la primera vez** que aparece. Los demás se quedan igual.\n\nPara cambiarlos todos hay un truco que ya sabes hacer: partir por lo que sobra y unir con lo que quieras.",
+      "ejemplo": "const nota: string = 'si, no, si';\n\nconsole.log(nota.replace('si', 'SI'));\nconsole.log(nota.split('si').join('SI'));\n",
+      "despues": "Primero sale `SI, no, si`. Después, `SI, no, SI`.",
+      "tarea": "El teléfono debería quedar sin ningún guion: `3005550199`. Arregla la función.",
+      "pista": "`telefono.split('-').join('')`.",
+      "inicial": "function limpiar(telefono: string): string {\n  return telefono.replace('-', '');\n}\n\nconsole.log(limpiar('300-555-0199'));\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "limpiar('300-555-0199')",
+            "da": "3005550199"
+          },
+          {
+            "llama": "limpiar('1-2-3-4')",
+            "da": "1234"
+          },
+          {
+            "llama": "limpiar('777')",
+            "da": "777"
+          },
+          {
+            "salida": [
+              "3005550199"
+            ]
+          }
+        ]
+      },
+      "exito": "En los navegadores nuevos también existe `replaceAll`, que hace lo mismo."
+    },
+    {
+      "id": "TS-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Es una clave segura?",
+      "explicacion": "Una clave pasa si cumple **todas** las reglas a la vez. Cada regla es una pregunta con respuesta sí o no, y todas se unen con `&&`.",
+      "ejemplo": "function esArchivo(nombre: string): boolean {\n  return nombre.includes('.') && !nombre.startsWith('.');\n}\n\nconsole.log(esArchivo('foto.png'));\nconsole.log(esArchivo('foto'));\n",
+      "despues": "`startsWith` pregunta por cómo empieza. Muestra `true` y `false`.",
+      "tarea": "Escribe la función `claveSegura`, que recibe una clave y contesta si tiene 8 letras o más, al menos un número y ningún espacio. Muestra la respuesta para `'gato2026'` y para `'gato'`.",
+      "pista": "Para los números: recorre la clave y cuenta las que estén en `'0123456789'`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "claveSegura('gato2026')",
+            "da": true
+          },
+          {
+            "llama": "claveSegura('gato')",
+            "da": false
+          },
+          {
+            "llama": "claveSegura('gato2')",
+            "da": false,
+            "mensaje": "A 'gato2' le faltan letras: tiene 5, y hacen falta 8."
+          },
+          {
+            "llama": "claveSegura('gatogris')",
+            "da": false,
+            "mensaje": "A 'gatogris' le falta un número."
+          },
+          {
+            "llama": "claveSegura('gato gris 9')",
+            "da": false,
+            "mensaje": "'gato gris 9' tiene espacios, y no puede."
+          },
+          {
+            "llama": "claveSegura('abcdefg0')",
+            "da": true,
+            "mensaje": "'abcdefg0' tiene 8 letras justas y un 0: es segura."
+          },
+          {
+            "salida": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      "exito": "Una función pequeña, usada millones de veces al día en los registros."
+    },
+    {
+      "id": "TS-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Siempre dos decimales",
+      "explicacion": "`10 / 3` es `3.3333333333333335`. En una factura se ve fatal.\n\n`numero.toFixed(2)` lo escribe con **2 decimales exactos**: redondea si sobran y pone ceros si faltan. El resultado es un texto, listo para mostrar.",
+      "ejemplo": "const altura: number = 1.7;\n\nconsole.log(altura.toFixed(2));\nconsole.log((2 / 3).toFixed(1));\nconsole.log((8).toFixed(0));\n",
+      "despues": "Muestra `1.70`, `0.7` y `8`.",
+      "tarea": "Escribe la función `dinero`, que recibe un número y devuelve un texto con el signo `$`, un espacio y el número con 2 decimales. Muestra 12.5 y 10 / 3: `$ 12.50` y `$ 3.33`.",
+      "pista": "Con comillas invertidas: `` `$ ${n.toFixed(2)}` ``. El primer `$` va suelto.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "dinero(12.5)",
+            "da": "$ 12.50"
+          },
+          {
+            "llama": "dinero(0)",
+            "da": "$ 0.00"
+          },
+          {
+            "llama": "dinero(1999.999)",
+            "da": "$ 2000.00"
+          },
+          {
+            "salida": [
+              "$ 12.50",
+              "$ 3.33"
+            ]
+          }
+        ]
+      },
+      "exito": "Los precios de cualquier tienda en línea pasan por una función como esta."
+    },
+    {
+      "id": "TS-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Bonito, pero texto",
+      "explicacion": "`toFixed` devuelve un **texto**. Para mostrarlo es perfecto; para seguir haciendo cuentas, no.\n\nSi necesitas las dos cosas, haz las cuentas con el número y deja `toFixed` para el final. O vuelve a convertir con `Number(...)`.",
+      "ejemplo": "const media: number = 7.456;\nconst corta: number = Number(media.toFixed(1));\n\nconsole.log(corta * 2);\n",
+      "despues": "`corta` es el número 7.5, así que muestra `15`.",
+      "tarea": "El programa redondea la cuenta y le suma 1: debería mostrar `4.33`. TypeScript no lo deja ejecutar. Arréglalo sin cambiar los tipos.",
+      "pista": "Lo que da `toFixed` es un texto. Conviértelo en la misma línea.",
+      "inicial": "const cuenta: number = 10 / 3;\nconst redonda: number = cuenta.toFixed(2);\n\nconsole.log(redonda + 1);\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "cuenta": "number",
+              "redonda": "number"
+            }
+          },
+          {
+            "salida": [
+              "4.33"
+            ]
+          },
+          {
+            "entradas": {
+              "cuenta": 1.239
+            },
+            "salida": [
+              "2.24"
+            ]
+          }
+        ]
+      },
+      "exito": "Sin tipos habría salido `3.331`: el texto `3.33` con un 1 pegado."
+    },
+    {
+      "id": "TS-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El recibo derecho",
+      "explicacion": "Para que las columnas queden derechas, cada texto se rellena hasta un ancho fijo:\n\n- `texto.padEnd(10, '.')` rellena **por el final**.\n- `texto.padStart(8, '.')` rellena **por el principio**: así los números quedan pegados a la derecha.\n\nEl segundo dato es con qué se rellena. Si no lo pones, usa espacios.",
+      "ejemplo": "const turno: number = 7;\n\nconsole.log(String(turno).padStart(3, '0'));\nconsole.log('Sopa'.padEnd(8, '-') + 'lista');\n",
+      "despues": "Muestra `007` y `Sopa----lista`.",
+      "tarea": "Escribe la función `linea`, que recibe un nombre y un precio. Devuelve el nombre en 10 sitios, rellenado por el final con puntos, y pegado a él, el precio con 2 decimales en 8 sitios, rellenado por el principio con puntos. Muestra Pan a 2.5 y Aceite a 118.",
+      "pista": "`nombre.padEnd(10, '.')` y, con `+`, `precio.toFixed(2).padStart(8, '.')`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "linea('Pan', 2.5)",
+            "da": "Pan...........2.50"
+          },
+          {
+            "llama": "linea('Aceite', 118)",
+            "da": "Aceite......118.00"
+          },
+          {
+            "llama": "linea('Te', 1000)",
+            "da": "Te.........1000.00"
+          },
+          {
+            "salida": [
+              "Pan...........2.50",
+              "Aceite......118.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Todas las líneas miden 18 letras. Por eso los precios quedan en fila."
+    }
+  ]
+}
