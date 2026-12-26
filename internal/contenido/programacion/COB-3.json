@@ -1,0 +1,476 @@
+{
+  "id": "COB-3",
+  "nombre": "Repetir sin cansarte",
+  "pasos": [
+    "Repetir unas veces",
+    "Repetir hasta que",
+    "Contar con el ciclo",
+    "Acumular"
+  ],
+  "retos": [
+    {
+      "id": "COB-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Repetir un número de veces",
+      "explicacion": "Mostrar cuatro veces lo mismo no tiene que ser escribir cuatro líneas. Para repetir está `PERFORM` (*hacer*):\n\n`PERFORM 4 TIMES` … `END-PERFORM.`\n\nTodo lo que va en medio se repite. A eso se le llama **ciclo**, y a cada repetición, **vuelta**.\n\nDentro del ciclo **no van puntos**. El único punto va al final, detrás de `END-PERFORM`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TIMBRE.\n\nPROCEDURE DIVISION.\n    PERFORM 3 TIMES\n        DISPLAY \"Ring\"\n    END-PERFORM.\n    DISPLAY \"Abran la puerta\".\n    STOP RUN.\n",
+      "despues": "Muestra `Ring` tres veces y después, una sola vez, `Abran la puerta`. Lo de dentro lleva más sangría para que se vea qué se repite.",
+      "tarea": "Muestra 4 veces `Retire su tarjeta` con un ciclo, y al final, una sola vez, `Gracias`.",
+      "pista": "Copia la forma del ejemplo. Cambia el número y los dos textos.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CAJERO.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el ciclo\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Retire su tarjeta",
+              "Retire su tarjeta",
+              "Retire su tarjeta",
+              "Retire su tarjeta",
+              "Gracias"
+            ]
+          }
+        ]
+      },
+      "exito": "Tu primer ciclo en COBOL. Con 4 o con 4.000 vueltas se escribe lo mismo."
+    },
+    {
+      "id": "COB-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El punto que corta el ciclo",
+      "explicacion": "Ya viste que un punto termina un `IF` entero. Con `PERFORM` pasa lo mismo: un punto dentro del ciclo lo **corta ahí**, y su `END-PERFORM` se queda suelto.\n\nCuando veas un aviso sobre `END-PERFORM`, busca un punto de más en las líneas de dentro.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. GOTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GOTAS PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM 5 TIMES\n        ADD 2 TO GOTAS\n    END-PERFORM.\n    DISPLAY \"Gotas: \" GOTAS.\n    STOP RUN.\n",
+      "despues": "Muestra `Gotas: 010`. El `ADD` de dentro no lleva punto; `END-PERFORM.` sí.",
+      "tarea": "En cada una de 6 paradas suben 4 personas. Este programa no llega a ejecutarse. Arréglalo para que muestre `Pasajeros: 024`.",
+      "pista": "Mira qué línea de dentro del ciclo termina en punto.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BUS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PASAJEROS PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM 6 TIMES\n        ADD 4 TO PASAJEROS.\n    END-PERFORM.\n    DISPLAY \"Pasajeros: \" PASAJEROS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PASAJEROS": 24
+            },
+            "salida": [
+              "Pasajeros: 024"
+            ]
+          },
+          {
+            "entradas": {
+              "PASAJEROS": 10
+            },
+            "salida": [
+              "Pasajeros: 034"
+            ]
+          }
+        ]
+      },
+      "exito": "Un punto de menos y el ciclo vuelve a dar sus seis vueltas."
+    },
+    {
+      "id": "COB-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Las cuotas de la compra",
+      "explicacion": "El número de vueltas también puede estar en un dato: `PERFORM SEMANAS TIMES`. Así el mismo programa sirve para 3 semanas o para 48.\n\nUn dato que va sumando en cada vuelta se llama **acumulador**. Empieza en cero, con `VALUE 0`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PASEO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DIAS PIC 99 VALUE 4.\n01 PASOS PIC 9(5) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM DIAS TIMES\n        ADD 2500 TO PASOS\n    END-PERFORM.\n    DISPLAY \"Pasos: \" PASOS.\n    STOP RUN.\n",
+      "despues": "Muestra `Pasos: 10000`: 2.500 pasos en cada uno de los 4 días.",
+      "tarea": "Escribe el programa desde cero. Crea `CUOTAS`, de 2 cifras, con `3`; `VALOR`, con 5 cifras y 2 decimales, con `45.50`; `PAGADO`, igual que `VALOR`, con `0`; y `VER-PAGADO` con la imagen `$$$,$$9.99`.\n\nEn cada vuelta suma `VALOR` a `PAGADO` y muestra `Cuota pagada`. Al terminar, muestra `Total:` con el total en su formato: `$136.50`.",
+      "pista": "El ciclo es `PERFORM CUOTAS TIMES`, con dos instrucciones dentro. Fuera van el `MOVE` a `VER-PAGADO` y el último `DISPLAY`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PAGADO": 136.5
+            },
+            "muestra": [
+              "Cuota pagada\nCuota pagada\nCuota pagada\nTotal:",
+              "$136.50"
+            ]
+          },
+          {
+            "entradas": {
+              "CUOTAS": 12,
+              "VALOR": 100
+            },
+            "datos": {
+              "PAGADO": 1200
+            },
+            "muestra": [
+              "$1,200.00"
+            ]
+          },
+          {
+            "entradas": {
+              "CUOTAS": 1
+            },
+            "muestra": [
+              "$45.50"
+            ],
+            "no_muestra": [
+              "Cuota pagada\nCuota pagada"
+            ]
+          }
+        ]
+      },
+      "exito": "Un ciclo, un acumulador y un formato: ya tienes la mitad de un programa de créditos."
+    },
+    {
+      "id": "COB-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Repetir hasta que se cumpla",
+      "explicacion": "Muchas veces no sabes cuántas vueltas hacen falta. Entonces dices **cuándo parar**, con `UNTIL` (*hasta que*):\n\n`PERFORM UNTIL AHORRO >= 100`\n\nAntes de cada vuelta, COBOL mira la condición. Si todavía no se cumple, da otra vuelta. Cuando se cumple, sigue con lo que va detrás de `END-PERFORM`.\n\nFíjate en que se dice lo contrario que en otros lenguajes: `UNTIL` es la condición para **parar**, no para seguir.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TANQUE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LITROS PIC 9(3) VALUE 0.\n01 CUBOS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM UNTIL LITROS >= 50\n        ADD 12 TO LITROS\n        ADD 1 TO CUBOS\n    END-PERFORM.\n    DISPLAY \"Cubos: \" CUBOS.\n    STOP RUN.\n",
+      "despues": "Muestra `Cubos: 05`: con 4 cubos hay 48 litros, y todavía no llega a 50.",
+      "tarea": "Ahorras 35 cada semana y quieres llegar a 200 o más. Completa el ciclo para que en cada vuelta sume 35 a `AHORRO` y 1 a `SEMANAS`. Debe mostrar `Semanas: 06`.",
+      "pista": "La condición para parar es `AHORRO >= 200`. Dentro van dos `ADD`, sin punto.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ALCANCIA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 AHORRO PIC 9(4) VALUE 0.\n01 SEMANAS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el ciclo\n\n    DISPLAY \"Semanas: \" SEMANAS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "AHORRO": 210,
+              "SEMANAS": 6
+            },
+            "salida": [
+              "Semanas: 06"
+            ]
+          },
+          {
+            "entradas": {
+              "AHORRO": 60
+            },
+            "datos": {
+              "AHORRO": 200
+            },
+            "salida": [
+              "Semanas: 04"
+            ],
+            "mensaje": "Si empiezas con 60, a las 4 semanas tienes justo 200, y ahí hay que parar. Revisa la condición: 200 o más."
+          },
+          {
+            "entradas": {
+              "AHORRO": 500
+            },
+            "salida": [
+              "Semanas: 00"
+            ],
+            "mensaje": "Con 500 ahorrados no hace falta ninguna semana. El ciclo tiene que mirar la condición antes de la primera vuelta."
+          }
+        ]
+      },
+      "exito": "El programa averigua solo cuántas vueltas necesita. Eso no se puede hacer con TIMES."
+    },
+    {
+      "id": "COB-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El ciclo que nunca para",
+      "explicacion": "Si la condición de `UNTIL` no llega a cumplirse, el ciclo da vueltas para siempre. Se llama **ciclo infinito**, y deja el programa colgado.\n\nLa causa más común es parar con `=`. Restando de 30 en 30 desde 100 pasas por 70, 40, 10 y -20: **te saltas el cero** y el ciclo sigue.\n\nPara no saltarse el final, compara con `<`, `>`, `<=` o `>=`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BAJADA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 METROS PIC S9(3) VALUE 50.\n01 TRAMOS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM UNTIL METROS <= 0\n        SUBTRACT 20 FROM METROS\n        ADD 1 TO TRAMOS\n    END-PERFORM.\n    DISPLAY \"Tramos: \" TRAMOS.\n    STOP RUN.\n",
+      "despues": "Muestra `Tramos: 03`. Con `METROS = 0` no pararía nunca. Aquí el editor corta los ciclos infinitos y te avisa; en un programa de verdad hay que matarlo a mano.",
+      "tarea": "Un tanque tiene 100 litros y cada riego gasta 30. El ciclo tiene que parar cuando **ya no alcance** para otro riego. Arréglalo para que muestre `Riegos: 03`.",
+      "pista": "No alcanza para otro riego cuando queda menos de 30. Esa es la condición de `UNTIL`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. RIEGO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 AGUA PIC S9(3) VALUE 100.\n01 RIEGOS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM UNTIL AGUA = 0\n        SUBTRACT 30 FROM AGUA\n        ADD 1 TO RIEGOS\n    END-PERFORM.\n    DISPLAY \"Riegos: \" RIEGOS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "AGUA": 10,
+              "RIEGOS": 3
+            },
+            "salida": [
+              "Riegos: 03"
+            ]
+          },
+          {
+            "entradas": {
+              "AGUA": 120
+            },
+            "datos": {
+              "AGUA": 0
+            },
+            "salida": [
+              "Riegos: 04"
+            ],
+            "mensaje": "Con 120 litros alcanza para 4 riegos justos: cuando quedan 30, todavía se puede regar una vez más."
+          },
+          {
+            "entradas": {
+              "AGUA": 20
+            },
+            "salida": [
+              "Riegos: 00"
+            ]
+          }
+        ]
+      },
+      "exito": "Una condición con menor que, en vez de igual, y el ciclo siempre encuentra la salida."
+    },
+    {
+      "id": "COB-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "¿Cuándo se duplica el dinero?",
+      "explicacion": "Un banco paga un interés sobre lo que hay en la cuenta, y en el periodo siguiente paga también interés sobre ese interés. Por eso crece cada vez más rápido.\n\nPara sumar un 10 % se multiplica por 110 y se divide entre 100. En una cuenta de dinero, cada periodo se redondea al centavo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PRECIOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRECIO PIC 9(5)V99 VALUE 80.\n01 ALZAS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM UNTIL PRECIO > 100\n        COMPUTE PRECIO ROUNDED = PRECIO * 105 / 100\n        ADD 1 TO ALZAS\n    END-PERFORM.\n    DISPLAY \"Alzas: \" ALZAS \" Precio: \" PRECIO.\n    STOP RUN.\n",
+      "despues": "Muestra `Alzas: 05 Precio: 00102.10`. Con subidas del 5 %, el precio pasa de 100 en la quinta.",
+      "tarea": "Escribe el programa desde cero. Crea `CAPITAL` con `1000` y `META` con `2000`, los dos con 7 cifras y 2 decimales; `PERIODOS`, de 2 cifras, con `0`; y `VER-CAPITAL` con la imagen `$$,$$$,$$9.99`.\n\nRepite hasta que `CAPITAL` sea mayor o igual que `META`: súbelo un 10 %, redondeado, y suma 1 a `PERIODOS`. Al final muestra `Periodos: 08` y `Capital:` con el capital: `$2,143.59`.",
+      "pista": "La condición es `CAPITAL >= META`. Dentro, `COMPUTE CAPITAL ROUNDED = CAPITAL * 110 / 100` y `ADD 1 TO PERIODOS`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PERIODOS": 8,
+              "CAPITAL": 2143.59
+            },
+            "muestra": [
+              "Periodos: 08",
+              "$2,143.59"
+            ]
+          },
+          {
+            "entradas": {
+              "META": 5000
+            },
+            "muestra": [
+              "Periodos: 17",
+              "$5,054.49"
+            ]
+          },
+          {
+            "entradas": {
+              "CAPITAL": 3000
+            },
+            "muestra": [
+              "Periodos: 00",
+              "$3,000.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Ese cálculo se llama interés compuesto. Los bancos lo hacen cada noche, y muchos todavía en COBOL."
+    },
+    {
+      "id": "COB-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "El ciclo que lleva la cuenta",
+      "explicacion": "Muchos ciclos necesitan saber en qué vuelta van: turno 1, turno 2, turno 3… `VARYING` (*variando*) hace que el ciclo cuente solo:\n\n`PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5`\n\n`I` empieza en 1, sube de 1 en 1, y el ciclo para cuando pasa de 5. No hace falta sumar nada dentro.\n\n`I` es un dato como los demás: se crea en `WORKING-STORAGE`, sin `VALUE`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PISOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PISO PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING PISO FROM 1 BY 1 UNTIL PISO > 3\n        DISPLAY \"Piso \" PISO\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "Muestra `Piso 1`, `Piso 2` y `Piso 3`. Se escribe `> 3` y no `= 3`: el ciclo para **antes** de hacer la vuelta en la que se cumple la condición.",
+      "tarea": "Muestra `Turno 1`, `Turno 2`, `Turno 3`, `Turno 4` y `Turno 5` con un solo ciclo. Usa el dato `I`, que ya está creado.",
+      "pista": "Es el ejemplo con otro dato, otro texto y otro límite.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TURNOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el ciclo\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Turno 1",
+              "Turno 2",
+              "Turno 3",
+              "Turno 4",
+              "Turno 5"
+            ]
+          }
+        ]
+      },
+      "exito": "El ciclo cuenta por ti. Es la forma que más vas a usar."
+    },
+    {
+      "id": "COB-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El contador que vuelve a empezar",
+      "explicacion": "¿Te acuerdas del contador de visitas que pasaba de 99 a 05? Con un ciclo es peor.\n\nEn `PIC 9` solo cabe una cifra. Cuando el contador está en 9 y suma 1, debería valer 10, pero guarda `0`. Si el ciclo espera a que pase de 12, **nunca llega**, y no termina.\n\nEl contador necesita sitio para el primer número que **para** el ciclo. Con `UNTIL N > 12` ese número es el 13.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ETIQUETAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 99.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING N FROM 8 BY 1 UNTIL N > 11\n        DISPLAY \"Caja \" N\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "Muestra de `Caja 08` a `Caja 11`. Con `PIC 99` el contador puede llegar a 12 y parar.",
+      "tarea": "Este programa debería numerar 12 facturas, de `Factura 01` a `Factura 12`, y no termina nunca. Arréglalo sin tocar las instrucciones.",
+      "pista": "¿Hasta qué número llega `PIC 9`? El ciclo necesita llegar a 13.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NUMERAR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 12\n        DISPLAY \"Factura \" N\n    END-PERFORM.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Factura 01",
+              "Factura 02",
+              "Factura 03",
+              "Factura 04",
+              "Factura 05",
+              "Factura 06",
+              "Factura 07",
+              "Factura 08",
+              "Factura 09",
+              "Factura 10",
+              "Factura 11",
+              "Factura 12"
+            ]
+          }
+        ]
+      },
+      "exito": "Antes de escribir un ciclo, mira si el contador tiene sitio para pasarse. Es un fallo clásico de COBOL."
+    },
+    {
+      "id": "COB-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La tabla de multiplicar",
+      "explicacion": "El contador no sirve solo para mostrarlo: también entra en las cuentas. En cada vuelta tiene otro valor, así que el resultado cambia solo.\n\n`BY` dice de cuánto en cuánto sube. Con `BY 2` va de 2 en 2, y con `BY -1` cuenta hacia atrás.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUADRADOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 99.\n01 CUADRADO PIC 9(3).\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 2 BY 2 UNTIL I > 6\n        COMPUTE CUADRADO = I * I\n        DISPLAY I \" al cuadrado: \" CUADRADO\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "Muestra los cuadrados de 2, 4 y 6: `004`, `016` y `036`.",
+      "tarea": "Escribe el programa desde cero. Crea `NUMERO`, de 1 cifra, con `7`; `I`, de 2 cifras; y `RESULTADO`, de 2 cifras.\n\nMuestra la tabla del 7, del 1 al 10, con esta forma: `7 x 01 = 07`, `7 x 02 = 14`… hasta `7 x 10 = 70`.",
+      "pista": "En cada vuelta van dos instrucciones: el `COMPUTE` de `RESULTADO` y un `DISPLAY` con cinco partes: `NUMERO`, `\" x \"`, `I`, `\" = \"` y `RESULTADO`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "7 x 01 = 07",
+              "7 x 02 = 14",
+              "7 x 03 = 21",
+              "7 x 04 = 28",
+              "7 x 05 = 35",
+              "7 x 06 = 42",
+              "7 x 07 = 49",
+              "7 x 08 = 56",
+              "7 x 09 = 63",
+              "7 x 10 = 70"
+            ]
+          },
+          {
+            "entradas": {
+              "NUMERO": 9
+            },
+            "muestra": [
+              "9 x 01 = 09",
+              "9 x 10 = 90"
+            ]
+          }
+        ]
+      },
+      "exito": "Diez líneas con un solo DISPLAY. Cambia NUMERO y tienes otra tabla."
+    },
+    {
+      "id": "COB-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Sumar lo que cambia",
+      "explicacion": "Con `VARYING` y un acumulador puedes sumar valores **distintos** en cada vuelta. Basta con sumar el contador: `ADD I TO TOTAL`.\n\nEl acumulador empieza en cero **antes** del ciclo, crece dentro, y se muestra **después**, cuando ya está completo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ESCALONES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 9.\n01 TOTAL PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 4\n        ADD I TO TOTAL\n        DISPLAY \"Vuelta \" I \": \" TOTAL\n    END-PERFORM.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "despues": "El total va creciendo: `01`, `03`, `06` y `10`. El último `DISPLAY` está fuera y sale una vez.",
+      "tarea": "En un juego, el nivel 1 da 1 punto, el 2 da 2, y así hasta el nivel 10. Suma en `PUNTOS` los puntos de los 10 niveles y muéstralos una sola vez: `Puntos: 055`.",
+      "pista": "El ciclo va de 1 a 10. Dentro solo hace falta `ADD I TO PUNTOS`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. JUEGO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 99.\n01 PUNTOS PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el ciclo\n\n    DISPLAY \"Puntos: \" PUNTOS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PUNTOS": 55
+            },
+            "salida": [
+              "Puntos: 055"
+            ]
+          },
+          {
+            "entradas": {
+              "PUNTOS": 100
+            },
+            "salida": [
+              "Puntos: 155"
+            ]
+          }
+        ]
+      },
+      "exito": "Empezar en cero, sumar dentro y mostrar fuera. Con esas tres partes se hace cualquier total."
+    },
+    {
+      "id": "COB-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El total que se borra solo",
+      "explicacion": "Dónde pones cada línea cambia el resultado. Lo que va **dentro** del ciclo se hace en todas las vueltas.\n\nSi pones a cero el acumulador dentro, en cada vuelta olvida lo anterior, y al final solo queda el último valor.\n\nCuando un total salga demasiado pequeño, busca qué línea lo está borrando.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LLUVIA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 9.\n01 LLUVIA PIC 99 VALUE 9.\n\nPROCEDURE DIVISION.\n    MOVE 0 TO LLUVIA.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        ADD 5 TO LLUVIA\n    END-PERFORM.\n    DISPLAY \"Lluvia: \" LLUVIA.\n    STOP RUN.\n",
+      "despues": "Muestra `Lluvia: 15`. El `MOVE 0` está antes del ciclo, así que borra una sola vez.",
+      "tarea": "En cinco días se vendieron 100, 200, 300, 400 y 500. El total debería ser 1500, y el programa muestra `Total: 00500`. Arréglalo para que muestre `Total: 01500`.",
+      "pista": "Hay una línea que tiene que hacerse una vez, y no cinco.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VENTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DIA PIC 9.\n01 VENTA PIC 9(4).\n01 TOTAL PIC 9(5) VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM VARYING DIA FROM 1 BY 1 UNTIL DIA > 5\n        MOVE 0 TO TOTAL\n        COMPUTE VENTA = DIA * 100\n        ADD VENTA TO TOTAL\n    END-PERFORM.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 1500,
+              "VENTA": 500
+            },
+            "salida": [
+              "Total: 01500"
+            ]
+          },
+          {
+            "entradas": {
+              "TOTAL": 0
+            },
+            "salida": [
+              "Total: 01500"
+            ]
+          }
+        ]
+      },
+      "exito": "Encontraste la línea que estaba en el sitio equivocado. Con los ciclos, el lugar importa tanto como la instrucción."
+    },
+    {
+      "id": "COB-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El plan de pagos",
+      "explicacion": "Dentro de un ciclo cabe todo lo que ya sabes: cuentas, formato y también un `IF`. El `IF` de dentro se cierra con `END-IF`, **sin punto**.\n\nAquí parar con `= 0` sí es seguro, porque el último pago es exactamente lo que queda: la deuda llega a cero sin saltárselo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BOTELLAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 JUGO PIC 9(3) VALUE 70.\n01 SERVIR PIC 9(3).\n\nPROCEDURE DIVISION.\n    PERFORM UNTIL JUGO = 0\n        IF JUGO < 30\n            MOVE JUGO TO SERVIR\n        ELSE\n            MOVE 30 TO SERVIR\n        END-IF\n        SUBTRACT SERVIR FROM JUGO\n        DISPLAY \"Vaso de \" SERVIR\n    END-PERFORM.\n    STOP RUN.\n",
+      "despues": "Muestra `Vaso de 030` dos veces y `Vaso de 010`. El último se ajusta a lo que queda.",
+      "tarea": "Escribe el programa desde cero. Crea `DEUDA` con `500`, `CUOTA` con `120` y `PAGO` sin valor, los tres con 5 cifras y 2 decimales; `MES`, de 2 cifras, con `0`; y `VER-PAGO` con la imagen `$$$,$$9.99`.\n\nHasta que la deuda sea cero: suma 1 al mes, decide el pago (la cuota, o lo que queda si es menos), réstalo de la deuda y muestra `Mes ` con el mes y `VER-PAGO`. La primera línea es `Mes 01   $120.00` y la última `Mes 05    $20.00`. Al terminar, muestra `Deuda pagada`.",
+      "pista": "El `DISPLAY` de dentro es `DISPLAY \"Mes \" MES VER-PAGO`. El orden: `ADD`, `IF` con `ELSE` y `END-IF`, `SUBTRACT`, `MOVE` y `DISPLAY`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "DEUDA": 0,
+              "MES": 5
+            },
+            "salida": [
+              "Mes 01   $120.00",
+              "Mes 02   $120.00",
+              "Mes 03   $120.00",
+              "Mes 04   $120.00",
+              "Mes 05    $20.00",
+              "Deuda pagada"
+            ]
+          },
+          {
+            "entradas": {
+              "DEUDA": 300.5,
+              "CUOTA": 150
+            },
+            "salida": [
+              "Mes 01   $150.00",
+              "Mes 02   $150.00",
+              "Mes 03     $0.50",
+              "Deuda pagada"
+            ]
+          },
+          {
+            "entradas": {
+              "DEUDA": 80
+            },
+            "salida": [
+              "Mes 01    $80.00",
+              "Deuda pagada"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 3. Este programa es un plan de pagos de verdad: funciona con cualquier deuda y cualquier cuota."
+    }
+  ]
+}

@@ -1,0 +1,604 @@
+{
+  "id": "COB-5",
+  "nombre": "Elegir entre varios casos",
+  "pasos": [
+    "Un caso por valor",
+    "El orden de los casos",
+    "Ponerle nombre a un valor",
+    "Tramos sin huecos"
+  ],
+  "retos": [
+    {
+      "id": "COB-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un camino para cada valor",
+      "explicacion": "Con `IF` eliges entre dos caminos. Cuando hay muchos, los `IF` se enredan. Para eso está `EVALUATE` (*evaluar*): mira un dato y busca el `WHEN` (*cuando*) que tiene su valor.\n\nSe hace **solo ese caso**, y el programa sigue después de `END-EVALUATE`.\n\n`WHEN OTHER` (*otro*) recoge todo lo demás, y va siempre el último. Como en un `IF`, dentro no hay puntos.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. SEMAFORO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LUZ PIC X VALUE \"V\".\n\nPROCEDURE DIVISION.\n    EVALUATE LUZ\n        WHEN \"R\"\n            DISPLAY \"Pare\"\n        WHEN \"A\"\n            DISPLAY \"Prepare\"\n        WHEN \"V\"\n            DISPLAY \"Siga\"\n        WHEN OTHER\n            DISPLAY \"Semaforo roto\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "despues": "Muestra `Siga`. Los textos van entre comillas y los números, sin ellas.",
+      "tarea": "Completa el menú del cajero. Si `OPCION` es 1, muestra `Consultar saldo`; si es 2, `Retirar dinero`; si es 3, `Pagar un servicio`. Con cualquier otra, `Opcion no valida`.",
+      "pista": "Es el ejemplo con números: `EVALUATE OPCION`, un `WHEN` por valor, `WHEN OTHER` y `END-EVALUATE.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CAJERO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 OPCION PIC 9 VALUE 2.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el EVALUATE\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Retirar dinero"
+            ]
+          },
+          {
+            "entradas": {
+              "OPCION": 1
+            },
+            "salida": [
+              "Consultar saldo"
+            ]
+          },
+          {
+            "entradas": {
+              "OPCION": 3
+            },
+            "salida": [
+              "Pagar un servicio"
+            ]
+          },
+          {
+            "entradas": {
+              "OPCION": 8
+            },
+            "salida": [
+              "Opcion no valida"
+            ]
+          }
+        ]
+      },
+      "exito": "Cuatro caminos y se lee de un vistazo. Así son los menús de casi todos los cajeros."
+    },
+    {
+      "id": "COB-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El caso que nadie atiende",
+      "explicacion": "Si ningún `WHEN` coincide y no hay `WHEN OTHER`, el `EVALUATE` **no hace nada**. Tampoco avisa.\n\nQuien usa el programa ve una pantalla vacía y no sabe si falló, si espera algo o si terminó. Por eso conviene escribir siempre el `WHEN OTHER`, aunque creas que ese caso no va a llegar. Siempre llega.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ASCENSOR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PISO PIC 9 VALUE 7.\n\nPROCEDURE DIVISION.\n    EVALUATE PISO\n        WHEN 1\n            DISPLAY \"Recepcion\"\n        WHEN 2\n            DISPLAY \"Oficinas\"\n        WHEN OTHER\n            DISPLAY \"Ese piso no existe\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "despues": "Con el piso 7 muestra `Ese piso no existe`. Sin el `WHEN OTHER` no mostraría nada.",
+      "tarea": "Un cliente pide la talla `X` y el programa se queda callado. Arréglalo para que, con una talla que no sea S, M ni L, muestre `No hay esa talla`.",
+      "pista": "Falta el último caso, el que recoge todo lo demás.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TIENDA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 TALLA PIC X VALUE \"X\".\n\nPROCEDURE DIVISION.\n    EVALUATE TALLA\n        WHEN \"S\"\n            DISPLAY \"Precio: 20\"\n        WHEN \"M\"\n            DISPLAY \"Precio: 25\"\n        WHEN \"L\"\n            DISPLAY \"Precio: 30\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "No hay esa talla"
+            ]
+          },
+          {
+            "entradas": {
+              "TALLA": "M"
+            },
+            "salida": [
+              "Precio: 25"
+            ]
+          },
+          {
+            "entradas": {
+              "TALLA": "s"
+            },
+            "salida": [
+              "No hay esa talla"
+            ],
+            "mensaje": "Con una «s» minúscula tampoco hay precio: para COBOL no es la misma letra que «S». Tiene que recogerla WHEN OTHER."
+          }
+        ]
+      },
+      "exito": "El programa ya contesta siempre. Un aviso claro ahorra muchas llamadas."
+    },
+    {
+      "id": "COB-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La operación del cajero",
+      "explicacion": "En cada `WHEN` puedes poner varias instrucciones, una debajo de otra. Se hacen todas, hasta el siguiente `WHEN`.\n\nSi dos valores hacen lo mismo, escribe dos `WHEN` seguidos: `WHEN \"S\" WHEN \"s\"`, y debajo lo que comparten.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BODEGA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 AVISO PIC X VALUE \"e\".\n01 CAJAS PIC 9(3) VALUE 40.\n\nPROCEDURE DIVISION.\n    EVALUATE AVISO\n        WHEN \"E\"\n        WHEN \"e\"\n            ADD 10 TO CAJAS\n            DISPLAY \"Entran cajas\"\n        WHEN \"S\"\n            SUBTRACT 10 FROM CAJAS\n            DISPLAY \"Salen cajas\"\n        WHEN OTHER\n            DISPLAY \"Aviso raro\"\n    END-EVALUATE.\n    DISPLAY \"Hay: \" CAJAS.\n    STOP RUN.\n",
+      "despues": "Muestra `Entran cajas` y `Hay: 050`. La `e` minúscula vale igual que la `E`.",
+      "tarea": "Escribe el programa desde cero. Crea `TIPO`, de 1 letra, con `R`; `SALDO` con `500` y `MONTO` con `120`, los dos de 5 cifras.\n\nSi el tipo es `D`, suma el monto y muestra `Deposito`. Si es `R`, réstalo y muestra `Retiro`. Si es `C`, muestra `Consulta`. Con otro, `Operacion desconocida`. Al final muestra `Saldo: 00380`.",
+      "pista": "Un `EVALUATE TIPO` con cuatro casos. El `DISPLAY` del saldo va fuera, detrás de `END-EVALUATE.`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": 380
+            },
+            "salida": [
+              "Retiro",
+              "Saldo: 00380"
+            ]
+          },
+          {
+            "entradas": {
+              "MONTO": 40
+            },
+            "salida": [
+              "Retiro",
+              "Saldo: 00460"
+            ]
+          },
+          {
+            "entradas": {
+              "TIPO": "D"
+            },
+            "salida": [
+              "Deposito",
+              "Saldo: 00620"
+            ]
+          },
+          {
+            "entradas": {
+              "TIPO": "C"
+            },
+            "salida": [
+              "Consulta",
+              "Saldo: 00500"
+            ]
+          },
+          {
+            "entradas": {
+              "TIPO": "Z"
+            },
+            "salida": [
+              "Operacion desconocida",
+              "Saldo: 00500"
+            ]
+          }
+        ]
+      },
+      "exito": "Un solo EVALUATE atiende todas las operaciones. Añadir otra es añadir un WHEN."
+    },
+    {
+      "id": "COB-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "De un número a otro",
+      "explicacion": "Escribir un `WHEN` por cada nota, del 0 al 100, sería eterno. `THRU` (*hasta*) abarca un tramo entero:\n\n`WHEN 60 THRU 89`\n\nSe cumple con 60, con 89 y con todo lo que hay en medio. **Los dos extremos cuentan.**",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CLIMA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GRADOS PIC 99 VALUE 24.\n\nPROCEDURE DIVISION.\n    EVALUATE GRADOS\n        WHEN 0 THRU 14\n            DISPLAY \"Frio\"\n        WHEN 15 THRU 27\n            DISPLAY \"Agradable\"\n        WHEN OTHER\n            DISPLAY \"Calor\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "despues": "Con 24 grados muestra `Agradable`.",
+      "tarea": "Completa el programa. De 90 a 100, muestra `Excelente`; de 60 a 89, `Aprobado`; de 0 a 59, `Repite`. Con cualquier otro número, `Nota imposible`.",
+      "pista": "Tres `WHEN … THRU …` y un `WHEN OTHER`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NOTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NOTA PIC 9(3) VALUE 85.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el EVALUATE\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Aprobado"
+            ]
+          },
+          {
+            "entradas": {
+              "NOTA": 90
+            },
+            "salida": [
+              "Excelente"
+            ]
+          },
+          {
+            "entradas": {
+              "NOTA": 60
+            },
+            "salida": [
+              "Aprobado"
+            ]
+          },
+          {
+            "entradas": {
+              "NOTA": 59
+            },
+            "salida": [
+              "Repite"
+            ]
+          },
+          {
+            "entradas": {
+              "NOTA": 100
+            },
+            "salida": [
+              "Excelente"
+            ]
+          },
+          {
+            "entradas": {
+              "NOTA": 150
+            },
+            "salida": [
+              "Nota imposible"
+            ]
+          }
+        ]
+      },
+      "exito": "Con tres tramos cubriste cien notas."
+    },
+    {
+      "id": "COB-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El primero que se cumple gana",
+      "explicacion": "Con `EVALUATE TRUE` (*verdadero*), cada `WHEN` lleva una **condición** completa, como en un `IF`.\n\nCOBOL las mira de arriba abajo y se queda con **la primera que se cumple**. Las demás ni las mira.\n\nPor eso el orden importa. Alguien de 40 años tiene más de 5 **y** más de 18: si preguntas primero por el 5, ahí se queda. Con `>=`, empieza por el número más grande.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PROPINA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUENTA PIC 9(3) VALUE 150.\n\nPROCEDURE DIVISION.\n    EVALUATE TRUE\n        WHEN CUENTA >= 100\n            DISPLAY \"Propina: 15\"\n        WHEN CUENTA >= 20\n            DISPLAY \"Propina: 3\"\n        WHEN OTHER\n            DISPLAY \"Sin propina\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "despues": "Muestra `Propina: 15`. Con los dos primeros casos al revés mostraría `Propina: 3`.",
+      "tarea": "En este cine, los adultos (18 o más) pagan 15, los niños desde 5 años pagan 8, y los más pequeños no pagan. A una persona de 40 le cobra 8. Arréglalo.",
+      "pista": "¿Qué condición tiene que mirarse antes?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CINE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EDAD PIC 99 VALUE 40.\n\nPROCEDURE DIVISION.\n    EVALUATE TRUE\n        WHEN EDAD >= 5\n            DISPLAY \"Entrada: 8\"\n        WHEN EDAD >= 18\n            DISPLAY \"Entrada: 15\"\n        WHEN OTHER\n            DISPLAY \"Entra gratis\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Entrada: 15"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 10
+            },
+            "salida": [
+              "Entrada: 8"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 18
+            },
+            "salida": [
+              "Entrada: 15"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 3
+            },
+            "salida": [
+              "Entra gratis"
+            ]
+          }
+        ]
+      },
+      "exito": "Mismas condiciones, otro orden. Es el fallo más común con EVALUATE TRUE."
+    },
+    {
+      "id": "COB-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La tarifa del correo",
+      "explicacion": "Con `<=` el orden es el contrario: empieza por el número **más pequeño**. Si el paquete no cabe en «hasta 1 kilo», se prueba «hasta 10», y así.\n\nDentro de un caso puede haber una cuenta. Todos dejan el resultado en el mismo dato, y se muestra una sola vez al final.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PARQUEO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HORAS PIC 99 VALUE 5.\n01 PAGO PIC 9(3).\n\nPROCEDURE DIVISION.\n    EVALUATE TRUE\n        WHEN HORAS <= 1\n            MOVE 3 TO PAGO\n        WHEN HORAS <= 8\n            COMPUTE PAGO = HORAS * 2\n        WHEN OTHER\n            MOVE 18 TO PAGO\n    END-EVALUATE.\n    DISPLAY \"Pago: \" PAGO.\n    STOP RUN.\n",
+      "despues": "Con 5 horas muestra `Pago: 010`.",
+      "tarea": "Escribe el programa desde cero. Crea `PESO`, con 3 cifras y 1 decimal, con `7.5`; `COSTO`, con 3 cifras y 2 decimales; y `VER-COSTO` con la imagen `$$$9.99`.\n\nHasta 1 kilo, el costo es `4.50`. Hasta 10, es 4.50 más 0.80 por kilo. Hasta 30, es 6 más el peso. Si pesa más, el costo es 0 y muestra `Muy pesado`. Al final muestra `Envio:` con el costo: `$10.50`.",
+      "pista": "`EVALUATE TRUE` y tres `WHEN PESO <= …`, de menor a mayor. En el segundo: `COMPUTE COSTO = 4.50 + PESO * 0.80`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "COSTO": 10.5
+            },
+            "salida": [
+              "Envio: $10.50"
+            ]
+          },
+          {
+            "entradas": {
+              "PESO": 1
+            },
+            "salida": [
+              "Envio:  $4.50"
+            ]
+          },
+          {
+            "entradas": {
+              "PESO": 10
+            },
+            "salida": [
+              "Envio: $12.50"
+            ]
+          },
+          {
+            "entradas": {
+              "PESO": 22.5
+            },
+            "salida": [
+              "Envio: $28.50"
+            ]
+          },
+          {
+            "entradas": {
+              "PESO": 31
+            },
+            "salida": [
+              "Muy pesado",
+              "Envio:  $0.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Ya puedes programar una tabla de precios con tramos, como la de cualquier empresa de envíos."
+    },
+    {
+      "id": "COB-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Ponerle nombre a un valor",
+      "explicacion": "`IF ESTADO = \"B\"` funciona, pero ¿qué era la B? El nivel **88** le pone nombre a un valor. Se escribe justo debajo del dato:\n\n`01 ESTADO PIC X VALUE \"A\".`\n\n`88 BLOQUEADA VALUE \"B\".`\n\nEl 88 no guarda nada: es una **pregunta con nombre**. `IF BLOQUEADA` quiere decir «si `ESTADO` vale B». No lleva `=`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PUERTA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PUERTA PIC X VALUE \"C\".\n    88 ABIERTA VALUE \"A\".\n    88 CERRADA VALUE \"C\".\n\nPROCEDURE DIVISION.\n    IF CERRADA\n        DISPLAY \"Toque el timbre\"\n    END-IF.\n    STOP RUN.\n",
+      "despues": "Muestra `Toque el timbre`. Se lee como una frase.",
+      "tarea": "Los nombres `ACTIVA` y `BLOQUEADA` ya están creados. Si la tarjeta está bloqueada, muestra `Llame al banco`; si no, `Puede pagar`. Usa el nombre, no la letra.",
+      "pista": "`IF BLOQUEADA`, un `DISPLAY`, `ELSE`, otro `DISPLAY` y `END-IF.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TARJETA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ESTADO PIC X VALUE \"A\".\n    88 ACTIVA VALUE \"A\".\n    88 BLOQUEADA VALUE \"B\".\n\nPROCEDURE DIVISION.\n    *> Pregunta aquí si está bloqueada\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Puede pagar"
+            ]
+          },
+          {
+            "entradas": {
+              "ESTADO": "B"
+            },
+            "salida": [
+              "Llame al banco"
+            ]
+          }
+        ]
+      },
+      "exito": "Quien lea IF BLOQUEADA no necesita saber qué letra es."
+    },
+    {
+      "id": "COB-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El 88 debajo del dato equivocado",
+      "explicacion": "Un nivel 88 pregunta por el dato que tiene **justo encima**. No importa cómo se llame: importa dónde está.\n\nSi alguien mete un dato nuevo en medio, el 88 cambia de dueño sin que nadie lo note. El programa funciona, pero pregunta por otra cosa.\n\nUn 88 también admite tramos y listas: `VALUE 18 THRU 99`, `VALUE 6 7`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CALENDARIO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DIA PIC 9 VALUE 7.\n    88 FIN-DE-SEMANA VALUE 6 7.\n01 MES PIC 99 VALUE 1.\n\nPROCEDURE DIVISION.\n    IF FIN-DE-SEMANA\n        DISPLAY \"Cerrado\"\n    END-IF.\n    STOP RUN.\n",
+      "despues": "El 88 está debajo de `DIA`, y el día 7 está en su lista: muestra `Cerrado`.",
+      "tarea": "Una persona de 20 años no puede entrar, porque el programa está mirando el número de mesa. Arréglalo moviendo una línea. Debe mostrar `Puede entrar` y `Mesa: 03`.",
+      "pista": "`ES-ADULTO` tiene que ir debajo del dato por el que pregunta.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. SALON.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EDAD PIC 99 VALUE 20.\n01 MESA PIC 99 VALUE 3.\n    88 ES-ADULTO VALUE 18 THRU 99.\n\nPROCEDURE DIVISION.\n    IF ES-ADULTO\n        DISPLAY \"Puede entrar\"\n    ELSE\n        DISPLAY \"Solo con un adulto\"\n    END-IF.\n    DISPLAY \"Mesa: \" MESA.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Puede entrar",
+              "Mesa: 03"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 15,
+              "MESA": 40
+            },
+            "salida": [
+              "Solo con un adulto",
+              "Mesa: 40"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 18
+            },
+            "salida": [
+              "Puede entrar",
+              "Mesa: 03"
+            ]
+          }
+        ]
+      },
+      "exito": "Una línea en su sitio y la pregunta vuelve a ser la correcta."
+    },
+    {
+      "id": "COB-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El camino de un pedido",
+      "explicacion": "Un nombre de nivel 88 también sirve para **cambiar** el dato: `SET ENVIADO TO TRUE` guarda en `ESTADO` el valor de `ENVIADO`. Así la letra se escribe en un solo sitio.\n\nY con `EVALUATE TRUE`, cada `WHEN` puede ser uno de esos nombres.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LAMPARA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LAMPARA PIC X VALUE \"0\".\n    88 APAGADA VALUE \"0\".\n    88 ENCENDIDA VALUE \"1\".\n\nPROCEDURE DIVISION.\n    IF APAGADA\n        SET ENCENDIDA TO TRUE\n    ELSE\n        SET APAGADA TO TRUE\n    END-IF.\n    DISPLAY \"Lampara: \" LAMPARA.\n    STOP RUN.\n",
+      "despues": "Muestra `Lampara: 1`. Cada vez que se ejecute con lo contrario, cambia al otro.",
+      "tarea": "Escribe el programa desde cero. Crea `ESTADO`, de 1 letra, con `P`, y debajo tres nombres: `PENDIENTE` para `P`, `ENVIADO` para `E` y `ENTREGADO` para `T`.\n\nSi está pendiente, pásalo a enviado y muestra `Sale hoy`. Si está enviado, pásalo a entregado y muestra `Llego a casa`. Si no, `Nada que hacer`. Al final muestra `Estado: ` y la letra: `Estado: E`.",
+      "pista": "`EVALUATE TRUE` con `WHEN PENDIENTE` y `WHEN ENVIADO`. Para cambiar: `SET ENVIADO TO TRUE`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "ESTADO": "E"
+            },
+            "salida": [
+              "Sale hoy",
+              "Estado: E"
+            ]
+          },
+          {
+            "entradas": {
+              "ESTADO": "E"
+            },
+            "salida": [
+              "Llego a casa",
+              "Estado: T"
+            ]
+          },
+          {
+            "entradas": {
+              "ESTADO": "T"
+            },
+            "salida": [
+              "Nada que hacer",
+              "Estado: T"
+            ]
+          }
+        ]
+      },
+      "exito": "Un pedido que avanza de estado en estado. Así trabajan las tiendas en línea por dentro."
+    },
+    {
+      "id": "COB-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Tramos con nombre",
+      "explicacion": "Si pones los tramos en niveles 88, las reglas quedan **arriba, junto al dato**, y las instrucciones se leen solas.\n\nCuando la edad para pagar medio pasaje cambie, solo tocas una línea de `WORKING-STORAGE`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BATERIA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CARGA PIC 9(3) VALUE 15.\n    88 CARGA-BAJA VALUE 0 THRU 20.\n    88 CARGA-MEDIA VALUE 21 THRU 80.\n    88 CARGA-ALTA VALUE 81 THRU 100.\n\nPROCEDURE DIVISION.\n    EVALUATE TRUE\n        WHEN CARGA-BAJA\n            DISPLAY \"Conecte el cargador\"\n        WHEN CARGA-MEDIA\n            DISPLAY \"Todo bien\"\n        WHEN CARGA-ALTA\n            DISPLAY \"Lista\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "despues": "Con 15 muestra `Conecte el cargador`.",
+      "tarea": "Los cuatro tramos ya tienen nombre. Los niños viajan `Gratis`; los jóvenes y los mayores, `Medio pasaje`; los adultos, `Pasaje completo`. Con cualquier otra edad, `Revise la edad`.",
+      "pista": "`EVALUATE TRUE` y un `WHEN` por nombre. `JOVEN` y `MAYOR` pueden ir en dos `WHEN` seguidos.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PASAJES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EDAD PIC 9(3) VALUE 34.\n    88 NINO VALUE 0 THRU 12.\n    88 JOVEN VALUE 13 THRU 17.\n    88 ADULTO VALUE 18 THRU 64.\n    88 MAYOR VALUE 65 THRU 120.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí el EVALUATE\n\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pasaje completo"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 12
+            },
+            "salida": [
+              "Gratis"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 13
+            },
+            "salida": [
+              "Medio pasaje"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 70
+            },
+            "salida": [
+              "Medio pasaje"
+            ]
+          },
+          {
+            "entradas": {
+              "EDAD": 300
+            },
+            "salida": [
+              "Revise la edad"
+            ]
+          }
+        ]
+      },
+      "exito": "Las reglas arriba, las decisiones abajo, y todo con palabras."
+    },
+    {
+      "id": "COB-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El hueco entre dos tramos",
+      "explicacion": "Los tramos tienen que tocarse sin dejar huecos y sin pisarse. Si uno acaba en 499 y el siguiente empieza en 501, el **500** no es de nadie.\n\nEstos fallos se esconden, porque con casi todos los números el programa va bien. Para encontrarlos, prueba siempre **los bordes**: el último de un tramo y el primero del siguiente.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. IMPUESTOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SUELDO PIC 9(5) VALUE 1000.\n    88 SUELDO-BAJO VALUE 0 THRU 999.\n    88 SUELDO-MEDIO VALUE 1000 THRU 4999.\n    88 SUELDO-ALTO VALUE 5000 THRU 99999.\n\nPROCEDURE DIVISION.\n    EVALUATE TRUE\n        WHEN SUELDO-BAJO\n            DISPLAY \"Tasa 0\"\n        WHEN SUELDO-MEDIO\n            DISPLAY \"Tasa 10\"\n        WHEN SUELDO-ALTO\n            DISPLAY \"Tasa 20\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "despues": "999 es bajo y 1000 es medio: no queda ningún número en medio.",
+      "tarea": "Un cliente con 500 puntos sale `Sin categoria`, y tendría que ser plata. Arregla el tramo, sin tocar las instrucciones.",
+      "pista": "Mira dónde acaba `BRONCE` y dónde empieza `PLATA`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CLUB.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PUNTOS PIC 9(4) VALUE 500.\n    88 BRONCE VALUE 0 THRU 499.\n    88 PLATA VALUE 501 THRU 1999.\n    88 ORO VALUE 2000 THRU 9999.\n\nPROCEDURE DIVISION.\n    EVALUATE TRUE\n        WHEN BRONCE\n            DISPLAY \"Cliente bronce\"\n        WHEN PLATA\n            DISPLAY \"Cliente plata\"\n        WHEN ORO\n            DISPLAY \"Cliente oro\"\n        WHEN OTHER\n            DISPLAY \"Sin categoria\"\n    END-EVALUATE.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Cliente plata"
+            ]
+          },
+          {
+            "entradas": {
+              "PUNTOS": 500
+            },
+            "salida": [
+              "Cliente plata"
+            ]
+          },
+          {
+            "entradas": {
+              "PUNTOS": 499
+            },
+            "salida": [
+              "Cliente bronce"
+            ],
+            "mensaje": "Con 499 puntos sigue siendo bronce. El 500 es el primero de plata."
+          },
+          {
+            "entradas": {
+              "PUNTOS": 1999
+            },
+            "salida": [
+              "Cliente plata"
+            ]
+          },
+          {
+            "entradas": {
+              "PUNTOS": 2000
+            },
+            "salida": [
+              "Cliente oro"
+            ]
+          }
+        ]
+      },
+      "exito": "Encontraste el número perdido. Probar los bordes es media prueba."
+    },
+    {
+      "id": "COB-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La comisión del vendedor",
+      "explicacion": "Es hora de juntar lo que sabes: tramos con nombre, `EVALUATE`, párrafos, redondeo y formato.\n\nLos tramos de un dato con decimales también los llevan: si uno acaba en `4999.99`, el siguiente empieza en `5000`. Con `4999` a secas, `4999.50` quedaría en el hueco.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PUNTAJE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 KILOS PIC 9(3)V9 VALUE 9.9.\n    88 LIGERO VALUE 0 THRU 9.9.\n    88 PESADO VALUE 10 THRU 999.9.\n\nPROCEDURE DIVISION.\n    IF LIGERO\n        DISPLAY \"Una persona\"\n    ELSE\n        DISPLAY \"Dos personas\"\n    END-IF.\n    STOP RUN.\n",
+      "despues": "Con 9.9 kilos muestra `Una persona`, y con 10, `Dos personas`.",
+      "tarea": "Escribe el programa desde cero. Crea `VENTAS`, con 6 cifras y 2 decimales, con `12000`, y sus tramos: `META-BAJA` hasta 4999.99, `META-MEDIA` de 5000 a 9999.99 y `META-ALTA` desde 10000 hasta 999999.99. Crea `TASA`, de 2 cifras, con `0`; `COMISION`, igual que `VENTAS`; y `VER-COMISION` con la imagen `$$$,$$9.99`.\n\nLa tasa es 2 en la meta baja, 5 en la media y 8 en la alta. La comisión es ese porcentaje de las ventas, redondeado. Muestra `Tasa: 08` y `Comision:` con el valor: `$960.00`.",
+      "pista": "Tres párrafos ayudan: `BUSCAR-TASA`, `CALCULAR` y `MOSTRAR`. No olvides `STOP RUN.` antes del primero.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TASA": 8,
+              "COMISION": 960
+            },
+            "salida": [
+              "Tasa: 08",
+              "Comision:   $960.00"
+            ]
+          },
+          {
+            "entradas": {
+              "VENTAS": 4999.99
+            },
+            "salida": [
+              "Tasa: 02",
+              "Comision:   $100.00"
+            ]
+          },
+          {
+            "entradas": {
+              "VENTAS": 5000
+            },
+            "salida": [
+              "Tasa: 05",
+              "Comision:   $250.00"
+            ]
+          },
+          {
+            "entradas": {
+              "VENTAS": 9999.99
+            },
+            "salida": [
+              "Tasa: 05",
+              "Comision:   $500.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 5. Tus programas ya deciden entre muchos caminos, y las reglas se leen como un reglamento."
+    }
+  ]
+}

@@ -1,0 +1,516 @@
+{
+  "id": "COB-8",
+  "nombre": "Archivos y proyecto final",
+  "pasos": [
+    "Leer un archivo",
+    "Totales",
+    "Escribir un archivo",
+    "El informe del banco"
+  ],
+  "retos": [
+    {
+      "id": "COB-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Leer un archivo",
+      "explicacion": "Hasta ahora los datos vivían dentro del programa. En un banco vienen de un **archivo**, con una ficha en cada línea.\n\nTres partes nuevas lo preparan: `SELECT` dice qué archivo es, `FD` dice cómo es cada línea, y `OPEN INPUT` lo abre para leer.\n\nCada `READ` trae **la siguiente línea** y la deja en el `01` del `FD`. Cuando no quedan más, hace lo de `AT END`. Por eso se lee en un ciclo, con un aviso, `FIN`, que lo para.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VER.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                DISPLAY PRODUCTO\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    STOP RUN.\n",
+      "despues": "Muestra `Pan`, `Leche`, `Cafe` y `Queso`. El archivo `ventas.txt` ya existe en este editor, y tiene 4 líneas como `Pan       12000050`: 10 letras del producto, 3 cifras de cantidad y 5 del precio.",
+      "tarea": "Cuenta cuántas ventas tiene el archivo. Cuando haya línea, suma 1 a `LINEAS`. Al final, muestra `Ventas: 004`.",
+      "pista": "Falta el `NOT AT END`, con su `ADD`, entre el `AT END` y el `END-READ`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CONTAR.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 LINEAS PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            *> Aquí va lo que se hace con cada línea\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    DISPLAY \"Ventas: \" LINEAS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "LINEAS": 4
+            },
+            "salida": [
+              "Ventas: 004"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "salida": [
+              "Ventas: 003"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": []
+            },
+            "salida": [
+              "Ventas: 000"
+            ]
+          }
+        ]
+      },
+      "exito": "Tu programa ya trabaja con datos de fuera. Con 4 líneas o con 4 millones, es el mismo."
+    },
+    {
+      "id": "COB-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La última línea, dos veces",
+      "explicacion": "Cuando el archivo se acaba, `READ` no trae nada, pero la ficha **conserva la última línea**. Si después del `READ` sumas sin preguntar, la última venta se cuenta otra vez.\n\nEs el fallo más famoso al leer archivos. Se evita poniendo el trabajo dentro de `NOT AT END`: solo se hace cuando de verdad llegó una línea.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NOMBRES.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                DISPLAY \"- \" PRODUCTO\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    DISPLAY \"Fin de la lista\".\n    STOP RUN.\n",
+      "despues": "Cada producto sale una sola vez, `Queso` también.",
+      "tarea": "Las cantidades del archivo son 120, 45, 8 y 5: en total, 178. El programa muestra `Unidades: 00183`. Arréglalo para que muestre `Unidades: 00178`.",
+      "pista": "El `ADD` tiene que ir dentro del `READ`, detrás de `NOT AT END`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. UNIDADES.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 UNIDADES PIC 9(5) VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n        END-READ\n        ADD CANTIDAD TO UNIDADES\n    END-PERFORM.\n    CLOSE VENTAS.\n    DISPLAY \"Unidades: \" UNIDADES.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "UNIDADES": 178
+            },
+            "salida": [
+              "Unidades: 00178"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "salida": [
+              "Unidades: 00319"
+            ]
+          }
+        ]
+      },
+      "exito": "Las cuentas cuadran. Cuando un total salga un poco más alto de lo que debe, piensa en la última línea."
+    },
+    {
+      "id": "COB-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El listado de ventas",
+      "explicacion": "Un programa que lee un archivo tiene siempre el mismo esqueleto: abrir, repetir la lectura hasta el final y cerrar. Cambia lo que haces con cada línea.\n\nLa ficha del `FD` se puede pasar a una línea con columnas, como en el nivel 6.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUENTAS.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n\nPROCEDURE DIVISION.\n    OPEN INPUT MOVIMIENTOS.\n    PERFORM UNTIL FIN = \"S\"\n        READ MOVIMIENTOS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                DISPLAY CUENTA \" \" TIPO \" \" MONTO\n        END-READ\n    END-PERFORM.\n    CLOSE MOVIMIENTOS.\n    STOP RUN.\n",
+      "despues": "Lee otro archivo de este editor, `movimientos.txt`: 4 cifras de la cuenta, una letra del tipo y 7 cifras del monto.",
+      "tarea": "Escribe el programa desde cero. Lee `ventas.txt`: el archivo se llama `VENTAS`, y su línea, `VENTA`, tiene `PRODUCTO` (10 letras), `CANTIDAD` (3 cifras) y `PRECIO` (3 cifras y 2 decimales).\n\nCrea `FIN`, de 1 letra, con `N`, y el grupo `LINEA` con `L-PRODUCTO PIC X(12)`, `L-CANTIDAD PIC ZZ9` y `L-PRECIO PIC ZZZ9.99`. Muestra una línea por venta.",
+      "pista": "Copia el esqueleto del ejemplo y cambia el archivo y la ficha. Dentro de `NOT AT END` van tres `MOVE` y `DISPLAY LINEA`, sin puntos.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pan         120   0.50",
+              "Leche        45   1.25",
+              "Cafe          8   9.90",
+              "Queso         5  14.00"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "salida": [
+              "Arroz        10   2.00",
+              "Azucar      300   1.10",
+              "Sal           9   0.80"
+            ]
+          }
+        ]
+      },
+      "exito": "Escribiste entero un programa que lee un archivo. Ese esqueleto te sirve para todos."
+    },
+    {
+      "id": "COB-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El total del archivo",
+      "explicacion": "Con cada línea puedes hacer cuentas, igual que con una casilla de una tabla. El acumulador empieza en cero antes de abrir, crece en cada lectura, y se muestra después de cerrar.\n\nEn `COMPUTE` el mismo dato puede ir a los dos lados: `COMPUTE TOTAL = TOTAL + CANTIDAD` coge lo que había y le suma.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. MONTOS.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 SUMA PIC 9(6)V99 VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT MOVIMIENTOS.\n    PERFORM UNTIL FIN = \"S\"\n        READ MOVIMIENTOS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                ADD MONTO TO SUMA\n        END-READ\n    END-PERFORM.\n    CLOSE MOVIMIENTOS.\n    DISPLAY \"Suma: \" SUMA.\n    STOP RUN.\n",
+      "despues": "Muestra `Suma: 000951.25`, lo que se movió en total.",
+      "tarea": "Calcula cuánto se vendió: suma cantidad por precio de todas las ventas en `TOTAL`. El programa muestra después `Vendido:` y `$265.45`.",
+      "pista": "Dentro de `NOT AT END` va una sola instrucción, un `COMPUTE`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VENDIDO.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 TOTAL PIC 9(6)V99 VALUE 0.\n01 VER-TOTAL PIC $$$,$$9.99.\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                CONTINUE\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    MOVE TOTAL TO VER-TOTAL.\n    DISPLAY \"Vendido:\" VER-TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 265.45
+            },
+            "salida": [
+              "Vendido:   $265.45"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "salida": [
+              "Vendido:   $357.20"
+            ]
+          }
+        ]
+      },
+      "exito": "Una multiplicación y una suma por línea. Así se cierra la caja de una tienda."
+    },
+    {
+      "id": "COB-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El archivo cerrado",
+      "explicacion": "Un archivo se **abre** antes de leerlo y se **cierra** al terminar. Es como un cajón: si está cerrado, no puedes sacar nada.\n\nEl orden importa. `OPEN` va **antes** del ciclo, una sola vez. `CLOSE`, **después**. Si `CLOSE` queda dentro del ciclo, la primera vuelta va bien y la segunda encuentra el cajón cerrado.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PRIMERA.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    READ VENTAS\n        AT END\n            DISPLAY \"Esta vacio\"\n        NOT AT END\n            DISPLAY \"Primera: \" PRODUCTO\n    END-READ.\n    CLOSE VENTAS.\n    STOP RUN.\n",
+      "despues": "Para leer solo la primera línea no hace falta un ciclo. Muestra `Primera: Pan`.",
+      "tarea": "Este programa lee la primera línea y después falla. Arréglalo para que muestre `Movimientos: 004`.",
+      "pista": "Mira dónde está `CLOSE`. Al sacarlo del ciclo, lleva punto.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. MOVER.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 CUANTOS PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT MOVIMIENTOS.\n    PERFORM UNTIL FIN = \"S\"\n        READ MOVIMIENTOS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                ADD 1 TO CUANTOS\n        END-READ\n        CLOSE MOVIMIENTOS\n    END-PERFORM.\n    DISPLAY \"Movimientos: \" CUANTOS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "CUANTOS": 4
+            },
+            "salida": [
+              "Movimientos: 004"
+            ]
+          },
+          {
+            "archivos": {
+              "movimientos.txt": [
+                "2001R0004000",
+                "2002D0004000"
+              ]
+            },
+            "salida": [
+              "Movimientos: 002"
+            ]
+          }
+        ]
+      },
+      "exito": "Abrir una vez, leer muchas, cerrar una vez."
+    },
+    {
+      "id": "COB-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Depósitos y retiros",
+      "explicacion": "No todas las líneas hacen lo mismo. En `movimientos.txt`, el `TIPO` dice si es un depósito (`D`) o un retiro (`R`). Un `EVALUATE` manda cada línea a su acumulador.\n\nAl restar puede salir un número negativo, así que `SALDO` lleva `S`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. GRANDES.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 GRANDES PIC 9(3) VALUE 0.\n01 CHICOS PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT MOVIMIENTOS.\n    PERFORM UNTIL FIN = \"S\"\n        READ MOVIMIENTOS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                IF MONTO > 200\n                    ADD 1 TO GRANDES\n                ELSE\n                    ADD 1 TO CHICOS\n                END-IF\n        END-READ\n    END-PERFORM.\n    CLOSE MOVIMIENTOS.\n    DISPLAY \"Grandes: \" GRANDES \" Chicos: \" CHICOS.\n    STOP RUN.\n",
+      "despues": "Reparte las líneas en dos cuentas: `Grandes: 002 Chicos: 002`.",
+      "tarea": "Escribe el programa desde cero. Lee `movimientos.txt`: el archivo es `MOVIMIENTOS`, y su línea, `MOVIMIENTO`, tiene `CUENTA` (4 cifras), `TIPO` (1 letra) y `MONTO` (5 cifras y 2 decimales).\n\nCrea `FIN`; `DEPOSITOS` y `RETIROS`, con 6 cifras y 2 decimales, con `0`; `SALDO`, igual, con signo; y `VER-SALDO` con la imagen `ZZZ,ZZ9.99-`.\n\nSuma cada monto donde corresponda. Al final muestra `Depositos: 000750.75`, `Retiros: 000200.50` y `Saldo:` con la diferencia: `550.25`.",
+      "pista": "Dentro de `NOT AT END` va un `EVALUATE TIPO` con dos `WHEN`. Después de cerrar: `COMPUTE SALDO = DEPOSITOS - RETIROS.`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Depositos: 000750.75",
+              "Retiros: 000200.50",
+              "Saldo:    550.25"
+            ]
+          },
+          {
+            "archivos": {
+              "movimientos.txt": [
+                "2001R0004000",
+                "2002D0004000",
+                "2003R0001000"
+              ]
+            },
+            "salida": [
+              "Depositos: 000040.00",
+              "Retiros: 000050.00",
+              "Saldo:     10.00-"
+            ]
+          }
+        ]
+      },
+      "exito": "Un archivo entra y un balance sale. Los bancos hacen esto cada noche, con millones de líneas."
+    },
+    {
+      "id": "COB-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Escribir un archivo",
+      "explicacion": "Un programa también puede **crear** archivos. Se abre con `OPEN OUTPUT`, y cada `WRITE` escribe una línea.\n\nHay una diferencia que confunde a todo el mundo: `READ` usa el nombre del **archivo**, y `WRITE` usa el de su **línea**, el `01` que está debajo del `FD`.\n\nPrimero pones el texto en la línea con `MOVE`, y después la escribes.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NOTA.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT AVISOS ASSIGN TO \"avisos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD AVISOS.\n01 AVISO PIC X(30).\n\nPROCEDURE DIVISION.\n    OPEN OUTPUT AVISOS.\n    MOVE \"Cerrado el lunes\" TO AVISO.\n    WRITE AVISO.\n    CLOSE AVISOS.\n    STOP RUN.\n",
+      "despues": "No muestra nada en pantalla: el texto queda en `avisos.txt`. Al ejecutar, este editor te enseña también los archivos que creaste.",
+      "tarea": "Escribe dos líneas en `lista.txt`: `Pan` y `Huevos`. El programa termina mostrando `Lista guardada`.",
+      "pista": "Cuatro instrucciones: `MOVE`, `WRITE`, `MOVE` y `WRITE`. En `WRITE` va `RENGLON`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. COMPRAS.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT LISTA ASSIGN TO \"lista.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD LISTA.\n01 RENGLON PIC X(20).\n\nPROCEDURE DIVISION.\n    OPEN OUTPUT LISTA.\n    *> Escribe aquí las dos líneas\n\n    CLOSE LISTA.\n    DISPLAY \"Lista guardada\".\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "escribe": {
+              "lista.txt": [
+                "Pan",
+                "Huevos"
+              ]
+            },
+            "salida": [
+              "Lista guardada"
+            ]
+          }
+        ]
+      },
+      "exito": "Tu programa dejó algo guardado. Aunque termine, el archivo sigue ahí."
+    },
+    {
+      "id": "COB-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El archivo que se borra solo",
+      "explicacion": "`OPEN OUTPUT` crea el archivo **vacío**. Si ya existía, lo que tenía se pierde.\n\nSi lo abres dentro del ciclo, en cada vuelta empieza de cero, y al final solo queda la última línea. Se abre **una vez**, antes del ciclo.\n\nUn mismo `OPEN` puede abrir los dos: `OPEN INPUT VENTAS OUTPUT REPORTE.` Y `WRITE RENGLON FROM PRODUCTO` hace el `MOVE` y el `WRITE` juntos.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NUMEROS.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT SALIDA ASSIGN TO \"numeros.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD SALIDA.\n01 RENGLON PIC X(5).\n\nWORKING-STORAGE SECTION.\n01 I PIC 9.\n\nPROCEDURE DIVISION.\n    OPEN OUTPUT SALIDA.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3\n        WRITE RENGLON FROM I\n    END-PERFORM.\n    CLOSE SALIDA.\n    STOP RUN.\n",
+      "despues": "Deja tres líneas en `numeros.txt`: `1`, `2` y `3`.",
+      "tarea": "Este programa debería guardar los 4 productos en `reporte.txt`, y solo queda `Queso`. Arréglalo.",
+      "pista": "Saca del ciclo el `OPEN OUTPUT` y el `CLOSE` del reporte. Uno va antes y el otro después.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. GUARDAR.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n    SELECT REPORTE ASSIGN TO \"reporte.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\nFD REPORTE.\n01 RENGLON PIC X(10).\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                OPEN OUTPUT REPORTE\n                WRITE RENGLON FROM PRODUCTO\n                CLOSE REPORTE\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "escribe": {
+              "reporte.txt": [
+                "Pan",
+                "Leche",
+                "Cafe",
+                "Queso"
+              ]
+            }
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "escribe": {
+              "reporte.txt": [
+                "Arroz",
+                "Azucar",
+                "Sal"
+              ]
+            }
+          }
+        ]
+      },
+      "exito": "Los cuatro están. Antes de escribir OPEN OUTPUT, piensa si ese archivo ya guarda algo."
+    },
+    {
+      "id": "COB-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La lista de lo que falta",
+      "explicacion": "Muchos programas leen un archivo y escriben otro con **solo algunas** líneas. A eso se le llama filtrar.\n\nDentro del `READ` puedes llamar a un párrafo: `PERFORM REVISAR`. Así el ciclo se queda corto y la decisión tiene su nombre.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CAROS.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n    SELECT CAROS ASSIGN TO \"caros.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\nFD CAROS.\n01 RENGLON PIC X(10).\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS OUTPUT CAROS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                PERFORM REVISAR\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS CAROS.\n    STOP RUN.\n\nREVISAR.\n    IF PRECIO > 5\n        WRITE RENGLON FROM PRODUCTO\n    END-IF.\n",
+      "despues": "En `caros.txt` quedan `Cafe` y `Queso`, los que valen más de 5.",
+      "tarea": "Escribe el programa desde cero. Lee `ventas.txt`, con la ficha de siempre: `PRODUCTO`, de 10 letras; `CANTIDAD`, de 3 cifras; y `PRECIO`, con 3 cifras y 2 decimales.\n\nEscribe `reponer.txt`: el archivo es `REPONER`, y su línea, `RENGLON`, tiene `R-PRODUCTO PIC X(12)` y `R-CANTIDAD PIC ZZ9`. Lleva solo los productos con **menos de 10** unidades.\n\nCuéntalos en `FALTAN`, de 2 cifras, y al final muestra `Por reponer: 02`.",
+      "pista": "Dos `SELECT` y dos `FD`. En `REVISAR`, dentro del `IF`: dos `MOVE`, `WRITE RENGLON` y `ADD 1 TO FALTAN`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "escribe": {
+              "reponer.txt": [
+                "Cafe          8",
+                "Queso         5"
+              ]
+            },
+            "salida": [
+              "Por reponer: 02"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "escribe": {
+              "reponer.txt": [
+                "Sal           9"
+              ]
+            },
+            "salida": [
+              "Por reponer: 01"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": []
+            },
+            "escribe": {
+              "reponer.txt": []
+            },
+            "salida": [
+              "Por reponer: 00"
+            ]
+          }
+        ]
+      },
+      "exito": "Entra un archivo grande y sale una lista corta con lo que importa."
+    },
+    {
+      "id": "COB-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Título, detalle y pie",
+      "explicacion": "Casi todos los informes tienen tres partes. El **título** se escribe una vez, antes del ciclo. El **detalle**, una vez por línea. El **pie**, con el total, una vez al final.\n\nCada parte es un párrafo, y la parte principal los llama en su momento.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PARTES.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 N PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    PERFORM TITULO.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                PERFORM DETALLE\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    PERFORM PIE.\n    STOP RUN.\n\nTITULO.\n    DISPLAY \"== PRODUCTOS ==\".\n\nDETALLE.\n    ADD 1 TO N.\n    DISPLAY N \" \" PRODUCTO.\n\nPIE.\n    DISPLAY \"== \" N \" en total ==\".\n",
+      "despues": "El título sale una vez, los productos numerados, y el pie con la cuenta.",
+      "tarea": "El informe ya tiene título y pie. Completa el párrafo `DETALLE`: calcula `IMPORTE` (cantidad por precio), súmalo a `TOTAL`, pasa el producto y el importe a `LINEA`, y escribe `RENGLON` desde `LINEA`.",
+      "pista": "Cinco líneas: `COMPUTE`, `ADD`, dos `MOVE` y `WRITE RENGLON FROM LINEA.`",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. INFORME-VENTAS.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n    SELECT INFORME ASSIGN TO \"informe.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\nFD INFORME.\n01 RENGLON PIC X(30).\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 IMPORTE PIC 9(5)V99.\n01 TOTAL PIC 9(6)V99 VALUE 0.\n01 LINEA.\n    05 L-NOMBRE PIC X(12).\n    05 L-IMPORTE PIC ZZ,ZZ9.99.\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS OUTPUT INFORME.\n    PERFORM TITULO.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                PERFORM DETALLE\n        END-READ\n    END-PERFORM.\n    PERFORM PIE.\n    CLOSE VENTAS INFORME.\n    DISPLAY \"Informe listo\".\n    STOP RUN.\n\nTITULO.\n    WRITE RENGLON FROM \"VENTAS DEL DIA\".\n\nDETALLE.\n    *> Completa aquí el detalle\n\nPIE.\n    MOVE \"TOTAL\" TO L-NOMBRE.\n    MOVE TOTAL TO L-IMPORTE.\n    WRITE RENGLON FROM LINEA.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "escribe": {
+              "informe.txt": [
+                "VENTAS DEL DIA",
+                "Pan             60.00",
+                "Leche           56.25",
+                "Cafe            79.20",
+                "Queso           70.00",
+                "TOTAL          265.45"
+              ]
+            },
+            "salida": [
+              "Informe listo"
+            ]
+          },
+          {
+            "archivos": {
+              "ventas.txt": [
+                "Arroz     01000200",
+                "Azucar    30000110",
+                "Sal       00900080"
+              ]
+            },
+            "escribe": {
+              "informe.txt": [
+                "VENTAS DEL DIA",
+                "Arroz           20.00",
+                "Azucar         330.00",
+                "Sal              7.20",
+                "TOTAL          357.20"
+              ]
+            },
+            "salida": [
+              "Informe listo"
+            ]
+          }
+        ]
+      },
+      "exito": "Un informe con principio, medio y final, y cada parte en su párrafo."
+    },
+    {
+      "id": "COB-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El informe vacío",
+      "explicacion": "A veces un programa funciona sin ningún error, y el informe sale **vacío**. Lo primero que hay que mirar es si el ciclo llegó a dar alguna vuelta.\n\n`PERFORM UNTIL` mira la condición **antes** de la primera vuelta. Si el aviso de final ya empieza encendido, el ciclo no entra nunca: no lee, no suma y no avisa.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REVISION.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT VENTAS ASSIGN TO \"ventas.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD VENTAS.\n01 VENTA.\n    05 PRODUCTO PIC X(10).\n    05 CANTIDAD PIC 9(3).\n    05 PRECIO PIC 9(3)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n01 VUELTAS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT VENTAS.\n    PERFORM UNTIL FIN = \"S\"\n        READ VENTAS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                ADD 1 TO VUELTAS\n        END-READ\n    END-PERFORM.\n    CLOSE VENTAS.\n    IF VUELTAS = 0\n        DISPLAY \"Ojo: no se leyo nada\"\n    ELSE\n        DISPLAY \"Leidas: \" VUELTAS\n    END-IF.\n    STOP RUN.\n",
+      "despues": "Muestra `Leidas: 04`. Contar las vueltas es una buena manera de descubrir un informe vacío.",
+      "tarea": "Este programa debería sumar los montos y muestra `Total: 000000.00`. Encuentra por qué no lee nada y arréglalo. El total es `000951.25`.",
+      "pista": "¿Con qué valor empieza `FIN`, y con cuál se para el ciclo?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUMA-TODO.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"S\".\n01 TOTAL PIC 9(6)V99 VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT MOVIMIENTOS.\n    PERFORM UNTIL FIN = \"S\"\n        READ MOVIMIENTOS\n            AT END\n                MOVE \"S\" TO FIN\n            NOT AT END\n                ADD MONTO TO TOTAL\n        END-READ\n    END-PERFORM.\n    CLOSE MOVIMIENTOS.\n    DISPLAY \"Total: \" TOTAL.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 951.25
+            },
+            "salida": [
+              "Total: 000951.25"
+            ]
+          },
+          {
+            "archivos": {
+              "movimientos.txt": [
+                "2001R0004000",
+                "2002D0004000"
+              ]
+            },
+            "salida": [
+              "Total: 000080.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Una letra al empezar decidía si el programa trabajaba o no."
+    },
+    {
+      "id": "COB-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El informe del banco",
+      "explicacion": "El proyecto final del curso de COBOL. Es, en pequeño, lo que un banco hace cada noche: leer los movimientos del día, clasificarlos, calcular el saldo y dejar un informe escrito.\n\nUsa todo lo que sabes. Un nivel 88 hace que el ciclo se lea solo: `PERFORM UNTIL NO-HAY-MAS`, y al final del archivo, `SET NO-HAY-MAS TO TRUE`.\n\nUn programa serio no se fía de los datos: si llega un tipo desconocido, no toca el saldo, lo apunta y sigue.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ULTIMO.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n    88 NO-HAY-MAS VALUE \"S\".\n01 LEIDAS PIC 99 VALUE 0.\n\nPROCEDURE DIVISION.\n    OPEN INPUT MOVIMIENTOS.\n    PERFORM UNTIL NO-HAY-MAS\n        READ MOVIMIENTOS\n            AT END\n                SET NO-HAY-MAS TO TRUE\n            NOT AT END\n                ADD 1 TO LEIDAS\n        END-READ\n    END-PERFORM.\n    CLOSE MOVIMIENTOS.\n    DISPLAY \"Leidas: \" LEIDAS.\n    STOP RUN.\n",
+      "despues": "El mismo esqueleto de siempre, con el final escrito en palabras.",
+      "tarea": "Las partes de archivos y datos ya están escritas. Te toca la `PROCEDURE DIVISION`.\n\nEscribe en `informe.txt` una primera línea, `MOVIMIENTOS DEL DIA`. Después, una línea por movimiento, con la cuenta, el concepto y el monto. Con tipo `D`, suma al saldo y el concepto es `Deposito`. Con `R`, resta y es `Retiro`. Con cualquier otro, suma 1 a `MALOS`, el concepto es `Error` y el saldo no cambia. La última línea es `ULTIMA`, con el saldo.\n\nAl final muestra en pantalla `Informe listo. Con error: 00`.",
+      "pista": "Un párrafo `PROCESAR` limpia `LINEA`, pasa la cuenta y el monto, decide con `EVALUATE TIPO` y escribe `RENGLON FROM LINEA`. El saldo va a `U-SALDO` después del ciclo.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BANCO.\n\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT MOVIMIENTOS ASSIGN TO \"movimientos.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n    SELECT INFORME ASSIGN TO \"informe.txt\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD MOVIMIENTOS.\n01 MOVIMIENTO.\n    05 CUENTA PIC 9(4).\n    05 TIPO PIC X.\n    05 MONTO PIC 9(5)V99.\nFD INFORME.\n01 RENGLON PIC X(40).\n\nWORKING-STORAGE SECTION.\n01 FIN PIC X VALUE \"N\".\n    88 NO-HAY-MAS VALUE \"S\".\n01 SALDO PIC S9(6)V99 VALUE 0.\n01 MALOS PIC 99 VALUE 0.\n01 LINEA.\n    05 L-CUENTA PIC 9(4).\n    05 FILLER PIC X(2).\n    05 L-CONCEPTO PIC X(10).\n    05 L-MONTO PIC ZZ,ZZ9.99.\n01 ULTIMA.\n    05 FILLER PIC X(16) VALUE \"SALDO\".\n    05 U-SALDO PIC ZZ,ZZ9.99-.\n\nPROCEDURE DIVISION.\n    *> Escribe aquí la parte principal\n\n    STOP RUN.\n\n*> Y aquí el párrafo PROCESAR\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": 550.25
+            },
+            "escribe": {
+              "informe.txt": [
+                "MOVIMIENTOS DEL DIA",
+                "1001  Deposito     500.00",
+                "1002  Retiro        80.50",
+                "1001  Retiro       120.00",
+                "1003  Deposito     250.75",
+                "SALDO              550.25"
+              ]
+            },
+            "salida": [
+              "Informe listo. Con error: 00"
+            ]
+          },
+          {
+            "archivos": {
+              "movimientos.txt": [
+                "3001R0090000",
+                "3002X0001500",
+                "3003D0010050"
+              ]
+            },
+            "escribe": {
+              "informe.txt": [
+                "MOVIMIENTOS DEL DIA",
+                "3001  Retiro       900.00",
+                "3002  Error         15.00",
+                "3003  Deposito     100.50",
+                "SALDO              799.50-"
+              ]
+            },
+            "salida": [
+              "Informe listo. Con error: 01"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste COBOL. Escribiste el programa que mueve el dinero mientras todos duermen: lees un archivo, decides, calculas y dejas un informe que cuadra."
+    }
+  ]
+}

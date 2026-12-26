@@ -3,11 +3,28 @@
 //   { entradas: { variable: valor }, tipos: { variable: 'numero' }, datos: { variable: valor }, salida: [línea, …], muestra: [texto, …],
 //     no_muestra: [texto, …], mayusculas_da_igual: bool, mensaje: 'si falla' }
 // «entradas» cambia el valor con que se crean esas variables, para comprobar que el programa funciona con otros números.
+// También se puede preguntar por lo que vale algo cuando el programa ya terminó:
+//   { prueba: 'mayor(3, 8)', da: 8 } o { prepara: 'local c = crear()', prueba: 'c(), c()', dan: [1, 2], salida: [línea, …] }
+// Ahí «salida» es solo lo que muestra la prueba.
+// Junto a los casos: usa / no_usa: [{ texto, mensaje }], palabras que el programa tiene que llevar o no.
 (function (raiz) {
   'use strict';
 
   function tiene(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function ver(v) { return typeof v === 'number' ? String(v) : '"' + v + '"'; }
+  // Un valor, escrito como en Lua.
+  function ver(v) {
+    if (v === null || v === undefined) return 'nil';
+    if (Array.isArray(v)) return '{' + v.slice(0, 12).map(ver).join(', ') + (v.length > 12 ? ', …' : '') + '}';
+    if (typeof v === 'object') return tiene(v, '\0') ? { 'function': 'una función' }[v['\0']] || 'una tabla' : '{' + Object.keys(v).map(function (k) { return (/^[A-Za-z_]\w*$/.test(k) ? k : '[' + (/^-?\d+$/.test(k) ? k : '"' + k + '"') + ']') + ' = ' + ver(v[k]); }).join(', ') + '}';
+    return typeof v === 'string' ? '"' + v + '"' : String(v);
+  }
+  // Dos valores son iguales si lo son sus partes. Con decimales se perdona lo que se pierde al redondear.
+  function iguales(a, b) {
+    if (typeof a === 'number' && typeof b === 'number') return a === b || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+    if (Array.isArray(b)) return Array.isArray(a) && a.length === b.length && b.every(function (x, i) { return iguales(a[i], x); });
+    if (b && typeof b === 'object') return !!a && typeof a === 'object' && !Array.isArray(a) && Object.keys(a).length === Object.keys(b).length && Object.keys(b).every(function (k) { return iguales(a[k], b[k]); });
+    return (a === undefined ? null : a) === b;
+  }
   function resumen(varias) {
     var t = varias.slice(0, 6).map(function (l) { return '«' + l + '»'; }).join(', ');
     return varias.length > 6 ? t + '…' : t;
@@ -25,6 +42,33 @@
     return l;
   }
   var TIPOS = { numero: 'un número, sin comillas.', texto: 'un texto, entre comillas.' };
+
+  // Lo que valen unas expresiones al terminar el programa.
+  function revisarPrueba(caso, r) {
+    var antes = caso.prepara ? 'Después de `' + caso.prepara.replace(/\n/g, '; ') + '`, ' : '', que = '`' + caso.prueba + '`';
+    if (!r.preparado) return 'Quita el `return` que está suelto al final del programa, fuera de las funciones.';
+    if (r.error) return antes + 'al pedir ' + que + ' el programa se detiene. ' + r.error.mensaje;
+    if (caso.salida) {
+      var salida = lineas(r.texto);
+      if (salida.join('\n') !== caso.salida.join('\n')) return antes + (caso.prepara ? 'el programa' : que) + ' debería mostrar ' + (caso.salida.length ? resumen(caso.salida) : 'nada') + ', y muestra ' + (salida.length ? resumen(salida) : 'nada') + '.';
+    }
+    var quiere = tiene(caso, 'dan') ? caso.dan : tiene(caso, 'da') ? [caso.da] : null;
+    if (!quiere) return '';
+    var da = r.da || [];
+    while (da.length && da.length > quiere.length && da[da.length - 1] === null) da = da.slice(0, -1);
+    if (da.length <= quiere.length ? iguales(quiere.map(function (_, i) { return da[i] === undefined ? null : da[i]; }), quiere) : false) return '';
+    var dice = function (l) { return l.length ? l.map(ver).join(', ') : 'nil'; };
+    return antes + que + ' da ' + dice(da) + ' y debería dar ' + dice(quiere) + '.' + (!da.length || da.every(function (x) { return x === null; }) ? ' `nil` es «nada»: o no se devuelve nada, o lo que se devuelve no existe.' : '');
+  }
+
+  // El programa sin notas ni textos, para buscar palabras en él.
+  function soloCodigo(s) {
+    return s.replace(/--\[\[[\s\S]*?(\]\]|$)|--.*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, function (x) { return /^["']/.test(x) ? '""' : ' '; });
+  }
+  function lleva(codigo, texto) {
+    if (/^\w+$/.test(texto)) return new RegExp('(^|\\W)' + texto + '(?!\\w)').test(codigo);
+    return codigo.replace(/\s+/g, '').indexOf(texto.replace(/\s+/g, '')) >= 0;
+  }
 
   // El primer motivo por el que un caso no se cumple, o '' si está bien.
   function revisar(caso, r) {
@@ -90,12 +134,16 @@
       if (!casos.length) { res.mensaje = 'Este reto no tiene comprobación.'; return res; }
       function seguir(i) {
         if (i === casos.length) {
+          var solo = soloCodigo(codigo);
+          var falta = (spec.usa || []).filter(function (u) { return !lleva(solo, u.texto); })[0] || (spec.no_usa || []).filter(function (u) { return lleva(solo, u.texto); })[0];
+          if (falta) { res.mensaje = falta.mensaje; return res; }
           res.aprobado = true;
           res.mensaje = 'Reto superado.';
           return res;
         }
-        return correr(codigo, casos[i].entradas, ver).then(function (r) {
-          var motivo = r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r);
+        var c = casos[i];
+        return correr(codigo, c.entradas, c.prueba ? [] : ver, c.prueba && { prepara: c.prepara, pide: c.prueba }).then(function (r) {
+          var motivo = c.prueba ? (c.mensaje && revisarPrueba(c, r) ? c.mensaje : revisarPrueba(c, r)) : r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r);
           if (!motivo) return seguir(i + 1);
           res.mensaje = mayuscula(motivo);
           return res;

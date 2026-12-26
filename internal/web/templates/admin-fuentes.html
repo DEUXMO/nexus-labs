@@ -1,0 +1,87 @@
+{{define "hora-fuente"}}<time datetime="{{.UTC.Format "2006-01-02T15:04:05Z"}}">{{.UTC.Format "02/01/2006"}}</time>{{end}}
+
+{{define "reintentar-fuente"}}<form class="admin-rol-form" method="post" action="/admin/fuentes/revisar"><button class="boton boton-secundario admin-btn-mini" type="submit" name="fuente" value="{{.ID}}">Reintentar<span class="solo-lectores"> {{.Nombre}}</span></button></form>{{end}}
+
+{{define "contenido"}}
+{{with .Admin}}
+{{$f := .Fuentes}}
+<div class="contenedor admin-pagina admin-fuentes">
+  <header class="admin-cabeza">
+    <div>
+      <p class="admin-etiqueta">Panel de gobierno</p>
+      <h1>Fuentes oficiales</h1>
+    </div>
+    <nav class="admin-nav" aria-label="Secciones del panel">
+      <a href="/admin">Resumen y rutas</a>
+      <a href="/admin/fuentes" aria-current="page">Fuentes</a>
+      <a href="/admin/cuentas">Cuentas</a>
+      <a href="/admin/cuentas#actividad">Actividad</a>
+      <form class="admin-rol-form" method="post" action="/admin/fuentes/revisar"><button class="boton boton-secundario" type="submit"><span aria-hidden="true">↻ </span>Revisar ahora</button></form>
+    </nav>
+  </header>
+
+  {{if .Aviso}}<p class="aviso-listo" role="status">{{.Aviso}}</p>{{end}}
+  {{if .Error}}<p class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><span>{{.Error}}</span></p>{{end}}
+
+  <section class="admin-kpis" aria-label="Resumen de fuentes">
+    <article class="admin-kpi">
+      <p class="admin-kpi-etq">Fuentes vigiladas</p>
+      <p class="admin-kpi-val">{{len $f.Fuentes}}</p>
+      <p class="admin-kpi-desc">En {{$f.Rutas}} rutas</p>
+    </article>
+    <article class="admin-kpi">
+      <p class="admin-kpi-etq">Versiones nuevas</p>
+      <p class="admin-kpi-val{{if $f.Pendientes}} admin-pendiente{{end}}">{{len $f.Pendientes}} por revisar</p>
+      <p class="admin-kpi-desc">{{if $f.Pendientes}}Mira si algún reto debe cambiar{{else}}Nada por revisar{{end}}</p>
+    </article>
+    <article class="admin-kpi">
+      <p class="admin-kpi-etq">Última revisión</p>
+      <p class="admin-kpi-val admin-kpi-hora">{{if $f.Ultima.IsZero}}Aún no{{else}}{{template "hora-fuente" $f.Ultima}}{{end}}</p>
+      <p class="admin-kpi-desc">Se repite cada semana</p>
+    </article>
+    <article class="admin-kpi">
+      <p class="admin-kpi-etq">Conexión</p>
+      <p class="admin-kpi-val{{if eq $f.AlDia (len $f.Fuentes)}} admin-ok{{else if $f.Fallos}} admin-fallo{{end}}">{{$f.AlDia}} de {{len $f.Fuentes}} responden</p>
+      <p class="admin-kpi-desc">{{with $f.Fallos}}{{len .}} sin respuesta{{else}}Sin fallos de lectura{{end}}</p>
+    </article>
+  </section>
+
+  <div class="admin-rejilla">
+    <section class="admin-bloque" aria-labelledby="titulo-nuevas">
+      <div class="admin-bloque-cab">
+        <h2 id="titulo-nuevas">Versiones nuevas</h2>
+        <p>Es solo un aviso: ningún reto cambia por sí solo. Lee las novedades y, si algo afecta a los retos, pide el cambio.</p>
+      </div>
+      <ul class="admin-rutas-lista">
+        {{range $f.Pendientes}}
+        <li class="admin-fuente admin-fuente-nueva">
+          <div class="admin-fuente-cab"><h3>{{.Nombre}} {{.Hallada}}</h3><span class="admin-pill admin-pill-pend">Por revisar</span></div>
+          <p class="admin-ruta-meta">{{.NombreRuta}} · antes {{.Vista}} · desde {{template "hora-fuente" .HalladaEn}}</p>
+          <div class="admin-fuente-botones">
+            <a class="boton boton-secundario admin-btn-mini" href="{{.Novedades}}" target="_blank" rel="noopener noreferrer">Leer novedades<span class="solo-lectores"> de {{.Nombre}} (se abre en otra pestaña)</span> <span aria-hidden="true">↗</span></a>
+            <form class="admin-rol-form" method="post" action="/admin/fuentes/{{.ID}}/vista"><button class="boton boton-principal admin-btn-mini" type="submit" name="version" value="{{.Hallada}}">Ya lo revisé<span class="solo-lectores">: {{.Nombre}} {{.Hallada}}</span></button></form>
+          </div>
+        </li>
+        {{else}}
+        <li class="admin-fuente-vacia">{{if $f.Ultima.IsZero}}<strong>Todavía no se ha revisado ninguna fuente.</strong> Pulsa «Revisar ahora» para anotar la versión actual de cada una.{{else}}<strong>Todo al día.</strong> Cuando una fuente publique una versión nueva, aparecerá aquí.{{end}}</li>
+        {{end}}
+      </ul>
+    </section>
+
+    <section class="admin-bloque" aria-labelledby="titulo-vigiladas">
+      <div class="admin-bloque-cab"><h2 id="titulo-vigiladas">Fuentes vigiladas</h2><p>Se mira la versión que publica cada proyecto.</p></div>
+      <ul class="admin-rutas-lista">
+        {{range $f.Fuentes}}
+        <li class="admin-fuente{{if .Fallo}} admin-fuente-fallo{{end}}">
+          <div class="admin-fuente-cab"><h3>{{.Nombre}}</h3>{{if .Fallo}}<span class="admin-pill admin-pill-fallo">Sin respuesta</span>{{else if .Pendiente}}<span class="admin-pill admin-pill-pend">Versión nueva</span>{{else if .Leida.IsZero}}<span class="admin-pill admin-pill-apagado">Sin revisar</span>{{else}}<span class="admin-pill admin-pill-ok">Al día</span>{{end}}</div>
+          <p class="admin-ruta-meta">{{.NombreRuta}} · <a href="{{.Novedades}}" target="_blank" rel="noopener noreferrer">{{.Sitio}}<span class="solo-lectores"> (se abre en otra pestaña)</span></a></p>
+          {{if not .Leida.IsZero}}<p class="admin-ruta-meta">Versión {{.Hallada}} · leída: {{template "hora-fuente" .Leida}}</p>{{end}}
+          {{if .Fallo}}<div class="admin-fuente-botones"><p class="admin-fallo">{{.Fallo}}. El aula sigue igual.</p>{{template "reintentar-fuente" .}}</div>{{end}}
+        </li>
+        {{end}}
+      </ul>
+    </section>
+  </div>
+</div>
+{{end}}
+{{end}}

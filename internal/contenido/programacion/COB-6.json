@@ -1,0 +1,432 @@
+{
+  "id": "COB-6",
+  "nombre": "Agrupar datos",
+  "pasos": [
+    "Un grupo",
+    "Copiar y comparar",
+    "Líneas con columnas",
+    "Varias fichas"
+  ],
+  "retos": [
+    {
+      "id": "COB-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Datos que van juntos",
+      "explicacion": "El nombre, la edad y la ciudad de un cliente van juntos. En COBOL se juntan en un **grupo**: un `01` **sin** `PIC`, y debajo sus datos con nivel `05`.\n\n`01 CLIENTE.`\n\n`    05 NOMBRE PIC X(10).`\n\nEl número dice qué está dentro de qué: lo que lleva un número mayor está dentro de lo que tiene encima. `CLIENTE` es la ficha; `NOMBRE`, una de sus casillas. Cada casilla se usa por su nombre, como siempre.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LIBRERIA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LIBRO.\n    05 TITULO PIC X(12) VALUE \"Atlas\".\n    05 PAGINAS PIC 9(4) VALUE 320.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Titulo: \" TITULO.\n    DISPLAY \"Paginas: \" PAGINAS.\n    STOP RUN.\n",
+      "despues": "Muestra `Titulo: Atlas` y `Paginas: 0320`. El `01 LIBRO.` lleva punto, pero no `PIC`.",
+      "tarea": "A la ficha del cliente le falta la ciudad. Añade dentro del grupo el dato `CIUDAD`, de 12 letras, con `Medellin`, y muestra `Ciudad: ` y su valor en una línea nueva.",
+      "pista": "La línea nueva va debajo de `EDAD`, con el mismo número: `05`.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. FICHA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CLIENTE.\n    05 NOMBRE PIC X(10) VALUE \"Rosa\".\n    05 EDAD PIC 9(3) VALUE 34.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Nombre: \" NOMBRE.\n    DISPLAY \"Edad: \" EDAD.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "CIUDAD": "Medellin"
+            },
+            "salida": [
+              "Nombre: Rosa",
+              "Edad: 034",
+              "Ciudad: Medellin"
+            ]
+          },
+          {
+            "entradas": {
+              "CIUDAD": "Lima"
+            },
+            "salida": [
+              "Nombre: Rosa",
+              "Edad: 034",
+              "Ciudad: Lima"
+            ]
+          }
+        ]
+      },
+      "exito": "Tu primera ficha completa. A una ficha así se le llama registro."
+    },
+    {
+      "id": "COB-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El grupo que quería ser un dato",
+      "explicacion": "Un `01` puede ser dos cosas. Un **dato**, con su `PIC`. O un **grupo**, sin `PIC` y con datos dentro. Las dos a la vez, no.\n\nEl tamaño del grupo no se escribe: es la **suma** de lo que lleva dentro. Con un dato de 4 y otro de 3, el grupo ocupa 7.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. VUELO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 VUELO.\n    05 AEROLINEA PIC X(2) VALUE \"AV\".\n    05 NUMERO PIC 9(3) VALUE 87.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Vuelo \" VUELO.\n    STOP RUN.\n",
+      "despues": "Muestra `Vuelo AV087`. Al mostrar el grupo entero salen sus datos seguidos, sin nada en medio.",
+      "tarea": "Este programa no llega a ejecutarse. Arréglalo para que muestre `Codigo: 1207` y `Precio: 045`.",
+      "pista": "¿Qué sobra en la línea de `PRODUCTO`?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CATALOGO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PRODUCTO PIC X(20).\n    05 CODIGO PIC 9(4) VALUE 1207.\n    05 PRECIO PIC 9(3) VALUE 45.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Codigo: \" CODIGO.\n    DISPLAY \"Precio: \" PRECIO.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Codigo: 1207",
+              "Precio: 045"
+            ]
+          },
+          {
+            "entradas": {
+              "CODIGO": 33
+            },
+            "salida": [
+              "Codigo: 0033",
+              "Precio: 045"
+            ]
+          }
+        ]
+      },
+      "exito": "Un grupo no necesita que le digas cuánto mide. Él hace la suma."
+    },
+    {
+      "id": "COB-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La fecha con sus barras",
+      "explicacion": "A veces un grupo necesita letras fijas: las barras de una fecha, un espacio, un guion. Para eso está `FILLER` (*relleno*): una casilla sin nombre propio, que solo ocupa su sitio.\n\n`05 FILLER PIC X VALUE \"/\".`\n\nPuedes poner todos los `FILLER` que quieras, porque nadie los llama. Al mostrar el grupo, salen con lo demás.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TELEFONO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 TELEFONO.\n    05 PREFIJO PIC 9(3) VALUE 604.\n    05 FILLER PIC X VALUE \"-\".\n    05 LINEA PIC 9(4) VALUE 5512.\n\nPROCEDURE DIVISION.\n    DISPLAY TELEFONO.\n    MOVE 601 TO PREFIJO.\n    DISPLAY TELEFONO.\n    STOP RUN.\n",
+      "despues": "Muestra `604-5512` y `601-5512`. Al cambiar `PREFIJO`, cambia el grupo: son los mismos datos.",
+      "tarea": "Escribe el programa desde cero. Crea el grupo `FECHA` con `DIA`, de 2 cifras, con `24`; una barra; `MES`, de 2 cifras, con `12`; otra barra; y `ANIO`, de 4 cifras, con `2026`.\n\nMuestra `Hoy: 24/12/2026`. Después suma 1 a `DIA` y muestra `Manana: 25/12/2026`.",
+      "pista": "Son seis líneas: el `01` y cinco `05`, dos de ellos `FILLER PIC X VALUE \"/\".` En los `DISPLAY` va el grupo entero, `FECHA`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "DIA": 25
+            },
+            "salida": [
+              "Hoy: 24/12/2026",
+              "Manana: 25/12/2026"
+            ]
+          },
+          {
+            "entradas": {
+              "DIA": 4,
+              "MES": 7,
+              "ANIO": 2030
+            },
+            "salida": [
+              "Hoy: 04/07/2030",
+              "Manana: 05/07/2030"
+            ]
+          }
+        ]
+      },
+      "exito": "Una fecha que se usa por partes y se muestra entera. Con grupos, las dos cosas son la misma."
+    },
+    {
+      "id": "COB-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Copiar todo de una vez",
+      "explicacion": "La ventaja de un grupo es que se mueve **entero**: `MOVE HOY TO AYER` copia todas sus casillas con una sola línea.\n\nCOBOL copia las letras tal como están, una detrás de otra. Funciona si los dos grupos tienen **la misma forma**: las mismas casillas, del mismo tamaño y en el mismo orden.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. RESPALDO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PUNTAJE.\n    05 LOCAL-P PIC 99 VALUE 3.\n    05 VISITA-P PIC 99 VALUE 1.\n01 COPIA.\n    05 LOCAL-C PIC 99.\n    05 VISITA-C PIC 99.\n\nPROCEDURE DIVISION.\n    MOVE PUNTAJE TO COPIA.\n    ADD 1 TO VISITA-P.\n    DISPLAY \"Antes: \" LOCAL-C \"-\" VISITA-C.\n    DISPLAY \"Ahora: \" LOCAL-P \"-\" VISITA-P.\n    STOP RUN.\n",
+      "despues": "Muestra `Antes: 03-01` y `Ahora: 03-02`. La copia no cambia cuando cambia el original.",
+      "tarea": "Al cerrar la tienda, las ventas de hoy pasan a ser las de ayer, y hoy vuelve a cero. Completa el programa: copia `HOY` en `AYER` y después pon a 0 `PAN` y `LECHE`. Debe mostrar `Ayer: 080 045` y `Hoy: 000 000`.",
+      "pista": "Dos `MOVE`, y en ese orden: primero la copia del grupo y luego el cero. Un `MOVE` puede llevar dos destinos.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CIERRE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HOY.\n    05 PAN PIC 9(3) VALUE 80.\n    05 LECHE PIC 9(3) VALUE 45.\n01 AYER.\n    05 PAN-AYER PIC 9(3) VALUE 0.\n    05 LECHE-AYER PIC 9(3) VALUE 0.\n\nPROCEDURE DIVISION.\n    *> Copia HOY en AYER y pon HOY a cero\n\n    DISPLAY \"Ayer: \" PAN-AYER \" \" LECHE-AYER.\n    DISPLAY \"Hoy: \" PAN \" \" LECHE.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PAN-AYER": 80,
+              "LECHE-AYER": 45,
+              "PAN": 0
+            },
+            "salida": [
+              "Ayer: 080 045",
+              "Hoy: 000 000"
+            ]
+          },
+          {
+            "entradas": {
+              "PAN": 7,
+              "LECHE": 120
+            },
+            "salida": [
+              "Ayer: 007 120",
+              "Hoy: 000 000"
+            ]
+          }
+        ]
+      },
+      "exito": "Una línea en lugar de dos. En una ficha de 40 datos, una en lugar de cuarenta."
+    },
+    {
+      "id": "COB-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Las casillas que se corren",
+      "explicacion": "Al copiar un grupo, COBOL no mira los nombres ni las casillas: pasa las letras en fila. Si la primera casilla del destino es **más corta**, todo lo que viene detrás se corre, y los números caen donde no es.\n\nPor eso, cuando un dato salga con letras raras después de un `MOVE` de grupo, compara los dos grupos **línea a línea**: mismos tamaños, mismo orden.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ETIQUETA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CAJA.\n    05 PAIS PIC X(3) VALUE \"COL\".\n    05 PESO PIC 99 VALUE 18.\n01 ETIQUETA.\n    05 PAIS-E PIC X(3).\n    05 PESO-E PIC 99.\n\nPROCEDURE DIVISION.\n    MOVE CAJA TO ETIQUETA.\n    DISPLAY PAIS-E \" \" PESO-E.\n    STOP RUN.\n",
+      "despues": "Muestra `COL 18`: 3 letras y 2 cifras en los dos grupos.",
+      "tarea": "Al copiar el registro, los puntos se estropean. Arregla el grupo `COPIA` para que el programa muestre `Nombre: Fernanda` y `Puntos: 250`.",
+      "pista": "¿Cuántas letras tiene `NOMBRE` en un grupo y en el otro?",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. COPIAR.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REGISTRO.\n    05 NOMBRE PIC X(10) VALUE \"Fernanda\".\n    05 PUNTOS PIC 9(3) VALUE 250.\n01 COPIA.\n    05 NOMBRE-C PIC X(8).\n    05 PUNTOS-C PIC 9(3).\n\nPROCEDURE DIVISION.\n    MOVE REGISTRO TO COPIA.\n    DISPLAY \"Nombre: \" NOMBRE-C.\n    DISPLAY \"Puntos: \" PUNTOS-C.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "PUNTOS-C": 250
+            },
+            "salida": [
+              "Nombre: Fernanda",
+              "Puntos: 250"
+            ]
+          },
+          {
+            "entradas": {
+              "NOMBRE": "Maximiliana",
+              "PUNTOS": 7
+            },
+            "salida": [
+              "Nombre: Maximilian",
+              "Puntos: 007"
+            ]
+          }
+        ]
+      },
+      "exito": "Dos grupos iguales y todo cae en su sitio."
+    },
+    {
+      "id": "COB-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "¿Ya venció?",
+      "explicacion": "Los grupos también se **comparan** enteros, letra por letra, de izquierda a derecha.\n\nPor eso las fechas se guardan con el **año primero**, luego el mes y luego el día: así la fecha mayor es la más reciente. Con el día primero, el 30 de enero saldría mayor que el 2 de diciembre.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HORARIO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 APERTURA.\n    05 HORA-A PIC 99 VALUE 9.\n    05 MINUTO-A PIC 99 VALUE 30.\n01 AHORA.\n    05 HORA-B PIC 99 VALUE 9.\n    05 MINUTO-B PIC 99 VALUE 15.\n\nPROCEDURE DIVISION.\n    IF AHORA < APERTURA\n        DISPLAY \"Cerrado\"\n    ELSE\n        DISPLAY \"Abierto\"\n    END-IF.\n    STOP RUN.\n",
+      "despues": "Las 09:15 van antes que las 09:30: muestra `Cerrado`. Una sola comparación mira la hora y los minutos.",
+      "tarea": "Escribe el programa desde cero. Crea el grupo `HOY` con `ANIO-HOY`, `MES-HOY` y `DIA-HOY`, con el 25 de diciembre de 2026; y el grupo `VENCE` con `ANIO-VENCE`, `MES-VENCE` y `DIA-VENCE`, con el 10 de marzo de 2027. El año lleva 4 cifras; el mes y el día, 2.\n\nSi la fecha de vencimiento es anterior a hoy, muestra `Vencido`. Si no, `Vigente`.",
+      "pista": "En los dos grupos el orden es año, mes, día. La condición es una sola: `IF VENCE < HOY`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Vigente"
+            ]
+          },
+          {
+            "entradas": {
+              "ANIO-VENCE": 2026,
+              "MES-VENCE": 12,
+              "DIA-VENCE": 24
+            },
+            "salida": [
+              "Vencido"
+            ]
+          },
+          {
+            "entradas": {
+              "ANIO-VENCE": 2026,
+              "MES-VENCE": 12,
+              "DIA-VENCE": 25
+            },
+            "salida": [
+              "Vigente"
+            ],
+            "mensaje": "Si vence hoy mismo, todavía está vigente. La condición es que la fecha sea menor que HOY."
+          },
+          {
+            "entradas": {
+              "ANIO-VENCE": 2026,
+              "MES-VENCE": 1,
+              "DIA-VENCE": 30
+            },
+            "salida": [
+              "Vencido"
+            ]
+          }
+        ]
+      },
+      "exito": "Una comparación en vez de tres. El orden de las casillas hizo el trabajo."
+    },
+    {
+      "id": "COB-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una línea hecha a medida",
+      "explicacion": "Un informe se ve bien cuando sus columnas quedan alineadas. En COBOL se prepara la línea como un grupo, en el que cada casilla es una **columna**:\n\n`05 L-NOMBRE PIC X(12).`\n\n`05 L-PRECIO PIC ZZ9.99.`\n\nSe copia cada dato a su columna y se muestra el grupo entero. El tamaño fijo, que al principio molestaba, aquí es justo lo que quieres.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REPORTE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LINEA.\n    05 L-CIUDAD PIC X(8).\n    05 L-GRADOS PIC Z9.\n\nPROCEDURE DIVISION.\n    MOVE \"Cali\" TO L-CIUDAD.\n    MOVE 28 TO L-GRADOS.\n    DISPLAY LINEA.\n    MOVE \"Bogota\" TO L-CIUDAD.\n    MOVE 9 TO L-GRADOS.\n    DISPLAY LINEA.\n    STOP RUN.\n",
+      "despues": "Los grados quedan uno debajo del otro, aunque `Cali` y `Bogota` midan distinto.",
+      "tarea": "Copia `ARTICULO` y `PRECIO` en sus columnas y muestra `LINEA`. Tiene que salir `Cafe` y el precio `12.50`, alineado a la derecha de la columna.",
+      "pista": "Son tres instrucciones: dos `MOVE` y el `DISPLAY` del grupo.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LISTA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ARTICULO PIC X(10) VALUE \"Cafe\".\n01 PRECIO PIC 9(3)V99 VALUE 12.50.\n01 LINEA.\n    05 L-ARTICULO PIC X(12).\n    05 L-PRECIO PIC ZZ9.99.\n\nPROCEDURE DIVISION.\n    *> Prepara la línea y muéstrala\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Cafe         12.50"
+            ]
+          },
+          {
+            "entradas": {
+              "ARTICULO": "Azucar",
+              "PRECIO": 3.2
+            },
+            "salida": [
+              "Azucar        3.20"
+            ]
+          }
+        ]
+      },
+      "exito": "Una línea de informe es un grupo con columnas. De aquí salen los extractos y las facturas."
+    },
+    {
+      "id": "COB-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La oferta que se queda pegada",
+      "explicacion": "La línea es **siempre la misma**: se usa una y otra vez. Lo que no cambias se queda de la vez anterior.\n\nSi el primer producto tenía un aviso y el segundo no, el segundo sale con el aviso del primero. Por eso, antes de preparar cada línea, se limpia:\n\n`MOVE SPACES TO LINEA.`\n\nEso llena de espacios todo el grupo.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TURNOS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LINEA.\n    05 L-NOMBRE PIC X(8).\n    05 L-NOTA PIC X(10).\n\nPROCEDURE DIVISION.\n    MOVE SPACES TO LINEA.\n    MOVE \"Luis\" TO L-NOMBRE.\n    MOVE \"Vacaciones\" TO L-NOTA.\n    DISPLAY LINEA.\n    MOVE SPACES TO LINEA.\n    MOVE \"Sara\" TO L-NOMBRE.\n    DISPLAY LINEA.\n    STOP RUN.\n",
+      "despues": "La línea de `Sara` sale sin la nota de `Luis`.",
+      "tarea": "Solo el pan está en oferta, pero el queso también sale con `OFERTA`. Arréglalo para que la segunda línea muestre solo `Queso`.",
+      "pista": "Antes de preparar la segunda línea, límpiala entera.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. OFERTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LINEA.\n    05 L-PRODUCTO PIC X(10).\n    05 L-AVISO PIC X(8).\n\nPROCEDURE DIVISION.\n    MOVE \"Pan\" TO L-PRODUCTO.\n    MOVE \"OFERTA\" TO L-AVISO.\n    DISPLAY LINEA.\n    MOVE \"Queso\" TO L-PRODUCTO.\n    DISPLAY LINEA.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Pan       OFERTA",
+              "Queso"
+            ]
+          }
+        ]
+      },
+      "exito": "Limpia, llena y muestra. Ese orden evita que un cliente reciba los datos de otro."
+    },
+    {
+      "id": "COB-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La factura con columnas",
+      "explicacion": "Un informe tiene un **registro** con los datos y una **línea** con las columnas. Un párrafo pasa los datos de uno a otra, y se llama una vez por producto.\n\nEn la última línea, la del total, la columna de la cantidad se queda en blanco. Con `MOVE SPACES TO LINEA` ya lo está.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. NOMINA.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 EMPLEADO.\n    05 NOMBRE PIC X(8) VALUE \"Ana\".\n    05 HORAS PIC 9(3) VALUE 40.\n01 LINEA.\n    05 L-NOMBRE PIC X(10).\n    05 L-HORAS PIC ZZ9.\n\nPROCEDURE DIVISION.\n    PERFORM IMPRIMIR.\n    MOVE \"Pedro\" TO NOMBRE.\n    MOVE 8 TO HORAS.\n    PERFORM IMPRIMIR.\n    STOP RUN.\n\nIMPRIMIR.\n    MOVE SPACES TO LINEA.\n    MOVE NOMBRE TO L-NOMBRE.\n    MOVE HORAS TO L-HORAS.\n    DISPLAY LINEA.\n",
+      "despues": "Dos llamadas al mismo párrafo, con otros datos en `EMPLEADO`.",
+      "tarea": "Escribe el programa desde cero.\n\nCrea `TOTAL`, con 5 cifras y 2 decimales, con `0`, e `IMPORTE`, igual, sin valor. Crea el grupo `VENTA` con `PRODUCTO` (10 letras, `Martillo`), `CANTIDAD` (3 cifras, `2`) y `PRECIO` (3 cifras y 2 decimales, `15.50`). Crea el grupo `LINEA` con `L-PRODUCTO PIC X(12)`, `L-CANTIDAD PIC ZZ9` y `L-IMPORTE PIC ZZ,ZZ9.99`.\n\nEl párrafo `IMPRIMIR` calcula el importe, lo suma al total y muestra la línea. Llámalo; cambia la venta a 100 `Clavos` de `0.08`; llámalo otra vez. Al final muestra una línea con `TOTAL` y el total, `39.00`.",
+      "pista": "En `IMPRIMIR`: `COMPUTE`, `ADD`, `MOVE SPACES TO LINEA`, tres `MOVE` y `DISPLAY LINEA`. La línea del total se prepara igual, sin la cantidad.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "TOTAL": 39
+            },
+            "salida": [
+              "Martillo      2    31.00",
+              "Clavos      100     8.00",
+              "TOTAL              39.00"
+            ]
+          },
+          {
+            "entradas": {
+              "PRODUCTO": "Taladro",
+              "CANTIDAD": 12,
+              "PRECIO": 250
+            },
+            "salida": [
+              "Taladro      12 3,000.00",
+              "Clavos      100     8.00",
+              "TOTAL           3,008.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Una factura con columnas, miles y total. Cámbiale los datos y sigue cuadrando."
+    },
+    {
+      "id": "COB-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Dos fichas con los mismos nombres",
+      "explicacion": "El remitente tiene nombre y ciudad, y el destinatario también. No hace falta inventar nombres distintos: dos grupos pueden tener casillas **con el mismo nombre**.\n\nEso sí, al usarlas hay que decir de cuál hablas, con `OF` (*de*):\n\n`DISPLAY NOMBRE OF REMITENTE.`\n\nSe lee tal cual: nombre **de** remitente.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PARTIDO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 LOCAL-E.\n    05 GOLES PIC 9 VALUE 2.\n01 VISITANTE.\n    05 GOLES PIC 9 VALUE 1.\n\nPROCEDURE DIVISION.\n    ADD 1 TO GOLES OF VISITANTE.\n    DISPLAY GOLES OF LOCAL-E \"-\" GOLES OF VISITANTE.\n    STOP RUN.\n",
+      "despues": "Muestra `2-2`. El `ADD` solo cambió los goles del visitante.",
+      "tarea": "Muestra tres líneas: `De: ` y el nombre del remitente, `Para: ` y el nombre del destinatario, y `Va a: ` y la ciudad del destinatario.",
+      "pista": "En los tres `DISPLAY`, después del nombre del dato, va `OF` y el grupo.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. PAQUETE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REMITENTE.\n    05 NOMBRE PIC X(10) VALUE \"Ana\".\n    05 CIUDAD PIC X(10) VALUE \"Cali\".\n01 DESTINATARIO.\n    05 NOMBRE PIC X(10) VALUE \"Pedro\".\n    05 CIUDAD PIC X(10) VALUE \"Bogota\".\n\nPROCEDURE DIVISION.\n    *> Muestra aquí las tres líneas\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "De: Ana",
+              "Para: Pedro",
+              "Va a: Bogota"
+            ]
+          }
+        ]
+      },
+      "exito": "Los nombres se repiten y no hay confusión, porque siempre dices de quién son."
+    },
+    {
+      "id": "COB-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Un número lleno de espacios",
+      "explicacion": "`MOVE SPACES` va bien para una línea de texto. En un grupo con **números** los deja llenos de espacios, y un espacio no es un cero. Al sumar, el programa se cae o da cualquier cosa.\n\nPara dejar una ficha como nueva está `INITIALIZE`: pone espacios en los textos y **ceros en los números**.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. JUEGO.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 JUGADOR.\n    05 APODO PIC X(6) VALUE \"Leo\".\n    05 VIDAS PIC 9 VALUE 3.\n\nPROCEDURE DIVISION.\n    INITIALIZE JUGADOR.\n    ADD 5 TO VIDAS.\n    DISPLAY \"[\" APODO \"] \" VIDAS.\n    STOP RUN.\n",
+      "despues": "Muestra el apodo vacío y `5` vidas: empezó otra vez desde cero.",
+      "tarea": "Marta cierra su cuenta y la ficha pasa a Diego, que deposita 50. El programa falla al sumar. Arréglalo para que muestre `Diego`, el saldo `00050` y `001` movimientos.",
+      "pista": "Cambia la instrucción que limpia la ficha.",
+      "inicial": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUENTAS.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUENTA.\n    05 TITULAR PIC X(10) VALUE \"Marta\".\n    05 SALDO PIC 9(5) VALUE 800.\n    05 MOVIMIENTOS PIC 9(3) VALUE 12.\n\nPROCEDURE DIVISION.\n    MOVE SPACES TO CUENTA.\n    MOVE \"Diego\" TO TITULAR.\n    ADD 50 TO SALDO.\n    ADD 1 TO MOVIMIENTOS.\n    DISPLAY TITULAR SALDO \" \" MOVIMIENTOS.\n    STOP RUN.\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "SALDO": 50,
+              "MOVIMIENTOS": 1
+            },
+            "salida": [
+              "Diego     00050 001"
+            ]
+          }
+        ]
+      },
+      "exito": "INITIALIZE sabe qué es texto y qué es número. MOVE SPACES, no."
+    },
+    {
+      "id": "COB-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La transferencia",
+      "explicacion": "Una transferencia toca dos cuentas, y las dos cosas tienen que pasar **juntas**: lo que sale de una entra en la otra. Si no alcanza, no pasa ninguna.\n\nPor eso el `SUBTRACT` y el `ADD` van dentro del mismo `IF`.",
+      "ejemplo": "IDENTIFICATION DIVISION.\nPROGRAM-ID. TANQUES.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 TANQUE-A.\n    05 LITROS PIC 9(3) VALUE 90.\n01 TANQUE-B.\n    05 LITROS PIC 9(3) VALUE 10.\n01 PASAR PIC 9(3) VALUE 40.\n\nPROCEDURE DIVISION.\n    IF PASAR <= LITROS OF TANQUE-A\n        SUBTRACT PASAR FROM LITROS OF TANQUE-A\n        ADD PASAR TO LITROS OF TANQUE-B\n    END-IF.\n    DISPLAY LITROS OF TANQUE-A \" \" LITROS OF TANQUE-B.\n    STOP RUN.\n",
+      "despues": "Muestra `050 050`. Entre los dos sigue habiendo 100 litros.",
+      "tarea": "Escribe el programa desde cero. Crea dos grupos, `ORIGEN` y `DESTINO`, los dos con `TITULAR` (10 letras) y `SALDO` (5 cifras y 2 decimales): Ana con `900` y Pedro con `100`. Crea `MONTO`, igual que el saldo, con `250`, y el grupo `LINEA` con `L-TITULAR PIC X(12)` y `L-SALDO PIC ZZ,ZZ9.99`.\n\nSi el monto alcanza, pásalo de una cuenta a la otra y muestra `Transferencia hecha`. Si no, `No alcanza`. Al final muestra una línea por cuenta: Ana con `650.00` y Pedro con `350.00`.",
+      "pista": "La condición es `IF MONTO <= SALDO OF ORIGEN`. Cada línea del final son dos `MOVE` y `DISPLAY LINEA.`",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Transferencia hecha",
+              "Ana            650.00",
+              "Pedro          350.00"
+            ]
+          },
+          {
+            "entradas": {
+              "MONTO": 900.01
+            },
+            "salida": [
+              "No alcanza",
+              "Ana            900.00",
+              "Pedro          100.00"
+            ]
+          },
+          {
+            "entradas": {
+              "MONTO": 900
+            },
+            "salida": [
+              "Transferencia hecha",
+              "Ana              0.00",
+              "Pedro        1,000.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Terminaste el nivel 6. El dinero no se pierde por el camino: sale de una ficha y entra en la otra."
+    }
+  ]
+}

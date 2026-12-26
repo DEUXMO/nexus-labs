@@ -32,10 +32,12 @@ const { correr, evaluar, leer, niveles, programas, simular, soluciones, texto } 
 
   // La guía rápida solo enseña líneas que funcionan.
   const guia = leer('internal', 'web', 'guias.go').split('\t"lua": {')[1].split('\n\t}},')[0];
-  const lineas = [...guia.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
+  const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
+  assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de Lua: hay una fila que esta prueba no lee');
+  const crea = (x) => /^(local|function) /.test(x);
   assert(lineas.length >= 6, 'guía rápida de Lua demasiado corta');
   for (const l of lineas) {
-    const r = await correr([...lineas.filter((x) => x.startsWith('local ') && x !== l), l].join('\n'));
+    const r = await correr([...lineas.filter(crea), crea(l) ? '' : l].join('\n'));
     assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
   }
 
@@ -53,6 +55,15 @@ const { correr, evaluar, leer, niveles, programas, simular, soluciones, texto } 
     const r = await correr(codigo);
     assert(r.error && r.error.mensaje, `${nombre}: debería explicar el problema`);
     assert(Date.now() - t0 < 5000, `${nombre}: tarda demasiado en responder`);
+  }
+  // Lo que se pide al terminar llega entero, y una tabla que se contiene a sí misma no lo atasca.
+  const pedir = async (codigo, pide, prepara) => (await correr(codigo, undefined, [], { pide, prepara })).da;
+  assert.deepStrictEqual(await pedir('local t = {1, "dos\\n\\"", {x = 2.5, [7] = true}}', 't, nil, #t'), [[1, 'dos\n"', { x: 2.5, 7: true }], null, 3]);
+  assert.deepStrictEqual(await pedir('local t = {}', 't', 't[1] = 5'), [[5]]);
+  assert(await pedir('local t = {} t.t = t', 't'), 'una tabla dentro de sí misma');
+  assert.strictEqual((await correr('print("a")', undefined, [], { pide: '1', prepara: 'print("b")' })).texto, 'b\n', 'solo cuenta lo que muestra la prueba');
+  for (const [codigo, aviso] of [['error("ay")', '«ay»'], ['error("ay", 0)', '«ay»'], ['assert(false, "ay")', '«ay»'], ['assert(false)', 'assert']]) {
+    assert((await correr(codigo)).error.mensaje.includes(aviso), codigo);
   }
   await correr('print = nil\nstring.upper = nil\nmonedas = 5');
   assert.strictEqual((await correr('print(("a"):upper(), monedas)')).texto, 'A\tnil\n', 'un programa no deja nada para el siguiente');

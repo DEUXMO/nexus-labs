@@ -91,7 +91,7 @@ func TestDesactivarUnLenguajeNoPierdeElAvance(t *testing.T) {
 
 	n.debe("/", nil, []string{"COBOL"})
 	n.debe("/rutas/programacion", []string{"COBOL está en pausa. Tu avance está guardado", `value="py"`, `value="asm"`}, []string{`value="cob"`})
-	n.debe("/cuenta", []string{"COBOL está en pausa y tu avance está guardado"}, []string{`value="cob"`, "Cambiar a COBOL"})
+	n.debe("/cuenta", []string{"COBOL está en pausa y tu avance está guardado", "Tu último lenguaje fue <strong>COBOL</strong>", `value="py"`, `value="asm"`}, []string{`value="cob"`})
 	n.debe("/inicio", nil, nil)
 	if res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"cob"}}); res.StatusCode != http.StatusBadRequest {
 		t.Errorf("escoger COBOL desactivado: %d", res.StatusCode)
@@ -112,7 +112,7 @@ func TestDesactivarUnLenguajeNoPierdeElAvance(t *testing.T) {
 	n.debe("/rutas/programacion", []string{"Aprendes con Python", "1 de 228 retos"}, []string{"COBOL"})
 	admin.cambiar("lenguaje:programacion/cob", "si", "aviso=visibilidad")
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "2 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "2 de 96 retos"}, nil)
 }
 
 // Quien no llega a escoger otro vuelve solo a su lenguaje cuando se reactiva.
@@ -124,7 +124,7 @@ func TestReactivarDevuelveAlLenguaje(t *testing.T) {
 	cambiarVisible(t, s, "lenguaje:programacion/asm", false)
 	n.debe("/rutas/programacion", []string{"Ensamblador está en pausa"}, nil)
 	cambiarVisible(t, s, "lenguaje:programacion/asm", true)
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "1 de 72 retos"}, nil)
 }
 
 // Python y JavaScript comparten niveles: si se desactiva el suyo sigue con el otro y, al volver, recupera el suyo.
@@ -138,14 +138,14 @@ func TestDesactivarPythonConAvance(t *testing.T) {
 	n.debe("/rutas/programacion", []string{"Python está en pausa", `value="js"`}, []string{`value="py"`})
 	n.escoger("js")
 	n.debe("/rutas/programacion", []string{"Aprendes con JavaScript", "1 de 228 retos"}, nil)
-	n.debe("/cuenta", []string{"Aprendes con <strong>JavaScript</strong>", "Python está en pausa. Cuando vuelva"}, []string{"Cambiar a Python", "Entre Python y JavaScript"})
+	n.debe("/cuenta", []string{"Aprendes con <strong>JavaScript</strong>", "Python está en pausa. Cuando vuelva"}, []string{`value="py"`, "Entre Python y JavaScript"})
 	n.completar("LOG-1.1.2")
 	// Prueba otro lenguaje y vuelve: el suyo sigue siendo Python.
 	n.escoger("cob")
 	n.escoger("js")
 	cambiarVisible(t, s, "lenguaje:programacion/py", true)
 	n.debe("/rutas/programacion", []string{"Aprendes con Python", "2 de 228 retos"}, nil)
-	n.debe("/cuenta", nil, []string{"Cambiar a JavaScript", "en pausa"})
+	n.debe("/cuenta", nil, []string{`value="js"`, "en pausa"})
 }
 
 // Sin Python ni JavaScript, la ruta enseña los niveles de los que quedan y nada menciona a los otros dos.
@@ -161,7 +161,7 @@ func TestSinPythonNiJavaScript(t *testing.T) {
 	n.debe("/rutas/programacion", []string{`value="cob"`}, []string{"Python", "JavaScript"})
 	n.debe("/inicio", nil, nil)
 	n.escoger("c")
-	n.debe("/cuenta", []string{"Aprendes con <strong>C</strong>", "Cambiar a COBOL"}, []string{"Python", "JavaScript"})
+	n.debe("/cuenta", []string{"Aprendes con <strong>C</strong>", "Cambiar a </span>COBOL"}, []string{"Python", "JavaScript"})
 
 	// El último no se puede apagar solo, ni con el botón ni mandando el formulario a mano.
 	admin.cambiar("lenguaje:programacion/cob", "no", "aviso=visibilidad")
@@ -296,7 +296,7 @@ func TestPruebaSinCuentaConLenguajeDesactivado(t *testing.T) {
 	otro.debe("/rutas/programacion", []string{"COBOL está en pausa"}, nil)
 
 	cambiarVisible(t, s, "lenguaje:programacion/cob", true)
-	otro.debe("/rutas/programacion", []string{"Aprendes con COBOL", "1 de 12 retos"}, nil)
+	otro.debe("/rutas/programacion", []string{"Aprendes con COBOL", "1 de 96 retos"}, nil)
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"2 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"2 de 96 retos"}, nil)
 }

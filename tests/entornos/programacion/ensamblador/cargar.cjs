@@ -13,27 +13,36 @@ const pieza = (nombre) => {
   return m.exports;
 };
 const riscv = pieza('motor.js');
-const { evaluar, informe } = pieza('comprobar.js');
+const { evaluar, informe, opciones } = pieza('comprobar.js');
 
 const niveles = JSON.parse(leer('internal', 'contenido', 'programacion', 'indice.json'))
   .variantes.find((v) => v.lenguaje === 'asm').niveles
   .map(({ id }) => JSON.parse(leer('internal', 'contenido', 'programacion', `${id}.json`)));
 const soluciones = JSON.parse(leer('tests', 'entornos', 'programacion', 'ensamblador', 'soluciones.json'));
 
-// Todos los programas del curso: [de dónde sale, código, registros que ya traen un valor].
+// Todos los programas del curso: [de dónde sale, código, registros que ya traen un valor, { datos, llama }].
 const programas = [];
 for (const nivel of niveles) {
   for (const reto of nivel.retos) {
     const s = soluciones[reto.id];
-    programas.push([`${reto.id} ejemplo`, reto.ejemplo, {}]);
+    programas.push([`${reto.id} ejemplo`, reto.ejemplo, {}, {}]);
     reto.comprobar.casos.forEach((c, i) => {
       [['inicial', reto.inicial], ['solución', s.solucion], ...s.mal.map((m, k) => [`error ${k + 1}`, m])]
-        .forEach(([q, codigo]) => { if (codigo.trim()) programas.push([`${reto.id} ${q}, caso ${i + 1}`, codigo, c.entradas || {}]); });
+        .forEach(([q, codigo]) => { if (codigo.trim()) programas.push([`${reto.id} ${q}, caso ${i + 1}`, codigo, c.entradas || {}, opciones(c)]); });
     });
   }
 }
-// Aquí el editor es más estricto a propósito: GNU as lee «a0 = 7» como una constante que no hace nada, y
-// cambia «add» por «addi» sin decirlo. A quien empieza se le explica.
-const masEstricto = (nombre) => /^ASM-1\.(1\.1 error 4|2\.1 error 3),/.test(nombre);
+// Aquí el editor es más estricto a propósito, y a quien empieza se le explica: se sale de sus datos, lee un número
+// en una dirección que no toca, da vueltas miles de millones de veces, pide un encargo que no existe… GNU y qemu
+// siguen con cualquier valor. Solo puede pasar en lo que está sin terminar o mal: nunca en un ejemplo o una solución.
+const masEstricto = (nombre) => /(inicial|error \d+),/.test(nombre);
 
-module.exports = { masEstricto, leer, riscv, evaluar, informe, niveles, soluciones, programas };
+// Lo que se compara con el procesador de verdad: los registros, los datos y lo que muestra el programa.
+const resumen = (r) => ({
+  codigos: r.programa.map((p) => riscv.hex(p.codigo)),
+  registros: r.salio ? null : Object.fromEntries(Object.entries(r.registros).filter(([n, v]) => v !== (n === 'sp' ? riscv.PILA : 0))),
+  datos: r.salio ? '' : Buffer.from(r.bytes).toString('hex'),
+  texto: r.texto,
+});
+
+module.exports = { masEstricto, resumen, leer, riscv, evaluar, informe, niveles, soluciones, programas };

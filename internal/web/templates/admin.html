@@ -29,7 +29,7 @@
     </div>
     <nav class="admin-nav" aria-label="Secciones del panel">
       <a href="#rutas-academia">Rutas</a>
-      <a href="#fuentes">Fuentes</a>
+      <a href="/admin/fuentes">Fuentes{{with .Fuentes}}{{with .Pendientes}} ({{len .}}){{end}}{{end}}</a>
       <a href="/admin/cuentas">Cuentas</a>
       <a href="#actividad">Actividad</a>
       <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
@@ -58,9 +58,9 @@
       <p class="admin-kpi-desc">{{if eq .RutasAbiertas .TotalRutas}}Todas abiertas{{else}}Las demás dicen «Próximamente»{{end}}</p>
     </article>
     <article class="admin-kpi">
-      <p class="admin-kpi-etq">Propuestas de fuentes</p>
-      <p class="admin-kpi-val admin-pendiente">En preparación</p>
-      <p class="admin-kpi-desc">La revisión automática aún no existe</p>
+      <p class="admin-kpi-etq">Fuentes oficiales</p>
+      <p class="admin-kpi-val{{if not .Fuentes}} admin-pendiente{{else if .Fuentes.Pendientes}} admin-pendiente{{end}}">{{with .Fuentes}}{{len .Pendientes}} por revisar{{else}}Sin datos{{end}}</p>
+      <p class="admin-kpi-desc">{{with .Fuentes}}{{len .Fuentes}} vigiladas cada semana{{else}}No se pudieron leer ahora{{end}}</p>
     </article>
     <article class="admin-kpi">
       <p class="admin-kpi-etq">Salud del sistema</p>
@@ -165,11 +165,12 @@
         </ul>
       </section>
 
-      <section class="admin-bloque admin-futuro" id="fuentes" aria-labelledby="titulo-fuentes">
+      <section class="admin-bloque" id="fuentes" aria-labelledby="titulo-fuentes">
         <div class="admin-bloque-cab">
-          <h2 id="titulo-fuentes">Actualizaciones detectadas por ruta <span class="admin-pill admin-pill-pend">En preparación</span></h2>
-          <p>Aquí llegarán los cambios de las fuentes oficiales de cada ruta para que decidas: integrarlos, dejarlos como nota o descartarlos. Todavía no se revisa ninguna fuente.</p>
+          <h2 id="titulo-fuentes">Fuentes oficiales</h2>
+          <p>{{with .Fuentes}}{{if .Pendientes}}Versiones nuevas: {{range $i, $x := .Pendientes}}{{if $i}}, {{end}}{{$x.Nombre}} {{$x.Hallada}}{{end}}.{{else if .Ultima.IsZero}}Todavía no se ha hecho la primera revisión.{{else}}Ningún proyecto oficial publicó una versión nueva.{{end}}{{else}}No se pudieron leer ahora.{{end}} Solo avisa: ningún reto cambia solo.</p>
         </div>
+        <a class="boton boton-secundario" href="/admin/fuentes">Ver fuentes oficiales</a>
       </section>
     </div>
 
@@ -184,7 +185,7 @@
           <li><span>Rutas visibles</span><strong>{{.RutasAbiertas}} de {{.TotalRutas}}</strong></li>
           {{range .Rutas}}{{if .EsModulo}}<li><span>Lenguajes en {{.Name}}</span><strong>{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} activos{{else}}{{len .Lenguajes}} en pausa ({{.Activos}} {{if eq .Activos 1}}guardado{{else}}guardados{{end}}){{end}}</strong></li>{{end}}{{end}}
           <li><span>Interruptores encendidos</span><strong>{{.FlagsActivos}} de {{.TotalFlags}}</strong></li>
-          <li><span>Revisión semanal de fuentes</span><strong class="admin-pendiente">En preparación</strong></li>
+          {{with .Fuentes}}<li><span>Fuentes oficiales</span><strong class="{{if .Fallos}}admin-fallo{{else}}admin-ok{{end}}">{{if .Fallos}}{{len .Fallos}} sin respuesta{{else if .Ultima.IsZero}}Sin revisar{{else}}Todas responden{{end}}</strong></li>{{end}}
         </ul>
 
         <details class="admin-flags-detalles">

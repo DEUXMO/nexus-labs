@@ -36,6 +36,8 @@ type vistaAdmin struct {
 	Rutas     []adminRuta
 	Actividad []adminActividad
 
+	Fuentes *vistaFuentes // nil si no se pudieron leer
+
 	// Página de cuentas (/admin/cuentas).
 	Buscar      string
 	Rol         string
@@ -99,7 +101,7 @@ const (
 const claveRolAdmin = "cuenta:" + cuentas.RolAdministrador
 
 // prefijosRegistro son los filtros del registro.
-var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:"}
+var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:", "fuentes": prefijoFuente}
 
 // rutasAdmin arma las filas del panel. confirmar es la clave que espera confirmación; abrir, el módulo desplegado.
 func (s *Server) rutasAdmin(confirmar, abrir string) []adminRuta {
@@ -168,6 +170,8 @@ func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
 			if a.Hizo = "quitó el rol de administrador a"; c.Activo {
 				a.Hizo = "hizo administrador a"
 			}
+		} else if strings.HasPrefix(c.Clave, prefijoFuente) {
+			a.Hizo, a.Nombre, a.Tipo = "revisó las novedades de", c.Sobre, "Fuentes"
 		} else if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
 			for i, r := range Rutas {
 				if r.Slug != slug {
@@ -316,6 +320,11 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		s.log.Error("registro de actividad", "err", err)
 	}
 
+	oficiales, err := s.vistaFuentes(r)
+	if err != nil {
+		s.log.Error("fuentes oficiales", "err", err)
+	}
+
 	w.Header().Set("Cache-Control", "private, no-store")
 	s.render(w, http.StatusOK, "admin", pageData{
 		Title:       "Panel de administración | NEXUS LABS",
@@ -337,6 +346,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			Flags:         listaFlags,
 			Rutas:         s.rutasAdmin(r.URL.Query().Get("confirmar"), r.URL.Query().Get("abrir")),
 			Actividad:     s.actividadAdmin(cambios),
+			Fuentes:       oficiales,
 			SinBase:       s.db != nil && !baseActiva,
 			Aviso:         aviso,
 			Error:         errMsg,
@@ -366,6 +376,10 @@ func mensajesAdmin(r *http.Request) (string, string) {
 	switch r.URL.Query().Get("aviso") {
 	case "rol-actualizado":
 		aviso = "Rol actualizado correctamente."
+	case "fuentes-revisadas":
+		aviso = "Revisión terminada."
+	case "fuente-vista":
+		aviso = "Anotado como revisado."
 	case "visibilidad":
 		aviso = "Guardado. Los estudiantes ya lo ven así."
 	}
@@ -377,6 +391,10 @@ func mensajesAdmin(r *http.Request) (string, string) {
 		errMsg = "El rol solicitado no es válido."
 	case "usuario-no-encontrado":
 		errMsg = "No se encontró la cuenta indicada."
+	case "fuente":
+		errMsg = "Esa fuente no existe."
+	case "fuente-cambio":
+		errMsg = "Esa versión ya estaba revisada, o acaba de salir otra. Mira la lista de nuevo."
 	case "no-existe":
 		errMsg = "Esa ruta o ese lenguaje no existe."
 	case "ultimo-lenguaje":

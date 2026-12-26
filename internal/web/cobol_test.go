@@ -49,7 +49,7 @@ func TestAprenderConCobol(t *testing.T) {
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.1" {
 		t.Errorf("el aula abre %s", res.Header.Get("Location"))
 	}
-	n.debe("/rutas/programacion", []string{"1 nivel ·", "Aprendes con COBOL", "Tu primer programa en COBOL", "0 de 12 retos", `href="/cuenta#lenguaje"`}, []string{"Proyecto final", "Parte 1"})
+	n.debe("/rutas/programacion", []string{"8 niveles ·", "Aprendes con COBOL", "Tu primer programa en COBOL", "Dinero y formato", "0 de 96 retos", `href="/cuenta#lenguaje"`}, []string{"Proyecto final", "Parte 1"})
 	n.debe("/aula/programacion/COB-1.1.1", []string{`data-lenguaje-activo="cob"`, `data-entorno="programacion"`, `data-editor-vacio="si"`, "main.cob", "/static/entornos/programacion/entorno.html", "cobc -x -free -j"}, []string{"python", "console.log"})
 	if res, body := n.get("/aula/programacion/COB-1.1.2/datos"); res.StatusCode != http.StatusOK || !strings.Contains(body, `"entorno":"programacion"`) || !strings.Contains(body, "PROCEDURE DIVISION") {
 		t.Errorf("datos de COB-1.1.2: %d", res.StatusCode)
@@ -59,7 +59,7 @@ func TestAprenderConCobol(t *testing.T) {
 		t.Errorf("LOG-1.1.1 aprendiendo COBOL: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
 	n.completar("COB-1.1.1")
-	n.debe("/inicio", []string{"Tu primer programa en COBOL", "0 de 1 niveles"}, nil)
+	n.debe("/inicio", []string{"Tu primer programa en COBOL", "0 de 8 niveles"}, nil)
 	if res, _ := n.get("/aula/programacion"); res.Header.Get("Location") != "/aula/programacion/COB-1.1.2" {
 		t.Errorf("sigue en %s", res.Header.Get("Location"))
 	}
@@ -74,12 +74,12 @@ func TestCobolNoTocaElAvanceDePython(t *testing.T) {
 	n.escoger("py")
 	n.completar("LOG-1.1.1")
 	n.completar("LOG-1.1.2")
-	n.debe("/cuenta", []string{"Aprendes con <strong>Python</strong>", `value="cob">Cambiar a COBOL`}, []string{`value="js"`})
+	n.debe("/cuenta", []string{"Aprendes con <strong>Python</strong>", `value="cob"`, `Cambiar a </span>COBOL`}, []string{`value="js"`})
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 96 retos"}, nil)
 	n.completar("COB-1.1.1")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
-	n.debe("/cuenta", []string{`value="py">Cambiar a Python`}, []string{`value="js"`})
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
+	n.debe("/cuenta", []string{`value="py"`, `Cambiar a </span>Python`, "Tu base guardada", "Fijo tras tu primer reto"}, []string{`value="js"`})
 	// A JavaScript no puede pasar, tampoco dando el rodeo por COBOL.
 	if res, _ := n.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"js"}}); res.Header.Get("Location") != "/cuenta#lenguaje" {
 		t.Errorf("JavaScript con avance en Python: %d %s", res.StatusCode, res.Header.Get("Location"))
@@ -95,7 +95,7 @@ func TestCobolNoTocaElAvanceDePython(t *testing.T) {
 	}
 	n.debe("/inicio", []string{"Tu primer programa en COBOL"}, nil) // el último reto hecho sigue en su actividad
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Al escoger otro lenguaje no se borra el que comparte niveles: así se puede volver a él, también con una
@@ -134,7 +134,7 @@ func TestPruebaSinCuentaConCobol(t *testing.T) {
 	n.completar("COB-1.1.1")
 	n.debe("/rutas/programacion", []string{"Aprendes con COBOL"}, nil)
 	n.entrarComoAna()
-	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "1 de 96 retos"}, nil)
 }
 
 // Un lenguaje nuevo se da de alta en varios sitios: si falta uno, esta prueba lo dice.
@@ -178,13 +178,13 @@ func TestAprenderConEnsamblador(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="asm"`, "Suma 5 y 3", "a0 = 8"}, nil)
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "Habla con el procesador", "0 de 72 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/ASM-1.1.2", []string{`data-lenguaje-activo="asm"`, `data-entorno="programacion"`, "main.s", "RISC-V", "Cuánto vale cada registro"}, []string{"Python"})
 	n.completar("ASM-1.1.1")
 	n.escoger("cob")
-	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con COBOL", "0 de 96 retos"}, nil)
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 72 retos"}, nil)
 }
 
 // C entra igual: su nivel, su editor y su avance aparte.
@@ -194,13 +194,13 @@ func TestAprenderConC(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="c"`}, nil)
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "Tu primer programa en C", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/C-1.1.2", []string{`data-lenguaje-activo="c"`, `data-entorno="programacion"`, "main.c", "C17"}, []string{"Paso a paso"})
 	n.completar("C-1.1.1")
 	n.escoger("asm")
-	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Ensamblador", "0 de 72 retos"}, nil)
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Lua entra igual: su nivel, su editor y su avance aparte.
@@ -210,13 +210,13 @@ func TestAprenderConLua(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="lua"`}, nil)
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/LUA-1.1.2", []string{`data-lenguaje-activo="lua"`, `data-entorno="programacion"`, "main.lua", "Lua 5.4"}, []string{"Paso a paso"})
 	n.completar("LUA-1.1.1")
 	n.escoger("c")
-	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 96 retos"}, nil)
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Prolog entra igual: su nivel, su editor y su avance aparte.
@@ -230,7 +230,7 @@ func TestAprenderConProlog(t *testing.T) {
 	n.debe("/aula/programacion/PRO-1.1.2", []string{`data-lenguaje-activo="pro"`, `data-entorno="programacion"`, "main.pl", "Prolog"}, []string{"Paso a paso"})
 	n.completar("PRO-1.1.1")
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 96 retos"}, nil)
 	n.escoger("pro")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }

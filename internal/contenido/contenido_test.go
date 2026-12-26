@@ -467,13 +467,18 @@ func TestLenguajeConNivelesPropios(t *testing.T) {
 	if v.Slug != c.Slug || v.Entorno != c.Entorno || len(v.Lenguajes) != 1 || v.RequiereLenguaje() {
 		t.Errorf("COBOL: slug %q, entorno %q, lenguajes %v", v.Slug, v.Entorno, v.Lenguajes)
 	}
-	if len(v.Niveles) != 1 || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
+	if len(v.Niveles) != 8 || v.Niveles[7].ID != "COB-8" || v.Primero().ID != "COB-1.1.1" || len(v.Niveles[0].Pasos) != 4 || len(v.Niveles[0].Retos) != 12 {
 		t.Errorf("COB-1 debe tener 12 retos en 4 pasos")
 	}
-	for i, r := range v.Niveles[0].Retos {
-		want := "COB-1." + strconv.Itoa(i/3+1) + "." + strconv.Itoa(i%3+1)
-		if r.ID != want || r.Tipo != []string{"base", "trampa", "caso"}[i%3] || v.EntornoDe(r) != "programacion" {
-			t.Errorf("reto %d: %s (%s, %s), esperaba %s", i+1, r.ID, r.Tipo, v.EntornoDe(r), want)
+	for _, nivel := range v.Niveles {
+		if len(nivel.Retos) != 12 || len(nivel.Pasos) != 4 {
+			t.Errorf("%s debe tener 12 retos en 4 pasos", nivel.ID)
+		}
+		for i, r := range nivel.Retos {
+			want := nivel.ID + "." + strconv.Itoa(i/3+1) + "." + strconv.Itoa(i%3+1)
+			if r.ID != want || r.Tipo != []string{"base", "trampa", "caso"}[i%3] || v.EntornoDe(r) != "programacion" {
+				t.Errorf("reto %d: %s (%s, %s), esperaba %s", i+1, r.ID, r.Tipo, v.EntornoDe(r), want)
+			}
 		}
 	}
 	if !v.Reto("COB-1.1.1").Inicial.Vacio("cob") || v.Reto("COB-1.1.2").Inicial.Vacio("cob") {

@@ -5,31 +5,21 @@
 // que es lo que usa probar.cjs (la CI no tiene esas herramientas).
 // Se pasa a mano: node tests/entornos/programacion/ensamblador/comparar.cjs [semilla] [cuántos al azar]
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const real = require('./real.cjs');
-const { masEstricto, programas, riscv } = require('./cargar.cjs');
+const { masEstricto, programas, resumen, riscv } = require('./cargar.cjs');
 
-const distinto = (codigo, entradas) => {
-  const a = real(codigo, entradas);
-  const b = riscv.correr(codigo, entradas);
-  // Un número que no es una instrucción se ensambla igual, pero al procesador de verdad lo detiene.
-  if (!a || !a.registros) return { referencia: null, mal: !b.error };
-  const codigos = b.programa.map((p) => p.codigo);
-  return {
-    referencia: { codigos: a.codigos.map(riscv.hex), registros: Object.fromEntries(Object.entries(a.registros).filter(([, v]) => v !== 0)) },
-    mal: !!b.error || String(codigos) !== String(a.codigos) || real.LIBRES.some((n) => a.registros[n] !== b.registros[n]),
-  };
+// null si GNU lo rechaza o el programa se cae; ahí el simulador tiene que dar un aviso.
+const comparar = async (codigo, entradas, opciones = {}) => {
+  const b = riscv.correr(codigo, entradas, opciones);
+  let a = null;
+  try { a = await real(codigo, entradas, opciones, b.nombres); } catch (e) { if (!b.error) throw e; }
+  if (!a || (!a.registros && !a.salio)) return { referencia: null, mal: !b.error };
+  const referencia = resumen({ ...b, programa: a.codigos.map((c) => ({ codigo: c })), registros: a.registros || {}, bytes: Buffer.from(a.datos, 'hex'), texto: a.texto, salio: a.salio });
+  return { referencia, mal: !!b.error || JSON.stringify(resumen(b)) !== JSON.stringify(referencia) };
 };
-
-let mal = 0;
-const referencia = {};
-for (const [nombre, codigo, entradas] of programas) {
-  if (masEstricto(nombre)) { referencia[nombre] = null; continue; }
-  const r = distinto(codigo, entradas);
-  referencia[nombre] = r.referencia;
-  if (r.mal) { mal++; console.error(`✗ ${nombre}:\n${codigo}`); }
-}
-fs.writeFileSync(path.join(__dirname, 'referencia.json'), `${JSON.stringify(referencia, null, 1)}\n`);
+const enParalelo = (tareas) => Promise.all(Array.from({ length: os.cpus().length }, async () => { while (tareas.length) await tareas.shift()(); }));
 
 let semilla = Number(process.argv[2]) || 1;
 const azar = () => {
@@ -51,13 +41,59 @@ const linea = () => uno([
   () => uno(['nop', '', '# nota']),
 ])();
 const cuantos = Number(process.argv[3]) || 100;
-let instrucciones = 0;
-for (let i = 0; i < cuantos; i++) {
-  const entradas = Object.fromEntries([1, 2, 3, 4].map(() => [uno(real.LIBRES), entre(-2147483648, 2147483647)]));
-  const codigo = Array.from({ length: 60 }, linea).join('\n');
-  const enNumeros = riscv.ensamblar(codigo).map((p) => `.word 0x${riscv.hex(p.codigo)}`);
-  instrucciones += enNumeros.length;
-  if (distinto(codigo, entradas).mal || distinto(enNumeros.join('\n'), entradas).mal) { mal++; console.error(`✗ al azar ${i}`); }
+
+// Un programa con ciclos, datos y funciones que siempre termina: cada ciclo tiene su contador, que nadie más toca.
+const conSaltos = () => {
+  const lista = Array.from({ length: entre(2, 8) }, () => entre(-2147483648, 2147483647));
+  const libre = () => uno(['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 't3', 't4']);
+  const f = [() => uno(['add', 'sub', 'xor', 'or', 'and', 'mul', 'mulh', 'mulhu', 'mulhsu', 'div', 'divu', 'rem', 'remu', 'slt', 'sltu']) + ` ${libre()}, ${libre()}, ${libre()}`,
+    () => `addi ${libre()}, ${libre()}, ${entre(-2048, 2047)}`,
+    () => `${uno(['seqz', 'snez', 'sltz', 'sgtz', 'neg'])} ${libre()}, ${libre()}`,
+    () => `${uno(['lw', 'sw'])} ${libre()}, ${4 * entre(0, lista.length - 1)}(s0)`,
+    () => `${uno(['lb', 'lbu', 'sb'])} ${libre()}, ${entre(0, 4 * lista.length - 1)}(s0)`,
+    () => `${uno(['lh', 'lhu', 'sh'])} ${libre()}, ${2 * entre(0, 2 * lista.length - 1)}(s0)`,
+    () => `call f${entre(1, 2)}`, () => `jal f${entre(1, 2)}`];
+  let k = 0;
+  const bloque = (hondo) => Array.from({ length: entre(2, 5) }, () => {
+    const n = ++k;
+    const q = azar();
+    if (q < 0.2 && hondo < 3) return `li s${hondo + 1}, ${entre(1, 5)}\nc${n}:\n${bloque(hondo + 1)}\naddi s${hondo + 1}, s${hondo + 1}, -1\n${uno([`bnez s${hondo + 1}, c${n}`, `bgtz s${hondo + 1}, c${n}`, `bne s${hondo + 1}, zero, c${n}`, `blt zero, s${hondo + 1}, c${n}`])}`;
+    if (q < 0.45) return `${uno([`${uno(['beq', 'bne', 'blt', 'bge', 'bltu', 'bgeu', 'bgt', 'ble', 'bgtu', 'bleu'])} ${libre()}, ${libre()}`, `${uno(['beqz', 'bnez', 'blez', 'bgez', 'bltz', 'bgtz'])} ${libre()}`])}, d${n}\n${uno(f)()}\n${uno(['', `j e${n}`])}\nd${n}: ${uno(f)()}\ne${n}:`;
+    return uno(f)();
+  }).join('\n');
+  return `.data\n.byte ${entre(-128, 255)}\n.align 2\nlista: .word ${lista.join(', ')}\ntexto: .asciz "Hola #${entre(1, 99)}\\n"\n.text\nla s0, lista\n${bloque(0)}
+li a7, 64\nli a0, 1\nla a1, texto\nli a2, ${entre(1, 8)}\necall\nj fin
+f1:\naddi sp, sp, -16\nsw ra, 12(sp)\nsw a0, 0(sp)\ncall f2\nlw a1, 0(sp)\nlw ra, 12(sp)\naddi sp, sp, 16\nret\nf2: ${uno(f.slice(0, 5))()}\nret\nfin:\n`;
+};
+
+async function principal() {
+  let mal = 0;
+  let instrucciones = 0;
+  let avisos = 0;
+  let estrictos = 0;
+  const hechas = {};
+  const tareas = programas.map(([nombre, codigo, entradas, opciones]) => async () => {
+    if (masEstricto(nombre) && riscv.correr(codigo, entradas, opciones).error) { hechas[nombre] = null; estrictos++; return; }
+    const r = await comparar(codigo, entradas, opciones);
+    hechas[nombre] = r.referencia;
+    if (r.mal) { mal++; console.error(`✗ ${nombre}: ${JSON.stringify(riscv.correr(codigo, entradas, opciones).error)}\n${codigo}`); }
+  });
+  for (let i = 0; i < cuantos; i++) {
+    const entradas = Object.fromEntries([1, 2, 3, 4].map(() => [uno(real.LIBRES), entre(-2147483648, 2147483647)]));
+    const codigo = i % 2 ? conSaltos() : Array.from({ length: 60 }, linea).join('\n');
+    const enNumeros = i % 2 ? null : riscv.ensamblar(codigo).map((p) => `.word 0x${riscv.hex(p.codigo)}`).join('\n');
+    tareas.push(async () => {
+      const r = riscv.correr(codigo, entradas);
+      instrucciones += r.hechas;
+      if (r.error) avisos++;
+      if ((await comparar(codigo, entradas)).mal || (enNumeros && (await comparar(enNumeros, entradas)).mal)) { mal++; console.error(`✗ al azar ${i} ${JSON.stringify(r.error)}\n${codigo}`); }
+    });
+  }
+  await enParalelo(tareas);
+  const referencia = Object.fromEntries(programas.map(([nombre]) => [nombre, hechas[nombre]]));
+  const lineas = Object.entries(referencia).map(([n, r]) => `${JSON.stringify(n)}: ${JSON.stringify(r)}`); // una por programa
+  fs.writeFileSync(path.join(__dirname, 'referencia.json'), `{\n${lineas.join(',\n')}\n}\n`);
+  console.log(`${programas.length} programas del curso (${estrictos} dan un aviso) y ${cuantos} al azar (${instrucciones} instrucciones, ${avisos} con aviso), comparados con GNU as y qemu: ${mal} distintos.`);
+  process.exitCode = mal ? 1 : 0;
 }
-console.log(`${programas.length} programas del curso y ${cuantos} al azar (${instrucciones} instrucciones), comparados con GNU as y qemu: ${mal} distintos.`);
-process.exitCode = mal ? 1 : 0;
+principal();

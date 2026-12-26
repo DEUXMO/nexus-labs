@@ -1,0 +1,637 @@
+{
+  "id": "C-5",
+  "nombre": "Textos",
+  "pasos": [
+    "Letras en fila",
+    "Medir y copiar",
+    "Comparar y unir",
+    "Recorrer un texto"
+  ],
+  "retos": [
+    {
+      "id": "C-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un texto es una lista de letras",
+      "explicacion": "En C no hay un tipo especial para los textos. Un texto es **una lista de** `char`: `char nombre[] = \"Ana\";` guarda una `A`, una `n` y una `a`, cada una en su casilla.\n\nPor eso puedes leer o cambiar una letra con corchetes, como en cualquier lista. Una letra va entre comillas simples, y se muestra con `%c`.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    char fruta[] = \"pera\";\n    printf(\"%c\\n\", fruta[0]);\n    fruta[0] = 'c';\n    printf(\"%s\\n\", fruta);\n    return 0;\n}\n",
+      "despues": "Muestra `p` y `cera`.",
+      "tarea": "La variable `ciudad` guarda `bogota`. Cambia la primera letra por una `B` mayúscula y muestra:\n\n`Bogota`\n\n`Tercera letra: g`",
+      "pista": "La primera letra es la casilla 0 y la tercera, la 2.",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    char ciudad[] = \"bogota\";\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "ciudad": "Bogota"
+            },
+            "salida": [
+              "Bogota",
+              "Tercera letra: g"
+            ]
+          },
+          {
+            "entradas": {
+              "ciudad": "balboa"
+            },
+            "salida": [
+              "Balboa",
+              "Tercera letra: l"
+            ]
+          }
+        ]
+      },
+      "exito": "Con `char ciudad[]` puedes cambiar las letras, porque la lista es tuya."
+    },
+    {
+      "id": "C-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El final que no se ve",
+      "explicacion": "¿Cómo sabe `printf` dónde termina un texto? Porque después de la última letra hay una casilla más con una marca de final: `'\\0'`.\n\nCuando escribes `\"Ana\"`, C la pone por ti. Por eso ocupa **4 casillas y no 3**.\n\nSi construyes el texto letra a letra, tienes que ponerla tú. Si falta, `%s` sigue leyendo lo que haya en la memoria.",
+      "ejemplo": "#include <stdio.h>\n\nint main(void) {\n    char hola[] = \"Hola\";\n    printf(\"%d\\n\", (int)sizeof(hola));\n    hola[2] = '\\0';\n    printf(\"%s\\n\", hola);\n    return 0;\n}\n",
+      "despues": "Muestra 5, porque cuenta el final. Al poner el final en la casilla 2, el texto queda en `Ho`.",
+      "tarea": "Este programa forma la sigla `ONU` letra a letra y le falta el final. Arréglalo para que muestre `ONU`.",
+      "pista": "La lista tiene 4 casillas. ¿Qué va en la última?",
+      "inicial": "#include <stdio.h>\n\nint main(void) {\n    char sigla[4];\n    sigla[0] = 'O';\n    sigla[1] = 'N';\n    sigla[2] = 'U';\n    printf(\"%s\\n\", sigla);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "sigla": "ONU"
+            },
+            "salida": [
+              "ONU"
+            ]
+          }
+        ]
+      },
+      "exito": "Tres letras, cuatro casillas. No lo olvides cuando pidas sitio para un texto."
+    },
+    {
+      "id": "C-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Contar las letras",
+      "explicacion": "Gracias a la marca del final, un texto no necesita viajar con su tamaño. Basta con recorrerlo **hasta encontrar** `'\\0'`.\n\nEse ciclo lo vas a escribir muchas veces: empieza en la casilla 0 y avanza mientras la letra sea distinta de `'\\0'`.",
+      "ejemplo": "#include <stdio.h>\n\nvoid deletrear(char texto[]) {\n    for (int i = 0; texto[i] != '\\0'; i++) {\n        printf(\"%c-\", texto[i]);\n    }\n    printf(\"\\n\");\n}\n\nint main(void) {\n    deletrear(\"sol\");\n    return 0;\n}\n",
+      "despues": "Muestra `s-o-l-`.",
+      "tarea": "Escribe `largo`, que recibe un texto y devuelve cuántas letras tiene, sin contar la marca del final.\n\n`Medellin` tiene 8, y un texto vacío, 0.",
+      "pista": "Un contador que avanza mientras `texto[n]` no sea `'\\0'`. Al terminar, el contador es la respuesta.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función largo\n\nint main(void) {\n    printf(\"%d\\n\", largo(\"Medellin\"));\n    printf(\"%d\\n\", largo(\"\"));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "largo",
+            "args": [
+              "Medellin"
+            ],
+            "devuelve": 8
+          },
+          {
+            "llama": "largo",
+            "args": [
+              ""
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "largo",
+            "args": [
+              "a"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "largo",
+            "args": [
+              "dos palabras"
+            ],
+            "devuelve": 12
+          },
+          {
+            "salida": [
+              "8",
+              "0"
+            ]
+          }
+        ],
+        "no_usa": [
+          {
+            "texto": "strlen",
+            "mensaje": "La cuenta es correcta. En este reto se cuenta con un ciclo, sin `strlen`."
+          }
+        ]
+      },
+      "exito": "Acabas de escribir `strlen`, una función que C ya trae. Ahora sabes qué hace por dentro."
+    },
+    {
+      "id": "C-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Medir y copiar",
+      "explicacion": "Un texto es una lista, y las listas no se copian con `=`. Para eso está `strcpy`, y para medirlos, `strlen`. Vienen en `<string.h>`, así que hace falta otro `#include`.\n\n`strcpy(destino, origen)` copia **de derecha a izquierda**, como el `=`: primero va a dónde y después de dónde.\n\n`strlen` devuelve un tipo especial para tamaños. Con `(int)` delante lo conviertes en un entero normal.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char saludo[10];\n    strcpy(saludo, \"Hola\");\n    printf(\"%s tiene %d letras\\n\", saludo, (int)strlen(saludo));\n    return 0;\n}\n",
+      "despues": "Muestra `Hola tiene 4 letras`. `saludo` tiene sitio de sobra.",
+      "tarea": "Copia `nombre` en `copia`. En la copia, cambia la primera letra por una `B`. Muestra el nombre, la copia y cuántas letras tiene la copia:\n\n`Valentina`\n\n`Balentina`\n\n`Letras: 9`",
+      "pista": "El orden importa: primero `strcpy`, después el cambio de letra.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char nombre[] = \"Valentina\";\n    char copia[20];\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "nombre": "Valentina",
+              "copia": "Balentina"
+            },
+            "salida": [
+              "Valentina",
+              "Balentina",
+              "Letras: 9"
+            ]
+          },
+          {
+            "entradas": {
+              "nombre": "Vera"
+            },
+            "salida": [
+              "Vera",
+              "Bera",
+              "Letras: 4"
+            ]
+          }
+        ]
+      },
+      "exito": "El original no cambió: son dos listas distintas."
+    },
+    {
+      "id": "C-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El texto que no cabe",
+      "explicacion": "`strcpy` copia todas las letras **sin mirar si caben**. Si el destino es pequeño, escribe encima de lo que haya al lado: otra variable, o algo peor.\n\nEse fallo tiene nombre, *buffer overflow*. En 1988, el primer gran gusano de internet lo usó para entrar en miles de computadores.\n\nEl destino necesita, como mínimo, **las letras del origen más una**.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char pais[] = \"Peru\";\n    char copia[5];\n    strcpy(copia, pais);\n    printf(\"%s\\n\", copia);\n    return 0;\n}\n",
+      "despues": "4 letras y el final: 5 casillas justas.",
+      "tarea": "Un programa imprime etiquetas de viaje. `Barranquilla` no cabe en 8 casillas. Dale a `destino` el tamaño necesario para que muestre `Destino: Barranquilla`.",
+      "pista": "Cuenta las letras y no olvides la marca del final.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char origen[] = \"Barranquilla\";\n    char destino[8];\n    strcpy(destino, origen);\n    printf(\"Destino: %s\\n\", destino);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "salida": [
+              "Destino: Barranquilla"
+            ]
+          }
+        ]
+      },
+      "exito": "Muchos fallos de seguridad famosos son esto: un texto donde no cabía."
+    },
+    {
+      "id": "C-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Abreviar un nombre",
+      "explicacion": "Una función en C no puede devolver una lista. Lo que se hace es darle **otra lista donde escribir** el resultado, como hace `strcpy` con el destino.\n\nAl construir un texto en otra lista, copia letra a letra y, al terminar, **pon tú la marca del final**.",
+      "ejemplo": "#include <stdio.h>\n\nvoid repetir(char letra, int veces, char salida[]) {\n    int i;\n    for (i = 0; i < veces; i++) {\n        salida[i] = letra;\n    }\n    salida[i] = '\\0';\n}\n\nint main(void) {\n    char linea[10];\n    repetir('z', 5, linea);\n    printf(\"%s\\n\", linea);\n    return 0;\n}\n",
+      "despues": "Muestra `zzzzz`. La `i` se crea fuera del ciclo para poder usarla después.",
+      "tarea": "En un calendario caben tres letras por mes. Escribe `abreviar`, que copia en `corto` las **tres primeras letras** de `nombre`.\n\nSi el nombre tiene menos de tres letras, copia las que haya. `Septiembre` queda en `Sep`, y `Al`, en `Al`.",
+      "pista": "El ciclo tiene dos condiciones: que lleves menos de 3 y que el nombre no se haya terminado.",
+      "inicial": "#include <stdio.h>\n\n// escribe aquí la función abreviar\n\nint main(void) {\n    char corto[4];\n    abreviar(\"Septiembre\", corto);\n    printf(\"%s\\n\", corto);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "abreviar",
+            "args": [
+              "Septiembre",
+              {
+                "texto": "????",
+                "sitio": 5
+              }
+            ],
+            "queda": [
+              null,
+              "Sep"
+            ]
+          },
+          {
+            "llama": "abreviar",
+            "args": [
+              "Al",
+              {
+                "texto": "????",
+                "sitio": 5
+              }
+            ],
+            "queda": [
+              null,
+              "Al"
+            ]
+          },
+          {
+            "llama": "abreviar",
+            "args": [
+              "Mar",
+              {
+                "texto": "????",
+                "sitio": 5
+              }
+            ],
+            "queda": [
+              null,
+              "Mar"
+            ]
+          },
+          {
+            "llama": "abreviar",
+            "args": [
+              "",
+              {
+                "texto": "????",
+                "sitio": 5
+              }
+            ],
+            "queda": [
+              null,
+              ""
+            ]
+          },
+          {
+            "salida": [
+              "Sep"
+            ]
+          }
+        ]
+      },
+      "exito": "Tres letras y el final: por eso `corto` tiene 4 casillas."
+    },
+    {
+      "id": "C-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "¿Son iguales?",
+      "explicacion": "Para saber si dos textos dicen lo mismo se usa `strcmp`, también de `<string.h>`. Compara letra a letra y devuelve **0 si son iguales**.\n\nPuede parecer al revés. Piensa que devuelve la diferencia: si no hay ninguna, es 0. Si el primero va antes en el diccionario, da un número negativo, y si va después, positivo.\n\nPor eso siempre se escribe `strcmp(a, b) == 0`.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char color[] = \"rojo\";\n    if (strcmp(color, \"rojo\") == 0) {\n        printf(\"Es rojo\\n\");\n    }\n    if (strcmp(color, \"Rojo\") != 0) {\n        printf(\"No es Rojo\\n\");\n    }\n    return 0;\n}\n",
+      "despues": "Muestra las dos líneas. Para C, la mayúscula es otra letra.",
+      "tarea": "Escribe `clave_correcta`, que recibe un texto y devuelve 1 si es exactamente `sol2026`, y 0 si no.",
+      "pista": "Devuelve directamente la comparación `strcmp(…) == 0`.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\n// escribe aquí la función clave_correcta\n\nint main(void) {\n    char intento[] = \"sol2026\";\n    if (clave_correcta(intento)) {\n        printf(\"Adelante\\n\");\n    } else {\n        printf(\"Clave incorrecta\\n\");\n    }\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "clave_correcta",
+            "args": [
+              "sol2026"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "clave_correcta",
+            "args": [
+              "sol2025"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "clave_correcta",
+            "args": [
+              "Sol2026"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "clave_correcta",
+            "args": [
+              "sol"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "clave_correcta",
+            "args": [
+              "sol20266"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "clave_correcta",
+            "args": [
+              ""
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "Adelante"
+            ]
+          }
+        ]
+      },
+      "exito": "En un programa real, la clave no se guarda escrita. Pero la pregunta es la misma."
+    },
+    {
+      "id": "C-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Dos textos no se comparan con ==",
+      "explicacion": "En Python o JavaScript, `==` compara lo que dicen dos textos. En C compara **en qué sitio de la memoria están**. Dos textos iguales guardados en dos sitios distintos dan que no.\n\nC lo acepta, y el programa contesta mal. Este editor no te deja escribirlo.\n\nCon letras sueltas sí vale: `texto[0] == 'a'`, porque un `char` es un número.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"gato\";\n    char b[] = \"gato\";\n    if (strcmp(a, b) == 0) {\n        printf(\"Dicen lo mismo\\n\");\n    }\n    if (a[0] == b[0]) {\n        printf(\"Empiezan igual\\n\");\n    }\n    return 0;\n}\n",
+      "despues": "Muestra las dos líneas. Textos con `strcmp`, letras con `==`.",
+      "tarea": "`es_admin` tendría que devolver 1 si el usuario es `admin`. Arregla la comparación.",
+      "pista": "`strcmp` y `== 0`, siempre juntos.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\nint es_admin(char usuario[]) {\n    if (usuario == \"admin\") {\n        return 1;\n    }\n    return 0;\n}\n\nint main(void) {\n    char usuario[] = \"admin\";\n    printf(\"%d\\n\", es_admin(usuario));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "es_admin",
+            "args": [
+              "admin"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "es_admin",
+            "args": [
+              "ana"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "es_admin",
+            "args": [
+              "administrador"
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "1"
+            ]
+          }
+        ]
+      },
+      "exito": "Java tiene la misma trampa. Quien la conoce en C no vuelve a caer."
+    },
+    {
+      "id": "C-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Unir textos",
+      "explicacion": "En C los textos tampoco se unen con `+`. `strcat(destino, extra)` busca el final del destino y **sigue escribiendo desde ahí**.\n\nPor eso el destino tiene que ser ya un texto. Si está recién creado, empieza con `strcpy` y sigue con `strcat`.\n\nY como siempre, tiene que haber sitio para todo.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char archivo[20];\n    strcpy(archivo, \"foto\");\n    strcat(archivo, \".jpg\");\n    printf(\"%s\\n\", archivo);\n    return 0;\n}\n",
+      "despues": "Muestra `foto.jpg`.",
+      "tarea": "Escribe `completo`, que recibe un `nombre`, un `apellido` y una lista `salida`, y escribe en ella los dos separados por un espacio: `Gabriel Rojas`.",
+      "pista": "Tres pasos: copia el nombre, añade un espacio y añade el apellido.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\n// escribe aquí la función completo\n\nint main(void) {\n    char nombre[] = \"Gabriel\";\n    char apellido[] = \"Rojas\";\n    char salida[40];\n    completo(nombre, apellido, salida);\n    printf(\"%s\\n\", salida);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "completo",
+            "args": [
+              "Gabriel",
+              "Rojas",
+              {
+                "texto": "viejo",
+                "sitio": 40
+              }
+            ],
+            "queda": [
+              null,
+              null,
+              "Gabriel Rojas"
+            ]
+          },
+          {
+            "llama": "completo",
+            "args": [
+              "Ana",
+              "Paz",
+              {
+                "texto": "",
+                "sitio": 8
+              }
+            ],
+            "queda": [
+              null,
+              null,
+              "Ana Paz"
+            ]
+          },
+          {
+            "salida": [
+              "Gabriel Rojas"
+            ]
+          }
+        ]
+      },
+      "exito": "Copiar primero y añadir después. Con esas dos se arma cualquier texto."
+    },
+    {
+      "id": "C-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Pasar a mayúsculas",
+      "explicacion": "`<ctype.h>` trae funciones para mirar y cambiar **una letra**:\n\n`toupper(c)` la da en mayúscula, y `tolower(c)`, en minúscula. Si no es una letra, la deja igual.\n\n`isdigit(c)` dice si es una cifra, `isalpha(c)` si es una letra, e `isspace(c)` si es un espacio.\n\nPara todo el texto, recórrelo.",
+      "ejemplo": "#include <stdio.h>\n#include <ctype.h>\n\nint contar_cifras(char texto[]) {\n    int n = 0;\n    for (int i = 0; texto[i] != '\\0'; i++) {\n        if (isdigit(texto[i])) {\n            n++;\n        }\n    }\n    return n;\n}\n\nint main(void) {\n    printf(\"%d\\n\", contar_cifras(\"Calle 45 # 12\"));\n    return 0;\n}\n",
+      "despues": "Hay 4 cifras: 4, 5, 1 y 2.",
+      "tarea": "Las placas de los carros se guardan en mayúsculas. Escribe `mayusculas`, que recibe un texto y lo cambia en su sitio: `abc 123` queda en `ABC 123`.",
+      "pista": "`toupper` devuelve la letra nueva. Hay que guardarla en su casilla.",
+      "inicial": "#include <stdio.h>\n#include <ctype.h>\n\n// escribe aquí la función mayusculas\n\nint main(void) {\n    char placa[] = \"abc 123\";\n    mayusculas(placa);\n    printf(\"%s\\n\", placa);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "mayusculas",
+            "args": [
+              "abc 123"
+            ],
+            "queda": [
+              "ABC 123"
+            ]
+          },
+          {
+            "llama": "mayusculas",
+            "args": [
+              "Hola"
+            ],
+            "queda": [
+              "HOLA"
+            ]
+          },
+          {
+            "llama": "mayusculas",
+            "args": [
+              ""
+            ],
+            "queda": [
+              ""
+            ]
+          },
+          {
+            "llama": "mayusculas",
+            "args": [
+              "YA"
+            ],
+            "queda": [
+              "YA"
+            ]
+          },
+          {
+            "salida": [
+              "ABC 123"
+            ]
+          }
+        ]
+      },
+      "exito": "`toupper` no conoce la ñ ni las tildes: en C, cada una ocupa dos casillas."
+    },
+    {
+      "id": "C-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Contar palabras, no espacios",
+      "explicacion": "Contar espacios parece lo mismo que contar palabras, y no lo es. `el perro corre` tiene 2 espacios y 3 palabras. Y si alguien escribe varios espacios seguidos, la cuenta se dispara.\n\nLo que sí ocurre una vez por palabra es que **empieza**. Una palabra empieza en una letra que no es un espacio y que viene justo después de uno, o que es la primera del texto.",
+      "ejemplo": "#include <stdio.h>\n\nint subidas(int lista[], int n) {\n    int veces = 0;\n    for (int i = 1; i < n; i++) {\n        if (lista[i] > lista[i - 1]) {\n            veces++;\n        }\n    }\n    return veces;\n}\n\nint main(void) {\n    int dolar[5] = {40, 42, 41, 41, 45};\n    printf(\"%d\\n\", subidas(dolar, 5));\n    return 0;\n}\n",
+      "despues": "Mirar una casilla y la anterior sirve para muchas cosas. Aquí, para contar 2 subidas.",
+      "tarea": "Arregla `palabras` para que cuente bien: `el perro corre` tiene 3 y `hola   mundo` tiene 2. Un texto vacío tiene 0.",
+      "pista": "Suma 1 si esta letra no es un espacio y además `i` es 0 o la anterior sí lo es. Para «o», usa `||` entre paréntesis.",
+      "inicial": "#include <stdio.h>\n\nint palabras(char texto[]) {\n    int n = 0;\n    for (int i = 0; texto[i] != '\\0'; i++) {\n        if (texto[i] == ' ') {\n            n++;\n        }\n    }\n    return n;\n}\n\nint main(void) {\n    printf(\"%d\\n\", palabras(\"el perro corre\"));\n    printf(\"%d\\n\", palabras(\"hola   mundo\"));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "palabras",
+            "args": [
+              "el perro corre"
+            ],
+            "devuelve": 3
+          },
+          {
+            "llama": "palabras",
+            "args": [
+              "hola   mundo"
+            ],
+            "devuelve": 2
+          },
+          {
+            "llama": "palabras",
+            "args": [
+              ""
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "palabras",
+            "args": [
+              "sol"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "palabras",
+            "args": [
+              "  al principio"
+            ],
+            "devuelve": 2
+          },
+          {
+            "llama": "palabras",
+            "args": [
+              "al final  "
+            ],
+            "devuelve": 2
+          },
+          {
+            "llama": "palabras",
+            "args": [
+              "   "
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "3",
+              "2"
+            ]
+          }
+        ]
+      },
+      "exito": "Los contadores de palabras de los editores de texto hacen esta misma pregunta."
+    },
+    {
+      "id": "C-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Se lee igual al revés",
+      "explicacion": "Algunas palabras se leen igual en los dos sentidos: *ana*, *oso*, *reconocer*. Se llaman **palíndromos**.\n\nPara comprobarlo se usan dos posiciones: una empieza por la izquierda y otra por la derecha. Se comparan, se acercan un paso y se repite hasta que se encuentran.\n\nLa última letra está en la casilla `strlen(texto) - 1`.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char t[] = \"roma\";\n    int i = 0;\n    int j = (int)strlen(t) - 1;\n    while (i < j) {\n        printf(\"%c%c \", t[i], t[j]);\n        i++;\n        j--;\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "despues": "Muestra las parejas: `ra om`.",
+      "tarea": "Escribe `capicua`, que devuelve 1 si el texto se lee igual al derecho y al revés, y 0 si no. Las mayúsculas dan igual: `Reconocer` es capicúa.\n\nUn texto vacío o de una letra también lo es.",
+      "pista": "Compara `tolower` de una con `tolower` de la otra. En cuanto dos no coincidan, devuelve 0.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\n// escribe aquí la función capicua\n\nint main(void) {\n    printf(\"%d\\n\", capicua(\"Reconocer\"));\n    printf(\"%d\\n\", capicua(\"Gato\"));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "capicua",
+            "args": [
+              "Reconocer"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              "Gato"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              "Oso"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              "abca"
+            ],
+            "devuelve": 0
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              ""
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              "z"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              "abba"
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "capicua",
+            "args": [
+              "abcdba"
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "1",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "Dos posiciones que se acercan: con esa idea también se busca muy rápido en listas ordenadas."
+    }
+  ]
+}

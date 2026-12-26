@@ -124,6 +124,49 @@ for (const vista of vistas) {
     await page.click('#muestra-probar');
     ok(`${id}: la mini-aula cambia de lenguaje y se prueba`, antes.includes('Pulsa') && (await page.textContent('#muestra-salida')) === 'Hola, mundo' &&
       await page.isVisible('[data-codigo=js]') && !(await page.isVisible('[data-codigo=py]')) && await page.isVisible('#muestra-logro'));
+    if (!vista.isMobile) {
+      // Etapa 19: la lista de lenguajes y la ficha del marcado caben sin bajar.
+      const nueva = await browser.newContext(opciones(vista));
+      const m = await nueva.newPage();
+      await m.setViewportSize({ width: 1440, height: 900 });
+      await ir(m, BASE + '/empezar');
+      if (await m.locator('.lenguaje-opcion').count()) {
+        await m.locator('.lenguaje-opcion input').last().check({ force: true });
+        const nombre = await m.locator('.lenguaje-opcion .lenguaje-nombre').last().textContent();
+        const fichas = await m.locator('.lenguaje-ficha strong').evaluateAll((l) => l.filter((x) => x.offsetParent).map((x) => x.textContent).join());
+        const abajo = await m.locator('.lenguaje-confirmar button').evaluate((b) => b.getBoundingClientRect().bottom);
+        ok(`${id}: elegir lenguaje enseña la ficha del marcado y el botón sin bajar`, fichas === nombre && abajo <= 900, `${fichas} ${abajo}px`);
+      }
+      await nueva.close();
+    }
+    if (vista.isMobile) {
+      // Etapa 18: elegir lenguaje es un acordeón y el aula tiene los paneles de abajo.
+      const nueva = await browser.newContext(opciones(vista));
+      const m = await nueva.newPage();
+      await ir(m, BASE + '/empezar');
+      if (await m.locator('.lenguaje-opcion').count()) {
+        const abiertos = () => m.locator('.lenguaje-muestra').evaluateAll((l) => l.filter((x) => x.offsetParent).length);
+        const antesDe = await abiertos();
+        await m.locator('.lenguaje-opcion input').last().check({ force: true });
+        ok(`${id}: elegir lenguaje despliega solo el marcado`, antesDe === 1 && (await abiertos()) === 1 && await m.locator('.lenguaje-opcion').last().locator('.lenguaje-muestra').isVisible());
+        await m.check('.lenguaje-opcion input[value=py]', { force: true });
+        await m.click('.lenguaje-confirmar button');
+        await m.waitForSelector('#aula');
+        ok(`${id}: el aula dice en qué parte vas`, (await m.textContent('.parte-movil')).startsWith('Parte 1 de '));
+        await m.click('#abrir-guia');
+        ok(`${id}: la guía rápida se abre en el teléfono`, await m.locator('dialog[open]').isVisible());
+        await m.keyboard.press('Escape');
+        await m.click('#pestana-codigo');
+        await m.click('[data-panel=variables]');
+        ok(`${id}: Variables, vacía antes de ejecutar`, await m.locator('.salida-vacia[data-de=variables]').isVisible() && !(await m.locator('.consola').isVisible()));
+        await nueva.request.post(BASE + '/aula/programacion/LOG-1.1.1/completado', { headers: { Origin: new URL(BASE).origin } });
+        await ir(m, BASE + '/crear-cuenta');
+        const sale = await m.evaluate(() => { const t = document.querySelector('.cuenta-tarjeta').getBoundingClientRect(); return [...document.querySelectorAll('.cuenta-tarjeta input, .cuenta-tarjeta button')].some((x) => x.offsetParent && x.getBoundingClientRect().right > t.right - 8); });
+        const arriba = await m.evaluate(() => document.querySelector('.avance-prueba')?.getBoundingClientRect().top < document.querySelector('.cuenta-tarjeta').getBoundingClientRect().top);
+        ok(`${id}: Crear cuenta: el avance va primero y nada se sale de la tarjeta`, arriba && !sale);
+      }
+      await nueva.close();
+    }
     await page.screenshot({ path: `${OUT}${id}.png`, fullPage: true });
     ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
     await ctx.close();
@@ -426,7 +469,8 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio**');
   ok(`${id}: el reto pasa a su cuenta`, (await page.textContent('h1')) === 'Sigue donde lo dejaste' && (await page.textContent('.paso-cuenta')).includes('Reto 2 de 12') && (await page.textContent('.marcador-xp dd')) === '10');
   ok(`${id}: la cookie de la prueba se borra`, !(await ctx.cookies()).some((c) => c.name.endsWith('prueba')));
-  ok(`${id}: consola sin errores`, errores.length === 0, errores.join(' | '));
+  // Igual que en el aula con cuenta: Firefox anota como error la descarga que cancela al cambiar de página.
+  ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
   await ctx.close();
 }
 
@@ -664,7 +708,7 @@ if (process.env.AULA === '1') {
     });
     ok(`${id}: muestra las variables línea por línea`, (await page.locator('#pasos-tabla tbody tr').count()) === 4 &&
       (await page.textContent('#pasos-tabla tbody tr >> nth=2')) === '3254100');
-    if (!vista.isMobile) await page.click('.salida-pestanas [data-panel="variables"]');
+    await page.click('.salida-pestanas [data-panel="variables"]');
     await page.click('#paso-siguiente');
     await page.click('#paso-siguiente');
     ok(`${id}: se avanza paso a paso`, (await page.textContent('#paso-posicion')) === 'Paso 3 de 4' &&
@@ -1351,6 +1395,11 @@ if (process.env.ADMIN === '1') {
     await pasos('claro');
     ok(`${id}: la actividad dice la hora`, /(Hoy|Ayer), \d{1,2}:\d{2}/.test(await page.textContent('.admin-actividad time')));
 
+    // Fuentes oficiales: solo se mira la página. No se pulsa «Revisar ahora»: la prueba no depende de otros sitios.
+    await ir(page, BASE + '/admin/fuentes');
+    await pasos('fuentes');
+    ok(`${id}: fuentes oficiales, una por proyecto y al menos una por ruta`, (await page.locator('.admin-fuente h3').count()) >= 7 && (await page.textContent('.admin-kpis')).includes('En 7 rutas'));
+
     // Cuentas: buscar, pedir confirmación, cambiar el rol y verlo en el registro.
     const otro = await browser.newContext();
     const suCorreo = `rol-${Date.now()}-${vista.nombre}@ejemplo.com`;
@@ -1383,20 +1432,24 @@ if (process.env.ADMIN === '1') {
 // Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
 // hace su nivel y vuelve a donde estaba.
 const submodulos = [
-  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', archivo: 'main.cob', error: 3 },
-  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', archivo: 'main.s', error: 2 },
-  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
-  { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4', 'COB-5', 'COB-6', 'COB-7', 'COB-8'], archivo: 'main.cob', error: 3 },
+  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', mas: ['ASM-2', 'ASM-3', 'ASM-4', 'ASM-5', 'ASM-6'], archivo: 'main.s', error: 2 },
+  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', mas: ['C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'], archivo: 'main.c', error: 3 },
+  { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', mas: ['LUA-2', 'LUA-3', 'LUA-4', 'LUA-5', 'LUA-6', 'LUA-7', 'LUA-8'], archivo: 'main.lua', error: 2 },
   { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
   { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
   { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', archivo: 'main.f90', error: 1 },
   { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', archivo: 'main.ts', error: 1 },
 ];
+// Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
+// cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
+const recorridos = [];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
-  const { retos } = leer(`../../internal/contenido/programacion/${lenguaje.nivel}.json`);
-  for (const vista of vistas) {
+  const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
+  const retos = niveles.flatMap((n) => leer(`../../internal/contenido/programacion/${n}.json`).retos);
+  for (const vista of vistas) recorridos.push(async () => {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
     const page = await ctx.newPage();
     const errores = [];
@@ -1454,10 +1507,10 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
       }
     }
     ok(`${id}: los ${retos.length} retos aprueban con su solución`, fallan.length === 0, fallan.join());
-    await page.waitForFunction(() => document.getElementById('xp').textContent === '130', null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction((n) => document.getElementById('xp').textContent === n, String(retos.length * 10 + 10), { timeout: 5000 }).catch(() => {});
     await page.screenshot({ path: `${OUT}${id}-acierto.png` });
     await ir(page, BASE + '/rutas/programacion');
-    ok(`${id}: la ruta muestra solo su nivel de ${lenguaje.nombre}, completo`, (await page.locator('.tarjeta-nivel').count()) === 1 &&
+    ok(`${id}: la ruta muestra solo lo suyo de ${lenguaje.nombre}`, (await page.locator('.tarjeta-nivel').count()) === niveles.length &&
       (await page.innerText('main')).includes(`Aprendes con ${lenguaje.nombre}`));
     await sinDesborde('la ruta');
     await page.screenshot({ path: `${OUT}${id}-ruta.png`, fullPage: true });
@@ -1471,8 +1524,9 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos : []) {
     ok(`${id}: su avance en JavaScript sigue igual`, (await page.innerText('main')).includes('1 de 228 retos') && (await page.locator('.tarjeta-nivel').count()) === 19);
     ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
-  }
+  });
 }
+await Promise.all([1, 2, 3].map(async () => { while (recorridos.length) await recorridos.shift()(); }));
 
 // Con los archivos de los submódulos caídos, JavaScript sigue funcionando igual.
 if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
@@ -1505,6 +1559,20 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   await ctx.close();
   intermedio.close();
   intermedio.closeAllConnections();
+}
+
+// Con una conexión lenta el editor puede cargar antes que aula.js. Los botones tienen que encenderse igual.
+if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
+  const ctx = await browser.newContext(opciones(vistas[0]));
+  const page = await ctx.newPage();
+  await page.route('**/js/aula.js*', async (r) => { await new Promise((listo) => setTimeout(listo, 1500)); await r.continue(); });
+  await ir(page, BASE + '/rutas/programacion?probar=1');
+  await page.check('.lenguaje-opcion input[value=js]');
+  await page.click('.lenguaje-confirmar .boton');
+  await esperarURL(page, '**/LOG-1.1.1');
+  const enciende = await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 }).then(() => true, () => false);
+  ok('editor: si carga antes que la página, los botones se encienden igual', enciende);
+  await ctx.close();
 }
 
 await browser.close();
