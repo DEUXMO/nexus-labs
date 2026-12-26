@@ -28,6 +28,52 @@ simProto.ejecutar('db.usuarios.insertOne({ nombre: "Test", "__proto__": { "pollu
 assert.equal(({}).polluted, undefined, 'No debe contaminar Object.prototype');
 assert.equal(({}).bad, undefined, 'No debe contaminar propiedades anidadas en Object.prototype');
 
+// Varias bases (Etapa 23): use, show dbs, createCollection, drop y dropDatabase.
+const correr = (q) => { const sim = NoSqlSim.create(); const res = sim.ejecutar(q); return { res, st: sim.estado() }; };
+const falla = (q, parte) => {
+  const { res } = correr(q);
+  assert.equal(res.ok, false, `Debe fallar: ${q}`);
+  assert(res.error.includes(parte), `«${q}» debería decir «${parte}», y dice: ${res.error}`);
+};
+const nueva = 'use mi_catalogo\ndb.createCollection("libros")\n';
+for (const q of [nueva, 'use mi_catalogo; db.createCollection("libros");', '// la mía\nuse mi_catalogo // aquí\ndb.libros.insertOne({ titulo: "SQL" })']) {
+  const { res, st } = correr(q);
+  assert.equal(res.ok, true, `${q}: ${res.error}`);
+  assert.equal(st.baseActiva, 'mi_catalogo');
+  assert.deepEqual(st.resumen.map((c) => c.nombre), ['libros'], 'Cada base tiene sus colecciones');
+  assert(st.colecciones.productos && !st.colecciones.libros, 'La corrección sigue viendo la base de los retos');
+}
+const dbs = (q) => correr(q).res.documentos.map((d) => d.base);
+assert.deepEqual(dbs('show dbs'), ['tienda_db']);
+assert.deepEqual(dbs(`${nueva}show databases;`), ['tienda_db', 'mi_catalogo']);
+assert.deepEqual(dbs('use vacia\nshow dbs'), ['tienda_db'], 'Una base sin colecciones todavía no existe');
+assert.deepEqual(dbs(`${nueva}db.dropDatabase()\nshow dbs`), ['tienda_db']);
+assert.deepEqual(correr(`${nueva}show collections`).res.documentos, [{ coleccion: 'libros', documentos: 0 }]);
+assert.equal(correr(`${nueva}use tienda_db\ndb.productos.find()`).res.total, 5, 'Al volver, los datos siguen ahí');
+assert.equal(correr(`${nueva}db.libros.drop()\nshow collections`).res.total, 0);
+assert.deepEqual(correr('db.usuarios.createIndex({ pais: 1 })\ndb.usuarios.getIndexes()').res.documentos.map((i) => Object.keys(i.campos)[0]), ['_id', 'pais']);
+assert.equal(correr('db.usuarios.insertOne({ nombre: "use otra" })\ndb.usuarios.find({ nombre: "use otra" })').res.total, 1, 'Dentro de un texto no es una orden');
+falla('db.dropDatabase()', 'protegida');
+falla(`${nueva}db.createCollection("libros")`, 'ya existe');
+falla(`${nueva}db.productos.find()`, 'en la base «mi_catalogo»');
+falla('use', 'a qué base');
+falla('show', 'dbs o collections');
+falla('show nada', 'dbs o collections');
+falla('use Mi-Base', 'guion bajo');
+falla('use __proto__', 'no permitido');
+falla('use constructor', 'no permitido');
+falla('db.createCollection("__proto__")', 'nombre entre comillas');
+falla('db.createCollection(libros)', 'libros');
+falla('db.nada()', 'createCollection');
+falla(Array.from({ length: 8 }, (_, i) => `use b${i}\ndb.createCollection("c")`).join('\n'), '8 bases');
+assert.deepEqual(correr('db.productos.find()\nuse otra\ndb.nada.find()').res.mensajes.map((m) => m.ok), [true, true, false], 'Un mensaje por orden');
+const reinicio = NoSqlSim.create();
+reinicio.ejecutar(nueva);
+reinicio.reiniciar();
+assert.deepEqual([reinicio.estado().baseActiva, reinicio.estado().bases.length], ['tienda_db', 1], 'Reiniciar deja solo la base de los retos');
+const [id0] = ids;
+assert.equal(NoSqlComprobar.validar(id0, `${nueva}use tienda_db\n${soluciones[id0].solucion}`).ok, true, 'Una base de más no estorba');
+
 for (const id of ids) {
   const { inicial, solucion, trampa } = soluciones[id];
   const rIni = NoSqlComprobar.validar(id, inicial);

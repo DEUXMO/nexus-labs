@@ -4,40 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Explorador NoSQL · NEXUS LABS</title>
-  <link rel="stylesheet" href="entorno.css">
+  <link rel="stylesheet" href="../../css/bases-entorno.css">
 </head>
 <body>
-  <div class="taller" id="taller">
+  <div class="taller" id="taller" data-vista="consulta" data-motor="mongo">
+    <header class="barra">
+      <span class="motor-fijo">MongoDB</span>
+      <button type="button" class="btn-ejecutar" id="btn-ejecutar" title="Ctrl + Enter"><span aria-hidden="true">▶ </span>Ejecutar consulta</button>
+      <span class="conexion" id="conexion"></span>
+    </header>
+
     <div class="cuerpo">
-      <aside class="panel-colecciones" aria-label="Colecciones disponibles">
-        <div class="panel-cab">Colecciones</div>
-        <button type="button" class="esquema-boton" id="ver-esquema" aria-expanded="false" aria-controls="lista-colecciones"><span id="esquema-nombres">Colecciones</span><span aria-hidden="true">▼</span></button>
-        <ul id="lista-colecciones" class="lista-colecciones"></ul>
+      <div class="pestanas solo-telefono" id="pestanas" role="tablist" aria-label="Vistas del explorador">
+        <button type="button" role="tab" id="tab-consulta" data-vista="consulta" aria-controls="vista-consulta" aria-selected="true">Consulta</button>
+        <button type="button" role="tab" id="tab-bases" data-vista="bases" aria-controls="explorador" aria-selected="false" tabindex="-1">Bases (1)</button>
+      </div>
+
+      <aside class="explorador" id="explorador" aria-label="Bases de datos y colecciones">
+        <div class="exp-cab">
+          <h2 class="panel-cab" id="titulo-bases">Bases (1)</h2>
+          <button type="button" class="btn-nueva" id="btn-nueva-bd">+ Nueva BD</button>
+        </div>
+        <div id="arbol" class="arbol"></div>
       </aside>
 
-      <div class="area-trabajo">
-        <section class="panel-editor" aria-label="Editor de consulta NoSQL">
-          <div class="editor-cab"><h2 class="panel-cab">Consulta</h2><button type="button" class="btn-ejecutar" id="btn-ejecutar" title="Ctrl + Enter"><span aria-hidden="true">▶ </span>Ejecutar consulta</button></div>
-          <label class="solo-lectores" for="editor-nosql">Consulta NoSQL</label>
-          <textarea id="editor-nosql" class="editor-nosql" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="db.productos.find()"></textarea>
-          <div class="atajos" id="atajos" role="group" aria-label="Escribir sin buscar en el teclado">
-            <button type="button" class="atajo">$set</button>
-            <button type="button" class="atajo">$inc</button>
-            <button type="button" class="atajo">$push</button>
-            <button type="button" class="atajo">find()</button>
-          </div>
-        </section>
+      <section class="vista vista-consulta" id="vista-consulta" aria-label="Editor de consulta NoSQL">
+        <label class="solo-lectores" for="editor-nosql">Consulta NoSQL</label>
+        <textarea id="editor-nosql" class="editor-sql" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="db.productos.find()"></textarea>
+        <div class="atajos" id="atajos" role="group" aria-label="Escribir sin buscar en el teclado">
+          <button type="button" class="atajo">$set</button>
+          <button type="button" class="atajo">$inc</button>
+          <button type="button" class="atajo">$push</button>
+          <button type="button" class="atajo">find()</button>
+        </div>
+      </section>
 
-        <section class="panel-resultados" aria-label="Documentos devueltos">
-          <div class="res-cab">
-            <span class="res-estado" id="res-estado" data-nivel="neutro">Listo</span>
-            <span class="res-meta" id="res-mensaje">Pulsa «Ejecutar consulta» para ver los documentos JSON.</span>
+      <section class="panel-resultados" aria-label="Documentos devueltos">
+        <div class="res-cab">
+          <div class="salidas" role="group" aria-label="Qué ver abajo">
+            <button type="button" class="salida" data-salida="documentos" aria-pressed="true">Documentos (0)</button>
+            <button type="button" class="salida" data-salida="indices" aria-pressed="false">Índices (0)</button>
+            <button type="button" class="salida" data-salida="mensajes" aria-pressed="false">Mensajes (0)</button>
           </div>
-          <pre id="res-json" class="res-json" role="region" aria-label="Documentos devueltos" tabindex="0">Aquí aparecerán los documentos JSON devueltos por tu consulta.</pre>
-        </section>
-      </div>
+          <span class="res-estado" id="res-estado" data-nivel="neutro">Listo</span>
+          <span class="res-meta" id="res-mensaje" role="status">Pulsa «Ejecutar consulta» para ver los documentos JSON.</span>
+        </div>
+        <div id="res-json" class="documentos" role="region" aria-label="Documentos devueltos" tabindex="0"></div>
+        <div id="res-indices" class="documentos" role="region" aria-label="Índices de la base activa" tabindex="0" hidden></div>
+        <ol id="res-mensajes" class="res-mensajes" hidden></ol>
+      </section>
     </div>
 
+    <dialog class="dialogo" id="dialogo-bd" aria-labelledby="titulo-dialogo">
+      <h2 id="titulo-dialogo">Nueva base documental</h2>
+      <!-- Sin <form>: la caja aislada del entorno no deja enviar formularios. -->
+      <div class="campos">
+        <div class="campos" id="campo-base">
+          <label for="nombre-bd">Nombre de la base</label>
+          <input id="nombre-bd" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mi_catalogo" aria-describedby="ayuda-bd error-bd">
+          <p class="ayuda" id="ayuda-bd">Minúsculas, números y guion bajo.</p>
+        </div>
+        <label for="nombre-col" id="etiqueta-col">Primera colección</label>
+        <input id="nombre-col" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="libros" aria-describedby="error-bd">
+        <p class="error-campo" id="error-bd" role="alert"></p>
+        <p class="ayuda">Se añadirá a tu consulta:</p>
+        <pre class="ddl previa" id="previa-bd" role="region" aria-label="Comandos que se añadirán" tabindex="0"></pre>
+        <div class="dialogo-pie">
+          <button type="button" class="btn-secundario" id="cancelar-bd">Cancelar</button>
+          <button type="button" class="btn-ejecutar" id="crear-bd">Crear</button>
+        </div>
+      </div>
+    </dialog>
   </div>
 
   <script src="nosql-sim.js"></script>
