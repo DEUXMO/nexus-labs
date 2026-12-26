@@ -90,6 +90,8 @@
     infoRamasEl.textContent = '';
     document.getElementById('sin-repo').hidden = st.initialized;
     document.getElementById('con-repo').hidden = !st.initialized;
+    document.getElementById('ver-historial').textContent = 'Historial (' + (st.commits || []).length + ')';
+    document.getElementById('ver-cambios').textContent = 'Cambios';
     pintarGrafo(st);
     if (!st.initialized) {
       infoRamasEl.appendChild(nodo('span', 'chip-rama', 'sin repositorio'));
@@ -108,9 +110,12 @@
     pintarCambios(document.getElementById('lista-prep'), st.staged, letra, false);
     document.getElementById('n-sin').textContent = sin.length;
     document.getElementById('n-prep').textContent = st.staged.length;
+    document.getElementById('ver-cambios').textContent = 'Cambios (' + (sin.length + st.staged.length) + ')';
     var n = st.commits.length;
     avisar('barra', { texto: '⎇ ' + st.head + ' · ' + n + (n === 1 ? ' commit' : ' commits') + ' · ' + sin.length + ' sin preparar' });
   }
+
+  var elegirVista = root.NexusTerminal.vistas(document.getElementById('taller'), document.getElementById('vistas'));
 
   var terminal = root.NexusTerminal.crear({
     entrada: editorEl,
@@ -126,8 +131,10 @@
       resEstadoEl.setAttribute('data-nivel', !texto ? 'neutro' : r.ultimoOk ? 'ok' : 'error');
       return r;
     },
+    alEnviar: function () { elegirVista('terminal'); },
     alCambiar: function (texto) { avisar('cambio', { codigo: texto, generacion: generacionActual }); }
   });
+  root.NexusTerminal.atajos(document.getElementById('atajos'), editorEl, terminal);
 
   function cargarReto(m) {
     generacionActual = (m && Number.isFinite(m.generacion)) ? m.generacion : 0;
@@ -141,6 +148,8 @@
       inicial = m.archivos['comandos.sh'];
     }
     terminal.cargar(inicial);
+    elegirVista('terminal');
+    avisar('accion', { texto: 'Limpiar' });
     avisar('listo', { capacidades: CAPACIDADES });
   }
 
@@ -171,6 +180,10 @@
           ? root.GitComprobar.validarConResultado(id, terminal.texto(), rC)
           : root.GitComprobar.validar(id, terminal.texto(), escenarioActual);
         avisar('resultado', { aprobado: !!(res && res.ok), mensaje: (res && res.msg) || '', salida: [], linea: null, original: '' });
+        break;
+      case 'accion': // solo limpia la vista: los comandos siguen contando
+        elegirVista('terminal');
+        terminal.agregar('clear');
         break;
       case 'enfocar': editorEl.focus(); break;
       case 'ping': avisar('listo', { capacidades: CAPACIDADES }); break;

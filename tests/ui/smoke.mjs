@@ -851,6 +851,21 @@ if (process.env.DOCKER) {
     ok(`${id}: docker run hello-world produce salida e inspector`,
       salida.includes('Hello from Docker!') && tabla.includes('hello-world'));
 
+    if (vista.isMobile) {
+      // Etapa 22: en el teléfono el inspector es una pestaña, y ejecutar un comando devuelve a la terminal.
+      await marco.locator('#tab-inspector').click();
+      ok(`${id}: el inspector se ve en su pestaña`, await marco.locator('#tabla-body').isVisible() && !(await marco.locator('#term-salida').isVisible()));
+      await cmdInput.fill('docker images');
+      await marco.locator('#btn-ir-term').click();
+      ok(`${id}: al ejecutar vuelve a la terminal`, await marco.locator('#term-salida').isVisible());
+      await marco.locator('[data-anterior]').click();
+      ok(`${id}: «↑» trae el comando anterior`, (await cmdInput.inputValue()) === 'docker images');
+      await cmdInput.fill('');
+      await page.click('#accion-propia');
+      await marco.locator('#term-salida:empty').waitFor({ state: 'attached', timeout: 5000 });
+      ok(`${id}: «Limpiar» vacía la terminal sin borrar lo hecho`, (await marco.locator('#tabla-body').textContent()).includes('hello-world'));
+    }
+
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
     await page.waitForFunction(() => document.getElementById('xp')?.textContent === '10', null, { timeout: 5000 }).catch(() => {});
@@ -1209,6 +1224,21 @@ if (process.env.GITLINUX === '1') {
     ok(`${id}: git init inicializa el repositorio en memoria`, salidaGit.toLowerCase().includes('repositorio'));
     const altoGit = await marcoGit.locator('#res-salida').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: salida Git visible con altura cómoda`, altoGit >= 120, `${Math.round(altoGit)}px`);
+    if (vista.isMobile) {
+      // Etapa 22: en el teléfono, cambios e historial son pestañas, y los atajos escriben sin ejecutar.
+      await marcoGit.locator('#ver-cambios').click();
+      const sinPreparar = await marcoGit.locator('#lista-sin li').count();
+      await marcoGit.locator('#lista-sin button >> nth=0').click();
+      ok(`${id}: «+ Preparar» funciona en la pestaña Cambios`, sinPreparar > 0 && (await marcoGit.locator('#lista-prep li').count()) === 1 && await marcoGit.locator('#lista-prep').isVisible());
+      await marcoGit.locator('#atajos button', { hasText: 'git commit' }).click();
+      ok(`${id}: el atajo deja el cursor entre las comillas`, (await editorGit.evaluate((e) => `${e.value} ${e.selectionStart}`)) === 'git commit -m "" 15');
+      await editorGit.fill('git status');
+      await marcoGit.locator('#btn-ejecutar').click();
+      ok(`${id}: al ejecutar vuelve a la terminal`, await marcoGit.locator('#res-salida').isVisible());
+      await page.click('#accion-propia');
+      await marcoGit.locator('#res-salida:empty').waitFor({ state: 'attached', timeout: 5000 });
+      ok(`${id}: «Limpiar» vacía la vista sin borrar lo hecho`, (await marcoGit.locator('#lista-prep li').count()) === 1);
+    }
 
     if (!vista.isMobile) {
       const antes = await marcoGit.locator('#lista-sin li').count();
@@ -1373,6 +1403,9 @@ if (process.env.SEGURIDAD === '1') {
     if (vista.isMobile) {
       await marcoSeg.locator('#tab-killchain').click();
       ok(`${id}: pestaña Kill Chain visible en móvil`, await marcoSeg.locator('#panel-killchain').isVisible());
+      await page.click('#accion-propia');
+      await marcoSeg.locator('#res-salida:empty').waitFor({ state: 'attached', timeout: 5000 });
+      ok(`${id}: «Limpiar» vuelve a la consola vacía`, await editorSeg.isVisible());
       await page.screenshot({ path: `${OUT}seguridad-movil-killchain.png` });
     }
 

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 27 · 2/3 · Panel /admin y vista admin en ruta con candado (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 15px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1160px; margin: 0 auto; padding: 24px 24px 40px; display: grid; gap: 18px; }
+    .kicker {
+      display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--senal); margin-bottom: 3px;
+    }
+    h1 { margin: 0; font-size: 29px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .sub { margin: 3px 0 0; font-size: 13.5px; color: var(--secundario); }
+
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .kpi {
+      padding: 16px 18px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 3px;
+    }
+    .kpi span { font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi strong { font-size: 25px; font-weight: 800; color: var(--texto); line-height: 1.15; }
+
+    .admin-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .bloque {
+      padding: 20px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 14px; min-width: 0;
+    }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .flag-row {
+      padding: 13px 14px; border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 32px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .pill {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-aviso { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .pill-info { border-color: color-mix(in srgb, var(--senal) 50%, var(--linea)); background: color-mix(in srgb, var(--senal) 13%, var(--superficie)); color: var(--texto); }
+    .pill-lock { border-color: var(--borde-control); background: var(--superficie-elevada); color: var(--texto); }
+
+    .tabla-wrap { border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--linea); }
+    th { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--superficie-elevada); }
+    tr:last-child td { border-bottom: 0; }
+
+    .check-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+    .check-lista li {
+      padding: 11px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px;
+    }
+    .nota-seg {
+      margin: 0; padding: 11px 13px; border-radius: 11px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12.5px; color: var(--secundario);
+    }
+
+    /* Estado 2: vista admin en ruta */
+    .franja-admin {
+      padding: 12px 16px; border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .tarjetas-nivel {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+    }
+    .tarjeta-nivel {
+      padding: 18px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .tarjeta-nivel.aqui {
+      border-color: var(--senal); box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 6%, var(--superficie));
+    }
+    .tarjeta-nivel.bloqueado { border-style: dashed; border-color: var(--borde-control); }
+    .tn-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tn-num {
+      padding: 2px 9px; border-radius: 7px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); color: var(--senal);
+      font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .tn-meta-lbl { margin: 0; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secundario); }
+    .tarjeta-nivel h3 { margin: -5px 0 0; font-size: 17px; font-weight: 800; }
+    .tn-res { margin: 0; font-size: 13.5px; color: var(--secundario); flex: 1; }
+    .tn-datos {
+      margin: 0; padding-top: 10px; border-top: 1px solid var(--linea);
+      display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px;
+    }
+    .tn-datos dt { display: inline; color: var(--secundario); font-weight: 600; }
+    .tn-datos dd { display: inline; margin: 0 0 0 5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tn-foot { display: flex; justify-content: flex-end; }
+    .tn-enlace { font-size: 13px; font-weight: 800; color: var(--senal); }
+
+    .status-aviso {
+      margin: 0; padding: 9px 13px; border-radius: 10px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12.5px; color: var(--secundario); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 27 · 2/3 · Panel /admin y vista admin en ruta</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-admin-candado" aria-pressed="true">1 · Panel /admin: progresión guiada</button>
+      <button type="button" class="modo-btn" id="est-vista-admin-ruta" aria-pressed="false">2 · Vista admin en ruta con candado</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Administrador</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" id="nav-rutas">Rutas</a>
+          <a href="#panel" id="nav-adm" aria-current="page">Panel</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span>Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ESTADO 1: /admin progresión guiada -->
+    <section id="vista-admin" style="display:grid; gap:18px;" aria-labelledby="tit-admin">
+      <div>
+        <span class="kicker">Administración · Progresión</span>
+        <h1 id="tit-admin">Niveles en orden con candado</h1>
+        <p class="sub">Elige si los estudiantes avanzan nivel por nivel o en acceso libre. Apagar el candado es instantáneo y no afecta avances guardados.</p>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span>Modo activo</span><strong id="kpi-modo">En orden</strong></div>
+        <div class="kpi"><span>Rutas con candado</span><strong id="kpi-count">5 de 7</strong></div>
+        <div class="kpi"><span>Avance previo protegido</span><strong>100 %</strong></div>
+      </div>
+
+      <div class="admin-grid">
+        <div class="bloque">
+          <div>
+            <h2>Interruptor general y por ruta</h2>
+            <p class="sub">Control global y ajuste fino en cada una de las 7 rutas de la academia.</p>
+          </div>
+          <div class="flag-row">
+            <div>
+              <strong class="mono">progresion-guiada</strong>
+              <div class="sub" style="margin-top:2px;">Abre el nivel N solo al completar el nivel N−1</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:9px;">
+              <span class="pill pill-ok" id="pill-prog">Encendido</span>
+              <button type="button" class="btn-sec" id="btn-toggle-prog" aria-pressed="true">Apagar</button>
+            </div>
+          </div>
+
+          <div class="tabla-wrap">
+            <table>
+              <thead><tr><th>Ruta</th><th>Niveles</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="tbody-rutas">
+                <tr><td><strong>01 · Programación</strong></td><td class="mono">19</td><td><span class="pill pill-info">Con candado</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="true">Pasar a libre</button></td></tr>
+                <tr><td><strong>02 · Web y API</strong></td><td class="mono">10</td><td><span class="pill pill-info">Con candado</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="true">Pasar a libre</button></td></tr>
+                <tr><td><strong>03 · Bases de datos</strong></td><td class="mono">8</td><td><span class="pill pill-info">Con candado</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="true">Pasar a libre</button></td></tr>
+                <tr><td><strong>04 · Git</strong></td><td class="mono">10</td><td><span class="pill pill-ok">Acceso libre</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="false">Activar candado</button></td></tr>
+                <tr><td><strong>05 · Linux</strong></td><td class="mono">11</td><td><span class="pill pill-ok">Acceso libre</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="false">Activar candado</button></td></tr>
+                <tr><td><strong>06 · Docker</strong></td><td class="mono">8</td><td><span class="pill pill-info">Con candado</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="true">Pasar a libre</button></td></tr>
+                <tr><td><strong>07 · Seguridad</strong></td><td class="mono">16</td><td><span class="pill pill-info">Con candado</span></td><td><button type="button" class="btn-sec btn-ruta" data-locked="true">Pasar a libre</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="bloque" aria-labelledby="tit-reglas">
+          <h2 id="tit-reglas">Reglas garantizadas</h2>
+          <ul class="check-lista">
+            <li><span>Nivel 1 siempre abierto (prueba sin cuenta)</span><span class="pill pill-ok">Garantizado</span></li>
+            <li><span>Niveles completados nunca se bloquean</span><span class="pill pill-ok">Garantizado</span></li>
+            <li><span>Administradores pueden abrir cualquier nivel</span><span class="pill pill-ok">Garantizado</span></li>
+          </ul>
+          <p class="nota-seg">Si cambias de «En orden» a «Acceso libre» (o al revés), los retos completados, rachas y XP permanecen intactos.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: Vista admin en /rutas/programacion -->
+    <section id="vista-ruta-adm" style="display:grid; gap:16px;" aria-labelledby="tit-ruta-adm" hidden>
+      <div class="franja-admin">
+        <span id="txt-franja-adm"><strong>Modo administrador:</strong> el candado está activo para estudiantes, pero puedes abrir cualquier nivel para revisarlo.</span>
+        <button type="button" class="btn-sec" id="btn-simular-alumno">Ver como estudiante</button>
+      </div>
+      <div>
+        <span class="kicker">Ruta 01 · Parte 1</span>
+        <h1 id="tit-ruta-adm">Programación · Fundamentos</h1>
+        <p class="sub">Supervisión del orden de niveles con <code>progresion-guiada</code> encendido.</p>
+      </div>
+      <ol class="tarjetas-nivel" role="list">
+        <li class="tarjeta-nivel">
+          <div class="tn-cab"><span class="tn-num">01</span><span class="pill pill-ok">✓ Completado</span></div>
+          <p class="tn-meta-lbl">Nivel 1 · <code>LOG-1</code></p>
+          <h3>Primeros pasos</h3>
+          <p class="tn-res">Escribir instrucciones claras y ver tu primera salida en pantalla.</p>
+          <dl class="tn-datos"><div><dt>Retos</dt><dd>12 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+          <div class="tn-foot"><a class="tn-enlace" href="#log1">Repasar</a></div>
+        </li>
+        <li class="tarjeta-nivel aqui">
+          <div class="tn-cab"><span class="tn-num">02</span><span class="pill pill-info">◉ Estás aquí</span></div>
+          <p class="tn-meta-lbl">Nivel 2 · <code>LOG-2</code></p>
+          <h3>Variables y datos</h3>
+          <p class="tn-res">Guardar textos y números para reutilizarlos en tus programas.</p>
+          <dl class="tn-datos"><div><dt>Retos</dt><dd>5 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+          <div class="tn-foot"><a class="tn-enlace" href="#log2">Continuar →</a></div>
+        </li>
+        <li class="tarjeta-nivel bloqueado">
+          <div class="tn-cab"><span class="tn-num">03</span><span class="pill pill-lock" id="pill-n3">Bloqueado para alumnos</span></div>
+          <p class="tn-meta-lbl">Nivel 3 · <code>LOG-3</code></p>
+          <h3>Decisiones</h3>
+          <p class="tn-res">Usar condiciones para que tu programa elija qué camino tomar.</p>
+          <dl class="tn-datos"><div><dt>Retos</dt><dd>0 de 12</dd></div><div><dt>Premio</dt><dd>+120 XP</dd></div></dl>
+          <div class="tn-foot">
+            <a class="tn-enlace" id="link-n3-adm" href="#log3">Abrir como admin →</a>
+            <button type="button" class="btn-sec" id="btn-n3-est" aria-disabled="true" hidden>Ver requisito</button>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <p class="status-aviso" id="live-status" role="status" aria-live="polite">Interruptor progresion-guiada encendido: 5 de 7 rutas con candado.</p>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const bAdm = $("est-admin-candado");
+    const bRuta = $("est-vista-admin-ruta");
+    let progEnc = true;
+    let vistaAlumno = false;
+
+    function recalc() {
+      const filas = [...document.querySelectorAll(".btn-ruta")];
+      const n = filas.filter(b => b.dataset.locked === "true").length;
+      $("kpi-count").textContent = progEnc ? (n + " de 7") : "0 de 7";
+      $("kpi-modo").textContent = progEnc ? "En orden" : "Acceso libre";
+      $("live-status").textContent = progEnc
+        ? `Interruptor progresion-guiada encendido: ${n} de 7 rutas con candado.`
+        : "Interruptor progresion-guiada apagado: todas las rutas están en acceso libre.";
+    }
+
+    function setVista(enRuta) {
+      $("vista-admin").hidden = enRuta;
+      $("vista-ruta-adm").hidden = !enRuta;
+      bAdm.setAttribute("aria-pressed", String(!enRuta));
+      bRuta.setAttribute("aria-pressed", String(enRuta));
+      if (enRuta) {
+        $("nav-adm").removeAttribute("aria-current");
+        $("nav-rutas").setAttribute("aria-current", "page");
+      } else {
+        $("nav-rutas").removeAttribute("aria-current");
+        $("nav-adm").setAttribute("aria-current", "page");
+      }
+    }
+
+    bAdm.addEventListener("click", () => setVista(false));
+    bRuta.addEventListener("click", () => setVista(true));
+
+    $("btn-toggle-prog").addEventListener("click", () => {
+      progEnc = !progEnc;
+      $("btn-toggle-prog").setAttribute("aria-pressed", String(progEnc));
+      $("btn-toggle-prog").textContent = progEnc ? "Apagar" : "Encender";
+      $("pill-prog").className = progEnc ? "pill pill-ok" : "pill pill-aviso";
+      $("pill-prog").textContent = progEnc ? "Encendido" : "Apagado";
+      recalc();
+    });
+
+    document.querySelectorAll(".btn-ruta").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const lock = btn.dataset.locked === "true";
+        const nuevo = !lock;
+        btn.dataset.locked = String(nuevo);
+        btn.textContent = nuevo ? "Pasar a libre" : "Activar candado";
+        const pill = btn.closest("tr").querySelector("span.pill");
+        pill.className = nuevo ? "pill pill-info" : "pill pill-ok";
+        pill.textContent = nuevo ? "Con candado" : "Acceso libre";
+        recalc();
+      });
+    });
+
+    $("btn-simular-alumno").addEventListener("click", () => {
+      vistaAlumno = !vistaAlumno;
+      $("btn-simular-alumno").textContent = vistaAlumno ? "Volver a modo admin" : "Ver como estudiante";
+      $("txt-franja-adm").innerHTML = vistaAlumno
+        ? "<strong>Vista previa estudiante:</strong> el Nivel 3 aparece bloqueado hasta completar el Nivel 2."
+        : "<strong>Modo administrador:</strong> el candado está activo para estudiantes, pero puedes abrir cualquier nivel para revisarlo.";
+      $("pill-n3").textContent = vistaAlumno ? "Bloqueado" : "Bloqueado para alumnos";
+      $("link-n3-adm").hidden = vistaAlumno;
+      $("btn-n3-est").hidden = !vistaAlumno;
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>

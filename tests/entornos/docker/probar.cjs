@@ -210,6 +210,7 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
         addEventListener(t, fn) { (this.listeners[t] || (this.listeners[t] = [])).push(fn); },
         emit(t, ev) { (this.listeners[t] || []).forEach((fn) => fn(ev || { preventDefault() {} })); },
         appendChild(ch) { this.children.push(ch); return ch; },
+        querySelectorAll() { return []; },
         focus() {},
         showModal() { this.open = true; },
         close() { this.open = false; },
@@ -238,8 +239,11 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
       clearTimeout() { pendingTimer = null; },
       addEventListener(t, fn) { if (t === 'message') messageHandler = fn; },
     });
-    const rutaEntorno = path.join(dirEntorno, 'entorno.js');
-    vm.runInContext(fs.readFileSync(rutaEntorno, 'utf8'), ctx, { filename: rutaEntorno });
+    ctx.window = ctx;
+    // Los mismos dos guiones y en el mismo orden que entorno.html.
+    for (const ruta of [path.join(dirEntorno, '../../js/terminal-entorno.js'), path.join(dirEntorno, 'entorno.js')]) {
+      vm.runInContext(fs.readFileSync(ruta, 'utf8'), ctx, { filename: ruta });
+    }
     return {
       nodos,
       mensajes,
