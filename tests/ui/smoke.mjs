@@ -1434,7 +1434,7 @@ if (process.env.ADMIN === '1') {
 const submodulos = [
   { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4', 'COB-5', 'COB-6', 'COB-7', 'COB-8'], archivo: 'main.cob', error: 3 },
   { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', mas: ['ASM-2', 'ASM-3', 'ASM-4', 'ASM-5', 'ASM-6'], archivo: 'main.s', error: 2 },
-  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', archivo: 'main.c', error: 3 },
+  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', mas: ['C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'], archivo: 'main.c', error: 3 },
   { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', archivo: 'main.lua', error: 2 },
   { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', archivo: 'main.pl', error: 3 },
   { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },

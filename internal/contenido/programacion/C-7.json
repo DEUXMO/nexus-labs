@@ -1,0 +1,894 @@
+{
+  "id": "C-7",
+  "nombre": "Fichas con struct",
+  "pasos": [
+    "Juntar datos",
+    "Fichas y funciones",
+    "Listas de fichas",
+    "Nombres para valores"
+  ],
+  "retos": [
+    {
+      "id": "C-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Varios datos en una sola ficha",
+      "explicacion": "Una lista guarda muchos datos **del mismo tipo**. Un `struct` junta datos **de tipos distintos** que hablan de lo mismo: el nombre, el precio y la cantidad de un producto.\n\nPrimero se describe la ficha, fuera de `main`. Después de la llave final va un **punto y coma**.\n\nPara crear una: `struct Mascota m = {\"Luna\", 3};`. Y con un punto se llega a cada dato: `m.edad`.",
+      "ejemplo": "#include <stdio.h>\n\nstruct Mascota {\n    char nombre[20];\n    int edad;\n};\n\nint main(void) {\n    struct Mascota m = {\"Luna\", 3};\n    m.edad = m.edad + 1;\n    printf(\"%s tiene %d\\n\", m.nombre, m.edad);\n    return 0;\n}\n",
+      "despues": "Muestra `Luna tiene 4`.",
+      "tarea": "La ficha `struct Producto` ya está escrita. Crea un producto `p` con nombre `Arroz`, precio 4.5 y cantidad 30, y muestra:\n\n`Arroz: 4.50`\n\n`Quedan 30`",
+      "pista": "Los valores van entre llaves, en el mismo orden que en la ficha.",
+      "inicial": "#include <stdio.h>\n\nstruct Producto {\n    char nombre[20];\n    double precio;\n    int cantidad;\n};\n\nint main(void) {\n\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "p": "struct Producto"
+            },
+            "datos": {
+              "p": {
+                "nombre": "Arroz",
+                "precio": 4.5,
+                "cantidad": 30
+              }
+            },
+            "salida": [
+              "Arroz: 4.50",
+              "Quedan 30"
+            ]
+          },
+          {
+            "entradas": {
+              "p": {
+                "nombre": "Sal",
+                "precio": 1,
+                "cantidad": 7
+              }
+            },
+            "salida": [
+              "Sal: 1.00",
+              "Quedan 7"
+            ]
+          }
+        ]
+      },
+      "exito": "Tres datos que siempre van juntos, con un solo nombre."
+    },
+    {
+      "id": "C-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "El nombre no se guarda con =",
+      "explicacion": "Escribir `struct Producto` cada vez cansa. Con `typedef` le das un nombre corto al tipo, y después basta con `Producto p;`.\n\nLos números de una ficha se guardan con `=`. El nombre es una **lista de letras**, y las listas no se copian así. Dentro de una ficha sigue valiendo la regla de siempre: `strcpy`.",
+      "ejemplo": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char titulo[30];\n    int paginas;\n} Libro;\n\nint main(void) {\n    Libro a = {\"Cien años\", 471};\n    Libro b = a;\n    strcpy(b.titulo, \"Otro\");\n    printf(\"%s y %s, %d\\n\", a.titulo, b.titulo, b.paginas);\n    return 0;\n}\n",
+      "despues": "Una ficha entera **sí** se copia con `=`, con sus listas dentro. Muestra `Cien años y Otro, 471`.",
+      "tarea": "El programa quiere guardar `Leche` en el nombre del producto y C no lo acepta. Arréglalo para que muestre `Leche: 3.20`.",
+      "pista": "`strcpy(destino, origen)`. El destino es `p.nombre`.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nombre[20];\n    double precio;\n} Producto;\n\nint main(void) {\n    Producto p;\n    p.nombre = \"Leche\";\n    p.precio = 3.2;\n    printf(\"%s: %.2f\\n\", p.nombre, p.precio);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "datos": {
+              "p": {
+                "nombre": "Leche",
+                "precio": 3.2
+              }
+            },
+            "salida": [
+              "Leche: 3.20"
+            ]
+          }
+        ]
+      },
+      "exito": "`string.h` ya estaba incluida: era una pista."
+    },
+    {
+      "id": "C-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La distancia entre dos puntos",
+      "explicacion": "Con dos fichas del mismo tipo, cada una lleva sus propios datos: `casa.x` y `escuela.x` son distintos.\n\nPara la distancia entre dos puntos se resta cada coordenada, se elevan al cuadrado, se suman y se saca la raíz. Es el teorema de Pitágoras.\n\nLa raíz cuadrada es `sqrt`, de `<math.h>`.",
+      "ejemplo": "#include <stdio.h>\n#include <math.h>\n\nint main(void) {\n    double lado = 3;\n    printf(\"%.2f\\n\", sqrt(lado * lado + 16));\n    return 0;\n}\n",
+      "despues": "9 más 16 es 25, y su raíz, 5.",
+      "tarea": "Describe con `typedef` una ficha `Punto` con dos `double`, `x` e `y`. Crea `casa` en (1, 2) y `escuela` en (4, 6), y muestra `Distancia: 5.00`.",
+      "pista": "Guarda cada resta en una variable. En C no hay signo para elevar al cuadrado: multiplica por sí mismo.",
+      "inicial": "#include <stdio.h>\n#include <math.h>\n\n// describe aquí la ficha Punto\n\nint main(void) {\n\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "tipos": {
+              "casa": "Punto",
+              "escuela": "Punto"
+            },
+            "salida": [
+              "Distancia: 5.00"
+            ]
+          },
+          {
+            "entradas": {
+              "casa": {
+                "x": 0,
+                "y": 0
+              },
+              "escuela": {
+                "x": -6,
+                "y": 8
+              }
+            },
+            "salida": [
+              "Distancia: 10.00"
+            ]
+          },
+          {
+            "entradas": {
+              "casa": {
+                "x": 2,
+                "y": 2
+              },
+              "escuela": {
+                "x": 2,
+                "y": 2
+              }
+            },
+            "salida": [
+              "Distancia: 0.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Los mapas de tu teléfono empiezan con esa cuenta."
+    },
+    {
+      "id": "C-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Dar una ficha a una función",
+      "explicacion": "Una función puede recibir una ficha entera como un solo dato. Eso acorta mucho la llamada: `valor(cafe)`, y no `valor(precio, cantidad)`.\n\nLa función recibe una **copia** de la ficha, como con cualquier otro dato. Puede leer todo lo que lleva dentro.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    int horas;\n    int minutos;\n} Hora;\n\nint en_minutos(Hora h) {\n    return h.horas * 60 + h.minutos;\n}\n\nint main(void) {\n    Hora clase = {2, 15};\n    printf(\"%d\\n\", en_minutos(clase));\n    return 0;\n}\n",
+      "despues": "2 horas y 15 minutos son 135 minutos.",
+      "tarea": "Escribe `valor`, que recibe un `Producto` y devuelve cuánto vale todo lo que hay: el precio por la cantidad.",
+      "pista": "El dato es `Producto p`. Usa `p.precio` y `p.cantidad`.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct {\n    char nombre[20];\n    double precio;\n    int cantidad;\n} Producto;\n\n// escribe aquí la función valor\n\nint main(void) {\n    Producto cafe = {\"Café\", 12.5, 8};\n    printf(\"%.2f\\n\", valor(cafe));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "valor",
+            "args": [
+              {
+                "nombre": "Café",
+                "precio": 12.5,
+                "cantidad": 8
+              }
+            ],
+            "devuelve": 100
+          },
+          {
+            "llama": "valor",
+            "args": [
+              {
+                "nombre": "Sal",
+                "precio": 0.5,
+                "cantidad": 3
+              }
+            ],
+            "devuelve": 1.5
+          },
+          {
+            "llama": "valor",
+            "args": [
+              {
+                "nombre": "Té",
+                "precio": 9,
+                "cantidad": 0
+              }
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "100.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Si mañana el producto lleva IVA, solo cambia la función."
+    },
+    {
+      "id": "C-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La venta que no descuenta",
+      "explicacion": "La función cambia la cantidad de **su copia**. Para cambiar la ficha de `main`, tiene que recibir su dirección, como en el nivel de punteros.\n\nCon un puntero a una ficha, sus datos no se piden con un punto sino con una **flecha**: `p->cantidad`. Quiere decir «ve a donde apunta `p` y dame su cantidad».",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    int vida;\n    int nivel;\n} Heroe;\n\nvoid curar(Heroe *h) {\n    h->vida = 100;\n}\n\nint main(void) {\n    Heroe ana = {35, 4};\n    curar(&ana);\n    printf(\"%d\\n\", ana.vida);\n    return 0;\n}\n",
+      "despues": "Muestra 100. En `main`, `ana` es la ficha y usa punto. En la función, `h` es una dirección y usa flecha.",
+      "tarea": "Después de vender 6 panes de 40, el programa sigue mostrando 40. Arregla `vender` y su llamada para que muestre `Quedan 34`.",
+      "pista": "Tres cambios: `Producto *p`, las flechas y el `&`.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct {\n    char nombre[20];\n    double precio;\n    int cantidad;\n} Producto;\n\nvoid vender(Producto p, int cuantos) {\n    p.cantidad = p.cantidad - cuantos;\n}\n\nint main(void) {\n    Producto pan = {\"Pan\", 1.5, 40};\n    vender(pan, 6);\n    printf(\"Quedan %d\\n\", pan.cantidad);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "vender",
+            "args": [
+              [
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              6
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 34
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "vender",
+            "args": [
+              [
+                {
+                  "nombre": "Sal",
+                  "precio": 2,
+                  "cantidad": 5
+                }
+              ],
+              5
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "Sal",
+                  "precio": 2,
+                  "cantidad": 0
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "salida": [
+              "Quedan 34"
+            ]
+          }
+        ]
+      },
+      "exito": "Además es más rápido: se pasa una dirección, y no una copia de toda la ficha."
+    },
+    {
+      "id": "C-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "¿A qué hora llega el bus?",
+      "explicacion": "Una función no puede devolver una lista, pero **sí una ficha entera**. Es la forma más cómoda de devolver varios datos que van juntos.\n\nPara sumar tiempo, lo fácil es pasarlo todo a minutos, sumar y volver a separar: `/ 60` da las horas y `% 60`, los minutos que sobran.\n\n`%02d` muestra un número con dos cifras y un cero delante si hace falta.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    int pesos;\n    int centavos;\n} Dinero;\n\nDinero separar(int centavos) {\n    Dinero d;\n    d.pesos = centavos / 100;\n    d.centavos = centavos % 100;\n    return d;\n}\n\nint main(void) {\n    Dinero d = separar(1205);\n    printf(\"%d.%02d\\n\", d.pesos, d.centavos);\n    return 0;\n}\n",
+      "despues": "Muestra `12.05`.",
+      "tarea": "Un bus sale a las 22:40 y tarda 95 minutos. Escribe `sumar_minutos`, que recibe una `Hora` y unos minutos, y devuelve la `Hora` que resulta.\n\nDespués de las 23:59 vienen las 00:00. Tiene que mostrar `00:15`.",
+      "pista": "Con el total en minutos, las horas son `total / 60 % 24`.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct {\n    int horas;\n    int minutos;\n} Hora;\n\n// escribe aquí la función sumar_minutos\n\nint main(void) {\n    Hora salida = {22, 40};\n    Hora llegada = sumar_minutos(salida, 95);\n    printf(\"%02d:%02d\\n\", llegada.horas, llegada.minutos);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "sumar_minutos",
+            "args": [
+              {
+                "horas": 22,
+                "minutos": 40
+              },
+              95
+            ],
+            "devuelve": {
+              "horas": 0,
+              "minutos": 15
+            }
+          },
+          {
+            "llama": "sumar_minutos",
+            "args": [
+              {
+                "horas": 8,
+                "minutos": 0
+              },
+              30
+            ],
+            "devuelve": {
+              "horas": 8,
+              "minutos": 30
+            }
+          },
+          {
+            "llama": "sumar_minutos",
+            "args": [
+              {
+                "horas": 9,
+                "minutos": 50
+              },
+              10
+            ],
+            "devuelve": {
+              "horas": 10,
+              "minutos": 0
+            }
+          },
+          {
+            "llama": "sumar_minutos",
+            "args": [
+              {
+                "horas": 23,
+                "minutos": 59
+              },
+              1
+            ],
+            "devuelve": {
+              "horas": 0,
+              "minutos": 0
+            }
+          },
+          {
+            "llama": "sumar_minutos",
+            "args": [
+              {
+                "horas": 5,
+                "minutos": 20
+              },
+              1440
+            ],
+            "devuelve": {
+              "horas": 5,
+              "minutos": 20
+            }
+          },
+          {
+            "salida": [
+              "00:15"
+            ]
+          }
+        ]
+      },
+      "exito": "Una ficha entra y otra sale. El programa principal se lee como una frase."
+    },
+    {
+      "id": "C-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una lista de fichas",
+      "explicacion": "Una lista puede guardar fichas. `Producto tienda[3]` son tres productos seguidos, cada uno con su nombre, su precio y su cantidad.\n\nPara llegar a un dato se juntan las dos cosas que ya sabes: primero la casilla y después el punto. `tienda[1].precio` es el precio del segundo.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    char nombre[20];\n    int goles;\n} Jugador;\n\nint main(void) {\n    Jugador equipo[2] = {{\"Linda\", 7}, {\"Mayra\", 5}};\n    for (int i = 0; i < 2; i++) {\n        printf(\"%s: %d\\n\", equipo[i].nombre, equipo[i].goles);\n    }\n    return 0;\n}\n",
+      "despues": "Cada jugadora va entre sus propias llaves, y todas dentro de otras.",
+      "tarea": "Escribe `inventario`, que recibe una lista de productos y cuántos hay, y devuelve cuánto vale toda la tienda: la suma de precio por cantidad de cada uno.",
+      "pista": "Es la función de sumar una lista. En cada vuelta se suma `lista[i].precio * lista[i].cantidad`.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct {\n    char nombre[20];\n    double precio;\n    int cantidad;\n} Producto;\n\n// escribe aquí la función inventario\n\nint main(void) {\n    Producto tienda[3] = {\n        {\"Arroz\", 4.5, 30},\n        {\"Leche\", 3.2, 10},\n        {\"Pan\", 1.5, 40}\n    };\n    printf(\"Total: %.2f\\n\", inventario(tienda, 3));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "inventario",
+            "args": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "precio": 4.5,
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "precio": 3.2,
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              3
+            ],
+            "devuelve": 227
+          },
+          {
+            "llama": "inventario",
+            "args": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "precio": 4.5,
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "precio": 3.2,
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              1
+            ],
+            "devuelve": 135
+          },
+          {
+            "llama": "inventario",
+            "args": [
+              [
+                {
+                  "nombre": "Té",
+                  "precio": 2.25,
+                  "cantidad": 2
+                }
+              ],
+              1
+            ],
+            "devuelve": 4.5
+          },
+          {
+            "salida": [
+              "Total: 227.00"
+            ]
+          }
+        ]
+      },
+      "exito": "Una lista de fichas es, en pequeño, una tabla de una base de datos."
+    },
+    {
+      "id": "C-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La ficha que era una copia",
+      "explicacion": "`Producto p = lista[i];` parece una forma corta de nombrar la ficha. En realidad **crea otra ficha igual**. Lo que cambies en `p` se queda en `p`.\n\nPara trabajar con la de verdad hay dos formas: usar siempre `lista[i].cantidad`, o crear un **puntero** a ella: `Producto *p = &lista[i];`.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    int nota;\n} Alumno;\n\nint main(void) {\n    Alumno curso[2] = {{60}, {80}};\n    Alumno copia = curso[0];\n    copia.nota = 100;\n    Alumno *real = &curso[1];\n    real->nota = 100;\n    printf(\"%d %d\\n\", curso[0].nota, curso[1].nota);\n    return 0;\n}\n",
+      "despues": "Muestra `60 100`: solo cambió la que se tocó con el puntero.",
+      "tarea": "`agotar` tiene que poner en 0 la cantidad del producto con ese nombre, y no cambia nada. Arréglala para que muestre `30 0`.",
+      "pista": "Convierte `p` en un puntero y cambia los puntos por flechas. O quita `p` y usa `lista[i]`.",
+      "inicial": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nombre[20];\n    double precio;\n    int cantidad;\n} Producto;\n\nvoid agotar(Producto lista[], int n, char nombre[]) {\n    for (int i = 0; i < n; i++) {\n        Producto p = lista[i];\n        if (strcmp(p.nombre, nombre) == 0) {\n            p.cantidad = 0;\n        }\n    }\n}\n\nint main(void) {\n    Producto tienda[2] = {{\"Arroz\", 4.5, 30}, {\"Pan\", 1.5, 40}};\n    agotar(tienda, 2, \"Pan\");\n    printf(\"%d %d\\n\", tienda[0].cantidad, tienda[1].cantidad);\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "agotar",
+            "args": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "precio": 4.5,
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "precio": 3.2,
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              3,
+              "Leche"
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "precio": 4.5,
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "precio": 3.2,
+                  "cantidad": 0
+                },
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              null,
+              null
+            ]
+          },
+          {
+            "llama": "agotar",
+            "args": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "precio": 4.5,
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "precio": 3.2,
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              3,
+              "Queso"
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "Arroz",
+                  "precio": 4.5,
+                  "cantidad": 30
+                },
+                {
+                  "nombre": "Leche",
+                  "precio": 3.2,
+                  "cantidad": 10
+                },
+                {
+                  "nombre": "Pan",
+                  "precio": 1.5,
+                  "cantidad": 40
+                }
+              ],
+              null,
+              null
+            ]
+          },
+          {
+            "salida": [
+              "30 0"
+            ]
+          }
+        ]
+      },
+      "exito": "Cuando algo «no se guarda», sospecha de una copia."
+    },
+    {
+      "id": "C-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La tabla de posiciones",
+      "explicacion": "Para ordenar fichas se usa la misma burbuja de antes, con dos cambios. Se comparan **un dato** de cada ficha, y se intercambian **las fichas enteras**.\n\nSi intercambias solo las notas, cada alumno termina con la nota de otro.\n\nComo una ficha se copia con `=`, el intercambio son las tres líneas de siempre.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef struct {\n    char pais[20];\n    int medallas;\n} Equipo;\n\nint main(void) {\n    Equipo a = {\"Perú\", 4};\n    Equipo b = {\"Chile\", 6};\n    if (a.medallas < b.medallas) {\n        Equipo guardado = a;\n        a = b;\n        b = guardado;\n    }\n    printf(\"Primero: %s\\n\", a.pais);\n    return 0;\n}\n",
+      "despues": "Las fichas cambiaron de sitio con su nombre y sus medallas.",
+      "tarea": "Escribe `ordenar`, que recibe una lista de alumnos y cuántos hay, y la deja **de mayor a menor nota**. El primero tiene que ser Luis, con 4.6.",
+      "pista": "Compara `lista[i].nota` con la de `lista[i + 1]`. `guardado` es un `Alumno`.",
+      "inicial": "#include <stdio.h>\n\ntypedef struct {\n    char nombre[20];\n    double nota;\n} Alumno;\n\n// escribe aquí la función ordenar\n\nint main(void) {\n    Alumno curso[4] = {{\"Ana\", 3.8}, {\"Luis\", 4.6}, {\"Marta\", 4.1}, {\"Iván\", 2.9}};\n    ordenar(curso, 4);\n    for (int i = 0; i < 4; i++) {\n        printf(\"%d. %s %.1f\\n\", i + 1, curso[i].nombre, curso[i].nota);\n    }\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                {
+                  "nombre": "Ana",
+                  "nota": 3.8
+                },
+                {
+                  "nombre": "Luis",
+                  "nota": 4.6
+                },
+                {
+                  "nombre": "Marta",
+                  "nota": 4.1
+                },
+                {
+                  "nombre": "Eva",
+                  "nota": 2.9
+                }
+              ],
+              4
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "Luis",
+                  "nota": 4.6
+                },
+                {
+                  "nombre": "Marta",
+                  "nota": 4.1
+                },
+                {
+                  "nombre": "Ana",
+                  "nota": 3.8
+                },
+                {
+                  "nombre": "Eva",
+                  "nota": 2.9
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                {
+                  "nombre": "A",
+                  "nota": 1
+                },
+                {
+                  "nombre": "B",
+                  "nota": 2
+                },
+                {
+                  "nombre": "C",
+                  "nota": 3
+                }
+              ],
+              3
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "C",
+                  "nota": 3
+                },
+                {
+                  "nombre": "B",
+                  "nota": 2
+                },
+                {
+                  "nombre": "A",
+                  "nota": 1
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "ordenar",
+            "args": [
+              [
+                {
+                  "nombre": "Sola",
+                  "nota": 5
+                }
+              ],
+              1
+            ],
+            "queda": [
+              [
+                {
+                  "nombre": "Sola",
+                  "nota": 5
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "salida": [
+              "1. Luis 4.6",
+              "2. Marta 4.1",
+              "3. Ana 3.8",
+              "4. Iván 2.9"
+            ]
+          }
+        ]
+      },
+      "exito": "Esa es la tabla de posiciones de cualquier torneo."
+    },
+    {
+      "id": "C-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Nombres en vez de números",
+      "explicacion": "Un semáforo tiene tres estados. Podrías decir que 0 es rojo y 1 es verde, pero en una semana nadie recuerda cuál era cuál.\n\n`enum` da **nombre a una lista de valores**. Por dentro son números, desde el 0: `ROJO` vale 0, `VERDE` 1 y `AMARILLO` 2. En el programa se leen por su nombre.\n\nEncaja muy bien con `switch`. Si cada `case` termina en `return`, no necesita `break`.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef enum { NORTE, SUR } Lado;\n\nLado contrario(Lado l) {\n    return l == NORTE ? SUR : NORTE;\n}\n\nint main(void) {\n    Lado viento = NORTE;\n    if (contrario(viento) == SUR) {\n        printf(\"Sopla hacia el sur\\n\");\n    }\n    return 0;\n}\n",
+      "despues": "Se lee solo. Con 0 y 1 habría que adivinar.",
+      "tarea": "Escribe `siguiente`, que recibe la luz de un semáforo y devuelve la que viene después: de `ROJO` a `VERDE`, de `VERDE` a `AMARILLO` y de `AMARILLO` a `ROJO`.\n\n`main` muestra los números: `0 1 2 0`.",
+      "pista": "Un `switch` con un `case` por color. Usa los nombres, no los números.",
+      "inicial": "#include <stdio.h>\n\ntypedef enum { ROJO, VERDE, AMARILLO } Luz;\n\n// escribe aquí la función siguiente\n\nint main(void) {\n    Luz luz = ROJO;\n    for (int i = 0; i < 4; i++) {\n        printf(\"%d \", luz);\n        luz = siguiente(luz);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "siguiente",
+            "args": [
+              0
+            ],
+            "devuelve": 1
+          },
+          {
+            "llama": "siguiente",
+            "args": [
+              1
+            ],
+            "devuelve": 2
+          },
+          {
+            "llama": "siguiente",
+            "args": [
+              2
+            ],
+            "devuelve": 0
+          },
+          {
+            "salida": [
+              "0 1 2 0"
+            ]
+          }
+        ]
+      },
+      "exito": "Si un día se añade una luz, el programa te dirá dónde falta."
+    },
+    {
+      "id": "C-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El día que se corre uno",
+      "explicacion": "Un `enum` puede empezar en otro número: con `LUNES = 1`, el martes es 2, el miércoles 3, y así.\n\nPero **las listas siempre empiezan en 0**. Si usas el día para buscar en una lista de nombres, todos salen corridos, y el último se sale.\n\nHay que restar 1 al buscar, o hacer que las dos cosas empiecen igual.\n\n`const char *` es la dirección de un texto que solo se va a leer.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef enum { CHICO = 1, MEDIANO, GRANDE } Talla;\n\nint main(void) {\n    double precios[3] = {8.0, 9.5, 11.0};\n    Talla t = GRANDE;\n    printf(\"%.2f\\n\", precios[t - 1]);\n    return 0;\n}\n",
+      "despues": "`GRANDE` vale 3, y su precio está en la casilla 2.",
+      "tarea": "`nombre(LUNES)` dice martes, y con el viernes el programa se sale de la lista. Arregla `nombre`. El `enum` se queda como está, porque otros programas usan esos números.",
+      "pista": "¿Cuánto vale `LUNES`? ¿En qué casilla está su nombre?",
+      "inicial": "#include <stdio.h>\n\ntypedef enum { LUNES = 1, MARTES, MIERCOLES, JUEVES, VIERNES } Dia;\n\nconst char *nombre(Dia d) {\n    const char *nombres[5] = {\"lunes\", \"martes\", \"miércoles\", \"jueves\", \"viernes\"};\n    return nombres[d];\n}\n\nint main(void) {\n    printf(\"%s\\n\", nombre(LUNES));\n    printf(\"%s\\n\", nombre(VIERNES));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "nombre",
+            "args": [
+              1
+            ],
+            "devuelve": "lunes"
+          },
+          {
+            "llama": "nombre",
+            "args": [
+              3
+            ],
+            "devuelve": "miércoles"
+          },
+          {
+            "llama": "nombre",
+            "args": [
+              5
+            ],
+            "devuelve": "viernes"
+          },
+          {
+            "salida": [
+              "lunes",
+              "viernes"
+            ]
+          }
+        ],
+        "usa": [
+          {
+            "texto": "LUNES = 1",
+            "mensaje": "Deja el `enum` como estaba, con `LUNES = 1`: otros programas usan esos números."
+          }
+        ]
+      },
+      "exito": "Contar desde 0 o desde 1: media historia de los errores de programación."
+    },
+    {
+      "id": "C-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Cobrar un pedido una sola vez",
+      "explicacion": "Una ficha puede llevar dentro un `enum`. Así un pedido sabe en qué estado está, y el programa puede **negarse a hacer algo que no toca**: cobrar dos veces o enviar lo que no se ha pagado.\n\nEs costumbre que una función así devuelva 1 si lo hizo y 0 si no.\n\nDentro de un `if`, junta con `||` los motivos para decir que no.",
+      "ejemplo": "#include <stdio.h>\n\ntypedef enum { CERRADA, ABIERTA } Estado;\n\ntypedef struct {\n    int numero;\n    Estado estado;\n} Puerta;\n\nint abrir(Puerta *p) {\n    if (p->estado == ABIERTA) {\n        return 0;\n    }\n    p->estado = ABIERTA;\n    return 1;\n}\n\nint main(void) {\n    Puerta p = {12, CERRADA};\n    printf(\"%d\\n\", abrir(&p));\n    printf(\"%d\\n\", abrir(&p));\n    return 0;\n}\n",
+      "despues": "Muestra 1 y 0: la segunda vez ya estaba abierta.",
+      "tarea": "Escribe `cobrar`, que recibe la dirección de un pedido y el dinero que entrega el cliente. Si el pedido está `PENDIENTE` y el dinero alcanza, lo pasa a `PAGADO` y devuelve 1. Si no, no cambia nada y devuelve 0.",
+      "pista": "Primero los motivos para decir que no, con su `return 0`. Lo que queda después es cobrar.",
+      "inicial": "#include <stdio.h>\n\ntypedef enum { PENDIENTE, PAGADO, ENVIADO } Estado;\n\ntypedef struct {\n    int numero;\n    double total;\n    Estado estado;\n} Pedido;\n\n// escribe aquí la función cobrar\n\nint main(void) {\n    Pedido p = {501, 80, PENDIENTE};\n    printf(\"%d\\n\", cobrar(&p, 50));\n    printf(\"%d\\n\", cobrar(&p, 100));\n    printf(\"%d\\n\", cobrar(&p, 100));\n    return 0;\n}\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llama": "cobrar",
+            "args": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 0
+                }
+              ],
+              80
+            ],
+            "devuelve": 1,
+            "queda": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 1
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "cobrar",
+            "args": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 0
+                }
+              ],
+              79.5
+            ],
+            "devuelve": 0,
+            "queda": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 0
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "cobrar",
+            "args": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 1
+                }
+              ],
+              100
+            ],
+            "devuelve": 0,
+            "queda": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 1
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "llama": "cobrar",
+            "args": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 2
+                }
+              ],
+              100
+            ],
+            "devuelve": 0,
+            "queda": [
+              [
+                {
+                  "numero": 1,
+                  "total": 80,
+                  "estado": 2
+                }
+              ],
+              null
+            ]
+          },
+          {
+            "salida": [
+              "0",
+              "1",
+              "0"
+            ]
+          }
+        ]
+      },
+      "exito": "Así trabajan las tiendas en línea: cada pedido sabe en qué paso va."
+    }
+  ]
+}

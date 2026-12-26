@@ -35,11 +35,15 @@ const programa = (cuerpo) => `#include <stdio.h>\nint main(void) {\n${cuerpo}\n 
 
 // La guía rápida solo enseña líneas que funcionan.
 const guia = leer('internal', 'web', 'guias.go').split('\t"c": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
+const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
+assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de C: hay una fila que esta prueba no lee');
 assert(lineas.length >= 6, 'guía rápida de C demasiado corta');
-const crean = /^(int|double|char) /;
+// Unas van encima de main; las que crean una variable acompañan a las demás.
+const encima = (x) => /^(typedef|\w+ \w+\(.*\{\n)/.test(x);
+const crean = (x) => !encima(x) && /^(int|double|char|Producto) [^\n]*$/.test(x);
 for (const l of lineas) {
-  const r = correr(programa([...lineas.filter((x) => crean.test(x) && x !== l), l].join('\n')));
+  const cuerpo = [...lineas.filter(crean), encima(l) || crean(l) ? '' : l].join('\n');
+  const r = correr(programa(cuerpo).replace('int main', () => `#include <string.h>\n#include <stdlib.h>\n${lineas.filter(encima).join('\n')}\nint main`));
   assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
 }
 
@@ -52,6 +56,12 @@ for (const [nombre, codigo] of [
   ['signos', programa(`    int a = ${'!'.repeat(20000)}1;`)],
   ['bloques', programa('{'.repeat(20000) + '}'.repeat(20000))],
   ['condiciones', programa(`    int a = 1;\n    ${'if (a) '.repeat(6000)}a = 2;`)],
+  ['ciclo que muestra', programa('    while (1) { printf("a\\n"); }')],
+  ['sin fin', programa('    for (;;) { }').replace('int main', 'int f(int n) {\n    return f(n + 1);\n}\n\nint main').replace('for (;;) { }', 'f(1);')],
+  ['mucha memoria', programa('    for (int i = 0; i < 100000; i++) { malloc(1000000); }').replace('<stdio.h>', '<stdio.h>\n#include <stdlib.h>')],
+  ['lista enorme', programa('    int a[1000000000];\n    a[0] = 1;')],
+  ['tipos enredados', programa(`    int ${'*'.repeat(20000)}p;`)],
+  ['corchetes', programa(`    int a${'[2]'.repeat(5000)};`)],
   ['número que no cabe', programa('    int a = 2147483647;\n    a = a + 1;')],
 ]) {
   const t0 = Date.now();
