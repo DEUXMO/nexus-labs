@@ -1,0 +1,88 @@
+{
+  "id": "REDIS-3",
+  "nombre": "Fichas con HASH",
+  "pasos": [
+    "Crear una ficha",
+    "Leer un campo",
+    "Sumar dentro de la ficha",
+    "Quitar solo un campo"
+  ],
+  "retos": [
+    {
+      "id": "REDIS-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Crear una ficha",
+      "entorno": "redis",
+      "explicacion": "Un **hash** es una ficha: una sola clave con varios campos dentro. `HSET` guarda uno o varios campos.",
+      "ejemplo": "HSET libro:1 titulo \"Redes\" paginas 200",
+      "despues": "Es más ordenado que tener `libro:1:titulo` y `libro:1:paginas` sueltos.",
+      "tarea": "Crea la ficha `alumno:102` con `nombre` `Bruno Paz` y `curso` `Redes`.",
+      "pista": "Después de la clave van campo y valor, campo y valor. `Bruno Paz` lleva un espacio: necesita comillas.",
+      "inicial": {
+        "comandos.redis": "# Crea la ficha de Bruno\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-3.1.1"
+      },
+      "exito": "¡Muy bien! La ficha de Bruno cabe en una sola clave."
+    },
+    {
+      "id": "REDIS-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Leer un campo",
+      "entorno": "redis",
+      "explicacion": "`HGET` lee un solo campo. `HGETALL` trae la ficha completa: un campo y, debajo, su valor.",
+      "ejemplo": "HSET libro:1 titulo \"Redes\" paginas 200\nHGET libro:1 titulo",
+      "despues": "Pide solo lo que necesitas: en fichas grandes se nota.",
+      "tarea": "Lee solo el `nombre` de la ficha `alumno:101`.",
+      "pista": "`HGET` lleva la clave y después el campo.",
+      "inicial": {
+        "comandos.redis": "# Trae solo el nombre\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-3.2.1"
+      },
+      "exito": "¡Correcto! Trajiste solo el campo que hacía falta."
+    },
+    {
+      "id": "REDIS-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Sumar dentro de la ficha",
+      "entorno": "redis",
+      "explicacion": "`HINCRBY` suma una cantidad a un campo numérico y responde cómo quedó. No hace falta leerlo antes.",
+      "ejemplo": "HSET libro:1 copias 3\nHINCRBY libro:1 copias 2",
+      "despues": "Como es un solo paso, dos personas pueden sumar a la vez sin que se pierda ninguna suma.",
+      "tarea": "Suma `1` al campo `nivel` de `alumno:101` y después mira la ficha entera.",
+      "pista": "`HINCRBY` lleva clave, campo y cantidad. Debajo, `HGETALL`.",
+      "inicial": {
+        "comandos.redis": "# Ana subió de nivel\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-3.3.1"
+      },
+      "exito": "¡Eso es! Subiste el nivel sin leerlo antes."
+    },
+    {
+      "id": "REDIS-3.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Quitar solo un campo",
+      "entorno": "redis",
+      "explicacion": "`HDEL` quita un campo de la ficha. `DEL` borra la clave completa, con **todos** sus campos.",
+      "ejemplo": "HSET libro:1 titulo \"Redes\" copias 3\nHDEL libro:1 copias\nHGETALL libro:1",
+      "despues": "Si quitas el último campo, la ficha desaparece sola.",
+      "tarea": "Quita el campo `curso` de `alumno:101` y conserva el resto de la ficha.",
+      "pista": "Usa la orden que empieza por H.",
+      "inicial": {
+        "comandos.redis": "# Quita el curso, pero no la ficha\nHGETALL alumno:101\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-3.4.1"
+      },
+      "exito": "¡Perfecto! Quitaste un campo y la ficha sigue ahí."
+    }
+  ]
+}

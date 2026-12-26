@@ -918,3 +918,27 @@ func TestEntornoSeguridad(t *testing.T) {
 		t.Errorf("/datos seguridad inesperado: entorno=%q escenarioLen=%d", d.Entorno, len(d.Escenario))
 	}
 }
+
+// Redis llega con su interruptor apagado: la parte no se ve, no cuenta para el avance y sus retos no se abren.
+func TestParteRedisSegunInterruptor(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula,entorno-sql,entorno-nosql")
+	apagado.entrarComoAna()
+	_, body := apagado.get("/rutas/datos")
+	if strings.Contains(body, "REDIS-") || strings.Contains(body, "Redis: datos") {
+		t.Error("con entorno-redis apagado, /rutas/datos no debe nombrar la parte de Redis")
+	}
+	if res, _ := apagado.get("/aula/datos/REDIS-1.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("con entorno-redis apagado, el reto debe dar 404, dio %d", res.StatusCode)
+	}
+	encendido := navegadorConFlags(t, "aula,entorno-sql,entorno-nosql,entorno-redis")
+	encendido.entrarComoAna()
+	if _, body = encendido.get("/rutas/datos"); !strings.Contains(body, "Redis: datos rápidos en memoria") {
+		t.Error("con entorno-redis encendido, /rutas/datos debe enseñar la parte de Redis")
+	}
+	if res, b := encendido.get("/aula/datos/REDIS-1.1.1"); res.StatusCode != http.StatusOK || !strings.Contains(b, `data-entorno="redis"`) {
+		t.Errorf("con entorno-redis encendido, el reto debe abrirse, dio %d", res.StatusCode)
+	}
+	if res, _ := encendido.get("/static/entornos/redis/entorno.html"); !strings.Contains(res.Header.Get("Content-Security-Policy"), "connect-src 'none'") {
+		t.Error("la consola Redis debe llevar la CSP estricta")
+	}
+}

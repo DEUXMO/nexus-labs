@@ -1,0 +1,88 @@
+{
+  "id": "REDIS-5",
+  "nombre": "Rankings con ZSET",
+  "pasos": [
+    "Añadir al ranking",
+    "El podio",
+    "Sumar puntos",
+    "¿En qué puesto está?"
+  ],
+  "retos": [
+    {
+      "id": "REDIS-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Añadir al ranking",
+      "entorno": "redis",
+      "explicacion": "Un **conjunto ordenado** guarda miembros con una puntuación y los mantiene siempre en orden. `ZADD` añade un miembro.",
+      "ejemplo": "ZADD carrera 12 \"ana\" 15 \"bruno\"",
+      "despues": "Los puntos van **antes** que el nombre. Si el miembro ya estaba, cambia su puntuación.",
+      "tarea": "Añade a `fabio` con `97` puntos en `ranking:notas`.",
+      "pista": "Primero la clave, luego los puntos y al final el nombre.",
+      "inicial": {
+        "comandos.redis": "# Fabio sacó 97\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-5.1.1"
+      },
+      "exito": "¡Muy bien! Fabio entra directo a su puesto."
+    },
+    {
+      "id": "REDIS-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El podio",
+      "entorno": "redis",
+      "explicacion": "`ZRANGE` enseña el ranking de menor a mayor. `ZREVRANGE`, de mayor a menor. Con `WITHSCORES` ves también los puntos.",
+      "ejemplo": "ZADD carrera 12 \"ana\" 15 \"bruno\" 9 \"carla\"\nZREVRANGE carrera 0 1 WITHSCORES",
+      "despues": "En las versiones nuevas de Redis se recomienda `ZRANGE carrera 0 1 REV`, que hace lo mismo. Aquí valen las dos.",
+      "tarea": "Enseña las 3 mejores notas de `ranking:notas`, de mayor a menor y con sus puntos.",
+      "pista": "Las tres primeras posiciones van de la `0` a la `2`.",
+      "inicial": {
+        "comandos.redis": "# ¿Quiénes están en el podio?\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-5.2.1"
+      },
+      "exito": "¡Excelente! Ese es el podio, con sus notas."
+    },
+    {
+      "id": "REDIS-5.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Sumar puntos",
+      "entorno": "redis",
+      "explicacion": "`ZINCRBY` suma puntos a un miembro. `ZADD` no suma: **cambia** la puntuación por la que escribas.",
+      "ejemplo": "ZADD carrera 12 \"ana\"\nZINCRBY carrera 3 \"ana\"",
+      "despues": "El miembro se coloca solo en su puesto nuevo.",
+      "tarea": "Suma `5` puntos a `diego` en `ranking:notas`.",
+      "pista": "`ZINCRBY` lleva la clave, los puntos que sumas y el nombre.",
+      "inicial": {
+        "comandos.redis": "# Con ZADD, Diego se quedaría con 5 puntos en total\nZADD ranking:notas 5 \"diego\"\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-5.3.1"
+      },
+      "exito": "¡Correcto! Sumaste 5 puntos y el ranking se ordenó solo."
+    },
+    {
+      "id": "REDIS-5.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿En qué puesto está?",
+      "entorno": "redis",
+      "explicacion": "`ZREVRANK` responde el puesto de un miembro contando de mayor a menor. `ZSCORE` responde sus puntos.",
+      "ejemplo": "ZADD carrera 12 \"ana\" 15 \"bruno\"\nZREVRANK carrera \"bruno\"\nZSCORE carrera \"bruno\"",
+      "despues": "Se cuenta desde `0`: quien va en primer lugar tiene el puesto `0`.",
+      "tarea": "Consulta el puesto de `carla` en `ranking:notas`, de mayor a menor, y después su nota.",
+      "pista": "Son dos órdenes: `ZREVRANK` y `ZSCORE`.",
+      "inicial": {
+        "comandos.redis": "# Busca a Carla en el ranking\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-5.4.1"
+      },
+      "exito": "¡Perfecto! Carla está en la posición 2: es la tercera, porque se cuenta desde 0."
+    }
+  ]
+}

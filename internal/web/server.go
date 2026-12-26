@@ -124,6 +124,9 @@ func New(o Options) (*Server, error) {
 	if s.flags == nil {
 		s.flags = flags.Set{}
 	}
+	for slug, c := range s.cursos {
+		s.cursos[slug] = c.SinPartesApagadas(s.flags.On)
+	}
 	funcs := template.FuncMap{
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el
 		// navegador descarga la versión nueva sin tener que subir números a mano.

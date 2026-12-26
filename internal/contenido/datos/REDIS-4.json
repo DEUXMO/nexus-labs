@@ -1,0 +1,88 @@
+{
+  "id": "REDIS-4",
+  "nombre": "Colas con LIST",
+  "pasos": [
+    "Añadir a la cola",
+    "Atender al primero que llegó",
+    "Mirar sin sacar",
+    "Quedarse con lo reciente"
+  ],
+  "retos": [
+    {
+      "id": "REDIS-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Añadir a la cola",
+      "entorno": "redis",
+      "explicacion": "Una **lista** guarda elementos en orden. `LPUSH` añade por la izquierda (*left*) y `RPUSH`, por la derecha (*right*).\n\nEn esta cola lo nuevo entra por la izquierda.",
+      "ejemplo": "LPUSH fila \"ana\"\nLPUSH fila \"bruno\"\nLRANGE fila 0 -1",
+      "despues": "`LPUSH` responde cuántos elementos tiene ahora la lista.",
+      "tarea": "Añade `publicar:notas` a `cola:tareas` por la izquierda.",
+      "pista": "`LPUSH` lleva la clave y el valor.",
+      "inicial": {
+        "comandos.redis": "# Llega una tarea nueva\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-4.1.1"
+      },
+      "exito": "¡Muy bien! La tarea nueva entra por la izquierda y espera su turno."
+    },
+    {
+      "id": "REDIS-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Atender al primero que llegó",
+      "entorno": "redis",
+      "explicacion": "Si lo nuevo entra por la izquierda, lo más antiguo está a la derecha. `RPOP` saca ese elemento y te lo entrega.",
+      "ejemplo": "LPUSH fila \"ana\"\nLPUSH fila \"bruno\"\nRPOP fila",
+      "despues": "Aquí sale `ana`, que llegó primero. Así funciona una cola justa.",
+      "tarea": "Saca de `cola:tareas` la tarea más antigua.",
+      "pista": "Entró por la izquierda, así que sale por la derecha.",
+      "inicial": {
+        "comandos.redis": "# Atiende la tarea que lleva más tiempo esperando\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-4.2.1"
+      },
+      "exito": "¡Correcto! Sale primero la tarea que llegó antes."
+    },
+    {
+      "id": "REDIS-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Mirar sin sacar",
+      "entorno": "redis",
+      "explicacion": "`LLEN` cuenta los elementos y `LRANGE` los enseña sin sacarlos. Las posiciones empiezan en `0`, y `-1` es la última.",
+      "ejemplo": "RPUSH dias \"lunes\" \"martes\" \"jueves\"\nLLEN dias\nLRANGE dias 0 -1",
+      "despues": "`LRANGE dias 0 1` enseña solo los dos primeros.",
+      "tarea": "Cuenta las tareas de `cola:tareas` y después míralas todas.",
+      "pista": "De la posición `0` a la `-1`.",
+      "inicial": {
+        "comandos.redis": "# ¿Cuántas tareas hay? ¿Cuáles son?\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-4.3.1"
+      },
+      "exito": "¡Eso es! Contaste la cola y la viste entera sin sacar nada."
+    },
+    {
+      "id": "REDIS-4.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Quedarse con lo reciente",
+      "entorno": "redis",
+      "explicacion": "Un historial no puede crecer sin fin. `LTRIM` conserva solo las posiciones que indiques y borra las demás.",
+      "ejemplo": "RPUSH dias \"lunes\" \"martes\" \"jueves\"\nLTRIM dias 0 0\nLRANGE dias 0 -1",
+      "despues": "Muchas apps hacen `LPUSH` y enseguida `LTRIM` para guardar solo lo último.",
+      "tarea": "Deja en `cola:tareas` solo las 2 tareas más recientes.",
+      "pista": "Lo más reciente está a la izquierda: son las posiciones `0` y `1`.",
+      "inicial": {
+        "comandos.redis": "# Conserva solo las 2 más recientes\nLRANGE cola:tareas 0 -1\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-4.4.1"
+      },
+      "exito": "¡Perfecto! Quedan solo las dos más recientes."
+    }
+  ]
+}

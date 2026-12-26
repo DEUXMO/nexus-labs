@@ -298,6 +298,16 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Crear una colección", `db.createCollection("libros")`},
 		{"Ver las bases que hay", `show dbs`},
 	}},
+	"redis": {"Redis", []filaGuia{
+		{"Guardar un valor", `SET saludo "hola"`},
+		{"Leer un valor", `GET sesion:ana`},
+		{"Que caduque en 60 segundos", `SET aviso "hoy" EX 60`},
+		{"Cuánto le queda", `TTL sesion:ana`},
+		{"Leer una ficha entera", `HGETALL alumno:101`},
+		{"Añadir a una cola", `LPUSH cola:tareas "avisar"`},
+		{"Los 3 primeros de un ranking", `ZREVRANGE ranking:notas 0 2 WITHSCORES`},
+		{"Cambiar de base", `SELECT 1`},
+	}},
 	"git": {"Git", []filaGuia{
 		{"Empezar un repositorio", `git init`},
 		{"Ver qué cambió", `git status`},
