@@ -1,0 +1,122 @@
+{
+  "NEO-1.1.1": {
+    "inicial": "// Busca a los estudiantes\n",
+    "solucion": "MATCH (e:Estudiante) RETURN e",
+    "trampa": "MATCH (r:Ruta) RETURN r"
+  },
+  "NEO-1.2.1": {
+    "inicial": "MATCH (e:Estudiante)\nRETURN e\n",
+    "solucion": "MATCH (e:Estudiante) RETURN e.nombre, e.edad",
+    "trampa": "MATCH (e:Estudiante) RETURN e.nombre"
+  },
+  "NEO-1.3.1": {
+    "inicial": "// ¿Cuántas horas dura SQL?\n",
+    "solucion": "MATCH (r:Ruta {titulo: \"SQL\"}) RETURN r.horas",
+    "trampa": "MATCH (r:Ruta) RETURN r.horas"
+  },
+  "NEO-1.4.1": {
+    "inicial": "MATCH (r:Ruta)\nRETURN r.titulo\n",
+    "solucion": "MATCH (r:Ruta) WHERE r.horas < 18 RETURN r.titulo",
+    "trampa": "MATCH (r:Ruta) WHERE r.horas > 18 RETURN r.titulo"
+  },
+  "NEO-2.1.1": {
+    "inicial": "MATCH (e:Estudiante), (r:Ruta)\nRETURN e.nombre, r.titulo\n",
+    "solucion": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) RETURN e.nombre, r.titulo",
+    "trampa": "MATCH (e:Estudiante)-[:DOMINA]->(r:Ruta) RETURN e.nombre, r.titulo"
+  },
+  "NEO-2.2.1": {
+    "inicial": "MATCH (r:Ruta {titulo: \"SQL\"})-[:USA]->(p:Proyecto)\nRETURN p.titulo\n",
+    "solucion": "MATCH (r:Ruta {titulo: \"SQL\"})<-[:USA]-(p:Proyecto) RETURN p.titulo",
+    "trampa": "MATCH (p:Proyecto)-[:USA]->(r:Ruta) RETURN p.titulo"
+  },
+  "NEO-2.3.1": {
+    "inicial": "// ¿Qué une a Luz con las rutas?\n",
+    "solucion": "MATCH (e:Estudiante {nombre: \"Luz\"})-[x]->(r:Ruta) RETURN type(x), r.titulo",
+    "trampa": "MATCH (e:Estudiante {nombre: \"Luz\"})-[x:CURSA]->(r:Ruta) RETURN type(x), r.titulo"
+  },
+  "NEO-2.4.1": {
+    "inicial": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:CURSA]->(r:Ruta)\nRETURN r.titulo\n",
+    "solucion": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:CURSA]->(r:Ruta)<-[:CURSA]-(c:Estudiante) RETURN c.nombre, r.titulo",
+    "trampa": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:CURSA]->(r:Ruta)-[:CURSA]->(c:Estudiante) RETURN c.nombre, r.titulo"
+  },
+  "NEO-3.1.1": {
+    "inicial": "// Llega una estudiante nueva\n",
+    "solucion": "CREATE (e:Estudiante {nombre: \"Eva\", edad: 20})",
+    "trampa": "CREATE (e:Estudiante {nombre: \"Eva\", edad: \"20\"})"
+  },
+  "NEO-3.2.1": {
+    "inicial": "// Un proyecto y la ruta que usa\n",
+    "solucion": "CREATE (p:Proyecto {titulo: \"Blog\"})-[:USA]->(r:Ruta {titulo: \"Web\", horas: 30})",
+    "trampa": "CREATE (p:Proyecto {titulo: \"Blog\"})<-[:USA]-(r:Ruta {titulo: \"Web\", horas: 30})"
+  },
+  "NEO-3.3.1": {
+    "inicial": "// Esto crea otra Luz y otra ruta. Mira el grafo y corrígelo.\nCREATE (e:Estudiante {nombre: \"Luz\"})-[:CURSA]->(r:Ruta {titulo: \"NoSQL\"})\n",
+    "solucion": "MATCH (e:Estudiante {nombre: \"Luz\"}), (r:Ruta {titulo: \"NoSQL\"}) CREATE (e)-[:CURSA]->(r)",
+    "trampa": "CREATE (e:Estudiante {nombre: \"Luz\", edad: 19})-[:CURSA]->(r:Ruta {titulo: \"NoSQL\", horas: 16})"
+  },
+  "NEO-3.4.1": {
+    "inicial": "// ¿Existen ya Ana y Bruno?\n",
+    "solucion": "MERGE (a:Estudiante {nombre: \"Ana\"}) MERGE (b:Estudiante {nombre: \"Bruno\"})",
+    "trampa": "CREATE (a:Estudiante {nombre: \"Ana\"}), (b:Estudiante {nombre: \"Bruno\"})"
+  },
+  "NEO-4.1.1": {
+    "inicial": "// SQL ahora dura 22 horas\n",
+    "solucion": "MATCH (r:Ruta {titulo: \"SQL\"}) SET r.horas = 22",
+    "trampa": "MATCH (r:Ruta) SET r.horas = 22"
+  },
+  "NEO-4.2.1": {
+    "inicial": "// Todas las rutas crecen 2 horas\n",
+    "solucion": "MATCH (r:Ruta) SET r.horas = r.horas + 2",
+    "trampa": "MATCH (r:Ruta) SET r.horas = 22"
+  },
+  "NEO-4.3.1": {
+    "inicial": "// Ana sigue en SQL, pero dejó NoSQL\n",
+    "solucion": "MATCH (e:Estudiante {nombre: \"Ana\"})-[c:CURSA]->(r:Ruta {titulo: \"NoSQL\"}) DELETE c",
+    "trampa": "MATCH (e:Estudiante {nombre: \"Ana\"})-[c:CURSA]->(r:Ruta) DELETE c"
+  },
+  "NEO-4.4.1": {
+    "inicial": "MATCH (p:Proyecto {titulo: \"Biblio\"})\nDELETE p\n",
+    "solucion": "MATCH (p:Proyecto {titulo: \"Biblio\"}) DETACH DELETE p",
+    "trampa": "MATCH (p:Proyecto) DETACH DELETE p"
+  },
+  "NEO-5.1.1": {
+    "inicial": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nRETURN r.titulo\n",
+    "solucion": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) RETURN r.titulo, count(e)",
+    "trampa": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) RETURN count(e)"
+  },
+  "NEO-5.2.1": {
+    "inicial": "MATCH (r:Ruta)\nRETURN r.titulo, r.horas\n",
+    "solucion": "MATCH (r:Ruta) RETURN r.titulo, r.horas ORDER BY r.horas DESC LIMIT 2",
+    "trampa": "MATCH (r:Ruta) RETURN r.titulo, r.horas ORDER BY r.horas LIMIT 2"
+  },
+  "NEO-5.3.1": {
+    "inicial": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nRETURN e.nombre, r.titulo\n",
+    "solucion": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) RETURN e.nombre, collect(r.titulo)",
+    "trampa": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) RETURN collect(r.titulo)"
+  },
+  "NEO-5.4.1": {
+    "inicial": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:COLABORA_CON]->(b:Estudiante)\nRETURN b.nombre\n",
+    "solucion": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:COLABORA_CON*1..2]->(b:Estudiante) RETURN b.nombre",
+    "trampa": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:COLABORA_CON*2]->(b:Estudiante) RETURN b.nombre"
+  },
+  "NEO-6.1.1": {
+    "inicial": "MATCH (r:Ruta)\nRETURN r.titulo\n",
+    "solucion": "MATCH (r:Ruta) WHERE NOT (:Estudiante)-[:CURSA]->(r) RETURN r.titulo",
+    "trampa": "MATCH (r:Ruta) WHERE (:Estudiante)-[:CURSA]->(r) RETURN r.titulo"
+  },
+  "NEO-6.2.1": {
+    "inicial": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nRETURN r.titulo\n",
+    "solucion": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) WITH r, count(e) AS total WHERE total >= 2 RETURN r.titulo, total",
+    "trampa": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta) WITH r, count(e) AS total RETURN r.titulo, total"
+  },
+  "NEO-6.3.1": {
+    "inicial": "MATCH (l:Estudiante {nombre: \"Luz\"})-[:CURSA]->(:Ruta)<-[:CURSA]-(c:Estudiante)\nRETURN c.nombre\n",
+    "solucion": "MATCH (l:Estudiante {nombre: \"Luz\"})-[:CURSA]->(:Ruta)<-[:CURSA]-(c:Estudiante)-[:CURSA]->(otra:Ruta) WHERE NOT (l)-[:CURSA]->(otra) RETURN DISTINCT otra.titulo",
+    "trampa": "MATCH (l:Estudiante {nombre: \"Luz\"})-[:CURSA]->(:Ruta)<-[:CURSA]-(c:Estudiante)-[:CURSA]->(otra:Ruta) WHERE NOT (c)-[:CURSA]->(otra) RETURN DISTINCT otra.titulo"
+  },
+  "NEO-6.4.1": {
+    "inicial": "// 1. Busca lo que existe  2. Crea a Eva  3. Devuelve el resumen\n",
+    "solucion": "MATCH (r:Ruta {titulo: \"Redes\"}), (l:Estudiante {nombre: \"Luz\"}) CREATE (e:Estudiante {nombre: \"Eva\", edad: 20})-[:CURSA]->(r), (e)-[:COLABORA_CON]->(l) RETURN e.nombre, r.titulo, l.nombre",
+    "trampa": "MATCH (r:Ruta {titulo: \"Redes\"}), (l:Estudiante {nombre: \"Luz\"}) CREATE (e:Estudiante {nombre: \"Eva\", edad: 20})-[:CURSA]->(r) RETURN e.nombre, r.titulo, l.nombre"
+  }
+}

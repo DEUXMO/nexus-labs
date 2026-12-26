@@ -1,0 +1,88 @@
+{
+  "id": "NEO-3",
+  "nombre": "Crear: CREATE y MERGE",
+  "pasos": [
+    "Un nodo nuevo",
+    "Dos nodos y su relación",
+    "Unir lo que ya existe",
+    "Crear solo si falta"
+  ],
+  "retos": [
+    {
+      "id": "NEO-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un nodo nuevo",
+      "entorno": "neo4j",
+      "explicacion": "`CREATE` añade lo que dibujes. No hace falta definir antes las columnas: cada nodo lleva las propiedades que le pongas.",
+      "ejemplo": "CREATE (r:Ruta {titulo: \"Docker\", horas: 18})\nRETURN r",
+      "despues": "`RETURN` es opcional cuando creas, pero ayuda a ver el resultado.",
+      "tarea": "Crea un `Estudiante` con `nombre` `Eva` y `edad` `20`.",
+      "pista": "El nombre va entre comillas; el número, no.",
+      "inicial": {
+        "consulta.cypher": "// Llega una estudiante nueva\n"
+      },
+      "comprobar": {
+        "validador": "NEO-3.1.1"
+      },
+      "exito": "¡Muy bien! Eva ya está en el grafo, todavía sin relaciones."
+    },
+    {
+      "id": "NEO-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Dos nodos y su relación",
+      "entorno": "neo4j",
+      "explicacion": "En un solo `CREATE` puedes dibujar los nodos y la flecha que los une. Al crear, la flecha siempre lleva tipo y sentido.",
+      "ejemplo": "CREATE (e:Estudiante {nombre: \"Iris\"})-[:DOMINA]->(r:Ruta {titulo: \"Git\", horas: 8})",
+      "despues": "Por costumbre, los tipos de relación van en mayúsculas.",
+      "tarea": "Crea el `Proyecto` de `titulo` `Blog` que `USA` una `Ruta` nueva, `Web`, de `30` horas.",
+      "pista": "Las dos usan la propiedad `titulo`; la ruta lleva además `horas`.",
+      "inicial": {
+        "consulta.cypher": "// Un proyecto y la ruta que usa\n"
+      },
+      "comprobar": {
+        "validador": "NEO-3.2.1"
+      },
+      "exito": "¡Eso es! Dos nodos y su relación en una sola consulta."
+    },
+    {
+      "id": "NEO-3.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Unir lo que ya existe",
+      "entorno": "neo4j",
+      "explicacion": "Si haces `CREATE` con los datos de un nodo que ya existe, aparece **otro igual**. Para unir nodos existentes, primero búscalos con `MATCH` y después crea solo la flecha entre sus variables.",
+      "ejemplo": "MATCH (p:Proyecto {titulo: \"Tienda\"}), (r:Ruta {titulo: \"Redes\"})\nCREATE (p)-[:USA]->(r)",
+      "despues": "En el segundo paso, `(p)` y `(r)` van solos: ya sabes quiénes son.",
+      "tarea": "Inscribe a `Luz` en la ruta `NoSQL`: crea la relación `CURSA` entre los dos nodos que ya existen.",
+      "pista": "`MATCH` con los dos nodos separados por coma, y debajo `CREATE (e)-[:CURSA]->(r)`.",
+      "inicial": {
+        "consulta.cypher": "// Esto crea otra Luz y otra ruta. Mira el grafo y corrígelo.\nCREATE (e:Estudiante {nombre: \"Luz\"})-[:CURSA]->(r:Ruta {titulo: \"NoSQL\"})\n"
+      },
+      "comprobar": {
+        "validador": "NEO-3.3.1"
+      },
+      "exito": "¡Correcto! Uniste dos nodos que ya existían, sin repetirlos."
+    },
+    {
+      "id": "NEO-3.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Crear solo si falta",
+      "entorno": "neo4j",
+      "explicacion": "`MERGE` busca primero. Si ya existe, lo usa; si no, lo crea. Puedes ejecutarlo mil veces sin repetir nada.",
+      "ejemplo": "MERGE (r:Ruta {titulo: \"SQL\"})\nMERGE (d:Ruta {titulo: \"Docker\"})",
+      "despues": "Aquí SQL ya existía, así que solo se crea Docker.",
+      "tarea": "Asegúrate de que existan los estudiantes `Ana` y `Bruno`, sin repetir a nadie. Usa solo la propiedad `nombre`.",
+      "pista": "Un `MERGE` para cada uno.",
+      "inicial": {
+        "consulta.cypher": "// ¿Existen ya Ana y Bruno?\n"
+      },
+      "comprobar": {
+        "validador": "NEO-3.4.1"
+      },
+      "exito": "¡Perfecto! Bruno es nuevo y Ana sigue siendo una sola."
+    }
+  ]
+}

@@ -1041,7 +1041,7 @@ if (process.env.WEB === '1') {
 
     if (vista.isMobile) {
       // Etapa 22: las aulas con entorno propio comparten cabecera, franja de avance y barra de abajo.
-      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', redis: 'datos/REDIS-6.4.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
+      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', redis: 'datos/REDIS-6.4.1', neo4j: 'datos/NEO-6.4.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
       for (const [nombre, reto] of Object.entries(talleres)) {
         await ir(page, `${BASE}/aula/${reto}`);
         await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -1089,9 +1089,9 @@ if (process.env.DATOS === '1') {
     });
 
     await ir(page, BASE + '/rutas/datos');
-    ok(`${id}: /rutas/datos muestra 3 partes y 22 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 3 &&
-      (await page.locator('.tarjeta-nivel').count()) === 22 &&
+    ok(`${id}: /rutas/datos muestra 4 partes y 28 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 &&
+      (await page.locator('.tarjeta-nivel').count()) === 28 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/datos sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -1252,7 +1252,45 @@ if (process.env.DATOS === '1') {
     const dMarcoR = await marcoRedis.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
     ok(`${id}: Consola Redis sin scroll horizontal`, dMarcoR <= 0, `${dMarcoR}px`);
 
-    ok(`${id}: consola sin errores en las consolas SQL, NoSQL y Redis`,
+    // 4) Explorador de grafos (NEO-2.2.1): el dibujo, las filas y la dirección de la flecha.
+    await ir(page, BASE + '/aula/datos/NEO-2.2.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoNeo = await tallerDibujado(page);
+    const editorNeo = marcoNeo.locator('#editor-cypher');
+    await editorNeo.waitFor({ state: 'visible' });
+    const correrNeo = async (texto) => {
+      await escribir(editorNeo, texto);
+      if (vista.isMobile) await page.click('#accion-propia');
+      else await marcoNeo.locator('#btn-ejecutar').click();
+    };
+    const verGrafo = async () => { if (vista.isMobile) await marcoNeo.locator('#tab-bases').click(); };
+    await correrNeo('CREATE (x:Ruta {titulo: "<img src=x onerror=window.__xss=1>"}) RETURN x');
+    ok(`${id}: Neo4j dibuja el nodo nuevo, lo señala y no crea HTML`, (await marcoNeo.locator('.grafo-svg .nodo').count()) === 9 && (await marcoNeo.locator('.nodo-toca').count()) === 1 &&
+      (await marcoNeo.locator('img').count()) === 0 && (await marcoNeo.locator(':root').evaluate(() => window.__xss)) === undefined);
+    await verGrafo();
+    const tapados = await marcoNeo.locator('.grafo-svg').evaluate((svg) => {
+      const cajas = [...svg.querySelectorAll('.arista-fondo, .nodo')].map((e) => e.getBoundingClientRect());
+      const chocan = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+      return cajas.flatMap((a, i) => cajas.slice(i + 1).filter((b) => chocan(a, b))).length;
+    });
+    ok(`${id}: en el grafo, los nombres y los nodos no se tapan`, tapados === 0, `${tapados} choques`);
+    await marcoNeo.locator('.coleccion', { hasText: '[:CURSA]' }).click();
+    ok(`${id}: tocar una relación escribe la consulta y señala sus flechas`, (await editorNeo.inputValue()).endsWith(';\nMATCH (a)-[r:CURSA]->(b) RETURN a, r, b') &&
+      (await marcoNeo.locator('.arista-toca').count()) === 4);
+    await page.screenshot({ path: `${OUT}neo4j-${vista.nombre}.png` });
+    if (vista.isMobile) await marcoNeo.locator('#tab-consulta').click();
+    await escribir(editorNeo, 'MATCH (r:Ruta {titulo: "SQL"})-[:USA]->(p:Proyecto) RETURN p.titulo');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 10000 });
+    await escribir(editorNeo, 'MATCH (r:Ruta {titulo: "SQL"})<-[:USA]-(p:Proyecto) RETURN p.titulo');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    ok(`${id}: NEO-2.2.1 aprobado enlaza a NEO-2.3.1`, (await page.getAttribute('#siguiente', 'href')) === '/aula/datos/NEO-2.3.1');
+    const dMarcoG = await marcoNeo.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Explorador de grafos sin scroll horizontal`, dMarcoG <= 0, `${dMarcoG}px`);
+
+    ok(`${id}: consola sin errores en las cuatro consolas de datos`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }

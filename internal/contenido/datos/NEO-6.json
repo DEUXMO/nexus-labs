@@ -1,0 +1,88 @@
+{
+  "id": "NEO-6",
+  "nombre": "Proyecto final: recomendar rutas",
+  "pasos": [
+    "Lo que nadie cursa",
+    "Filtrar después de contar",
+    "También te puede interesar",
+    "Inscribir a Eva"
+  ],
+  "retos": [
+    {
+      "id": "NEO-6.1.1",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Lo que nadie cursa",
+      "entorno": "neo4j",
+      "explicacion": "Un patrón también sirve como condición. `WHERE NOT (a)-[:X]->(b)` se queda con lo que **no** tiene esa relación.",
+      "ejemplo": "MATCH (e:Estudiante)\nWHERE NOT (e)-[:DOMINA]->(:Ruta)\nRETURN e.nombre",
+      "despues": "Buscar lo que falta es de lo más útil en un informe.",
+      "tarea": "Muestra el `titulo` de las rutas que ningún estudiante `CURSA`.",
+      "pista": "Empieza por `MATCH (r:Ruta)` y niega el patrón en el `WHERE`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (r:Ruta)\nRETURN r.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-6.1.1"
+      },
+      "exito": "¡Muy bien! Nadie cursa Redes: hay que darla a conocer."
+    },
+    {
+      "id": "NEO-6.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Filtrar después de contar",
+      "entorno": "neo4j",
+      "explicacion": "`WITH` pasa un resultado al siguiente paso. Así puedes contar primero y filtrar después. Ponle nombre a la cuenta con `AS`.",
+      "ejemplo": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nWITH e, count(r) AS rutas\nWHERE rutas > 1\nRETURN e.nombre, rutas",
+      "despues": "Es lo que en SQL se hace con `HAVING`.",
+      "tarea": "Muestra el `titulo` y el `total` de estudiantes de las rutas que cursan **2 o más**.",
+      "pista": "Agrupa por `r`: `WITH r, count(e) AS total`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nRETURN r.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-6.2.1"
+      },
+      "exito": "¡Correcto! Filtraste después de contar."
+    },
+    {
+      "id": "NEO-6.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "También te puede interesar",
+      "entorno": "neo4j",
+      "explicacion": "Una recomendación es un camino: de ti a lo que estudias, de ahí a quien estudia lo mismo, y de esa persona a otra ruta.\n\n`DISTINCT` quita las repetidas.",
+      "ejemplo": "MATCH (d:Estudiante {nombre: \"Diego\"})-[:CURSA]->(:Ruta)<-[:USA]-(p:Proyecto)\nRETURN DISTINCT p.titulo",
+      "despues": "Un nodo que no vas a usar puede ir sin variable: `(:Ruta)`.",
+      "tarea": "Recomienda rutas a `Luz`: el `titulo` de las que `CURSA`n quienes comparten ruta con ella y que ella todavía no cursa, sin repetir.",
+      "pista": "Son tres relaciones `CURSA` seguidas. Al final, `WHERE NOT (l)-[:CURSA]->(otra)`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (l:Estudiante {nombre: \"Luz\"})-[:CURSA]->(:Ruta)<-[:CURSA]-(c:Estudiante)\nRETURN c.nombre\n"
+      },
+      "comprobar": {
+        "validador": "NEO-6.3.1"
+      },
+      "exito": "¡Excelente! Así funciona un «también te puede interesar»."
+    },
+    {
+      "id": "NEO-6.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Inscribir a Eva",
+      "entorno": "neo4j",
+      "explicacion": "Junta lo aprendido: busca lo que ya existe, crea lo nuevo y devuelve un resumen, todo en una consulta.",
+      "ejemplo": "MATCH (r:Ruta {titulo: \"SQL\"})\nCREATE (e:Estudiante {nombre: \"Iris\", edad: 23})-[:CURSA]->(r)\nRETURN e.nombre, r.titulo",
+      "despues": "En un `CREATE` puedes dibujar varios caminos separados por comas.",
+      "tarea": "Crea a `Eva`, de `20` años, que `CURSA` la ruta `Redes` y `COLABORA_CON` `Luz`. Devuelve el nombre de Eva, el titulo de la ruta y el nombre de Luz.",
+      "pista": "Busca primero la ruta y a Luz. Después: `CREATE (e:Estudiante {…})-[:CURSA]->(r), (e)-[:COLABORA_CON]->(l)`.",
+      "inicial": {
+        "consulta.cypher": "// 1. Busca lo que existe  2. Crea a Eva  3. Devuelve el resumen\n"
+      },
+      "comprobar": {
+        "validador": "NEO-6.4.1"
+      },
+      "exito": "¡Proyecto terminado! Eva ya tiene ruta y con quién practicar."
+    }
+  ]
+}

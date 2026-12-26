@@ -308,6 +308,15 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Los 3 primeros de un ranking", `ZREVRANGE ranking:notas 0 2 WITHSCORES`},
 		{"Cambiar de base", `SELECT 1`},
 	}},
+	"neo4j": {"Cypher", []filaGuia{
+		{"Buscar por etiqueta", `MATCH (e:Estudiante) RETURN e`},
+		{"Buscar uno en concreto", `MATCH (r:Ruta {titulo: "SQL"}) RETURN r.horas`},
+		{"Filtrar", `MATCH (e:Estudiante) WHERE e.edad > 20 RETURN e.nombre`},
+		{"Seguir una relación", `MATCH (e)-[:CURSA]->(r) RETURN e.nombre, r.titulo`},
+		{"Contar por grupo", `MATCH (e)-[:CURSA]->(r) RETURN r.titulo, count(e)`},
+		{"Crear un nodo", `CREATE (e:Estudiante {nombre: "Eva"}) RETURN e`},
+		{"Unir dos nodos", `MATCH (a {nombre: "Ana"}), (b {nombre: "Luz"}) CREATE (a)-[:COLABORA_CON]->(b) RETURN a, b`},
+	}},
 	"git": {"Git", []filaGuia{
 		{"Empezar un repositorio", `git init`},
 		{"Ver qué cambió", `git status`},

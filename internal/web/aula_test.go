@@ -924,7 +924,7 @@ func TestParteRedisSegunInterruptor(t *testing.T) {
 	apagado := navegadorConFlags(t, "aula,entorno-sql,entorno-nosql")
 	apagado.entrarComoAna()
 	_, body := apagado.get("/rutas/datos")
-	if strings.Contains(body, "REDIS-") || strings.Contains(body, "Redis: datos") {
+	if strings.Contains(body, "REDIS-") || strings.Contains(body, "NEO-") || strings.Contains(body, "Redis: datos") {
 		t.Error("con entorno-redis apagado, /rutas/datos no debe nombrar la parte de Redis")
 	}
 	if res, _ := apagado.get("/aula/datos/REDIS-1.1.1"); res.StatusCode != http.StatusNotFound {

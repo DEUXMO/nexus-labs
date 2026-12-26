@@ -1,0 +1,88 @@
+{
+  "id": "NEO-2",
+  "nombre": "Relaciones: seguir las flechas",
+  "pasos": [
+    "Seguir una relación",
+    "La dirección importa",
+    "¿Qué relación los une?",
+    "Dos saltos"
+  ],
+  "retos": [
+    {
+      "id": "NEO-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Seguir una relación",
+      "entorno": "neo4j",
+      "explicacion": "Una relación se escribe como una flecha: `(a)-[:TIPO]->(b)`. En este grafo, los estudiantes `CURSA`n rutas y los proyectos `USA`n rutas.",
+      "ejemplo": "MATCH (p:Proyecto)-[:USA]->(r:Ruta)\nRETURN p.titulo, r.titulo",
+      "despues": "Se lee como se dibuja: el proyecto usa la ruta.",
+      "tarea": "Muestra el `nombre` de cada estudiante y el `titulo` de cada ruta que `CURSA`.",
+      "pista": "Une `(e:Estudiante)` y `(r:Ruta)` con `-[:CURSA]->`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (e:Estudiante), (r:Ruta)\nRETURN e.nombre, r.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-2.1.1"
+      },
+      "exito": "¡Muy bien! Recorriste las relaciones CURSA."
+    },
+    {
+      "id": "NEO-2.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La dirección importa",
+      "entorno": "neo4j",
+      "explicacion": "Cada relación tiene un sentido. Si escribes la flecha al revés, no hay error: simplemente **no encuentras nada**.\n\nTambién puedes leer de derecha a izquierda: `(b)<-[:TIPO]-(a)`.",
+      "ejemplo": "MATCH (r:Ruta {titulo: \"NoSQL\"})<-[:CURSA]-(e:Estudiante)\nRETURN e.nombre",
+      "despues": "Si el sentido te da igual, escribe la relación sin punta: `-[:TIPO]-`.",
+      "tarea": "Esta consulta devuelve 0 filas. Corrígela para ver el `titulo` del proyecto que `USA` la ruta SQL.",
+      "pista": "Mira el grafo: ¿de dónde sale la flecha `USA`?",
+      "inicial": {
+        "consulta.cypher": "MATCH (r:Ruta {titulo: \"SQL\"})-[:USA]->(p:Proyecto)\nRETURN p.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-2.2.1"
+      },
+      "exito": "¡Bien visto! La flecha sale del proyecto y llega a la ruta."
+    },
+    {
+      "id": "NEO-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "¿Qué relación los une?",
+      "entorno": "neo4j",
+      "explicacion": "Si no pones el tipo, encuentras cualquier relación. Dale un nombre, como `x`, y `type(x)` te dirá cuál es.",
+      "ejemplo": "MATCH (e:Estudiante {nombre: \"Diego\"})-[x]->(r:Ruta)\nRETURN type(x), r.titulo",
+      "despues": "Sirve para explorar un grafo que no conoces.",
+      "tarea": "Muestra qué tipo de relación tiene `Luz` con cada `Ruta`, y el `titulo` de la ruta.",
+      "pista": "Es como el ejemplo, pero empezando por Luz.",
+      "inicial": {
+        "consulta.cypher": "// ¿Qué une a Luz con las rutas?\n"
+      },
+      "comprobar": {
+        "validador": "NEO-2.3.1"
+      },
+      "exito": "¡Correcto! Luz cursa SQL y domina Redes."
+    },
+    {
+      "id": "NEO-2.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Dos saltos",
+      "entorno": "neo4j",
+      "explicacion": "Puedes encadenar relaciones para llegar más lejos. En una tabla necesitarías varios `JOIN`; aquí solo sigues dibujando.",
+      "ejemplo": "MATCH (p:Proyecto {titulo: \"Tienda\"})-[:USA]->(r:Ruta)<-[:CURSA]-(e:Estudiante)\nRETURN e.nombre",
+      "despues": "El ejemplo encuentra a quien está aprendiendo lo que la Tienda necesita.",
+      "tarea": "Encuentra con quién comparte ruta `Ana`: muestra el `nombre` del compañero y el `titulo` de la ruta.",
+      "pista": "De Ana sale una flecha `CURSA` hacia la ruta, y desde el compañero llega otra a la misma ruta.",
+      "inicial": {
+        "consulta.cypher": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:CURSA]->(r:Ruta)\nRETURN r.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-2.4.1"
+      },
+      "exito": "¡Excelente! Dos saltos y ya sabes con quién estudia Ana."
+    }
+  ]
+}
