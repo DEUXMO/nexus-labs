@@ -5,7 +5,8 @@
 //   { llama: 'doble(7)', da: 14 }                lo que devuelve una función del alumno
 //   { rechaza: "doble('7')", mensaje: '…' }      TypeScript tiene que avisar si se añade esa línea
 //   { acepta: "const e: Estado = 'activo';" }    y esta la tiene que dejar pasar
-//   { usa: [texto, …], mensaje: '…' }
+//   { usa: [texto, …], mensaje: '…' }          y «no_usa», lo contrario
+// «dice» cambia cómo se nombra una llamada larga en el aviso.
 (function (raiz) {
   'use strict';
 
@@ -32,6 +33,8 @@
   // El programa sin notas ni textos, para mirar solo lo que se escribió como código.
   function soloCodigo(c) { return c.replace(/\/\*[\s\S]*?\*\/|\/\/.*$|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/gm, ' '); }
 
+  function faltaCrear(nombre) { return 'A tu programa le falta `' + nombre + '`, con ese nombre exacto.'; }
+
   // El primer motivo por el que un caso no se cumple, o '' si está bien. Si lo que falla es la pantalla, va con
   // «comparar»: el aula pone lo mostrado junto a lo esperado.
   function revisar(caso, r, codigo, prueba, motor) {
@@ -54,19 +57,24 @@
       }
     }
     if (caso.llama) {
-      if (prueba.error) return 'Probé `' + caso.llama + '`. ' + (/ is not defined|can't find variable/i.test(prueba.error.original) ? 'No encuentro esa función: créala con ese nombre exacto.' : prueba.error.mensaje);
+      n = prueba.error && /(?:^|: )(\w+) is not defined|can't find variable: (\w+)/i.exec(prueba.error.original);
+      if (n) return faltaCrear(n[1] || n[2]);
+      if (prueba.error) return 'Probé `' + (caso.dice || caso.llama) + '`. ' + prueba.error.mensaje;
       if (!igual(prueba.valor, caso.da)) {
-        return caso.mensaje || 'Probé `' + caso.llama + '`. Devuelve ' + mostrar(prueba.valor) + ' y debería devolver ' + mostrar(caso.da) + '.' +
-          (prueba.valor === undefined ? ' ¿Le falta el `return`?' : '');
+        return caso.mensaje || 'Probé `' + (caso.dice || caso.llama) + '`. Devuelve ' + mostrar(prueba.valor) + ' y debería devolver ' + mostrar(caso.da) + '.' +
+          (prueba.valor === undefined && !/\breturn\b|=>/.test(soloCodigo(codigo)) ? ' ¿Le falta el `return`?' : '');
       }
     }
     if (caso.rechaza && !motor.alAnadir(codigo, caso.rechaza)) return caso.mensaje || 'TypeScript debería avisar con `' + caso.rechaza + '`, y lo deja pasar. Revisa los tipos.';
     if (caso.acepta) {
       d = motor.alAnadir(codigo, caso.acepta);
+      n = d && /^TS(?:2304|2552|2749|2693): Cannot find name '(\w+)'/.exec(d.original);
+      if (n) return faltaCrear(n[1]);
       if (d) return caso.mensaje || 'Probé a añadir `' + caso.acepta + '` y no funciona. ' + d.mensaje;
     }
     var limpio = soloCodigo(codigo).replace(/\s+/g, ' ');
     for (i = 0; i < (caso.usa || []).length; i++) if (limpio.indexOf(caso.usa[i]) < 0) return caso.mensaje || 'El resultado está bien, pero falta usar `' + caso.usa[i] + '`.';
+    for (i = 0; i < (caso.no_usa || []).length; i++) if (limpio.indexOf(caso.no_usa[i]) >= 0) return caso.mensaje || 'El resultado está bien. Ahora consíguelo sin `' + caso.no_usa[i] + '`.';
     return '';
   }
 

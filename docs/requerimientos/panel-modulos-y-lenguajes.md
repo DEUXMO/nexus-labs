@@ -22,7 +22,7 @@
 | Prolog | `pro` | 8 propios (`PRO-1` a `PRO-8`) | en el curso |
 | Forth | `for` | 8 propios (`FOR-1` a `FOR-8`) | en el curso, desactivado hasta que lo actives |
 | Fortran | `ftn` | 8 propios (`FTN-1` a `FTN-8`) | en el curso, desactivado hasta que lo actives |
-| TypeScript | `ts` | 1 propio (`TS-1`) | en el curso, desactivado hasta que lo actives |
+| TypeScript | `ts` | 8 propios (`TS-1` a `TS-8`) | en el curso, desactivado hasta que lo actives |
 
 La maqueta tiene que verse bien con 7 lenguajes y también con 10.
 
