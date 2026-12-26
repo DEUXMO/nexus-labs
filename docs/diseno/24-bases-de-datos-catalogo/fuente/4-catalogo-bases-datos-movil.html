@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 24 · 4/4 · Catálogo de Bases de datos en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --db-pg: #38bdf8; --db-my: #fbbf24; --db-mg: #34d399; --db-rd: #fb7185; --db-nj: #c084fc;
+      --tok-kw: #7dd3fc; --tok-num: #86efac; --tok-str: #fdba74;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --db-pg: #0369a1; --db-my: #b45309; --db-mg: #047857; --db-rd: #be123c; --db-nj: #7e22ce;
+      --tok-kw: #0369a1; --tok-num: #15803d; --tok-str: #9a3412;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 92px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 0;
+    }
+    body.sin-barra { padding-bottom: 24px; }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px;
+      margin: -1px; padding: 0; border: 0;
+      clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+    }
+
+    .maqueta-bar {
+      padding: 6px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 6px; font-size: 11px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    /* Cabecera móvil con objetivos >= 44 px */
+    .cab {
+      min-height: 58px; padding: 6px 14px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .marca {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 2px;
+      font-weight: 800; font-size: 14px; letter-spacing: 0.03em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .cab-der { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-tema {
+      min-height: 44px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .avatar-cab {
+      min-width: 44px; min-height: 44px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--texto);
+    }
+
+    main {
+      padding: 16px 14px 12px; display: grid; gap: 14px;
+    }
+    main > * { min-width: 0; }
+    .kicker {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--senal); margin-bottom: 3px;
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; line-height: 1.18; letter-spacing: -0.02em; }
+    .subtitulo { margin: 0; font-size: 13px; color: var(--secundario); line-height: 1.42; }
+
+    /* Familias fieldset */
+    .form-mov { display: grid; gap: 14px; min-width: 0; }
+    .familia-fs {
+      margin: 0; padding: 11px; border-radius: 14px;
+      border: 1px solid var(--linea); background: color-mix(in srgb, var(--superficie) 55%, var(--fondo));
+      display: grid; gap: 8px; min-width: 0;
+    }
+    .familia-fs legend {
+      padding: 0 8px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em;
+      text-transform: uppercase; color: var(--texto);
+      background: var(--superficie-elevada); border: 1px solid var(--linea); border-radius: 999px;
+      line-height: 22px;
+    }
+    .motor-opt {
+      display: flex; align-items: center; gap: 10px;
+      min-height: 58px; padding: 10px 11px; border-radius: 11px;
+      border: 1px solid var(--linea); background: var(--superficie);
+      cursor: pointer; min-width: 0;
+    }
+    .motor-opt:has(> input:checked) {
+      border-color: var(--senal);
+      box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 9%, var(--superficie));
+    }
+    .motor-opt:has(> input:focus-visible) { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .db-ico {
+      width: 34px; height: 28px; border-radius: 6px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      border-left: 3.5px solid var(--ico-c, var(--senal));
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; flex-shrink: 0;
+    }
+    .acento-pg { --ico-c: var(--db-pg); }
+    .acento-my { --ico-c: var(--db-my); }
+    .acento-mg { --ico-c: var(--db-mg); }
+    .acento-rd { --ico-c: var(--db-rd); }
+    .acento-nj { --ico-c: var(--db-nj); }
+
+    .opt-body { min-width: 0; flex: 1; display: grid; gap: 2px; }
+    .opt-tit-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .opt-nom { font-size: 14px; font-weight: 800; color: var(--texto); }
+    .opt-sub { font-size: 11.5px; color: var(--secundario); line-height: 1.28; }
+    .radio-dot {
+      width: 19px; height: 19px; border-radius: 50%;
+      border: 2px solid var(--borde-control); background: var(--fondo); flex-shrink: 0;
+    }
+    .motor-opt:has(> input:checked) .radio-dot {
+      border-color: var(--senal);
+      background: radial-gradient(circle, var(--senal) 0 42%, var(--superficie) 48%);
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-pausa { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .pill-fam { border-color: var(--borde-control); background: var(--superficie-elevada); color: var(--texto); }
+    .pill-actual { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto); }
+
+    /* Desplegable vista previa y admin */
+    details.acc-mov {
+      border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie); overflow: hidden;
+    }
+    details.acc-mov > summary {
+      list-style: none; min-height: 48px; padding: 10px 13px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+    }
+    details.acc-mov > summary::-webkit-details-marker { display: none; }
+    .sum-lbl { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .sum-lbl::before {
+      content: ""; width: 7px; height: 7px; flex-shrink: 0;
+      border-right: 2px solid var(--secundario); border-bottom: 2px solid var(--secundario);
+      transform: rotate(-45deg);
+    }
+    details.acc-mov[open] > summary .sum-lbl::before { transform: rotate(45deg); border-color: var(--senal); }
+    @media (prefers-reduced-motion: no-preference) {
+      .sum-lbl::before { transition: transform 0.2s ease; }
+    }
+    .acc-body { padding: 10px 12px 13px; border-top: 1px solid var(--linea); display: grid; gap: 11px; min-width: 0; }
+    .pv-pre {
+      margin: 0; padding: 10px 12px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo-codigo);
+      font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .tok-k { color: var(--tok-kw); font-weight: 700; }
+    .tok-n { color: var(--tok-num); font-weight: 700; }
+    .tok-s { color: var(--tok-str); }
+
+    /* Barra inferior fija al borde visible sin tapar el contenido al capturar */
+    .barra-inf {
+      position: sticky; inset: auto 0 0; z-index: 15;
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+      background: var(--superficie); border-top: 1px solid var(--linea);
+    }
+    .btn-pri {
+      width: 100%; min-height: 48px; padding: 0 18px; border-radius: 11px;
+      border: 1px solid var(--senal); background: var(--senal);
+      color: var(--tinta-senal); font-size: 14.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Admin y cuenta móvil */
+    .grupo-tit {
+      margin: 0 0 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em;
+      text-transform: uppercase; color: var(--secundario);
+    }
+    .fila-m {
+      padding: 10px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 8px; min-width: 0;
+    }
+    .fila-m.pausada { border-style: dashed; border-color: var(--borde-control); background: var(--superficie-elevada); }
+    .fila-m-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .btn-m-sec, .btn-m-pri {
+      width: 100%; min-height: 44px; padding: 0 12px; border-radius: 9px;
+      font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-m-sec { border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto); }
+    .btn-m-pri { border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+
+    .bloque-cta {
+      padding: 14px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 12px; min-width: 0;
+    }
+    .tile-m {
+      width: 100%; min-height: 54px; padding: 9px 11px; border-radius: 11px;
+      border: 1px solid var(--linea); background: var(--fondo); color: var(--texto);
+      display: flex; align-items: center; gap: 10px; text-align: left; min-width: 0;
+    }
+    .tile-m.es-actual { border-color: var(--senal); box-shadow: inset 0 0 0 1px var(--senal); background: color-mix(in srgb, var(--senal) 9%, var(--superficie)); }
+    .tile-m.en-pausa { border-style: dashed; border-color: var(--borde-control); background: var(--superficie-elevada); }
+    .tile-acc { font-size: 11.5px; font-weight: 800; color: var(--senal); white-space: nowrap; }
+    .tile-m.es-actual .tile-acc { color: var(--texto); }
+    .tile-m.en-pausa .tile-acc { color: var(--secundario); }
+    .status-aviso {
+      margin: 0; padding: 9px 11px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12px; color: var(--secundario); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 24 · 4/4 · Catálogo de Bases de datos (móvil 390 px)</strong></span>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" id="est-mov-elegir" aria-pressed="true">1 · Elegir motor</button>
+      <button type="button" class="modo-btn" id="est-mov-admin" aria-pressed="false">2 · Admin</button>
+      <button type="button" class="modo-btn" id="est-mov-cuenta" aria-pressed="false">3 · Mi cuenta</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <a class="marca" href="#inicio">
+      <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+        <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+        <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <div class="cab-der">
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+      <a class="avatar-cab" href="#cuenta" aria-label="Perfil de Ana Ruiz">AR</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ESTADO 1: Elegir motor -->
+    <section id="vista-mov-elegir" style="display:grid; gap:13px;" aria-labelledby="tit-mov-elegir">
+      <div>
+        <span class="kicker">Ruta 03 · Bases de datos</span>
+        <h1 id="tit-mov-elegir">Elige tu motor</h1>
+        <p class="subtitulo">Relacionales (SQL) comparten 8 niveles base; en NoSQL cada motor tiene sus propios niveles.</p>
+      </div>
+
+      <form id="form-mov-bd" class="form-mov" method="POST" action="/rutas/bases-de-datos/motor" aria-labelledby="tit-mov-elegir">
+        <fieldset class="familia-fs">
+          <legend>Relacionales · SQL (2 motores)</legend>
+          <label class="motor-opt" for="mv-pg">
+            <input class="visually-hidden" type="radio" id="mv-pg" name="motor_m" value="pg" checked>
+            <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+            <span class="opt-body">
+              <span class="opt-tit-fila"><span class="opt-nom">PostgreSQL</span><span class="pill pill-pausa">Recomendado</span></span>
+              <span class="opt-sub">pgAdmin 4 · 8 niveles base SQL</span>
+            </span>
+            <span class="radio-dot" aria-hidden="true"></span>
+          </label>
+          <label class="motor-opt" for="mv-my">
+            <input class="visually-hidden" type="radio" id="mv-my" name="motor_m" value="my">
+            <span class="db-ico acento-my" aria-hidden="true">MY</span>
+            <span class="opt-body">
+              <span class="opt-tit-fila"><span class="opt-nom">MySQL</span><span class="pill pill-ok">Misma base</span></span>
+              <span class="opt-sub">Workbench · 8 niveles base SQL</span>
+            </span>
+            <span class="radio-dot" aria-hidden="true"></span>
+          </label>
+        </fieldset>
+
+        <fieldset class="familia-fs">
+          <legend>No relacionales · NoSQL (3 motores)</legend>
+          <label class="motor-opt" for="mv-mg">
+            <input class="visually-hidden" type="radio" id="mv-mg" name="motor_m" value="mg">
+            <span class="db-ico acento-mg" aria-hidden="true">MG</span>
+            <span class="opt-body">
+              <span class="opt-tit-fila"><span class="opt-nom">MongoDB</span><span class="pill pill-fam">8 niveles</span></span>
+              <span class="opt-sub">Compass · Documentos JSON</span>
+            </span>
+            <span class="radio-dot" aria-hidden="true"></span>
+          </label>
+          <label class="motor-opt" for="mv-rd">
+            <input class="visually-hidden" type="radio" id="mv-rd" name="motor_m" value="rd">
+            <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+            <span class="opt-body">
+              <span class="opt-tit-fila"><span class="opt-nom">Redis</span><span class="pill pill-fam">6 niveles</span></span>
+              <span class="opt-sub">RedisInsight · Clave-valor y TTL</span>
+            </span>
+            <span class="radio-dot" aria-hidden="true"></span>
+          </label>
+          <label class="motor-opt" for="mv-nj">
+            <input class="visually-hidden" type="radio" id="mv-nj" name="motor_m" value="nj">
+            <span class="db-ico acento-nj" aria-hidden="true">NJ</span>
+            <span class="opt-body">
+              <span class="opt-tit-fila"><span class="opt-nom">Neo4j</span><span class="pill pill-fam">6 niveles</span></span>
+              <span class="opt-sub">Browser · Grafos Cypher</span>
+            </span>
+            <span class="radio-dot" aria-hidden="true"></span>
+          </label>
+        </fieldset>
+      </form>
+
+      <details class="acc-mov" open>
+        <summary><span class="sum-lbl" id="pv-mov-tit">Ejemplo en PostgreSQL</span><span class="pill pill-fam" id="pv-mov-fam">SQL</span></summary>
+        <div class="acc-body">
+          <pre class="pv-pre mono" id="pv-mov-cod"><span class="tok-k">CREATE DATABASE</span> mi_tienda;
+<span class="tok-k">\c</span> mi_tienda
+<span class="tok-k">SELECT</span> nombre <span class="tok-k">FROM</span> alumnos <span class="tok-k">LIMIT</span> <span class="tok-n">3</span>;</pre>
+          <p class="status-aviso" id="mov-status" role="status" aria-live="polite">Motor elegido: PostgreSQL (pgAdmin 4).</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ESTADO 2: Admin móvil -->
+    <section id="vista-mov-admin" style="display:grid; gap:12px;" aria-labelledby="tit-mov-admin" hidden>
+      <div>
+        <span class="kicker">Administración · Rutas</span>
+        <h1 id="tit-mov-admin">03 · Bases de datos</h1>
+        <p class="subtitulo">Activa o pausa cada motor por familia desde el teléfono.</p>
+      </div>
+
+      <details class="acc-mov" open>
+        <summary><span class="sum-lbl">5 motores en 2 familias</span><span class="pill pill-ok">4 activos</span></summary>
+        <div class="acc-body">
+          <div>
+            <p class="grupo-tit">Relacionales · SQL</p>
+            <div style="display:grid; gap:8px;">
+              <div class="fila-m">
+                <div class="fila-m-top">
+                  <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+                  <div class="opt-body"><span class="opt-nom">PostgreSQL</span><span class="opt-sub">SQL-1 a SQL-8</span></div>
+                  <span class="pill pill-ok">Activa</span>
+                </div>
+                <button type="button" class="btn-m-sec">Pausar PostgreSQL</button>
+              </div>
+              <div class="fila-m">
+                <div class="fila-m-top">
+                  <span class="db-ico acento-my" aria-hidden="true">MY</span>
+                  <div class="opt-body"><span class="opt-nom">MySQL</span><span class="opt-sub">SQL-1 a SQL-8</span></div>
+                  <span class="pill pill-ok">Activa</span>
+                </div>
+                <button type="button" class="btn-m-sec">Pausar MySQL</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="grupo-tit">No relacionales · NoSQL</p>
+            <div style="display:grid; gap:8px;">
+              <div class="fila-m">
+                <div class="fila-m-top">
+                  <span class="db-ico acento-mg" aria-hidden="true">MG</span>
+                  <div class="opt-body"><span class="opt-nom">MongoDB</span><span class="opt-sub">NOSQL-1 a NOSQL-8</span></div>
+                  <span class="pill pill-ok">Activa</span>
+                </div>
+                <button type="button" class="btn-m-sec">Pausar MongoDB</button>
+              </div>
+              <div class="fila-m">
+                <div class="fila-m-top">
+                  <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+                  <div class="opt-body"><span class="opt-nom">Redis</span><span class="opt-sub">REDIS-1 a REDIS-6</span></div>
+                  <span class="pill pill-ok">Activa</span>
+                </div>
+                <button type="button" class="btn-m-sec">Pausar Redis</button>
+              </div>
+              <div class="fila-m pausada">
+                <div class="fila-m-top">
+                  <span class="db-ico acento-nj" aria-hidden="true">NJ</span>
+                  <div class="opt-body"><span class="opt-nom">Neo4j</span><span class="opt-sub">NEO-1 a NEO-6</span></div>
+                  <span class="pill pill-pausa">En pausa</span>
+                </div>
+                <button type="button" class="btn-m-pri">Activar Neo4j</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ESTADO 3: Mi cuenta móvil -->
+    <section id="vista-mov-cuenta" style="display:grid; gap:12px;" aria-labelledby="tit-mov-cuenta" hidden>
+      <div>
+        <span class="kicker">Mi cuenta</span>
+        <h1 id="tit-mov-cuenta">Motor de Bases de datos</h1>
+        <p class="subtitulo">Elige tu entorno predeterminado sin perder tu progreso.</p>
+      </div>
+
+      <div class="bloque-cta">
+        <div class="fila-m" style="border-color:var(--senal);">
+          <div class="fila-m-top">
+            <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+            <div class="opt-body"><span class="opt-nom">PostgreSQL</span><span class="opt-sub">Relacional · pgAdmin 4</span></div>
+            <span class="pill pill-actual">Actual</span>
+          </div>
+        </div>
+
+        <div>
+          <p class="grupo-tit">Relacionales · SQL</p>
+          <div style="display:grid; gap:8px;">
+            <button type="button" class="tile-m es-actual">
+              <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+              <span class="opt-body"><span class="opt-nom">PostgreSQL</span><span class="opt-sub">8 niveles compartidos</span></span>
+              <span class="tile-acc">Actual</span>
+            </button>
+            <button type="button" class="tile-m">
+              <span class="db-ico acento-my" aria-hidden="true">MY</span>
+              <span class="opt-body"><span class="opt-nom">MySQL</span><span class="opt-sub">8 niveles compartidos</span></span>
+              <span class="tile-acc">Cambiar</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="grupo-tit">No relacionales · NoSQL</p>
+          <div style="display:grid; gap:8px;">
+            <button type="button" class="tile-m">
+              <span class="db-ico acento-mg" aria-hidden="true">MG</span>
+              <span class="opt-body"><span class="opt-nom">MongoDB</span><span class="opt-sub">Documentos · 8 niveles</span></span>
+              <span class="tile-acc">Cambiar</span>
+            </button>
+            <button type="button" class="tile-m">
+              <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+              <span class="opt-body"><span class="opt-nom">Redis</span><span class="opt-sub">Clave-valor · 6 niveles</span></span>
+              <span class="tile-acc">Cambiar</span>
+            </button>
+            <button type="button" class="tile-m en-pausa" aria-disabled="true">
+              <span class="db-ico acento-nj" aria-hidden="true">NJ</span>
+              <span class="opt-body"><span class="opt-nom">Neo4j</span><span class="opt-sub">Grafos · 6 niveles</span></span>
+              <span class="tile-acc">En pausa</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="barra-inf" id="barra-cta-mov">
+    <button type="submit" form="form-mov-bd" class="btn-pri" id="btn-cta-mov">Entrar con PostgreSQL →</button>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const vistas = { elegir: $("vista-mov-elegir"), admin: $("vista-mov-admin"), cuenta: $("vista-mov-cuenta") };
+    const btns = { elegir: $("est-mov-elegir"), admin: $("est-mov-admin"), cuenta: $("est-mov-cuenta") };
+
+    function setVista(k) {
+      Object.entries(vistas).forEach(([n, el]) => { el.hidden = n !== k; });
+      Object.entries(btns).forEach(([n, b]) => b.setAttribute("aria-pressed", String(n === k)));
+      const esElegir = k === "elegir";
+      $("barra-cta-mov").hidden = !esElegir;
+      document.body.classList.toggle("sin-barra", !esElegir);
+    }
+
+    Object.entries(btns).forEach(([k, b]) => b.addEventListener("click", () => setVista(k)));
+
+    const EX = {
+      pg: { nom: "PostgreSQL", fam: "SQL", herr: "pgAdmin 4", cod: '<span class="tok-k">CREATE DATABASE</span> mi_tienda;\n<span class="tok-k">\\c</span> mi_tienda\n<span class="tok-k">SELECT</span> nombre <span class="tok-k">FROM</span> alumnos <span class="tok-k">LIMIT</span> <span class="tok-n">3</span>;' },
+      my: { nom: "MySQL", fam: "SQL", herr: "MySQL Workbench", cod: '<span class="tok-k">CREATE DATABASE</span> mi_tienda;\n<span class="tok-k">USE</span> mi_tienda;\n<span class="tok-k">SHOW DATABASES</span>;' },
+      mg: { nom: "MongoDB", fam: "NoSQL", herr: "MongoDB Compass", cod: '<span class="tok-k">use</span> mi_catalogo\ndb.alumnos.<span class="tok-k">find</span>({ activo: <span class="tok-n">true</span> });' },
+      rd: { nom: "Redis", fam: "NoSQL", herr: "RedisInsight", cod: '<span class="tok-k">SET</span> sesion:ana <span class="tok-s">"activa"</span> <span class="tok-k">EX</span> <span class="tok-n">3600</span>\n<span class="tok-k">TTL</span> sesion:ana' },
+      nj: { nom: "Neo4j", fam: "NoSQL", herr: "Neo4j Browser", cod: '<span class="tok-k">MATCH</span> (e:Estudiante)-[:CURSA]->(r:Ruta)\n<span class="tok-k">RETURN</span> e.nombre, r.titulo;' }
+    };
+
+    document.querySelectorAll('input[name="motor_m"]').forEach(r => {
+      r.addEventListener("change", () => {
+        const d = EX[r.value];
+        if (!d) return;
+        $("pv-mov-tit").textContent = "Ejemplo en " + d.nom;
+        $("pv-mov-fam").textContent = d.fam;
+        $("pv-mov-cod").innerHTML = d.cod;
+        $("btn-cta-mov").textContent = "Entrar con " + d.nom + " →";
+        $("mov-status").textContent = "Motor elegido: " + d.nom + " (" + d.herr + ").";
+      });
+    });
+
+    $("form-mov-bd").addEventListener("submit", e => {
+      e.preventDefault();
+      const sel = document.querySelector('input[name="motor_m"]:checked')?.value || "pg";
+      $("mov-status").textContent = "Abriendo aula dedicada de " + EX[sel].nom + " (solo maqueta).";
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>

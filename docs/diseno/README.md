@@ -22,13 +22,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Programada** | Etapa 21: [21-estudiante-movil/](21-estudiante-movil/) | Ruta, Mi cuenta y errores en el teléfono. Diferencias a propósito: [nota de sesión](../sesiones/2026-12-26-estudiante-movil-etapa-21.md). |
 | **Aprobado y pendiente de programar** | Etapa 22: [22-aulas-movil/](22-aulas-movil/) | **Etapa 22 (móvil `390 px`):** las otras 6 aulas (`panel_propio: true`) — `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad`. |
 | **Aprobado y pendiente de programar** | Etapa 23: [23-bases-de-datos-entornos/](23-bases-de-datos-entornos/) | **Etapa 23 (PC y móvil):** entornos completos de Bases de Datos con múltiples BD (`+ Nueva BD`, `CREATE DATABASE`, `USE`/`\c`, `SHOW DATABASES`/`\l`, `DROP DATABASE`, `EXPLAIN`): `PostgreSQL (pgAdmin 4)` ↔ `MySQL (Workbench)` y `NoSQL` (`MongoDB Compass` multi-BD, `RedisInsight` y `Neo4j Browser`). |
+| **Aprobado y pendiente de programar** | Etapa 24: [24-bases-de-datos-catalogo/](24-bases-de-datos-catalogo/) | **Etapa 24 (PC y móvil):** catálogo de `03 · Bases de datos` separado en **Relacionales · SQL** (`PostgreSQL`, `MySQL`; comparten `SQL-1` a `SQL-8`) y **No relacionales · NoSQL** (`MongoDB`, `Redis`, `Neo4j`; niveles propios y aula dedicada sin mezclar pestañas), más `/admin` desplegable y `/cuenta`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 23)
+## Índice completo de mockups (etapas 1 a 24)
 
-Inventario verificado en `docs/diseno/`: **349 imágenes PNG** y **86 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 23 añaden `272 PNG` y `41 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **371 imágenes PNG** y **90 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 24 añaden `294 PNG` y `45 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -55,7 +56,8 @@ Inventario verificado en `docs/diseno/`: **349 imágenes PNG** y **86 fuentes HT
 | 21 | [21-estudiante-movil](21-estudiante-movil/) | 18 | 3 | Pasada móvil `390 px` de Estudiante: `/rutas/<slug>` (`LOG-4..9`, `WEB-10` y `Próximamente`), `/cuenta` con los 10 lenguajes y estado pausado, y páginas `404`/`500` |
 | 22 | [22-aulas-movil](22-aulas-movil/) | 20 | 4 | Pasada móvil `390 px` de las otras 6 aulas (`panel_propio: true`): `Práctica web`, `Cliente de API`, `Consola SQL`, `Explorador NoSQL`, `Práctica de Git`, `Terminal Linux`, `Práctica de Docker` y `Laboratorio de Seguridad` |
 | 23 | [23-bases-de-datos-entornos](23-bases-de-datos-entornos/) | 24 | 4 | Entornos completos de Bases de Datos en PC y móvil: SQL multi-BD (`PostgreSQL` `pgAdmin 4` ↔ `MySQL` `Workbench`, `EXPLAIN` y `+ Nueva BD`) y NoSQL multi-BD (`MongoDB Compass`, `RedisInsight` y `Neo4j Browser` con grafo SVG académico) |
-| **Total** | | **349** | **86** | |
+| 24 | [24-bases-de-datos-catalogo](24-bases-de-datos-catalogo/) | 22 | 4 | Catálogo de Bases de datos en PC y móvil separado en Relacionales · SQL (`PostgreSQL`, `MySQL`) y No relacionales · NoSQL (`MongoDB`, `Redis`, `Neo4j`), aulas dedicadas sin pestañas cruzadas, `/admin` desplegable y `/cuenta` |
+| **Total** | | **371** | **90** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -487,6 +489,25 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
   - **NoSQL:** añadir `use <bd>`, `show dbs`, `db.createCollection()`, `drop()` y selector de motores para **Redis** (`SET`/`GET`/`TTL`/`HGETALL`) y **Neo4j** (subconjunto seguro de `MATCH ... RETURN` con grafo SVG).
 - **Separación pedagógica:** mantener ejemplos académicos generales (`alumnos`, `asignaturas`, `inscripciones`, `notas`, `tienda_db`, `mi_catalogo`, `:Estudiante`/`:Ruta`/`:Proyecto`) en la ruta de Bases de datos; dejar ataques/defensa en Ciberseguridad.
 - **Fuentes y accesibilidad:** usar `<dialog>` nativo (`showModal()`, `overscroll-behavior: contain`), `role="toolbar"` con `aria-pressed` solo en selectores excluyentes, y `min-width: 0` en hijos de grid con scroll horizontal.
+
+## 24. Catálogo de Bases de datos (Relacionales y No relacionales)
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y áreas táctiles `≥ 44 px`. Lleva a `03 · Bases de datos` el mismo modelo por catálogo que `01 · Programación`, manteniendo **1 sola ruta principal** con **2 familias separadas** y **5 motores**.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Selector de motor en PC (`1440 px`) | [PG oscuro](24-bases-de-datos-catalogo/1-ruta-bd-pg-pc-oscuro.png) · [PG claro](24-bases-de-datos-catalogo/2-ruta-bd-pg-pc-claro.png) · [MySQL oscuro](24-bases-de-datos-catalogo/3-ruta-bd-mysql-pc-oscuro.png) · [Redis oscuro](24-bases-de-datos-catalogo/4-ruta-bd-redis-pc-oscuro.png) · [Neo4j oscuro](24-bases-de-datos-catalogo/5-ruta-bd-neo4j-pc-oscuro.png) · [Neo4j claro](24-bases-de-datos-catalogo/6-ruta-bd-neo4j-pc-claro.png) | Maestro–Detalle con dos `<fieldset>` separados (`Relacionales · SQL`: `PostgreSQL` recomendado y `MySQL`, compartiendo `SQL-1..8`; `No relacionales · NoSQL`: `MongoDB` `8` niv., `Redis` `6` niv. y `Neo4j` `6` niv.), ejemplo real por motor y botón explícito de envío |
+| Ruta activa y aulas dedicadas en PC (`1440 px`) | [Ruta PG oscuro](24-bases-de-datos-catalogo/7-ruta-activa-pg-pc-oscuro.png) · [Ruta PG claro](24-bases-de-datos-catalogo/8-ruta-activa-pg-pc-claro.png) · [Ruta Redis oscuro](24-bases-de-datos-catalogo/9-ruta-activa-redis-pc-oscuro.png) · [Aula pgAdmin oscuro](24-bases-de-datos-catalogo/10-aula-dedicada-pg-pc-oscuro.png) · [Aula Redis oscuro](24-bases-de-datos-catalogo/11-aula-dedicada-redis-pc-oscuro.png) · [Aula Redis claro](24-bases-de-datos-catalogo/12-aula-dedicada-redis-pc-claro.png) | Progreso por motor y aula dedicada **sin mezclar pestañas cruzadas**: `PostgreSQL · pgAdmin 4` (`+ Nueva BD` con `<dialog>` nativo, `academia_db` protegida y `mi_tienda` propia) y `Redis · RedisInsight` (`Keyspace db0`, `STRING`/`HASH`/`LIST`/`ZSET` y `TTL`) |
+| Panel `/admin` y `Mi cuenta` en PC (`1440 px`) | [Admin oscuro](24-bases-de-datos-catalogo/13-admin-bd-desplegado-pc-oscuro.png) · [Admin claro](24-bases-de-datos-catalogo/14-admin-bd-desplegado-pc-claro.png) · [Confirmar pausa](24-bases-de-datos-catalogo/15-admin-bd-confirmar-pc-oscuro.png) · [Cuenta oscuro](24-bases-de-datos-catalogo/16-cuenta-bd-catalogo-pc-oscuro.png) · [Cuenta claro](24-bases-de-datos-catalogo/17-cuenta-bd-catalogo-pc-claro.png) | `/admin` desplegable estilo Etapa 17 con subgrupos `Relacionales · SQL` y `No relacionales · NoSQL`, confirmación inline de pausa y regla de mínimo 1 activo; `/cuenta` estilo Etapa 19 con cambio de motor activo y estado `En pausa` |
+| Versión móvil (`390 px`) | [Elegir oscuro](24-bases-de-datos-catalogo/18-ruta-bd-elegir-movil-oscuro.png) · [Elegir claro](24-bases-de-datos-catalogo/19-ruta-bd-elegir-movil-claro.png) · [Admin oscuro](24-bases-de-datos-catalogo/20-admin-bd-movil-oscuro.png) · [Cuenta oscuro](24-bases-de-datos-catalogo/21-cuenta-bd-movil-oscuro.png) · [Cuenta claro](24-bases-de-datos-catalogo/22-cuenta-bd-movil-claro.png) | Selector agrupado con `<details>` de ejemplo y barra inferior `sticky` (`padding-bottom: max(12px, env(safe-area-inset-bottom))`), `/admin` y `/cuenta` en `390 px` (`0 px` de desbordamiento en `360 px` y controles `≥ 44 px`) |
+
+**Fuentes HTML interactivas:** [1-ruta-bases-datos-pc.html](24-bases-de-datos-catalogo/fuente/1-ruta-bases-datos-pc.html) · [2-ruta-niveles-y-aula-dedicada-pc.html](24-bases-de-datos-catalogo/fuente/2-ruta-niveles-y-aula-dedicada-pc.html) · [3-admin-y-cuenta-pc.html](24-bases-de-datos-catalogo/fuente/3-admin-y-cuenta-pc.html) · [4-catalogo-bases-datos-movil.html](24-bases-de-datos-catalogo/fuente/4-catalogo-bases-datos-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Arquitectura de 1 ruta y 2 familias (como `01 · Programación`):** mantener `03 · Bases de datos` en las 7 rutas de la portada y del radar; en **Relacionales · SQL** (`PostgreSQL` y `MySQL`), compartir los `8` niveles base (`SQL-1` a `SQL-8` + comandos multi-BD y `EXPLAIN` de la Etapa 23); en **No relacionales · NoSQL** (`MongoDB`, `Redis`, `Neo4j`), cada motor conserva su propia ruta de niveles (`NOSQL-1..8`, `REDIS-1..6`, `NEO-1..6`) y abre su aula dedicada sin pestañas de otros motores.
+- **Seguridad y CSP estricto:** no usar `Function(...)`, `eval` ni handlers inline al construir los simuladores o las vistas en Go; mantener los datos de ejemplo 100 % académicos generales.
+- **Accesibilidad y patrones web:** conservar `<fieldset>`/`<legend>` con radios ocultos mediante `clip-path`, `<button type="submit">` explícito sin auto-envío al cambiar de motor, `<details>` no exclusivos con marcador `::before` a la izquierda y `<dialog>` nativo (`showModal()`).
 
 ## Comparativas de referencia (2026-12-23)
 

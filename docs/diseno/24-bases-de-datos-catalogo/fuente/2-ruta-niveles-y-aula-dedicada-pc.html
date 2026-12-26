@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 24 · 2/4 · Ruta activa y aulas dedicadas (PostgreSQL y Redis) en PC</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --db-pg: #38bdf8;
+      --db-rd: #fb7185;
+      --db-rd-tinta: #1f050b;
+      --tok-kw: #7dd3fc;
+      --tok-str: #86efac;
+      --tok-num: #fde68a;
+      --tok-com: #94a3b8;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --db-pg: #0369a1;
+      --db-rd: #be123c;
+      --db-rd-tinta: #ffffff;
+      --tok-kw: #0369a1;
+      --tok-str: #166534;
+      --tok-num: #92400e;
+      --tok-com: #475569;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    /* Cabecera compartida */
+    .cab {
+      height: 54px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1240px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 23px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 33px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    /* Distintivo motor */
+    .db-ico {
+      width: 36px; height: 30px; border-radius: 7px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      border-left: 3.5px solid var(--ico-c, var(--senal));
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; flex-shrink: 0;
+    }
+    .acento-pg { --ico-c: var(--db-pg); }
+    .acento-rd { --ico-c: var(--db-rd); }
+
+    .pill-ok, .pill-aviso, .pill-fam, .pill-motor {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-aviso { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .pill-fam { border-color: var(--borde-control); background: var(--superficie-elevada); color: var(--texto); }
+    .pill-motor { border-color: var(--ico-c, var(--senal)); background: color-mix(in srgb, var(--ico-c, var(--senal)) 14%, var(--superficie)); color: var(--texto); }
+
+    .btn-sec, .btn-pri {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 9px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-sec { border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto); }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri { border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+    .btn-pri-rd { border-color: var(--db-rd); background: var(--db-rd); color: var(--db-rd-tinta); }
+
+    /* ---- VISTA RUTA ACTIVA ---- */
+    .ruta-wrap {
+      max-width: 1160px; margin: 0 auto; padding: 20px 24px 36px;
+      display: grid; gap: 18px;
+    }
+    .volver { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--secundario); justify-self: start; }
+    .ruta-hero {
+      padding: 20px 22px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    }
+    .rh-izq { display: flex; align-items: flex-start; gap: 14px; min-width: 0; flex: 1 1 520px; }
+    .rh-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+    .ruta-hero h1 { margin: 0 0 4px; font-size: 27px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .ruta-hero p { margin: 0; font-size: 14px; color: var(--secundario); max-width: 680px; }
+    .rh-der { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .prog-linea {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 12px 18px; border-radius: 12px; border: 1px solid var(--linea); background: var(--superficie);
+    }
+    .prog-bar-wrap { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; min-width: 0; }
+    .prog-track { flex: 1; height: 8px; border-radius: 999px; background: var(--superficie-elevada); border: 1px solid var(--linea); overflow: hidden; }
+    .prog-fill { display: block; height: 100%; border-radius: 999px; background: var(--senal); }
+    .prog-fill.rd { background: var(--db-rd); }
+    .prog-txt { font-size: 12.5px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+
+    .niveles-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px;
+    }
+    .niveles-grid.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .nivel-card {
+      padding: 15px 16px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 9px; align-content: space-between; min-width: 0;
+    }
+    .nivel-card.actual {
+      border-color: var(--senal);
+      box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 6%, var(--superficie));
+    }
+    .nivel-card.actual.rd {
+      border-color: var(--db-rd);
+      box-shadow: inset 0 0 0 1px var(--db-rd);
+      background: color-mix(in srgb, var(--db-rd) 6%, var(--superficie));
+    }
+    .nc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .nc-id { font-size: 11.5px; font-weight: 800; color: var(--secundario); }
+    .nivel-card h2 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.25; }
+    .nivel-card p { margin: 0; font-size: 12.5px; color: var(--secundario); line-height: 1.42; }
+    .nc-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--linea); font-size: 12px; color: var(--secundario); }
+    .nc-pie strong { color: var(--texto); }
+
+    .otra-familia {
+      padding: 14px 18px; border-radius: 14px; border: 1px dashed var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 48%, var(--fondo));
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .otra-familia p { margin: 0; font-size: 13px; color: var(--secundario); }
+    .otra-familia strong { color: var(--texto); }
+
+    /* ---- VISTA AULA DEDICADA (sin mezclar motores) ---- */
+    .aula-layout {
+      display: grid; grid-template-columns: 300px minmax(0, 1fr);
+      min-height: calc(100vh - 90px);
+    }
+    .guia-col {
+      background: var(--superficie); border-right: 1px solid var(--linea);
+      padding: 18px; display: grid; align-content: start; gap: 13px; min-width: 0;
+    }
+    .guia-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--senal); }
+    .guia-kicker.rd { color: var(--db-rd); }
+    .guia-col h1 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.22; }
+    .guia-bloque {
+      padding: 12px 13px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 5px;
+    }
+    .guia-bloque h2 { margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secundario); }
+    .guia-bloque p { margin: 0; font-size: 13px; color: var(--texto); line-height: 1.45; }
+    .guia-code {
+      margin: 0; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--linea); background: var(--fondo-codigo);
+      font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    details.pista-det {
+      border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo); padding: 9px 12px;
+    }
+    details.pista-det summary {
+      list-style: none; display: flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 700; color: var(--senal); cursor: pointer;
+    }
+    details.pista-det summary::-webkit-details-marker { display: none; }
+    details.pista-det summary::before {
+      content: ""; width: 7px; height: 7px;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg); transition: transform 0.16s ease;
+    }
+    details.pista-det[open] summary::before { transform: rotate(45deg); }
+    details.pista-det p { margin: 8px 0 0; font-size: 12.5px; color: var(--secundario); }
+
+    .studio-col {
+      display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; background: var(--fondo);
+    }
+    .studio-bar {
+      padding: 10px 18px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sb-izq, .sb-der { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+    .nota-dedicada { font-size: 12px; color: var(--secundario); }
+
+    .studio-body {
+      display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 0;
+    }
+    .explorador {
+      border-right: 1px solid var(--linea); background: color-mix(in srgb, var(--superficie) 72%, var(--fondo));
+      padding: 14px; display: grid; align-content: start; gap: 10px; min-width: 0;
+    }
+    .exp-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .exp-cab strong { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--secundario); white-space: nowrap; }
+    .btn-nueva-bd {
+      height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie));
+      color: var(--texto); font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .bd-item {
+      padding: 9px 11px; border-radius: 10px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 3px; min-width: 0;
+    }
+    .bd-item.activa { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 8%, var(--superficie)); }
+    .bd-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .bd-item-nom { font-size: 12.5px; font-weight: 800; color: var(--texto); }
+    .bd-item-sub { font-size: 11px; color: var(--secundario); }
+    .badge-mini {
+      padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario); white-space: nowrap;
+    }
+    .badge-mini.ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .badge-mini.av { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+
+    .workspace {
+      padding: 16px 18px; display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 12px; min-width: 0;
+    }
+    .editor-box {
+      border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo-codigo); overflow: hidden;
+    }
+    .ed-head {
+      padding: 8px 13px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .ed-head strong { color: var(--texto); }
+    .ed-area {
+      width: 100%; min-height: 118px; padding: 12px 14px; border: 0; resize: vertical;
+      background: transparent; color: var(--texto); font-size: 13px; line-height: 1.55;
+    }
+    .ed-acciones {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .tabla-card {
+      border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden;
+      display: grid; grid-template-rows: auto auto; min-width: 0;
+    }
+    .tabla-head {
+      padding: 9px 14px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800;
+    }
+    .tabla-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 13px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+    th { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: color-mix(in srgb, var(--superficie-elevada) 45%, var(--superficie)); }
+    tr:last-child td { border-bottom: 0; }
+
+    /* Diálogo nativo + Nueva BD */
+    dialog {
+      width: min(460px, calc(100% - 28px));
+      padding: 0; border-radius: 16px;
+      border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+      box-shadow: 0 24px 64px rgba(2, 6, 16, 0.55);
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      background: rgba(5, 10, 20, 0.72);
+      overscroll-behavior: contain;
+    }
+    .dlg-body { padding: 20px 22px; display: grid; gap: 13px; }
+    .dlg-body h2 { margin: 0; font-size: 19px; font-weight: 800; }
+    .dlg-campo { display: grid; gap: 5px; }
+    .dlg-campo label { font-size: 12.5px; font-weight: 700; }
+    .dlg-campo input {
+      height: 40px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo); color: var(--texto);
+    }
+    .dlg-sql {
+      margin: 0; padding: 10px 12px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo-codigo);
+      font-size: 12px; color: var(--tok-kw);
+    }
+    .dlg-pie { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; }
+    .status-linea { margin: 0; font-size: 12px; color: var(--secundario); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 24 · 2/4 · Ruta activa y aulas dedicadas (sin mezclar motores)</strong> — Maqueta visual</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-ruta-pg" aria-pressed="true">1 · Ruta SQL (PostgreSQL)</button>
+      <button type="button" class="modo-btn" id="est-ruta-redis" aria-pressed="false">2 · Ruta Redis (propia)</button>
+      <button type="button" class="modo-btn" id="est-aula-pg" aria-pressed="false">3 · Aula pgAdmin 4</button>
+      <button type="button" class="modo-btn" id="est-aula-redis" aria-pressed="false">4 · Aula RedisInsight</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" aria-current="page">Rutas</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span>Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ESTADO 1: Ruta activa PostgreSQL -->
+    <section id="vista-ruta-pg" class="ruta-wrap" aria-labelledby="tit-ruta-pg">
+      <a class="volver" href="#rutas">← Volver a rutas</a>
+      <div class="ruta-hero">
+        <div class="rh-izq">
+          <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+          <div>
+            <div class="rh-meta">
+              <span class="pill-motor acento-pg">Relacional · SQL · PostgreSQL</span>
+              <span class="pill-fam">pgAdmin 4 · :5432</span>
+              <span class="pill-ok">8 niveles compartidos con MySQL</span>
+            </div>
+            <h1 id="tit-ruta-pg">Bases de datos · PostgreSQL</h1>
+            <p>Tu aula abre directamente en <strong>pgAdmin 4</strong> con soporte multi-BD (<code>CREATE DATABASE</code>, <code>\l</code>, <code>\c</code>) y planes <code>EXPLAIN</code>. Si cambias a MySQL, conservas el avance de los 8 niveles base.</p>
+          </div>
+        </div>
+        <div class="rh-der">
+          <button type="button" class="btn-sec" id="ir-cambiar-pg">Cambiar motor</button>
+          <button type="button" class="btn-pri" id="ir-aula-pg">Continuar SQL-4 →</button>
+        </div>
+      </div>
+
+      <div class="prog-linea">
+        <div class="prog-bar-wrap">
+          <span class="prog-txt">Progreso en SQL: 3 de 8 niveles</span>
+          <div class="prog-track" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso en PostgreSQL"><span class="prog-fill" style="width: 38%;"></span></div>
+          <span class="prog-txt mono">38 %</span>
+        </div>
+        <span class="pill-ok">12 de 32 retos completados</span>
+      </div>
+
+      <div class="niveles-grid">
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-1</span><span class="pill-ok">Hecho</span></div><h2>Primeras consultas</h2><p>SELECT, columnas, DISTINCT y alias AS sobre tablas académicas.</p><div class="nc-pie"><strong>4/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-2</span><span class="pill-ok">Hecho</span></div><h2>Filtrar filas con WHERE</h2><p>AND, OR, LIKE e IN para encontrar registros exactos.</p><div class="nc-pie"><strong>4/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-3</span><span class="pill-ok">Hecho</span></div><h2>Ordenar y paginar</h2><p>ORDER BY, LIMIT y OFFSET para listas ordenadas.</p><div class="nc-pie"><strong>4/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card actual"><div class="nc-top"><span class="nc-id mono">SQL-4</span><span class="pill-aviso">En curso</span></div><h2>Modificar datos</h2><p>INSERT, UPDATE y DELETE cuidando siempre WHERE.</p><div class="nc-pie"><strong>0/4 retos</strong><span>Abrir reto →</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-5</span><span class="pill-fam">Pendiente</span></div><h2>Resumir y agrupar</h2><p>COUNT, SUM, AVG, GROUP BY y HAVING.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-6</span><span class="pill-fam">Pendiente</span></div><h2>Unir tablas con JOIN</h2><p>INNER JOIN y LEFT JOIN entre alumnos e inscripciones.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-7</span><span class="pill-fam">Pendiente</span></div><h2>Multi-BD y diseño DDL</h2><p>CREATE DATABASE, \c, CREATE TABLE y claves primarias.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">SQL-8</span><span class="pill-fam">Pendiente</span></div><h2>EXPLAIN y transacciones</h2><p>Índices, Plan EXPLAIN, BEGIN, COMMIT y ROLLBACK.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+      </div>
+
+      <div class="otra-familia">
+        <p><strong>Otra familia disponible:</strong> cuando termines lo relacional, explora <strong>No relacionales · NoSQL</strong> (MongoDB, Redis y Neo4j), cada uno con su propia ruta y herramienta dedicada.</p>
+        <button type="button" class="btn-sec" id="ir-ver-nosql">Ver motores NoSQL →</button>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: Ruta activa Redis (propia) -->
+    <section id="vista-ruta-redis" class="ruta-wrap" aria-labelledby="tit-ruta-rd" hidden>
+      <a class="volver" href="#rutas">← Volver a rutas</a>
+      <div class="ruta-hero">
+        <div class="rh-izq">
+          <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+          <div>
+            <div class="rh-meta">
+              <span class="pill-motor acento-rd">No relacional · Clave-valor · Redis</span>
+              <span class="pill-fam">RedisInsight · :6379</span>
+              <span class="pill-aviso">6 niveles propios</span>
+            </div>
+            <h1 id="tit-ruta-rd">Bases de datos · Redis</h1>
+            <p>Ruta independiente de memoria rápida: aprendes <strong>SET/GET</strong>, vencimientos <strong>TTL</strong>, estructuras <strong>HASH, LIST y ZSET</strong> directamente dentro de tu aula dedicada <strong>RedisInsight</strong>.</p>
+          </div>
+        </div>
+        <div class="rh-der">
+          <button type="button" class="btn-sec" id="ir-cambiar-rd">Cambiar motor</button>
+          <button type="button" class="btn-pri btn-pri-rd" id="ir-aula-redis">Continuar REDIS-2 →</button>
+        </div>
+      </div>
+
+      <div class="prog-linea">
+        <div class="prog-bar-wrap">
+          <span class="prog-txt">Progreso en Redis: 1 de 6 niveles</span>
+          <div class="prog-track" role="progressbar" aria-valuenow="17" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso en Redis"><span class="prog-fill rd" style="width: 17%;"></span></div>
+          <span class="prog-txt mono">17 %</span>
+        </div>
+        <span class="pill-ok">4 de 24 retos completados</span>
+      </div>
+
+      <div class="niveles-grid tres">
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">REDIS-1</span><span class="pill-ok">Hecho</span></div><h2>Primeras claves: SET y GET</h2><p>Guardar y leer pares clave-valor en la base db0 en memoria.</p><div class="nc-pie"><strong>4/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card actual rd"><div class="nc-top"><span class="nc-id mono">REDIS-2</span><span class="pill-aviso">En curso</span></div><h2>Expiración y caché: TTL y EX</h2><p>Controla cuánto vive una sesión o respuesta temporal.</p><div class="nc-pie"><strong>0/4 retos</strong><span>Abrir reto →</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">REDIS-3</span><span class="pill-fam">Pendiente</span></div><h2>Fichas con HASH</h2><p>Guarda múltiples campos de un perfil con HSET y HGETALL.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">REDIS-4</span><span class="pill-fam">Pendiente</span></div><h2>Colas con LIST</h2><p>Agrega y procesa tareas en orden usando LPUSH y RPOP.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">REDIS-5</span><span class="pill-fam">Pendiente</span></div><h2>Rankings con ZSET</h2><p>Ordena puntajes y posiciones al instante con ZADD y ZREVRANGE.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+        <article class="nivel-card"><div class="nc-top"><span class="nc-id mono">REDIS-6</span><span class="pill-fam">Pendiente</span></div><h2>Proyecto final: caché y sesiones</h2><p>Combina TTL, contadores INCR y separación db0/db1 en una app académica.</p><div class="nc-pie"><strong>0/4 retos</strong><span>+40 XP</span></div></article>
+      </div>
+
+      <div class="otra-familia">
+        <p><strong>Otros motores:</strong> vuelve al catálogo cuando quieras pasar a <strong>PostgreSQL / MySQL</strong> (Relacionales · SQL) o explorar <strong>MongoDB</strong> y <strong>Neo4j</strong>.</p>
+        <button type="button" class="btn-sec" id="ir-ver-sql">Ver familia SQL →</button>
+      </div>
+    </section>
+
+    <!-- ESTADO 3: Aula dedicada PostgreSQL (sin pestaña de MySQL) -->
+    <section id="vista-aula-pg" class="aula-layout" aria-label="Aula dedicada de PostgreSQL" hidden>
+      <aside class="guia-col">
+        <span class="guia-kicker">SQL-7 · Reto 1 de 4</span>
+        <h1>Crea tu propia base de datos</h1>
+        <div class="guia-bloque">
+          <h2>Aprende</h2>
+          <p>En PostgreSQL puedes tener varias bases aisladas dentro del mismo servidor. La base <strong>academia_db</strong> viene protegida; crea una nueva para tus pruebas.</p>
+        </div>
+        <div class="guia-bloque">
+          <h2>Mira el ejemplo</h2>
+          <pre class="guia-code mono"><span class="tok-k">CREATE DATABASE</span> biblioteca;
+<span class="tok-k">\c</span> biblioteca</pre>
+        </div>
+        <div class="guia-bloque">
+          <h2>Tu tarea</h2>
+          <p>Usa el botón <strong>+ Nueva BD</strong> o escribe SQL para crear <code>laboratorio_sql</code> y listarla con <code>\l</code>.</p>
+        </div>
+        <details class="pista-det">
+          <summary>Ver pista</summary>
+          <p>Recuerda terminar <code>CREATE DATABASE</code> con punto y coma. Las metacomandas como <code>\l</code> no lo necesitan.</p>
+        </details>
+      </aside>
+
+      <div class="studio-col">
+        <div class="studio-bar">
+          <div class="sb-izq">
+            <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+            <span class="pill-motor acento-pg">PostgreSQL · pgAdmin 4 (:5432)</span>
+            <span class="nota-dedicada">Entorno dedicado · cambia a MySQL desde Mi cuenta</span>
+          </div>
+          <div class="sb-der">
+            <span class="pill-ok mono" id="pg-conn-badge">BD: academia_db</span>
+          </div>
+        </div>
+
+        <div class="studio-body">
+          <div class="explorador">
+            <div class="exp-cab">
+              <strong id="pg-exp-tit">Bases de datos (2)</strong>
+              <button type="button" class="btn-nueva-bd" id="btn-abrir-nueva-bd">+ Nueva BD</button>
+            </div>
+            <div id="pg-lista-bds" style="display:grid; gap:8px;">
+              <div class="bd-item activa">
+                <div class="bd-item-top"><span class="bd-item-nom mono">academia_db</span><span class="badge-mini ok">Protegida</span></div>
+                <span class="bd-item-sub">4 tablas · alumnos, notas</span>
+              </div>
+              <div class="bd-item">
+                <div class="bd-item-top"><span class="bd-item-nom mono">mi_tienda</span><span class="badge-mini av">Propia</span></div>
+                <span class="bd-item-sub">2 tablas · productos</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="workspace">
+            <div class="editor-box">
+              <div class="ed-head">
+                <strong>Editor SQL · consulta_01.sql</strong>
+                <span class="mono">PostgreSQL 16 (memoria)</span>
+              </div>
+              <textarea class="ed-area mono" aria-label="Editor de consultas SQL">SELECT nombre, carrera, semestre
+FROM alumnos
+ORDER BY semestre DESC
+LIMIT 3;</textarea>
+            </div>
+            <div class="ed-acciones">
+              <p class="status-linea" id="pg-status" role="status" aria-live="polite">Listo · 2 bases en servidor PostgreSQL.</p>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-sec">Formatear</button>
+                <button type="button" class="btn-pri">Ejecutar y comprobar</button>
+              </div>
+            </div>
+            <div class="tabla-card">
+              <div class="tabla-head">
+                <span>Resultados (3 filas)</span>
+                <span class="pill-ok mono">1.2 ms · Plan Index Scan</span>
+              </div>
+              <div class="tabla-scroll">
+                <table>
+                  <thead><tr><th>nombre</th><th>carrera</th><th>semestre</th></tr></thead>
+                  <tbody>
+                    <tr><td>Ana Ruiz</td><td>Sistemas</td><td>6</td></tr>
+                    <tr><td>Luis Vega</td><td>Datos</td><td>5</td></tr>
+                    <tr><td>Sofía Paz</td><td>Informática</td><td>4</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESTADO 4: Aula dedicada Redis (sin MongoDB ni Neo4j) -->
+    <section id="vista-aula-redis" class="aula-layout" aria-label="Aula dedicada de Redis" hidden>
+      <aside class="guia-col">
+        <span class="guia-kicker rd">REDIS-2 · Reto 1 de 4</span>
+        <h1>Define expiración TTL</h1>
+        <div class="guia-bloque">
+          <h2>Aprende</h2>
+          <p>En Redis puedes indicar cuántos segundos vive una clave con <strong>EX</strong>. Así evitas llenar la memoria RAM con sesiones viejas.</p>
+        </div>
+        <div class="guia-bloque">
+          <h2>Mira el ejemplo</h2>
+          <pre class="guia-code mono"><span class="tok-k">SET</span> cache:inicio <span class="tok-s">"ok"</span> <span class="tok-k">EX</span> <span class="tok-n">120</span>
+<span class="tok-k">TTL</span> cache:inicio</pre>
+        </div>
+        <div class="guia-bloque">
+          <h2>Tu tarea</h2>
+          <p>Guarda <code>sesion:ana</code> con expiración de <code>3600</code> segundos y consulta su tiempo restante.</p>
+        </div>
+        <details class="pista-det">
+          <summary>Ver pista</summary>
+          <p>Usa <code>EX 3600</code> al final del comando <code>SET</code> y luego ejecuta <code>TTL sesion:ana</code>.</p>
+        </details>
+      </aside>
+
+      <div class="studio-col">
+        <div class="studio-bar">
+          <div class="sb-izq">
+            <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+            <span class="pill-motor acento-rd">Redis · RedisInsight (:6379)</span>
+            <span class="nota-dedicada">Entorno dedicado · cambia a MongoDB o Neo4j desde Mi cuenta</span>
+          </div>
+          <div class="sb-der">
+            <span class="pill-ok mono">Keyspace: db0 (4 claves)</span>
+          </div>
+        </div>
+
+        <div class="studio-body">
+          <div class="explorador">
+            <div class="exp-cab">
+              <strong>Keyspace (db0)</strong>
+              <span class="badge-mini">RAM</span>
+            </div>
+            <div class="bd-item activa">
+              <div class="bd-item-top"><span class="bd-item-nom mono">sesion:ana</span><span class="badge-mini ok">STRING</span></div>
+              <span class="bd-item-sub">TTL: 3598 s</span>
+            </div>
+            <div class="bd-item">
+              <div class="bd-item-top"><span class="bd-item-nom mono">alumno:101</span><span class="badge-mini">HASH</span></div>
+              <span class="bd-item-sub">TTL: Sin venc.</span>
+            </div>
+            <div class="bd-item">
+              <div class="bd-item-top"><span class="bd-item-nom mono">cola:tareas</span><span class="badge-mini av">LIST</span></div>
+              <span class="bd-item-sub">3 elementos · 120 s</span>
+            </div>
+            <div class="bd-item">
+              <div class="bd-item-top"><span class="bd-item-nom mono">ranking:notas</span><span class="badge-mini">ZSET</span></div>
+              <span class="bd-item-sub">5 miembros · Sin venc.</span>
+            </div>
+          </div>
+
+          <div class="workspace">
+            <div class="editor-box">
+              <div class="ed-head">
+                <strong>Consola Redis · comandos</strong>
+                <span class="mono">Redis 7 (memoria)</span>
+              </div>
+              <textarea class="ed-area mono" aria-label="Consola de comandos Redis">SET sesion:ana "activa" EX 3600
+GET sesion:ana
+TTL sesion:ana</textarea>
+            </div>
+            <div class="ed-acciones">
+              <p class="status-linea" role="status" aria-live="polite">Conectado a db0 · 4 claves activas en memoria.</p>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-sec">Ver db1</button>
+                <button type="button" class="btn-pri btn-pri-rd">Ejecutar y comprobar</button>
+              </div>
+            </div>
+            <div class="tabla-card">
+              <div class="tabla-head">
+                <span>Salida de comandos</span>
+                <span class="pill-ok mono">0.1 ms · OK</span>
+              </div>
+              <div class="tabla-scroll">
+                <table>
+                  <thead><tr><th>comando</th><th>respuesta</th><th>tipo / TTL</th></tr></thead>
+                  <tbody>
+                    <tr><td class="mono">SET sesion:ana "activa" EX 3600</td><td class="mono">OK</td><td>STRING · 3600 s</td></tr>
+                    <tr><td class="mono">GET sesion:ana</td><td class="mono">"activa"</td><td>STRING</td></tr>
+                    <tr><td class="mono">TTL sesion:ana</td><td class="mono">(integer) 3598</td><td>Segundos restantes</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-nueva-bd" aria-labelledby="dlg-tit-bd">
+    <form class="dlg-body" id="form-nueva-bd" method="dialog">
+      <h2 id="dlg-tit-bd">Crear nueva base de datos</h2>
+      <div class="dlg-campo">
+        <label for="inp-bd-nombre">Nombre de la base</label>
+        <input id="inp-bd-nombre" name="nombre" type="text" value="laboratorio_sql" autocomplete="off" spellcheck="false" required pattern="[a-z][a-z0-9_]{1,30}">
+      </div>
+      <p class="dlg-sql mono" id="sql-preview-dlg">CREATE DATABASE laboratorio_sql;</p>
+      <div class="dlg-pie">
+        <button type="button" class="btn-sec" id="btn-cerrar-dlg">Cancelar</button>
+        <button type="submit" class="btn-pri" id="btn-confirmar-bd">Crear base</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const vistas = {
+      "ruta-pg": $("vista-ruta-pg"),
+      "ruta-redis": $("vista-ruta-redis"),
+      "aula-pg": $("vista-aula-pg"),
+      "aula-redis": $("vista-aula-redis")
+    };
+    const btns = {
+      "ruta-pg": $("est-ruta-pg"),
+      "ruta-redis": $("est-ruta-redis"),
+      "aula-pg": $("est-aula-pg"),
+      "aula-redis": $("est-aula-redis")
+    };
+
+    function mostrar(clave) {
+      const dlg = $("dlg-nueva-bd");
+      if (dlg.open) dlg.close();
+      Object.entries(vistas).forEach(([k, el]) => { el.hidden = k !== clave; });
+      Object.entries(btns).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === clave)));
+    }
+
+    Object.entries(btns).forEach(([k, b]) => b.addEventListener("click", () => mostrar(k)));
+    $("ir-ver-nosql").addEventListener("click", () => mostrar("ruta-redis"));
+    $("ir-ver-sql").addEventListener("click", () => mostrar("ruta-pg"));
+    $("ir-aula-pg").addEventListener("click", () => mostrar("aula-pg"));
+    $("ir-aula-redis").addEventListener("click", () => mostrar("aula-redis"));
+
+    const dlg = $("dlg-nueva-bd");
+    $("btn-abrir-nueva-bd").addEventListener("click", () => dlg.showModal());
+    $("btn-cerrar-dlg").addEventListener("click", () => dlg.close());
+    $("inp-bd-nombre").addEventListener("input", e => {
+      const v = (e.target.value || "nueva_bd").trim();
+      $("sql-preview-dlg").textContent = "CREATE DATABASE " + v + ";";
+    });
+    $("form-nueva-bd").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = $("inp-bd-nombre").value.trim() || "nueva_bd";
+      const item = document.createElement("div");
+      item.className = "bd-item";
+      item.innerHTML = '<div class="bd-item-top"><span class="bd-item-nom mono">' + v + '</span><span class="badge-mini av">Propia</span></div><span class="bd-item-sub">0 tablas · recién creada</span>';
+      $("pg-lista-bds").appendChild(item);
+      const total = $("pg-lista-bds").children.length;
+      $("pg-exp-tit").textContent = "Bases de datos (" + total + ")";
+      $("pg-conn-badge").textContent = "BD: " + v;
+      $("pg-status").textContent = "Base " + v + " creada correctamente en PostgreSQL.";
+      dlg.close();
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>

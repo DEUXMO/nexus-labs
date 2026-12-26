@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 24 · 3/4 · Panel administrador y Mi cuenta (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --r-prog: #38bdf8; --r-web: #c084fc; --r-datos: #2dd4bf;
+      --db-pg: #38bdf8; --db-my: #fbbf24; --db-mg: #34d399; --db-rd: #fb7185; --db-nj: #c084fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --r-prog: #0369a1; --r-web: #7e22ce; --r-datos: #0f766e;
+      --db-pg: #0369a1; --db-my: #b45309; --db-mg: #047857; --db-rd: #be123c; --db-nj: #7e22ce;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 15%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 15px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 700;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    /* Icono y píldoras */
+    .db-ico {
+      width: 36px; height: 30px; border-radius: 7px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      border-left: 3.5px solid var(--ico-c, var(--senal));
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; flex-shrink: 0;
+    }
+    .acento-py { --ico-c: var(--r-prog); }
+    .acento-pg { --ico-c: var(--db-pg); }
+    .acento-my { --ico-c: var(--db-my); }
+    .acento-mg { --ico-c: var(--db-mg); }
+    .acento-rd { --ico-c: var(--db-rd); }
+    .acento-nj { --ico-c: var(--db-nj); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-ok { border-color: color-mix(in srgb, var(--exito) 55%, var(--linea)); background: var(--exito-fondo); color: var(--exito-texto); }
+    .pill-pausa { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .pill-fam { border-color: var(--borde-control); background: var(--superficie-elevada); color: var(--texto); }
+    .pill-actual { border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto); }
+
+    .btn-sec, .btn-pri, .btn-peligro {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 34px; padding: 0 13px; border-radius: 8px;
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-sec { border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto); }
+    .btn-sec:hover { border-color: var(--senal); }
+    .btn-pri { border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+    .btn-peligro { border: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); font-weight: 800; }
+
+    /* ---- PANEL ADMIN ---- */
+    .pagina-admin {
+      max-width: 1180px; margin: 0 auto; padding: 24px 24px 44px;
+      display: grid; gap: 18px;
+    }
+    .kicker {
+      margin: 0 0 3px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--senal); text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: 29px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .rejilla-admin {
+      display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr); gap: 18px; align-items: start;
+    }
+    .bloque {
+      padding: 20px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 14px; min-width: 0;
+    }
+    .bloque h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .bloque-sub { margin: 2px 0 0; font-size: 13px; color: var(--secundario); }
+
+    /* Acordeones nativos <details> NO exclusivos con chevron a la izquierda */
+    details.ruta-acc {
+      border-radius: 13px; border: 1px solid var(--linea); background: var(--fondo); overflow: hidden;
+    }
+    details.ruta-acc[open] {
+      border-color: color-mix(in srgb, var(--senal) 55%, var(--linea));
+    }
+    details.ruta-acc > summary {
+      list-style: none; padding: 13px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: pointer; background: var(--superficie);
+    }
+    details.ruta-acc > summary::-webkit-details-marker { display: none; }
+    .sum-izq { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .sum-izq::before {
+      content: ""; width: 8px; height: 8px; flex-shrink: 0;
+      border-right: 2px solid var(--secundario); border-bottom: 2px solid var(--secundario);
+      transform: rotate(-45deg); margin-right: 2px;
+    }
+    details.ruta-acc[open] > summary .sum-izq::before { transform: rotate(45deg); border-color: var(--senal); }
+    @media (prefers-reduced-motion: no-preference) {
+      .sum-izq::before { transition: transform 0.2s ease; }
+      details.ruta-acc::details-content {
+        transition: block-size 0.24s ease, content-visibility 0.24s ease allow-discrete;
+      }
+    }
+    details.ruta-acc::details-content { interpolate-size: allow-keywords; overflow: clip; contain: layout; }
+    details.ruta-acc:not([open])::details-content { block-size: 0; }
+
+    .sum-tit { font-size: 14.5px; font-weight: 800; color: var(--texto); }
+    .sum-meta { font-size: 12px; color: var(--secundario); }
+    .sum-der { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .acc-cuerpo {
+      padding: 14px 16px 16px; border-top: 1px solid var(--linea);
+      display: grid; gap: 14px; background: var(--fondo);
+    }
+    .grupo-tit {
+      margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--secundario);
+    }
+    .motor-fila {
+      padding: 10px 12px; border-radius: 11px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 10px;
+    }
+    .motor-fila.pausada {
+      border-style: dashed; border-color: var(--borde-control);
+      background: color-mix(in srgb, var(--superficie-elevada) 58%, var(--fondo));
+    }
+    .mf-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .mf-izq { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .mf-nom { font-size: 13.5px; font-weight: 800; color: var(--texto); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .mf-det { font-size: 12px; color: var(--secundario); }
+    .mf-der { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .confirm-inline {
+      padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto);
+      display: grid; gap: 9px; font-size: 12.5px;
+    }
+    .confirm-inline strong { color: var(--aviso-texto); }
+    .confirm-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .resumen-side { display: grid; gap: 10px; }
+    .stat-box {
+      padding: 13px 15px; border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo);
+      display: grid; gap: 2px;
+    }
+    .stat-box span { font-size: 12px; color: var(--secundario); font-weight: 700; }
+    .stat-box strong { font-size: 22px; font-weight: 800; }
+    .status-aviso {
+      margin: 0; padding: 9px 12px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 12px; color: var(--secundario); font-weight: 600;
+    }
+
+    /* ---- MI CUENTA ---- */
+    .pagina-cuenta {
+      max-width: 880px; margin: 0 auto; padding: 26px 24px 44px;
+      display: grid; gap: 18px;
+    }
+    .cuenta-bloque {
+      padding: 22px 24px; border-radius: 16px; border: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 14px;
+    }
+    .cuenta-bloque h2 { margin: 0; font-size: 19px; font-weight: 800; }
+    .compacto-prog {
+      padding: 12px 15px; border-radius: 12px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .cp-izq { display: flex; align-items: center; gap: 11px; }
+    .actual-box {
+      padding: 13px 16px; border-radius: 12px; border: 1px solid var(--senal);
+      background: color-mix(in srgb, var(--senal) 8%, var(--fondo));
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .base-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .nosql-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .motor-tile {
+      width: 100%; min-height: 62px; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid var(--linea); background: var(--fondo); color: var(--texto);
+      text-align: left; display: flex; align-items: center; gap: 10px; min-width: 0;
+    }
+    .motor-tile:hover:not([aria-disabled="true"]):not(.es-actual) { border-color: var(--senal); }
+    .motor-tile.es-actual {
+      border-color: var(--senal); box-shadow: inset 0 0 0 1px var(--senal);
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie)); cursor: default;
+    }
+    .motor-tile.en-pausa {
+      border-style: dashed; border-color: var(--borde-control); background: var(--superficie-elevada); cursor: not-allowed;
+    }
+    .tile-body { min-width: 0; flex: 1; display: grid; gap: 1px; }
+    .tile-nom { font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .tile-sub { font-size: 11.5px; color: var(--secundario); }
+    .tile-acc { font-size: 11.5px; font-weight: 800; color: var(--senal); white-space: nowrap; }
+    .motor-tile.es-actual .tile-acc { color: var(--texto); }
+    .motor-tile.en-pausa .tile-acc { color: var(--secundario); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+    <span><strong>Etapa 24 · 3/4 · Panel administrador (/admin) y Mi cuenta (/cuenta) en PC</strong> — Maqueta visual</span>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-admin-abierto" aria-pressed="true">1 · Admin desplegado</button>
+      <button type="button" class="modo-btn" id="est-admin-confirmar" aria-pressed="false">2 · Confirmar pausa MySQL</button>
+      <button type="button" class="modo-btn" id="est-cuenta" aria-pressed="false">3 · Mi cuenta (catálogo)</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--texto)" opacity="0.06"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="12" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol" id="cab-rol">Administrador</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+          <a href="#admin" aria-current="page" id="nav-ctx">Panel</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta">
+          <span class="avatar-cab" aria-hidden="true">AR</span>
+          <span>Ana Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ESTADOS 1 y 2: Panel Administrador -->
+    <section id="vista-admin" class="pagina-admin" aria-labelledby="tit-admin">
+      <div>
+        <p class="kicker">Administración · Rutas y motores</p>
+        <h1 id="tit-admin">Rutas de la academia</h1>
+      </div>
+
+      <div class="rejilla-admin">
+        <div class="bloque">
+          <div>
+            <h2>Catálogo desplegable</h2>
+            <p class="bloque-sub">Cada ruta con varios lenguajes o motores se despliega para activar o pausar opciones sin tocar código.</p>
+          </div>
+
+          <details class="ruta-acc">
+            <summary>
+              <span class="sum-izq">
+                <span>
+                  <span class="sum-tit">01 · Programación</span><br>
+                  <span class="sum-meta">10 lenguajes · base compartida + 8 con niveles propios</span>
+                </span>
+              </span>
+              <span class="sum-der">
+                <span class="pill pill-ok">10 de 10 activos</span>
+              </span>
+            </summary>
+            <div class="acc-cuerpo">
+              <p class="sum-meta" style="margin:0;">Python, JavaScript, COBOL, Ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript activos.</p>
+            </div>
+          </details>
+
+          <details class="ruta-acc" id="acc-bd" open>
+            <summary>
+              <span class="sum-izq">
+                <span>
+                  <span class="sum-tit">03 · Bases de datos</span><br>
+                  <span class="sum-meta">5 motores en 2 familias: Relacionales (SQL) y No relacionales (NoSQL)</span>
+                </span>
+              </span>
+              <span class="sum-der">
+                <span class="pill pill-ok" id="bd-resumen-pill">4 de 5 activos</span>
+              </span>
+            </summary>
+            <div class="acc-cuerpo">
+              <div>
+                <p class="grupo-tit">Relacionales · SQL (comparten 8 niveles base)</p>
+                <div style="display:grid; gap:8px;">
+                  <div class="motor-fila">
+                    <div class="mf-top">
+                      <div class="mf-izq">
+                        <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+                        <div>
+                          <div class="mf-nom">PostgreSQL <span class="pill pill-ok">Activa</span></div>
+                          <div class="mf-det">pgAdmin 4 · 8 niveles compartidos · SQL-1 a SQL-8</div>
+                        </div>
+                      </div>
+                      <div class="mf-der">
+                        <button type="button" class="btn-sec" id="btn-pausar-pg">Pausar</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="motor-fila" id="fila-my">
+                    <div class="mf-top">
+                      <div class="mf-izq">
+                        <span class="db-ico acento-my" aria-hidden="true">MY</span>
+                        <div>
+                          <div class="mf-nom">MySQL <span class="pill pill-ok" id="pill-my">Activa</span></div>
+                          <div class="mf-det">MySQL Workbench · 8 niveles compartidos · SQL-1 a SQL-8</div>
+                        </div>
+                      </div>
+                      <div class="mf-der">
+                        <button type="button" class="btn-sec" id="btn-pausar-my">Pausar</button>
+                      </div>
+                    </div>
+                    <div class="confirm-inline" id="confirm-my" hidden>
+                      <p style="margin:0;"><strong>¿Pausar MySQL para nuevos alumnos?</strong> Quienes ya practican conservan su avance y pueden pasar a PostgreSQL.</p>
+                      <div class="confirm-acciones">
+                        <button type="button" class="btn-peligro" id="btn-confirm-my">Confirmar pausa</button>
+                        <button type="button" class="btn-sec" id="btn-cancel-my">Cancelar</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p class="grupo-tit">No relacionales · NoSQL (niveles propios por motor)</p>
+                <div style="display:grid; gap:8px;">
+                  <div class="motor-fila">
+                    <div class="mf-top">
+                      <div class="mf-izq">
+                        <span class="db-ico acento-mg" aria-hidden="true">MG</span>
+                        <div>
+                          <div class="mf-nom">MongoDB <span class="pill pill-ok">Activa</span></div>
+                          <div class="mf-det">MongoDB Compass · 8 niveles propios · NOSQL-1 a NOSQL-8</div>
+                        </div>
+                      </div>
+                      <div class="mf-der">
+                        <button type="button" class="btn-sec">Pausar</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="motor-fila">
+                    <div class="mf-top">
+                      <div class="mf-izq">
+                        <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+                        <div>
+                          <div class="mf-nom">Redis <span class="pill pill-ok">Activa</span></div>
+                          <div class="mf-det">RedisInsight · 6 niveles propios · REDIS-1 a REDIS-6</div>
+                        </div>
+                      </div>
+                      <div class="mf-der">
+                        <button type="button" class="btn-sec">Pausar</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="motor-fila pausada" id="fila-nj">
+                    <div class="mf-top">
+                      <div class="mf-izq">
+                        <span class="db-ico acento-nj" aria-hidden="true">NJ</span>
+                        <div>
+                          <div class="mf-nom">Neo4j <span class="pill pill-pausa" id="pill-nj">Nuevo · en pausa</span></div>
+                          <div class="mf-det">Neo4j Browser · 6 niveles propios · NEO-1 a NEO-6</div>
+                        </div>
+                      </div>
+                      <div class="mf-der">
+                        <button type="button" class="btn-pri" id="btn-activar-nj">Activar</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <aside class="bloque" aria-label="Resumen de estado">
+          <h2>Resumen de Bases de datos</h2>
+          <div class="resumen-side">
+            <div class="stat-box"><span>Relacionales · SQL</span><strong>2 / 2 activos</strong></div>
+            <div class="stat-box"><span>No relacionales · NoSQL</span><strong id="kpi-nosql">2 / 3 activos</strong></div>
+            <div class="stat-box"><span>Última regla</span><strong>Mínimo 1 activo</strong></div>
+          </div>
+          <p class="status-aviso" id="admin-status" role="status" aria-live="polite">Ruta 03 desplegada · 4 de 5 motores activos para estudiantes.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ESTADO 3: Mi cuenta -->
+    <section id="vista-cuenta" class="pagina-cuenta" aria-labelledby="tit-cuenta" hidden>
+      <div>
+        <p class="kicker">Perfil del estudiante</p>
+        <h1 id="tit-cuenta">Mi cuenta</h1>
+      </div>
+
+      <section class="cuenta-bloque" aria-labelledby="h-prog">
+        <h2 id="h-prog">Lenguaje de Programación</h2>
+        <div class="compacto-prog">
+          <div class="cp-izq">
+            <span class="db-ico acento-py" aria-hidden="true">PY</span>
+            <div>
+              <strong style="font-size:14px;">Python</strong>
+              <div class="mf-det">19 niveles base · comparte avance con JavaScript</div>
+            </div>
+          </div>
+          <span class="pill pill-actual">Actual</span>
+        </div>
+      </section>
+
+      <section class="cuenta-bloque" aria-labelledby="h-bd">
+        <div>
+          <h2 id="h-bd">Motor de Bases de datos</h2>
+          <p class="bloque-sub">Elige el motor que se abrirá por defecto en tu aula. Los relacionales comparten avance; los no relacionales guardan el suyo.</p>
+        </div>
+
+        <div class="actual-box">
+          <div class="cp-izq">
+            <span class="db-ico acento-pg" id="cta-ico" aria-hidden="true">PG</span>
+            <div>
+              <strong style="font-size:14.5px;" id="cta-nom">PostgreSQL</strong>
+              <div class="mf-det" id="cta-det">Relacional · SQL · pgAdmin 4 · 8 niveles compartidos</div>
+            </div>
+          </div>
+          <span class="pill pill-actual">Motor activo</span>
+        </div>
+
+        <div>
+          <p class="grupo-tit">Relacionales · SQL</p>
+          <div class="base-grid">
+            <button type="button" class="motor-tile es-actual" data-motor="pg">
+              <span class="db-ico acento-pg" aria-hidden="true">PG</span>
+              <span class="tile-body"><span class="tile-nom">PostgreSQL</span><span class="tile-sub">pgAdmin 4 · SQL-1 a SQL-8</span></span>
+              <span class="tile-acc">Actual</span>
+            </button>
+            <button type="button" class="motor-tile" data-motor="my">
+              <span class="db-ico acento-my" aria-hidden="true">MY</span>
+              <span class="tile-body"><span class="tile-nom">MySQL</span><span class="tile-sub">Workbench · SQL-1 a SQL-8</span></span>
+              <span class="tile-acc">Cambiar</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="grupo-tit">No relacionales · NoSQL</p>
+          <div class="nosql-grid">
+            <button type="button" class="motor-tile" data-motor="mg">
+              <span class="db-ico acento-mg" aria-hidden="true">MG</span>
+              <span class="tile-body"><span class="tile-nom">MongoDB</span><span class="tile-sub">JSON · 8 niv.</span></span>
+              <span class="tile-acc">Cambiar</span>
+            </button>
+            <button type="button" class="motor-tile" data-motor="rd">
+              <span class="db-ico acento-rd" aria-hidden="true">RD</span>
+              <span class="tile-body"><span class="tile-nom">Redis</span><span class="tile-sub">Clave-valor · 6 niv.</span></span>
+              <span class="tile-acc">Cambiar</span>
+            </button>
+            <button type="button" class="motor-tile en-pausa" aria-disabled="true">
+              <span class="db-ico acento-nj" aria-hidden="true">NJ</span>
+              <span class="tile-body"><span class="tile-nom">Neo4j</span><span class="tile-sub">Grafos · 6 niv.</span></span>
+              <span class="tile-acc">En pausa</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="status-aviso" id="cuenta-status" role="status" aria-live="polite">Motor activo en Bases de datos: PostgreSQL (pgAdmin 4).</p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const modoBtns = {
+      abierto: $("est-admin-abierto"),
+      confirmar: $("est-admin-confirmar"),
+      cuenta: $("est-cuenta")
+    };
+
+    function setEstado(est) {
+      const esCuenta = est === "cuenta";
+      $("vista-admin").hidden = esCuenta;
+      $("vista-cuenta").hidden = !esCuenta;
+      $("cab-rol").textContent = esCuenta ? "Estudiante" : "Administrador";
+      $("nav-ctx").textContent = esCuenta ? "Mi cuenta" : "Panel";
+      if (!esCuenta) {
+        $("acc-bd").open = true;
+        $("confirm-my").hidden = est !== "confirmar";
+        $("admin-status").textContent = est === "confirmar"
+          ? "Esperando confirmación para pausar MySQL."
+          : "Ruta 03 desplegada · 4 de 5 motores activos para estudiantes.";
+      }
+      Object.entries(modoBtns).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === est)));
+    }
+
+    modoBtns.abierto.addEventListener("click", () => setEstado("abierto"));
+    modoBtns.confirmar.addEventListener("click", () => setEstado("confirmar"));
+    modoBtns.cuenta.addEventListener("click", () => setEstado("cuenta"));
+
+    $("btn-pausar-my").addEventListener("click", () => setEstado("confirmar"));
+    $("btn-cancel-my").addEventListener("click", () => setEstado("abierto"));
+    $("btn-confirm-my").addEventListener("click", () => {
+      $("confirm-my").hidden = true;
+      $("pill-my").className = "pill pill-pausa";
+      $("pill-my").textContent = "En pausa";
+      $("fila-my").classList.add("pausada");
+      $("btn-pausar-my").textContent = "Reactivar";
+      $("bd-resumen-pill").textContent = "3 de 5 activos";
+      $("admin-status").textContent = "MySQL pausado para nuevos alumnos; el avance previo se conserva.";
+    });
+    $("btn-activar-nj").addEventListener("click", () => {
+      $("pill-nj").className = "pill pill-ok";
+      $("pill-nj").textContent = "Activa";
+      $("fila-nj").classList.remove("pausada");
+      $("btn-activar-nj").textContent = "Pausar";
+      $("btn-activar-nj").className = "btn-sec";
+      $("kpi-nosql").textContent = "3 / 3 activos";
+      $("bd-resumen-pill").textContent = "5 de 5 activos";
+      $("admin-status").textContent = "Neo4j activado en la familia No relacionales · NoSQL.";
+    });
+
+    const META = {
+      pg: { cod: "PG", ac: "acento-pg", nom: "PostgreSQL", det: "Relacional · SQL · pgAdmin 4 · 8 niveles compartidos" },
+      my: { cod: "MY", ac: "acento-my", nom: "MySQL", det: "Relacional · SQL · MySQL Workbench · 8 niveles compartidos" },
+      mg: { cod: "MG", ac: "acento-mg", nom: "MongoDB", det: "No relacional · Documentos · MongoDB Compass · 8 niveles propios" },
+      rd: { cod: "RD", ac: "acento-rd", nom: "Redis", det: "No relacional · Clave-valor · RedisInsight · 6 niveles propios" }
+    };
+    const tiles = Array.from(document.querySelectorAll(".motor-tile[data-motor]"));
+    tiles.forEach(t => {
+      t.addEventListener("click", () => {
+        const k = t.getAttribute("data-motor");
+        const m = META[k];
+        if (!m) return;
+        tiles.forEach(o => {
+          const act = o === t;
+          o.classList.toggle("es-actual", act);
+          o.querySelector(".tile-acc").textContent = act ? "Actual" : "Cambiar";
+        });
+        $("cta-ico").textContent = m.cod;
+        $("cta-ico").className = "db-ico " + m.ac;
+        $("cta-nom").textContent = m.nom;
+        $("cta-det").textContent = m.det;
+        $("cuenta-status").textContent = "Motor activo en Bases de datos cambiado a " + m.nom + ".";
+      });
+    });
+
+    $("btn-tema").addEventListener("click", () => {
+      const html = document.documentElement;
+      const claro = html.getAttribute("data-theme") !== "claro";
+      html.setAttribute("data-theme", claro ? "claro" : "oscuro");
+      $("btn-tema").textContent = claro ? "Tema oscuro" : "Tema claro";
+      $("btn-tema").setAttribute("aria-pressed", String(claro));
+    });
+  </script>
+</body>
+</html>
