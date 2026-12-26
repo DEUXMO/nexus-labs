@@ -19,7 +19,7 @@
 | Ensamblador con lenguaje máquina | `asm` | 6 propios (`ASM-1` a `ASM-6`) | en el curso |
 | C | `c` | 8 propios (`C-1` a `C-8`) | en el curso |
 | Lua | `lua` | 8 propios (`LUA-1` a `LUA-8`) | en el curso |
-| Prolog | `pro` | 1 propio (`PRO-1`) | en el curso |
+| Prolog | `pro` | 8 propios (`PRO-1` a `PRO-8`) | en el curso |
 | Forth | `for` | 1 propio (`FOR-1`) | en el curso, desactivado hasta que lo actives |
 | Fortran | `ftn` | 1 propio (`FTN-1`) | en el curso, desactivado hasta que lo actives |
 | TypeScript | `ts` | 1 propio (`TS-1`) | en el curso, desactivado hasta que lo actives |

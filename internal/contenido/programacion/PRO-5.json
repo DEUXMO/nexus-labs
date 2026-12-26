@@ -1,0 +1,589 @@
+{
+  "id": "PRO-5",
+  "nombre": "Todas las respuestas",
+  "pasos": [
+    "Juntarlas",
+    "Contar y sumar",
+    "Que se cumpla siempre",
+    "El mejor y el orden"
+  ],
+  "retos": [
+    {
+      "id": "PRO-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Todas en una lista",
+      "explicacion": "Hasta ahora las respuestas salían una por una. `findall(Qué, Pregunta, Lista)` las **junta todas en una lista**.\n\nSe lee: «busca todos los X que cumplen la pregunta, y ponlos en L».",
+      "ejemplo": "vive(ana, lima).\nvive(leo, quito).\nvive(sol, lima).\n\n?- findall(X, vive(X, lima), L).\n?- findall(X, vive(X, paris), L).\n",
+      "despues": "Contesta `L = [ana,sol]`. Si no hay ninguno, la lista queda vacía: `L = []`.",
+      "tarea": "Escribe `amigos(Persona, L)`: L es la lista de sus amigos. Pregunta por los de `ana`.",
+      "pista": "Lo que se junta es la X, y la pregunta es `amigo(P, X)`.",
+      "inicial": "amigo(ana, luis).\namigo(ana, eva).\namigo(luis, teo).\namigo(ana, sol).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "amigos(ana, L)",
+                "respuestas": [
+                  "L = [luis,eva,sol]"
+                ]
+              },
+              {
+                "pregunta": "amigos(luis, L)",
+                "respuestas": [
+                  "L = [teo]"
+                ]
+              },
+              {
+                "pregunta": "amigos(nadie, L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [luis,eva,sol]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por los amigos de ana."
+          }
+        ]
+      },
+      "exito": "Con las respuestas en una lista ya puedes contarlas, sumarlas u ordenarlas."
+    },
+    {
+      "id": "PRO-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Una lista de huecos",
+      "explicacion": "Lo que pones delante en `findall` tiene que salir también en la pregunta. Si no, Prolog encuentra las respuestas pero no sabe qué guardar, y junta **variables vacías**: `[_,_]`.",
+      "ejemplo": "nota(ana, 5).\nnota(luis, 3).\n\n?- findall(N, nota(_, N), L).\n?- findall(Z, nota(_, N), L).\n",
+      "despues": "La primera da `L = [5,3]`. La segunda, `L = [_,_]`: dos huecos, uno por respuesta.",
+      "tarea": "El programa contesta `L = [_,_]` en vez de las cosas de ana. Arréglalo.",
+      "pista": "Usa la misma variable en los dos sitios.",
+      "inicial": "lleva(ana, paraguas).\nlleva(luis, gorra).\nlleva(ana, llaves).\n\ncosas(P, L) :- findall(C, lleva(P, X), L).\n\n?- cosas(ana, L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "cosas(ana, L)",
+                "respuestas": [
+                  "L = [paraguas,llaves]"
+                ]
+              },
+              {
+                "pregunta": "cosas(luis, L)",
+                "respuestas": [
+                  "L = [gorra]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "El tamaño de esa lista de huecos era correcto. Los errores a medias son los más difíciles de ver."
+    },
+    {
+      "id": "PRO-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El catálogo de lo caro",
+      "explicacion": "La pregunta de `findall` puede tener **varias condiciones**: van entre paréntesis, unidas por comas.\n\nY lo que juntas puede ser más de un dato, por ejemplo una pareja `X-P`.",
+      "ejemplo": "edad(ana, 30).\nedad(leo, 8).\nedad(teo, 12).\n\n?- findall(X-E, ( edad(X, E), E < 18 ), L).\n",
+      "despues": "Contesta `L = [leo-8,teo-12]`.",
+      "tarea": "Escribe `caros(Min, L)`: la lista de parejas producto y precio de todo lo que cuesta `Min` o más. Pregunta por lo que cuesta 100 o más.",
+      "pista": "Junta `X-P`, y en la pregunta pon `producto(X, P)` y la comparación, entre paréntesis.",
+      "inicial": "producto(silla, 30).\nproducto(mesa, 120).\nproducto(lampara, 45).\nproducto(sofa, 400).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "caros(100, L)",
+                "respuestas": [
+                  "L = [mesa-120,sofa-400]"
+                ]
+              },
+              {
+                "pregunta": "caros(45, L)",
+                "respuestas": [
+                  "L = [mesa-120,lampara-45,sofa-400]"
+                ]
+              },
+              {
+                "pregunta": "caros(999, L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "producto(piano, 900).",
+            "consultas": [
+              {
+                "pregunta": "caros(500, L)",
+                "respuestas": [
+                  "L = [piano-900]"
+                ]
+              }
+            ],
+            "mensaje": "Si llega un producto nuevo de 900, también debería salir."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [mesa-120,sofa-400]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por lo que cuesta 100 o más."
+          }
+        ]
+      },
+      "exito": "Es la misma idea que `SELECT … WHERE` en una base de datos."
+    },
+    {
+      "id": "PRO-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "¿Cuántas respuestas hay?",
+      "explicacion": "Para contar no hace falta la lista. `aggregate_all(count, Pregunta, N)` dice **cuántas respuestas** tiene una pregunta.\n\nTambién sabe sumar: `aggregate_all(sum(X), Pregunta, S)`, y buscar el mayor con `max(X)`.",
+      "ejemplo": "gol(ana, 2).\ngol(luis, 1).\ngol(eva, 3).\n\n?- aggregate_all(count, gol(_, _), N).\n?- aggregate_all(sum(G), gol(_, G), S).\n",
+      "despues": "Marcaron 3 personas, 6 goles en total.",
+      "tarea": "Escribe `cuantos(Equipo, N)`: cuántas personas juegan en ese equipo. Pregunta por el `rojo`.",
+      "pista": "La pregunta que se cuenta es `juega(_, E)`: el nombre da igual.",
+      "inicial": "juega(ana, rojo).\njuega(luis, azul).\njuega(eva, rojo).\njuega(teo, rojo).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "cuantos(rojo, N)",
+                "respuestas": [
+                  "N = 3"
+                ]
+              },
+              {
+                "pregunta": "cuantos(azul, N)",
+                "respuestas": [
+                  "N = 1"
+                ]
+              },
+              {
+                "pregunta": "cuantos(verde, N)",
+                "respuestas": [
+                  "N = 0"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "N = 3"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta cuántos juegan en el rojo."
+          }
+        ]
+      },
+      "exito": "Fíjate en el verde: contesta 0, no `false`. Contar nada también es una respuesta."
+    },
+    {
+      "id": "PRO-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Perú cuenta tres veces",
+      "explicacion": "`findall` guarda **todas** las respuestas, también las repetidas. Si tres personas fueron a Perú, Perú sale tres veces.\n\n`sort(L, S)` ordena la lista y de paso **quita las repetidas**.",
+      "ejemplo": "?- sort([c, a, b, a, c], S).\n?- msort([c, a, b, a, c], S).\n",
+      "despues": "`sort` da `[a,b,c]`. `msort` también ordena, pero deja las repetidas.",
+      "tarea": "El grupo visitó 2 países distintos, y el programa dice 4. Arréglalo.",
+      "pista": "Entre `findall` y `length`, pasa la lista por `sort`.",
+      "inicial": "visita(ana, peru).\nvisita(ana, chile).\nvisita(luis, peru).\nvisita(eva, peru).\n\npaises(N) :- findall(P, visita(_, P), L), length(L, N).\n\n?- paises(N).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "paises(N)",
+                "respuestas": [
+                  "N = 2"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "visita(teo, cuba). visita(luis, chile).",
+            "consultas": [
+              {
+                "pregunta": "paises(N)",
+                "respuestas": [
+                  "N = 3"
+                ]
+              }
+            ],
+            "mensaje": "Si alguien más va a Cuba, y luis a Chile, deberían ser 3 países distintos."
+          }
+        ]
+      },
+      "exito": "Antes de creerte un total, pregúntate si hay algo contado dos veces."
+    },
+    {
+      "id": "PRO-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Ventas por persona",
+      "explicacion": "Para sacar un total **de cada uno**, primero elige a la persona con una condición normal y después suma lo suyo.\n\nSi te saltas el primer paso, se suma todo junto: `aggregate_all` no reparte por su cuenta.",
+      "ejemplo": "equipo(rojo).\nequipo(azul).\npunto(rojo, 3).\npunto(azul, 2).\npunto(rojo, 4).\n\nmarcador(E, S) :- equipo(E), aggregate_all(sum(P), punto(E, P), S).\n\n?- marcador(E, S).\n",
+      "despues": "Una respuesta por equipo: `E = rojo, S = 7` y `E = azul, S = 2`.",
+      "tarea": "Escribe `total(V, T)`: lo que ha vendido cada vendedor en total. Pregunta por el total de todos.",
+      "pista": "Primero `vendedor(V)`. Después, la suma de los precios de `venta(V, _, P)`.",
+      "inicial": "vendedor(ana).\nvendedor(luis).\nvendedor(eva).\nventa(ana, camisa, 30).\nventa(luis, zapatos, 80).\nventa(ana, abrigo, 120).\nventa(ana, gorra, 10).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "total(ana, T)",
+                "respuestas": [
+                  "T = 160"
+                ]
+              },
+              {
+                "pregunta": "total(eva, T)",
+                "respuestas": [
+                  "T = 0"
+                ]
+              },
+              {
+                "pregunta": "total(V, T)",
+                "respuestas": [
+                  "V = ana, T = 160",
+                  "V = luis, T = 80",
+                  "V = eva, T = 0"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "venta(eva, bolso, 55).",
+            "consultas": [
+              {
+                "pregunta": "total(eva, T)",
+                "respuestas": [
+                  "T = 55"
+                ]
+              }
+            ],
+            "mensaje": "Si eva vende un bolso de 55, su total debería ser 55."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "V = ana, T = 160",
+              "V = eva, T = 0"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por el total de cada uno, con dos variables."
+          }
+        ]
+      },
+      "exito": "Eva sale con 0. En un informe de ventas, quien no ha vendido nada también importa."
+    },
+    {
+      "id": "PRO-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Que se cumpla para todos",
+      "explicacion": "`forall(Pregunta, Condición)` comprueba que **todas** las respuestas de la pregunta cumplen la condición. Si una sola falla, contesta `false`.",
+      "ejemplo": "pasajero(ana).\npasajero(luis).\nboleto(ana).\n\n?- forall(pasajero(X), boleto(X)).\n?- forall(boleto(X), pasajero(X)).\n",
+      "despues": "La primera es `false`: luis no tiene boleto. La segunda es `true`.",
+      "tarea": "Un proyecto está terminado si todas sus tareas están hechas. Escribe `terminado(Proyecto)` y pregunta por el `web`.",
+      "pista": "Para toda tarea T del proyecto, se cumple `hecha(T)`.",
+      "inicial": "tarea(web, disenar).\ntarea(web, programar).\ntarea(app, dibujar).\ntarea(app, probar).\nhecha(disenar).\nhecha(programar).\nhecha(dibujar).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "terminado(web)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "terminado(app)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "hecha(probar).",
+            "consultas": [
+              {
+                "pregunta": "terminado(app)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Cuando se haga la tarea probar, el proyecto app debería quedar terminado."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "true"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta si está terminado el proyecto web."
+          }
+        ]
+      },
+      "exito": "`member` y las preguntas normales buscan **alguno**. `forall` exige **todos**."
+    },
+    {
+      "id": "PRO-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Todos los de un grupo vacío",
+      "explicacion": "¿Han pagado todos los alumnos de un curso que no tiene alumnos? Para `forall`, **sí**: no hay ninguno que falle, así que se cumple.\n\nEs correcto en lógica, y casi nunca es lo que quieres. Si el grupo tiene que existir, dilo aparte.",
+      "ejemplo": "dragon(_) :- fail.\n\n?- forall(dragon(X), vuela(X)).\n?- forall(dragon(X), \\+ vuela(X)).\n",
+      "despues": "Las dos contestan `true`. Todos los dragones vuelan y ninguno vuela, porque no hay dragones.",
+      "tarea": "El programa dice que el curso de natación está al día, pero no tiene ningún inscrito. Haz que en ese caso conteste `false`.",
+      "pista": "Antes de `forall`, comprueba que hay algún inscrito: `inscrito(Curso, _)`.",
+      "inicial": "inscrito(quimica, ana).\ninscrito(quimica, luis).\ninscrito(musica, eva).\npago(ana).\npago(eva).\n\nal_dia(Curso) :- forall(inscrito(Curso, X), pago(X)).\n\n?- al_dia(musica).\n?- al_dia(natacion).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "al_dia(natacion)",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "al_dia(musica)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "al_dia(quimica)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "pago(luis).",
+            "consultas": [
+              {
+                "pregunta": "al_dia(quimica)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "Cuando luis pague, el curso de química debería quedar al día."
+          }
+        ]
+      },
+      "exito": "Los grupos vacíos son como la división entre cero: hay que acordarse de ellos."
+    },
+    {
+      "id": "PRO-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El boletín",
+      "explicacion": "`forall` no deja valores en las variables: solo dice si se cumple. Por eso, si quieres saber **quién**, primero elige a la persona con otra condición.",
+      "ejemplo": "planta(cactus).\nplanta(rosa).\nriego(cactus, 1).\nriego(rosa, 5).\nriego(rosa, 2).\n\nresistente(P) :- planta(P), forall(riego(P, L), L < 3).\n\n?- resistente(P).\n",
+      "despues": "Contesta `P = cactus`. Sin `planta(P)` delante, preguntaría por todas las plantas a la vez.",
+      "tarea": "Las notas van de 0 a 50. Escribe `aprueba(X)`: ninguna nota por debajo de 30. Y `honor(X)`: todas de 45 o más. Haz las dos preguntas.",
+      "pista": "Las dos reglas son iguales salvo por el número. Empiezan por `estudiante(X)`.",
+      "inicial": "estudiante(ana).\nestudiante(luis).\nestudiante(eva).\nnota(ana, mate, 45).\nnota(ana, arte, 50).\nnota(luis, mate, 28).\nnota(luis, arte, 48).\nnota(eva, mate, 30).\nnota(eva, arte, 41).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "aprueba(X)",
+                "respuestas": [
+                  "X = ana",
+                  "X = eva"
+                ]
+              },
+              {
+                "pregunta": "honor(X)",
+                "respuestas": [
+                  "X = ana"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "estudiante(teo). nota(teo, mate, 44).",
+            "consultas": [
+              {
+                "pregunta": "aprueba(teo)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "honor(teo)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir para cualquiera: con un 44 se aprueba, pero no hay honor."
+          },
+          {
+            "preguntas": 2,
+            "muestra_fin": [
+              "ana",
+              "eva"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora haz las dos preguntas: quién aprueba y quién tiene honor."
+          }
+        ]
+      },
+      "exito": "Dos líneas, y el boletín de un colegio entero."
+    },
+    {
+      "id": "PRO-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "El mejor es al que nadie supera",
+      "explicacion": "¿Cómo se dice «el más alto» en lógica? Es aquel para el que **no existe otro más alto**. Prolog lo entiende tal cual, con `\\+` y varias condiciones entre paréntesis.",
+      "ejemplo": "precio(pan, 2).\nprecio(vino, 15).\nprecio(sal, 1).\n\nmas_barato(X) :- precio(X, P), \\+ ( precio(_, Q), Q < P ).\n\n?- mas_barato(X).\n",
+      "despues": "Contesta `X = sal`: no hay ningún producto con un precio menor.",
+      "tarea": "Escribe `mas_alto(X)`: la montaña a la que ninguna supera. Después pregunta cuál es.",
+      "pista": "Consigue la altura de X. Después: no hay otra altura B que sea mayor que A.",
+      "inicial": "altura(everest, 8849).\naltura(aconcagua, 6961).\naltura(chimborazo, 6263).\naltura(k2, 8611).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mas_alto(X)",
+                "respuestas": [
+                  "X = everest"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "altura(olimpo, 21900).",
+            "consultas": [
+              {
+                "pregunta": "mas_alto(X)",
+                "respuestas": [
+                  "X = olimpo"
+                ]
+              }
+            ],
+            "mensaje": "Si añado el monte Olimpo de Marte, de 21900 metros, debería ser el más alto."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "X = everest"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta cuál es la más alta."
+          }
+        ]
+      },
+      "exito": "Si hubiera un empate, saldrían las dos. Muchos programas se olvidan de los empates."
+    },
+    {
+      "id": "PRO-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Una tabla ordenada por nombre",
+      "explicacion": "`sort` compara las parejas empezando por **lo primero**. En `ana-95`, lo primero es el nombre, así que la tabla sale en orden alfabético.\n\n`sort(N, Orden, L, S)` te deja elegir: ordena por el dato número N, con `@>=` de mayor a menor y `@=<` de menor a mayor. Y no quita repetidos.",
+      "ejemplo": "?- sort(2, @=<, [b-3, a-9, c-1], S).\n?- sort(1, @>=, [b-3, a-9, c-1], S).\n",
+      "despues": "Primero, por el número y de menor a mayor. Después, por la letra y al revés.",
+      "tarea": "Esta tabla de clasificación sale por orden alfabético. Haz que vaya de más puntos a menos.",
+      "pista": "Los puntos son el dato 2 de cada pareja, y el orden es `@>=`.",
+      "inicial": "puntos(eva, 310).\npuntos(ana, 95).\npuntos(luis, 480).\n\ntabla(L) :- findall(J-P, puntos(J, P), X), sort(X, L).\n\n?- tabla(L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "tabla(L)",
+                "respuestas": [
+                  "L = [luis-480,eva-310,ana-95]"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "puntos(teo, 310).",
+            "consultas": [
+              {
+                "pregunta": "tabla(L)",
+                "respuestas": [
+                  "L = [luis-480,eva-310,teo-310,ana-95]"
+                ]
+              }
+            ],
+            "mensaje": "Si teo empata a 310 con eva, los dos deberían salir."
+          }
+        ]
+      },
+      "exito": "Ordenar por el dato equivocado es de los errores más vistos en rankings y hojas de cálculo."
+    },
+    {
+      "id": "PRO-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El podio de la carrera",
+      "explicacion": "Un truco clásico: pon delante **el dato por el que quieres ordenar**. Con parejas `Tiempo-Nombre`, un `msort` normal ya las deja de menor a mayor.\n\nY el resultado se puede recibir directamente en un dibujo.",
+      "ejemplo": "pesa(uva, 5).\npesa(sandia, 4000).\npesa(pera, 180).\n\nligera(X) :- findall(P-F, pesa(F, P), L), msort(L, [_-X|_]).\n\n?- ligera(X).\n",
+      "despues": "La primera pareja de la lista ordenada es `5-uva`, y el dibujo se queda con la fruta.",
+      "tarea": "En una carrera gana quien tarda menos. Escribe `podio(A, B, C)` con los tres primeros, en orden. Después pregúntalo.",
+      "pista": "Junta parejas `T-X`, ordénalas con `msort` y dibuja las tres primeras.",
+      "inicial": "tiempo(ana, 58).\ntiempo(luis, 49).\ntiempo(eva, 63).\ntiempo(teo, 51).\ntiempo(sol, 55).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "podio(A, B, C)",
+                "respuestas": [
+                  "A = luis, B = teo, C = sol"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "tiempo(rayo, 40).",
+            "consultas": [
+              {
+                "pregunta": "podio(A, B, C)",
+                "respuestas": [
+                  "A = rayo, B = luis, C = teo"
+                ]
+              }
+            ],
+            "mensaje": "Si alguien corre en 40, debería ser el primero."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "A = luis, B = teo, C = sol"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por el podio."
+          }
+        ]
+      },
+      "exito": "Juntar, ordenar y elegir. Con esas tres piezas se hacen casi todos los rankings del mundo."
+    }
+  ]
+}

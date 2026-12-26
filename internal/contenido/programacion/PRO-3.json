@@ -1,0 +1,581 @@
+{
+  "id": "PRO-3",
+  "nombre": "Listas",
+  "pasos": [
+    "Cabeza y cola",
+    "Estar en la lista",
+    "Recorrer",
+    "Unir y partir"
+  ],
+  "retos": [
+    {
+      "id": "PRO-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "La cabeza y la cola",
+      "explicacion": "Una **lista** guarda varias cosas en orden, entre corchetes: `[cuerda, agua, mapa]`. La lista vacía es `[]`.\n\nPara abrirla se usa la barra. `[C|R]` separa la **cabeza**, que es el primer elemento, de la **cola**, que es la lista con todo lo demás.",
+      "ejemplo": "mochila([cuerda, agua, mapa]).\n\n?- mochila([C|R]).\n?- mochila(L).\n",
+      "despues": "La primera contesta `C = cuerda, R = [agua,mapa]`. No hace falta ninguna orden: basta con dibujar la forma de la lista.",
+      "tarea": "Escribe el hecho `primero(Lista, X)`: X es el primer elemento de la lista. Es una sola línea, sin `:-`. Pregunta por el primero de `[cuerda, agua, mapa]`.",
+      "pista": "Dibuja la lista como cabeza y cola, `[X|_]`, y repite la `X` en el segundo dato. La cola da igual, y por eso va `_`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "primero([cuerda, agua, mapa], X)",
+                "respuestas": [
+                  "X = cuerda"
+                ]
+              },
+              {
+                "pregunta": "primero([7], X)",
+                "respuestas": [
+                  "X = 7"
+                ]
+              },
+              {
+                "pregunta": "primero([], X)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "cuerda"
+            ],
+            "mensaje": "El hecho funciona. Ahora pregunta por el primero de [cuerda, agua, mapa]."
+          }
+        ]
+      },
+      "exito": "Un hecho con un dibujo dentro, y funciona con cualquier lista."
+    },
+    {
+      "id": "PRO-3.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Exactamente dos",
+      "explicacion": "`[A, B]` no es «una lista que empieza por A y B». Es una lista con **exactamente dos** cosas.\n\nPara decir «y lo que venga detrás» hace falta la barra: `[A, B|_]`.",
+      "ejemplo": "fila([ana, luis, eva]).\n\n?- fila([A, B]).\n?- fila([A, B|R]).\n?- fila([A, B, C|R]).\n",
+      "despues": "La primera es `false`. En la última, `R = []`: detrás de tres ya no queda nada, y eso también vale.",
+      "tarea": "Este programa da el segundo de una lista de dos, pero con tres contesta `false`. Arréglalo para cualquier tamaño.",
+      "pista": "Añade la barra y `_` detrás de la X, dentro de los corchetes.",
+      "inicial": "segundo([_, X], X).\n\n?- segundo([ana, luis], X).\n?- segundo([ana, luis, eva], X).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "segundo([ana, luis], X)",
+                "respuestas": [
+                  "X = luis"
+                ]
+              },
+              {
+                "pregunta": "segundo([ana, luis, eva], X)",
+                "respuestas": [
+                  "X = luis"
+                ]
+              },
+              {
+                "pregunta": "segundo([1, 2, 3, 4, 5], X)",
+                "respuestas": [
+                  "X = 2"
+                ]
+              },
+              {
+                "pregunta": "segundo([ana], X)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Los corchetes dibujan la lista entera. Si no dices que puede haber más, Prolog entiende que no lo hay."
+    },
+    {
+      "id": "PRO-3.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El podio",
+      "explicacion": "Un mismo dibujo puede sacar varios datos a la vez. Y los nombres de las variables los eliges tú: mejor que digan algo.",
+      "ejemplo": "extremos([A, _, C|_], A, C).\n\n?- extremos([rojo, verde, azul], Uno, Tres).\n",
+      "despues": "Contesta `Uno = rojo, Tres = azul`.",
+      "tarea": "Una carrera es una lista con los corredores en orden de llegada. Escribe `podio(Llegada, Oro, Plata, Bronce)`, con los tres primeros. Pregunta por el podio de `[keny, mia, sol, ana]`.",
+      "pista": "Pueden llegar más de tres corredores: no olvides la barra.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "podio([keny, mia, sol, ana], A, B, C)",
+                "respuestas": [
+                  "A = keny, B = mia, C = sol"
+                ]
+              },
+              {
+                "pregunta": "podio([x, y, z], A, B, C)",
+                "respuestas": [
+                  "A = x, B = y, C = z"
+                ]
+              },
+              {
+                "pregunta": "podio([x, y], A, B, C)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "keny",
+              "mia",
+              "sol"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por el podio de [keny, mia, sol, ana]."
+          }
+        ]
+      },
+      "exito": "Con menos de tres corredores contesta `false`, que es lo correcto: no hay podio."
+    },
+    {
+      "id": "PRO-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "¿Está en la lista?",
+      "explicacion": "`member(X, Lista)` se cumple si X está en la lista. Viene con Prolog, no hay que escribirla.\n\nY como todo en Prolog, funciona también con una variable: `member(X, [a, b])` va dando los elementos uno por uno.",
+      "ejemplo": "?- member(b, [a, b, c]).\n?- member(z, [a, b, c]).\n?- member(X, [a, b, c]).\n",
+      "despues": "Contesta `true`, `false`, y después los tres elementos.",
+      "tarea": "Escribe `lleva(Plato, Ingrediente)`: busca la receta del plato y mira si el ingrediente está en su lista. Después pregunta qué platos llevan `queso`.",
+      "pista": "Primero `receta(Plato, L)`, para conseguir la lista. Después `member`.",
+      "inicial": "receta(pizza, [masa, tomate, queso]).\nreceta(ensalada, [lechuga, tomate]).\nreceta(tostada, [pan, queso]).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "lleva(pizza, X)",
+                "respuestas": [
+                  "X = masa",
+                  "X = tomate",
+                  "X = queso"
+                ]
+              },
+              {
+                "pregunta": "lleva(P, tomate)",
+                "respuestas": [
+                  "P = pizza",
+                  "P = ensalada"
+                ]
+              },
+              {
+                "pregunta": "lleva(ensalada, queso)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "receta(sopa, [papa, agua]).",
+            "consultas": [
+              {
+                "pregunta": "lleva(sopa, papa)",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ],
+            "mensaje": "La regla tiene que servir para cualquier receta nueva."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "pizza",
+              "tostada"
+            ],
+            "no_muestra_fin": [
+              "ensalada"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta qué platos llevan queso."
+          }
+        ]
+      },
+      "exito": "La misma regla dice qué lleva un plato y qué platos llevan algo. Solo cambia dónde pones la variable."
+    },
+    {
+      "id": "PRO-3.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El «no» que llegó antes de tiempo",
+      "explicacion": "`\\+ member(X, Lista)` pregunta si X **no** está. Pero si X todavía no tiene valor, la pregunta cambia: «¿es imposible sacar algo de la lista?». Como sí se puede, contesta que no, y todo se acaba ahí.\n\nLa regla es sencilla: primero se consigue la X, y el `\\+` va **al final**.",
+      "ejemplo": "?- member(X, [a, b]), \\+ member(X, [b, c]).\n?- \\+ member(X, [b, c]), member(X, [a, b]).\n",
+      "despues": "Son las mismas condiciones en otro orden. La primera contesta `X = a`, y la segunda, `false`.",
+      "tarea": "Para la arepa falta queso, pero el programa contesta `false`. Cambia el orden de las condiciones para que lo encuentre.",
+      "pista": "Primero la receta y su ingrediente. Después, lo que hay en casa y el «no».",
+      "inicial": "receta(arepa, [maiz, sal, queso]).\nen_casa([sal, agua, maiz]).\n\nfalta(Plato, X) :- en_casa(C), \\+ member(X, C), receta(Plato, L), member(X, L).\n\n?- falta(arepa, X).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "falta(arepa, X)",
+                "respuestas": [
+                  "X = queso"
+                ]
+              }
+            ],
+            "mensaje": "Para la arepa solo falta queso. Pon el «no» al final, cuando X ya tiene valor."
+          },
+          {
+            "agrega": "receta(sopa, [papa, agua, cebolla]).",
+            "consultas": [
+              {
+                "pregunta": "falta(sopa, X)",
+                "respuestas": [
+                  "X = papa",
+                  "X = cebolla"
+                ]
+              }
+            ],
+            "mensaje": "Con una sopa de papa, agua y cebolla, deberían faltar la papa y la cebolla."
+          }
+        ]
+      },
+      "exito": "Ya van dos veces que el orden decide: la recursión y el «no»."
+    },
+    {
+      "id": "PRO-3.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La aplicación de amigos",
+      "explicacion": "Si usas dos veces `member` con la misma variable, buscas algo que esté **en las dos** listas.",
+      "ejemplo": "abre(banco, [lunes, martes]).\nabre(correo, [martes, jueves]).\n\ncoinciden(D) :- abre(banco, A), abre(correo, B), member(D, A), member(D, B).\n\n?- coinciden(D).\n",
+      "despues": "Contesta `D = martes`.",
+      "tarea": "Escribe `afines(X, Y, G)`: a X y a Y, que son personas distintas, les gusta G. Pregunta con quién comparte ana el gusto por el `cine`.",
+      "pista": "Busca las dos listas de gustos, comprueba que las personas son distintas y usa `member` dos veces con la misma G.",
+      "inicial": "gustos(ana, [cine, rock, futbol]).\ngustos(luis, [ajedrez, rock]).\ngustos(eva, [cine, rock]).\ngustos(teo, [pesca]).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "afines(ana, Y, cine)",
+                "respuestas": [
+                  "Y = eva"
+                ]
+              },
+              {
+                "pregunta": "afines(ana, luis, G)",
+                "respuestas": [
+                  "G = rock"
+                ]
+              },
+              {
+                "pregunta": "afines(ana, eva, G)",
+                "respuestas": [
+                  "G = cine",
+                  "G = rock"
+                ]
+              },
+              {
+                "pregunta": "afines(teo, Y, G)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "gustos(rita, [pesca, rock]).",
+            "consultas": [
+              {
+                "pregunta": "afines(teo, Y, pesca)",
+                "respuestas": [
+                  "Y = rita"
+                ]
+              }
+            ],
+            "mensaje": "La regla tiene que servir para cualquiera. Si a rita le gusta la pesca, es afín a teo."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "eva"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta con quién comparte ana el gusto por el cine."
+          }
+        ]
+      },
+      "exito": "Las aplicaciones que recomiendan gente o películas empiezan por una pregunta como esta."
+    },
+    {
+      "id": "PRO-3.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Uno detrás de otro",
+      "explicacion": "Para recorrer una lista se usa la recursión, y siempre con la misma forma:\n\n- **La lista vacía:** no queda nada que hacer.\n- **Cabeza y cola:** haz algo con la cabeza y sigue con la cola.\n\n`write(…)` muestra sin bajar de línea, y `writeln(…)` baja al terminar.",
+      "ejemplo": "listar([]).\nlistar([X|R]) :- write('- '), writeln(X), listar(R).\n\n?- listar([pan, leche]).\n",
+      "despues": "Muestra `- pan` y `- leche`. Cuando la cola llega a `[]`, el primer hecho cierra el recorrido.",
+      "tarea": "Escribe `saludar(Lista)`: muestra `Hola, ana`, y así con cada nombre, uno por línea. Pregunta por `[ana, luis, eva]`.",
+      "pista": "Son dos líneas: el caso de `[]` y el de `[X|R]`. El texto `'Hola, '` lleva comillas simples y un espacio al final.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "saludar([ana, luis, eva])",
+                "orden": [
+                  "Hola, ana",
+                  "Hola, luis",
+                  "Hola, eva",
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "saludar([zoe])",
+                "orden": [
+                  "Hola, zoe",
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "Hola, ana",
+              "Hola, luis",
+              "Hola, eva"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por saludar([ana, luis, eva])."
+          }
+        ]
+      },
+      "exito": "Este esqueleto de dos líneas te va a servir para casi todo lo que hagas con listas."
+    },
+    {
+      "id": "PRO-3.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Falta el final",
+      "explicacion": "Una recursión sin caso fácil llega hasta la lista vacía, no encuentra ninguna regla que la acepte y contesta `false`. **Todo** lo que llevaba hecho se pierde.\n\nCuando una regla recursiva diga `false` sin motivo, lo primero que hay que mirar es si existe el caso de `[]`.",
+      "ejemplo": "% largo en metros de un tren, a 12 por vagón\nmetros([], 0).\nmetros([_|R], T) :- metros(R, S), T is S + 12.\n\n?- metros([a, b], T).\n",
+      "despues": "El tren vacío mide 0, y cada vagón suma 12.",
+      "tarea": "`cuantos` debería decir cuántos elementos tiene la lista, y contesta `false`. Añade lo que falta.",
+      "pista": "¿Cuántos elementos tiene la lista vacía? Escríbelo como un hecho.",
+      "inicial": "cuantos([_|R], N) :- cuantos(R, M), N is M + 1.\n\n?- cuantos([a, b, c], N).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "cuantos([a, b, c], N)",
+                "respuestas": [
+                  "N = 3"
+                ]
+              },
+              {
+                "pregunta": "cuantos([], N)",
+                "respuestas": [
+                  "N = 0"
+                ]
+              },
+              {
+                "pregunta": "cuantos([x], N)",
+                "respuestas": [
+                  "N = 1"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Prolog ya trae esta regla: se llama `length(Lista, N)`. Ahora sabes cómo está hecha por dentro."
+    },
+    {
+      "id": "PRO-3.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La cuenta, por favor",
+      "explicacion": "Dos datos se pueden unir con un guion: `cafe-3`. Prolog no resta nada, solo los guarda juntos, y se abren con el mismo dibujo: `Cosa-Precio`.",
+      "ejemplo": "?- X = ana-30, X = Nombre-Edad.\n?- member(luis-E, [ana-30, luis-25]).\n",
+      "despues": "La segunda pregunta busca la pareja de luis y saca su número.",
+      "tarea": "Una cuenta es una lista de parejas producto y precio. Escribe `total(Cuenta, T)`, con la suma de los precios. Con la lista vacía, el total es 0. Pregunta por `[cafe-3, pan-2, jugo-4]`.",
+      "pista": "La cabeza de la lista se dibuja `[_-P|R]`: el producto da igual y el precio es P.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "total([cafe-3, pan-2, jugo-4], T)",
+                "respuestas": [
+                  "T = 9"
+                ]
+              },
+              {
+                "pregunta": "total([], T)",
+                "respuestas": [
+                  "T = 0"
+                ]
+              },
+              {
+                "pregunta": "total([taxi-20], T)",
+                "respuestas": [
+                  "T = 20"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "9"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por el total de [cafe-3, pan-2, jugo-4]."
+          }
+        ]
+      },
+      "exito": "Esas parejas con guion salen por todas partes en Prolog: puntos, precios, fechas, rutas."
+    },
+    {
+      "id": "PRO-3.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Unir dos listas",
+      "explicacion": "`append(A, B, C)` se cumple si C es la lista A seguida de la lista B. También viene con Prolog.\n\nLleva tres datos porque Prolog no «devuelve» nada: el resultado es un dato más.",
+      "ejemplo": "?- append([a, b], [c], L).\n?- append([a], X, [a, b, c]).\n",
+      "despues": "Contesta `L = [a,b,c]`. La segunda funciona al revés: qué hay que añadirle a `[a]` para llegar a `[a,b,c]`.",
+      "tarea": "Escribe `viaje(L)`: L es el recorrido completo, la lista de `ida` seguida de la de `sigue`. Después pregúntala.",
+      "pista": "Consigue las dos listas, cada una en su variable, y únelas con `append`.",
+      "inicial": "ida([bogota, girardot, cali]).\nsigue([popayan, pasto]).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "viaje(L)",
+                "respuestas": [
+                  "L = [bogota,girardot,cali,popayan,pasto]"
+                ]
+              }
+            ]
+          },
+          {
+            "usa": "append",
+            "mensaje": "Une las listas con append, para que sirva con cualquier recorrido."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [bogota,girardot,cali,popayan,pasto]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por viaje(L)."
+          }
+        ]
+      },
+      "exito": "`append` sirve para unir, para partir y para buscar. En un momento lo ves."
+    },
+    {
+      "id": "PRO-3.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Una lista dentro de otra",
+      "explicacion": "La barra pone **un elemento delante de una lista**: `[ana|[luis]]` es `[ana, luis]`. Si a la izquierda pones una lista entera, queda metida dentro como si fuera un solo elemento.\n\nPara añadir al final hace falta `append`, y que lo nuevo también sea una lista: `[X]`.",
+      "ejemplo": "cola([ana, luis]).\n\n?- cola(L), M = [eva|L].\n?- cola(L), append(L, [eva], M).\n",
+      "despues": "La primera pone a eva delante. La segunda, al final.",
+      "tarea": "El programa contesta `L = [[ana,luis]|eva]`, y debería ser `L = [ana,luis,eva]`. Arréglalo.",
+      "pista": "Usa `append` con la lista de invitados y una lista que solo tiene a X.",
+      "inicial": "invitados([ana, luis]).\n\ncon_uno_mas(X, L) :- invitados(I), L = [I|X].\n\n?- con_uno_mas(eva, L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "con_uno_mas(eva, L)",
+                "respuestas": [
+                  "L = [ana,luis,eva]"
+                ]
+              },
+              {
+                "pregunta": "con_uno_mas(teo, L)",
+                "respuestas": [
+                  "L = [ana,luis,teo]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Si ves dobles corchetes `[[` en una respuesta, casi siempre es este error."
+    },
+    {
+      "id": "PRO-3.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿Quién llegó antes?",
+      "explicacion": "Si a `append` le das el resultado y dejas las partes libres, **prueba todas las formas de partir** la lista. Con eso puedes buscar un sitio dentro de ella.",
+      "ejemplo": "?- append(A, B, [1, 2]).\n?- append(_, [Ultimo], [1, 2, 3]).\n?- append(_, [2, Sigue|_], [1, 2, 3]).\n",
+      "despues": "La primera da las tres formas de partirla. La segunda saca el último, y la tercera, el que va justo detrás del 2.",
+      "tarea": "Escribe `antes(X, Y, Llegada)`: en la lista de llegada, X va antes que Y, aunque haya gente en medio. Pregunta delante de quiénes llegó `mia` en `[keny, mia, sol, ana]`.",
+      "pista": "Parte la lista por X: `append(_, [X|R], L)`. Lo que queda en R llegó después.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "antes(mia, Y, [keny, mia, sol, ana])",
+                "respuestas": [
+                  "Y = sol",
+                  "Y = ana"
+                ]
+              },
+              {
+                "pregunta": "antes(keny, ana, [keny, mia, sol, ana])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "antes(ana, keny, [keny, mia, sol, ana])",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "antes(sol, sol, [keny, mia, sol, ana])",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "sol",
+              "ana"
+            ],
+            "no_muestra_fin": [
+              "keny"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta delante de quiénes llegó mia."
+          }
+        ]
+      },
+      "exito": "Ya abres, recorres, unes y partes listas. Ahora vas a fabricarlas."
+    }
+  ]
+}

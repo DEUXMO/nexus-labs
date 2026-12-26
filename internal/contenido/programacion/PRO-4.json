@@ -1,0 +1,628 @@
+{
+  "id": "PRO-4",
+  "nombre": "Listas que crecen",
+  "pasos": [
+    "Armar la respuesta",
+    "Filtrar",
+    "Cuentas",
+    "Una regla para todos"
+  ],
+  "retos": [
+    {
+      "id": "PRO-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una lista a partir de otra",
+      "explicacion": "Para fabricar una lista nueva se dibuja también el resultado con cabeza y cola. La cabeza nueva sale de la cabeza vieja, y del resto se ocupa la recursión.\n\nY la lista vacía da la lista vacía.",
+      "ejemplo": "dobles([], []).\ndobles([X|R], [Y|S]) :- Y is X * 2, dobles(R, S).\n\n?- dobles([1, 5, 10], L).\n",
+      "despues": "Contesta `L = [2,10,20]`. Fíjate en que `S` se usa en el dibujo antes de tener valor: Prolog lo rellena después.",
+      "tarea": "Todos los jugadores ganan 10 puntos. Escribe `bono(Puntos, Nuevos)`, que suma 10 a cada número de la lista. Pregunta por `[5, 20, 0]`.",
+      "pista": "Es igual que `dobles`, con otra cuenta.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "bono([5, 20, 0], L)",
+                "respuestas": [
+                  "L = [15,30,10]"
+                ]
+              },
+              {
+                "pregunta": "bono([], L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              },
+              {
+                "pregunta": "bono([7], L)",
+                "respuestas": [
+                  "L = [17]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [15,30,10]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por bono([5, 20, 0], L)."
+          }
+        ]
+      },
+      "exito": "Convertir una lista en otra es lo que hacen a diario miles de programas: precios a otra moneda, notas a letras."
+    },
+    {
+      "id": "PRO-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La cuenta sin hacer",
+      "explicacion": "Una cuenta escrita dentro de un dibujo **no se calcula**. `[X + 1|S]` pone en la lista la cuenta tal cual, `5+1`, y no el 6.\n\nEn Prolog solo calcula `is`. Haz la cuenta en una variable y pon la variable en la lista.",
+      "ejemplo": "uno_mas(X, [Y]) :- Y is X + 1.\nsin_calcular(X, [X + 1]).\n\n?- uno_mas(5, L).\n?- sin_calcular(5, L).\n",
+      "despues": "Contesta `L = [6]` y `L = [5+1]`.",
+      "tarea": "Hoy todo está a mitad de precio, y el programa contesta `L = [10/2,40/2]`. Haz que muestre los precios calculados.",
+      "pista": "Usa una variable nueva en el dibujo, y dale valor con `is` después del `:-`.",
+      "inicial": "mitad([], []).\nmitad([P|R], [P / 2|S]) :- mitad(R, S).\n\n?- mitad([10, 40], L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "mitad([10, 40], L)",
+                "respuestas": [
+                  "L = [5,20]"
+                ]
+              },
+              {
+                "pregunta": "mitad([8], L)",
+                "respuestas": [
+                  "L = [4]"
+                ]
+              },
+              {
+                "pregunta": "mitad([], L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Es el mismo despiste que `T = 10*2`: una cuenta sin `is` es solo un texto con números."
+    },
+    {
+      "id": "PRO-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El traductor",
+      "explicacion": "Lo que se hace con cada elemento puede ser otra regla entera, con sus propios caminos. Así cada parte queda corta.",
+      "ejemplo": "precio(pan, 2).\n\ncuesta(X, P) :- precio(X, P).\ncuesta(X, gratis) :- \\+ precio(X, _).\n\n?- cuesta(pan, P).\n?- cuesta(aire, P).\n",
+      "despues": "La segunda regla atiende a lo que no está en la lista de precios.",
+      "tarea": "Escribe `palabra(X, Y)`: Y es la palabra en inglés, y si no está en el diccionario se queda igual. Con ella, escribe `traducir(Lista, Traducida)`. Pregunta por `[hola, ana, gato]`.",
+      "pista": "`palabra` lleva dos reglas: una con `ingles(X, Y)` y otra con `\\+ ingles(X, _)`, que repite la X.",
+      "inicial": "ingles(hola, hello).\ningles(gato, cat).\ningles(casa, house).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "palabra(casa, Y)",
+                "respuestas": [
+                  "Y = house"
+                ]
+              },
+              {
+                "pregunta": "palabra(ana, Y)",
+                "respuestas": [
+                  "Y = ana"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "traducir([hola, ana, gato], L)",
+                "respuestas": [
+                  "L = [hello,ana,cat]"
+                ]
+              },
+              {
+                "pregunta": "traducir([], L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "ingles(perro, dog).",
+            "consultas": [
+              {
+                "pregunta": "traducir([perro, zoe], L)",
+                "respuestas": [
+                  "L = [dog,zoe]"
+                ]
+              }
+            ],
+            "mensaje": "Si añado perro al diccionario, también debería traducirlo."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [hello,ana,cat]"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta por traducir([hola, ana, gato], L)."
+          }
+        ]
+      },
+      "exito": "Un traductor de verdad es mucho más, pero sus primeros pasos en la historia fueron así."
+    },
+    {
+      "id": "PRO-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Quedarse con algunos",
+      "explicacion": "Para **filtrar** una lista hacen falta tres reglas:\n\n- La lista vacía da la vacía.\n- Si la cabeza sirve, va al resultado.\n- Si no sirve, se salta y se sigue con la cola.",
+      "ejemplo": "positivos([], []).\npositivos([X|R], [X|S]) :- X > 0, positivos(R, S).\npositivos([X|R], S) :- X =< 0, positivos(R, S).\n\n?- positivos([3, -1, 7, 0], L).\n",
+      "despues": "Contesta `L = [3,7]`. En la tercera regla, el resultado es `S` a secas: la cabeza no se añade.",
+      "tarea": "Escribe `baratos(Precios, L)`, que se queda con los precios de 10 o menos. Pregunta por `[8, 25, 10, 40]`.",
+      "pista": "Las dos condiciones son contrarias: `X =< 10` y `X > 10`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "baratos([8, 25, 10, 40], L)",
+                "respuestas": [
+                  "L = [8,10]"
+                ]
+              },
+              {
+                "pregunta": "baratos([50], L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              },
+              {
+                "pregunta": "baratos([1, 2], L)",
+                "respuestas": [
+                  "L = [1,2]"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "L = [8,10]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por baratos([8, 25, 10, 40], L)."
+          }
+        ]
+      },
+      "exito": "Cada vez que filtras por precio en una tienda, por debajo pasa algo como esto."
+    },
+    {
+      "id": "PRO-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Cuatro respuestas para una pregunta",
+      "explicacion": "Prolog no dice «si no». Prueba **todas** las reglas que encajan, una detrás de otra, aunque la primera ya sirviera.\n\nPor eso cada regla tiene que decir cuándo se usa. Si la tercera no pone ninguna condición, también vale para los que sí aprobaron.",
+      "ejemplo": "signo(N, positivo) :- N > 0.\nsigno(N, otro) :- N =< 0.\nmal(N, positivo) :- N > 0.\nmal(_, otro).\n\n?- signo(5, S).\n?- mal(5, S).\n",
+      "despues": "`signo` da una respuesta. `mal` da dos, y la segunda es falsa.",
+      "tarea": "De `[5, 2, 4]` aprueban 5 y 4, pero el programa da cuatro respuestas distintas. Haz que solo dé la buena.",
+      "pista": "La última regla es para los que no llegan a 3. Dale un nombre a la cabeza y compárala.",
+      "inicial": "aprobados([], []).\naprobados([N|R], [N|S]) :- N >= 3, aprobados(R, S).\naprobados([_|R], S) :- aprobados(R, S).\n\n?- aprobados([5, 2, 4], L).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "aprobados([5, 2, 4], L)",
+                "respuestas": [
+                  "L = [5,4]"
+                ]
+              },
+              {
+                "pregunta": "aprobados([1], L)",
+                "respuestas": [
+                  "L = []"
+                ]
+              },
+              {
+                "pregunta": "aprobados([3, 3], L)",
+                "respuestas": [
+                  "L = [3,3]"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Las respuestas de más son traicioneras: la primera es buena, y las demás solo se ven si sigues mirando."
+    },
+    {
+      "id": "PRO-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Pares a un lado, impares al otro",
+      "explicacion": "Una regla puede fabricar **dos listas** a la vez: basta con un dato más. En cada caso crece una, y la otra pasa igual.\n\n`X mod 2` es lo que sobra al dividir entre 2: 0 en los pares y 1 en los impares.",
+      "ejemplo": "reparte([], [], []).\nreparte([N|R], [N|C], G) :- N < 100, reparte(R, C, G).\nreparte([N|R], C, [N|G]) :- N >= 100, reparte(R, C, G).\n\n?- reparte([5, 300, 70], Chicos, Grandes).\n",
+      "despues": "Contesta `Chicos = [5,70], Grandes = [300]`.",
+      "tarea": "Escribe `separar(Lista, Pares, Impares)`. Pregunta por `[1, 2, 3, 4, 5]`.",
+      "pista": "Para saber si es par: `0 is X mod 2`, o `X mod 2 =:= 0`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "separar([1, 2, 3, 4, 5], P, I)",
+                "respuestas": [
+                  "P = [2,4], I = [1,3,5]"
+                ]
+              },
+              {
+                "pregunta": "separar([], P, I)",
+                "respuestas": [
+                  "P = [], I = []"
+                ]
+              },
+              {
+                "pregunta": "separar([8], P, I)",
+                "respuestas": [
+                  "P = [8], I = []"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "[1,3,5]"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por la lista [1, 2, 3, 4, 5]."
+          }
+        ]
+      },
+      "exito": "Repartir así una lista es el corazón de «quicksort», una de las formas más rápidas de ordenar."
+    },
+    {
+      "id": "PRO-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Las cuentas que ya vienen hechas",
+      "explicacion": "Prolog trae listas las cuentas más comunes:\n\n- `sum_list(L, S)`: la suma.\n- `length(L, N)`: cuántos hay.\n- `max_list(L, M)` y `min_list(L, M)`: el mayor y el menor.",
+      "ejemplo": "diferencia(L, D) :- max_list(L, A), min_list(L, B), D is A - B.\n\n?- diferencia([18, 31, 25], D).\n?- sum_list([1, 2, 3], S).\n",
+      "despues": "La temperatura cambió 13 grados. Y la suma es 6.",
+      "tarea": "Escribe `promedio(L, P)`: la suma de la lista entre cuántos números tiene. Pregunta por `[4, 5, 3]`.",
+      "pista": "Son tres condiciones: la suma, el tamaño y la división con `is`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "promedio([4, 5, 3], P)",
+                "respuestas": [
+                  "P = 4"
+                ]
+              },
+              {
+                "pregunta": "promedio([1, 2], P)",
+                "respuestas": [
+                  "P = 1.5"
+                ]
+              },
+              {
+                "pregunta": "promedio([10], P)",
+                "respuestas": [
+                  "P = 10"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "4"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta por promedio([4, 5, 3], P)."
+          }
+        ]
+      },
+      "exito": "Antes de escribir una recursión, mira si Prolog ya la trae."
+    },
+    {
+      "id": "PRO-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El día sin notas",
+      "explicacion": "Una lista vacía suma 0 y mide 0. Y dividir entre cero detiene el programa con un error, sin contestar nada más.\n\nLa lista vacía llega cuando menos la esperas: el primer día, una tienda sin ventas, una búsqueda sin resultados. Dale **su propia regla**.",
+      "ejemplo": "mejor([], ninguno).\nmejor(L, M) :- L \\= [], max_list(L, M).\n\n?- mejor([4, 9], M).\n?- mejor([], M).\n",
+      "despues": "`L \\= []` deja fuera la lista vacía en la segunda regla. Sin eso, las dos se cruzarían.",
+      "tarea": "Este programa se detiene con la lista vacía. Haz que en ese caso conteste `P = 0`, y que con las demás siga igual.",
+      "pista": "Añade el hecho de la lista vacía, y en la otra regla di que la lista no está vacía.",
+      "inicial": "promedio(L, P) :- sum_list(L, S), length(L, N), P is S / N.\n\n?- promedio([3, 5], P).\n?- promedio([], P).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "promedio([], P)",
+                "respuestas": [
+                  "P = 0"
+                ]
+              },
+              {
+                "pregunta": "promedio([3, 5], P)",
+                "respuestas": [
+                  "P = 4"
+                ]
+              },
+              {
+                "pregunta": "promedio([2], P)",
+                "respuestas": [
+                  "P = 2"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Muchos programas famosos se han caído por una división entre cero que nadie probó."
+    },
+    {
+      "id": "PRO-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Va siempre en aumento?",
+      "explicacion": "Para comparar cada elemento con el siguiente se sacan **dos** de la cabeza. Pero solo se avanza uno: el segundo vuelve a la lista, porque también hay que compararlo con el que viene.\n\nY hacen falta dos casos fáciles: la lista vacía y la de un solo elemento.",
+      "ejemplo": "sin_repetir([]).\nsin_repetir([_]).\nsin_repetir([X, Y|R]) :- X \\= Y, sin_repetir([Y|R]).\n\n?- sin_repetir([a, b, a]).\n?- sin_repetir([a, b, b]).\n",
+      "despues": "Aquí se mira que no haya dos iguales seguidos: `true` y `false`.",
+      "tarea": "Escribe `crece(Lista)`: cada número es mayor que el anterior. Pregunta si crece `[10, 12, 15]`.",
+      "pista": "En la llamada, la lista es `[Y|R]`, no `R`.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "crece([10, 12, 15])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "crece([10, 15, 12])",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "crece([1, 5, 2, 6])",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "crece([3, 3])",
+                "respuestas": [
+                  "false"
+                ]
+              },
+              {
+                "pregunta": "crece([7])",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "crece([])",
+                "respuestas": [
+                  "true"
+                ]
+              }
+            ]
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "true"
+            ],
+            "mensaje": "La regla funciona. Ahora pregunta si crece la lista [10, 12, 15]."
+          }
+        ]
+      },
+      "exito": "Mirar de dos en dos sirve para rachas, subidas, bajadas y listas ordenadas."
+    },
+    {
+      "id": "PRO-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "La misma regla para todos",
+      "explicacion": "Aplicar una regla a cada elemento es tan común que Prolog lo trae hecho: `maplist(regla, L, M)`. Usa la regla con cada elemento de L y junta los resultados en M.\n\nLe das solo **el nombre** de la regla, sin paréntesis.",
+      "ejemplo": "doble(X, Y) :- Y is X * 2.\npar(X) :- 0 is X mod 2.\n\n?- maplist(doble, [1, 2, 3], M).\n?- maplist(par, [2, 4, 7]).\n",
+      "despues": "Contesta `M = [2,4,6]`. Con una sola lista, `maplist` pregunta si todos cumplen: aquí `false`, por el 7.",
+      "tarea": "Escribe `rebaja(Precio, Final)`, que quita 5 al precio. Con ella y `maplist`, escribe `rebajas(Precios, Finales)`. Pregunta por `[20, 35, 10]`.",
+      "pista": "La segunda regla es una sola condición: `maplist` con el nombre `rebaja` y las dos listas.",
+      "inicial": "",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "rebaja(20, F)",
+                "respuestas": [
+                  "F = 15"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "rebajas([20, 35, 10], M)",
+                "respuestas": [
+                  "M = [15,30,5]"
+                ]
+              },
+              {
+                "pregunta": "rebajas([], M)",
+                "respuestas": [
+                  "M = []"
+                ]
+              }
+            ]
+          },
+          {
+            "usa": "maplist",
+            "mensaje": "Funciona. En este reto, prueba a escribir rebajas con maplist: es una sola línea."
+          },
+          {
+            "preguntas": 1,
+            "muestra": [
+              "M = [15,30,5]"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta por rebajas([20, 35, 10], M)."
+          }
+        ]
+      },
+      "exito": "Lo que antes eran dos líneas con recursión, ahora es una."
+    },
+    {
+      "id": "PRO-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Datos que sobran",
+      "explicacion": "`maplist` añade él mismo los datos de las listas, **detrás** de los que tú pongas. Si escribes `maplist(suma(5), L, M)`, Prolog hace `suma(5, X, Y)` con cada pareja.\n\nPor eso solo se ponen los datos que son iguales para todos. Los que cambian los pone `maplist`.",
+      "ejemplo": "por(N, X, Y) :- Y is X * N.\n\n?- maplist(por(3), [1, 2, 10], M).\n",
+      "despues": "Hace `por(3, 1, Y)`, `por(3, 2, Y)` y `por(3, 10, Y)`. Contesta `M = [3,6,30]`.",
+      "tarea": "Hoy cada jugador recibe un bono de 5. El programa se detiene porque a `puntos_extra` le llegan cuatro datos. Arregla la regla `premio`.",
+      "pista": "Entre los paréntesis va solo el bono: `puntos_extra(5)`.",
+      "inicial": "puntos_extra(Bono, X, Y) :- Y is X + Bono.\n\npremio(L, M) :- maplist(puntos_extra(X, Y), L, M).\n\n?- premio([10, 50], M).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "premio([10, 50], M)",
+                "respuestas": [
+                  "M = [15,55]"
+                ]
+              },
+              {
+                "pregunta": "premio([0], M)",
+                "respuestas": [
+                  "M = [5]"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "puntos_extra(100, 1, Y)",
+                "respuestas": [
+                  "Y = 101"
+                ]
+              }
+            ],
+            "mensaje": "Deja la regla puntos_extra como estaba: solo hay que cambiar premio."
+          }
+        ]
+      },
+      "exito": "Así una regla general sirve para muchos casos: bono de 5, de 100, o el que toque."
+    },
+    {
+      "id": "PRO-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El equipo ideal",
+      "explicacion": "`include(regla, L, M)` se queda con los elementos que cumplen la regla. Su contraria es `exclude`, que los quita.\n\nY a `maplist` le puedes dar también el nombre de unos **hechos**: `maplist(edad, [ana, luis], E)` busca la edad de cada uno.",
+      "ejemplo": "edad(ana, 30).\nedad(leo, 8).\nmenor(X) :- edad(X, E), E < 18.\n\n?- include(menor, [ana, leo], M).\n?- maplist(edad, [ana, leo], E).\n",
+      "despues": "Contesta `M = [leo]` y `E = [30,8]`.",
+      "tarea": "Escribe tres reglas. `fuerte(X)`: su nivel es 5 o más. `equipo(L, E)`: E son los fuertes de la lista. `fuerza(L, F)`: F es la suma de los niveles de la lista. Pregunta por el equipo de `[ana, luis, eva, teo]` y su fuerza.",
+      "pista": "`equipo` usa `include`. `fuerza` usa `maplist(nivel, L, Ns)` y después `sum_list`.",
+      "inicial": "nivel(ana, 9).\nnivel(luis, 4).\nnivel(eva, 7).\nnivel(teo, 2).\n",
+      "comprobar": {
+        "casos": [
+          {
+            "consultas": [
+              {
+                "pregunta": "fuerte(ana)",
+                "respuestas": [
+                  "true"
+                ]
+              },
+              {
+                "pregunta": "fuerte(luis)",
+                "respuestas": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "equipo([ana, luis, eva, teo], E)",
+                "respuestas": [
+                  "E = [ana,eva]"
+                ]
+              },
+              {
+                "pregunta": "equipo([teo], E)",
+                "respuestas": [
+                  "E = []"
+                ]
+              }
+            ]
+          },
+          {
+            "consultas": [
+              {
+                "pregunta": "fuerza([ana, eva], F)",
+                "respuestas": [
+                  "F = 16"
+                ]
+              },
+              {
+                "pregunta": "fuerza([], F)",
+                "respuestas": [
+                  "F = 0"
+                ]
+              }
+            ]
+          },
+          {
+            "agrega": "nivel(zoe, 5).",
+            "consultas": [
+              {
+                "pregunta": "equipo([zoe, teo], E)",
+                "respuestas": [
+                  "E = [zoe]"
+                ]
+              }
+            ],
+            "mensaje": "Las reglas tienen que servir para cualquiera: con nivel 5 justo, también se entra."
+          },
+          {
+            "preguntas": 1,
+            "muestra_fin": [
+              "[ana,eva]",
+              "16"
+            ],
+            "mensaje": "Las reglas funcionan. Ahora pregunta por el equipo de los cuatro y su fuerza."
+          }
+        ]
+      },
+      "exito": "Tres reglas de una línea, y ninguna recursión a la vista. Así se escribe Prolog de todos los días."
+    }
+  ]
+}

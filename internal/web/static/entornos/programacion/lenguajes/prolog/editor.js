@@ -8,6 +8,6 @@
     tiempoMaximo: 8000,
     abre: /:-\s*$/, // tras «:-», las condiciones llevan una sangría
     // Grupos: 1 nota, 2 texto, 3 número, 4 signos y palabras de Prolog. Las variables se quedan lisas.
-    colores: /(%.*$|\/\*[\s\S]*?(?:\*\/|$(?![\s\S])))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|\b(\d+(?:\.\d+)?)\b|(\?-|:-|\\\+|\\=|\b(?:is|true|false|fail|mod|write|writeln|nl|member|append|findall|forall|between|length)\b)|[\wÀ-ÿ]+/gm
+    colores: /(%.*$|\/\*[\s\S]*?(?:\*\/|$(?![\s\S])))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|\b(\d+(?:\.\d+)?)\b|(\?-|:-|->|\\\+|\\=|=\\=|=:=|!|\b(?:is|true|false|fail|mod|write|writeln|nl|format|member|append|findall|forall|aggregate_all|between|length|msort|sort|select|permutation|maplist|include|exclude|sum_list|max_list|min_list|reverse|nth1|once|dynamic|assertz|retract|retractall)\b)|[\wÀ-ÿ]+/gm
   };
 })();

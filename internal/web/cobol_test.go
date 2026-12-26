@@ -226,13 +226,13 @@ func TestAprenderConProlog(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="pro"`, "Pregunta un nombre", "Quien = ana"}, nil)
 	n.escoger("pro")
-	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "Pregúntale a Prolog", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "Pregúntale a Prolog", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/PRO-1.1.2", []string{`data-lenguaje-activo="pro"`, `data-entorno="programacion"`, "main.pl", "Prolog"}, []string{"Paso a paso"})
 	n.completar("PRO-1.1.1")
 	n.escoger("lua")
 	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 96 retos"}, nil)
 	n.escoger("pro")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Forth entra igual, y su editor enseña la pila al lado de cada línea.
@@ -246,7 +246,7 @@ func TestAprenderConForth(t *testing.T) {
 	n.debe("/aula/programacion/FOR-1.1.2", []string{`data-lenguaje-activo="for"`, `data-entorno="programacion"`, "main.fs", "Forth"}, []string{"Paso a paso"})
 	n.completar("FOR-1.1.1")
 	n.escoger("pro")
-	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Prolog", "0 de 96 retos"}, nil)
 	n.escoger("for")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }

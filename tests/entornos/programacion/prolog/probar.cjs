@@ -12,6 +12,10 @@ for (const nivel of niveles) {
     assert(s && s.mal.length > 0, `${reto.id}: faltan su solución o sus errores típicos`);
     const bien = evaluar(reto.comprobar, s.solucion, correr);
     assert(bien.aprobado, `${reto.id}: la solución no aprueba (${bien.mensaje})`);
+    for (const o of s.otras || []) {
+      const r = evaluar(reto.comprobar, o, correr);
+      assert(r.aprobado, `${reto.id}: otra solución buena no aprueba (${r.mensaje}):\n${o}`);
+    }
     const inicial = evaluar(reto.comprobar, texto(reto.inicial), correr);
     assert(!inicial.aprobado && inicial.mensaje, `${reto.id}: lo inicial aprueba solo o no explica nada`);
     for (const m of s.mal) {
@@ -28,18 +32,21 @@ for (const nivel of niveles) {
 const referencia = JSON.parse(leer('tests', 'entornos', 'programacion', 'prolog', 'referencia.json')).programas;
 assert.deepStrictEqual(programas.map((p) => p[0]).sort(), Object.keys(referencia).sort(), 'referencia.json está desactualizada: pasa comparar.cjs');
 for (const [nombre, codigo] of programas) {
-  assert.strictEqual(simular(codigo), masEstricto.has(nombre) ? 'NO SE LEE' : referencia[nombre], `${nombre}: no coincide con SWI-Prolog`);
+  assert.strictEqual(simular(codigo), masEstricto.has(nombre) ? masEstricto.get(nombre) : referencia[nombre], `${nombre}: no coincide con SWI-Prolog`);
 }
 
 // La guía rápida solo enseña líneas que funcionan.
 const guia = leer('internal', 'web', 'guias.go').split('\t"pro": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
+const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
+assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de Prolog: hay una fila que esta prueba no lee');
 assert(lineas.length >= 6, 'guía rápida de Prolog demasiado corta');
-const hechos = lineas.filter((l) => !/^[?%]/.test(l));
+const renglones = lineas.flatMap((l) => l.split('\n'));
+const hechos = renglones.filter((l) => !/^[?%]/.test(l));
 for (const l of lineas) {
-  const r = correr([...hechos.filter((x) => x !== l), l].join('\n'));
+  const suyos = l.split('\n');
+  const r = correr([...hechos.filter((x) => !suyos.includes(x)), l].join('\n'));
   assert(!r.error, `guía rápida: «${l}» no funciona: ${r.error && r.error.mensaje}`);
-  if (l.startsWith('?-')) assert(!r.lineas.includes('false'), `guía rápida: «${l}» contesta false`);
+  if (l.includes('?-')) assert(!r.lineas.includes('false'), `guía rápida: «${l}» contesta false`);
 }
 
 // Una búsqueda sin fin, demasiadas respuestas o un programa enorme se detienen y se explican.
@@ -51,6 +58,12 @@ for (const [nombre, codigo] of [
   ['cuenta sin fin', '?- between(1, 100000000, X), X < 0.'],
   ['texto enorme', `a('${'a'.repeat(300000)}').`],
   ['paréntesis', `a(${'('.repeat(20000)}1${')'.repeat(20000)}).`],
+  ['lista que crece', '?- append(_, [a|R], L), member(b, R), length(L, 3000).'],
+  ['permutación sin lista', '?- append(_, [a|R], L), member(b, R), permutation([a, b, c], L), fail.'],
+  ['muchos hechos', ':- dynamic a/1.\nll(N) :- assertz(a(N)), M is N + 1, ll(M).\n?- ll(1).'],
+  ['copias enormes', 'c(X, X).\nc(X, Y) :- c(f(X, X), Y).\n?- c(a, Y), findall(Y, c(Y, _), L), fail.'],
+  ['espacios', '?- tab(100000000).'],
+  ['lista enorme', '?- length(L, 100000000).'],
   ['signos', `?- X = ${'- '.repeat(20000)}1.`],
 ]) {
   const t0 = Date.now();
