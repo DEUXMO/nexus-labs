@@ -62,16 +62,18 @@ const cargada = (page) => page.waitForFunction(() => document.readyState === 'co
 // En Firefox, a veces el robot ni siquiera ve empezar la navegación (visto en CI ~1 de cada 3
 // pasadas completas, en páginas distintas). Allí se reintenta una vez y queda anotado en el registro;
 // la página igual tiene que responder bien y pasar todas las comprobaciones.
+// En WebKit pasa mucho menos (4 de unas 9.000 cargas, con la máquina muy cargada): se queda en blanco aunque el
+// servidor contestó en milisegundos.
 // inicioIntento: cuándo empezó el intento que funcionó (para medir el tiempo de carga real).
 let inicioIntento = 0;
 async function ir(page, url) {
   let res;
   inicioIntento = Date.now();
   try {
-    res = await page.goto(url, { waitUntil: 'commit', timeout: NAVEGADOR === 'firefox' ? 15000 : 30000 });
+    res = await page.goto(url, { waitUntil: 'commit', timeout: NAVEGADOR === 'chromium' ? 30000 : 15000 });
   } catch (e) {
-    if (NAVEGADOR !== 'firefox' || e.name !== 'TimeoutError') throw e;
-    console.log(`  (firefox: el robot no vio la navegación a ${url}; se reintenta una vez)`);
+    if (NAVEGADOR === 'chromium' || e.name !== 'TimeoutError') throw e;
+    console.log(`  (${NAVEGADOR}: el robot no vio la navegación a ${url}; se reintenta una vez)`);
     inicioIntento = Date.now();
     res = await page.goto(url, { waitUntil: 'commit' });
   }
@@ -1629,6 +1631,34 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   await ctx.close();
   intermedio.close();
   intermedio.closeAllConnections();
+}
+
+// Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
+if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
+  await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {
+    let colgadas = 0;
+    const intermedio = createServer((pide, da) => {
+      if (cual.test(pide.url.split('?')[0]) && colgadas === 0) { colgadas++; return; } // nunca se contesta
+      const u = new URL(BASE);
+      const alServidor = pedirHTTP({ hostname: u.hostname, port: u.port, path: pide.url, method: pide.method, headers: pide.headers }, (r) => {
+        da.writeHead(r.statusCode, r.headers);
+        r.pipe(da);
+      });
+      alServidor.on('error', () => da.destroy());
+      pide.pipe(alServidor);
+    });
+    await new Promise((listo) => intermedio.listen(0, '127.0.0.1', listo));
+    const ctx = await browser.newContext(opciones(vistas[0]));
+    const page = await ctx.newPage();
+    await ir(page, `http://127.0.0.1:${intermedio.address().port}/rutas/programacion?probar=1`);
+    await page.check('.lenguaje-opcion input[value=js]');
+    await page.click('.lenguaje-confirmar .boton');
+    const enciende = await page.waitForFunction(() => document.getElementById('comprobar')?.disabled === false, null, { timeout: 25000 }).then(() => true, () => false);
+    ok(`aula: si se cuelga ${que}, se repite solo`, colgadas === 1 && enciende, `${colgadas} colgada`);
+    await ctx.close();
+    intermedio.close();
+    intermedio.closeAllConnections();
+  }));
 }
 
 // Con una conexión lenta el editor puede cargar antes que aula.js. Los botones tienen que encenderse igual.
