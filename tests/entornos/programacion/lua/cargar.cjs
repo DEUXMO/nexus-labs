@@ -34,15 +34,22 @@ for (const nivel of niveles) {
   for (const reto of nivel.retos) {
     const s = soluciones[reto.id];
     programas.push([`${reto.id} ejemplo`, texto(reto.ejemplo)], [`${reto.id} inicial`, texto(reto.inicial)], [`${reto.id} solución`, s.solucion]);
+    (s.otras || []).forEach((o, i) => programas.push([`${reto.id} solución ${i + 2}`, o]));
     s.mal.forEach((m, i) => programas.push([`${reto.id} error ${i + 1}`, m]));
   }
 }
+// Programas que recorren una tabla con «pairs» sin ordenarla: lo que muestran cambia de una vez a otra.
+const sinOrden = new Set(['LUA-6.2.3 error 1']);
+// Una tabla mostrada con print sale con su dirección en la memoria, que también cambia. Y un ciclo sin final se
+// corta en un sitio distinto cada vez: de esos basta con el principio.
+const parejo = (t) => (t.length > 2000 ? `${t.slice(0, 200)}…` : t).replace(/\btable: 0x[0-9a-f]+/g, 'table: …');
 module.exports = {
+  parejo,
   raiz, leer, correr, evaluar, niveles, soluciones, texto,
-  programas: programas.filter(([, codigo]) => codigo.trim() !== ''),
+  programas: programas.filter(([nombre, codigo]) => codigo.trim() !== '' && !sinOrden.has(nombre)),
   // Lo que muestra el motor y si termina bien.
   async simular(codigo) {
     const r = await correr(codigo);
-    return { bien: !r.error, texto: r.texto };
+    return { bien: !r.error, texto: parejo(r.texto) };
   },
 };

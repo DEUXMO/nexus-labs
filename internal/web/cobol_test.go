@@ -210,13 +210,13 @@ func TestAprenderConLua(t *testing.T) {
 	n.entrarComoAna()
 	n.debe("/rutas/programacion", []string{`value="lua"`}, nil)
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 12 retos"}, []string{"COBOL"})
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "Tu primer programa en Lua", "0 de 96 retos"}, []string{"COBOL"})
 	n.debe("/aula/programacion/LUA-1.1.2", []string{`data-lenguaje-activo="lua"`, `data-entorno="programacion"`, "main.lua", "Lua 5.4"}, []string{"Paso a paso"})
 	n.completar("LUA-1.1.1")
 	n.escoger("c")
 	n.debe("/rutas/programacion", []string{"Aprendes con C", "0 de 96 retos"}, nil)
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"1 de 96 retos"}, nil)
 }
 
 // Prolog entra igual: su nivel, su editor y su avance aparte.
@@ -230,7 +230,7 @@ func TestAprenderConProlog(t *testing.T) {
 	n.debe("/aula/programacion/PRO-1.1.2", []string{`data-lenguaje-activo="pro"`, `data-entorno="programacion"`, "main.pl", "Prolog"}, []string{"Paso a paso"})
 	n.completar("PRO-1.1.1")
 	n.escoger("lua")
-	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 12 retos"}, nil)
+	n.debe("/rutas/programacion", []string{"Aprendes con Lua", "0 de 96 retos"}, nil)
 	n.escoger("pro")
 	n.debe("/rutas/programacion", []string{"1 de 12 retos"}, nil)
 }
