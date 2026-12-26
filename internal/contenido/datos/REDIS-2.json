@@ -1,0 +1,88 @@
+{
+  "id": "REDIS-2",
+  "nombre": "Expiración y caché: TTL y EX",
+  "pasos": [
+    "Datos que caducan",
+    "Poner fecha a lo que ya existe",
+    "La trampa de volver a guardar",
+    "Guardar solo si no existe"
+  ],
+  "retos": [
+    {
+      "id": "REDIS-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Datos que caducan",
+      "entorno": "redis",
+      "explicacion": "Una sesión abierta no debe durar para siempre. Con `EX` dices cuántos segundos vive la clave; al terminar, Redis la borra solo.\n\n`TTL` responde cuántos segundos le quedan.",
+      "ejemplo": "SET cache:portada \"ok\" EX 120\nTTL cache:portada",
+      "despues": "Pulsa «Adelantar 1 min» y verás cómo se acerca el final de cada clave.",
+      "tarea": "Guarda `sesion:bruno` con el valor `activa` durante `1800` segundos y consulta cuánto le queda.",
+      "pista": "Añade `EX 1800` al final del `SET`. Debajo, usa `TTL`.",
+      "inicial": {
+        "comandos.redis": "# Crea la sesión de Bruno y mira cuánto le queda\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-2.1.1"
+      },
+      "exito": "¡Muy bien! La sesión de Bruno se borrará sola en media hora."
+    },
+    {
+      "id": "REDIS-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Poner fecha a lo que ya existe",
+      "entorno": "redis",
+      "explicacion": "`EXPIRE` le pone tiempo de vida a una clave que ya existe, sea del tipo que sea, sin tocar sus datos.",
+      "ejemplo": "SET aviso \"hoy hay clase\"\nEXPIRE aviso 60",
+      "despues": "`TTL` responde `-1` si la clave no caduca y `-2` si no existe. Con `PERSIST` le quitas la caducidad.",
+      "tarea": "Haz que `cola:tareas` caduque dentro de `600` segundos.",
+      "pista": "`EXPIRE` lleva la clave y los segundos.",
+      "inicial": {
+        "comandos.redis": "# La cola no caduca todavía\nTTL cola:tareas\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-2.2.1"
+      },
+      "exito": "¡Correcto! La cola conserva sus datos y ahora vence en 10 minutos."
+    },
+    {
+      "id": "REDIS-2.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La trampa de volver a guardar",
+      "entorno": "redis",
+      "explicacion": "Cuidado: si haces `SET` sobre una clave que caduca, el tiempo de vida **se pierde** y la clave se queda para siempre.\n\n`KEEPTTL` cambia el valor y conserva el tiempo que quedaba.",
+      "ejemplo": "SET nota \"borrador\" EX 90\nSET nota \"final\" KEEPTTL\nTTL nota",
+      "despues": "Es un error muy común: sesiones que nunca caducan porque alguien actualizó el valor.",
+      "tarea": "Cambia `sesion:ana` a `ausente` sin que pierda su tiempo de vida.",
+      "pista": "Es un `SET` normal con `KEEPTTL` al final.",
+      "inicial": {
+        "comandos.redis": "SET sesion:ana \"ausente\"\nTTL sesion:ana\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-2.3.1"
+      },
+      "exito": "¡Bien visto! Cambiaste el valor y el vencimiento sigue igual."
+    },
+    {
+      "id": "REDIS-2.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Guardar solo si no existe",
+      "entorno": "redis",
+      "explicacion": "Una **caché** guarda un resultado que costó calcular, para no repetir el trabajo.\n\nCon `NX`, `SET` solo guarda si la clave no existe. Si ya estaba, responde `(nil)` y no toca nada.",
+      "ejemplo": "SET turno \"ana\" NX\nSET turno \"bruno\" NX\nGET turno",
+      "despues": "Así, si dos procesos llegan a la vez, el segundo no pisa lo que hizo el primero.",
+      "tarea": "Guarda `cache:inicio` con el valor `lista` durante `300` segundos, solo si no existe.",
+      "pista": "Puedes juntar las dos opciones: `EX 300 NX`.",
+      "inicial": {
+        "comandos.redis": "# Guarda la caché solo si no existe\n"
+      },
+      "comprobar": {
+        "validador": "REDIS-2.4.1"
+      },
+      "exito": "¡Excelente! Solo se guarda si no había nada: así dos procesos no se pisan."
+    }
+  ]
+}

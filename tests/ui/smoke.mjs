@@ -1040,8 +1040,8 @@ if (process.env.WEB === '1') {
     await page.screenshot({ path: `${OUT}api-${vista.nombre}.png` });
 
     if (vista.isMobile) {
-      // Etapa 22: las 8 aulas con entorno propio comparten cabecera, franja de avance y barra de abajo.
-      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
+      // Etapa 22: las aulas con entorno propio comparten cabecera, franja de avance y barra de abajo.
+      const talleres = { web: 'web/WEB-10.1.1', api: 'web/WEB-5.1.1', sql: 'datos/SQL-4.1.1', nosql: 'datos/NOSQL-3.1.1', redis: 'datos/REDIS-6.4.1', git: 'git/GIT-10.1.1', linux: 'linux/LIN-11.1.1', docker: 'docker/DOCK-6.1.1', seguridad: 'seguridad/SEG-12.1.1' };
       for (const [nombre, reto] of Object.entries(talleres)) {
         await ir(page, `${BASE}/aula/${reto}`);
         await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -1089,9 +1089,9 @@ if (process.env.DATOS === '1') {
     });
 
     await ir(page, BASE + '/rutas/datos');
-    ok(`${id}: /rutas/datos muestra 2 partes y 16 niveles sin elegir lenguaje`,
-      (await page.locator('.parte-tarjeta').count()) === 2 &&
-      (await page.locator('.tarjeta-nivel').count()) === 16 &&
+    ok(`${id}: /rutas/datos muestra 3 partes y 22 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 3 &&
+      (await page.locator('.tarjeta-nivel').count()) === 22 &&
       (await page.locator('#lenguaje').count()) === 0);
     const desbordeRuta = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/datos sin scroll horizontal`, desbordeRuta <= 0, `${desbordeRuta}px`);
@@ -1215,7 +1215,44 @@ if (process.env.DATOS === '1') {
     ok(`${id}: Explorador NoSQL sin scroll horizontal`, dPadreN <= 0 && dMarcoN <= 0, `padre=${dPadreN}px taller=${dMarcoN}px`);
     await page.screenshot({ path: `${OUT}nosql-${vista.nombre}.png` });
 
-    ok(`${id}: consola sin errores en Consola SQL y Explorador NoSQL`,
+    // 3) Consola Redis (REDIS-2.1.1): claves con caducidad, reloj y respuestas sin crear HTML.
+    await ir(page, BASE + '/aula/datos/REDIS-2.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoRedis = await tallerDibujado(page);
+    const editorRedis = marcoRedis.locator('#editor-redis');
+    await editorRedis.waitFor({ state: 'visible' });
+    const correrRedis = async (texto) => {
+      await escribir(editorRedis, texto);
+      if (vista.isMobile) await page.click('#accion-propia');
+      else await marcoRedis.locator('#btn-ejecutar').click();
+    };
+    await correrRedis('SET x "<img src=x onerror=window.__xss=1>"\nGET x\nGET alumno:101');
+    ok(`${id}: Redis responde a cada comando, explica el error y no crea HTML`, (await marcoRedis.locator('.res-redis tbody tr').count()) === 3 &&
+      (await marcoRedis.locator('#res-mensaje').textContent()).includes('guarda un HASH') &&
+      (await marcoRedis.locator('img').count()) === 0 && (await marcoRedis.locator(':root').evaluate(() => window.__xss)) === undefined);
+    const verClaves = async () => { if (vista.isMobile) await marcoRedis.locator('#tab-bases').click(); };
+    await verClaves();
+    await marcoRedis.locator('.clave', { hasText: 'ranking:notas' }).click();
+    ok(`${id}: tocar una clave escribe el comando que la lee`, (await editorRedis.inputValue()).endsWith('ZREVRANGE ranking:notas 0 -1 WITHSCORES') &&
+      (await marcoRedis.locator('.res-redis tbody tr').last().textContent()).includes('1) "ana"'));
+    await verClaves();
+    await marcoRedis.locator('#btn-adelantar').click();
+    ok(`${id}: al adelantar el reloj caduca la caché`, (await marcoRedis.locator('#ayuda-reloj').textContent()) === 'Caducó cache:ranking.' &&
+      (await marcoRedis.locator('.clave', { hasText: 'cache:ranking' }).count()) === 0);
+    await page.screenshot({ path: `${OUT}redis-${vista.nombre}.png` });
+    if (vista.isMobile) await marcoRedis.locator('#tab-consulta').click();
+    await escribir(editorRedis, 'SET sesion:bruno "activa"\nTTL sesion:bruno');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-error', { timeout: 10000 });
+    await escribir(editorRedis, 'SET sesion:bruno "activa" EX 1800\nTTL sesion:bruno');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
+    ok(`${id}: REDIS-2.1.1 aprobado enlaza a REDIS-2.2.1`, (await page.getAttribute('#siguiente', 'href')) === '/aula/datos/REDIS-2.2.1');
+    const dMarcoR = await marcoRedis.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: Consola Redis sin scroll horizontal`, dMarcoR <= 0, `${dMarcoR}px`);
+
+    ok(`${id}: consola sin errores en las consolas SQL, NoSQL y Redis`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();
   }

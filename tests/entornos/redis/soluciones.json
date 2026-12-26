@@ -1,0 +1,122 @@
+{
+  "REDIS-1.1.1": {
+    "inicial": "# Escribe tu comando aquí\n",
+    "solucion": "SET curso:actual \"redis\"",
+    "trampa": "SET curso:actual \"sql\""
+  },
+  "REDIS-1.2.1": {
+    "inicial": "# Lee la sesión de Ana\n",
+    "solucion": "GET sesion:ana",
+    "trampa": "GET alumno:101"
+  },
+  "REDIS-1.3.1": {
+    "inicial": "# Borra la sesión y compruébalo\n",
+    "solucion": "DEL sesion:ana\nEXISTS sesion:ana",
+    "trampa": "SET sesion:ana \"\"\nEXISTS sesion:ana"
+  },
+  "REDIS-1.4.1": {
+    "inicial": "# Guarda las dos aulas con una orden y léelas con otra\n",
+    "solucion": "MSET aula:1 \"Algoritmos\" aula:2 \"Redes\"\nMGET aula:1 aula:2",
+    "trampa": "SET aula:1 \"Algoritmos\"\nSET aula:2 \"Redes\"\nMGET aula:1 aula:2"
+  },
+  "REDIS-2.1.1": {
+    "inicial": "# Crea la sesión de Bruno y mira cuánto le queda\n",
+    "solucion": "SET sesion:bruno \"activa\" EX 1800\nTTL sesion:bruno",
+    "trampa": "SET sesion:bruno \"activa\"\nTTL sesion:bruno"
+  },
+  "REDIS-2.2.1": {
+    "inicial": "# La cola no caduca todavía\nTTL cola:tareas\n",
+    "solucion": "EXPIRE cola:tareas 600",
+    "trampa": "EXPIRE cola:tareas 60"
+  },
+  "REDIS-2.3.1": {
+    "inicial": "SET sesion:ana \"ausente\"\nTTL sesion:ana\n",
+    "solucion": "SET sesion:ana \"ausente\" KEEPTTL",
+    "trampa": "SET sesion:ana \"ausente\""
+  },
+  "REDIS-2.4.1": {
+    "inicial": "# Guarda la caché solo si no existe\n",
+    "solucion": "SET cache:inicio \"lista\" EX 300 NX",
+    "trampa": "SET cache:inicio \"lista\" EX 300"
+  },
+  "REDIS-3.1.1": {
+    "inicial": "# Crea la ficha de Bruno\n",
+    "solucion": "HSET alumno:102 nombre \"Bruno Paz\" curso \"Redes\"",
+    "trampa": "HSET alumno:102 nombre \"Bruno Paz\""
+  },
+  "REDIS-3.2.1": {
+    "inicial": "# Trae solo el nombre\n",
+    "solucion": "HGET alumno:101 nombre",
+    "trampa": "HGETALL alumno:101"
+  },
+  "REDIS-3.3.1": {
+    "inicial": "# Ana subió de nivel\n",
+    "solucion": "HINCRBY alumno:101 nivel 1\nHGETALL alumno:101",
+    "trampa": "HSET alumno:101 nivel 3\nHGETALL alumno:101"
+  },
+  "REDIS-3.4.1": {
+    "inicial": "# Quita el curso, pero no la ficha\nHGETALL alumno:101\n",
+    "solucion": "HDEL alumno:101 curso",
+    "trampa": "DEL alumno:101"
+  },
+  "REDIS-4.1.1": {
+    "inicial": "# Llega una tarea nueva\n",
+    "solucion": "LPUSH cola:tareas \"publicar:notas\"",
+    "trampa": "RPUSH cola:tareas \"publicar:notas\""
+  },
+  "REDIS-4.2.1": {
+    "inicial": "# Atiende la tarea que lleva más tiempo esperando\n",
+    "solucion": "RPOP cola:tareas",
+    "trampa": "LPOP cola:tareas"
+  },
+  "REDIS-4.3.1": {
+    "inicial": "# ¿Cuántas tareas hay? ¿Cuáles son?\n",
+    "solucion": "LLEN cola:tareas\nLRANGE cola:tareas 0 -1",
+    "trampa": "LLEN cola:tareas\nLRANGE cola:tareas 0 1"
+  },
+  "REDIS-4.4.1": {
+    "inicial": "# Conserva solo las 2 más recientes\nLRANGE cola:tareas 0 -1\n",
+    "solucion": "LTRIM cola:tareas 0 1",
+    "trampa": "LTRIM cola:tareas 0 2"
+  },
+  "REDIS-5.1.1": {
+    "inicial": "# Fabio sacó 97\n",
+    "solucion": "ZADD ranking:notas 97 \"fabio\"",
+    "trampa": "ZADD ranking:notas 79 \"fabio\""
+  },
+  "REDIS-5.2.1": {
+    "inicial": "# ¿Quiénes están en el podio?\n",
+    "solucion": "ZREVRANGE ranking:notas 0 2 WITHSCORES",
+    "trampa": "ZRANGE ranking:notas 0 2 WITHSCORES"
+  },
+  "REDIS-5.3.1": {
+    "inicial": "# Con ZADD, Diego se quedaría con 5 puntos en total\nZADD ranking:notas 5 \"diego\"\n",
+    "solucion": "ZINCRBY ranking:notas 5 \"diego\"",
+    "trampa": "ZADD ranking:notas 5 \"diego\""
+  },
+  "REDIS-5.4.1": {
+    "inicial": "# Busca a Carla en el ranking\n",
+    "solucion": "ZREVRANK ranking:notas \"carla\"\nZSCORE ranking:notas \"carla\"",
+    "trampa": "ZRANK ranking:notas \"carla\"\nZSCORE ranking:notas \"carla\""
+  },
+  "REDIS-6.1.1": {
+    "inicial": "# 1. Cambia de base  2. Crea la sesión  3. Ponle caducidad\n",
+    "solucion": "SELECT 1\nHSET sesion:101 nombre \"Ana\" rol \"estudiante\"\nEXPIRE sesion:101 1800",
+    "trampa": "HSET sesion:101 nombre \"Ana\" rol \"estudiante\"\nEXPIRE sesion:101 1800"
+  },
+  "REDIS-6.2.1": {
+    "inicial": "# Llegaron 3 visitas, una por una\n",
+    "solucion": "INCR visitas:inicio\nINCR visitas:inicio\nINCR visitas:inicio\nGET visitas:inicio",
+    "trampa": "SET visitas:inicio 3\nGET visitas:inicio"
+  },
+  "REDIS-6.3.1": {
+    "inicial": "# Diego entregó el trabajo final: +20 puntos\n",
+    "solucion": "ZINCRBY ranking:notas 20 \"diego\"\nDEL cache:ranking",
+    "trampa": "ZINCRBY ranking:notas 20 \"diego\""
+  },
+  "REDIS-6.4.1": {
+    "inicial": "# Base 0: visita y caché\n\n# Base 1: sesión\n",
+    "solucion": "INCR visitas:panel\nSET cache:panel \"listo\" EX 120\nSELECT 1\nSET sesion:ana \"activa\" EX 1800",
+    "trampa": "INCR visitas:panel\nSET cache:panel \"listo\" EX 120\nSET sesion:ana \"activa\" EX 1800"
+  }
+}

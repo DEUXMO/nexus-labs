@@ -16,6 +16,6 @@ Programa la parte de MongoDB de `docs/diseno/23-bases-de-datos-entornos/`. Todo 
 - Sin botón «Limpiar» ni colores en el editor. Los documentos sí llevan color.
 - En el teléfono, «+ Nueva BD» está en la pestaña «Bases».
 
-**Falta:** Redis y Neo4j, con sus propios retos.
+**Sigue en:** [Redis](2026-12-26-redis-etapa-23.md), y después Neo4j.
 
 **Cómo deshacerlo:** revertir el PR. Las consultas guardadas siguen valiendo, salvo las que usen las órdenes nuevas.

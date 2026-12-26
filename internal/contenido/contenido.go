@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -128,6 +129,8 @@ type Parte struct {
 	Nombre  string
 	Resumen string
 	Niveles []*Nivel
+
+	interruptor string // si no está vacío, la parte solo existe con ese interruptor encendido (ver SinPartesApagadas)
 }
 
 // Curso es una ruta con sus niveles en el orden en que se recorren.
@@ -176,6 +179,26 @@ func (c *Curso) Solo(visible func(lenguaje string) bool) *Curso {
 	// Nadie aprende ahora con los niveles compartidos: se enseñan los del primer lenguaje que se ve.
 	primero := v.variantes[0]
 	v.Niveles, v.Partes, v.retos = primero.Niveles, primero.Partes, primero.retos
+	return &v
+}
+
+// SinPartesApagadas devuelve el curso sin las partes cuyo interruptor está apagado: ni se ven, ni cuentan
+// para el avance, ni se abren sus retos. Es el mismo curso si no falta ninguna. No cambia el original.
+func (c *Curso) SinPartesApagadas(encendido func(interruptor string) bool) *Curso {
+	fuera := map[int]bool{}
+	for _, p := range c.Partes {
+		if p.interruptor != "" && !encendido(p.interruptor) {
+			fuera[p.Numero] = true
+		}
+	}
+	if len(fuera) == 0 {
+		return c
+	}
+	v := *c
+	v.Partes = slices.DeleteFunc(slices.Clone(c.Partes), func(p *Parte) bool { return fuera[p.Numero] })
+	v.Niveles = slices.DeleteFunc(slices.Clone(c.Niveles), func(n *Nivel) bool { return fuera[n.Parte] })
+	v.retos = maps.Clone(c.retos)
+	maps.DeleteFunc(v.retos, func(_ string, r *Reto) bool { return fuera[r.Nivel.Parte] })
 	return &v
 }
 
@@ -265,6 +288,8 @@ type parteIndice struct {
 	Nombre  string   `json:"nombre"`
 	Resumen string   `json:"resumen,omitempty"`
 	Niveles []string `json:"niveles"`
+
+	Interruptor string `json:"interruptor,omitempty"` // la parte se oculta entera mientras esté apagado
 }
 
 type nivelIndice struct {
@@ -422,7 +447,7 @@ func cargarNiveles(fsys fs.FS, c *Curso, niveles []nivelIndice, partes []parteIn
 			if len(p.Niveles) == 0 {
 				return nil, fmt.Errorf("%s/indice.json: la parte %d no tiene niveles", slug, p.Numero)
 			}
-			parte := &Parte{Numero: p.Numero, Nombre: p.Nombre, Resumen: p.Resumen}
+			parte := &Parte{Numero: p.Numero, Nombre: p.Nombre, Resumen: p.Resumen, interruptor: p.Interruptor}
 			for _, id := range p.Niveles {
 				n := porID[id]
 				if n == nil {

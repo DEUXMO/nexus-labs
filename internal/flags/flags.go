@@ -62,6 +62,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 32 retos NOSQL-1..8 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-redis": {
+		Descripcion: "Consola Redis simulada en memoria y su parte del curso Bases de datos; apagado, la parte no se ve (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 24 retos REDIS-1..6 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-git": {
 		Descripcion: "Taller Git simulado en memoria para retos de control de versiones y ramas (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
