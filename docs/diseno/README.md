@@ -25,13 +25,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 23: [23-bases-de-datos-entornos/](23-bases-de-datos-entornos/) | **Etapa 23 (PC y móvil):** entornos completos de Bases de Datos con múltiples BD (`+ Nueva BD`, `CREATE DATABASE`, `USE`/`\c`, `SHOW DATABASES`/`\l`, `DROP DATABASE`, `EXPLAIN`): `PostgreSQL (pgAdmin 4)` ↔ `MySQL (Workbench)` y `NoSQL` (`MongoDB Compass` multi-BD, `RedisInsight` y `Neo4j Browser`). |
 | **Aprobado y pendiente de programar** | Etapa 24: [24-bases-de-datos-catalogo/](24-bases-de-datos-catalogo/) | **Etapa 24 (PC y móvil):** catálogo de `03 · Bases de datos` separado en **Relacionales · SQL** (`PostgreSQL`, `MySQL`; comparten `SQL-1` a `SQL-8`) y **No relacionales · NoSQL** (`MongoDB`, `Redis`, `Neo4j`; niveles propios y aula dedicada sin mezclar pestañas), más `/admin` desplegable y `/cuenta`. |
 | **Aprobado y pendiente de programar** | Etapa 25: [25-migracion-progreso/](25-migracion-progreso/) | **Etapa 25 (Fase 5, interruptor `migracion-v1`):** importación opcional y aditiva de progreso JSON (`LOG-n` y `DOCK-n`) desde `/cuenta` sin pedir contraseña antigua, franja discreta ocultable en `/inicio`, tablero de corte/retiro en `/admin` y pasada móvil `390 px`. |
+| **Aprobado y pendiente de programar** | Etapa 26: [26-entrar-con-google/](26-entrar-con-google/) | **Etapa 26 (interruptor `oauth-google`):** acceso y registro opcional con Google (`/entrar`, `/crear-cuenta` conservando el avance de prueba), vinculación segura confirmando la contraseña local una vez, `Métodos de acceso` en `/cuenta` con protección anti-bloqueo y `<dialog>`, panel `/admin` y pasada móvil `390 px`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 25)
+## Índice completo de mockups (etapas 1 a 26)
 
-Inventario verificado en `docs/diseno/`: **387 imágenes PNG** y **93 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 25 añaden `310 PNG` y `48 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **403 imágenes PNG** y **96 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 26 añaden `326 PNG` y `51 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -60,7 +61,8 @@ Inventario verificado en `docs/diseno/`: **387 imágenes PNG** y **93 fuentes HT
 | 23 | [23-bases-de-datos-entornos](23-bases-de-datos-entornos/) | 24 | 4 | Entornos completos de Bases de Datos en PC y móvil: SQL multi-BD (`PostgreSQL` `pgAdmin 4` ↔ `MySQL` `Workbench`, `EXPLAIN` y `+ Nueva BD`) y NoSQL multi-BD (`MongoDB Compass`, `RedisInsight` y `Neo4j Browser` con grafo SVG académico) |
 | 24 | [24-bases-de-datos-catalogo](24-bases-de-datos-catalogo/) | 22 | 4 | Catálogo de Bases de datos en PC y móvil separado en Relacionales · SQL (`PostgreSQL`, `MySQL`) y No relacionales · NoSQL (`MongoDB`, `Redis`, `Neo4j`), aulas dedicadas sin pestañas cruzadas, `/admin` desplegable y `/cuenta` |
 | 25 | [25-migracion-progreso](25-migracion-progreso/) | 16 | 3 | Migración opcional de progreso (Fase 5, interruptor `migracion-v1`) en PC y móvil: importación JSON aditiva (`LOG-n` y `DOCK-n`) en `/cuenta`, aviso discreto ocultable en `/inicio` y control de corte/retiro en `/admin` |
-| **Total** | | **387** | **93** | |
+| 26 | [26-entrar-con-google](26-entrar-con-google/) | 16 | 3 | Entrar con Google (interruptor `oauth-google`) en PC y móvil: acceso y registro conservando el avance de prueba, vinculación segura con contraseña actual, `Métodos de acceso` en `/cuenta` y control en `/admin` |
+| **Total** | | **403** | **96** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -529,6 +531,24 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
 - **Importación aditiva e idempotente (`migracion-v1`):** aceptar JSON de `LOG-n` y `DOCK-n` sin pedir contraseña antigua, validar y mostrar vista previa antes de escribir en base de datos, y omitir retos ya completados para no duplicar XP ni sobrescribir progreso previo.
 - **Accesibilidad y claridad:** usar selector de archivo en español, `<details>` cerrado por defecto para la ayuda de exportación, `aria-invalid` inicial `"false"` sincronizado a `"true"` + `aria-describedby` dinámico y foco al campo inválido en error, y una sola región `role="status" aria-live="polite"`.
 - **Aviso y control de corte:** mantener la franja de `/inicio` compacta (`< 64 px`), no modal y ocultable; en `/admin`, mostrar solo iniciales en las migraciones recientes y bloquear `Retirar versión anterior` hasta que exista confirmación explícita.
+
+## 26. Entrar con Google (acceso opcional)
+
+Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y controles táctiles `≥ 44 px`. Añade el acceso y registro opcional con Google manteniendo siempre operativo el acceso con correo y contraseña.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Acceso, registro y vinculación (PC `1440 px`) | [Entrar oscuro](26-entrar-con-google/1-entrar-google-pc-oscuro.png) · [Entrar claro](26-entrar-con-google/2-entrar-google-pc-claro.png) · [Crear oscuro](26-entrar-con-google/3-crear-cuenta-google-pc-oscuro.png) · [Crear claro](26-entrar-con-google/4-crear-cuenta-google-pc-claro.png) · [Vincular oscuro](26-entrar-con-google/5-vincular-google-pc-oscuro.png) · [Vincular claro](26-entrar-con-google/6-vincular-google-pc-claro.png) · [Error oscuro](26-entrar-con-google/7-error-google-pc-oscuro.png) · [Error claro](26-entrar-con-google/8-error-google-pc-claro.png) | Botón neutro **`Continuar con Google`** / **`Crear cuenta con Google`** con icono SVG inline (sin scripts externos) conservando el botón `--senal` del formulario; avance de prueba (`3 de 12 retos`) al registrarse; verificación única con contraseña actual al vincular una cuenta existente; alerta recuperable `role="alert"` |
+| `Mi cuenta` y Panel `/admin` (PC `1440 px`) | [Cuenta oscuro](26-entrar-con-google/9-cuenta-metodos-google-pc-oscuro.png) · [Cuenta claro](26-entrar-con-google/10-cuenta-metodos-google-pc-claro.png) · [Admin oscuro](26-entrar-con-google/11-admin-oauth-google-pc-oscuro.png) · [Admin claro](26-entrar-con-google/12-admin-oauth-google-pc-claro.png) | Bloque centrado **`Métodos de acceso`** en `/cuenta` con protección anti-bloqueo y `<dialog>` nativo al desvincular Google; vista `/admin` con interruptor `oauth-google`, 3 KPIs (`24`, `41`, `0`), tabla anónima por iniciales (`AR`, `LV`, `SP`, `DM`) y lista de variables en Render (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `/auth/google/callback`, PKCE + `state`) |
+| Versión móvil (`390 px`) | [Entrar oscuro](26-entrar-con-google/13-entrar-google-movil-oscuro.png) · [Entrar claro](26-entrar-con-google/14-entrar-google-movil-claro.png) · [Cuenta oscuro](26-entrar-con-google/15-cuenta-google-movil-oscuro.png) · [Cuenta claro](26-entrar-con-google/16-cuenta-google-movil-claro.png) | Acceso arriba para evitar que el teclado virtual tape el botón principal; cuenta solo Google con desvinculación protegida hasta crear contraseña de respaldo; controles táctiles `≥ 44 px` (`0 px` de desborde en `390` y `360 px`) |
+
+**Fuentes HTML interactivas:** [1-acceso-google-pc.html](26-entrar-con-google/fuente/1-acceso-google-pc.html) · [2-cuenta-y-admin-google-pc.html](26-entrar-con-google/fuente/2-cuenta-y-admin-google-pc.html) · [3-acceso-google-movil.html](26-entrar-con-google/fuente/3-acceso-google-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Interruptor `oauth-google` y respaldo local:** leer `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` desde variables cifradas en Render, implementar OpenID Connect con PKCE y `state`, y mantener siempre activo el acceso con correo y contraseña (apagar `oauth-google` solo oculta el botón sin cerrar sesiones abiertas).
+- **Seguridad anti-secuestro y anti-bloqueo:** exigir la contraseña local actual una sola vez al vincular un correo existente; en `/cuenta`, bloquear la desvinculación de Google si no hay contraseña local activa y confirmar mediante `<dialog>` nativo (`showModal()`, `overscroll-behavior: contain`).
+- **Accesibilidad y móvil:** usar `<form>` nativo con `<label for>`, `autocomplete` semántico (`username`, `name`, `current-password`, `new-password`), `inputmode="email"`, `spellcheck="false"`, `enterkeyhint`, toggle `Mostrar`/`Ocultar`, errores dinámicos con `aria-invalid`/`aria-describedby`/`role="alert"`, acceso arriba en móvil y controles táctiles `≥ 44 px`.
 
 ## Comparativas de referencia (2026-12-23)
 
