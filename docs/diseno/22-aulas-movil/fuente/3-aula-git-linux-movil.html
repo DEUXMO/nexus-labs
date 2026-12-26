@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 22 · 3/4 · Práctica de Git y Terminal Linux en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220; --superficie: #121b2c; --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b; --linea: #24324a; --borde-control: #5e7393;
+      --texto: #e6edf6; --secundario: #a9b8cc; --senal: #38bdf8; --tinta-senal: #04121f;
+      --exito: #22c55e; --exito-fondo: #0e291d; --exito-texto: #86efac;
+      --aviso-fondo: #2b210e; --aviso-texto: #fde68a; --aviso-borde: #d97706;
+      --ruta-git: #fb923c; --ruta-linux: #a3e635;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa; --superficie: #ffffff; --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9; --linea: #d5dde8; --borde-control: #64748b;
+      --texto: #0f1a2a; --secundario: #4a5a70; --senal: #0369a1; --tinta-senal: #ffffff;
+      --exito: #15803d; --exito-fondo: #ecfdf5; --exito-texto: #166534;
+      --aviso-fondo: #fef3c7; --aviso-texto: #92400e; --aviso-borde: #b45309;
+      --ruta-git: #c2410c; --ruta-linux: #4d7c0f;
+      color-scheme: light;
+    }
+
+    html { scroll-padding-bottom: 84px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .movil-wrap { width: 100%; max-width: 390px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--fondo); }
+
+    .maqueta-bar {
+      padding: 6px 10px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: grid; gap: 5px; font-size: 10.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 5px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 26px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 10.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .aula-cab {
+      min-height: 54px; padding: 4px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-volver {
+      min-height: 44px; padding: 0 8px 0 4px; display: inline-flex; align-items: center; gap: 3px;
+      font-size: 12.5px; font-weight: 700; color: var(--senal); white-space: nowrap; flex-shrink: 0;
+    }
+    .cab-centro { min-width: 0; flex: 1; text-align: center; line-height: 1.2; }
+    .cab-centro strong { display: block; font-size: 12px; color: var(--texto); }
+    .cab-centro span { font-size: 10.5px; color: var(--secundario); font-variant-numeric: tabular-nums; }
+    .btn-tema {
+      min-height: 44px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .avance-franja { padding: 6px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea); display: grid; gap: 4px; }
+    .avance-fila { display: flex; justify-content: space-between; font-size: 11px; color: var(--secundario); }
+    .avance-fila strong { color: var(--texto); }
+    .avance-track { height: 4px; border-radius: 999px; background: var(--superficie-elevada); overflow: hidden; }
+    .avance-fill { display: block; height: 100%; border-radius: 999px; background: var(--c-acento, var(--ruta-git)); }
+
+    .top-tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    .top-tab { position: relative; min-height: 44px; border: 0; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--secundario); }
+    .top-tab[aria-selected="true"] { color: var(--texto); }
+    .top-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--c-acento, var(--ruta-git)); }
+
+    main > * { min-width: 0; }
+    main { flex: 1; padding: 10px 10px 84px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+    .entorno-card { min-width: 0; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; display: grid; }
+    .entorno-cab {
+      padding: 7px 10px; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .entorno-nom { font-size: 12px; font-weight: 800; color: var(--texto); }
+    .rama-pill {
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c-acento, var(--ruta-git));
+      background: color-mix(in srgb, var(--c-acento, var(--ruta-git)) 14%, var(--fondo));
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; color: var(--texto);
+    }
+
+    .sub-tabs { min-width: 0; max-width: 100%; display: flex; border-bottom: 1px solid var(--linea); background: var(--superficie); overflow-x: auto; }
+    .sub-tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 9px; border: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .sub-tab[aria-selected="true"] { color: var(--senal); }
+    .sub-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-block-end: 3px solid var(--senal); }
+
+    .term-salida { min-width: 0; max-width: 100%;
+      margin: 0; padding: 11px; background: var(--fondo-codigo); min-height: 220px;
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.55;
+      color: var(--texto); overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    .t-ok { color: var(--exito-texto); }
+    .t-av { color: var(--aviso-texto); }
+    .t-dim { color: var(--secundario); }
+
+    .prompt-row {
+      padding: 8px; border-top: 1px solid var(--linea); background: var(--superficie);
+      display: grid; gap: 6px;
+    }
+    .prompt-lbl { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: var(--secundario); }
+    .prompt-inp-wrap { display: flex; gap: 6px; align-items: center; }
+    .prompt-inp {
+      flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--texto);
+    }
+    .btn-enter {
+      width: 44px; height: 44px; border-radius: 9px; flex-shrink: 0;
+      border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal);
+      font-size: 18px; font-weight: 800; display: grid; place-items: center;
+    }
+
+    .chips-bar {
+      padding: 8px; border-top: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; gap: 6px; overflow-x: auto;
+    }
+    .chip-cmd {
+      min-height: 36px; padding: 0 11px; border-radius: 8px; flex-shrink: 0;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 700; color: var(--texto);
+    }
+
+    .lista-panel { list-style: none; padding: 10px; margin: 0; display: grid; gap: 8px; background: var(--fondo-codigo); min-height: 220px; align-content: start; }
+    .fila-panel {
+      padding: 9px 10px; border-radius: 9px; border: 1px solid var(--linea); background: var(--superficie);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px;
+    }
+    .fila-panel code { font-family: "JetBrains Mono", monospace; color: var(--texto); font-size: 11.5px; }
+    .grafo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ruta-git); flex-shrink: 0; }
+
+    .barra-inf {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 390px; z-index: 20;
+      padding: 9px 10px max(10px, env(safe-area-inset-bottom));
+      background: var(--superficie); border-top: 1px solid var(--linea);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .btn-ico { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--borde-control); background: var(--fondo); font-size: 18px; display: grid; place-items: center; }
+    .btn-run { flex: 1; min-height: 44px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--borde-control); background: var(--superficie-elevada); font-size: 12.5px; font-weight: 800; color: var(--texto); white-space: nowrap; }
+    .btn-comp { flex: 1.15; min-height: 44px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--senal); background: var(--senal); color: var(--tinta-senal); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="movil-wrap" id="wrap" style="--c-acento: var(--ruta-git);">
+    <div class="maqueta-bar" role="region" aria-label="Control de vista de maqueta">
+      <span><strong>Etapa 22 · 3/4</strong> · Práctica de Git y Terminal Linux móvil (390 px)</span>
+      <div class="maqueta-modos">
+        <button type="button" class="modo-btn" id="est-git" aria-pressed="true">1 · Práctica Git</button>
+        <button type="button" class="modo-btn" id="est-linux" aria-pressed="false">2 · Terminal Linux</button>
+      </div>
+    </div>
+
+    <header class="aula-cab">
+      <a class="btn-volver" href="#ruta">‹ Ruta</a>
+      <div class="cab-centro">
+        <strong id="cab-tit">Nivel 10 · Reto 1 de 3</strong>
+        <span id="cab-xp">GIT-10 · +120 XP</span>
+      </div>
+      <button type="button" class="btn-tema" id="btn-tema" aria-pressed="false">Tema claro</button>
+    </header>
+
+    <div class="avance-franja">
+      <div class="avance-fila">
+        <strong id="avance-parte">Parte 4 de 4 · Proyecto final</strong>
+        <span id="avance-pct">33 %</span>
+      </div>
+      <div class="avance-track"><span class="avance-fill" id="avance-fill" style="width: 33%;"></span></div>
+    </div>
+
+    <div class="top-tabs" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" class="top-tab" aria-selected="false" tabindex="-1">Reto</button>
+      <button type="button" role="tab" class="top-tab" aria-selected="true">Práctica</button>
+    </div>
+
+    <main>
+      <!-- Git -->
+      <section class="entorno-card" id="panel-git" aria-label="Práctica de Git">
+        <div class="entorno-cab">
+          <span class="entorno-nom">Práctica de Git</span>
+          <span class="rama-pill">rama: feat/pago</span>
+        </div>
+        <div class="sub-tabs" role="tablist" aria-label="Paneles de Git">
+          <button type="button" role="tab" class="sub-tab git-tab" data-g="term" aria-selected="true">Terminal</button>
+          <button type="button" role="tab" class="sub-tab git-tab" data-g="cambios" aria-selected="false" tabindex="-1">Cambios (2)</button>
+          <button type="button" role="tab" class="sub-tab git-tab" data-g="hist" aria-selected="false" tabindex="-1">Historial (4)</button>
+        </div>
+        <pre class="term-salida" id="git-term"><span class="t-dim">alumno@nexus:~/proyecto$</span> git status
+En la rama feat/pago
+Cambios sin preparar:
+  <span class="t-av">modificado: pagos.js</span>
+  <span class="t-av">nuevo:      recibo.js</span>
+
+<span class="t-dim">alumno@nexus:~/proyecto$</span> git log -n 2 --oneline
+<span class="t-ok">a4c9f21</span> Agrega cálculo de impuesto
+<span class="t-dim">8b12e04</span> Base versión 3.0</pre>
+        <ul class="lista-panel" id="git-cambios" hidden>
+          <li class="fila-panel"><code>pagos.js</code><span class="t-av mono">Modificado</span></li>
+          <li class="fila-panel"><code>recibo.js</code><span class="t-ok mono">Nuevo</span></li>
+        </ul>
+        <ul class="lista-panel" id="git-hist" hidden>
+          <li class="fila-panel"><span style="display:flex;align-items:center;gap:8px;"><span class="grafo-dot"></span><code>a4c9f21 · Agrega impuesto</code></span><span class="t-dim mono">HEAD</span></li>
+          <li class="fila-panel"><span style="display:flex;align-items:center;gap:8px;"><span class="grafo-dot" style="background:var(--senal);"></span><code>8b12e04 · Base versión 3.0</code></span><span class="t-dim mono">main</span></li>
+          <li class="fila-panel"><span style="display:flex;align-items:center;gap:8px;"><span class="grafo-dot" style="background:var(--secundario);"></span><code>5f01a11 · Pruebas carrito</code></span><span class="t-dim mono">main</span></li>
+          <li class="fila-panel"><span style="display:flex;align-items:center;gap:8px;"><span class="grafo-dot" style="background:var(--secundario);"></span><code>1c2d002 · Commit inicial</code></span><span class="t-dim mono">tag</span></li>
+        </ul>
+        <div class="prompt-row">
+          <span class="prompt-lbl">alumno@nexus:~/proyecto$</span>
+          <div class="prompt-inp-wrap">
+            <input class="prompt-inp" id="inp-git" type="text" value="git add ." aria-label="Comando de Git">
+            <button type="button" class="btn-enter" aria-label="Ejecutar comando Git">↵</button>
+          </div>
+        </div>
+        <div class="chips-bar" aria-label="Atajos de Git">
+          <button type="button" class="chip-cmd" data-fill="inp-git">git status</button>
+          <button type="button" class="chip-cmd" data-fill="inp-git">git add .</button>
+          <button type="button" class="chip-cmd" data-fill="inp-git">git commit</button>
+        </div>
+      </section>
+
+      <!-- Linux -->
+      <section class="entorno-card" id="panel-linux" aria-label="Terminal Linux" hidden>
+        <div class="entorno-cab">
+          <span class="entorno-nom">Terminal Linux</span>
+          <span class="rama-pill" style="--c-acento: var(--ruta-linux);">/home/alumno/proyecto</span>
+        </div>
+        <div class="sub-tabs" role="tablist" aria-label="Paneles de Linux">
+          <button type="button" role="tab" class="sub-tab lin-tab" data-l="term" aria-selected="true">Terminal</button>
+          <button type="button" role="tab" class="sub-tab lin-tab" data-l="fs" aria-selected="false" tabindex="-1">Carpeta y permisos</button>
+        </div>
+        <pre class="term-salida" id="lin-term"><span class="t-dim">alumno@nexus-srv:~$</span> grep "ERROR" app.log
+<span class="t-av">[02:14] ERROR permiso denegado en run.sh</span>
+<span class="t-av">[02:15] ERROR servicio caído</span>
+
+<span class="t-dim">alumno@nexus-srv:~$</span> ls -la run.sh
+<span class="t-ok">-rw-r--r--</span> 1 alumno ops 412 run.sh</pre>
+        <ul class="lista-panel" id="lin-fs" hidden>
+          <li class="fila-panel"><code>run.sh</code><span class="t-av mono">-rw-r--r--</span></li>
+          <li class="fila-panel"><code>app.log</code><span class="t-dim mono">-rw-r--r--</span></li>
+          <li class="fila-panel"><code>config.env</code><span class="t-ok mono">-rw-------</span></li>
+        </ul>
+        <div class="prompt-row">
+          <span class="prompt-lbl">alumno@nexus-srv:~$</span>
+          <div class="prompt-inp-wrap">
+            <input class="prompt-inp" id="inp-lin" type="text" value="chmod +x run.sh" aria-label="Comando Linux">
+            <button type="button" class="btn-enter" aria-label="Ejecutar comando Linux">↵</button>
+          </div>
+        </div>
+        <div class="chips-bar" aria-label="Atajos Linux">
+          <button type="button" class="chip-cmd" data-fill="inp-lin">ls -la</button>
+          <button type="button" class="chip-cmd" data-fill="inp-lin">grep</button>
+          <button type="button" class="chip-cmd" data-fill="inp-lin">chmod</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="barra-inf" role="region" aria-label="Acciones del reto">
+      <button type="button" class="btn-ico" aria-label="Reiniciar entorno">↺</button>
+      <button type="button" class="btn-run" id="btn-run">Limpiar</button>
+      <button type="button" class="btn-comp">Comprobar</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    document.querySelectorAll('.git-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.git-tab').forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+        const g = btn.dataset.g;
+        $('#git-term').hidden = g !== 'term';
+        $('#git-cambios').hidden = g !== 'cambios';
+        $('#git-hist').hidden = g !== 'hist';
+      });
+    });
+    document.querySelectorAll('.lin-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lin-tab').forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
+        const l = btn.dataset.l;
+        $('#lin-term').hidden = l !== 'term';
+        $('#lin-fs').hidden = l !== 'fs';
+      });
+    });
+    document.querySelectorAll('.chip-cmd').forEach((ch) => {
+      ch.addEventListener('click', () => {
+        const inp = document.getElementById(ch.dataset.fill);
+        if (inp) inp.value = ch.textContent;
+      });
+    });
+
+    function aplicar(tipo) {
+      document.querySelectorAll('.modo-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.id === 'est-' + tipo)));
+      $('#panel-git').hidden = tipo !== 'git';
+      $('#panel-linux').hidden = tipo !== 'linux';
+      $('#wrap').style.setProperty('--c-acento', tipo === 'git' ? 'var(--ruta-git)' : 'var(--ruta-linux)');
+      if (tipo === 'git') {
+        $('#cab-tit').textContent = 'Nivel 10 · Reto 1 de 3';
+        $('#cab-xp').textContent = 'GIT-10 · +120 XP';
+        $('#avance-parte').textContent = 'Parte 4 de 4 · Proyecto final';
+        $('#avance-pct').textContent = '33 %';
+        $('#avance-fill').style.width = '33%';
+      } else {
+        $('#cab-tit').textContent = 'Nivel 11 · Reto 2 de 3';
+        $('#cab-xp').textContent = 'LIN-11 · +120 XP';
+        $('#avance-parte').textContent = 'Parte 4 de 4 · Proyecto final';
+        $('#avance-pct').textContent = '67 %';
+        $('#avance-fill').style.width = '67%';
+      }
+    }
+    $('#est-git').addEventListener('click', () => aplicar('git'));
+    $('#est-linux').addEventListener('click', () => aplicar('linux'));
+
+    const btnTema = $('#btn-tema');
+    btnTema.addEventListener('click', () => {
+      const claro = document.documentElement.getAttribute('data-theme') !== 'claro';
+      document.documentElement.setAttribute('data-theme', claro ? 'claro' : 'oscuro');
+      btnTema.setAttribute('aria-pressed', String(claro));
+      btnTema.textContent = claro ? 'Tema oscuro' : 'Tema claro';
+    });
+  </script>
+</body>
+</html>

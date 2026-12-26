@@ -249,6 +249,25 @@ for (const vista of vistas) {
   await esperarURL(page, '**/inicio**');
   const enlaceInicio = (await page.locator('.cabecera-nombre > span:not(.cabecera-avatar):visible').innerText()).trim();
   ok(`${id}: la cabecera enlaza a «Mi cuenta»`, enlaceInicio === (vista.isMobile ? 'Mi cuenta' : 'Ana'), enlaceInicio);
+  if (vista.isMobile) {
+    // Etapa 21: la cabecera de la ruta no se parte en columnas, la parte elegida queda a la vista y nada se sale de su tarjeta.
+    const otra = await page.context().newPage();
+    for (const ancho of [390, 360]) {
+      await otra.setViewportSize({ width: ancho, height: 844 });
+      await ir(otra, BASE + '/rutas/programacion');
+      if (await otra.locator('.ruta-opciones, .lenguaje-form').count()) { await otra.check('.lenguaje-opcion input[value=py]', { force: true }); await otra.click('.lenguaje-confirmar button'); await ir(otra, BASE + '/rutas/programacion'); }
+      if (!(await otra.locator('.parte-tarjeta').count())) break;
+      const alto = await otra.locator('.ruta-cabeza .ruta-orden').evaluate((e) => e.getBoundingClientRect().height);
+      ok(`${id}: a ${ancho}px, los datos de la ruta caben en dos líneas`, alto <= 45, `${alto}px`);
+      await otra.locator('.parte-tarjeta input').last().check({ force: true });
+      const vista6 = await otra.locator('.parte-tarjeta').last().evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; });
+      ok(`${id}: a ${ancho}px, la parte elegida queda a la vista`, vista6 && (await otra.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+      await ir(otra, BASE + '/cuenta');
+      const sale = await otra.locator('.cuenta-lenguaje').evaluateAll((l) => l.filter((e) => [...e.querySelectorAll('strong, small')].some((t) => t.getBoundingClientRect().right > e.getBoundingClientRect().right || t.scrollWidth > t.clientWidth + 1 && t.clientWidth)).map((e) => e.textContent.trim()));
+      ok(`${id}: a ${ancho}px, los lenguajes de Mi cuenta caben en su tarjeta`, sale.length === 0, sale.join());
+    }
+    await otra.close();
+  }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
   ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 7);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
