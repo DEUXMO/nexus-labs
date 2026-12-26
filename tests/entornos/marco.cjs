@@ -17,6 +17,7 @@ const cargar = (entorno, ...archivos) => archivos.forEach((a) =>
 cargar('sql', 'sql-sim.js');
 cargar('nosql', 'nosql-sim.js');
 cargar('redis', 'redis-sim.js');
+cargar('neo4j', 'neo4j-sim.js');
 cargar('docker', 'vendor/js-yaml.min.js', 'docker-sim.js');
 cargar('git', 'git-sim.js', 'comprobar.js');
 cargar('linux', 'linux-sim.js', 'comprobar.js');
@@ -36,6 +37,7 @@ const probar = {
   sql: (c) => { const s = SqlSim.create(); return s.ejecutar(c); },
   nosql: (c) => { const r = NoSqlSim.create().ejecutar(c); return { ok: r.ok && !(r.documentos && r.documentos.length === 0), salida: r.error || 'sin documentos' }; },
   redis: (c) => { const r = RedisSim.create().ejecutar(c); return { ok: r.ok && !r.pasos[0].respuesta.includes('(nil)'), salida: r.error || 'sin datos' }; },
+  neo4j: (c) => { const r = Neo4jSim.create().ejecutar(c); return { ok: r.ok && r.consultas[0].filas.length > 0, salida: r.error || 'sin filas' }; },
   git: (c) => git.ejecutar(c),
   linux: (c) => { linux.reiniciar(); return linux.ejecutar(c); },
   docker: (c) => { const r = docker.exec(c); return { ok: r.exitCode === 0, salida: r.stderr }; },

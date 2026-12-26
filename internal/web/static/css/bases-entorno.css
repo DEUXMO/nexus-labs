@@ -1,4 +1,4 @@
-/* Consolas de bases de datos: SQL, NoSQL y Redis comparten barra, explorador, diálogo y resultados. */
+/* Consolas de bases de datos: SQL, NoSQL, Redis y Neo4j comparten barra, explorador, diálogo y resultados. */
 @font-face {
   font-family: "Plus Jakarta Sans";
   src: url("../fonts/plus-jakarta-sans.woff2") format("woff2");
@@ -83,6 +83,8 @@ body {
 [data-theme="claro"] .taller[data-motor="mongo"] { --motor: #0f766e; }
 .taller[data-motor="redis"] { --motor: #fb7185; }
 [data-theme="claro"] .taller[data-motor="redis"] { --motor: #be123c; }
+.taller[data-motor="neo"] { --motor: #c084fc; }
+[data-theme="claro"] .taller[data-motor="neo"] { --motor: #7e22ce; }
 [data-theme="claro"] .taller[data-motor="my"] { --motor: #b45309; }
 
 button { font: inherit; cursor: pointer; }
@@ -299,7 +301,32 @@ button.coleccion:hover { border-color: var(--senal); }
 .clave-vida { grid-column: 1 / -1; color: var(--secundario); font-size: 0.72rem; }
 .res-cab-redis { padding-left: 12px; }
 .res-redis td { white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; }
-.res-redis td:nth-child(3) { color: var(--secundario); }
+[data-motor="redis"] .res-redis td:nth-child(3) { color: var(--secundario); }
+
+/* ---------- Neo4j: el grafo al lado de las filas ---------- */
+.taller[data-motor="neo"] .cuerpo { grid-template: "exp vista vista" minmax(110px, 0.6fr) "exp grafo res" minmax(0, 1fr) / 200px minmax(0, 1.15fr) minmax(0, 1fr); }
+.taller[data-motor="neo"] .arbol { padding-top: 10px; }
+.grafo { grid-area: grafo; min-width: 0; min-height: 0; overflow: auto; border-right: 1px solid var(--linea); background: var(--superficie); }
+.grafo:focus-visible { outline: 2px solid var(--senal); outline-offset: -2px; }
+.grafo-svg { display: block; max-width: 100%; height: auto; margin: 0 auto; padding: 4px 0; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.grafo-ancho { max-width: none; } /* con muchas etiquetas se desliza: encogido no se leería */
+.grafo-svg text { text-anchor: middle; }
+.arista { fill: none; stroke: var(--borde-control); stroke-width: 1.5; }
+.punta { fill: var(--borde-control); }
+.arista-toca { stroke: var(--motor); stroke-width: 2.5; }
+.punta-toca { fill: var(--motor); }
+.arista-fondo { fill: var(--superficie); }
+.arista-nombre { fill: var(--secundario); font-size: 11.5px; }
+.arista-nombre-toca { fill: var(--texto); font-weight: 700; }
+.columna-nombre { fill: var(--secundario); font-size: 13px; font-weight: 700; }
+.nodo-toca { fill: none; stroke: var(--motor); stroke-width: 3; }
+.nodo-nombre { fill: #ffffff; font-size: 13px; font-weight: 700; }
+.nodo-0 { fill: #1d4ed8; }
+.nodo-1 { fill: #6d28d9; }
+.nodo-2 { fill: #0f766e; }
+.nodo-3 { fill: #b45309; }
+.nodo-4 { fill: #be123c; }
+.valor-nulo { color: var(--secundario); }
 
 /* Un plan es texto con sangría, no una tabla de datos. */
 .es-plan td { white-space: pre; }
@@ -328,9 +355,12 @@ button.coleccion:hover { border-color: var(--senal); }
   .taller[data-vista="plan"] .cuerpo { grid-template-rows: auto minmax(0, 1fr) 0; }
 
   .exp-cab .motores { flex: 0 1 auto; }
+  .taller[data-motor="neo"] .cuerpo { grid-template: "pest" auto "vista" auto "res" minmax(0, 1fr) / minmax(0, 1fr); }
+  .taller[data-motor="neo"][data-vista="bases"] .barra, .taller[data-vista="consulta"] .grafo { display: none; }
+  .grafo { order: 1; flex: none; max-height: 72%; border-right: 0; border-bottom: 1px solid var(--linea); }
   .motor-base { min-width: 52px; }
   .clave { min-height: 52px; }
-  .res-redis th:nth-child(3), .res-redis td:nth-child(3) { display: none; } /* está en «Claves» */
+  [data-motor="redis"] .res-redis th:nth-child(3), [data-motor="redis"] .res-redis td:nth-child(3) { display: none; } /* está en «Claves» */
   .btn-nueva, .btn-usar, .coleccion, .base summary, .dialogo-pie button, .dialogo input, .dialogo select { min-height: 44px; }
   .dialogo input, .dialogo select { font-size: 16px; }
   .dialogo-pie button { flex: 1; }

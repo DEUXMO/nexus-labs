@@ -24,7 +24,7 @@ test-db:        ## Pruebas con PostgreSQL real: TEST_DATABASE_URL=postgres://...
 	@test -n "$$TEST_DATABASE_URL" || (echo "Define TEST_DATABASE_URL"; exit 1)
 	go test -count=1 ./...
 
-entornos:       ## Cada reto aprueba con su solución y no con el código inicial (Programación, Docker, Web, API, SQL, NoSQL, Redis, Git, Linux, Seguridad, COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript)
+entornos:       ## Cada reto aprueba con su solución y no con el código inicial (Programación, Docker, Web, API, SQL, NoSQL, Redis, Neo4j, Git, Linux, Seguridad, COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript)
 	node tests/entornos/programacion/probar.cjs
 	node tests/entornos/docker/probar.cjs
 	node tests/entornos/web/probar.cjs
@@ -32,6 +32,7 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/sql/probar.cjs
 	node tests/entornos/nosql/probar.cjs
 	node tests/entornos/redis/probar.cjs
+	node tests/entornos/neo4j/probar.cjs
 	node tests/entornos/git/probar.cjs
 	node tests/entornos/linux/probar.cjs
 	node tests/entornos/seguridad/probar.cjs

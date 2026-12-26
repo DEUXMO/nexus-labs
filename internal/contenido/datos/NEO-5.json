@@ -1,0 +1,88 @@
+{
+  "id": "NEO-5",
+  "nombre": "Contar, ordenar y llegar lejos",
+  "pasos": [
+    "Contar por grupo",
+    "Ordenar y limitar",
+    "Juntar en una lista",
+    "Varios saltos"
+  ],
+  "retos": [
+    {
+      "id": "NEO-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Contar por grupo",
+      "entorno": "neo4j",
+      "explicacion": "`count()` cuenta. Si lo pones junto a otra columna, Cypher agrupa solo por esa columna.",
+      "ejemplo": "MATCH (p:Proyecto)-[:USA]->(r:Ruta)\nRETURN r.titulo, count(p)",
+      "despues": "En SQL harías lo mismo con `GROUP BY`.",
+      "tarea": "Muestra el `titulo` de cada ruta y cuántos estudiantes la `CURSA`n.",
+      "pista": "`RETURN r.titulo, count(e)`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nRETURN r.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-5.1.1"
+      },
+      "exito": "¡Muy bien! Cypher agrupó solo, sin GROUP BY."
+    },
+    {
+      "id": "NEO-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Ordenar y limitar",
+      "entorno": "neo4j",
+      "explicacion": "`ORDER BY` ordena, `DESC` va de mayor a menor y `LIMIT` se queda con las primeras filas.",
+      "ejemplo": "MATCH (e:Estudiante)\nRETURN e.nombre, e.edad\nORDER BY e.edad DESC\nLIMIT 1",
+      "despues": "El ejemplo encuentra a la persona de más edad.",
+      "tarea": "Muestra `titulo` y `horas` de las **2 rutas más largas**, empezando por la mayor.",
+      "pista": "Ordena por `r.horas DESC`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (r:Ruta)\nRETURN r.titulo, r.horas\n"
+      },
+      "comprobar": {
+        "validador": "NEO-5.2.1"
+      },
+      "exito": "¡Correcto! Las dos rutas más largas, en orden."
+    },
+    {
+      "id": "NEO-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Juntar en una lista",
+      "entorno": "neo4j",
+      "explicacion": "`collect()` reúne varios valores en una sola lista, en vez de repetir la fila.",
+      "ejemplo": "MATCH (r:Ruta)<-[:CURSA]-(e:Estudiante)\nRETURN r.titulo, collect(e.nombre)",
+      "despues": "Muy útil para enviar a una app una persona con todo lo suyo.",
+      "tarea": "Muestra una fila por estudiante: su `nombre` y la lista de `titulo`s de las rutas que `CURSA`.",
+      "pista": "`RETURN e.nombre, collect(r.titulo)`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (e:Estudiante)-[:CURSA]->(r:Ruta)\nRETURN e.nombre, r.titulo\n"
+      },
+      "comprobar": {
+        "validador": "NEO-5.3.1"
+      },
+      "exito": "¡Eso es! Una fila por estudiante, con todas sus rutas."
+    },
+    {
+      "id": "NEO-5.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Varios saltos",
+      "entorno": "neo4j",
+      "explicacion": "Con `*1..3` sigues la misma relación entre 1 y 3 veces. Es lo que mejor hace un grafo: amigos de amigos, rutas, permisos heredados…",
+      "ejemplo": "MATCH (d:Estudiante {nombre: \"Diego\"})-[:COLABORA_CON*1..3]-(b:Estudiante)\nRETURN b.nombre",
+      "despues": "Pon siempre un máximo: sin él, en un grafo grande la consulta puede no terminar.",
+      "tarea": "Encuentra a quién puede llegar `Ana` siguiendo `COLABORA_CON` en **1 o 2** saltos. Muestra el `nombre`.",
+      "pista": "La relación es `-[:COLABORA_CON*1..2]->`.",
+      "inicial": {
+        "consulta.cypher": "MATCH (a:Estudiante {nombre: \"Ana\"})-[:COLABORA_CON]->(b:Estudiante)\nRETURN b.nombre\n"
+      },
+      "comprobar": {
+        "validador": "NEO-5.4.1"
+      },
+      "exito": "¡Excelente! Llegaste a Luz pasando por Diego."
+    }
+  ]
+}
