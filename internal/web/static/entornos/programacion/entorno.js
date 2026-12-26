@@ -420,6 +420,8 @@
       case 'ejecutar': ejecutar(m.pasos); break;
       case 'comprobar': comprobar(); break;
       case 'enfocar': enfocar(m.linea); break;
+      // Si el editor cargó antes que la página, su primer «listo» se perdió: aquí lo repite.
+      case 'ping': avisar('listo', { lenguaje: lenguaje, capacidades: CAPACIDADES }); break;
     }
   });
 
