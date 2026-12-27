@@ -227,8 +227,8 @@ func TestCargarGitYLinux(t *testing.T) {
 		orden []string
 	}{
 		{"git", "GIT", 4, 10, 48, "git", "GIT-10", nil},
-		{"linux", "LIN", 5, 15, 68, "linux", "LIN-11",
-			[]string{"LIN-1", "LIN-2", "LIN-3", "LIN-4", "LIN-5", "LIN-6", "LIN-12", "LIN-7", "LIN-8", "LIN-9", "LIN-10", "LIN-13", "LIN-14", "LIN-15", "LIN-11"}},
+		{"linux", "LIN", 5, 16, 72, "linux", "LIN-11",
+			[]string{"LIN-1", "LIN-2", "LIN-3", "LIN-4", "LIN-5", "LIN-6", "LIN-12", "LIN-7", "LIN-8", "LIN-9", "LIN-10", "LIN-13", "LIN-14", "LIN-15", "LIN-16", "LIN-11"}},
 	}
 	for _, tc := range casos {
 		c := cursos[tc.slug]

@@ -13,13 +13,13 @@ for (const rel of ['linux-sim.js', 'comprobar.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, rel), 'utf8'), { filename: rel });
 }
 assert(global.LinuxSim && global.LinuxComprobar, 'LinuxSim o LinuxComprobar no quedaron expuestos');
-assert.strictEqual(global.LinuxComprobar.ids.length, 68, 'Se esperaban 68 validadores LIN-1..15');
+assert.strictEqual(global.LinuxComprobar.ids.length, 72, 'Se esperaban 72 validadores LIN-1..16');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalTrampas = 0;
 
-for (let n = 1; n <= 15; n++) {
+for (let n = 1; n <= 16; n++) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `LIN-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `LIN-${n}`);
   for (const reto of nivel.retos) {
@@ -221,6 +221,25 @@ for (const orden of ['tar -czf a.tgz', 'tar -cxf a.tgz notas.txt', 'tar -tzf not
   assert.strictEqual(caida.ejecutar('sudo systemctl start nexus').ok, false, 'sin permiso de lectura no arranca');
   caida.ejecutar('chmod 600 config/app.conf\nsudo systemctl start nexus');
   assert.strictEqual(caida.escucha(3000), true, 'con el permiso arreglado arranca');
+}
+
+// cron y ssh (LIN-16): crontab revisa cada campo, y respaldo es otro equipo con su propio disco.
+for (const linea of ['61 * * * * x', '* 24 * * * x', '* * 0 * * x', '* * * 13 * x', '* * * * 8 x', '@daily x', '* * * * *', '5-1 * * * * x']) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(`echo '${linea}' > t\ncrontab t`).ok, false, `crontab debe rechazar: ${linea}`);
+}
+{
+  const r = global.LinuxSim.create().ejecutar("echo '0 3 * * 1 x' > t\ncrontab t");
+  assert.match(r.estado.ordenes.pop().out, /lun 28 dic 2026 03:00/, 'la próxima vez de los lunes a las 3 es el lunes siguiente');
+  const sim = global.LinuxSim.create();
+  assert.strictEqual(sim.ejecutar('ssh alumno@respaldo').ok, false, 'sin llave autorizada no se entra');
+  sim.ejecutar('ssh-keygen -t ed25519\nssh-copy-id alumno@respaldo\nssh alumno@respaldo\nrm -r respaldos\nexit');
+  assert.strictEqual(sim.existe('/home/alumno/proyectos'), 'dir', 'lo que se borra en respaldo no toca nexus-srv');
+  assert.strictEqual(sim.remoto('/home/alumno/respaldos'), null, 'en respaldo sí se borró');
+  assert.strictEqual(sim.estado().hostname, 'nexus-srv', 'exit vuelve a nexus-srv');
+  assert.strictEqual(sim.leerModo('/home/alumno/.ssh/id_ed25519'), '600', 'la llave privada queda en 600');
+  for (const orden of ['ssh otro', 'ssh root@respaldo', 'ssh -p 2222 respaldo', 'scp notas.txt notas2.txt', 'scp nada alumno@respaldo:', 'ssh-keygen -t dsa', 'ssh-keygen', 'crontab -e']) {
+    assert.strictEqual(sim.ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+  }
 }
 
 console.log(`LINUX OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, escenarios, cuotas, prototipos, 64KB, MAX_CMDS, MAX_DEPTH y bordes seguros).`);
