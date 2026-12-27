@@ -1,4 +1,4 @@
-# 2026-12-27 · Linux LIN-15: administrar el servidor con sudo, apt y systemctl
+# 2026-12-27 · Linux LIN-15: administrar el servidor con sudo, apt y systemctl (PR #179)
 
 Cuarto de los cinco niveles nuevos de Linux que aprobó el dueño, en la Parte 4 «Automatizar y administrar», después de `LIN-14`.
 
