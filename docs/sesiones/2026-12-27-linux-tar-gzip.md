@@ -1,4 +1,4 @@
-# 2026-12-27 · Linux LIN-14: respaldar con tar y gzip
+# 2026-12-27 · Linux LIN-14: respaldar con tar y gzip (PR #178)
 
 Tercero de los cinco niveles nuevos de Linux que aprobó el dueño, en la Parte 4 «Automatizar y administrar», después de `LIN-13`.
 
