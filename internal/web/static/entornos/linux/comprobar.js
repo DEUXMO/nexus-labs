@@ -240,6 +240,28 @@
       return o.muestra(/grande\.log\.gz/, 'du') || 'Ya está comprimido. Ahora mira cuánto pesa: du -sh logs/grande.log.gz.';
     }, '¡Nivel LIN-14 completado! Ya sabes hacer respaldos, revisarlos, recuperarlos y ahorrar espacio.', 'Usa gzip logs/grande.log y luego du -sh logs/grande.log.gz.'],
 
+    // ---------- LIN-15 · sudo, apt y systemctl ----------
+    'LIN-15.1.1': [function (o) {
+      return o.corrio(function (a, out) { return a[0] === 'sudo' && a[1] === 'whoami' && out === 'root\n'; }) || 'Ejecuta sudo whoami: verás que esa orden corre como root.';
+    }, 'Bien: whoami dijo alumno y sudo whoami dijo root.', 'Escribe whoami y luego sudo whoami.'],
+    'LIN-15.2.1': [function (o) {
+      if (!o.sim.instalado('tree')) return 'tree todavía no está instalado: usa sudo apt install tree (con sudo).';
+      return o.corrio(function (a, out) { return a[0] === 'tree' && /app\.log/.test(out); }) || 'tree ya está instalado. Ahora úsalo: tree logs.';
+    }, 'Correcto: instalaste tree y ya dibuja tus carpetas.', 'Usa sudo apt update, sudo apt install tree y tree logs.'],
+    'LIN-15.3.1': [function (o) {
+      var s = o.sim.servicio('nexus');
+      if (!o.corrio(function (a) { return a[0] === 'systemctl' && a[1] === 'status' && /^nexus(\.service)?$/.test(a[2] || ''); })) return 'Primero revisa su estado con systemctl status nexus.';
+      return s.reinicios > 0 && s.activo || 'Ahora reinícialo con sudo systemctl restart nexus.';
+    }, 'Excelente: revisaste nexus y lo reiniciaste; ahora tiene un PID nuevo.', 'Usa systemctl status nexus y sudo systemctl restart nexus.'],
+    'LIN-15.4.1': [function (o) {
+      if (!o.usa('journalctl') && !o.muestra(/./, 'journalctl')) return 'Empieza por el diario: journalctl -u nexus te dice por qué falló.';
+      var s = o.sim.servicio('nexus');
+      if (!(Number((o.sim.leerModo(CASA + 'config/app.conf') || '0')[0]) & 4)) return 'nexus no puede leer config/app.conf. Dale permiso de lectura con chmod 600 config/app.conf.';
+      if (!s.activo) return 'nexus sigue apagado: arráncalo con sudo systemctl start nexus.';
+      if (!s.habilitado) return 'nexus ya está arriba, pero no arrancará solo al reiniciar el servidor: usa sudo systemctl enable nexus.';
+      return true;
+    }, '¡Nivel LIN-15 completado! Instalas programas y cuidas servicios como en un servidor de verdad.', 'Lee journalctl -u nexus, arregla el permiso, arranca y activa nexus.'],
+
     // ---------- LIN-11 · Proyecto final: la aplicación se cayó de madrugada ----------
     'LIN-11.1.1': [function (o) {
       if (o.sim.existe(CASA + 'incidente') === 'file') return 'incidente quedó como un archivo, no como carpeta. Bórralo con rm incidente y crea la carpeta con mkdir incidente.';

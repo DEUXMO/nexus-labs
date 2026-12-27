@@ -13,13 +13,13 @@ for (const rel of ['linux-sim.js', 'comprobar.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, rel), 'utf8'), { filename: rel });
 }
 assert(global.LinuxSim && global.LinuxComprobar, 'LinuxSim o LinuxComprobar no quedaron expuestos');
-assert.strictEqual(global.LinuxComprobar.ids.length, 64, 'Se esperaban 64 validadores LIN-1..14');
+assert.strictEqual(global.LinuxComprobar.ids.length, 68, 'Se esperaban 68 validadores LIN-1..15');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalTrampas = 0;
 
-for (let n = 1; n <= 14; n++) {
+for (let n = 1; n <= 15; n++) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `LIN-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `LIN-${n}`);
   for (const reto of nivel.retos) {
@@ -197,6 +197,30 @@ for (const orden of ['exit', 'fi', 'then echo x', 'while true; do echo x; done',
 for (const orden of ['tar -czf a.tgz', 'tar -cxf a.tgz notas.txt', 'tar -tzf notas.txt', 'gzip logs', 'gunzip notas.txt', 'tar -czf a.tgz ../', 'tar -xzf nada.tgz',
   'tar -czf a.tgz notas.txt\ntar -xzf a.tgz -C nada']) {
   assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+
+// sudo, apt y systemctl (LIN-15): sin sudo no se cambia el sistema, y el servicio nexus va de la mano del puerto 3000.
+{
+  const sim = global.LinuxSim.create();
+  for (const orden of ['apt install tree', 'systemctl restart nexus', 'tree logs', 'sudo apt install nada', 'sudo sudo ls', 'sudo bash', 'systemctl status nada', 'journalctl -u nada']) {
+    assert.strictEqual(sim.ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+  }
+  assert.strictEqual(sim.ejecutar('whoami').estado.ordenes.pop().out, 'alumno\n', 'sudo no se queda puesto');
+  sim.ejecutar('sudo systemctl stop nexus');
+  assert.strictEqual(sim.escucha(3000), false, 'parar nexus cierra el puerto 3000');
+  assert.strictEqual(sim.ejecutar('systemctl is-active nexus').estado.ordenes.pop().out, 'inactive\n');
+  sim.ejecutar('sudo systemctl start nexus');
+  assert.strictEqual(sim.escucha(3000), true, 'arrancar nexus abre el puerto 3000');
+  sim.ejecutar('sudo apt install tree cowsay\nsudo apt remove cowsay');
+  assert.strictEqual(sim.instalado('tree') && !sim.instalado('cowsay'), true, 'apt instala y quita');
+}
+{
+  // Proyecto final: la app caída también se ve caída en systemctl, con su causa en el diario.
+  const caida = global.LinuxSim.create({ archivos: { 'config/app.conf': { contenido: 'PORT=3000\n', modo: '000' } }, servidorCaido: true });
+  assert.match(caida.ejecutar('journalctl -u nexus -n 2').estado.ordenes.pop().out, /Permiso denegado/);
+  assert.strictEqual(caida.ejecutar('sudo systemctl start nexus').ok, false, 'sin permiso de lectura no arranca');
+  caida.ejecutar('chmod 600 config/app.conf\nsudo systemctl start nexus');
+  assert.strictEqual(caida.escucha(3000), true, 'con el permiso arreglado arranca');
 }
 
 console.log(`LINUX OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, escenarios, cuotas, prototipos, 64KB, MAX_CMDS, MAX_DEPTH y bordes seguros).`);

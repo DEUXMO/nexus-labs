@@ -200,7 +200,21 @@
       procesos: procesos,
       puertos: puertos,
       hostname: 'nexus-srv',
-      comandos: []
+      comandos: [],
+      root: false,
+      paquetes: Object.create(null),
+      aptListo: false,
+      pidSig: 801,
+      servicios: {
+        nexus: { desc: 'Aplicación NEXUS Labs', activo: true, habilitado: true, fallo: false, pid: 320, proc: 'nexus-server', desde: 'lun 2026-12-21 09:00:01 -05', veces: 0, reinicios: 0 },
+        nginx: { desc: 'A high performance web server', activo: true, habilitado: true, fallo: false, pid: 101, proc: 'nginx', desde: 'lun 2026-12-21 08:59:58 -05', veces: 0, reinicios: 0 },
+        postgresql: { desc: 'PostgreSQL RDBMS', activo: true, habilitado: true, fallo: false, pid: 214, proc: 'postgres', desde: 'lun 2026-12-21 08:59:59 -05', veces: 0, reinicios: 0 }
+      },
+      diario: {
+        nexus: ['dic 21 09:00:00 nexus-srv systemd[1]: Starting nexus.service - Aplicación NEXUS Labs...', 'dic 21 09:00:01 nexus-srv systemd[1]: Started nexus.service - Aplicación NEXUS Labs.', 'dic 21 09:00:01 nexus-srv nexus-server[320]: escuchando en 127.0.0.1:3000'],
+        nginx: ['dic 21 08:59:58 nexus-srv systemd[1]: Started nginx.service - A high performance web server.'],
+        postgresql: ['dic 21 08:59:59 nexus-srv systemd[1]: Started postgresql.service - PostgreSQL RDBMS.']
+      }
     };
   }
 
@@ -428,6 +442,203 @@
       if (/\)[+*?{]/.test(src) || (src.replace(/\\./g, '').match(/[+*{]/g) || []).length > 4) throw fallo('grep: ese patrón es demasiado complicado para esta práctica.');
       if (op.w) src = '(?<!\\w)(?:' + src + ')(?!\\w)';
       try { return new RegExp(src, op.i ? 'i' : ''); } catch (x) { throw fallo('grep: el patrón «' + p + '» no es válido.'); }
+    }
+
+    // ---------- sudo, apt, systemctl y journalctl (LIN-15) ----------
+    // sudo vale para todo lo que ya existe: solo cambia que la orden se hace como root.
+    // apt instala de un catálogo fijo (sin internet) y systemctl maneja tres servicios de práctica.
+    var CATALOGO = {
+      tree: { version: '2.1.0-1', desc: 'muestra carpetas como un árbol', peso: '114 kB' },
+      htop: { version: '3.2.2-2', desc: 'visor de procesos interactivo', peso: '412 kB' },
+      jq: { version: '1.6-2.1', desc: 'lee y filtra JSON en la terminal', peso: '135 kB' },
+      cowsay: { version: '3.03+dfsg2-8', desc: 'una vaca que dice lo que escribas', peso: '20 kB' }
+    };
+
+    function comoRoot(cmd) {
+      if (!st.root) throw fallo(cmd + ': hace falta ser administrador. Prueba de nuevo con sudo delante.');
+    }
+
+    function aptCmd(args) {
+      var accion = args[0];
+      var resto = args.slice(1).filter(function (x) { return x !== '-y' && x !== '--yes'; });
+      if (!accion) throw fallo('apt: falta qué hacer, por ejemplo sudo apt install tree.');
+      if (accion === 'list') {
+        if (resto[0] !== '--installed' || resto.length > 1) throw fallo('apt: aquí se usa apt list --installed.');
+        return 'Listando... Hecho\n' + Object.keys(st.paquetes).sort().map(function (p) { return p + '/stable,now ' + CATALOGO[p].version + ' amd64 [instalado]\n'; }).join('');
+      }
+      if (accion === 'search') {
+        if (!resto.length) throw fallo('apt: falta qué buscar, por ejemplo apt search json.');
+        var q = resto.join(' ').toLowerCase();
+        return 'Ordenando... Hecho\n' + Object.keys(CATALOGO).filter(function (p) { return p.indexOf(q) >= 0 || CATALOGO[p].desc.indexOf(q) >= 0; }).map(function (p) {
+          return p + '/stable ' + CATALOGO[p].version + ' amd64\n  ' + CATALOGO[p].desc + '\n';
+        }).join('');
+      }
+      if (['update', 'install', 'remove', 'purge', 'upgrade'].indexOf(accion) < 0) throw fallo('apt: «' + accion + '» no está en esta práctica. Usa update, install, remove, search o list --installed.');
+      if (!st.root) throw fallo('E: No se pudo abrir el archivo de bloqueo: Permiso denegado. ¿Eres root? Usa sudo apt ' + accion + (resto.length ? ' ' + resto.join(' ') : '') + '.');
+      if (accion === 'update') {
+        st.aptListo = true;
+        return 'Obj:1 http://deb.debian.org/debian bookworm InRelease\nObj:2 http://security.debian.org bookworm-security InRelease\nLeyendo lista de paquetes... Hecho\nTodos los paquetes están actualizados.\n';
+      }
+      if (accion === 'upgrade') return 'Leyendo lista de paquetes... Hecho\nCalculando la actualización... Hecho\n0 actualizados, 0 nuevos se instalarán, 0 para eliminar.\n';
+      if (!resto.length) throw fallo('apt: falta el nombre del paquete, por ejemplo sudo apt ' + accion + ' tree.');
+      var out = 'Leyendo lista de paquetes... Hecho\nCreando árbol de dependencias... Hecho\n';
+      resto.forEach(function (p) {
+        if (!Object.prototype.hasOwnProperty.call(CATALOGO, p)) {
+          throw fallo('E: No se ha podido localizar el paquete ' + p + (st.aptListo ? '' : '. ¿Hiciste sudo apt update antes?') + ' En esta práctica hay: ' + Object.keys(CATALOGO).join(', ') + '.');
+        }
+      });
+      if (accion === 'install') {
+        var nuevos = resto.filter(function (p) { return !st.paquetes[p]; });
+        resto.filter(function (p) { return st.paquetes[p]; }).forEach(function (p) { out += p + ' ya está en su versión más reciente (' + CATALOGO[p].version + ').\n'; });
+        if (nuevos.length) {
+          out += 'Se instalarán los siguientes paquetes NUEVOS:\n  ' + nuevos.join(' ') + '\n';
+          nuevos.forEach(function (p) {
+            st.paquetes[p] = true;
+            out += 'Des:1 http://deb.debian.org/debian bookworm/main amd64 ' + p + ' amd64 ' + CATALOGO[p].version + ' [' + CATALOGO[p].peso + ']\nConfigurando ' + p + ' (' + CATALOGO[p].version + ') ...\n';
+          });
+        }
+        return out;
+      }
+      resto.forEach(function (p) {
+        if (!st.paquetes[p]) { out += 'El paquete «' + p + '» no está instalado, no se eliminará\n'; return; }
+        delete st.paquetes[p];
+        out += 'Se ELIMINARÁN los siguientes paquetes:\n  ' + p + '\nDesinstalando ' + p + ' (' + CATALOGO[p].version + ') ...\n';
+      });
+      return out;
+    }
+
+    function hace(cuando) { return 'lun 2026-12-21 ' + cuando + ' -05'; }
+    function anota(nombre, linea) {
+      var d = st.diario[nombre];
+      d.push(linea);
+      if (d.length > 60) d.shift();
+    }
+
+    // La aplicación arranca si puede leer config/app.conf, igual que nexus-server.
+    function arrancar(nombre) {
+      var s = st.servicios[nombre];
+      if (s.activo) return true;
+      if (nombre === 'nexus') {
+        var n = nodoEn('/home/alumno/config/app.conf');
+        var motivo = !n || n.tipo !== 'file' ? 'No existe config/app.conf' : !puede(n, 4) ? 'No se pudo leer config/app.conf: Permiso denegado' : !/^PORT=3000$/m.test(n.contenido) ? 'config/app.conf no dice PORT=3000' : '';
+        if (motivo) {
+          anota(nombre, 'dic 21 09:05:00 nexus-srv nexus-server[' + (st.pidSig) + ']: ERROR ' + motivo);
+          anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: nexus.service: Failed with result \'exit-code\'.');
+          anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: Failed to start nexus.service - Aplicación NEXUS Labs.');
+          s.fallo = true;
+          return false;
+        }
+        if (st.puertos.some(function (p) { return /:3000$/.test(p.local); })) {
+          anota(nombre, 'dic 21 09:05:00 nexus-srv nexus-server[' + st.pidSig + ']: ERROR el puerto 3000 ya está en uso');
+          s.fallo = true;
+          return false;
+        }
+        st.procesos.push({ pid: st.pidSig, user: 'alumno', cpu: '0.3', mem: '1.0', cmd: 'nexus-server --port 3000' });
+        st.puertos.push({ proto: 'tcp', local: '127.0.0.1:3000', state: 'LISTEN', proc: 'nexus-server' });
+      }
+      s.activo = true;
+      s.fallo = false;
+      s.pid = st.pidSig++;
+      s.desde = hace('09:05:00');
+      anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: Started ' + nombre + '.service - ' + s.desc + '.');
+      if (nombre === 'nexus') anota(nombre, 'dic 21 09:05:00 nexus-srv nexus-server[' + s.pid + ']: escuchando en 127.0.0.1:3000');
+      return true;
+    }
+    function parar(nombre) {
+      var s = st.servicios[nombre];
+      if (!s.activo) return;
+      if (nombre === 'nexus') {
+        st.procesos = st.procesos.filter(function (p) { return !/nexus-server/.test(p.cmd); });
+        st.puertos = st.puertos.filter(function (p) { return !/:3000$/.test(p.local); });
+      }
+      s.activo = false;
+      anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: Stopped ' + nombre + '.service - ' + s.desc + '.');
+    }
+
+    function servicioDe(cmd, arg) {
+      if (!arg) throw fallo(cmd + ': falta el nombre del servicio, por ejemplo nexus.');
+      var nombre = arg.replace(/\.service$/, '');
+      if (!Object.prototype.hasOwnProperty.call(st.servicios, nombre)) throw fallo('Unit ' + arg + (/\.service$/.test(arg) ? '' : '.service') + ' could not be found. En esta práctica hay: ' + Object.keys(st.servicios).join(', ') + '.');
+      return nombre;
+    }
+
+    function systemctlCmd(args, entrada, pantalla, e) {
+      var accion = args[0];
+      if (!accion) throw fallo('systemctl: falta qué hacer, por ejemplo systemctl status nexus.');
+      if (accion === 'list-units') {
+        return '  UNIT                LOAD   ACTIVE SUB     DESCRIPTION\n' + Object.keys(st.servicios).map(function (k) {
+          var s = st.servicios[k];
+          return '  ' + (k + '.service').padEnd(19) + ' loaded ' + (s.activo ? 'active ' : s.fallo ? 'failed ' : 'inactive') + ' ' + (s.activo ? 'running' : 'dead   ') + ' ' + s.desc + '\n';
+        }).join('');
+      }
+      if (args.length > 2) throw fallo('systemctl: aquí va un servicio a la vez, por ejemplo systemctl ' + accion + ' nexus.');
+      var nombre = servicioDe('systemctl', args[1]);
+      var s = st.servicios[nombre];
+      switch (accion) {
+        case 'status': {
+          var estado = s.activo ? 'active (running) since ' + s.desde : s.fallo ? 'failed (Result: exit-code)' : 'inactive (dead)';
+          if (!s.activo) e.codigo = 3;
+          var punto = s.activo ? '●' : s.fallo ? '×' : '○';
+          return punto + ' ' + nombre + '.service - ' + s.desc + '\n' +
+            '     Loaded: loaded (/etc/systemd/system/' + nombre + '.service; ' + (s.habilitado ? 'enabled' : 'disabled') + ')\n' +
+            '     Active: ' + estado + '\n' +
+            (s.activo ? '   Main PID: ' + s.pid + ' (' + s.proc + ')\n' : '') + '\n' +
+            st.diario[nombre].slice(-3).join('\n') + '\n';
+        }
+        case 'is-active': if (!s.activo) e.codigo = 3; return (s.activo ? 'active' : s.fallo ? 'failed' : 'inactive') + '\n';
+        case 'is-enabled': if (!s.habilitado) e.codigo = 1; return (s.habilitado ? 'enabled' : 'disabled') + '\n';
+        case 'start': comoRoot('systemctl'); if (!arrancar(nombre)) throw fallo('Job for ' + nombre + '.service failed. Mira por qué con journalctl -u ' + nombre + '.'); s.veces++; return '';
+        case 'stop': comoRoot('systemctl'); parar(nombre); return '';
+        case 'restart': comoRoot('systemctl'); parar(nombre); if (!arrancar(nombre)) throw fallo('Job for ' + nombre + '.service failed. Mira por qué con journalctl -u ' + nombre + '.'); s.veces++; s.reinicios++; return '';
+        case 'enable': case 'disable':
+          comoRoot('systemctl');
+          if ((accion === 'enable') === s.habilitado) return '';
+          s.habilitado = accion === 'enable';
+          return accion === 'enable' ? 'Created symlink /etc/systemd/system/multi-user.target.wants/' + nombre + '.service → /etc/systemd/system/' + nombre + '.service.\n' : 'Removed "/etc/systemd/system/multi-user.target.wants/' + nombre + '.service".\n';
+      }
+      throw fallo('systemctl: «' + accion + '» no está en esta práctica. Usa status, start, stop, restart, enable, disable o is-active.');
+    }
+
+    function journalctlCmd(args) {
+      var a = opciones('journalctl', args, 'e', 'un');
+      if (a.op.u === undefined) throw fallo('journalctl: aquí se usa con -u y el servicio, por ejemplo journalctl -u nexus.');
+      if (a.pos.length) throw fallo('journalctl: sobra «' + a.pos[0] + '».');
+      var nombre = servicioDe('journalctl', a.op.u);
+      if (a.op.n !== undefined && !/^\d+$/.test(a.op.n)) throw fallo('journalctl: -n necesita un número.');
+      var l = st.diario[nombre];
+      if (a.op.n !== undefined) l = l.slice(-Number(a.op.n));
+      return deLineas(l);
+    }
+
+    function treeCmd(args, entrada, pantalla, e) {
+      if (!st.paquetes.tree) throw fallo('bash: tree: orden no encontrada. Instálala con sudo apt install tree.');
+      var a = opciones('tree', args, 'ad');
+      var raiz = a.pos[0] || '.';
+      var n = buscar(raiz);
+      if (!n || n.tipo !== 'dir') throw fallo('tree: ' + raiz + ' [error opening dir]');
+      var lineas = [raiz];
+      var carpetas = 0, archivos = 0;
+      (function baja(x, sangria) {
+        var hijos = Object.keys(x.hijos).sort().filter(function (k) { return (a.op.a || k[0] !== '.') && (!a.op.d || x.hijos[k].tipo === 'dir'); });
+        hijos.forEach(function (k, i) {
+          var ult = i === hijos.length - 1;
+          lineas.push(sangria + (ult ? '└── ' : '├── ') + k);
+          if (x.hijos[k].tipo === 'dir') { carpetas++; baja(x.hijos[k], sangria + (ult ? '    ' : '│   ')); } else archivos++;
+        });
+      })(n, '');
+      return deLineas(lineas) + '\n' + carpetas + (carpetas === 1 ? ' directory' : ' directories') + (a.op.d ? '' : ', ' + archivos + (archivos === 1 ? ' file' : ' files')) + '\n';
+    }
+
+    function sudoCmd(args, entrada, pantalla, e) {
+      if (!args.length) throw fallo('sudo: falta la orden, por ejemplo sudo apt update.');
+      if (args[0] === '-l') return 'El usuario alumno puede ejecutar estas órdenes en nexus-srv:\n    (ALL : ALL) ALL\n';
+      if (args[0][0] === '-') throw fallo('sudo: la opción «' + args[0] + '» no está en esta práctica.');
+      if (args[0] === 'sudo') throw fallo('sudo: ya eres administrador con un solo sudo.');
+      if (args[0] === 'su' || args[0] === 'bash' || args[0] === 'sh') throw fallo('sudo: en esta práctica se usa sudo delante de cada orden, no para abrir otra terminal.');
+      if (!Object.prototype.hasOwnProperty.call(COMANDOS, args[0])) throw fallo('sudo: ' + args[0] + ': orden no encontrada');
+      if (st.root) return COMANDOS[args[0]](args.slice(1), entrada, pantalla, e);
+      st.root = true;
+      try { return COMANDOS[args[0]](args.slice(1), entrada, pantalla, e); } finally { st.root = false; }
     }
 
     // ---------- tar y gzip: empaquetar y comprimir (LIN-14) ----------
@@ -1138,6 +1349,11 @@
       },
 
       sed: sedCmd,
+      apt: aptCmd,
+      'apt-get': aptCmd,
+      systemctl: systemctlCmd,
+      journalctl: journalctlCmd,
+      tree: treeCmd,
       tar: tarCmd,
       gzip: gzipCmd('gzip'),
       gunzip: gzipCmd('gunzip'),
@@ -1178,8 +1394,8 @@
         return '';
       },
 
-      whoami: function (args) { sinArgs('whoami', args); return 'alumno\n'; },
-      id: function (args) { sinArgs('id', args); return 'uid=1000(alumno) gid=1000(alumno) groups=1000(alumno),27(sudo)\n'; },
+      whoami: function (args) { sinArgs('whoami', args); return (st.root ? 'root' : 'alumno') + '\n'; },
+      id: function (args) { sinArgs('id', args); return st.root ? 'uid=0(root) gid=0(root) groups=0(root)\n' : 'uid=1000(alumno) gid=1000(alumno) groups=1000(alumno),27(sudo)\n'; },
       hostname: function (args) { sinArgs('hostname', args); return st.hostname + '\n'; },
       env: function (args) { sinArgs('env', args); return deLineas(Object.keys(st.exportadas).sort().map(function (k) { return k + '=' + st.env[k]; })); },
       printenv: function (args) {
@@ -1293,7 +1509,7 @@
       },
       'false': function (args, entrada, pantalla, e) { e.codigo = 1; return ''; },
       clear: function () { return ''; },
-      sudo: function () { throw fallo('sudo: en esta práctica no hace falta ser administrador: escribe el comando sin sudo.'); },
+      sudo: sudoCmd,
       man: function (args) { throw fallo('man: el manual no está en esta práctica. Mira el ejemplo del reto' + (args[0] ? ' para «' + args[0] + '»' : '') + '.'); },
       bash: function (args, entrada, pantalla, e) { return correrGuion('bash', args, 4, e); },
       sh: function (args, entrada, pantalla, e) { return correrGuion('sh', args, 4, e); },
@@ -1306,6 +1522,7 @@
         if (!/^PORT=3000$/m.test(conf)) throw fallo('nexus-server: config/app.conf no dice PORT=3000.');
         st.procesos.push({ pid: 733, user: 'alumno', cpu: '0.3', mem: '1.0', cmd: 'nexus-server --port 3000' });
         st.puertos.push({ proto: 'tcp', local: '127.0.0.1:3000', state: 'LISTEN', proc: 'nexus-server' });
+        Object.assign(st.servicios.nexus, { activo: true, fallo: false, pid: 733 });
         return 'nexus-server: configuración leída de config/app.conf\nnexus-server: escuchando en 127.0.0.1:3000\n';
       }
     };
@@ -1696,7 +1913,15 @@
       if (esc.servidorCaido) {
         st.procesos = st.procesos.filter(function (p) { return !/nexus-server/.test(p.cmd); });
         st.puertos = st.puertos.filter(function (p) { return !/:3000$/.test(p.local); });
+        // El servicio quedó caído de madrugada, y el diario cuenta por qué.
+        var conf = nodoEn('/home/alumno/config/app.conf');
+        var motivo = conf && conf.tipo === 'file' && !puede(conf, 4) ? 'No se pudo leer config/app.conf: Permiso denegado' : 'el proceso terminó sin avisar';
+        st.servicios.nexus.activo = false;
+        st.servicios.nexus.fallo = true;
+        st.diario.nexus.push('dic 22 03:12:07 nexus-srv nexus-server[320]: ERROR ' + motivo,
+          'dic 22 03:12:10 nexus-srv systemd[1]: nexus.service: Failed with result \'exit-code\'.');
       }
+      if (esc.nexusDeshabilitado) st.servicios.nexus.habilitado = false;
     }
     aplicarEscenario();
 
@@ -1710,6 +1935,8 @@
       escucha: function (puerto) { return st.puertos.some(function (p) { return p.local.slice(-(String(puerto).length + 1)) === ':' + puerto; }); },
       // Lo que guarda un paquete de tar (rutas) o un .gz (su texto), para los retos.
       paquete: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.paquete ? (n.paquete.entradas ? n.paquete.entradas.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); }) : n.paquete.gz) : null; },
+      servicio: function (nombre) { var s = Object.prototype.hasOwnProperty.call(st.servicios, nombre) ? st.servicios[nombre] : null; return s ? { activo: s.activo, habilitado: s.habilitado, fallo: s.fallo, reinicios: s.reinicios, veces: s.veces } : null; },
+      instalado: function (p) { return !!st.paquetes[p]; },
       listar: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'dir' ? Object.keys(n.hijos).sort() : null; }
     };
   }
