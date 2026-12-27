@@ -1,4 +1,4 @@
-# 2026-12-27 · Linux LIN-12: cambiar y resumir texto con sed y awk
+# 2026-12-27 · Linux LIN-12: cambiar y resumir texto con sed y awk (PR #175)
 
 Pedido por el dueño: construir los niveles nuevos de Linux que aprobó en la propuesta (bash, tar, sudo/apt/systemctl, cron/ssh y sed/awk). Este es el primero de cinco, uno por PR.
 
