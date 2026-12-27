@@ -53,8 +53,8 @@ func (s *Server) origenPropio(r *http.Request) (string, bool) {
 
 const prefijoEntornos = "entornos/"
 
-// Archivos grandes que se comprimen una vez y se guardan en memoria (Pyodide: 13 MB → 6 MB).
-var comprimibles = map[string]bool{".wasm": true, ".mjs": true, ".js": true, ".json": true, ".zip": true, ".css": true, ".html": true}
+// Archivos grandes que se comprimen una vez y se guardan en memoria (Pyodide: 13 MB → 6 MB; PGlite: 16 MB → 5,3 MB).
+var comprimibles = map[string]bool{".wasm": true, ".mjs": true, ".js": true, ".json": true, ".zip": true, ".css": true, ".html": true, ".data": true}
 
 const minimoComprimir = 32 << 10
 
@@ -162,6 +162,8 @@ func tipoPorExtension(nombre string) string {
 		return "text/css; charset=utf-8"
 	case ".html":
 		return "text/html; charset=utf-8"
+	case ".data":
+		return "application/octet-stream"
 	}
 	return ""
 }

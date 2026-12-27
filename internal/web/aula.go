@@ -155,6 +155,9 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, urlReto(c, c.PrimeroPendiente(hechos)), http.StatusSeeOther)
 }
 
+// entornoPrototipo: entorno de los retos → entorno de prueba que lo sustituye si su interruptor está encendido.
+var entornoPrototipo = map[string]string{"sql": "sql-pg"}
+
 func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool) *vistaAula {
 	langID := ""
 	if lenguaje != nil {
@@ -163,6 +166,14 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	entornoID := c.EntornoDe(reto)
 	entornoURL, _ := s.entornoURL(entornoID)
 	ficha, tieneFicha := s.entornos[entornoID]
+	// Prototipo: con su interruptor encendido, el mismo reto se abre en otro entorno (la consola SQL con
+	// PostgreSQL real en el navegador). Los retos, la guía y lo guardado por el alumno no cambian.
+	if otro, ok := entornoPrototipo[entornoID]; ok {
+		if u, encendido := s.entornoURL(otro); encendido {
+			entornoURL = u
+			ficha, tieneFicha = s.entornos[otro]
+		}
+	}
 	panelPropio := tieneFicha && ficha.PanelPropio
 
 	v := &vistaAula{

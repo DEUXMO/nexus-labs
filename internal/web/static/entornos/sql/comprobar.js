@@ -265,7 +265,8 @@
     return ok(reto.bien);
   }
 
-  var api = { validar: validar, total: Object.keys(RETOS).length };
+  // retos, otrosDatos y norm también los usa el prototipo con PostgreSQL real (entornos/sql-pg).
+  var api = { validar: validar, total: Object.keys(RETOS).length, retos: RETOS, otrosDatos: OTROS_DATOS, norm: norm };
   root.SqlComprobar = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
