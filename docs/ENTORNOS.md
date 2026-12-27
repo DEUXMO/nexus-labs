@@ -70,7 +70,7 @@ Aula (código principal)                      Entorno (caja aislada)
 | Consola Redis (`redis-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (Redis) | Etapa 23 · `entorno-redis` (24 retos `REDIS-1…6`, `tests/entornos/redis/probar.cjs`) |
 | Explorador de grafos (`neo4j-sim.js` + `grafo.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (Neo4j) | Etapa 23 · `entorno-neo4j` (24 retos `NEO-1…6`, `tests/entornos/neo4j/probar.cjs`) |
 | Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (48 retos `GIT-1…10`; `GIT-10` es el proyecto final, `tests/entornos/git/probar.cjs`) |
-| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (52 retos `LIN-1…11`; `LIN-11` es el proyecto final, `tests/entornos/linux/probar.cjs`) |
+| Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (56 retos `LIN-1…12`; `LIN-12`, sed y awk, se aprende tras `LIN-6`; `LIN-11` es el proyecto final, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`) |
 
 ## Añadir un lenguaje a Programación

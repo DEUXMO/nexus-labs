@@ -13,13 +13,13 @@ for (const rel of ['linux-sim.js', 'comprobar.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, rel), 'utf8'), { filename: rel });
 }
 assert(global.LinuxSim && global.LinuxComprobar, 'LinuxSim o LinuxComprobar no quedaron expuestos');
-assert.strictEqual(global.LinuxComprobar.ids.length, 52, 'Se esperaban 52 validadores LIN-1..11');
+assert.strictEqual(global.LinuxComprobar.ids.length, 56, 'Se esperaban 56 validadores LIN-1..12');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalTrampas = 0;
 
-for (let n = 1; n <= 11; n++) {
+for (let n = 1; n <= 12; n++) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `LIN-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `LIN-${n}`);
   for (const reto of nivel.retos) {
@@ -119,6 +119,34 @@ for (const [orden, salida] of [
 }
 for (const orden of ['LS', 'ls --color', 'cp proyectos copia', 'rm -rf /', './scripts/backup.sh', 'cat logs/app.log > *']) {
   assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+
+// sed y awk (LIN-12): las formas habituales dan lo mismo que en Linux y lo raro avisa sin colgar la página.
+for (const [orden, salida] of [
+  ["echo 'a-b-a' | sed 's/a/x/g'", 'x-b-x\n'], ["echo 'a-b-a' | sed 's/a/x/'", 'x-b-a\n'],
+  ["sed -n '2p' logs/app.log | wc -l", '1\n'], ["sed '/INFO/d' logs/app.log | wc -l", '2\n'],
+  ["echo 'uno dos' | sed 's/\\(uno\\) \\(dos\\)/\\2 \\1/'", 'dos uno\n'], ["echo 'ruta/a' | sed 's|/|-|'", 'ruta-a\n'],
+  ["echo 'uno dos tres' | awk '{print $2}'", 'dos\n'], ["echo 'uno dos tres' | awk '{print $NF, NF}'", 'tres 3\n'],
+  ["echo '5 7' | awk '{print $1 + $2, $1 * $2}'", '12 35\n'], ["echo 'x' | awk 'BEGIN {print \"hola\"}'", 'hola\n'],
+  ["grep -c ERROR logs/app.log | awk '{print \"errores:\", $1}'", 'errores: 2\n'],
+  ["echo 'total' | awk '$1 > 100'", 'total\n'], ["echo '99' | awk '$1 > 100'", ''],
+]) {
+  if (salida === null) continue;
+  const r = global.LinuxSim.create().ejecutar(orden);
+  assert.strictEqual(r.estado.ordenes.map((o) => o.out).join(''), salida, orden);
+}
+for (const orden of ["sed 's/a/b' notas.txt", "sed 'y/a/b/' notas.txt", 'sed -i notas.txt', "awk '{print $1' notas.txt",
+  "awk '{ while (1) print }' notas.txt", "awk '{print $1/0}' notas.txt", "sed -E 's/(a+)+$/x/' notas.txt", "awk -F:: '{print}' notas.txt"]) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+{
+  const simSed = global.LinuxSim.create();
+  simSed.ejecutar('chmod 400 notas.txt');
+  assert.strictEqual(simSed.ejecutar("sed -i 's/Linux/bash/' notas.txt").ok, false, 'sed -i respeta el permiso de escritura');
+  assert.strictEqual(simSed.leerArchivo('/home/alumno/notas.txt').contenido, 'Apuntes iniciales de Linux\n', 'sed -i sin permiso no cambia el archivo');
+  const simA = global.LinuxSim.create();
+  simA.ejecutar("awk '{__proto__ = 1}' notas.txt");
+  assert.strictEqual(({}).polluted, undefined, 'awk no contamina Object.prototype');
 }
 
 console.log(`LINUX OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, escenarios, cuotas, prototipos, 64KB, MAX_CMDS, MAX_DEPTH y bordes seguros).`);

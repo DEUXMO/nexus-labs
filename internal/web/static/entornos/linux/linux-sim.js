@@ -430,6 +430,366 @@
       try { return new RegExp(src, op.i ? 'i' : ''); } catch (x) { throw fallo('grep: el patrón «' + p + '» no es válido.'); }
     }
 
+    // ---------- sed y awk: lo justo para cambiar y resumir texto (LIN-12) ----------
+
+    // Expresión de sed o awk con los mismos límites que grep, para que ningún patrón bloquee la página.
+    function patronDe(cmd, p, extendido, i) {
+      try { return patronGrep(p, { E: extendido, i: i }); } catch (x) {
+        if (!x.shell) throw x;
+        throw fallo(x.message.replace(/^grep/, cmd));
+      }
+    }
+
+    // Lee «/texto/» con su separador: devuelve el texto y dónde termina.
+    function hasta(txt, i, sep, cmd) {
+      var r = '';
+      for (; i < txt.length; i++) {
+        if (txt[i] === '\\' && i + 1 < txt.length) {
+          if (txt[i + 1] === sep) { r += sep; i++; continue; }
+          r += txt[i] + txt[++i];
+          continue;
+        }
+        if (txt[i] === sep) return { t: r, fin: i + 1 };
+        r += txt[i];
+      }
+      throw fallo(cmd + ': falta cerrar con «' + sep + '». Revisa el ejemplo del reto.');
+    }
+
+    function leerSed(guion, extendido) {
+      var ordenes = [];
+      var i = 0;
+      function blancos() { while (i < guion.length && /[\s;]/.test(guion[i])) i++; }
+      function direccion() {
+        if (/\d/.test(guion[i])) { var m = /^\d+/.exec(guion.slice(i)); i += m[0].length; return { n: Number(m[0]) }; }
+        if (guion[i] === '$') { i++; return { ultima: true }; }
+        if (guion[i] === '/') { var p = hasta(guion, i + 1, '/', 'sed'); i = p.fin; return { re: patronDe('sed', p.t, extendido) }; }
+        return null;
+      }
+      blancos();
+      while (i < guion.length) {
+        if (ordenes.length >= 10) throw fallo('sed: demasiadas órdenes juntas para esta práctica.');
+        var o = { desde: direccion(), hasta: null };
+        if (o.desde && guion[i] === ',') { i++; o.hasta = direccion(); if (!o.hasta) throw fallo('sed: falta dónde termina el rango después de la coma.'); }
+        var c = guion[i++];
+        if (c === 's') {
+          var sep = guion[i++];
+          if (!sep || /[\s\\\n]/.test(sep)) throw fallo('sed: después de s va un separador, por ejemplo s/viejo/nuevo/.');
+          var a = hasta(guion, i, sep, 'sed');
+          var b = hasta(guion, a.fin, sep, 'sed');
+          i = b.fin;
+          var banderas = /^[gpi]*/.exec(guion.slice(i))[0];
+          i += banderas.length;
+          o.c = 's';
+          o.re = patronDe('sed', a.t, extendido, banderas.indexOf('i') >= 0);
+          if (banderas.indexOf('g') >= 0) o.re = new RegExp(o.re.source, o.re.flags + 'g');
+          o.p = banderas.indexOf('p') >= 0;
+          // & es lo encontrado y \1 el primer grupo, como en sed.
+          o.cambio = b.t.replace(/\$/g, '$$$$').replace(/\\([1-9&n\\])|&/g, function (m, x) {
+            return m === '&' ? '$&' : x === '&' ? '&' : x === 'n' ? '\n' : x === '\\' ? '\\' : '$' + x;
+          });
+        } else if (c === 'p' || c === 'd') {
+          o.c = c;
+        } else {
+          throw fallo('sed: «' + (c || '') + '» no está en esta práctica. Usa s/viejo/nuevo/, p o d.');
+        }
+        blancos();
+        if (i < guion.length && guion[i] === '}') throw fallo('sed: las llaves no están en esta práctica.');
+        ordenes.push(o);
+      }
+      if (!ordenes.length) throw fallo('sed: falta la orden, por ejemplo sed \'s/viejo/nuevo/\' archivo.');
+      return ordenes;
+    }
+
+    function pasarSed(texto, ordenes, callar) {
+      var lineas = aLineas(texto);
+      var fin = /\n$/.test(texto) || !texto;
+      var out = [];
+      lineas.forEach(function (l, k) {
+        var nro = k + 1;
+        var ultima = k === lineas.length - 1;
+        var borrada = false;
+        function cumple(d) { return d.n ? d.n === nro : d.ultima ? ultima : d.re.test(l); }
+        for (var j = 0; j < ordenes.length && !borrada; j++) {
+          var o = ordenes[j];
+          if (o.desde) {
+            if (!o.hasta) { if (!cumple(o.desde)) continue; }
+            else {
+              if (!o.dentro && cumple(o.desde)) { o.dentro = true; if (o.hasta.n && o.hasta.n <= nro) o.cerrar = true; }
+              else if (o.dentro && cumple(o.hasta)) o.cerrar = true;
+              if (!o.dentro) continue;
+              if (o.cerrar) { o.dentro = false; o.cerrar = false; }
+            }
+          }
+          if (o.c === 'd') borrada = true;
+          else if (o.c === 'p') out.push(l);
+          else {
+            o.re.lastIndex = 0;
+            if (o.re.test(l)) {
+              o.re.lastIndex = 0;
+              l = l.replace(o.re, o.cambio);
+              if (o.p) out.push(l);
+            }
+          }
+        }
+        if (!borrada && !callar) out.push(l);
+      });
+      var t = out.join('\n');
+      return out.length ? t + (fin || out.length !== lineas.length ? '\n' : '') : '';
+    }
+
+    function sedCmd(args, entrada, pantalla, e) {
+      var a = opciones('sed', args, 'niEr', 'e');
+      var guion = a.op.e !== undefined ? a.op.e : a.pos.shift();
+      if (guion === undefined) throw fallo('sed: falta la orden, por ejemplo sed \'s/viejo/nuevo/\' archivo.');
+      var ordenes = leerSed(guion, a.op.E || a.op.r);
+      if (a.op.i) {
+        if (!a.pos.length) throw fallo('sed: con -i hay que decir qué archivo cambiar.');
+        porCada(a.pos, e, function (r) {
+          var t = leerPara('sed', r);
+          var n = buscar(r);
+          if (!puede(n, 2)) throw fallo('sed: no se puede cambiar ' + r + ': Permiso denegado');
+          ordenes.forEach(function (o) { o.dentro = false; });
+          var nuevo = pasarSed(t, ordenes, a.op.n);
+          if (nuevo.length > MAX_FILE_SIZE) throw fallo('sed: límite de tamaño de archivo excedido (64 KB).');
+          n.contenido = nuevo;
+        });
+        return '';
+      }
+      return entradas('sed', a.pos, entrada, e).map(function (x) {
+        ordenes.forEach(function (o) { o.dentro = false; });
+        return pasarSed(x.t, ordenes, a.op.n);
+      }).join('');
+    }
+
+    // awk: reglas «condición { acciones }» con print, campos ($1, $NF), NR, NF,
+    // variables, + - * / y comparaciones. Sin bucles: nada puede quedarse dando vueltas.
+    function fichasAwk(p) {
+      var t = [];
+      var i = 0;
+      while (i < p.length) {
+        var c = p[i];
+        if (/[ \t]/.test(c)) { i++; continue; }
+        if (c === '\n' || c === ';') { t.push({ k: ';' }); i++; continue; }
+        if (c === '#') { while (i < p.length && p[i] !== '\n') i++; continue; }
+        if (c === '"') {
+          var s = '';
+          for (i++; i < p.length && p[i] !== '"'; i++) {
+            if (p[i] === '\\' && i + 1 < p.length) { i++; s += p[i] === 'n' ? '\n' : p[i] === 't' ? '\t' : p[i]; } else s += p[i];
+          }
+          if (i >= p.length) throw fallo('awk: falta cerrar las comillas (").');
+          i++;
+          t.push({ k: 'txt', v: s });
+          continue;
+        }
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(p.slice(i));
+        if (m) { t.push({ k: 'num', v: Number(m[0]) }); i += m[0].length; continue; }
+        m = /^[A-Za-z_]\w*/.exec(p.slice(i));
+        if (m) { t.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
+        if (c === '/') {
+          var prev = t[t.length - 1];
+          // «/» es un patrón cuando no viene detrás de algo que se pueda dividir.
+          if (!prev || ['num', 'txt', 'id', ')', '$'].indexOf(prev.k) < 0 || prev.k === '$') {
+            var r = hasta(p, i + 1, '/', 'awk');
+            t.push({ k: 're', v: r.t });
+            i = r.fin;
+            continue;
+          }
+        }
+        m = /^(\+\+|--|\+=|-=|\*=|\/=|==|!=|>=|<=|&&|\|\||!~|[-+*\/%<>=!~(){},$])/.exec(p.slice(i));
+        if (!m) throw fallo('awk: «' + c + '» no está en esta práctica.');
+        t.push({ k: m[0] });
+        i += m[0].length;
+      }
+      return t;
+    }
+
+    function leerAwk(p) {
+      var t = fichasAwk(p);
+      var i = 0;
+      function ver(k) { return t[i] && t[i].k === k; }
+      function tomar(k, que) { if (!ver(k)) throw fallo('awk: falta ' + que + '. Revisa el ejemplo del reto.'); return t[i++]; }
+      function saltar() { while (ver(';')) i++; }
+
+      function primario() {
+        var f = t[i];
+        if (!f) throw fallo('awk: el programa terminó antes de tiempo.');
+        if (f.k === 'num' || f.k === 'txt') { i++; return { k: 'val', v: f.v }; }
+        if (f.k === 're') { i++; return { k: 'coincide', a: { k: 'campo', n: { k: 'val', v: 0 } }, re: patronDe('awk', f.v, true) }; }
+        if (f.k === '$') { i++; return { k: 'campo', n: primario() }; }
+        if (f.k === '(') { i++; var x = expr(); tomar(')', 'cerrar el paréntesis'); return x; }
+        if (f.k === '-') { i++; return { k: 'op', o: '-', a: { k: 'val', v: 0 }, b: primario() }; }
+        if (f.k === '!') { i++; return { k: 'no', a: primario() }; }
+        if (f.k === 'id') {
+          if (['print', 'BEGIN', 'END', 'if', 'for', 'while', 'printf'].indexOf(f.v) >= 0) throw fallo('awk: «' + f.v + '» no va aquí o no está en esta práctica.');
+          if (BLOQUEADAS.has(f.v)) throw fallo('awk: nombre de variable no permitido.');
+          i++;
+          return { k: 'var', v: f.v };
+        }
+        throw fallo('awk: «' + f.k + '» no va en ese sitio.');
+      }
+      function binario(sig, ops) {
+        return function () {
+          var a = sig();
+          while (t[i] && ops.indexOf(t[i].k) >= 0) { var o = t[i++].k; a = { k: 'op', o: o, a: a, b: sig() }; }
+          return a;
+        };
+      }
+      var mult = binario(primario, ['*', '/', '%']);
+      var suma = binario(mult, ['+', '-']);
+      function concat() {
+        var a = suma();
+        while (t[i] && ['num', 'txt', '$', 'id', '('].indexOf(t[i].k) >= 0 && !(t[i].k === 'id' && t[i].v === 'in')) a = { k: 'op', o: 'cat', a: a, b: suma() };
+        return a;
+      }
+      function comparar() {
+        var a = concat();
+        if (t[i] && ['<', '>', '<=', '>=', '==', '!='].indexOf(t[i].k) >= 0) { var o = t[i++].k; return { k: 'cmp', o: o, a: a, b: concat() }; }
+        if (t[i] && (t[i].k === '~' || t[i].k === '!~')) {
+          var neg = t[i++].k === '!~';
+          var r = tomar('re', 'un patrón entre barras, por ejemplo $2 ~ /error/');
+          var c = { k: 'coincide', a: a, re: patronDe('awk', r.v, true) };
+          return neg ? { k: 'no', a: c } : c;
+        }
+        return a;
+      }
+      var y = binario(comparar, ['&&']);
+      var expr = binario(y, ['||']);
+
+      function sentencia() {
+        if (ver('id') && t[i].v === 'print') {
+          i++;
+          var lista = [];
+          if (!ver(';') && !ver('}')) {
+            lista.push(expr());
+            while (ver(',')) { i++; lista.push(expr()); }
+          }
+          if (ver('>')) throw fallo('awk: para guardar la salida usa > fuera de las comillas, en la terminal.');
+          return { k: 'print', lista: lista };
+        }
+        if (ver('id') && t[i + 1] && ['=', '+=', '-=', '*=', '/=', '++', '--'].indexOf(t[i + 1].k) >= 0) {
+          var nombre = t[i].v;
+          if (BLOQUEADAS.has(nombre) || nombre === 'NR' || nombre === 'NF') throw fallo('awk: no se puede cambiar ' + nombre + ' en esta práctica.');
+          i++;
+          var o = t[i++].k;
+          if (o === '++' || o === '--') return { k: 'asigna', v: nombre, o: o === '++' ? '+=' : '-=', x: { k: 'val', v: 1 } };
+          return { k: 'asigna', v: nombre, o: o, x: expr() };
+        }
+        if (ver('id') && ['if', 'for', 'while', 'printf', 'next', 'exit'].indexOf(t[i].v) >= 0) throw fallo('awk: «' + t[i].v + '» no está en esta práctica.');
+        throw fallo('awk: dentro de las llaves usa print o una variable, por ejemplo { total += $3 }.');
+      }
+      function bloque() {
+        tomar('{', 'abrir la llave {');
+        var lista = [];
+        saltar();
+        while (!ver('}')) {
+          if (i >= t.length) throw fallo('awk: falta cerrar la llave }.');
+          lista.push(sentencia());
+          saltar();
+        }
+        i++;
+        return lista;
+      }
+
+      var reglas = [];
+      saltar();
+      while (i < t.length) {
+        if (reglas.length >= 10) throw fallo('awk: demasiadas reglas para esta práctica.');
+        var regla = { cuando: null, acciones: null };
+        if (ver('id') && (t[i].v === 'BEGIN' || t[i].v === 'END')) { regla.especial = t[i++].v; regla.acciones = bloque(); }
+        else {
+          if (!ver('{')) regla.cuando = expr();
+          if (ver('{')) regla.acciones = bloque();
+          if (!regla.cuando && !regla.acciones) throw fallo('awk: falta la regla.');
+        }
+        reglas.push(regla);
+        saltar();
+      }
+      if (!reglas.length) throw fallo('awk: falta el programa, por ejemplo awk \'{print $1}\' archivo.');
+      return reglas;
+    }
+
+    function correrAwk(reglas, textos, sep) {
+      var vars = Object.create(null);
+      var out = [];
+      var nr = 0;
+      var campos = [''];
+      function esNumero(x) { return typeof x === 'number' || (typeof x === 'string' && /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/.test(x)); }
+      function num(x) { return typeof x === 'number' ? x : parseFloat(x) || 0; }
+      function texto(x) { return typeof x === 'number' ? (Number.isInteger(x) ? String(x) : String(Number(x.toPrecision(6)))) : String(x); }
+      function campo(n) {
+        n = Math.floor(num(n));
+        if (n < 0 || n > 1000) throw fallo('awk: ese campo no existe.');
+        return n < campos.length ? campos[n] : '';
+      }
+      function val(x) {
+        switch (x.k) {
+          case 'val': return x.v;
+          case 'campo': return campo(val(x.n));
+          case 'var': return x.v === 'NR' ? nr : x.v === 'NF' ? campos.length - 1 : x.v in vars ? vars[x.v] : '';
+          case 'no': return verdad(val(x.a)) ? 0 : 1;
+          case 'coincide': return x.re.test(texto(val(x.a))) ? 1 : 0;
+          case 'cmp': {
+            var a = val(x.a), b = val(x.b);
+            // Como awk: si los dos parecen números se comparan como números; si no, como texto.
+            var c = esNumero(a) && esNumero(b) ? num(a) - num(b) : texto(a) < texto(b) ? -1 : texto(a) > texto(b) ? 1 : 0;
+            return { '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0, '==': c === 0, '!=': c !== 0 }[x.o] ? 1 : 0;
+          }
+          case 'op': {
+            if (x.o === '&&') return verdad(val(x.a)) && verdad(val(x.b)) ? 1 : 0;
+            if (x.o === '||') return verdad(val(x.a)) || verdad(val(x.b)) ? 1 : 0;
+            if (x.o === 'cat') return texto(val(x.a)) + texto(val(x.b));
+            var p = num(val(x.a)), q = num(val(x.b));
+            if ((x.o === '/' || x.o === '%') && q === 0) throw fallo('awk: no se puede dividir entre cero.');
+            return x.o === '+' ? p + q : x.o === '-' ? p - q : x.o === '*' ? p * q : x.o === '/' ? p / q : p % q;
+          }
+        }
+        return '';
+      }
+      function verdad(v) { return typeof v === 'number' ? v !== 0 : esNumero(v) ? num(v) !== 0 : v !== ''; }
+      function hacer(acciones) {
+        (acciones || [{ k: 'print', lista: [] }]).forEach(function (s) {
+          if (s.k === 'print') {
+            out.push(s.lista.length ? s.lista.map(function (x) { return texto(val(x)); }).join(' ') : campos[0]);
+            if (out.length > 5000) throw fallo('awk: salida máxima excedida.');
+          } else {
+            var actual = s.v in vars ? vars[s.v] : 0;
+            var nuevo = val(s.x);
+            vars[s.v] = s.o === '=' ? nuevo : s.o === '+=' ? num(actual) + num(nuevo) : s.o === '-=' ? num(actual) - num(nuevo) : s.o === '*=' ? num(actual) * num(nuevo) : num(actual) / (num(nuevo) || NaN);
+            if (Number.isNaN(vars[s.v])) throw fallo('awk: no se puede dividir entre cero.');
+          }
+        });
+      }
+      reglas.forEach(function (r) { if (r.especial === 'BEGIN') hacer(r.acciones); });
+      textos.forEach(function (t) {
+        aLineas(t).forEach(function (l) {
+          nr++;
+          var partes = sep === null ? l.trim().split(/[ \t]+/).filter(Boolean) : l.split(sep);
+          campos = [l].concat(partes);
+          reglas.forEach(function (r) {
+            if (r.especial) return;
+            if (!r.cuando || verdad(val(r.cuando))) hacer(r.acciones);
+          });
+        });
+      });
+      reglas.forEach(function (r) { if (r.especial === 'END') hacer(r.acciones); });
+      return deLineas(out);
+    }
+
+    function awkCmd(args, entrada, pantalla, e) {
+      var a = opciones('awk', args, '', 'F');
+      var programa = a.pos.shift();
+      if (programa === undefined) throw fallo('awk: falta el programa, por ejemplo awk \'{print $1}\' archivo.');
+      var sep = null;
+      if (a.op.F !== undefined) {
+        sep = a.op.F === '\\t' || a.op.F === 't' ? '\t' : a.op.F;
+        if (!sep) throw fallo('awk: -F necesita un separador, por ejemplo -F,');
+        if (sep.length > 1) throw fallo('awk: en esta práctica el separador de -F es un solo carácter, por ejemplo -F, o -F:');
+      }
+      var reglas = leerAwk(programa);
+      var textos = entradas('awk', a.pos, entrada, e).map(function (x) { return x.t; });
+      return correrAwk(reglas, textos, sep);
+    }
+
     var COMANDOS = {
       pwd: function () { return st.cwd + '\n'; },
 
@@ -643,6 +1003,9 @@
         });
         return deLineas(out.map(function (x) { return a.op.c ? String(x[0]).padStart(7) + ' ' + x[1] : x[1]; }));
       },
+
+      sed: sedCmd,
+      awk: awkCmd,
 
       echo: function (args) {
         var sin = args[0] === '-n';

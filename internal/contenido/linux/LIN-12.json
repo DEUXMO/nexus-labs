@@ -1,0 +1,112 @@
+{
+  "id": "LIN-12",
+  "nombre": "Cambiar y resumir texto: sed y awk",
+  "pasos": [
+    "Sustituir con sed",
+    "Guardar con sed -i",
+    "Columnas con awk",
+    "Filtrar con awk"
+  ],
+  "retos": [
+    {
+      "id": "LIN-12.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Cambiar una palabra con sed",
+      "entorno": "linux",
+      "explicacion": "sed lee un texto línea por línea y lo cambia mientras pasa. La orden más usada es s, de sustituir: s/viejo/nuevo/ cambia el texto viejo por el nuevo.\n\nLa g del final significa «todas las veces en la línea», no solo la primera. Escribe la orden entre comillas simples para que la terminal no toque nada de dentro.\n\nSin más opciones, sed solo muestra el resultado en pantalla: el archivo queda igual.",
+      "ejemplo": "sed 's/INFO/AVISO/g' logs/app.log",
+      "despues": "Así puedes probar un cambio sin riesgo: miras cómo quedaría y el archivo sigue intacto.",
+      "tarea": "Muestra logs/app.log con la palabra FALLO en lugar de ERROR, sin cambiar el archivo.",
+      "pista": "Escribe sed 's/ERROR/FALLO/g' logs/app.log.",
+      "inicial": {
+        "comandos.sh": "cat logs/app.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "datos/pedidos.csv": "id,cliente,total\n1,Ana,80\n2,Luis,150\n3,Marta,220\n4,Pedro,95\n5,Sofía,130\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-12.1.1"
+      },
+      "exito": "Bien: viste el cambio en pantalla y logs/app.log sigue como estaba."
+    },
+    {
+      "id": "LIN-12.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Corregir un archivo con sed -i",
+      "entorno": "linux",
+      "explicacion": "Con -i (de «in place», en su sitio), sed guarda el cambio dentro del archivo en vez de mostrarlo. Es como abrir el archivo, buscar, reemplazar y guardar, todo en una línea.\n\nPor eso conviene ser preciso: cambia PORT=3000 completo, no solo 3000, para no tocar otro 3000 que aparezca en el archivo.",
+      "ejemplo": "sed -i 's/LOG_LEVEL=info/LOG_LEVEL=debug/' config/app.conf",
+      "despues": "En los servidores se cambian así las configuraciones, sin abrir un editor. Antes, prueba la orden sin -i para ver qué haría.",
+      "tarea": "Cambia el puerto de config/app.conf de PORT=3000 a PORT=8080, guardando el cambio en el archivo.",
+      "pista": "Escribe sed -i 's/PORT=3000/PORT=8080/' config/app.conf y luego cat config/app.conf para comprobarlo.",
+      "inicial": {
+        "comandos.sh": "cat config/app.conf\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "datos/pedidos.csv": "id,cliente,total\n1,Ana,80\n2,Luis,150\n3,Marta,220\n4,Pedro,95\n5,Sofía,130\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-12.2.1"
+      },
+      "exito": "Excelente: config/app.conf ahora dice PORT=8080 y el resto quedó igual."
+    },
+    {
+      "id": "LIN-12.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Sacar una columna con awk",
+      "entorno": "linux",
+      "explicacion": "awk parte cada línea en columnas, separadas por espacios. A la primera la llama $1, a la segunda $2, y así. $0 es la línea entera.\n\nEntre llaves dices qué hacer con cada línea. {print $1} muestra solo la primera columna.\n\nEn logs/acceso.log, cada línea es una visita: la IP de quien entró, la petición y la respuesta del servidor.",
+      "ejemplo": "awk '{print $4}' logs/acceso.log",
+      "despues": "Con awk sacas de un registro justo el dato que necesitas. Si le sumas | sort | uniq -c, sabes cuántas visitas hizo cada IP.",
+      "tarea": "Muestra solo las IP de logs/acceso.log, que son la primera columna.",
+      "pista": "Escribe awk '{print $1}' logs/acceso.log.",
+      "inicial": {
+        "comandos.sh": "cat logs/acceso.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "datos/pedidos.csv": "id,cliente,total\n1,Ana,80\n2,Luis,150\n3,Marta,220\n4,Pedro,95\n5,Sofía,130\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-12.3.1"
+      },
+      "exito": "Correcto: sacaste la primera columna de cada línea con $1."
+    },
+    {
+      "id": "LIN-12.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Filtrar un CSV con awk -F,",
+      "entorno": "linux",
+      "explicacion": "Un CSV es una tabla en texto, con las columnas separadas por comas. Con -F, le dices a awk que corte por la coma en lugar del espacio.\n\nAntes de las llaves puedes poner una condición: awk solo hace lo de dentro en las líneas que la cumplen. $3 > 100 elige las filas cuyo total pasa de 100.\n\nOjo con la primera línea: es el encabezado (id,cliente,total). NR es el número de línea, así que NR > 1 la deja fuera, y && une las dos condiciones.",
+      "ejemplo": "awk -F, 'NR > 1 && $3 < 100 {print $2}' datos/pedidos.csv",
+      "despues": "Sin NR > 1, awk compara la palabra total con 100 como texto, le sale verdadero y te cuela el encabezado. Pasa mucho con CSV reales.",
+      "tarea": "Muestra el nombre de los clientes de datos/pedidos.csv cuyo total es mayor que 100, sin el encabezado.",
+      "pista": "Escribe awk -F, 'NR > 1 && $3 > 100 {print $2}' datos/pedidos.csv.",
+      "inicial": {
+        "comandos.sh": "cat datos/pedidos.csv\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "datos/pedidos.csv": "id,cliente,total\n1,Ana,80\n2,Luis,150\n3,Marta,220\n4,Pedro,95\n5,Sofía,130\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-12.4.1"
+      },
+      "exito": "¡Nivel LIN-12 completado! Ya cambias y resumes archivos de texto sin abrirlos."
+    }
+  ]
+}
