@@ -1,0 +1,13 @@
+#!/bin/sh
+# Canal oculto (segundo puerto serie) para que la página revise el reto.
+# Recibe «ID ORDEN» por línea y responde «ID CODIGO SALIDA_EN_BASE64».
+stty -F /dev/ttyS1 115200 raw -echo 2>/dev/null
+exec </dev/ttyS1 >/dev/ttyS1 2>&1
+echo "@@listo"
+while IFS= read -r linea; do
+  id=${linea%% *}
+  orden=${linea#* }
+  salida=$(cd /home/alumno 2>/dev/null; sh -c "$orden" 2>&1)
+  codigo=$?
+  printf '%s %s %s\n' "$id" "$codigo" "$(printf '%s' "$salida" | base64 | tr -d '\n')"
+done

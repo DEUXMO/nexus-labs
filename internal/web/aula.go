@@ -155,6 +155,32 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, urlReto(c, c.PrimeroPendiente(hechos)), http.StatusSeeOther)
 }
 
+// entornoPrototipo: entorno de los retos → entorno de prueba que lo sustituye si su interruptor está
+// encendido, solo en los retos cuyo ID empieza por alguno de los prefijos (los que ese prototipo revisa).
+var entornoPrototipo = map[string]struct {
+	Otro     string
+	Prefijos []string
+}{
+	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}},
+}
+
+// entornoSustituto devuelve el entorno de prueba que abre este reto, si lo hay y está encendido.
+func (s *Server) entornoSustituto(entornoID, retoID string) (string, string, bool) {
+	p, ok := entornoPrototipo[entornoID]
+	if !ok {
+		return "", "", false
+	}
+	for _, pre := range p.Prefijos {
+		if strings.HasPrefix(retoID, pre) {
+			if u, encendido := s.entornoURL(p.Otro); encendido {
+				return p.Otro, u, true
+			}
+			return "", "", false
+		}
+	}
+	return "", "", false
+}
+
 func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool) *vistaAula {
 	langID := ""
 	if lenguaje != nil {
@@ -163,6 +189,12 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	entornoID := c.EntornoDe(reto)
 	entornoURL, _ := s.entornoURL(entornoID)
 	ficha, tieneFicha := s.entornos[entornoID]
+	// Prototipo: con su interruptor encendido, el mismo reto se abre en otro entorno (la terminal Linux
+	// real en el navegador). Los retos, la guía y lo guardado por el alumno no cambian.
+	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID); ok {
+		entornoURL = u
+		ficha, tieneFicha = s.entornos[otro]
+	}
 	panelPropio := tieneFicha && ficha.PanelPropio
 
 	v := &vistaAula{
