@@ -56,6 +56,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 32 retos SQL-1..8 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-sql-pg": {
+		Descripcion: "Prototipo: la consola SQL con PostgreSQL real (PGlite) en el navegador del alumno, en lugar del simulador",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 32 retos SQL-1..8 aprueban con su solución y rechazan inicial y trampa con PostgreSQL real, y la consola arranca en menos de 10 s en un Android de gama baja",
+		Revisar:     "2027-03-31",
+	},
 	"entorno-nosql": {
 		Descripcion: "Explorador NoSQL documental simulado en memoria para retos MongoDB/JSON (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
@@ -85,6 +91,12 @@ var Known = map[string]Flag{
 		Dueno:       "DEUXMO",
 		Criterio:    "Los 40 retos LIN-1..10 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
+	},
+	"entorno-linux-vm": {
+		Descripcion: "Prototipo: los retos LIN-1 y LIN-2 en una terminal Linux real (Alpine en v86) que corre en el navegador del alumno",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 8 retos LIN-1..2 aprueban con su solución y rechazan el estado inicial dentro de la máquina, y la terminal queda lista en menos de 10 s en un Android de gama baja",
+		Revisar:     "2027-03-31",
 	},
 	"entorno-seguridad": {
 		Descripcion: "Laboratorio de Ciberseguridad Blue/Red/Purple aislado en memoria con retos SEG-1..16 (docs/ENTORNOS.md)",

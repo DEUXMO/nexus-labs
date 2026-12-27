@@ -30,11 +30,13 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/web/probar.cjs
 	node tests/entornos/api/probar.cjs
 	node tests/entornos/sql/probar.cjs
+	node tests/entornos/sql-pg/probar.mjs
 	node tests/entornos/nosql/probar.cjs
 	node tests/entornos/redis/probar.cjs
 	node tests/entornos/neo4j/probar.cjs
 	node tests/entornos/git/probar.cjs
 	node tests/entornos/linux/probar.cjs
+	node tests/entornos/linux-vm/probar.mjs
 	node tests/entornos/seguridad/probar.cjs
 	node tests/entornos/programacion/cobol/probar.cjs
 	node tests/entornos/programacion/ensamblador/probar.cjs

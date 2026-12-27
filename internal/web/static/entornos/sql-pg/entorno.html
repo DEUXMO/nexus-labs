@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consola SQL (PostgreSQL real) · NEXUS LABS</title>
+  <link rel="stylesheet" href="../../css/bases-entorno.css">
+</head>
+<body>
+  <div class="taller" id="taller" data-vista="consulta" data-motor="pg">
+    <header class="barra">
+      <button type="button" class="btn-ejecutar" id="btn-ejecutar" title="Ctrl + Enter" disabled><span aria-hidden="true">▶ </span>Ejecutar SQL</button>
+      <button type="button" class="btn-secundario" id="btn-plan" disabled>Plan EXPLAIN</button>
+      <span class="conexion" id="conexion">Cargando PostgreSQL…</span>
+    </header>
+
+    <div class="cuerpo">
+      <div class="pestanas" id="pestanas" role="tablist" aria-label="Vistas de la consola">
+        <button type="button" role="tab" id="tab-consulta" data-vista="consulta" aria-controls="vista-consulta" aria-selected="true">Consulta</button>
+        <button type="button" role="tab" id="tab-bases" data-vista="bases" aria-controls="explorador" aria-selected="false" tabindex="-1">Tablas</button>
+        <button type="button" role="tab" id="tab-plan" data-vista="plan" aria-controls="vista-plan" aria-selected="false" tabindex="-1">Plan EXPLAIN</button>
+      </div>
+
+      <aside class="explorador" id="explorador" aria-label="Tablas de academia_db">
+        <div class="exp-cab">
+          <h2 class="panel-cab" id="titulo-bases">academia_db</h2>
+        </div>
+        <div id="arbol" class="arbol"></div>
+      </aside>
+
+      <section class="vista vista-consulta" id="vista-consulta" aria-label="Editor SQL">
+        <label class="solo-lectores" for="editor-sql">Consulta SQL</label>
+        <textarea id="editor-sql" class="editor-sql" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="SELECT * FROM alumnos;"></textarea>
+        <div class="atajos" id="atajos" role="group" aria-label="Escribir sin buscar en el teclado">
+          <button type="button" class="atajo">SELECT</button>
+          <button type="button" class="atajo">WHERE</button>
+          <button type="button" class="atajo">JOIN</button>
+          <button type="button" class="atajo">UPDATE</button>
+          <button type="button" class="atajo">CREATE TABLE</button>
+          <button type="button" class="atajo">EXPLAIN</button>
+        </div>
+      </section>
+      <section class="vista vista-plan" id="vista-plan" aria-label="Plan de la consulta" tabindex="0"></section>
+
+      <section class="panel-resultados" aria-label="Resultados de la consulta">
+        <div class="res-cab">
+          <div class="salidas" role="group" aria-label="Qué ver abajo">
+            <button type="button" class="salida" id="ver-resultados" aria-pressed="true">Resultados</button>
+            <button type="button" class="salida" id="ver-mensajes" aria-pressed="false">Mensajes (0)</button>
+          </div>
+          <span class="res-estado" id="res-estado" data-nivel="neutro">Cargando</span>
+          <span class="res-meta" id="res-mensaje" role="status">Descargando PostgreSQL (unos 5 MB la primera vez)…</span>
+        </div>
+        <div id="res-envoltura" class="res-envoltura" role="region" aria-label="Resultado de la consulta" tabindex="0">
+          <table id="res-tabla" class="res-tabla" hidden>
+            <thead id="res-thead"></thead>
+            <tbody id="res-tbody"></tbody>
+          </table>
+          <p id="res-vacio" class="res-vacio">Aquí aparecerán las filas o la confirmación de tus sentencias SQL.</p>
+        </div>
+        <ol id="res-mensajes" class="res-mensajes" hidden></ol>
+      </section>
+    </div>
+  </div>
+
+  <script src="../sql/comprobar.js"></script>
+  <script type="module" src="entorno.js"></script>
+</body>
+</html>
