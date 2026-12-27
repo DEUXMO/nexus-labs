@@ -1,4 +1,4 @@
-# 2026-12-27 · Linux LIN-16: tareas programadas y acceso remoto con cron y ssh
+# 2026-12-27 · Linux LIN-16: tareas programadas y acceso remoto con cron y ssh (PR #180)
 
 Último de los cinco niveles nuevos de Linux que aprobó el dueño, en la Parte 4 «Automatizar y administrar». Con este, la ruta queda en 16 niveles, 72 retos y 5 Partes.
 
