@@ -16,6 +16,10 @@
       texto: function (f) { return (sim.leerArchivo(CASA + f) || {}).contenido || ''; },
       usa: function (cmd) { return ordenes.some(function (o) { return ultima(o)[0] === cmd; }); },
       muestra: function (re, cmd) { return ordenes.some(function (o) { return ultima(o)[0] === cmd && re.test(o.out); }); },
+      // Alguna orden terminada en «cmd» muestra exactamente este texto.
+      // Alguna orden que terminó bien cumple «prueba» (recibe sus palabras y su salida).
+      corrio: function (prueba) { return ordenes.some(function (o) { return prueba(ultima(o), o.out); }); },
+      sale: function (texto, cmd) { return ordenes.some(function (o) { return ultima(o)[0] === cmd && o.out === texto; }); },
       // Alguna orden terminada en «cmd» muestra lo mismo que la de referencia.
       da: function (referencia, cmd, opcion, etapas) {
         var ref = root.LinuxSim.create().ejecutar(referencia).estado.ordenes[0].out;
@@ -166,8 +170,97 @@
       'Excelente: consultaste el endpoint local de salud con curl.',
       'Usa curl http://localhost:3000/salud.'],
     'LIN-10.4.1': [function (o) { return o.muestra(/:3000/, 'ss'); },
-      '¡Terminaste los 10 niveles de Linux! Revisaste los puertos abiertos con ss -tuln. Te espera el proyecto final.',
+      '¡Parte 3 terminada! Revisaste los puertos abiertos con ss -tuln. Sigue la Parte 4: automatizar y administrar.',
       'Usa ss -tuln para listar los puertos escuchando.'],
+
+    // ---------- LIN-12 · sed y awk ----------
+    'LIN-12.1.1': [function (o) {
+      if (o.texto('logs/app.log').indexOf('ERROR') < 0) return 'logs/app.log cambió: sin -i, sed solo muestra el resultado. Aquí no hacía falta guardar.';
+      return o.da("sed 's/ERROR/FALLO/g' logs/app.log", 'sed');
+    }, 'Bien: viste el cambio en pantalla y logs/app.log sigue como estaba.', "Usa sed 's/ERROR/FALLO/g' logs/app.log."],
+    'LIN-12.2.1': [function (o) {
+      var t = o.texto('config/app.conf');
+      if (t === 'APP_NAME=nexus-labs\nPORT=8080\nLOG_LEVEL=info\n') return o.usa('sed') || 'El archivo quedó bien, pero el reto es hacerlo con sed -i.';
+      if (/PORT=3000/.test(t)) return 'config/app.conf sigue diciendo PORT=3000: sin -i, sed no guarda el cambio.';
+      return 'config/app.conf no quedó como debía: solo cambia PORT=3000 por PORT=8080 y deja las demás líneas.';
+    }, 'Excelente: config/app.conf ahora dice PORT=8080 y el resto quedó igual.', "Usa sed -i 's/PORT=3000/PORT=8080/' config/app.conf."],
+    'LIN-12.3.1': [function (o) {
+      return o.sale('192.168.1.10\n10.0.0.7\n192.168.1.10\n10.0.0.7\n172.16.0.3\n', 'awk');
+    }, 'Correcto: sacaste la primera columna de cada línea con $1.', "Usa awk '{print $1}' logs/acceso.log."],
+    'LIN-12.4.1': [function (o) {
+      if (o.sale('Luis\nMarta\nSofía\n', 'awk')) return true;
+      if (o.sale('cliente\nLuis\nMarta\nSofía\n', 'awk')) return 'Casi: se coló el encabezado «cliente». Añade NR > 1 && antes de la condición.';
+      return false;
+    }, '¡Nivel LIN-12 completado! Ya cambias y resumes archivos de texto sin abrirlos.', "Usa awk -F, 'NR > 1 && $3 > 100 {print $2}' datos/pedidos.csv."],
+
+    // ---------- LIN-13 · Tu primer script de bash ----------
+    'LIN-13.1.1': [function (o) {
+      if (o.sim.existe(CASA + 'hola.sh') !== 'file') return 'Todavía no existe hola.sh: créalo con echo \'#!/bin/bash\' > hola.sh.';
+      if (!/^#!\/bin\/bash\n/.test(o.texto('hola.sh'))) return 'La primera línea de hola.sh debe ser #!/bin/bash.';
+      if (o.texto('hola.sh').indexOf('Hola desde mi script') < 0) return 'Falta añadir a hola.sh la línea echo "Hola desde mi script" con >>.';
+      if (!(Number((o.sim.leerModo(CASA + 'hola.sh') || '0')[0]) & 1)) return 'hola.sh aún no tiene permiso de ejecución: usa chmod +x hola.sh.';
+      if (o.corrio(function (a, out) { return /^\.\/hola\.sh$/.test(a[0]) && /Hola desde mi script/.test(out); })) return true;
+      if (o.corrio(function (a, out) { return /^(bash|sh)$/.test(a[0]) && /Hola desde mi script/.test(out); })) return 'Funciona, pero el reto es ejecutarlo directo, como un programa: ./hola.sh.';
+      return 'Ya está listo: ahora ejecútalo con ./hola.sh.';
+    }, 'Bien: escribiste tu primer script y lo ejecutaste como un programa.', 'Crea hola.sh, dale chmod +x y ejecútalo con ./hola.sh.'],
+    'LIN-13.2.1': [function (o) {
+      if (o.texto('saludo.sh').indexOf('$1') < 0) {
+        return o.sim.existe(CASA + 'saludo.sh') === 'file' ? 'saludo.sh no tiene $1. Escríbelo con comillas simples por fuera para que $1 quede tal cual en el archivo.' : 'Crea saludo.sh con echo \'echo "Hola, $1"\' > saludo.sh.';
+      }
+      return o.corrio(function (a, out) { return a.indexOf('Ana') > 0 && /saludo\.sh$/.test(a[0] === 'bash' || a[0] === 'sh' ? a[1] : a[0]) && out === 'Hola, Ana\n'; }) ||
+        'saludo.sh está listo: ejecútalo con bash saludo.sh Ana.';
+    }, 'Correcto: el script recibió Ana en $1 y te saludó con ese dato.', "Usa echo 'echo \"Hola, $1\"' > saludo.sh y luego bash saludo.sh Ana."],
+    'LIN-13.3.1': [function (o) {
+      if (!o.usa('if')) return 'Usa una línea con if: if [ -f config/app.conf ]; then ...; else ...; fi.';
+      if (!o.r.estado.comandos.some(function (c) { return /^if\b.*;\s*else\b/.test(c); })) return 'Falta el plan B: añade else echo "No hay configuración" antes de fi.';
+      return o.texto('respaldo/app.conf') === o.texto('config/app.conf') && o.texto('respaldo/app.conf') !== '' ||
+        'respaldo/ aún no tiene la copia de config/app.conf. Revisa el nombre del archivo en el if y en el cp.';
+    }, 'Bien: el if comprobó que el archivo existía antes de copiarlo, y tenía plan B.', 'Usa if [ -f config/app.conf ]; then cp config/app.conf respaldo/; else echo "No hay configuración"; fi.'],
+    'LIN-13.4.1': [function (o) {
+      if (!o.usa('for')) return 'Hazlo con un for: for f in logs/*.log; do ...; done.';
+      return o.sale('5 logs/acceso.log\n5 logs/app.log\n3 logs/errores.log\n', 'for') || 'El for corrió, pero no contó las líneas de cada .log. Dentro usa wc -l $f.';
+    }, '¡Nivel LIN-13 completado! Ya escribes scripts que reciben datos, deciden y repiten.', 'Usa for f in logs/*.log; do wc -l $f; done.'],
+
+    // ---------- LIN-14 · Respaldar con tar y gzip ----------
+    'LIN-14.1.1': [function (o) {
+      var p = o.sim.paquete(CASA + 'respaldo.tar.gz');
+      if (!p || !Array.isArray(p)) return o.sim.existe(CASA + 'respaldo.tar.gz') ? 'respaldo.tar.gz no es un paquete de tar. Créalo con tar -czf.' : 'Todavía no existe respaldo.tar.gz.';
+      return p.indexOf('config/app.conf') >= 0 || 'respaldo.tar.gz no tiene config/app.conf dentro: empaqueta la carpeta config.';
+    }, 'Bien: la carpeta config quedó guardada en un solo archivo.', 'Usa tar -czf respaldo.tar.gz config/.'],
+    'LIN-14.2.1': [function (o) {
+      return o.corrio(function (a, out) { return a[0] === 'tar' && a.some(function (x) { return /^-?[cxtvzf]*t[cxtvzf]*$/.test(x); }) && /config\/app\.conf/.test(out); });
+    }, 'Correcto: revisaste el respaldo sin abrirlo.', 'Usa tar -tzf respaldo.tar.gz para ver la lista.'],
+    'LIN-14.3.1': [function (o) {
+      if (o.sim.existe(CASA + 'restaurado') !== 'dir') return 'Primero crea la carpeta restaurado con mkdir.';
+      if (o.texto('restaurado/config/app.conf') !== o.texto('config/app.conf') || !o.texto('config/app.conf')) return 'restaurado/ aún no tiene config/app.conf. Saca el respaldo allí con tar -xzf respaldo.tar.gz -C restaurado.';
+      return o.corrio(function (a) { return a[0] === 'tar' && a.some(function (x) { return /^-?[cxtvzf]*x[cxtvzf]*$/.test(x); }); }) || 'Lo copiaste, pero el reto es sacarlo del respaldo con tar -x.';
+    }, 'Excelente: el respaldo quedó en restaurado/config, al lado del original.', 'Usa mkdir restaurado y tar -xzf respaldo.tar.gz -C restaurado.'],
+    'LIN-14.4.1': [function (o) {
+      if (typeof o.sim.paquete(CASA + 'logs/grande.log.gz') !== 'string') return 'Todavía no existe logs/grande.log.gz: comprímelo con gzip logs/grande.log.';
+      return o.muestra(/grande\.log\.gz/, 'du') || 'Ya está comprimido. Ahora mira cuánto pesa: du -sh logs/grande.log.gz.';
+    }, '¡Nivel LIN-14 completado! Ya sabes hacer respaldos, revisarlos, recuperarlos y ahorrar espacio.', 'Usa gzip logs/grande.log y luego du -sh logs/grande.log.gz.'],
+
+    // ---------- LIN-15 · sudo, apt y systemctl ----------
+    'LIN-15.1.1': [function (o) {
+      return o.corrio(function (a, out) { return a[0] === 'sudo' && a[1] === 'whoami' && out === 'root\n'; }) || 'Ejecuta sudo whoami: verás que esa orden corre como root.';
+    }, 'Bien: whoami dijo alumno y sudo whoami dijo root.', 'Escribe whoami y luego sudo whoami.'],
+    'LIN-15.2.1': [function (o) {
+      if (!o.sim.instalado('tree')) return 'tree todavía no está instalado: usa sudo apt install tree (con sudo).';
+      return o.corrio(function (a, out) { return a[0] === 'tree' && /app\.log/.test(out); }) || 'tree ya está instalado. Ahora úsalo: tree logs.';
+    }, 'Correcto: instalaste tree y ya dibuja tus carpetas.', 'Usa sudo apt update, sudo apt install tree y tree logs.'],
+    'LIN-15.3.1': [function (o) {
+      var s = o.sim.servicio('nexus');
+      if (!o.corrio(function (a) { return a[0] === 'systemctl' && a[1] === 'status' && /^nexus(\.service)?$/.test(a[2] || ''); })) return 'Primero revisa su estado con systemctl status nexus.';
+      return s.reinicios > 0 && s.activo || 'Ahora reinícialo con sudo systemctl restart nexus.';
+    }, 'Excelente: revisaste nexus y lo reiniciaste; ahora tiene un PID nuevo.', 'Usa systemctl status nexus y sudo systemctl restart nexus.'],
+    'LIN-15.4.1': [function (o) {
+      if (!o.usa('journalctl') && !o.muestra(/./, 'journalctl')) return 'Empieza por el diario: journalctl -u nexus te dice por qué falló.';
+      var s = o.sim.servicio('nexus');
+      if (!(Number((o.sim.leerModo(CASA + 'config/app.conf') || '0')[0]) & 4)) return 'nexus no puede leer config/app.conf. Dale permiso de lectura con chmod 600 config/app.conf.';
+      if (!s.activo) return 'nexus sigue apagado: arráncalo con sudo systemctl start nexus.';
+      if (!s.habilitado) return 'nexus ya está arriba, pero no arrancará solo al reiniciar el servidor: usa sudo systemctl enable nexus.';
+      return true;
+    }, '¡Nivel LIN-15 completado! Instalas programas y cuidas servicios como en un servidor de verdad.', 'Lee journalctl -u nexus, arregla el permiso, arranca y activa nexus.'],
 
     // ---------- LIN-11 · Proyecto final: la aplicación se cayó de madrugada ----------
     'LIN-11.1.1': [function (o) {

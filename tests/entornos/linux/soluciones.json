@@ -320,5 +320,149 @@
       "mkdir incidente\nmv logs/app.log incidente/\nchmod 600 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh",
       "chmod 600 config/app.conf\nrm tmp/*.tmp\nsh scripts/arrancar.sh\ncurl http://localhost:3000/salud"
     ]
+  },
+  "LIN-12.1.1": {
+    "inicial": "cat logs/app.log\n",
+    "solucion": "sed 's/ERROR/FALLO/g' logs/app.log",
+    "trampas": [
+      "cat logs/app.log",
+      "sed -i 's/ERROR/FALLO/g' logs/app.log",
+      "sed 's/ERROR/FALLO/g' notas.txt"
+    ]
+  },
+  "LIN-12.2.1": {
+    "inicial": "cat config/app.conf\n",
+    "solucion": "sed -i 's/PORT=3000/PORT=8080/' config/app.conf\ncat config/app.conf",
+    "trampas": [
+      "sed 's/PORT=3000/PORT=8080/' config/app.conf",
+      "echo PORT=8080 > config/app.conf",
+      "sed -i 's/PORT/PUERTO/' config/app.conf"
+    ]
+  },
+  "LIN-12.3.1": {
+    "inicial": "cat logs/acceso.log\n",
+    "solucion": "awk '{print $1}' logs/acceso.log",
+    "trampas": [
+      "cat logs/acceso.log",
+      "awk '{print $2}' logs/acceso.log",
+      "awk '{print}' logs/acceso.log"
+    ]
+  },
+  "LIN-12.4.1": {
+    "inicial": "cat datos/pedidos.csv\n",
+    "solucion": "awk -F, 'NR > 1 && $3 > 100 {print $2}' datos/pedidos.csv",
+    "trampas": [
+      "awk -F, '$3 > 100 {print $2}' datos/pedidos.csv",
+      "awk '$3 > 100 {print $2}' datos/pedidos.csv",
+      "awk -F, '{print $2}' datos/pedidos.csv"
+    ]
+  },
+  "LIN-13.1.1": {
+    "inicial": "ls\n",
+    "solucion": "echo '#!/bin/bash' > hola.sh\necho 'echo \"Hola desde mi script\"' >> hola.sh\nchmod +x hola.sh\n./hola.sh",
+    "trampas": [
+      "echo '#!/bin/bash' > hola.sh\necho 'echo \"Hola desde mi script\"' >> hola.sh\n./hola.sh",
+      "echo 'echo \"Hola desde mi script\"' > hola.sh\nchmod +x hola.sh\n./hola.sh",
+      "echo \"Hola desde mi script\""
+    ]
+  },
+  "LIN-13.2.1": {
+    "inicial": "ls\n",
+    "solucion": "echo 'echo \"Hola, $1\"' > saludo.sh\nbash saludo.sh Ana",
+    "trampas": [
+      "echo \"Hola, Ana\"",
+      "echo 'echo \"Hola, Ana\"' > saludo.sh\nbash saludo.sh Ana",
+      "echo \"echo Hola, $1\" > saludo.sh\nbash saludo.sh Ana"
+    ]
+  },
+  "LIN-13.3.1": {
+    "inicial": "ls respaldo\n",
+    "solucion": "if [ -f config/app.conf ]; then cp config/app.conf respaldo/; else echo \"No hay configuración\"; fi",
+    "trampas": [
+      "cp config/app.conf respaldo/",
+      "if [ -f config/app.conf ]; then cp config/app.conf respaldo/; fi",
+      "if [ -f config/app.config ]; then cp config/app.config respaldo/; else echo \"No hay configuración\"; fi"
+    ]
+  },
+  "LIN-13.4.1": {
+    "inicial": "ls logs\n",
+    "solucion": "for f in logs/*.log; do wc -l $f; done",
+    "trampas": [
+      "wc -l logs/*.log",
+      "for f in logs/*; do echo $f; done",
+      "for f in logs/*.log; do wc -l logs/app.log; done"
+    ]
+  },
+  "LIN-14.1.1": {
+    "inicial": "ls config\n",
+    "solucion": "tar -czf respaldo.tar.gz config/",
+    "trampas": [
+      "tar -czf respaldo.tar.gz",
+      "cp -r config respaldo",
+      "tar -czf respaldo.tar.gz logs/"
+    ]
+  },
+  "LIN-14.2.1": {
+    "inicial": "tar -czf respaldo.tar.gz config/ logs/\n",
+    "solucion": "tar -czf respaldo.tar.gz config/ logs/\ntar -tzf respaldo.tar.gz",
+    "trampas": [
+      "tar -czf respaldo.tar.gz config/ logs/",
+      "tar -czvf respaldo.tar.gz config/ logs/",
+      "tar -czf respaldo.tar.gz config/ logs/\ncat respaldo.tar.gz"
+    ]
+  },
+  "LIN-14.3.1": {
+    "inicial": "tar -czf respaldo.tar.gz config/\n",
+    "solucion": "tar -czf respaldo.tar.gz config/\nmkdir restaurado\ntar -xzf respaldo.tar.gz -C restaurado",
+    "trampas": [
+      "tar -czf respaldo.tar.gz config/\ntar -xzf respaldo.tar.gz -C restaurado",
+      "tar -czf respaldo.tar.gz config/\nmkdir restaurado\ncp -r config restaurado/",
+      "tar -czf respaldo.tar.gz config/\nmkdir restaurado\ntar -xzf respaldo.tar.gz"
+    ]
+  },
+  "LIN-14.4.1": {
+    "inicial": "du -sh logs/grande.log\n",
+    "solucion": "gzip logs/grande.log\ndu -sh logs/grande.log.gz",
+    "trampas": [
+      "du -sh logs/grande.log",
+      "gzip logs/grande.log",
+      "rm logs/grande.log\ndu -sh logs/"
+    ]
+  },
+  "LIN-15.1.1": {
+    "inicial": "id\n",
+    "solucion": "whoami\nsudo whoami",
+    "trampas": [
+      "whoami",
+      "sudo",
+      "sudo -l"
+    ]
+  },
+  "LIN-15.2.1": {
+    "inicial": "tree logs\n",
+    "solucion": "sudo apt update\nsudo apt install tree\ntree logs",
+    "trampas": [
+      "apt install tree\ntree logs",
+      "sudo apt install tree",
+      "tree logs"
+    ]
+  },
+  "LIN-15.3.1": {
+    "inicial": "systemctl list-units\n",
+    "solucion": "systemctl status nexus\nsudo systemctl restart nexus",
+    "trampas": [
+      "systemctl status nexus",
+      "systemctl status nexus\nsystemctl restart nexus",
+      "systemctl status nexus\nsudo systemctl restart nginx"
+    ]
+  },
+  "LIN-15.4.1": {
+    "inicial": "systemctl status nexus\n",
+    "solucion": "journalctl -u nexus\nchmod 600 config/app.conf\nsudo systemctl start nexus\nsudo systemctl enable nexus",
+    "trampas": [
+      "journalctl -u nexus\nsudo systemctl start nexus\nsudo systemctl enable nexus",
+      "journalctl -u nexus\nchmod 600 config/app.conf\nsudo systemctl start nexus",
+      "chmod 600 config/app.conf\nsudo systemctl start nexus\nsudo systemctl enable nexus"
+    ]
   }
 }

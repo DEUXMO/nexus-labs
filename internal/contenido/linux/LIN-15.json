@@ -1,0 +1,98 @@
+{
+  "id": "LIN-15",
+  "nombre": "Administrar el servidor: sudo, apt y systemctl",
+  "pasos": [
+    "Ser administrador",
+    "Instalar programas",
+    "Manejar servicios",
+    "Servicio caído"
+  ],
+  "retos": [
+    {
+      "id": "LIN-15.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Hacerte administrador con sudo",
+      "entorno": "linux",
+      "explicacion": "En un servidor trabajas con tu usuario normal, que no puede tocar lo importante del sistema. Así un error tuyo no rompe todo.\n\nCuando sí hace falta, pones sudo delante de la orden: esa orden, y solo esa, se hace como root, el administrador. En un servidor real te pide tu contraseña; en esta práctica no hace falta.",
+      "ejemplo": "sudo id",
+      "despues": "Usa sudo solo cuando lo necesites. Si algo funciona sin sudo, hazlo sin sudo.",
+      "tarea": "Ejecuta whoami y luego sudo whoami para ver con qué usuario corre cada orden.",
+      "pista": "Escribe whoami y en la siguiente línea sudo whoami.",
+      "inicial": {
+        "comandos.sh": "id\n"
+      },
+      "comprobar": {
+        "validador": "LIN-15.1.1"
+      },
+      "exito": "Bien: whoami dijo alumno y sudo whoami dijo root."
+    },
+    {
+      "id": "LIN-15.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Instalar un programa con apt",
+      "entorno": "linux",
+      "explicacion": "apt es la tienda de programas de Debian y Ubuntu. sudo apt update baja la lista nueva de programas y sudo apt install nombre instala uno. Las dos piden sudo porque cambian el sistema.\n\nVas a instalar tree, que dibuja una carpeta como un árbol. Hasta que lo instales, la terminal no lo conoce.",
+      "ejemplo": "sudo apt update\nsudo apt install jq",
+      "despues": "Para quitar un programa: sudo apt remove nombre. Para ver lo que instalaste: apt list --installed.",
+      "tarea": "Actualiza la lista con sudo apt update, instala tree y úsalo para ver la carpeta logs.",
+      "pista": "Escribe sudo apt update, luego sudo apt install tree y por último tree logs.",
+      "inicial": {
+        "comandos.sh": "tree logs\n"
+      },
+      "comprobar": {
+        "validador": "LIN-15.2.1"
+      },
+      "exito": "Correcto: instalaste tree y ya dibuja tus carpetas."
+    },
+    {
+      "id": "LIN-15.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Ver y reiniciar un servicio",
+      "entorno": "linux",
+      "explicacion": "Un servicio es un programa que el sistema mantiene encendido solo, como la aplicación nexus, el servidor web nginx o la base de datos postgresql. systemctl los maneja.\n\nsystemctl status nexus muestra si está activo y sus últimos mensajes. sudo systemctl restart nexus lo apaga y lo enciende otra vez, por ejemplo después de cambiar su configuración.",
+      "ejemplo": "systemctl status nginx\nsudo systemctl restart nginx",
+      "despues": "Mirar el estado no cambia nada, por eso no pide sudo. Arrancar, parar o reiniciar sí.",
+      "tarea": "Revisa el estado de la aplicación nexus y luego reiníciala.",
+      "pista": "Escribe systemctl status nexus y después sudo systemctl restart nexus.",
+      "inicial": {
+        "comandos.sh": "systemctl list-units\n"
+      },
+      "comprobar": {
+        "validador": "LIN-15.3.1"
+      },
+      "exito": "Excelente: revisaste nexus y lo reiniciaste; ahora tiene un PID nuevo."
+    },
+    {
+      "id": "LIN-15.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Levantar un servicio caído",
+      "entorno": "linux",
+      "explicacion": "La aplicación nexus se cayó de madrugada y nadie la volvió a encender. Además está desactivada: si el servidor se reinicia, no arranca sola.\n\njournalctl -u nexus muestra el diario del servicio, donde cuenta por qué falló. Arregla la causa, arráncalo con sudo systemctl start nexus y déjalo activado al encender con sudo systemctl enable nexus.",
+      "ejemplo": "journalctl -u nginx -n 5\nsudo systemctl enable nginx",
+      "despues": "Arrancar lo enciende ahora; activarlo (enable) hace que se encienda solo cada vez que arranca el servidor. Son cosas distintas.",
+      "tarea": "Mira en journalctl -u nexus por qué falló, arregla la causa, arranca nexus y déjalo activado al encender.",
+      "pista": "El diario dice que no puede leer config/app.conf: dale chmod 600 config/app.conf, luego sudo systemctl start nexus y sudo systemctl enable nexus.",
+      "inicial": {
+        "comandos.sh": "systemctl status nexus\n"
+      },
+      "comprobar": {
+        "validador": "LIN-15.4.1"
+      },
+      "exito": "¡Nivel LIN-15 completado! Instalas programas y cuidas servicios como en un servidor de verdad.",
+      "escenario": {
+        "archivos": {
+          "config/app.conf": {
+            "contenido": "APP_NAME=nexus-labs\nPORT=3000\nLOG_LEVEL=info\n",
+            "modo": "000"
+          }
+        },
+        "servidorCaido": true,
+        "nexusDeshabilitado": true
+      }
+    }
+  ]
+}

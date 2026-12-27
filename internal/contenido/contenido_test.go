@@ -223,9 +223,12 @@ func TestCargarGitYLinux(t *testing.T) {
 		entorno string
 		// El proyecto final cierra el curso con 12 retos (4 pasos de 3); los demás niveles tienen 4.
 		proyecto string
+		// Niveles que llegaron después y se aprenden antes: los ids no cambian, solo el orden.
+		orden []string
 	}{
-		{"git", "GIT", 4, 10, 48, "git", "GIT-10"},
-		{"linux", "LIN", 4, 11, 52, "linux", "LIN-11"},
+		{"git", "GIT", 4, 10, 48, "git", "GIT-10", nil},
+		{"linux", "LIN", 5, 15, 68, "linux", "LIN-11",
+			[]string{"LIN-1", "LIN-2", "LIN-3", "LIN-4", "LIN-5", "LIN-6", "LIN-12", "LIN-7", "LIN-8", "LIN-9", "LIN-10", "LIN-13", "LIN-14", "LIN-15", "LIN-11"}},
 	}
 	for _, tc := range casos {
 		c := cursos[tc.slug]
@@ -238,6 +241,9 @@ func TestCargarGitYLinux(t *testing.T) {
 		total := 0
 		for i, n := range c.Niveles {
 			wantID := tc.prefijo + "-" + strconv.Itoa(i+1)
+			if tc.orden != nil {
+				wantID = tc.orden[i]
+			}
 			if n.ID != wantID {
 				t.Errorf("%s nivel %d: id=%q, esperaba %q", tc.slug, i+1, n.ID, wantID)
 			}

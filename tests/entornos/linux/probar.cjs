@@ -13,13 +13,13 @@ for (const rel of ['linux-sim.js', 'comprobar.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, rel), 'utf8'), { filename: rel });
 }
 assert(global.LinuxSim && global.LinuxComprobar, 'LinuxSim o LinuxComprobar no quedaron expuestos');
-assert.strictEqual(global.LinuxComprobar.ids.length, 52, 'Se esperaban 52 validadores LIN-1..11');
+assert.strictEqual(global.LinuxComprobar.ids.length, 68, 'Se esperaban 68 validadores LIN-1..15');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalTrampas = 0;
 
-for (let n = 1; n <= 11; n++) {
+for (let n = 1; n <= 15; n++) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `LIN-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `LIN-${n}`);
   for (const reto of nivel.retos) {
@@ -119,6 +119,108 @@ for (const [orden, salida] of [
 }
 for (const orden of ['LS', 'ls --color', 'cp proyectos copia', 'rm -rf /', './scripts/backup.sh', 'cat logs/app.log > *']) {
   assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+
+// sed y awk (LIN-12): las formas habituales dan lo mismo que en Linux y lo raro avisa sin colgar la página.
+for (const [orden, salida] of [
+  ["echo 'a-b-a' | sed 's/a/x/g'", 'x-b-x\n'], ["echo 'a-b-a' | sed 's/a/x/'", 'x-b-a\n'],
+  ["sed -n '2p' logs/app.log | wc -l", '1\n'], ["sed '/INFO/d' logs/app.log | wc -l", '2\n'],
+  ["echo 'uno dos' | sed 's/\\(uno\\) \\(dos\\)/\\2 \\1/'", 'dos uno\n'], ["echo 'ruta/a' | sed 's|/|-|'", 'ruta-a\n'],
+  ["echo 'uno dos tres' | awk '{print $2}'", 'dos\n'], ["echo 'uno dos tres' | awk '{print $NF, NF}'", 'tres 3\n'],
+  ["echo '5 7' | awk '{print $1 + $2, $1 * $2}'", '12 35\n'], ["echo 'x' | awk 'BEGIN {print \"hola\"}'", 'hola\n'],
+  ["grep -c ERROR logs/app.log | awk '{print \"errores:\", $1}'", 'errores: 2\n'],
+  ["echo 'total' | awk '$1 > 100'", 'total\n'], ["echo '99' | awk '$1 > 100'", ''],
+]) {
+  if (salida === null) continue;
+  const r = global.LinuxSim.create().ejecutar(orden);
+  assert.strictEqual(r.estado.ordenes.map((o) => o.out).join(''), salida, orden);
+}
+for (const orden of ["sed 's/a/b' notas.txt", "sed 'y/a/b/' notas.txt", 'sed -i notas.txt', "awk '{print $1' notas.txt",
+  "awk '{ while (1) print }' notas.txt", "awk '{print $1/0}' notas.txt", "sed -E 's/(a+)+$/x/' notas.txt", "awk -F:: '{print}' notas.txt"]) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+{
+  const simSed = global.LinuxSim.create();
+  simSed.ejecutar('chmod 400 notas.txt');
+  assert.strictEqual(simSed.ejecutar("sed -i 's/Linux/bash/' notas.txt").ok, false, 'sed -i respeta el permiso de escritura');
+  assert.strictEqual(simSed.leerArchivo('/home/alumno/notas.txt').contenido, 'Apuntes iniciales de Linux\n', 'sed -i sin permiso no cambia el archivo');
+  const simA = global.LinuxSim.create();
+  simA.ejecutar("awk '{__proto__ = 1}' notas.txt");
+  assert.strictEqual(({}).polluted, undefined, 'awk no contamina Object.prototype');
+}
+
+// Scripts (LIN-13): $1, $#, if, for, test y exit se comportan como en bash, y lo que no está avisa.
+{
+  const sim = global.LinuxSim.create();
+  sim.ejecutar(["echo 'if [ -z \"$1\" ]; then echo \"Falta\"; exit 3; fi' > s.sh", "echo 'echo \"$1 y $2 ($# datos)\"' >> s.sh"].join('\n'));
+  const r = sim.ejecutar('bash s.sh; echo $?\nbash s.sh uno dos');
+  assert.strictEqual(r.estado.ordenes.slice(-3).map((o) => o.out).join(''), 'Falta\n3\nuno y dos (2 datos)\n', 'argumentos y exit en un script');
+}
+for (const [orden, salida] of [
+  ['for n in 1 2 3; do echo $n; done', '1\n2\n3\n'], ['if [ -d logs ]; then echo si; else echo no; fi', 'si\n'],
+  ['if [ -f nada ]; then echo si; else echo no; fi', 'no\n'], ['[ 3 -gt 2 ] && echo mayor', 'mayor\n'],
+]) {
+  // Una línea con if o for guarda sus órdenes de dentro y, al final, todo lo que mostró junto.
+  const os = global.LinuxSim.create().ejecutar(orden).estado.ordenes;
+  const got = /^(if|for) /.test(orden) ? os[os.length - 1].out : os.map((o) => o.out).join('');
+  assert.strictEqual(got, salida, orden);
+}
+for (const orden of ['exit', 'fi', 'then echo x', 'while true; do echo x; done', 'for f in a; do echo $f', '[ -f notas.txt',
+  'if [ -f notas.txt ]; then echo x', 'for __proto__ in a; do echo x; done', '[ a -eq 1 ]']) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+{
+  // Un script que se llama a sí mismo o que da muchas vueltas se corta sin colgar la página.
+  const sim = global.LinuxSim.create();
+  sim.ejecutar("echo 'bash bucle.sh' > bucle.sh");
+  assert.strictEqual(sim.ejecutar('bash bucle.sh').ok, false, 'un script que se llama a sí mismo se corta');
+  const muchas = Array.from({ length: 30 }, (_, i) => 'a' + i).join(' ');
+  sim.ejecutar(`echo 'for x in ${muchas}; do for y in ${muchas}; do echo $x$y; done; done' > vueltas.sh`);
+  assert.strictEqual(sim.ejecutar('bash vueltas.sh').ok, false, 'demasiados pasos se cortan');
+  assert.strictEqual(sim.estado().env.x, undefined, 'las variables del script no se quedan en la terminal');
+}
+
+// tar y gzip (LIN-14): crean, listan y recuperan, respetan permisos y ocupan menos en disco.
+{
+  const sim = global.LinuxSim.create();
+  const r = sim.ejecutar('tar -czf r.tar.gz config/ logs/\ntar -tzf r.tar.gz\nrm -r logs\ntar -xzf r.tar.gz\ncat logs/app.log | wc -l');
+  assert.strictEqual(r.estado.ordenes[1].out, 'config/\nconfig/app.conf\nlogs/\nlogs/app.log\n', 'tar -t lista lo empaquetado');
+  assert.strictEqual(r.estado.ordenes[4].out, '5\n', 'tar -x recupera lo borrado');
+  assert.strictEqual(sim.leerModo('/home/alumno/config/app.conf'), '600', 'tar conserva los permisos');
+  sim.ejecutar('for i in 1 2 3 4 5 6 7 8 9 10; do cat logs/app.log >> g.log; done\ncp g.log g2.log\ngzip g.log');
+  assert(sim.leerArchivo('/home/alumno/g.log.gz').contenido.length < sim.leerArchivo('/home/alumno/g2.log').contenido.length / 2, 'gzip ocupa menos');
+  assert.strictEqual(sim.existe('/home/alumno/g.log'), null, 'gzip quita el original');
+  assert.strictEqual(sim.ejecutar('gunzip g.log.gz').ok && sim.leerArchivo('/home/alumno/g.log').contenido, sim.leerArchivo('/home/alumno/g2.log').contenido, 'gunzip lo devuelve igual');
+  sim.ejecutar('echo hola > r.tar.gz');
+  assert.strictEqual(sim.ejecutar('tar -tzf r.tar.gz').ok, false, 'escribir encima de un paquete lo deja como texto');
+}
+for (const orden of ['tar -czf a.tgz', 'tar -cxf a.tgz notas.txt', 'tar -tzf notas.txt', 'gzip logs', 'gunzip notas.txt', 'tar -czf a.tgz ../', 'tar -xzf nada.tgz',
+  'tar -czf a.tgz notas.txt\ntar -xzf a.tgz -C nada']) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+}
+
+// sudo, apt y systemctl (LIN-15): sin sudo no se cambia el sistema, y el servicio nexus va de la mano del puerto 3000.
+{
+  const sim = global.LinuxSim.create();
+  for (const orden of ['apt install tree', 'systemctl restart nexus', 'tree logs', 'sudo apt install nada', 'sudo sudo ls', 'sudo bash', 'systemctl status nada', 'journalctl -u nada']) {
+    assert.strictEqual(sim.ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
+  }
+  assert.strictEqual(sim.ejecutar('whoami').estado.ordenes.pop().out, 'alumno\n', 'sudo no se queda puesto');
+  sim.ejecutar('sudo systemctl stop nexus');
+  assert.strictEqual(sim.escucha(3000), false, 'parar nexus cierra el puerto 3000');
+  assert.strictEqual(sim.ejecutar('systemctl is-active nexus').estado.ordenes.pop().out, 'inactive\n');
+  sim.ejecutar('sudo systemctl start nexus');
+  assert.strictEqual(sim.escucha(3000), true, 'arrancar nexus abre el puerto 3000');
+  sim.ejecutar('sudo apt install tree cowsay\nsudo apt remove cowsay');
+  assert.strictEqual(sim.instalado('tree') && !sim.instalado('cowsay'), true, 'apt instala y quita');
+}
+{
+  // Proyecto final: la app caída también se ve caída en systemctl, con su causa en el diario.
+  const caida = global.LinuxSim.create({ archivos: { 'config/app.conf': { contenido: 'PORT=3000\n', modo: '000' } }, servidorCaido: true });
+  assert.match(caida.ejecutar('journalctl -u nexus -n 2').estado.ordenes.pop().out, /Permiso denegado/);
+  assert.strictEqual(caida.ejecutar('sudo systemctl start nexus').ok, false, 'sin permiso de lectura no arranca');
+  caida.ejecutar('chmod 600 config/app.conf\nsudo systemctl start nexus');
+  assert.strictEqual(caida.escucha(3000), true, 'con el permiso arreglado arranca');
 }
 
 console.log(`LINUX OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, escenarios, cuotas, prototipos, 64KB, MAX_CMDS, MAX_DEPTH y bordes seguros).`);

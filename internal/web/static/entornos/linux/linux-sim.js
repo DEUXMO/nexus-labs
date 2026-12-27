@@ -33,7 +33,7 @@
     function pon(ch, citada) { if (txt === null) { txt = ''; com = ''; } txt += ch; com += citada ? '1' : '0'; }
     function cierra() { if (txt !== null) fichas.push({ v: txt, com: com }); txt = null; }
     function variable(i, citada) {
-      var m = /^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)|(\?))/.exec(linea.slice(i));
+      var m = /^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)|([?#@1-9]))/.exec(linea.slice(i));
       if (!m) {
         if (/^\$[({]/.test(linea.slice(i))) throw fallo('bash: «' + linea.slice(i, i + 2) + '» no está disponible en esta práctica.');
         pon('$', true);
@@ -200,7 +200,21 @@
       procesos: procesos,
       puertos: puertos,
       hostname: 'nexus-srv',
-      comandos: []
+      comandos: [],
+      root: false,
+      paquetes: Object.create(null),
+      aptListo: false,
+      pidSig: 801,
+      servicios: {
+        nexus: { desc: 'Aplicación NEXUS Labs', activo: true, habilitado: true, fallo: false, pid: 320, proc: 'nexus-server', desde: 'lun 2026-12-21 09:00:01 -05', veces: 0, reinicios: 0 },
+        nginx: { desc: 'A high performance web server', activo: true, habilitado: true, fallo: false, pid: 101, proc: 'nginx', desde: 'lun 2026-12-21 08:59:58 -05', veces: 0, reinicios: 0 },
+        postgresql: { desc: 'PostgreSQL RDBMS', activo: true, habilitado: true, fallo: false, pid: 214, proc: 'postgres', desde: 'lun 2026-12-21 08:59:59 -05', veces: 0, reinicios: 0 }
+      },
+      diario: {
+        nexus: ['dic 21 09:00:00 nexus-srv systemd[1]: Starting nexus.service - Aplicación NEXUS Labs...', 'dic 21 09:00:01 nexus-srv systemd[1]: Started nexus.service - Aplicación NEXUS Labs.', 'dic 21 09:00:01 nexus-srv nexus-server[320]: escuchando en 127.0.0.1:3000'],
+        nginx: ['dic 21 08:59:58 nexus-srv systemd[1]: Started nginx.service - A high performance web server.'],
+        postgresql: ['dic 21 08:59:59 nexus-srv systemd[1]: Started postgresql.service - PostgreSQL RDBMS.']
+      }
     };
   }
 
@@ -260,7 +274,7 @@
       return n.tipo === 'file' ? 1 : 1 + Object.keys(n.hijos).reduce(function (m, k) { return Math.max(m, hondura(n.hijos[k])); }, 0);
     }
     function clonar(n) {
-      if (n.tipo === 'file') return crearArchivo(n.contenido, n.mode);
+      if (n.tipo === 'file') { var f = crearArchivo(n.contenido, n.mode); if (n.paquete) f.paquete = n.paquete; return f; }
       var d = crearDir(n.mode);
       Object.keys(n.hijos).forEach(function (k) { d.hijos[k] = clonar(n.hijos[k]); });
       return d;
@@ -290,7 +304,7 @@
       if (n && !puede(n, 2)) throw fallo('bash: ' + ruta + ': Permiso denegado');
       var nuevo = (n && agregar ? n.contenido : '') + texto;
       if (nuevo.length > MAX_FILE_SIZE) throw fallo('bash: límite de tamaño de archivo excedido (64 KB).');
-      if (n) { n.contenido = nuevo; return; }
+      if (n) { n.contenido = nuevo; delete n.paquete; return; }
       var lugar = padreDe(ruta);
       if (!lugar || /\/$/.test(ruta)) throw fallo('bash: ' + ruta + ': No existe el archivo o el directorio');
       colocar('bash', lugar, crearArchivo(nuevo));
@@ -428,6 +442,696 @@
       if (/\)[+*?{]/.test(src) || (src.replace(/\\./g, '').match(/[+*{]/g) || []).length > 4) throw fallo('grep: ese patrón es demasiado complicado para esta práctica.');
       if (op.w) src = '(?<!\\w)(?:' + src + ')(?!\\w)';
       try { return new RegExp(src, op.i ? 'i' : ''); } catch (x) { throw fallo('grep: el patrón «' + p + '» no es válido.'); }
+    }
+
+    // ---------- sudo, apt, systemctl y journalctl (LIN-15) ----------
+    // sudo vale para todo lo que ya existe: solo cambia que la orden se hace como root.
+    // apt instala de un catálogo fijo (sin internet) y systemctl maneja tres servicios de práctica.
+    var CATALOGO = {
+      tree: { version: '2.1.0-1', desc: 'muestra carpetas como un árbol', peso: '114 kB' },
+      htop: { version: '3.2.2-2', desc: 'visor de procesos interactivo', peso: '412 kB' },
+      jq: { version: '1.6-2.1', desc: 'lee y filtra JSON en la terminal', peso: '135 kB' },
+      cowsay: { version: '3.03+dfsg2-8', desc: 'una vaca que dice lo que escribas', peso: '20 kB' }
+    };
+
+    function comoRoot(cmd) {
+      if (!st.root) throw fallo(cmd + ': hace falta ser administrador. Prueba de nuevo con sudo delante.');
+    }
+
+    function aptCmd(args) {
+      var accion = args[0];
+      var resto = args.slice(1).filter(function (x) { return x !== '-y' && x !== '--yes'; });
+      if (!accion) throw fallo('apt: falta qué hacer, por ejemplo sudo apt install tree.');
+      if (accion === 'list') {
+        if (resto[0] !== '--installed' || resto.length > 1) throw fallo('apt: aquí se usa apt list --installed.');
+        return 'Listando... Hecho\n' + Object.keys(st.paquetes).sort().map(function (p) { return p + '/stable,now ' + CATALOGO[p].version + ' amd64 [instalado]\n'; }).join('');
+      }
+      if (accion === 'search') {
+        if (!resto.length) throw fallo('apt: falta qué buscar, por ejemplo apt search json.');
+        var q = resto.join(' ').toLowerCase();
+        return 'Ordenando... Hecho\n' + Object.keys(CATALOGO).filter(function (p) { return p.indexOf(q) >= 0 || CATALOGO[p].desc.indexOf(q) >= 0; }).map(function (p) {
+          return p + '/stable ' + CATALOGO[p].version + ' amd64\n  ' + CATALOGO[p].desc + '\n';
+        }).join('');
+      }
+      if (['update', 'install', 'remove', 'purge', 'upgrade'].indexOf(accion) < 0) throw fallo('apt: «' + accion + '» no está en esta práctica. Usa update, install, remove, search o list --installed.');
+      if (!st.root) throw fallo('E: No se pudo abrir el archivo de bloqueo: Permiso denegado. ¿Eres root? Usa sudo apt ' + accion + (resto.length ? ' ' + resto.join(' ') : '') + '.');
+      if (accion === 'update') {
+        st.aptListo = true;
+        return 'Obj:1 http://deb.debian.org/debian bookworm InRelease\nObj:2 http://security.debian.org bookworm-security InRelease\nLeyendo lista de paquetes... Hecho\nTodos los paquetes están actualizados.\n';
+      }
+      if (accion === 'upgrade') return 'Leyendo lista de paquetes... Hecho\nCalculando la actualización... Hecho\n0 actualizados, 0 nuevos se instalarán, 0 para eliminar.\n';
+      if (!resto.length) throw fallo('apt: falta el nombre del paquete, por ejemplo sudo apt ' + accion + ' tree.');
+      var out = 'Leyendo lista de paquetes... Hecho\nCreando árbol de dependencias... Hecho\n';
+      resto.forEach(function (p) {
+        if (!Object.prototype.hasOwnProperty.call(CATALOGO, p)) {
+          throw fallo('E: No se ha podido localizar el paquete ' + p + (st.aptListo ? '' : '. ¿Hiciste sudo apt update antes?') + ' En esta práctica hay: ' + Object.keys(CATALOGO).join(', ') + '.');
+        }
+      });
+      if (accion === 'install') {
+        var nuevos = resto.filter(function (p) { return !st.paquetes[p]; });
+        resto.filter(function (p) { return st.paquetes[p]; }).forEach(function (p) { out += p + ' ya está en su versión más reciente (' + CATALOGO[p].version + ').\n'; });
+        if (nuevos.length) {
+          out += 'Se instalarán los siguientes paquetes NUEVOS:\n  ' + nuevos.join(' ') + '\n';
+          nuevos.forEach(function (p) {
+            st.paquetes[p] = true;
+            out += 'Des:1 http://deb.debian.org/debian bookworm/main amd64 ' + p + ' amd64 ' + CATALOGO[p].version + ' [' + CATALOGO[p].peso + ']\nConfigurando ' + p + ' (' + CATALOGO[p].version + ') ...\n';
+          });
+        }
+        return out;
+      }
+      resto.forEach(function (p) {
+        if (!st.paquetes[p]) { out += 'El paquete «' + p + '» no está instalado, no se eliminará\n'; return; }
+        delete st.paquetes[p];
+        out += 'Se ELIMINARÁN los siguientes paquetes:\n  ' + p + '\nDesinstalando ' + p + ' (' + CATALOGO[p].version + ') ...\n';
+      });
+      return out;
+    }
+
+    function hace(cuando) { return 'lun 2026-12-21 ' + cuando + ' -05'; }
+    function anota(nombre, linea) {
+      var d = st.diario[nombre];
+      d.push(linea);
+      if (d.length > 60) d.shift();
+    }
+
+    // La aplicación arranca si puede leer config/app.conf, igual que nexus-server.
+    function arrancar(nombre) {
+      var s = st.servicios[nombre];
+      if (s.activo) return true;
+      if (nombre === 'nexus') {
+        var n = nodoEn('/home/alumno/config/app.conf');
+        var motivo = !n || n.tipo !== 'file' ? 'No existe config/app.conf' : !puede(n, 4) ? 'No se pudo leer config/app.conf: Permiso denegado' : !/^PORT=3000$/m.test(n.contenido) ? 'config/app.conf no dice PORT=3000' : '';
+        if (motivo) {
+          anota(nombre, 'dic 21 09:05:00 nexus-srv nexus-server[' + (st.pidSig) + ']: ERROR ' + motivo);
+          anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: nexus.service: Failed with result \'exit-code\'.');
+          anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: Failed to start nexus.service - Aplicación NEXUS Labs.');
+          s.fallo = true;
+          return false;
+        }
+        if (st.puertos.some(function (p) { return /:3000$/.test(p.local); })) {
+          anota(nombre, 'dic 21 09:05:00 nexus-srv nexus-server[' + st.pidSig + ']: ERROR el puerto 3000 ya está en uso');
+          s.fallo = true;
+          return false;
+        }
+        st.procesos.push({ pid: st.pidSig, user: 'alumno', cpu: '0.3', mem: '1.0', cmd: 'nexus-server --port 3000' });
+        st.puertos.push({ proto: 'tcp', local: '127.0.0.1:3000', state: 'LISTEN', proc: 'nexus-server' });
+      }
+      s.activo = true;
+      s.fallo = false;
+      s.pid = st.pidSig++;
+      s.desde = hace('09:05:00');
+      anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: Started ' + nombre + '.service - ' + s.desc + '.');
+      if (nombre === 'nexus') anota(nombre, 'dic 21 09:05:00 nexus-srv nexus-server[' + s.pid + ']: escuchando en 127.0.0.1:3000');
+      return true;
+    }
+    function parar(nombre) {
+      var s = st.servicios[nombre];
+      if (!s.activo) return;
+      if (nombre === 'nexus') {
+        st.procesos = st.procesos.filter(function (p) { return !/nexus-server/.test(p.cmd); });
+        st.puertos = st.puertos.filter(function (p) { return !/:3000$/.test(p.local); });
+      }
+      s.activo = false;
+      anota(nombre, 'dic 21 09:05:00 nexus-srv systemd[1]: Stopped ' + nombre + '.service - ' + s.desc + '.');
+    }
+
+    function servicioDe(cmd, arg) {
+      if (!arg) throw fallo(cmd + ': falta el nombre del servicio, por ejemplo nexus.');
+      var nombre = arg.replace(/\.service$/, '');
+      if (!Object.prototype.hasOwnProperty.call(st.servicios, nombre)) throw fallo('Unit ' + arg + (/\.service$/.test(arg) ? '' : '.service') + ' could not be found. En esta práctica hay: ' + Object.keys(st.servicios).join(', ') + '.');
+      return nombre;
+    }
+
+    function systemctlCmd(args, entrada, pantalla, e) {
+      var accion = args[0];
+      if (!accion) throw fallo('systemctl: falta qué hacer, por ejemplo systemctl status nexus.');
+      if (accion === 'list-units') {
+        return '  UNIT                LOAD   ACTIVE SUB     DESCRIPTION\n' + Object.keys(st.servicios).map(function (k) {
+          var s = st.servicios[k];
+          return '  ' + (k + '.service').padEnd(19) + ' loaded ' + (s.activo ? 'active ' : s.fallo ? 'failed ' : 'inactive') + ' ' + (s.activo ? 'running' : 'dead   ') + ' ' + s.desc + '\n';
+        }).join('');
+      }
+      if (args.length > 2) throw fallo('systemctl: aquí va un servicio a la vez, por ejemplo systemctl ' + accion + ' nexus.');
+      var nombre = servicioDe('systemctl', args[1]);
+      var s = st.servicios[nombre];
+      switch (accion) {
+        case 'status': {
+          var estado = s.activo ? 'active (running) since ' + s.desde : s.fallo ? 'failed (Result: exit-code)' : 'inactive (dead)';
+          if (!s.activo) e.codigo = 3;
+          var punto = s.activo ? '●' : s.fallo ? '×' : '○';
+          return punto + ' ' + nombre + '.service - ' + s.desc + '\n' +
+            '     Loaded: loaded (/etc/systemd/system/' + nombre + '.service; ' + (s.habilitado ? 'enabled' : 'disabled') + ')\n' +
+            '     Active: ' + estado + '\n' +
+            (s.activo ? '   Main PID: ' + s.pid + ' (' + s.proc + ')\n' : '') + '\n' +
+            st.diario[nombre].slice(-3).join('\n') + '\n';
+        }
+        case 'is-active': if (!s.activo) e.codigo = 3; return (s.activo ? 'active' : s.fallo ? 'failed' : 'inactive') + '\n';
+        case 'is-enabled': if (!s.habilitado) e.codigo = 1; return (s.habilitado ? 'enabled' : 'disabled') + '\n';
+        case 'start': comoRoot('systemctl'); if (!arrancar(nombre)) throw fallo('Job for ' + nombre + '.service failed. Mira por qué con journalctl -u ' + nombre + '.'); s.veces++; return '';
+        case 'stop': comoRoot('systemctl'); parar(nombre); return '';
+        case 'restart': comoRoot('systemctl'); parar(nombre); if (!arrancar(nombre)) throw fallo('Job for ' + nombre + '.service failed. Mira por qué con journalctl -u ' + nombre + '.'); s.veces++; s.reinicios++; return '';
+        case 'enable': case 'disable':
+          comoRoot('systemctl');
+          if ((accion === 'enable') === s.habilitado) return '';
+          s.habilitado = accion === 'enable';
+          return accion === 'enable' ? 'Created symlink /etc/systemd/system/multi-user.target.wants/' + nombre + '.service → /etc/systemd/system/' + nombre + '.service.\n' : 'Removed "/etc/systemd/system/multi-user.target.wants/' + nombre + '.service".\n';
+      }
+      throw fallo('systemctl: «' + accion + '» no está en esta práctica. Usa status, start, stop, restart, enable, disable o is-active.');
+    }
+
+    function journalctlCmd(args) {
+      var a = opciones('journalctl', args, 'e', 'un');
+      if (a.op.u === undefined) throw fallo('journalctl: aquí se usa con -u y el servicio, por ejemplo journalctl -u nexus.');
+      if (a.pos.length) throw fallo('journalctl: sobra «' + a.pos[0] + '».');
+      var nombre = servicioDe('journalctl', a.op.u);
+      if (a.op.n !== undefined && !/^\d+$/.test(a.op.n)) throw fallo('journalctl: -n necesita un número.');
+      var l = st.diario[nombre];
+      if (a.op.n !== undefined) l = l.slice(-Number(a.op.n));
+      return deLineas(l);
+    }
+
+    function treeCmd(args, entrada, pantalla, e) {
+      if (!st.paquetes.tree) throw fallo('bash: tree: orden no encontrada. Instálala con sudo apt install tree.');
+      var a = opciones('tree', args, 'ad');
+      var raiz = a.pos[0] || '.';
+      var n = buscar(raiz);
+      if (!n || n.tipo !== 'dir') throw fallo('tree: ' + raiz + ' [error opening dir]');
+      var lineas = [raiz];
+      var carpetas = 0, archivos = 0;
+      (function baja(x, sangria) {
+        var hijos = Object.keys(x.hijos).sort().filter(function (k) { return (a.op.a || k[0] !== '.') && (!a.op.d || x.hijos[k].tipo === 'dir'); });
+        hijos.forEach(function (k, i) {
+          var ult = i === hijos.length - 1;
+          lineas.push(sangria + (ult ? '└── ' : '├── ') + k);
+          if (x.hijos[k].tipo === 'dir') { carpetas++; baja(x.hijos[k], sangria + (ult ? '    ' : '│   ')); } else archivos++;
+        });
+      })(n, '');
+      return deLineas(lineas) + '\n' + carpetas + (carpetas === 1 ? ' directory' : ' directories') + (a.op.d ? '' : ', ' + archivos + (archivos === 1 ? ' file' : ' files')) + '\n';
+    }
+
+    function sudoCmd(args, entrada, pantalla, e) {
+      if (!args.length) throw fallo('sudo: falta la orden, por ejemplo sudo apt update.');
+      if (args[0] === '-l') return 'El usuario alumno puede ejecutar estas órdenes en nexus-srv:\n    (ALL : ALL) ALL\n';
+      if (args[0][0] === '-') throw fallo('sudo: la opción «' + args[0] + '» no está en esta práctica.');
+      if (args[0] === 'sudo') throw fallo('sudo: ya eres administrador con un solo sudo.');
+      if (args[0] === 'su' || args[0] === 'bash' || args[0] === 'sh') throw fallo('sudo: en esta práctica se usa sudo delante de cada orden, no para abrir otra terminal.');
+      if (!Object.prototype.hasOwnProperty.call(COMANDOS, args[0])) throw fallo('sudo: ' + args[0] + ': orden no encontrada');
+      if (st.root) return COMANDOS[args[0]](args.slice(1), entrada, pantalla, e);
+      st.root = true;
+      try { return COMANDOS[args[0]](args.slice(1), entrada, pantalla, e); } finally { st.root = false; }
+    }
+
+    // ---------- tar y gzip: empaquetar y comprimir (LIN-14) ----------
+    // Lo empaquetado no se comprime de verdad: el archivo guarda lo que tiene dentro y ocupa
+    // menos en disco (un relleno de su tamaño), para que du y ls -l muestren la diferencia.
+    function cajaComprimida(etiqueta, original, paquete) {
+      var cabeza = etiqueta + ': archivo comprimido. No se lee con cat.\n';
+      var relleno = Math.max(0, Math.ceil(bytes(original) * 0.3) - cabeza.length);
+      var n = crearArchivo(cabeza + new Array(relleno + 1).join('·'), '644');
+      n.paquete = paquete;
+      return n;
+    }
+    function textoDe(n) {
+      if (n.tipo !== 'file') return '';
+      return n.paquete ? n.contenido + (n.paquete.gz !== undefined ? n.paquete.gz : JSON.stringify(n.paquete.entradas)) : n.contenido;
+    }
+
+    function tarCmd(args, entrada, pantalla, e) {
+      // tar acepta las letras con o sin guion: czf o -czf.
+      var lista = args.slice();
+      if (lista.length && /^[cxtvzf]+$/.test(lista[0])) lista[0] = '-' + lista[0];
+      var a = opciones('tar', lista, 'cxtvz', 'fC');
+      var modos = ['c', 'x', 't'].filter(function (k) { return a.op[k]; });
+      if (modos.length !== 1) throw fallo('tar: elige una sola acción: -c para crear, -x para sacar o -t para ver la lista.');
+      if (a.op.f === undefined) throw fallo('tar: falta -f con el nombre del archivo, por ejemplo tar -czf respaldo.tar.gz carpeta/.');
+      var nombre = a.op.f;
+      if (a.op.c) {
+        if (!a.pos.length) throw fallo('tar: falta qué quieres empaquetar, por ejemplo tar -czf respaldo.tar.gz config/.');
+        var entradas = [];
+        var total = '';
+        var dicho = [];
+        porCada(a.pos, e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo('tar: ' + r + ': No existe el archivo o el directorio');
+          var base = r.replace(/^\/+/, '').replace(/\/+$/, '');
+          if (!base || base === '.' || /(^|\/)\.\.(\/|$)/.test(base)) throw fallo('tar: empaqueta una carpeta o un archivo por su nombre, no «' + r + '».');
+          function mete(ruta, x) {
+            if (entradas.length >= 200) throw fallo('tar: demasiados archivos para esta práctica.');
+            if (x.tipo === 'file' && !puede(x, 4)) throw fallo('tar: ' + ruta + ': Permiso denegado');
+            entradas.push({ ruta: ruta, tipo: x.tipo, mode: x.mode, contenido: x.tipo === 'file' ? x.contenido : '', paquete: x.paquete || null });
+            dicho.push(ruta + (x.tipo === 'dir' ? '/' : ''));
+            total += textoDe(x);
+          }
+          mete(base, n);
+          recorrer(n, base, mete);
+        });
+        if (!entradas.length) return '';
+        if (bytes(total) > MAX_FILE_SIZE) throw fallo('tar: el paquete pasa del límite de la práctica (64 KB).');
+        var caja = a.op.z ? cajaComprimida('tar', total, { entradas: entradas }) : crearArchivo('tar: paquete. No se lee con cat.\n' + total.replace(/[^\n]/g, '·'), '644');
+        caja.paquete = { entradas: entradas };
+        var lugar = padreDe(nombre);
+        if (!lugar || /\/$/.test(nombre)) throw fallo('tar: no se puede crear ' + nombre + ': No existe la carpeta');
+        var ya = lugar.padre.hijos[lugar.nombre];
+        if (ya && ya.tipo === 'dir') throw fallo('tar: ' + nombre + ': Es un directorio');
+        if (ya) { if (!puede(ya, 2)) throw fallo('tar: ' + nombre + ': Permiso denegado'); delete lugar.padre.hijos[lugar.nombre]; }
+        colocar('tar', lugar, caja);
+        return a.op.v ? deLineas(dicho) : '';
+      }
+      var archivo = buscar(nombre);
+      if (!archivo) throw fallo('tar: ' + nombre + ': No existe el archivo o el directorio');
+      if (archivo.tipo === 'dir') throw fallo('tar: ' + nombre + ': Es un directorio');
+      if (!puede(archivo, 4)) throw fallo('tar: ' + nombre + ': Permiso denegado');
+      if (!archivo.paquete || !archivo.paquete.entradas) throw fallo('tar: ' + nombre + ': no es un paquete de tar.');
+      var ents = archivo.paquete.entradas;
+      if (a.op.t) return deLineas(ents.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); }));
+      var destino = a.op.C !== undefined ? a.op.C : '.';
+      var d = buscar(destino);
+      if (!d || d.tipo !== 'dir') throw fallo('tar: no se puede entrar en «' + destino + '»: No existe la carpeta (créala antes con mkdir).');
+      var base0 = destino.replace(/\/+$/, '') || '/';
+      ents.forEach(function (x) {
+        var ruta = base0 + '/' + x.ruta;
+        var ya = buscar(ruta);
+        if (x.tipo === 'dir') {
+          if (ya && ya.tipo === 'dir') return;
+          if (ya) throw fallo('tar: ' + x.ruta + ': ya existe un archivo con ese nombre');
+          var l = padreDe(ruta);
+          if (!l) throw fallo('tar: no se pudo sacar ' + x.ruta);
+          colocar('tar', l, crearDir(x.mode));
+          return;
+        }
+        if (ya && ya.tipo === 'dir') throw fallo('tar: ' + x.ruta + ': ya existe una carpeta con ese nombre');
+        var lugar = padreDe(ruta);
+        if (!lugar) throw fallo('tar: no se pudo sacar ' + x.ruta);
+        if (ya) { if (!puede(ya, 2)) throw fallo('tar: ' + x.ruta + ': Permiso denegado'); delete lugar.padre.hijos[lugar.nombre]; }
+        var nuevo = crearArchivo(x.contenido, x.mode);
+        if (x.paquete) nuevo.paquete = x.paquete;
+        colocar('tar', lugar, nuevo);
+      });
+      return a.op.v ? deLineas(ents.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); })) : '';
+    }
+
+    function gzipCmd(cmd) {
+      return function (args, entrada, pantalla, e) {
+        var a = opciones(cmd, args, 'dkv');
+        var sacar = cmd === 'gunzip' || a.op.d;
+        pedir(cmd, a.pos, 1, 'el archivo, por ejemplo ' + cmd + ' logs/grande.log' + (sacar ? '.gz' : ''));
+        var dicho = [];
+        porCada(a.pos, e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo(cmd + ': ' + r + ': No existe el archivo o el directorio');
+          if (n.tipo === 'dir') throw fallo(cmd + ': ' + r + ' es una carpeta: para carpetas usa tar -czf.');
+          var l = padreDe(r);
+          if (!puede(l.padre, 2)) throw fallo(cmd + ': ' + r + ': Permiso denegado');
+          var nuevoNombre, nuevo;
+          if (sacar) {
+            if (!/\.gz$/.test(l.nombre) || !n.paquete || n.paquete.gz === undefined) throw fallo(cmd + ': ' + r + ': no está comprimido con gzip.');
+            nuevoNombre = l.nombre.slice(0, -3);
+            nuevo = crearArchivo(n.paquete.gz, n.paquete.mode || '644');
+          } else {
+            if (/\.gz$/.test(l.nombre)) throw fallo(cmd + ': ' + r + ' ya termina en .gz.');
+            if (!puede(n, 4)) throw fallo(cmd + ': ' + r + ': Permiso denegado');
+            nuevoNombre = l.nombre + '.gz';
+            nuevo = cajaComprimida('gzip', n.contenido, { gz: n.contenido, mode: n.mode });
+          }
+          if (l.padre.hijos[nuevoNombre]) throw fallo(cmd + ': ' + nuevoNombre + ' ya existe.');
+          colocar(cmd, { padre: l.padre, nombre: nuevoNombre, abs: l.abs.replace(/[^/]+$/, nuevoNombre) }, nuevo);
+          if (!a.op.k) delete l.padre.hijos[l.nombre];
+          if (a.op.v) dicho.push(r + ': ' + (sacar ? 'descomprimido' : 'comprimido al 70%'));
+        });
+        return deLineas(dicho);
+      };
+    }
+
+    function zcatCmd(args, entrada, pantalla, e) {
+      pedir('zcat', args, 1, 'el archivo .gz');
+      return porCada(args, e, function (r) {
+        var n = buscar(r);
+        if (!n || n.tipo !== 'file') throw fallo('zcat: ' + r + ': No existe el archivo o el directorio');
+        if (!puede(n, 4)) throw fallo('zcat: ' + r + ': Permiso denegado');
+        if (!n.paquete || n.paquete.gz === undefined) throw fallo('zcat: ' + r + ': no está comprimido con gzip.');
+        return n.paquete.gz;
+      }).join('');
+    }
+
+    // ---------- sed y awk: lo justo para cambiar y resumir texto (LIN-12) ----------
+
+    // Expresión de sed o awk con los mismos límites que grep, para que ningún patrón bloquee la página.
+    function patronDe(cmd, p, extendido, i) {
+      try { return patronGrep(p, { E: extendido, i: i }); } catch (x) {
+        if (!x.shell) throw x;
+        throw fallo(x.message.replace(/^grep/, cmd));
+      }
+    }
+
+    // Lee «/texto/» con su separador: devuelve el texto y dónde termina.
+    function hasta(txt, i, sep, cmd) {
+      var r = '';
+      for (; i < txt.length; i++) {
+        if (txt[i] === '\\' && i + 1 < txt.length) {
+          if (txt[i + 1] === sep) { r += sep; i++; continue; }
+          r += txt[i] + txt[++i];
+          continue;
+        }
+        if (txt[i] === sep) return { t: r, fin: i + 1 };
+        r += txt[i];
+      }
+      throw fallo(cmd + ': falta cerrar con «' + sep + '». Revisa el ejemplo del reto.');
+    }
+
+    function leerSed(guion, extendido) {
+      var ordenes = [];
+      var i = 0;
+      function blancos() { while (i < guion.length && /[\s;]/.test(guion[i])) i++; }
+      function direccion() {
+        if (/\d/.test(guion[i])) { var m = /^\d+/.exec(guion.slice(i)); i += m[0].length; return { n: Number(m[0]) }; }
+        if (guion[i] === '$') { i++; return { ultima: true }; }
+        if (guion[i] === '/') { var p = hasta(guion, i + 1, '/', 'sed'); i = p.fin; return { re: patronDe('sed', p.t, extendido) }; }
+        return null;
+      }
+      blancos();
+      while (i < guion.length) {
+        if (ordenes.length >= 10) throw fallo('sed: demasiadas órdenes juntas para esta práctica.');
+        var o = { desde: direccion(), hasta: null };
+        if (o.desde && guion[i] === ',') { i++; o.hasta = direccion(); if (!o.hasta) throw fallo('sed: falta dónde termina el rango después de la coma.'); }
+        var c = guion[i++];
+        if (c === 's') {
+          var sep = guion[i++];
+          if (!sep || /[\s\\\n]/.test(sep)) throw fallo('sed: después de s va un separador, por ejemplo s/viejo/nuevo/.');
+          var a = hasta(guion, i, sep, 'sed');
+          var b = hasta(guion, a.fin, sep, 'sed');
+          i = b.fin;
+          var banderas = /^[gpi]*/.exec(guion.slice(i))[0];
+          i += banderas.length;
+          o.c = 's';
+          o.re = patronDe('sed', a.t, extendido, banderas.indexOf('i') >= 0);
+          if (banderas.indexOf('g') >= 0) o.re = new RegExp(o.re.source, o.re.flags + 'g');
+          o.p = banderas.indexOf('p') >= 0;
+          // & es lo encontrado y \1 el primer grupo, como en sed.
+          o.cambio = b.t.replace(/\$/g, '$$$$').replace(/\\([1-9&n\\])|&/g, function (m, x) {
+            return m === '&' ? '$&' : x === '&' ? '&' : x === 'n' ? '\n' : x === '\\' ? '\\' : '$' + x;
+          });
+        } else if (c === 'p' || c === 'd') {
+          o.c = c;
+        } else {
+          throw fallo('sed: «' + (c || '') + '» no está en esta práctica. Usa s/viejo/nuevo/, p o d.');
+        }
+        blancos();
+        if (i < guion.length && guion[i] === '}') throw fallo('sed: las llaves no están en esta práctica.');
+        ordenes.push(o);
+      }
+      if (!ordenes.length) throw fallo('sed: falta la orden, por ejemplo sed \'s/viejo/nuevo/\' archivo.');
+      return ordenes;
+    }
+
+    function pasarSed(texto, ordenes, callar) {
+      var lineas = aLineas(texto);
+      var fin = /\n$/.test(texto) || !texto;
+      var out = [];
+      lineas.forEach(function (l, k) {
+        var nro = k + 1;
+        var ultima = k === lineas.length - 1;
+        var borrada = false;
+        function cumple(d) { return d.n ? d.n === nro : d.ultima ? ultima : d.re.test(l); }
+        for (var j = 0; j < ordenes.length && !borrada; j++) {
+          var o = ordenes[j];
+          if (o.desde) {
+            if (!o.hasta) { if (!cumple(o.desde)) continue; }
+            else {
+              if (!o.dentro && cumple(o.desde)) { o.dentro = true; if (o.hasta.n && o.hasta.n <= nro) o.cerrar = true; }
+              else if (o.dentro && cumple(o.hasta)) o.cerrar = true;
+              if (!o.dentro) continue;
+              if (o.cerrar) { o.dentro = false; o.cerrar = false; }
+            }
+          }
+          if (o.c === 'd') borrada = true;
+          else if (o.c === 'p') out.push(l);
+          else {
+            o.re.lastIndex = 0;
+            if (o.re.test(l)) {
+              o.re.lastIndex = 0;
+              l = l.replace(o.re, o.cambio);
+              if (o.p) out.push(l);
+            }
+          }
+        }
+        if (!borrada && !callar) out.push(l);
+      });
+      var t = out.join('\n');
+      return out.length ? t + (fin || out.length !== lineas.length ? '\n' : '') : '';
+    }
+
+    function sedCmd(args, entrada, pantalla, e) {
+      var a = opciones('sed', args, 'niEr', 'e');
+      var guion = a.op.e !== undefined ? a.op.e : a.pos.shift();
+      if (guion === undefined) throw fallo('sed: falta la orden, por ejemplo sed \'s/viejo/nuevo/\' archivo.');
+      var ordenes = leerSed(guion, a.op.E || a.op.r);
+      if (a.op.i) {
+        if (!a.pos.length) throw fallo('sed: con -i hay que decir qué archivo cambiar.');
+        porCada(a.pos, e, function (r) {
+          var t = leerPara('sed', r);
+          var n = buscar(r);
+          if (!puede(n, 2)) throw fallo('sed: no se puede cambiar ' + r + ': Permiso denegado');
+          ordenes.forEach(function (o) { o.dentro = false; });
+          var nuevo = pasarSed(t, ordenes, a.op.n);
+          if (nuevo.length > MAX_FILE_SIZE) throw fallo('sed: límite de tamaño de archivo excedido (64 KB).');
+          n.contenido = nuevo;
+          delete n.paquete;
+        });
+        return '';
+      }
+      return entradas('sed', a.pos, entrada, e).map(function (x) {
+        ordenes.forEach(function (o) { o.dentro = false; });
+        return pasarSed(x.t, ordenes, a.op.n);
+      }).join('');
+    }
+
+    // awk: reglas «condición { acciones }» con print, campos ($1, $NF), NR, NF,
+    // variables, + - * / y comparaciones. Sin bucles: nada puede quedarse dando vueltas.
+    function fichasAwk(p) {
+      var t = [];
+      var i = 0;
+      while (i < p.length) {
+        var c = p[i];
+        if (/[ \t]/.test(c)) { i++; continue; }
+        if (c === '\n' || c === ';') { t.push({ k: ';' }); i++; continue; }
+        if (c === '#') { while (i < p.length && p[i] !== '\n') i++; continue; }
+        if (c === '"') {
+          var s = '';
+          for (i++; i < p.length && p[i] !== '"'; i++) {
+            if (p[i] === '\\' && i + 1 < p.length) { i++; s += p[i] === 'n' ? '\n' : p[i] === 't' ? '\t' : p[i]; } else s += p[i];
+          }
+          if (i >= p.length) throw fallo('awk: falta cerrar las comillas (").');
+          i++;
+          t.push({ k: 'txt', v: s });
+          continue;
+        }
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(p.slice(i));
+        if (m) { t.push({ k: 'num', v: Number(m[0]) }); i += m[0].length; continue; }
+        m = /^[A-Za-z_]\w*/.exec(p.slice(i));
+        if (m) { t.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
+        if (c === '/') {
+          var prev = t[t.length - 1];
+          // «/» es un patrón cuando no viene detrás de algo que se pueda dividir.
+          if (!prev || ['num', 'txt', 'id', ')', '$'].indexOf(prev.k) < 0 || prev.k === '$') {
+            var r = hasta(p, i + 1, '/', 'awk');
+            t.push({ k: 're', v: r.t });
+            i = r.fin;
+            continue;
+          }
+        }
+        m = /^(\+\+|--|\+=|-=|\*=|\/=|==|!=|>=|<=|&&|\|\||!~|[-+*\/%<>=!~(){},$])/.exec(p.slice(i));
+        if (!m) throw fallo('awk: «' + c + '» no está en esta práctica.');
+        t.push({ k: m[0] });
+        i += m[0].length;
+      }
+      return t;
+    }
+
+    function leerAwk(p) {
+      var t = fichasAwk(p);
+      var i = 0;
+      function ver(k) { return t[i] && t[i].k === k; }
+      function tomar(k, que) { if (!ver(k)) throw fallo('awk: falta ' + que + '. Revisa el ejemplo del reto.'); return t[i++]; }
+      function saltar() { while (ver(';')) i++; }
+
+      function primario() {
+        var f = t[i];
+        if (!f) throw fallo('awk: el programa terminó antes de tiempo.');
+        if (f.k === 'num' || f.k === 'txt') { i++; return { k: 'val', v: f.v }; }
+        if (f.k === 're') { i++; return { k: 'coincide', a: { k: 'campo', n: { k: 'val', v: 0 } }, re: patronDe('awk', f.v, true) }; }
+        if (f.k === '$') { i++; return { k: 'campo', n: primario() }; }
+        if (f.k === '(') { i++; var x = expr(); tomar(')', 'cerrar el paréntesis'); return x; }
+        if (f.k === '-') { i++; return { k: 'op', o: '-', a: { k: 'val', v: 0 }, b: primario() }; }
+        if (f.k === '!') { i++; return { k: 'no', a: primario() }; }
+        if (f.k === 'id') {
+          if (['print', 'BEGIN', 'END', 'if', 'for', 'while', 'printf'].indexOf(f.v) >= 0) throw fallo('awk: «' + f.v + '» no va aquí o no está en esta práctica.');
+          if (BLOQUEADAS.has(f.v)) throw fallo('awk: nombre de variable no permitido.');
+          i++;
+          return { k: 'var', v: f.v };
+        }
+        throw fallo('awk: «' + f.k + '» no va en ese sitio.');
+      }
+      function binario(sig, ops) {
+        return function () {
+          var a = sig();
+          while (t[i] && ops.indexOf(t[i].k) >= 0) { var o = t[i++].k; a = { k: 'op', o: o, a: a, b: sig() }; }
+          return a;
+        };
+      }
+      var mult = binario(primario, ['*', '/', '%']);
+      var suma = binario(mult, ['+', '-']);
+      function concat() {
+        var a = suma();
+        while (t[i] && ['num', 'txt', '$', 'id', '('].indexOf(t[i].k) >= 0 && !(t[i].k === 'id' && t[i].v === 'in')) a = { k: 'op', o: 'cat', a: a, b: suma() };
+        return a;
+      }
+      function comparar() {
+        var a = concat();
+        if (t[i] && ['<', '>', '<=', '>=', '==', '!='].indexOf(t[i].k) >= 0) { var o = t[i++].k; return { k: 'cmp', o: o, a: a, b: concat() }; }
+        if (t[i] && (t[i].k === '~' || t[i].k === '!~')) {
+          var neg = t[i++].k === '!~';
+          var r = tomar('re', 'un patrón entre barras, por ejemplo $2 ~ /error/');
+          var c = { k: 'coincide', a: a, re: patronDe('awk', r.v, true) };
+          return neg ? { k: 'no', a: c } : c;
+        }
+        return a;
+      }
+      var y = binario(comparar, ['&&']);
+      var expr = binario(y, ['||']);
+
+      function sentencia() {
+        if (ver('id') && t[i].v === 'print') {
+          i++;
+          var lista = [];
+          if (!ver(';') && !ver('}')) {
+            lista.push(expr());
+            while (ver(',')) { i++; lista.push(expr()); }
+          }
+          if (ver('>')) throw fallo('awk: para guardar la salida usa > fuera de las comillas, en la terminal.');
+          return { k: 'print', lista: lista };
+        }
+        if (ver('id') && t[i + 1] && ['=', '+=', '-=', '*=', '/=', '++', '--'].indexOf(t[i + 1].k) >= 0) {
+          var nombre = t[i].v;
+          if (BLOQUEADAS.has(nombre) || nombre === 'NR' || nombre === 'NF') throw fallo('awk: no se puede cambiar ' + nombre + ' en esta práctica.');
+          i++;
+          var o = t[i++].k;
+          if (o === '++' || o === '--') return { k: 'asigna', v: nombre, o: o === '++' ? '+=' : '-=', x: { k: 'val', v: 1 } };
+          return { k: 'asigna', v: nombre, o: o, x: expr() };
+        }
+        if (ver('id') && ['if', 'for', 'while', 'printf', 'next', 'exit'].indexOf(t[i].v) >= 0) throw fallo('awk: «' + t[i].v + '» no está en esta práctica.');
+        throw fallo('awk: dentro de las llaves usa print o una variable, por ejemplo { total += $3 }.');
+      }
+      function bloque() {
+        tomar('{', 'abrir la llave {');
+        var lista = [];
+        saltar();
+        while (!ver('}')) {
+          if (i >= t.length) throw fallo('awk: falta cerrar la llave }.');
+          lista.push(sentencia());
+          saltar();
+        }
+        i++;
+        return lista;
+      }
+
+      var reglas = [];
+      saltar();
+      while (i < t.length) {
+        if (reglas.length >= 10) throw fallo('awk: demasiadas reglas para esta práctica.');
+        var regla = { cuando: null, acciones: null };
+        if (ver('id') && (t[i].v === 'BEGIN' || t[i].v === 'END')) { regla.especial = t[i++].v; regla.acciones = bloque(); }
+        else {
+          if (!ver('{')) regla.cuando = expr();
+          if (ver('{')) regla.acciones = bloque();
+          if (!regla.cuando && !regla.acciones) throw fallo('awk: falta la regla.');
+        }
+        reglas.push(regla);
+        saltar();
+      }
+      if (!reglas.length) throw fallo('awk: falta el programa, por ejemplo awk \'{print $1}\' archivo.');
+      return reglas;
+    }
+
+    function correrAwk(reglas, textos, sep) {
+      var vars = Object.create(null);
+      var out = [];
+      var nr = 0;
+      var campos = [''];
+      function esNumero(x) { return typeof x === 'number' || (typeof x === 'string' && /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/.test(x)); }
+      function num(x) { return typeof x === 'number' ? x : parseFloat(x) || 0; }
+      function texto(x) { return typeof x === 'number' ? (Number.isInteger(x) ? String(x) : String(Number(x.toPrecision(6)))) : String(x); }
+      function campo(n) {
+        n = Math.floor(num(n));
+        if (n < 0 || n > 1000) throw fallo('awk: ese campo no existe.');
+        return n < campos.length ? campos[n] : '';
+      }
+      function val(x) {
+        switch (x.k) {
+          case 'val': return x.v;
+          case 'campo': return campo(val(x.n));
+          case 'var': return x.v === 'NR' ? nr : x.v === 'NF' ? campos.length - 1 : x.v in vars ? vars[x.v] : '';
+          case 'no': return verdad(val(x.a)) ? 0 : 1;
+          case 'coincide': return x.re.test(texto(val(x.a))) ? 1 : 0;
+          case 'cmp': {
+            var a = val(x.a), b = val(x.b);
+            // Como awk: si los dos parecen números se comparan como números; si no, como texto.
+            var c = esNumero(a) && esNumero(b) ? num(a) - num(b) : texto(a) < texto(b) ? -1 : texto(a) > texto(b) ? 1 : 0;
+            return { '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0, '==': c === 0, '!=': c !== 0 }[x.o] ? 1 : 0;
+          }
+          case 'op': {
+            if (x.o === '&&') return verdad(val(x.a)) && verdad(val(x.b)) ? 1 : 0;
+            if (x.o === '||') return verdad(val(x.a)) || verdad(val(x.b)) ? 1 : 0;
+            if (x.o === 'cat') return texto(val(x.a)) + texto(val(x.b));
+            var p = num(val(x.a)), q = num(val(x.b));
+            if ((x.o === '/' || x.o === '%') && q === 0) throw fallo('awk: no se puede dividir entre cero.');
+            return x.o === '+' ? p + q : x.o === '-' ? p - q : x.o === '*' ? p * q : x.o === '/' ? p / q : p % q;
+          }
+        }
+        return '';
+      }
+      function verdad(v) { return typeof v === 'number' ? v !== 0 : esNumero(v) ? num(v) !== 0 : v !== ''; }
+      function hacer(acciones) {
+        (acciones || [{ k: 'print', lista: [] }]).forEach(function (s) {
+          if (s.k === 'print') {
+            out.push(s.lista.length ? s.lista.map(function (x) { return texto(val(x)); }).join(' ') : campos[0]);
+            if (out.length > 5000) throw fallo('awk: salida máxima excedida.');
+          } else {
+            var actual = s.v in vars ? vars[s.v] : 0;
+            var nuevo = val(s.x);
+            vars[s.v] = s.o === '=' ? nuevo : s.o === '+=' ? num(actual) + num(nuevo) : s.o === '-=' ? num(actual) - num(nuevo) : s.o === '*=' ? num(actual) * num(nuevo) : num(actual) / (num(nuevo) || NaN);
+            if (Number.isNaN(vars[s.v])) throw fallo('awk: no se puede dividir entre cero.');
+          }
+        });
+      }
+      reglas.forEach(function (r) { if (r.especial === 'BEGIN') hacer(r.acciones); });
+      textos.forEach(function (t) {
+        aLineas(t).forEach(function (l) {
+          nr++;
+          var partes = sep === null ? l.trim().split(/[ \t]+/).filter(Boolean) : l.split(sep);
+          campos = [l].concat(partes);
+          reglas.forEach(function (r) {
+            if (r.especial) return;
+            if (!r.cuando || verdad(val(r.cuando))) hacer(r.acciones);
+          });
+        });
+      });
+      reglas.forEach(function (r) { if (r.especial === 'END') hacer(r.acciones); });
+      return deLineas(out);
+    }
+
+    function awkCmd(args, entrada, pantalla, e) {
+      var a = opciones('awk', args, '', 'F');
+      var programa = a.pos.shift();
+      if (programa === undefined) throw fallo('awk: falta el programa, por ejemplo awk \'{print $1}\' archivo.');
+      var sep = null;
+      if (a.op.F !== undefined) {
+        sep = a.op.F === '\\t' || a.op.F === 't' ? '\t' : a.op.F;
+        if (!sep) throw fallo('awk: -F necesita un separador, por ejemplo -F,');
+        if (sep.length > 1) throw fallo('awk: en esta práctica el separador de -F es un solo carácter, por ejemplo -F, o -F:');
+      }
+      var reglas = leerAwk(programa);
+      var textos = entradas('awk', a.pos, entrada, e).map(function (x) { return x.t; });
+      return correrAwk(reglas, textos, sep);
     }
 
     var COMANDOS = {
@@ -644,6 +1348,18 @@
         return deLineas(out.map(function (x) { return a.op.c ? String(x[0]).padStart(7) + ' ' + x[1] : x[1]; }));
       },
 
+      sed: sedCmd,
+      apt: aptCmd,
+      'apt-get': aptCmd,
+      systemctl: systemctlCmd,
+      journalctl: journalctlCmd,
+      tree: treeCmd,
+      tar: tarCmd,
+      gzip: gzipCmd('gzip'),
+      gunzip: gzipCmd('gunzip'),
+      zcat: zcatCmd,
+      awk: awkCmd,
+
       echo: function (args) {
         var sin = args[0] === '-n';
         return (sin ? args.slice(1) : args).join(' ') + (sin ? '' : '\n');
@@ -678,8 +1394,8 @@
         return '';
       },
 
-      whoami: function (args) { sinArgs('whoami', args); return 'alumno\n'; },
-      id: function (args) { sinArgs('id', args); return 'uid=1000(alumno) gid=1000(alumno) groups=1000(alumno),27(sudo)\n'; },
+      whoami: function (args) { sinArgs('whoami', args); return (st.root ? 'root' : 'alumno') + '\n'; },
+      id: function (args) { sinArgs('id', args); return st.root ? 'uid=0(root) gid=0(root) groups=0(root)\n' : 'uid=1000(alumno) gid=1000(alumno) groups=1000(alumno),27(sudo)\n'; },
       hostname: function (args) { sinArgs('hostname', args); return st.hostname + '\n'; },
       env: function (args) { sinArgs('env', args); return deLineas(Object.keys(st.exportadas).sort().map(function (k) { return k + '=' + st.env[k]; })); },
       printenv: function (args) {
@@ -779,9 +1495,21 @@
       uname: function (args) { return opciones('uname', args, 'asrn').op.a ? 'Linux nexus-srv 6.1.0 x86_64 GNU/Linux\n' : 'Linux\n'; },
       history: function () { return deLineas(st.comandos.map(function (c, i) { return String(i + 1).padStart(5) + '  ' + c; })); },
       'true': function () { return ''; },
+      exit: function (args) {
+        var n = args.length ? args[0] : String(st.codigo);
+        if (!/^\d{1,3}$/.test(n)) throw fallo('exit: «' + n + '» no es un número. Usa exit 0 o exit 1.');
+        if (!st.dentro) throw fallo('exit: aquí cerraría la terminal. Úsalo dentro de un script para terminarlo.');
+        throw { salir: true, codigo: Number(n) % 256 };
+      },
+      test: function (args, entrada, pantalla, e) { if (!probar('test', args)) e.codigo = 1; return ''; },
+      '[': function (args, entrada, pantalla, e) {
+        if (args[args.length - 1] !== ']') throw fallo('[: falta cerrar con ] (y deja un espacio antes).');
+        if (!probar('[', args.slice(0, -1))) e.codigo = 1;
+        return '';
+      },
       'false': function (args, entrada, pantalla, e) { e.codigo = 1; return ''; },
       clear: function () { return ''; },
-      sudo: function () { throw fallo('sudo: en esta práctica no hace falta ser administrador: escribe el comando sin sudo.'); },
+      sudo: sudoCmd,
       man: function (args) { throw fallo('man: el manual no está en esta práctica. Mira el ejemplo del reto' + (args[0] ? ' para «' + args[0] + '»' : '') + '.'); },
       bash: function (args, entrada, pantalla, e) { return correrGuion('bash', args, 4, e); },
       sh: function (args, entrada, pantalla, e) { return correrGuion('sh', args, 4, e); },
@@ -794,6 +1522,7 @@
         if (!/^PORT=3000$/m.test(conf)) throw fallo('nexus-server: config/app.conf no dice PORT=3000.');
         st.procesos.push({ pid: 733, user: 'alumno', cpu: '0.3', mem: '1.0', cmd: 'nexus-server --port 3000' });
         st.puertos.push({ proto: 'tcp', local: '127.0.0.1:3000', state: 'LISTEN', proc: 'nexus-server' });
+        Object.assign(st.servicios.nexus, { activo: true, fallo: false, pid: 733 });
         return 'nexus-server: configuración leída de config/app.conf\nnexus-server: escuchando en 127.0.0.1:3000\n';
       }
     };
@@ -808,6 +1537,152 @@
     }
 
     // Un script corre aparte: sus cd y sus variables no cambian tu terminal.
+    // Lo que comprueban [ ... ] y test: archivos, textos vacíos y comparaciones.
+    function probar(cmd, a) {
+      if (a[0] === '!') return !probar(cmd, a.slice(1));
+      if (a.length === 0) return false;
+      if (a.length === 1) return a[0] !== '';
+      if (a.length === 2) {
+        var n = buscar(a[1]);
+        switch (a[0]) {
+          case '-e': return !!n;
+          case '-f': return !!n && n.tipo === 'file';
+          case '-d': return !!n && n.tipo === 'dir';
+          case '-s': return !!n && n.tipo === 'file' && n.contenido.length > 0;
+          case '-r': return !!n && puede(n, 4);
+          case '-w': return !!n && puede(n, 2);
+          case '-x': return !!n && puede(n, 1);
+          case '-z': return a[1] === '';
+          case '-n': return a[1] !== '';
+        }
+        throw fallo(cmd + ': «' + a[0] + '» no está en esta práctica. Usa -f, -d, -e, -z o -n.');
+      }
+      if (a.length === 3) {
+        var x = a[0], o = a[1], y = a[2];
+        if (o === '=' || o === '==') return x === y;
+        if (o === '!=') return x !== y;
+        var nums = { '-eq': 0, '-ne': 0, '-lt': 0, '-le': 0, '-gt': 0, '-ge': 0 };
+        if (o in nums) {
+          if (!/^-?\d+$/.test(x) || !/^-?\d+$/.test(y)) throw fallo(cmd + ': ' + o + ' compara números enteros.');
+          var d = Number(x) - Number(y);
+          return { '-eq': d === 0, '-ne': d !== 0, '-lt': d < 0, '-le': d <= 0, '-gt': d > 0, '-ge': d >= 0 }[o];
+        }
+        throw fallo(cmd + ': «' + o + '» no está en esta práctica. Usa =, != o -eq, -lt, -gt.');
+      }
+      throw fallo(cmd + ': demasiadas palabras. Si comparas un texto con espacios, ponlo entre comillas.');
+    }
+
+    // ---------- Scripts: if, for, $1 y exit (LIN-13) ----------
+    // Un script se lee como una lista de órdenes separadas por saltos de línea o «;».
+    // Las palabras if, then, else, fi, for, do y done arman bloques; lo demás se ejecuta como siempre.
+    var MAX_PASOS = 400;
+    var MAX_VUELTAS = 100;
+    var RESERVADAS = /^(if|then|else|elif|fi|for|do|done|while|until|case|esac|function)$/;
+
+    function partirSentencias(linea) {
+      var r = [];
+      var actual = '';
+      var q = null;
+      for (var i = 0; i < linea.length; i++) {
+        var c = linea[i];
+        if (q) { actual += c; if (c === q) q = null; else if (c === '\\' && q === '"' && i + 1 < linea.length) actual += linea[++i]; continue; }
+        if (c === "'" || c === '"') { q = c; actual += c; continue; }
+        if (c === '\\' && i + 1 < linea.length) { actual += c + linea[++i]; continue; }
+        if (c === '#' && !actual.trim() ) break;
+        if (c === ';' && linea[i + 1] !== ';') { r.push(actual.trim()); actual = ''; continue; }
+        actual += c;
+      }
+      r.push(actual.trim());
+      return r.filter(Boolean);
+    }
+
+    function primera(s) { return (/^\S+/.exec(s) || [''])[0]; }
+
+    function analizarGuion(sentencias) {
+      var i = 0;
+      function falta(que) { throw fallo('bash: error de sintaxis: falta «' + que + '». Revisa el ejemplo del reto.'); }
+      // Consume la palabra clave; si trae una orden pegada («then echo hola»), la deja para leerla después.
+      function quitar(kw) {
+        var s = sentencias[i];
+        if (s === undefined || primera(s) !== kw) falta(kw);
+        var resto = s.slice(kw.length).trim();
+        if (resto) sentencias[i] = resto; else i++;
+      }
+      function bloque(fines) {
+        var nodos = [];
+        while (i < sentencias.length) {
+          var s = sentencias[i];
+          var w = primera(s);
+          if (fines.indexOf(w) >= 0) return nodos;
+          if (w === 'if') {
+            var cond = s.slice(2).trim();
+            if (!cond) throw fallo('bash: después de if va lo que quieres comprobar, por ejemplo if [ -f archivo ]; then');
+            i++;
+            quitar('then');
+            var si = bloque(['else', 'elif', 'fi']);
+            var no = [];
+            if (primera(sentencias[i] || '') === 'elif') throw fallo('bash: elif no está en esta práctica: usa else.');
+            if (primera(sentencias[i] || '') === 'else') { quitar('else'); no = bloque(['fi']); }
+            if (sentencias[i] !== 'fi') { if (primera(sentencias[i] || '') === 'fi') throw fallo('bash: en esta práctica no va nada después de fi.'); falta('fi'); }
+            i++;
+            nodos.push({ k: 'if', cond: cond, si: si, no: no });
+          } else if (w === 'for') {
+            var m = /^for\s+([A-Za-z_]\w*)\s+in(?:\s+(.*))?$/.exec(s);
+            if (!m) throw fallo('bash: el for se escribe así: for archivo in *.log; do ... done');
+            if (BLOQUEADAS.has(m[1])) throw fallo('bash: nombre de variable no permitido.');
+            i++;
+            quitar('do');
+            var cuerpo = bloque(['done']);
+            if (sentencias[i] !== 'done') { if (primera(sentencias[i] || '') === 'done') throw fallo('bash: en esta práctica no va nada después de done.'); falta('done'); }
+            i++;
+            nodos.push({ k: 'for', v: m[1], palabras: m[2] || '', cuerpo: cuerpo });
+          } else if (RESERVADAS.test(w)) {
+            if (/^(while|until|case|function)$/.test(w)) throw fallo('bash: ' + w + ' no está en esta práctica. Usa if o for.');
+            throw fallo('bash: error de sintaxis cerca de «' + w + '».');
+          } else {
+            nodos.push({ k: 'cmd', t: s });
+            i++;
+          }
+        }
+        return nodos;
+      }
+      var nodos = bloque([]);
+      if (i < sentencias.length) throw fallo('bash: error de sintaxis cerca de «' + primera(sentencias[i]) + '».');
+      return nodos;
+    }
+
+    function correrNodos(nodos, ctx) {
+      nodos.forEach(function (n) {
+        if (++ctx.pasos > MAX_PASOS) throw fallo('bash: el script hizo demasiados pasos para esta práctica.');
+        if (n.k === 'cmd') { ctx.out += ejecutarLinea(n.t).out; return; }
+        if (n.k === 'if') {
+          ctx.out += ejecutarLinea(n.cond).out;
+          var rama = st.codigo === 0 ? n.si : n.no;
+          st.codigo = 0; // como bash: un if sin rama que correr termina bien
+          correrNodos(rama, ctx);
+          return;
+        }
+        var palabras = [];
+        leerLinea(n.palabras, entornoActual()).forEach(function (f) {
+          if (f.op) throw fallo('bash: después de in van palabras o archivos, no «' + f.op + '».');
+          palabras = palabras.concat(expandir(f));
+        });
+        if (palabras.length > MAX_VUELTAS) throw fallo('bash: el for tiene demasiadas vueltas para esta práctica.');
+        st.codigo = 0;
+        palabras.forEach(function (p) { st.env[n.v] = p; correrNodos(n.cuerpo, ctx); });
+      });
+    }
+
+    // Variables que ve una línea: las del entorno, $? y, dentro de un script, $1…$9, $# y $@.
+    function entornoActual() {
+      var env = Object.assign(Object.create(null), st.env, { '?': String(st.codigo) });
+      var a = st.posicionales || [];
+      env['#'] = String(a.length);
+      env['@'] = a.join(' ');
+      for (var k = 1; k <= 9; k++) env[String(k)] = a[k - 1] || '';
+      return env;
+    }
+
     function correrGuion(cmd, args, bit, e) {
       if (!args.length) throw fallo(cmd + ': indica el script, por ejemplo ' + cmd + ' scripts/backup.sh.');
       var texto = leerPara(cmd, args[0]);
@@ -815,16 +1690,32 @@
       if (st.dentro >= 3) throw fallo('bash: demasiados scripts dentro de otros.');
       var lineas = texto.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== '#'; });
       if (lineas.length > MAX_CMDS) throw fallo('bash: el script tiene demasiadas líneas para esta práctica.');
-      var antes = { cwd: st.cwd, anterior: st.anterior, env: Object.assign(Object.create(null), st.env), exportadas: Object.assign(Object.create(null), st.exportadas), codigo: st.codigo };
+      var nodos = analizarGuion([].concat.apply([], lineas.map(partirSentencias)));
+      var antes = { cwd: st.cwd, anterior: st.anterior, env: Object.assign(Object.create(null), st.env), exportadas: Object.assign(Object.create(null), st.exportadas), codigo: st.codigo, posicionales: st.posicionales };
       st.dentro = (st.dentro || 0) + 1;
+      st.posicionales = args.slice(1, 10);
+      var ctx = { pasos: 0, out: '' };
+      var codigo;
       try {
-        var out = lineas.map(function (l) { return ejecutarLinea(l).out; }).join('');
-        e.codigo = st.codigo;
-        return out;
+        correrNodos(nodos, ctx);
+        codigo = st.codigo;
+      } catch (x) {
+        if (!x || !x.salir) throw x;
+        codigo = x.codigo;
       } finally {
         st.dentro--;
         Object.assign(st, antes);
       }
+      e.codigo = codigo;
+      return ctx.out;
+    }
+
+    // Una línea de la terminal que empieza con if o for: se lee como un script de una línea.
+    function lineaCompuesta(linea) {
+      var ctx = { pasos: 0, out: '' };
+      correrNodos(analizarGuion(partirSentencias(linea)), ctx);
+      if (!st.dentro) st.ordenes.push({ ok: !st.codigo, etapas: [[primera(linea)]], out: ctx.out });
+      return { ok: !st.codigo, out: ctx.out };
     }
 
     // ---------- Línea → órdenes, tuberías y redirecciones ----------
@@ -887,7 +1778,18 @@
     function ejecutarLinea(linea) {
       var fichas;
       var res = { ok: true, out: '' };
-      function leer(trozo) { return leerLinea(trozo, Object.assign(Object.create(null), st.env, { '?': String(st.codigo) })); }
+      function leer(trozo) { return leerLinea(trozo, entornoActual()); }
+      var w0 = primera(linea);
+      if (RESERVADAS.test(w0)) {
+        try {
+          if (w0 !== 'if' && w0 !== 'for') analizarGuion([linea]);
+          return lineaCompuesta(linea);
+        } catch (x) {
+          if (!x.shell) throw x;
+          st.codigo = 2;
+          return { ok: false, out: x.message + '\n' };
+        }
+      }
       try {
         fichas = leer(linea);
       } catch (x) {
@@ -1011,7 +1913,15 @@
       if (esc.servidorCaido) {
         st.procesos = st.procesos.filter(function (p) { return !/nexus-server/.test(p.cmd); });
         st.puertos = st.puertos.filter(function (p) { return !/:3000$/.test(p.local); });
+        // El servicio quedó caído de madrugada, y el diario cuenta por qué.
+        var conf = nodoEn('/home/alumno/config/app.conf');
+        var motivo = conf && conf.tipo === 'file' && !puede(conf, 4) ? 'No se pudo leer config/app.conf: Permiso denegado' : 'el proceso terminó sin avisar';
+        st.servicios.nexus.activo = false;
+        st.servicios.nexus.fallo = true;
+        st.diario.nexus.push('dic 22 03:12:07 nexus-srv nexus-server[320]: ERROR ' + motivo,
+          'dic 22 03:12:10 nexus-srv systemd[1]: nexus.service: Failed with result \'exit-code\'.');
       }
+      if (esc.nexusDeshabilitado) st.servicios.nexus.habilitado = false;
     }
     aplicarEscenario();
 
@@ -1023,6 +1933,10 @@
       existe: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.tipo : null; },
       leerModo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.mode : null; },
       escucha: function (puerto) { return st.puertos.some(function (p) { return p.local.slice(-(String(puerto).length + 1)) === ':' + puerto; }); },
+      // Lo que guarda un paquete de tar (rutas) o un .gz (su texto), para los retos.
+      paquete: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.paquete ? (n.paquete.entradas ? n.paquete.entradas.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); }) : n.paquete.gz) : null; },
+      servicio: function (nombre) { var s = Object.prototype.hasOwnProperty.call(st.servicios, nombre) ? st.servicios[nombre] : null; return s ? { activo: s.activo, habilitado: s.habilitado, fallo: s.fallo, reinicios: s.reinicios, veces: s.veces } : null; },
+      instalado: function (p) { return !!st.paquetes[p]; },
       listar: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'dir' ? Object.keys(n.hijos).sort() : null; }
     };
   }
