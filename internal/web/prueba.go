@@ -212,7 +212,7 @@ func (s *Server) retoPrueba(w http.ResponseWriter, r *http.Request, c *contenido
 	}
 	lenguaje := c.BuscarLenguaje(p.Lenguaje)
 	c = c.Para(p.Lenguaje)
-	v := s.construirVistaAula(c, reto, lenguaje, p.Hechos)
+	v := s.construirVistaAula(c, reto, lenguaje, p.Hechos, false)
 	if sig := c.Siguiente(reto); sig == nil || sig.Nivel != reto.Nivel {
 		v.Siguiente, v.SiguienteTexto = "/crear-cuenta", "Guardar mi avance"
 		faltan := 0
