@@ -13,13 +13,13 @@ for (const rel of ['linux-sim.js', 'comprobar.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, rel), 'utf8'), { filename: rel });
 }
 assert(global.LinuxSim && global.LinuxComprobar, 'LinuxSim o LinuxComprobar no quedaron expuestos');
-assert.strictEqual(global.LinuxComprobar.ids.length, 60, 'Se esperaban 60 validadores LIN-1..13');
+assert.strictEqual(global.LinuxComprobar.ids.length, 64, 'Se esperaban 64 validadores LIN-1..14');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalTrampas = 0;
 
-for (let n = 1; n <= 13; n++) {
+for (let n = 1; n <= 14; n++) {
   const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `LIN-${n}.json`), 'utf8'));
   assert.strictEqual(nivel.id, `LIN-${n}`);
   for (const reto of nivel.retos) {
@@ -178,6 +178,25 @@ for (const orden of ['exit', 'fi', 'then echo x', 'while true; do echo x; done',
   sim.ejecutar(`echo 'for x in ${muchas}; do for y in ${muchas}; do echo $x$y; done; done' > vueltas.sh`);
   assert.strictEqual(sim.ejecutar('bash vueltas.sh').ok, false, 'demasiados pasos se cortan');
   assert.strictEqual(sim.estado().env.x, undefined, 'las variables del script no se quedan en la terminal');
+}
+
+// tar y gzip (LIN-14): crean, listan y recuperan, respetan permisos y ocupan menos en disco.
+{
+  const sim = global.LinuxSim.create();
+  const r = sim.ejecutar('tar -czf r.tar.gz config/ logs/\ntar -tzf r.tar.gz\nrm -r logs\ntar -xzf r.tar.gz\ncat logs/app.log | wc -l');
+  assert.strictEqual(r.estado.ordenes[1].out, 'config/\nconfig/app.conf\nlogs/\nlogs/app.log\n', 'tar -t lista lo empaquetado');
+  assert.strictEqual(r.estado.ordenes[4].out, '5\n', 'tar -x recupera lo borrado');
+  assert.strictEqual(sim.leerModo('/home/alumno/config/app.conf'), '600', 'tar conserva los permisos');
+  sim.ejecutar('for i in 1 2 3 4 5 6 7 8 9 10; do cat logs/app.log >> g.log; done\ncp g.log g2.log\ngzip g.log');
+  assert(sim.leerArchivo('/home/alumno/g.log.gz').contenido.length < sim.leerArchivo('/home/alumno/g2.log').contenido.length / 2, 'gzip ocupa menos');
+  assert.strictEqual(sim.existe('/home/alumno/g.log'), null, 'gzip quita el original');
+  assert.strictEqual(sim.ejecutar('gunzip g.log.gz').ok && sim.leerArchivo('/home/alumno/g.log').contenido, sim.leerArchivo('/home/alumno/g2.log').contenido, 'gunzip lo devuelve igual');
+  sim.ejecutar('echo hola > r.tar.gz');
+  assert.strictEqual(sim.ejecutar('tar -tzf r.tar.gz').ok, false, 'escribir encima de un paquete lo deja como texto');
+}
+for (const orden of ['tar -czf a.tgz', 'tar -cxf a.tgz notas.txt', 'tar -tzf notas.txt', 'gzip logs', 'gunzip notas.txt', 'tar -czf a.tgz ../', 'tar -xzf nada.tgz',
+  'tar -czf a.tgz notas.txt\ntar -xzf a.tgz -C nada']) {
+  assert.strictEqual(global.LinuxSim.create().ejecutar(orden).ok, false, `Debe avisar: ${orden}`);
 }
 
 console.log(`LINUX OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, escenarios, cuotas, prototipos, 64KB, MAX_CMDS, MAX_DEPTH y bordes seguros).`);

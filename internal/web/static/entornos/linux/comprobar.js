@@ -221,6 +221,25 @@
       return o.sale('5 logs/acceso.log\n5 logs/app.log\n3 logs/errores.log\n', 'for') || 'El for corrió, pero no contó las líneas de cada .log. Dentro usa wc -l $f.';
     }, '¡Nivel LIN-13 completado! Ya escribes scripts que reciben datos, deciden y repiten.', 'Usa for f in logs/*.log; do wc -l $f; done.'],
 
+    // ---------- LIN-14 · Respaldar con tar y gzip ----------
+    'LIN-14.1.1': [function (o) {
+      var p = o.sim.paquete(CASA + 'respaldo.tar.gz');
+      if (!p || !Array.isArray(p)) return o.sim.existe(CASA + 'respaldo.tar.gz') ? 'respaldo.tar.gz no es un paquete de tar. Créalo con tar -czf.' : 'Todavía no existe respaldo.tar.gz.';
+      return p.indexOf('config/app.conf') >= 0 || 'respaldo.tar.gz no tiene config/app.conf dentro: empaqueta la carpeta config.';
+    }, 'Bien: la carpeta config quedó guardada en un solo archivo.', 'Usa tar -czf respaldo.tar.gz config/.'],
+    'LIN-14.2.1': [function (o) {
+      return o.corrio(function (a, out) { return a[0] === 'tar' && a.some(function (x) { return /^-?[cxtvzf]*t[cxtvzf]*$/.test(x); }) && /config\/app\.conf/.test(out); });
+    }, 'Correcto: revisaste el respaldo sin abrirlo.', 'Usa tar -tzf respaldo.tar.gz para ver la lista.'],
+    'LIN-14.3.1': [function (o) {
+      if (o.sim.existe(CASA + 'restaurado') !== 'dir') return 'Primero crea la carpeta restaurado con mkdir.';
+      if (o.texto('restaurado/config/app.conf') !== o.texto('config/app.conf') || !o.texto('config/app.conf')) return 'restaurado/ aún no tiene config/app.conf. Saca el respaldo allí con tar -xzf respaldo.tar.gz -C restaurado.';
+      return o.corrio(function (a) { return a[0] === 'tar' && a.some(function (x) { return /^-?[cxtvzf]*x[cxtvzf]*$/.test(x); }); }) || 'Lo copiaste, pero el reto es sacarlo del respaldo con tar -x.';
+    }, 'Excelente: el respaldo quedó en restaurado/config, al lado del original.', 'Usa mkdir restaurado y tar -xzf respaldo.tar.gz -C restaurado.'],
+    'LIN-14.4.1': [function (o) {
+      if (typeof o.sim.paquete(CASA + 'logs/grande.log.gz') !== 'string') return 'Todavía no existe logs/grande.log.gz: comprímelo con gzip logs/grande.log.';
+      return o.muestra(/grande\.log\.gz/, 'du') || 'Ya está comprimido. Ahora mira cuánto pesa: du -sh logs/grande.log.gz.';
+    }, '¡Nivel LIN-14 completado! Ya sabes hacer respaldos, revisarlos, recuperarlos y ahorrar espacio.', 'Usa gzip logs/grande.log y luego du -sh logs/grande.log.gz.'],
+
     // ---------- LIN-11 · Proyecto final: la aplicación se cayó de madrugada ----------
     'LIN-11.1.1': [function (o) {
       if (o.sim.existe(CASA + 'incidente') === 'file') return 'incidente quedó como un archivo, no como carpeta. Bórralo con rm incidente y crea la carpeta con mkdir incidente.';
