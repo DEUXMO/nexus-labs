@@ -438,3 +438,44 @@ func TestHelpersYCabeceraSalirEtapa10(t *testing.T) {
 		}
 	}
 }
+
+// El administrador entra directo a su panel y la cabecera dice que es Administrador; el alumno sigue en /inicio.
+func TestAdminEntraAlPanel(t *testing.T) {
+	srv, svc := nuevoServidorConAdmin(t)
+	h := srv.Handler()
+	entrarEnNavegador(t, srv, "Estu", "estu@nexus.local", "una frase larga")
+	entrarComoAdmin(t, srv, svc, "Admin")
+
+	entrar := func(correo string) (string, *http.Cookie) {
+		form := url.Values{"correo": {correo}, "clave": {"una frase larga"}}
+		req := httptest.NewRequest(http.MethodPost, "/entrar", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("entrar %s devolvió %d", correo, rec.Code)
+		}
+		var c *http.Cookie
+		for _, k := range rec.Result().Cookies() {
+			if k.Name == "sesion" {
+				c = k
+			}
+		}
+		return rec.Header().Get("Location"), c
+	}
+	if d, _ := entrar("estu@nexus.local"); d != "/inicio" {
+		t.Errorf("el estudiante debe ir a /inicio, fue a %q", d)
+	}
+	d, cookieAdm := entrar("admin@nexus.local")
+	if d != "/admin" {
+		t.Errorf("el administrador debe ir a /admin, fue a %q", d)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/inicio", nil)
+	req.AddCookie(cookieAdm)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	cuerpo := rec.Body.String()
+	if !strings.Contains(cuerpo, `cabecera-rol-admin">Administrador<`) || strings.Contains(cuerpo, `cabecera-rol">Estudiante<`) {
+		t.Error("en «Ver como estudiante» la cabecera debe decir Administrador, no Estudiante")
+	}
+}

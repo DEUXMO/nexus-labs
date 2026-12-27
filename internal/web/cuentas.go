@@ -118,9 +118,13 @@ func (s *Server) handleEntrar(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		s.ponerSesion(w, tok)
+		// El administrador entra a su panel; «Ver como estudiante» lo lleva al inicio de alumno.
 		destino := "/inicio"
+		if u.EsAdmin() {
+			destino = "/admin"
+		}
 		if p := s.pasarPrueba(w, r, u.ID); p != "" {
-			destino += "?prueba=" + p
+			destino = "/inicio?prueba=" + p
 		}
 		http.Redirect(w, r, destino, http.StatusSeeOther)
 	case errors.Is(err, cuentas.ErrDemasiados):
