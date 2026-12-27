@@ -143,5 +143,15 @@ func (s *Server) entornoURL(nombre string) (string, bool) {
 	if !ok || !s.flags.On(f.Interruptor) {
 		return "", false
 	}
+	return s.entornoURLSinInterruptor(nombre)
+}
+
+// entornoURLSinInterruptor devuelve la URL con huella del entorno si existe, esté o no encendido.
+// Solo para los prototipos que un administrador prueba con el interruptor apagado (ver aula.go).
+func (s *Server) entornoURLSinInterruptor(nombre string) (string, bool) {
+	f, ok := s.entornos[nombre]
+	if !ok {
+		return "", false
+	}
 	return "/static/entornos/" + f.Nombre + "/" + f.Pagina + "?v=" + s.assetVer, true
 }

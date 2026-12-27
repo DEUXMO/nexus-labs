@@ -157,16 +157,20 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 
 // entornoPrototipo: entorno de los retos → entorno de prueba que lo sustituye si su interruptor está
 // encendido, solo en los retos cuyo ID empieza por alguno de los prefijos (los que ese prototipo revisa).
+// SoloAdmin: con el interruptor apagado, las cuentas de administrador también lo ven, para probarlo
+// en producción sin encenderlo para los alumnos.
 var entornoPrototipo = map[string]struct {
-	Otro     string
-	Prefijos []string
+	Otro      string
+	Prefijos  []string
+	SoloAdmin bool
 }{
-	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}},
+	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}, SoloAdmin: true},
 	"sql":   {Otro: "sql-pg", Prefijos: []string{"SQL-"}},
 }
 
 // entornoSustituto devuelve el entorno de prueba que abre este reto, si lo hay y está encendido.
-func (s *Server) entornoSustituto(entornoID, retoID string) (string, string, bool) {
+// admin indica si quien abre el reto es administrador.
+func (s *Server) entornoSustituto(entornoID, retoID string, admin bool) (string, string, bool) {
 	p, ok := entornoPrototipo[entornoID]
 	if !ok {
 		return "", "", false
@@ -176,13 +180,19 @@ func (s *Server) entornoSustituto(entornoID, retoID string) (string, string, boo
 			if u, encendido := s.entornoURL(p.Otro); encendido {
 				return p.Otro, u, true
 			}
+			if admin && p.SoloAdmin {
+				if u, existe := s.entornoURLSinInterruptor(p.Otro); existe {
+					return p.Otro, u, true
+				}
+			}
 			return "", "", false
 		}
 	}
 	return "", "", false
 }
 
-func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool) *vistaAula {
+// admin: quien abre el reto es administrador (ve los prototipos marcados SoloAdmin aunque estén apagados).
+func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool, admin bool) *vistaAula {
 	langID := ""
 	if lenguaje != nil {
 		langID = lenguaje.ID
@@ -193,7 +203,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	// Prototipo: con su interruptor encendido, el mismo reto se abre en otro entorno (la terminal Linux
 	// real o la consola SQL con PostgreSQL real, en el navegador). Los retos, la guía y lo guardado por
 	// el alumno no cambian.
-	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID); ok {
+	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID, admin); ok {
 		entornoURL = u
 		ficha, tieneFicha = s.entornos[otro]
 	}
@@ -349,7 +359,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v := s.construirVistaAula(c, reto, lenguaje, hechos)
+	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin())
 
 	w.Header().Set("Cache-Control", "private, no-store")
 	d := datosAula(c, reto, v)

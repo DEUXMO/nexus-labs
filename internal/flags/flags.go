@@ -93,7 +93,7 @@ var Known = map[string]Flag{
 		Revisar:     "2027-06-30",
 	},
 	"entorno-linux-vm": {
-		Descripcion: "Prototipo: los retos LIN-1 y LIN-2 en una terminal Linux real (Alpine en v86) que corre en el navegador del alumno",
+		Descripcion: "Prototipo: los retos LIN-1 y LIN-2 en una terminal Linux real (Alpine en v86) que corre en el navegador del alumno. Apagado, la ven solo las cuentas de administrador",
 		Dueno:       "DEUXMO",
 		Criterio:    "Los 8 retos LIN-1..2 aprueban con su solución y rechazan el estado inicial dentro de la máquina, y la terminal queda lista en menos de 10 s en un Android de gama baja",
 		Revisar:     "2027-03-31",
