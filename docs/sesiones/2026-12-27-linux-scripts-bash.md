@@ -1,4 +1,4 @@
-# 2026-12-27 · Linux LIN-13: tu primer script de bash
+# 2026-12-27 · Linux LIN-13: tu primer script de bash (PR #177)
 
 Segundo de los cinco niveles nuevos de Linux que aprobó el dueño. Abre la Parte 4 «Automatizar y administrar»; el proyecto final `LIN-11` pasa a la Parte 5 sin cambiar sus retos.
 
