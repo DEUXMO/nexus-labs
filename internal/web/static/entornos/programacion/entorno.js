@@ -279,6 +279,7 @@
           delete pendientes[id];
           trabajador.terminate();
           crearTrabajador();
+          if (mensaje.lang === 'py') recargarPython();
           bien({ tiempoAgotado: true });
         }, tiempo);
       }
@@ -304,6 +305,17 @@
       });
     }
     return pythonListo;
+  }
+
+  // Tras cortar un bucle infinito, el trabajador nuevo empieza a cargar Python enseguida y sin avisos,
+  // mientras el alumno lee el mensaje y corrige su código. En un teléfono lento eso ahorra varios segundos
+  // al volver a pulsar «Ejecutar». Si falla, prepararPython lo intenta otra vez y avisa como siempre.
+  function recargarPython() {
+    pythonListo = pedir({ tipo: 'preparar' }).then(function () { /* listo en silencio */ }, function (err) {
+      pythonListo = null;
+      throw err;
+    });
+    pythonListo.catch(function () { /* se reintenta en prepararPython */ });
   }
 
   // Un submódulo con «preparar» (TypeScript) descarga su motor antes de que empiece a contar el tiempo del programa.
