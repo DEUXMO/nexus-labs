@@ -56,6 +56,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 32 retos SQL-1..8 aprueban con su solución, rechazan el estado inicial y trampas, y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-sql-pg": {
+		Descripcion: "Prototipo: la consola SQL con PostgreSQL real (PGlite) en el navegador del alumno, en lugar del simulador",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 32 retos SQL-1..8 aprueban con su solución y rechazan inicial y trampa con PostgreSQL real, y la consola arranca en menos de 10 s en un Android de gama baja",
+		Revisar:     "2027-03-31",
+	},
 	"entorno-nosql": {
 		Descripcion: "Explorador NoSQL documental simulado en memoria para retos MongoDB/JSON (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",

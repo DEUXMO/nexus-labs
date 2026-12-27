@@ -162,6 +162,7 @@ var entornoPrototipo = map[string]struct {
 	Prefijos []string
 }{
 	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}},
+	"sql":   {Otro: "sql-pg", Prefijos: []string{"SQL-"}},
 }
 
 // entornoSustituto devuelve el entorno de prueba que abre este reto, si lo hay y está encendido.
@@ -190,7 +191,8 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	entornoURL, _ := s.entornoURL(entornoID)
 	ficha, tieneFicha := s.entornos[entornoID]
 	// Prototipo: con su interruptor encendido, el mismo reto se abre en otro entorno (la terminal Linux
-	// real en el navegador). Los retos, la guía y lo guardado por el alumno no cambian.
+	// real o la consola SQL con PostgreSQL real, en el navegador). Los retos, la guía y lo guardado por
+	// el alumno no cambian.
 	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID); ok {
 		entornoURL = u
 		ficha, tieneFicha = s.entornos[otro]
