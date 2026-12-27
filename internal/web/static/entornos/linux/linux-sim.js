@@ -260,7 +260,7 @@
       return n.tipo === 'file' ? 1 : 1 + Object.keys(n.hijos).reduce(function (m, k) { return Math.max(m, hondura(n.hijos[k])); }, 0);
     }
     function clonar(n) {
-      if (n.tipo === 'file') return crearArchivo(n.contenido, n.mode);
+      if (n.tipo === 'file') { var f = crearArchivo(n.contenido, n.mode); if (n.paquete) f.paquete = n.paquete; return f; }
       var d = crearDir(n.mode);
       Object.keys(n.hijos).forEach(function (k) { d.hijos[k] = clonar(n.hijos[k]); });
       return d;
@@ -290,7 +290,7 @@
       if (n && !puede(n, 2)) throw fallo('bash: ' + ruta + ': Permiso denegado');
       var nuevo = (n && agregar ? n.contenido : '') + texto;
       if (nuevo.length > MAX_FILE_SIZE) throw fallo('bash: límite de tamaño de archivo excedido (64 KB).');
-      if (n) { n.contenido = nuevo; return; }
+      if (n) { n.contenido = nuevo; delete n.paquete; return; }
       var lugar = padreDe(ruta);
       if (!lugar || /\/$/.test(ruta)) throw fallo('bash: ' + ruta + ': No existe el archivo o el directorio');
       colocar('bash', lugar, crearArchivo(nuevo));
@@ -430,6 +430,138 @@
       try { return new RegExp(src, op.i ? 'i' : ''); } catch (x) { throw fallo('grep: el patrón «' + p + '» no es válido.'); }
     }
 
+    // ---------- tar y gzip: empaquetar y comprimir (LIN-14) ----------
+    // Lo empaquetado no se comprime de verdad: el archivo guarda lo que tiene dentro y ocupa
+    // menos en disco (un relleno de su tamaño), para que du y ls -l muestren la diferencia.
+    function cajaComprimida(etiqueta, original, paquete) {
+      var cabeza = etiqueta + ': archivo comprimido. No se lee con cat.\n';
+      var relleno = Math.max(0, Math.ceil(bytes(original) * 0.3) - cabeza.length);
+      var n = crearArchivo(cabeza + new Array(relleno + 1).join('·'), '644');
+      n.paquete = paquete;
+      return n;
+    }
+    function textoDe(n) {
+      if (n.tipo !== 'file') return '';
+      return n.paquete ? n.contenido + (n.paquete.gz !== undefined ? n.paquete.gz : JSON.stringify(n.paquete.entradas)) : n.contenido;
+    }
+
+    function tarCmd(args, entrada, pantalla, e) {
+      // tar acepta las letras con o sin guion: czf o -czf.
+      var lista = args.slice();
+      if (lista.length && /^[cxtvzf]+$/.test(lista[0])) lista[0] = '-' + lista[0];
+      var a = opciones('tar', lista, 'cxtvz', 'fC');
+      var modos = ['c', 'x', 't'].filter(function (k) { return a.op[k]; });
+      if (modos.length !== 1) throw fallo('tar: elige una sola acción: -c para crear, -x para sacar o -t para ver la lista.');
+      if (a.op.f === undefined) throw fallo('tar: falta -f con el nombre del archivo, por ejemplo tar -czf respaldo.tar.gz carpeta/.');
+      var nombre = a.op.f;
+      if (a.op.c) {
+        if (!a.pos.length) throw fallo('tar: falta qué quieres empaquetar, por ejemplo tar -czf respaldo.tar.gz config/.');
+        var entradas = [];
+        var total = '';
+        var dicho = [];
+        porCada(a.pos, e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo('tar: ' + r + ': No existe el archivo o el directorio');
+          var base = r.replace(/^\/+/, '').replace(/\/+$/, '');
+          if (!base || base === '.' || /(^|\/)\.\.(\/|$)/.test(base)) throw fallo('tar: empaqueta una carpeta o un archivo por su nombre, no «' + r + '».');
+          function mete(ruta, x) {
+            if (entradas.length >= 200) throw fallo('tar: demasiados archivos para esta práctica.');
+            if (x.tipo === 'file' && !puede(x, 4)) throw fallo('tar: ' + ruta + ': Permiso denegado');
+            entradas.push({ ruta: ruta, tipo: x.tipo, mode: x.mode, contenido: x.tipo === 'file' ? x.contenido : '', paquete: x.paquete || null });
+            dicho.push(ruta + (x.tipo === 'dir' ? '/' : ''));
+            total += textoDe(x);
+          }
+          mete(base, n);
+          recorrer(n, base, mete);
+        });
+        if (!entradas.length) return '';
+        if (bytes(total) > MAX_FILE_SIZE) throw fallo('tar: el paquete pasa del límite de la práctica (64 KB).');
+        var caja = a.op.z ? cajaComprimida('tar', total, { entradas: entradas }) : crearArchivo('tar: paquete. No se lee con cat.\n' + total.replace(/[^\n]/g, '·'), '644');
+        caja.paquete = { entradas: entradas };
+        var lugar = padreDe(nombre);
+        if (!lugar || /\/$/.test(nombre)) throw fallo('tar: no se puede crear ' + nombre + ': No existe la carpeta');
+        var ya = lugar.padre.hijos[lugar.nombre];
+        if (ya && ya.tipo === 'dir') throw fallo('tar: ' + nombre + ': Es un directorio');
+        if (ya) { if (!puede(ya, 2)) throw fallo('tar: ' + nombre + ': Permiso denegado'); delete lugar.padre.hijos[lugar.nombre]; }
+        colocar('tar', lugar, caja);
+        return a.op.v ? deLineas(dicho) : '';
+      }
+      var archivo = buscar(nombre);
+      if (!archivo) throw fallo('tar: ' + nombre + ': No existe el archivo o el directorio');
+      if (archivo.tipo === 'dir') throw fallo('tar: ' + nombre + ': Es un directorio');
+      if (!puede(archivo, 4)) throw fallo('tar: ' + nombre + ': Permiso denegado');
+      if (!archivo.paquete || !archivo.paquete.entradas) throw fallo('tar: ' + nombre + ': no es un paquete de tar.');
+      var ents = archivo.paquete.entradas;
+      if (a.op.t) return deLineas(ents.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); }));
+      var destino = a.op.C !== undefined ? a.op.C : '.';
+      var d = buscar(destino);
+      if (!d || d.tipo !== 'dir') throw fallo('tar: no se puede entrar en «' + destino + '»: No existe la carpeta (créala antes con mkdir).');
+      var base0 = destino.replace(/\/+$/, '') || '/';
+      ents.forEach(function (x) {
+        var ruta = base0 + '/' + x.ruta;
+        var ya = buscar(ruta);
+        if (x.tipo === 'dir') {
+          if (ya && ya.tipo === 'dir') return;
+          if (ya) throw fallo('tar: ' + x.ruta + ': ya existe un archivo con ese nombre');
+          var l = padreDe(ruta);
+          if (!l) throw fallo('tar: no se pudo sacar ' + x.ruta);
+          colocar('tar', l, crearDir(x.mode));
+          return;
+        }
+        if (ya && ya.tipo === 'dir') throw fallo('tar: ' + x.ruta + ': ya existe una carpeta con ese nombre');
+        var lugar = padreDe(ruta);
+        if (!lugar) throw fallo('tar: no se pudo sacar ' + x.ruta);
+        if (ya) { if (!puede(ya, 2)) throw fallo('tar: ' + x.ruta + ': Permiso denegado'); delete lugar.padre.hijos[lugar.nombre]; }
+        var nuevo = crearArchivo(x.contenido, x.mode);
+        if (x.paquete) nuevo.paquete = x.paquete;
+        colocar('tar', lugar, nuevo);
+      });
+      return a.op.v ? deLineas(ents.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); })) : '';
+    }
+
+    function gzipCmd(cmd) {
+      return function (args, entrada, pantalla, e) {
+        var a = opciones(cmd, args, 'dkv');
+        var sacar = cmd === 'gunzip' || a.op.d;
+        pedir(cmd, a.pos, 1, 'el archivo, por ejemplo ' + cmd + ' logs/grande.log' + (sacar ? '.gz' : ''));
+        var dicho = [];
+        porCada(a.pos, e, function (r) {
+          var n = buscar(r);
+          if (!n) throw fallo(cmd + ': ' + r + ': No existe el archivo o el directorio');
+          if (n.tipo === 'dir') throw fallo(cmd + ': ' + r + ' es una carpeta: para carpetas usa tar -czf.');
+          var l = padreDe(r);
+          if (!puede(l.padre, 2)) throw fallo(cmd + ': ' + r + ': Permiso denegado');
+          var nuevoNombre, nuevo;
+          if (sacar) {
+            if (!/\.gz$/.test(l.nombre) || !n.paquete || n.paquete.gz === undefined) throw fallo(cmd + ': ' + r + ': no está comprimido con gzip.');
+            nuevoNombre = l.nombre.slice(0, -3);
+            nuevo = crearArchivo(n.paquete.gz, n.paquete.mode || '644');
+          } else {
+            if (/\.gz$/.test(l.nombre)) throw fallo(cmd + ': ' + r + ' ya termina en .gz.');
+            if (!puede(n, 4)) throw fallo(cmd + ': ' + r + ': Permiso denegado');
+            nuevoNombre = l.nombre + '.gz';
+            nuevo = cajaComprimida('gzip', n.contenido, { gz: n.contenido, mode: n.mode });
+          }
+          if (l.padre.hijos[nuevoNombre]) throw fallo(cmd + ': ' + nuevoNombre + ' ya existe.');
+          colocar(cmd, { padre: l.padre, nombre: nuevoNombre, abs: l.abs.replace(/[^/]+$/, nuevoNombre) }, nuevo);
+          if (!a.op.k) delete l.padre.hijos[l.nombre];
+          if (a.op.v) dicho.push(r + ': ' + (sacar ? 'descomprimido' : 'comprimido al 70%'));
+        });
+        return deLineas(dicho);
+      };
+    }
+
+    function zcatCmd(args, entrada, pantalla, e) {
+      pedir('zcat', args, 1, 'el archivo .gz');
+      return porCada(args, e, function (r) {
+        var n = buscar(r);
+        if (!n || n.tipo !== 'file') throw fallo('zcat: ' + r + ': No existe el archivo o el directorio');
+        if (!puede(n, 4)) throw fallo('zcat: ' + r + ': Permiso denegado');
+        if (!n.paquete || n.paquete.gz === undefined) throw fallo('zcat: ' + r + ': no está comprimido con gzip.');
+        return n.paquete.gz;
+      }).join('');
+    }
+
     // ---------- sed y awk: lo justo para cambiar y resumir texto (LIN-12) ----------
 
     // Expresión de sed o awk con los mismos límites que grep, para que ningún patrón bloquee la página.
@@ -552,6 +684,7 @@
           var nuevo = pasarSed(t, ordenes, a.op.n);
           if (nuevo.length > MAX_FILE_SIZE) throw fallo('sed: límite de tamaño de archivo excedido (64 KB).');
           n.contenido = nuevo;
+          delete n.paquete;
         });
         return '';
       }
@@ -1005,6 +1138,10 @@
       },
 
       sed: sedCmd,
+      tar: tarCmd,
+      gzip: gzipCmd('gzip'),
+      gunzip: gzipCmd('gunzip'),
+      zcat: zcatCmd,
       awk: awkCmd,
 
       echo: function (args) {
@@ -1571,6 +1708,8 @@
       existe: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.tipo : null; },
       leerModo: function (ruta) { var n = nodoEn(normalizar(ruta)); return n ? n.mode : null; },
       escucha: function (puerto) { return st.puertos.some(function (p) { return p.local.slice(-(String(puerto).length + 1)) === ':' + puerto; }); },
+      // Lo que guarda un paquete de tar (rutas) o un .gz (su texto), para los retos.
+      paquete: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.paquete ? (n.paquete.entradas ? n.paquete.entradas.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); }) : n.paquete.gz) : null; },
       listar: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'dir' ? Object.keys(n.hijos).sort() : null; }
     };
   }

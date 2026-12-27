@@ -1388,9 +1388,9 @@ if (process.env.GITLINUX === '1') {
 
     // 2) /rutas/linux y Terminal Linux (LIN-1.1.1)
     await ir(page, BASE + '/rutas/linux');
-    ok(`${id}: /rutas/linux muestra 5 partes y 13 niveles sin elegir lenguaje`,
+    ok(`${id}: /rutas/linux muestra 5 partes y 14 niveles sin elegir lenguaje`,
       (await page.locator('.parte-tarjeta').count()) === 5 &&
-      (await page.locator('.tarjeta-nivel').count()) === 13 &&
+      (await page.locator('.tarjeta-nivel').count()) === 14 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaL = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/linux sin scroll horizontal`, dRutaL <= 0, `${dRutaL}px`);

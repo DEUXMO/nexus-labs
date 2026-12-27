@@ -392,5 +392,41 @@
       "for f in logs/*; do echo $f; done",
       "for f in logs/*.log; do wc -l logs/app.log; done"
     ]
+  },
+  "LIN-14.1.1": {
+    "inicial": "ls config\n",
+    "solucion": "tar -czf respaldo.tar.gz config/",
+    "trampas": [
+      "tar -czf respaldo.tar.gz",
+      "cp -r config respaldo",
+      "tar -czf respaldo.tar.gz logs/"
+    ]
+  },
+  "LIN-14.2.1": {
+    "inicial": "tar -czf respaldo.tar.gz config/ logs/\n",
+    "solucion": "tar -czf respaldo.tar.gz config/ logs/\ntar -tzf respaldo.tar.gz",
+    "trampas": [
+      "tar -czf respaldo.tar.gz config/ logs/",
+      "tar -czvf respaldo.tar.gz config/ logs/",
+      "tar -czf respaldo.tar.gz config/ logs/\ncat respaldo.tar.gz"
+    ]
+  },
+  "LIN-14.3.1": {
+    "inicial": "tar -czf respaldo.tar.gz config/\n",
+    "solucion": "tar -czf respaldo.tar.gz config/\nmkdir restaurado\ntar -xzf respaldo.tar.gz -C restaurado",
+    "trampas": [
+      "tar -czf respaldo.tar.gz config/\ntar -xzf respaldo.tar.gz -C restaurado",
+      "tar -czf respaldo.tar.gz config/\nmkdir restaurado\ncp -r config restaurado/",
+      "tar -czf respaldo.tar.gz config/\nmkdir restaurado\ntar -xzf respaldo.tar.gz"
+    ]
+  },
+  "LIN-14.4.1": {
+    "inicial": "du -sh logs/grande.log\n",
+    "solucion": "gzip logs/grande.log\ndu -sh logs/grande.log.gz",
+    "trampas": [
+      "du -sh logs/grande.log",
+      "gzip logs/grande.log",
+      "rm logs/grande.log\ndu -sh logs/"
+    ]
   }
 }
