@@ -33,7 +33,7 @@
     function pon(ch, citada) { if (txt === null) { txt = ''; com = ''; } txt += ch; com += citada ? '1' : '0'; }
     function cierra() { if (txt !== null) fichas.push({ v: txt, com: com }); txt = null; }
     function variable(i, citada) {
-      var m = /^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)|(\?))/.exec(linea.slice(i));
+      var m = /^\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*)|([?#@1-9]))/.exec(linea.slice(i));
       if (!m) {
         if (/^\$[({]/.test(linea.slice(i))) throw fallo('bash: «' + linea.slice(i, i + 2) + '» no está disponible en esta práctica.');
         pon('$', true);
@@ -1142,6 +1142,18 @@
       uname: function (args) { return opciones('uname', args, 'asrn').op.a ? 'Linux nexus-srv 6.1.0 x86_64 GNU/Linux\n' : 'Linux\n'; },
       history: function () { return deLineas(st.comandos.map(function (c, i) { return String(i + 1).padStart(5) + '  ' + c; })); },
       'true': function () { return ''; },
+      exit: function (args) {
+        var n = args.length ? args[0] : String(st.codigo);
+        if (!/^\d{1,3}$/.test(n)) throw fallo('exit: «' + n + '» no es un número. Usa exit 0 o exit 1.');
+        if (!st.dentro) throw fallo('exit: aquí cerraría la terminal. Úsalo dentro de un script para terminarlo.');
+        throw { salir: true, codigo: Number(n) % 256 };
+      },
+      test: function (args, entrada, pantalla, e) { if (!probar('test', args)) e.codigo = 1; return ''; },
+      '[': function (args, entrada, pantalla, e) {
+        if (args[args.length - 1] !== ']') throw fallo('[: falta cerrar con ] (y deja un espacio antes).');
+        if (!probar('[', args.slice(0, -1))) e.codigo = 1;
+        return '';
+      },
       'false': function (args, entrada, pantalla, e) { e.codigo = 1; return ''; },
       clear: function () { return ''; },
       sudo: function () { throw fallo('sudo: en esta práctica no hace falta ser administrador: escribe el comando sin sudo.'); },
@@ -1171,6 +1183,152 @@
     }
 
     // Un script corre aparte: sus cd y sus variables no cambian tu terminal.
+    // Lo que comprueban [ ... ] y test: archivos, textos vacíos y comparaciones.
+    function probar(cmd, a) {
+      if (a[0] === '!') return !probar(cmd, a.slice(1));
+      if (a.length === 0) return false;
+      if (a.length === 1) return a[0] !== '';
+      if (a.length === 2) {
+        var n = buscar(a[1]);
+        switch (a[0]) {
+          case '-e': return !!n;
+          case '-f': return !!n && n.tipo === 'file';
+          case '-d': return !!n && n.tipo === 'dir';
+          case '-s': return !!n && n.tipo === 'file' && n.contenido.length > 0;
+          case '-r': return !!n && puede(n, 4);
+          case '-w': return !!n && puede(n, 2);
+          case '-x': return !!n && puede(n, 1);
+          case '-z': return a[1] === '';
+          case '-n': return a[1] !== '';
+        }
+        throw fallo(cmd + ': «' + a[0] + '» no está en esta práctica. Usa -f, -d, -e, -z o -n.');
+      }
+      if (a.length === 3) {
+        var x = a[0], o = a[1], y = a[2];
+        if (o === '=' || o === '==') return x === y;
+        if (o === '!=') return x !== y;
+        var nums = { '-eq': 0, '-ne': 0, '-lt': 0, '-le': 0, '-gt': 0, '-ge': 0 };
+        if (o in nums) {
+          if (!/^-?\d+$/.test(x) || !/^-?\d+$/.test(y)) throw fallo(cmd + ': ' + o + ' compara números enteros.');
+          var d = Number(x) - Number(y);
+          return { '-eq': d === 0, '-ne': d !== 0, '-lt': d < 0, '-le': d <= 0, '-gt': d > 0, '-ge': d >= 0 }[o];
+        }
+        throw fallo(cmd + ': «' + o + '» no está en esta práctica. Usa =, != o -eq, -lt, -gt.');
+      }
+      throw fallo(cmd + ': demasiadas palabras. Si comparas un texto con espacios, ponlo entre comillas.');
+    }
+
+    // ---------- Scripts: if, for, $1 y exit (LIN-13) ----------
+    // Un script se lee como una lista de órdenes separadas por saltos de línea o «;».
+    // Las palabras if, then, else, fi, for, do y done arman bloques; lo demás se ejecuta como siempre.
+    var MAX_PASOS = 400;
+    var MAX_VUELTAS = 100;
+    var RESERVADAS = /^(if|then|else|elif|fi|for|do|done|while|until|case|esac|function)$/;
+
+    function partirSentencias(linea) {
+      var r = [];
+      var actual = '';
+      var q = null;
+      for (var i = 0; i < linea.length; i++) {
+        var c = linea[i];
+        if (q) { actual += c; if (c === q) q = null; else if (c === '\\' && q === '"' && i + 1 < linea.length) actual += linea[++i]; continue; }
+        if (c === "'" || c === '"') { q = c; actual += c; continue; }
+        if (c === '\\' && i + 1 < linea.length) { actual += c + linea[++i]; continue; }
+        if (c === '#' && !actual.trim() ) break;
+        if (c === ';' && linea[i + 1] !== ';') { r.push(actual.trim()); actual = ''; continue; }
+        actual += c;
+      }
+      r.push(actual.trim());
+      return r.filter(Boolean);
+    }
+
+    function primera(s) { return (/^\S+/.exec(s) || [''])[0]; }
+
+    function analizarGuion(sentencias) {
+      var i = 0;
+      function falta(que) { throw fallo('bash: error de sintaxis: falta «' + que + '». Revisa el ejemplo del reto.'); }
+      // Consume la palabra clave; si trae una orden pegada («then echo hola»), la deja para leerla después.
+      function quitar(kw) {
+        var s = sentencias[i];
+        if (s === undefined || primera(s) !== kw) falta(kw);
+        var resto = s.slice(kw.length).trim();
+        if (resto) sentencias[i] = resto; else i++;
+      }
+      function bloque(fines) {
+        var nodos = [];
+        while (i < sentencias.length) {
+          var s = sentencias[i];
+          var w = primera(s);
+          if (fines.indexOf(w) >= 0) return nodos;
+          if (w === 'if') {
+            var cond = s.slice(2).trim();
+            if (!cond) throw fallo('bash: después de if va lo que quieres comprobar, por ejemplo if [ -f archivo ]; then');
+            i++;
+            quitar('then');
+            var si = bloque(['else', 'elif', 'fi']);
+            var no = [];
+            if (primera(sentencias[i] || '') === 'elif') throw fallo('bash: elif no está en esta práctica: usa else.');
+            if (primera(sentencias[i] || '') === 'else') { quitar('else'); no = bloque(['fi']); }
+            if (sentencias[i] !== 'fi') { if (primera(sentencias[i] || '') === 'fi') throw fallo('bash: en esta práctica no va nada después de fi.'); falta('fi'); }
+            i++;
+            nodos.push({ k: 'if', cond: cond, si: si, no: no });
+          } else if (w === 'for') {
+            var m = /^for\s+([A-Za-z_]\w*)\s+in(?:\s+(.*))?$/.exec(s);
+            if (!m) throw fallo('bash: el for se escribe así: for archivo in *.log; do ... done');
+            if (BLOQUEADAS.has(m[1])) throw fallo('bash: nombre de variable no permitido.');
+            i++;
+            quitar('do');
+            var cuerpo = bloque(['done']);
+            if (sentencias[i] !== 'done') { if (primera(sentencias[i] || '') === 'done') throw fallo('bash: en esta práctica no va nada después de done.'); falta('done'); }
+            i++;
+            nodos.push({ k: 'for', v: m[1], palabras: m[2] || '', cuerpo: cuerpo });
+          } else if (RESERVADAS.test(w)) {
+            if (/^(while|until|case|function)$/.test(w)) throw fallo('bash: ' + w + ' no está en esta práctica. Usa if o for.');
+            throw fallo('bash: error de sintaxis cerca de «' + w + '».');
+          } else {
+            nodos.push({ k: 'cmd', t: s });
+            i++;
+          }
+        }
+        return nodos;
+      }
+      var nodos = bloque([]);
+      if (i < sentencias.length) throw fallo('bash: error de sintaxis cerca de «' + primera(sentencias[i]) + '».');
+      return nodos;
+    }
+
+    function correrNodos(nodos, ctx) {
+      nodos.forEach(function (n) {
+        if (++ctx.pasos > MAX_PASOS) throw fallo('bash: el script hizo demasiados pasos para esta práctica.');
+        if (n.k === 'cmd') { ctx.out += ejecutarLinea(n.t).out; return; }
+        if (n.k === 'if') {
+          ctx.out += ejecutarLinea(n.cond).out;
+          var rama = st.codigo === 0 ? n.si : n.no;
+          st.codigo = 0; // como bash: un if sin rama que correr termina bien
+          correrNodos(rama, ctx);
+          return;
+        }
+        var palabras = [];
+        leerLinea(n.palabras, entornoActual()).forEach(function (f) {
+          if (f.op) throw fallo('bash: después de in van palabras o archivos, no «' + f.op + '».');
+          palabras = palabras.concat(expandir(f));
+        });
+        if (palabras.length > MAX_VUELTAS) throw fallo('bash: el for tiene demasiadas vueltas para esta práctica.');
+        st.codigo = 0;
+        palabras.forEach(function (p) { st.env[n.v] = p; correrNodos(n.cuerpo, ctx); });
+      });
+    }
+
+    // Variables que ve una línea: las del entorno, $? y, dentro de un script, $1…$9, $# y $@.
+    function entornoActual() {
+      var env = Object.assign(Object.create(null), st.env, { '?': String(st.codigo) });
+      var a = st.posicionales || [];
+      env['#'] = String(a.length);
+      env['@'] = a.join(' ');
+      for (var k = 1; k <= 9; k++) env[String(k)] = a[k - 1] || '';
+      return env;
+    }
+
     function correrGuion(cmd, args, bit, e) {
       if (!args.length) throw fallo(cmd + ': indica el script, por ejemplo ' + cmd + ' scripts/backup.sh.');
       var texto = leerPara(cmd, args[0]);
@@ -1178,16 +1336,32 @@
       if (st.dentro >= 3) throw fallo('bash: demasiados scripts dentro de otros.');
       var lineas = texto.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== '#'; });
       if (lineas.length > MAX_CMDS) throw fallo('bash: el script tiene demasiadas líneas para esta práctica.');
-      var antes = { cwd: st.cwd, anterior: st.anterior, env: Object.assign(Object.create(null), st.env), exportadas: Object.assign(Object.create(null), st.exportadas), codigo: st.codigo };
+      var nodos = analizarGuion([].concat.apply([], lineas.map(partirSentencias)));
+      var antes = { cwd: st.cwd, anterior: st.anterior, env: Object.assign(Object.create(null), st.env), exportadas: Object.assign(Object.create(null), st.exportadas), codigo: st.codigo, posicionales: st.posicionales };
       st.dentro = (st.dentro || 0) + 1;
+      st.posicionales = args.slice(1, 10);
+      var ctx = { pasos: 0, out: '' };
+      var codigo;
       try {
-        var out = lineas.map(function (l) { return ejecutarLinea(l).out; }).join('');
-        e.codigo = st.codigo;
-        return out;
+        correrNodos(nodos, ctx);
+        codigo = st.codigo;
+      } catch (x) {
+        if (!x || !x.salir) throw x;
+        codigo = x.codigo;
       } finally {
         st.dentro--;
         Object.assign(st, antes);
       }
+      e.codigo = codigo;
+      return ctx.out;
+    }
+
+    // Una línea de la terminal que empieza con if o for: se lee como un script de una línea.
+    function lineaCompuesta(linea) {
+      var ctx = { pasos: 0, out: '' };
+      correrNodos(analizarGuion(partirSentencias(linea)), ctx);
+      if (!st.dentro) st.ordenes.push({ ok: !st.codigo, etapas: [[primera(linea)]], out: ctx.out });
+      return { ok: !st.codigo, out: ctx.out };
     }
 
     // ---------- Línea → órdenes, tuberías y redirecciones ----------
@@ -1250,7 +1424,18 @@
     function ejecutarLinea(linea) {
       var fichas;
       var res = { ok: true, out: '' };
-      function leer(trozo) { return leerLinea(trozo, Object.assign(Object.create(null), st.env, { '?': String(st.codigo) })); }
+      function leer(trozo) { return leerLinea(trozo, entornoActual()); }
+      var w0 = primera(linea);
+      if (RESERVADAS.test(w0)) {
+        try {
+          if (w0 !== 'if' && w0 !== 'for') analizarGuion([linea]);
+          return lineaCompuesta(linea);
+        } catch (x) {
+          if (!x.shell) throw x;
+          st.codigo = 2;
+          return { ok: false, out: x.message + '\n' };
+        }
+      }
       try {
         fichas = leer(linea);
       } catch (x) {
