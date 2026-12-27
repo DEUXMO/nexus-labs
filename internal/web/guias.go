@@ -338,6 +338,8 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Buscar un texto", `grep ERROR logs/app.log`},
 		{"Cambiar un texto en la salida", `sed 's/ERROR/FALLO/g' logs/app.log`},
 		{"Sacar una columna", `awk '{print $1}' logs/app.log`},
+		{"Ejecutar un script", `bash scripts/backup.sh`},
+		{"Repetir con cada archivo", `for f in logs/*.log; do wc -l $f; done`},
 	}},
 	"docker": {"Docker", []filaGuia{
 		{"Crear y arrancar un contenedor", `docker run hello-world`},

@@ -1,0 +1,116 @@
+{
+  "id": "LIN-13",
+  "nombre": "Tu primer script de bash: $1, if y for",
+  "pasos": [
+    "Crear y ejecutar",
+    "Recibir datos",
+    "Decidir con if",
+    "Repetir con for"
+  ],
+  "retos": [
+    {
+      "id": "LIN-13.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primer script",
+      "entorno": "linux",
+      "explicacion": "Un script es un archivo con comandos, uno por línea, que la terminal ejecuta en orden. Así no tienes que escribirlos cada vez.\n\nLa primera línea, #!/bin/bash, dice con qué programa se lee el archivo. Luego le das permiso de ejecución con chmod +x y lo lanzas con ./ delante del nombre, que significa «el de esta carpeta».\n\nAquí no hay editor: escribe cada línea con echo. Con > creas el archivo y con >> le añades líneas. Usa comillas simples para que el texto entre tal cual.",
+      "ejemplo": "echo '#!/bin/bash' > fecha.sh\necho 'date' >> fecha.sh\nchmod +x fecha.sh\n./fecha.sh",
+      "despues": "Sin chmod +x, ./ responde Permiso denegado. Es la misma idea que viste en LIN-7.",
+      "tarea": "Crea hola.sh con #!/bin/bash y la línea echo \"Hola desde mi script\", dale permiso de ejecución y ejecútalo con ./hola.sh.",
+      "pista": "Cuatro órdenes: echo '#!/bin/bash' > hola.sh, luego echo 'echo \"Hola desde mi script\"' >> hola.sh, chmod +x hola.sh y ./hola.sh.",
+      "inicial": {
+        "comandos.sh": "ls\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "logs/errores.log": "03:12 disco lleno\n03:15 reintento\n03:20 disco lleno\n",
+          "respaldo/LEEME.txt": "Aquí van las copias de seguridad.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-13.1.1"
+      },
+      "exito": "Bien: escribiste tu primer script y lo ejecutaste como un programa."
+    },
+    {
+      "id": "LIN-13.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Darle datos con $1",
+      "entorno": "linux",
+      "explicacion": "Un script se vuelve útil cuando le pasas datos. Lo que escribes después del nombre del script llega dentro como $1 (el primero), $2 (el segundo), y así. $# dice cuántos le diste.\n\nOjo con las comillas al escribirlo con echo: entre comillas dobles, la terminal cambia $1 en ese momento por nada. Entre comillas simples, $1 queda escrito tal cual en el archivo, que es lo que quieres.",
+      "ejemplo": "echo 'echo \"Archivo pedido: $1\"' > pedir.sh\nbash pedir.sh notas.txt",
+      "despues": "bash nombre.sh también ejecuta un script, sin necesitar chmod +x. Es cómodo para probar.",
+      "tarea": "Crea saludo.sh con la línea echo \"Hola, $1\" y ejecútalo con bash saludo.sh Ana para que diga Hola, Ana.",
+      "pista": "Escribe echo 'echo \"Hola, $1\"' > saludo.sh y luego bash saludo.sh Ana.",
+      "inicial": {
+        "comandos.sh": "ls\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "logs/errores.log": "03:12 disco lleno\n03:15 reintento\n03:20 disco lleno\n",
+          "respaldo/LEEME.txt": "Aquí van las copias de seguridad.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-13.2.1"
+      },
+      "exito": "Correcto: el script recibió Ana en $1 y te saludó con ese dato."
+    },
+    {
+      "id": "LIN-13.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Decidir con if",
+      "entorno": "linux",
+      "explicacion": "if ejecuta una parte solo si se cumple una condición. Se escribe así: if condición; then lo que pasa si sí; else lo que pasa si no; fi. fi es if al revés y cierra el bloque.\n\nLa condición más común es [ -f archivo ], que comprueba si el archivo existe. [ -d carpeta ] hace lo mismo con carpetas. Deja un espacio después de [ y antes de ].",
+      "ejemplo": "if [ -d logs ]; then echo \"Hay registros\"; else echo \"No hay registros\"; fi",
+      "despues": "Así un script de respaldo no falla a medias: primero mira si hay algo que copiar.",
+      "tarea": "En una sola línea con if, copia config/app.conf a respaldo/ si existe; si no existe, muestra No hay configuración.",
+      "pista": "Escribe if [ -f config/app.conf ]; then cp config/app.conf respaldo/; else echo \"No hay configuración\"; fi.",
+      "inicial": {
+        "comandos.sh": "ls respaldo\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "logs/errores.log": "03:12 disco lleno\n03:15 reintento\n03:20 disco lleno\n",
+          "respaldo/LEEME.txt": "Aquí van las copias de seguridad.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-13.3.1"
+      },
+      "exito": "Bien: el if comprobó que el archivo existía antes de copiarlo, y tenía plan B."
+    },
+    {
+      "id": "LIN-13.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Repetir con for",
+      "entorno": "linux",
+      "explicacion": "for repite lo mismo con cada elemento de una lista: for nombre in lista; do lo que haces; done. En cada vuelta, $nombre vale el siguiente elemento.\n\nLa lista puede ser un comodín como logs/*.log, que la terminal convierte en todos los archivos que terminan en .log.",
+      "ejemplo": "for f in logs/*.log; do echo \"Revisando $f\"; done",
+      "despues": "for, if y $1 juntos son la base de casi cualquier script de mantenimiento: revisar, decidir y repetir.",
+      "tarea": "Con un for, cuenta las líneas de cada archivo .log de la carpeta logs usando wc -l, uno por vuelta.",
+      "pista": "Escribe for f in logs/*.log; do wc -l $f; done.",
+      "inicial": {
+        "comandos.sh": "ls logs\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/acceso.log": "192.168.1.10 - GET /inicio 200\n10.0.0.7 - GET /cursos 200\n192.168.1.10 - POST /entrar 401\n10.0.0.7 - GET /admin 403\n172.16.0.3 - GET /inicio 200\n",
+          "logs/errores.log": "03:12 disco lleno\n03:15 reintento\n03:20 disco lleno\n",
+          "respaldo/LEEME.txt": "Aquí van las copias de seguridad.\n"
+        }
+      },
+      "comprobar": {
+        "validador": "LIN-13.4.1"
+      },
+      "exito": "¡Nivel LIN-13 completado! Ya escribes scripts que reciben datos, deciden y repiten."
+    }
+  ]
+}
