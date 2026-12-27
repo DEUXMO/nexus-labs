@@ -16,6 +16,8 @@
       texto: function (f) { return (sim.leerArchivo(CASA + f) || {}).contenido || ''; },
       usa: function (cmd) { return ordenes.some(function (o) { return ultima(o)[0] === cmd; }); },
       muestra: function (re, cmd) { return ordenes.some(function (o) { return ultima(o)[0] === cmd && re.test(o.out); }); },
+      // Alguna orden terminada en «cmd» muestra exactamente este texto.
+      sale: function (texto, cmd) { return ordenes.some(function (o) { return ultima(o)[0] === cmd && o.out === texto; }); },
       // Alguna orden terminada en «cmd» muestra lo mismo que la de referencia.
       da: function (referencia, cmd, opcion, etapas) {
         var ref = root.LinuxSim.create().ejecutar(referencia).estado.ordenes[0].out;
@@ -168,6 +170,26 @@
     'LIN-10.4.1': [function (o) { return o.muestra(/:3000/, 'ss'); },
       '¡Terminaste los 10 niveles de Linux! Revisaste los puertos abiertos con ss -tuln. Te espera el proyecto final.',
       'Usa ss -tuln para listar los puertos escuchando.'],
+
+    // ---------- LIN-12 · sed y awk ----------
+    'LIN-12.1.1': [function (o) {
+      if (o.texto('logs/app.log').indexOf('ERROR') < 0) return 'logs/app.log cambió: sin -i, sed solo muestra el resultado. Aquí no hacía falta guardar.';
+      return o.da("sed 's/ERROR/FALLO/g' logs/app.log", 'sed');
+    }, 'Bien: viste el cambio en pantalla y logs/app.log sigue como estaba.', "Usa sed 's/ERROR/FALLO/g' logs/app.log."],
+    'LIN-12.2.1': [function (o) {
+      var t = o.texto('config/app.conf');
+      if (t === 'APP_NAME=nexus-labs\nPORT=8080\nLOG_LEVEL=info\n') return o.usa('sed') || 'El archivo quedó bien, pero el reto es hacerlo con sed -i.';
+      if (/PORT=3000/.test(t)) return 'config/app.conf sigue diciendo PORT=3000: sin -i, sed no guarda el cambio.';
+      return 'config/app.conf no quedó como debía: solo cambia PORT=3000 por PORT=8080 y deja las demás líneas.';
+    }, 'Excelente: config/app.conf ahora dice PORT=8080 y el resto quedó igual.', "Usa sed -i 's/PORT=3000/PORT=8080/' config/app.conf."],
+    'LIN-12.3.1': [function (o) {
+      return o.sale('192.168.1.10\n10.0.0.7\n192.168.1.10\n10.0.0.7\n172.16.0.3\n', 'awk');
+    }, 'Correcto: sacaste la primera columna de cada línea con $1.', "Usa awk '{print $1}' logs/acceso.log."],
+    'LIN-12.4.1': [function (o) {
+      if (o.sale('Luis\nMarta\nSofía\n', 'awk')) return true;
+      if (o.sale('cliente\nLuis\nMarta\nSofía\n', 'awk')) return 'Casi: se coló el encabezado «cliente». Añade NR > 1 && antes de la condición.';
+      return false;
+    }, '¡Nivel LIN-12 completado! Ya cambias y resumes archivos de texto sin abrirlos.', "Usa awk -F, 'NR > 1 && $3 > 100 {print $2}' datos/pedidos.csv."],
 
     // ---------- LIN-11 · Proyecto final: la aplicación se cayó de madrugada ----------
     'LIN-11.1.1': [function (o) {
