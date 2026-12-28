@@ -1277,7 +1277,7 @@
       },
 
       grep: function (args, entrada, pantalla, e) {
-        var a = opciones('grep', args, 'invcrRlwEFhH', 'e');
+        var a = opciones('grep', args, 'invcrRlwEFhHo', 'e');
         var patron = a.op.e !== undefined ? a.op.e : a.pos.shift();
         if (patron === undefined) throw fallo('grep: falta el texto que quieres buscar: grep TEXTO archivo.');
         var re = patronGrep(patron, a.op);
@@ -1296,10 +1296,19 @@
         var out = (rec && !archivos.length ? [] : entradas('grep', archivos, entrada, e)).map(function (x) {
           var pre = conNombre && x.n ? x.n + ':' : '';
           var res = [];
-          aLineas(x.t).forEach(function (l, i) { if (re.test(l) !== !!a.op.v) res.push(pre + (a.op.n ? (i + 1) + ':' : '') + l); });
-          if (res.length) hubo = true;
-          if (a.op.l) return res.length ? (x.n || '(entrada)') + '\n' : '';
-          return a.op.c ? pre + res.length + '\n' : deLineas(res);
+          var cuantas = 0;
+          // -o: solo el trozo que coincide, uno por línea (como grep -o). -c sigue contando líneas.
+          var trozo = a.op.o && !a.op.v ? new RegExp(re.source, re.flags + 'g') : null;
+          aLineas(x.t).forEach(function (l, i) {
+            if (re.test(l) === !!a.op.v) return;
+            cuantas++;
+            var num = a.op.n ? (i + 1) + ':' : '';
+            if (!trozo) { res.push(pre + num + l); return; }
+            (l.match(trozo) || []).forEach(function (t) { if (t) res.push(pre + num + t); });
+          });
+          if (cuantas) hubo = true;
+          if (a.op.l) return cuantas ? (x.n || '(entrada)') + '\n' : '';
+          return a.op.c ? pre + cuantas + '\n' : deLineas(res);
         }).join('');
         if (!hubo) e.codigo = 1; // como grep: sin coincidencias no hay mensaje, pero tampoco éxito
         return out;
