@@ -155,8 +155,9 @@ Pasos del dueño en el navegador, en este orden:
 3. **Entorno `produccion`:** comprueba que en *Deployment branches and tags* solo esté `main`, y que no haya
    claves en Settings → Secrets and variables → Actions → *Repository secrets* (deben vivir en un entorno).
 4. **Permisos de las automatizaciones:** Settings → Actions → General → *Workflow permissions* → *Read
-   repository contents and packages permissions*, y desmarca *Allow GitHub Actions to create and approve pull
-   requests*.
+   repository contents and packages permissions*. Deja **marcada** *Allow GitHub Actions to create and approve pull
+   requests*: es una sola casilla, y sin ella `promover-develop.yml` y `auto-pr.yml` no pueden abrir los PR. Una
+   aprobación de GitHub Actions no abre nada: «Guardia de reglas» solo acepta la del dueño.
 5. **Etiquetas:** Settings → Rules → New ruleset → New tag ruleset, para todas las etiquetas, con *Restrict
    creations*, *Restrict updates* y *Restrict deletions*, y en la lista de excepciones solo *Repository admin*.
 6. Invita a `AkaMario` con permiso **Write** (Settings → Collaborators).
