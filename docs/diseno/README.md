@@ -34,11 +34,11 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 33: [33-docker-y-contenedores/](33-docker-y-contenedores/) | **Etapa 33 (PC y móvil):** `06 · Docker y Contenedores` (`entorno-docker`, `140 KB`, CSP estricto, 96 retos): topología SVG en `app-net`, diagnóstico de fallo `bridge` + logs, modal nativo `Hazlo con Docker real`, inspector de capas `layers[]` + `lintDockerfile()`, multi-stage + registro local y versión móvil `390 px`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`, `29-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`, `29-...` y así) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
 ## Índice completo de mockups (etapas 1 a 33)
 
-Inventario verificado en `docs/diseno/`: **515 imágenes PNG** y **117 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 33 añaden `438 PNG` y `60 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **515 imágenes PNG** y **117 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 33 añaden `438 PNG` y `72 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
