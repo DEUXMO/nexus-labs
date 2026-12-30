@@ -28,13 +28,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 26: [26-entrar-con-google/](26-entrar-con-google/) | **Etapa 26 (interruptor `oauth-google`):** acceso y registro opcional con Google (`/entrar`, `/crear-cuenta` conservando el avance de prueba), vinculación segura confirmando la contraseña local una vez, `Métodos de acceso` en `/cuenta` con protección anti-bloqueo y `<dialog>`, panel `/admin` y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 27: [27-niveles-con-candado/](27-niveles-con-candado/) | **Etapa 27 (interruptor `progresion-guiada`):** niveles en orden con candado en el mapa de Ruta, parte futura bloqueada con retorno directo al nivel activo, protección de acceso directo (`/aula/programacion/LOG-3`), confirmación de desbloqueo (`+120 XP`), control global y por ruta en `/admin` (`Ver como estudiante` / `Abrir como admin`) y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 28: [28-guia-y-constancias/](28-guia-y-constancias/) | **Etapa 28 (interruptor `guia-y-constancias`):** página `/guia` con buscador, 7 rutas, 10 lenguajes y botón copiar accesible; constancia verificable imprimible `/constancias/<ruta>`, sección `Mis constancias` con control de privacidad en `/cuenta`, estado pendiente y versión móvil `390 px`. |
+| **Aprobado y pendiente de programar** | Etapa 34: [34-ciberseguridad/](34-ciberseguridad/) | **Etapa 34 (PC y móvil):** `07 · Ciberseguridad` con enfoque híbrido: reutiliza **`linux-vm`** (Alpine real) en `SEG-3`, `SEG-11` y `SEG-19`, **`programacion`** (Python real en Pyodide) en `SEG-20`, y conserva **`seguridad`** (red aislada RFC 5737) con mapa SVG de frontera RoE, bloqueo externo, visor de evidencias, cortafuegos UFW, calculadora CVSS 3.1 y reporte Purple Team. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`, `34-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 28)
+## Índice completo de mockups (etapas 1 a 28 y 34)
 
-Inventario verificado en `docs/diseno/`: **435 imágenes PNG** y **102 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 28 añaden `358 PNG` y `57 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **451 imágenes PNG** y **105 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 28 añaden `358 PNG` y `57 HTML`, y la Etapa 34 suma `16 PNG` y `3 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -66,7 +67,8 @@ Inventario verificado en `docs/diseno/`: **435 imágenes PNG** y **102 fuentes H
 | 26 | [26-entrar-con-google](26-entrar-con-google/) | 16 | 3 | Entrar con Google (interruptor `oauth-google`) en PC y móvil: acceso y registro conservando el avance de prueba, vinculación segura con contraseña actual, `Métodos de acceso` en `/cuenta` y control en `/admin` |
 | 27 | [27-niveles-con-candado](27-niveles-con-candado/) | 16 | 3 | Niveles en orden con candado (interruptor `progresion-guiada`) en PC y móvil: mapa de ruta, parte futura bloqueada, acceso directo protegido, desbloqueo, panel `/admin` por ruta y supervisión `Ver como estudiante` |
 | 28 | [28-guia-y-constancias](28-guia-y-constancias/) | 16 | 3 | Guía rápida `/guia` y Constancia de ruta (interruptor `guia-y-constancias`) en PC y móvil: buscador, 7 rutas, 10 lenguajes, botón copiar accesible, constancia imprimible con folio, privacidad en `/cuenta` y estado pendiente |
-| **Total** | | **435** | **102** | |
+| 34 | [34-ciberseguridad](34-ciberseguridad/) | 16 | 3 | `07 · Ciberseguridad` híbrido en PC y móvil: VM Alpine real (`SEG-3`, `11`, `19`), Python defensivo (`SEG-20`), consola SOC RFC 5737 con mapa SVG, bloqueo RoE, visor de evidencias, UFW, calculadora CVSS 3.1 y reporte Purple Team |
+| **Total** | | **451** | **105** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -589,6 +591,24 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
 - **Reutilizar `guiasRapidas` y `guia-y-constancias`:** servir `/guia` directamente desde `internal/web/guias.go` sin duplicar listas de comandos; mantener la página y las constancias detrás del interruptor `guia-y-constancias`.
 - **Botón copiar y contenido desplegable accesibles:** usar Invoker Commands (`command="--copy"` + `commandfor`) con fallback `click`, región `role="status"` vacía fuera del botón (sin deshabilitarlo durante el mensaje y con `\u00A0` en repeticiones), y `<details>` nativo para la ayuda desplegable.
 - **Constancias imprimibles y privadas:** aplicar `@media print` ocultando cabecera y controles, permitir alternar entre `Enlace verificable` y `Solo para mí` desde `/cuenta` sin exponer jamás el correo en el enlace público, y respetar controles táctiles `≥ 44 px` en móvil.
+
+## 34. Ciberseguridad (Enfoque híbrido: VM Alpine + Python + Consola SOC RFC 5737)
+
+Paquete visual aprobado por el dueño el **2026-12-30** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y controles táctiles `≥ 44 px`. Cierra la modernización visual de las 7 rutas de NEXUS LABS reutilizando los motores reales donde aportan valor (`linux-vm` y `programacion`) y fortaleciendo `entorno-seguridad` para los 64 retos de red aislada RFC 5737.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Consola SOC, mapa RFC 5737 y evidencias en PC (`1440 px`) | [Red aislada oscuro](34-ciberseguridad/1-seg-soc-red-aislada-pc-oscuro.png) · [Red aislada claro](34-ciberseguridad/2-seg-soc-red-aislada-pc-claro.png) · [Bloqueo RoE oscuro](34-ciberseguridad/3-seg-bloqueo-roe-pc-oscuro.png) · [Bloqueo RoE claro](34-ciberseguridad/4-seg-bloqueo-roe-pc-claro.png) · [Evidencias oscuro](34-ciberseguridad/5-seg-evidencias-logs-pc-oscuro.png) · [Evidencias claro](34-ciberseguridad/6-seg-evidencias-logs-pc-claro.png) | Mapa SVG RFC 5737 (`192.0.2.0/24` → `198.51.100.0/24`) con frontera RoE, bloqueo inmediato ante destino externo (`8.8.8.8`), Kill Chain (4 pasos), cortafuegos UFW Blue Team sincronizado con el mapa y visor de evidencias (`auth.log`, `scope.txt`, `notas_roe.md`, `defensa.txt`) |
+| VM Alpine real, Python defensivo y CVSS 3.1 en PC (`1440 px`) | [VM Alpine oscuro](34-ciberseguridad/7-seg-vm-alpine-forense-pc-oscuro.png) · [VM Alpine claro](34-ciberseguridad/8-seg-vm-alpine-forense-pc-claro.png) · [Python oscuro](34-ciberseguridad/9-seg-python-detector-pc-oscuro.png) · [Python claro](34-ciberseguridad/10-seg-python-detector-pc-claro.png) · [CVSS oscuro](34-ciberseguridad/11-seg-cvss-reporte-pc-oscuro.png) · [CVSS claro](34-ciberseguridad/12-seg-cvss-reporte-pc-claro.png) | Reutilización de `linux-vm` (`SEG-19`, forense real en Alpine 3.21 con `chmod 444` y `sha256sum`), reutilización de `programacion` (`SEG-20`, script de detección en Python real Pyodide) y calculadora visual CVSS 3.1 (`8.2 · Alta`) + Reporte Purple Team (`SEG-16`) conectados a `calcCvssSimple()` |
+| Versión móvil (`390 px`) | [Consola oscuro](34-ciberseguridad/13-seg-consola-movil-oscuro.png) · [Consola claro](34-ciberseguridad/14-seg-consola-movil-claro.png) · [Kill Chain oscuro](34-ciberseguridad/15-seg-killchain-cvss-movil-oscuro.png) · [Kill Chain claro](34-ciberseguridad/16-seg-killchain-cvss-movil-claro.png) | Pestañas de 1 fila (`Consola` / `Kill Chain` / `CVSS / VM`), atajos táctiles (`ls`, `scope`, `grep`, `ss`, `ufw`, `cvss`), tarjeta CVSS `8.2`, resumen de motores integrados y controles `≥ 44×44 px` (`0 px` de desborde en `390` y `360 px`) |
+
+**Fuentes HTML interactivas:** [1-seguridad-consola-soc-pc.html](34-ciberseguridad/fuente/1-seguridad-consola-soc-pc.html) · [2-seguridad-vm-y-reporte-pc.html](34-ciberseguridad/fuente/2-seguridad-vm-y-reporte-pc.html) · [3-seguridad-movil.html](34-ciberseguridad/fuente/3-seguridad-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Enrutamiento híbrido por reto (sin duplicar motores):** `SEG-3`, `SEG-11` y `SEG-19` → `entorno: "linux-vm"` (con respaldo opcional a `linux` si `entorno-linux-vm` está apagado); `SEG-20` → `entorno: "programacion"` (solo Python, alineado con PR **#181**); retos de red `SEG-1`..`SEG-16` → conservar `entornos/seguridad/` (`seguridad-sim.js`, CSP `estricto`, 64 retos RFC 5737).
+- **Complementos visuales en `entornos/seguridad/`:** cabecera de motor activo unificada, mapa SVG RFC 5737 sincronizado con `blockedOutOfScope` y `port8080Closed`, visor de evidencias en pestaña sin perder la consola, calculadora visual CVSS 3.1 y Reporte Purple Team conectados a `calcCvssSimple()` y `reporte`.
+- **Accesibilidad y móvil:** pestañas `role="tablist"` sin `aria-controls` con subrayado por borde (`::after`), `<details>` sin encabezados dentro de `<summary>`, `<progress>` nativo, botones de copia con `command="--copy"` y hermano `role="status"`, tablas dentro de `.table-wrapper[role="region"][tabindex="0"]`, `font-variant-ligatures: none` y controles táctiles `≥ 44×44 px`.
 
 ## Comparativas de referencia (2026-12-23)
 
