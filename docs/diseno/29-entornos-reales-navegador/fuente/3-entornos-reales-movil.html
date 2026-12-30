@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 29 · 3/3 · Entornos reales en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #86efac;
+      --term-ruta: #7dd3fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #bdd0e6;
+      --term-prompt: #86efac;
+      --term-ruta: #7dd3fc;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, textarea { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      padding: 8px 12px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 11px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      min-height: 60px; padding: 8px 10px;
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-volver {
+      min-height: 44px; min-width: 68px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      color: var(--texto); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0;
+    }
+    .cab-titulo {
+      font-size: 12.5px; font-weight: 800; color: var(--texto);
+      text-align: center; min-width: 0; line-height: 1.25;
+    }
+    .btn-tema {
+      min-height: 44px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+
+    main { padding: 12px 12px 26px; display: flex; flex-direction: column; gap: 11px; }
+
+    .prog-strip {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .prog-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--secundario); }
+    progress {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      border-radius: 999px;
+      background: var(--superficie-elevada);
+      block-size: 9px;
+      inline-size: 100%;
+      display: block;
+    }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .tabs-bar {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+    }
+    .tabs-bar.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tab-mov {
+      min-height: 44px; padding: 0 8px; border-radius: 11px;
+      background: var(--superficie); border: 1px solid var(--borde-control);
+      color: var(--secundario); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; text-align: center;
+    }
+    .tab-mov[aria-selected="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px;
+      padding: 13px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .card-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 17px; letter-spacing: -0.02em; line-height: 1.2; }
+    .pill-aviso {
+      display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde);
+      white-space: nowrap;
+    }
+    .pill-motor {
+      display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      border: 1px solid color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+      color: var(--senal); white-space: nowrap;
+    }
+    .sub-mini { margin: 0; font-size: 12px; color: var(--secundario); }
+
+    .term-box {
+      border-radius: 11px; border: 1px solid var(--term-borde); background: var(--term-fondo); overflow: hidden;
+    }
+    .term-cab {
+      padding: 7px 10px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      font-size: 11px; color: var(--term-sec); display: flex; justify-content: space-between;
+    }
+    .term-out {
+      margin: 0; padding: 11px 10px; font-size: 10.5px; line-height: 1.5;
+      color: var(--term-texto); white-space: pre-wrap; word-break: break-word;
+    }
+    .t-prompt { color: var(--term-prompt); font-weight: 700; }
+    .t-ruta { color: var(--term-ruta); font-weight: 700; }
+    .t-sec { color: var(--term-sec); }
+
+    .cmd-row { display: flex; gap: 6px; align-items: stretch; }
+    .cmd-input {
+      flex: 1; min-width: 0; min-height: 44px; padding: 0 11px; border-radius: 10px;
+      background: var(--fondo); border: 1px solid var(--borde-control);
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px;
+    }
+    .cmd-input::placeholder { color: var(--secundario); }
+    .btn-sec {
+      min-height: 44px; padding: 0 13px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-size: 13px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-ico {
+      min-width: 44px; min-height: 44px; padding: 0; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-size: 17px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .btn-senal {
+      min-height: 46px; flex: 1; padding: 0 16px; border-radius: 11px;
+      background: var(--senal); color: var(--tinta-senal); border: 1px solid var(--senal);
+      font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+      white-space: nowrap;
+    }
+
+    .keys-scroll {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+      max-inline-size: 100%;
+    }
+    .tecla-btn {
+      flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 11px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+
+    .sql-area {
+      width: 100%; min-height: 148px; padding: 10px 11px; border-radius: 10px;
+      background: var(--codigo-fondo); border: 1px solid var(--borde-control);
+      color: var(--texto); font-size: 12px; line-height: 1.45; resize: vertical;
+    }
+
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%;
+      border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo);
+    }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    table.data-table caption {
+      caption-side: top; text-align: left; padding: 8px 10px;
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    table.data-table thead th {
+      position: sticky; top: 0; background: var(--superficie); color: var(--texto);
+      font-weight: 800; font-size: 11.5px; padding: 8px 10px;
+      border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    table.data-table tbody td {
+      padding: 8px 10px; border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    table.data-table tbody tr:last-child td { border-bottom: 0; }
+    table.data-table thead th.num { text-align: right; }
+    td.num { font-family: "JetBrains Mono", ui-monospace, monospace; text-align: right; }
+
+    .bloque {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px; padding: 11px 12px;
+      font-size: 13px;
+    }
+    .bloque strong.b-tit { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--senal); margin-bottom: 4px; }
+    .bloque p { margin: 0; }
+
+    .footer-acciones { display: flex; gap: 8px; align-items: center; }
+    .status-mov { font-size: 12px; font-weight: 600; color: var(--secundario); padding: 0 2px; }
+    .status-mov.ok { color: var(--exito-texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 29 · 3/3 · Entornos reales en móvil (390 px)</strong></span>
+    <div class="maqueta-modos" role="group" aria-label="Estados móviles de entornos reales">
+      <button type="button" class="modo-btn" id="est-mov-vm" aria-pressed="true">1 · Terminal Linux real</button>
+      <button type="button" class="modo-btn" id="est-mov-pg" aria-pressed="false">2 · PostgreSQL 17 real</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <a class="btn-volver" href="#ruta">‹ Ruta</a>
+    <span class="cab-titulo" id="cab-tit-mov">Nivel 1 · Reto 2 de 4</span>
+    <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+  </header>
+
+  <main>
+    <div class="prog-strip">
+      <div class="prog-meta">
+        <span id="lbl-mov-prog">Parte 1 de 4 · 50 %</span>
+        <span id="lbl-mov-peso" class="mono">~5,6 MB caché</span>
+      </div>
+      <progress id="prog-mov" value="50" max="100" aria-labelledby="lbl-mov-prog"></progress>
+    </div>
+
+    <!-- Estado 1: Terminal Linux real móvil -->
+    <section id="vista-mov-vm" style="display:flex;flex-direction:column;gap:11px;" aria-label="Terminal Linux real móvil">
+      <div class="tabs-bar" role="tablist" aria-label="Vista de la práctica Linux">
+        <button type="button" class="tab-mov" role="tab" id="mov-vm-tab-reto" aria-selected="false">Reto</button>
+        <button type="button" class="tab-mov" role="tab" id="mov-vm-tab-practica" aria-selected="true">Práctica</button>
+      </div>
+
+      <div id="mov-vm-panel-reto" class="card" hidden>
+        <h1>Explora tu carpeta personal</h1>
+        <div class="bloque">
+          <strong class="b-tit">1 · Aprende</strong>
+          <p>En Alpine 3.21 real ejecutas comandos sobre un sistema en memoria. Usa <code>pwd</code> y <code>ls -la</code>.</p>
+        </div>
+        <div class="bloque">
+          <strong class="b-tit">2 · Mira el ejemplo</strong>
+          <pre class="mono" style="margin:4px 0 0;font-size:12px;">pwd
+ls -la</pre>
+        </div>
+        <div class="bloque">
+          <strong class="b-tit">3 · Tu tarea</strong>
+          <p>Lista todos los archivos ocultos en <code>/home/alumno</code> y pulsa <strong>Comprobar</strong>.</p>
+        </div>
+      </div>
+
+      <div id="mov-vm-panel-practica" class="card">
+        <div class="card-cab">
+          <div>
+            <h1>Terminal Linux</h1>
+            <p class="sub-mini">Alpine 3.21 · v86 · 96 MB RAM</p>
+          </div>
+          <span class="pill-aviso">Linux real · Admin</span>
+        </div>
+
+        <div class="term-box">
+          <div class="term-cab">
+            <span class="mono">alumno@nexus: ~</span>
+            <span>Lista · caché 0,13 s</span>
+          </div>
+          <pre class="term-out" id="mov-vm-out"><span class="t-sec">Alpine 3.21 · sin internet ni root</span>
+<span class="t-prompt">alumno@nexus</span>:<span class="t-ruta">~</span>$ pwd
+/home/alumno
+<span class="t-prompt">alumno@nexus</span>:<span class="t-ruta">~</span>$ ls -la
+drwxr-xr-x 2 alumno alumno  60 .
+-rw-r--r-- 1 alumno alumno 189 .profile
+-rw-r--r-- 1 alumno alumno  74 bienvenida.txt</pre>
+        </div>
+
+        <form class="cmd-row" id="mov-vm-form" autocomplete="off">
+          <input class="cmd-input" id="mov-vm-input" type="text" placeholder="Escribe comando…" aria-label="Comando en terminal Linux móvil" spellcheck="false">
+          <button type="submit" class="btn-sec">Ejecutar</button>
+        </form>
+
+        <div>
+          <span class="sub-mini" style="display:block;margin-bottom:5px;font-weight:700;">Teclas rápidas (desliza →)</span>
+          <div class="keys-scroll" role="group" aria-label="Teclas rápidas de terminal">
+            <button type="button" class="tecla-btn" data-key="Tab">Tab</button>
+            <button type="button" class="tecla-btn" data-key="Ctrl+C">Ctrl+C</button>
+            <button type="button" class="tecla-btn" data-key="↑">↑</button>
+            <button type="button" class="tecla-btn" data-key="↓">↓</button>
+            <button type="button" class="tecla-btn" data-key="←">←</button>
+            <button type="button" class="tecla-btn" data-key="→">→</button>
+            <button type="button" class="tecla-btn" data-key="|">|</button>
+            <button type="button" class="tecla-btn" data-key="~">~</button>
+            <button type="button" class="tecla-btn" data-key="/">/</button>
+            <button type="button" class="tecla-btn" data-key="-">-</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-acciones">
+        <button type="button" class="btn-ico" id="mov-vm-reset" aria-label="Reiniciar máquina Linux">↺</button>
+        <button type="button" class="btn-senal" id="mov-vm-comprobar">Comprobar</button>
+      </div>
+      <div class="status-mov" id="mov-vm-status" role="status" aria-live="polite">Historial guardado · 10 teclas táctiles listas</div>
+    </section>
+
+    <!-- Estado 2: PostgreSQL 17 real móvil -->
+    <section id="vista-mov-pg" hidden style="display:flex;flex-direction:column;gap:11px;" aria-label="PostgreSQL 17 real móvil">
+      <div class="card" style="padding:11px 13px;">
+        <div class="card-cab" style="align-items:center;">
+          <div>
+            <h1>PostgreSQL 17</h1>
+            <p class="sub-mini mono">academia_db · PGlite 0.6.4</p>
+          </div>
+          <span class="pill-motor">En tu navegador</span>
+        </div>
+      </div>
+
+      <div class="tabs-bar tres" role="tablist" aria-label="Vistas de PostgreSQL 17 móvil">
+        <button type="button" class="tab-mov" role="tab" id="mov-pg-tab-consulta" aria-selected="true">Consulta</button>
+        <button type="button" class="tab-mov" role="tab" id="mov-pg-tab-tablas" aria-selected="false">Tablas</button>
+        <button type="button" class="tab-mov" role="tab" id="mov-pg-tab-explain" aria-selected="false">Plan EXPLAIN</button>
+      </div>
+
+      <div id="mov-pg-panel-consulta" class="card">
+        <label for="mov-pg-sql" class="sub-mini" style="font-weight:700;">Editor SQL</label>
+        <textarea class="sql-area" id="mov-pg-sql" rows="6" spellcheck="false">SELECT a.nombre, COUNT(p.id) AS pedidos,
+       SUM(p.total) AS total, p.estado
+FROM alumnos a
+JOIN pedidos p ON p.alumno_id = a.id
+WHERE p.estado = 'confirmado'
+GROUP BY a.nombre, p.estado
+ORDER BY total DESC;</textarea>
+
+        <div class="keys-scroll" role="group" aria-label="Atajos SQL táctiles">
+          <button type="button" class="tecla-btn" data-sql="SELECT ">SELECT</button>
+          <button type="button" class="tecla-btn" data-sql="WHERE ">WHERE</button>
+          <button type="button" class="tecla-btn" data-sql="JOIN ">JOIN</button>
+          <button type="button" class="tecla-btn" data-sql="EXPLAIN ">EXPLAIN</button>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-mov-res">
+          <table class="data-table">
+            <caption id="cap-mov-res">Resultados · 4 filas en 2,4 ms (desliza ↔)</caption>
+            <thead>
+              <tr>
+                <th scope="col">nombre</th>
+                <th scope="col" class="num">pedidos</th>
+                <th scope="col" class="num">total</th>
+                <th scope="col">estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Ana Ruiz</td><td class="num">4</td><td class="num">480.00</td><td>confirmado</td></tr>
+              <tr><td>Luis Vera</td><td class="num">3</td><td class="num">315.50</td><td>confirmado</td></tr>
+              <tr><td>Sofía Mora</td><td class="num">2</td><td class="num">240.00</td><td>confirmado</td></tr>
+              <tr><td>Diego Paz</td><td class="num">1</td><td class="num">95.00</td><td>confirmado</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="mov-pg-panel-tablas" class="card" hidden>
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-mov-tablas">
+          <table class="data-table">
+            <caption id="cap-mov-tablas">Tablas en academia_db</caption>
+            <thead>
+              <tr><th scope="col">Tabla</th><th scope="col" class="num">Filas</th><th scope="col">Columnas</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">alumnos</td><td class="num">6</td><td>id, nombre, correo, pais</td></tr>
+              <tr><td class="mono">pedidos</td><td class="num">12</td><td>id, alumno_id, total, estado</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="mov-pg-panel-explain" class="card" hidden>
+        <pre class="mono" style="margin:0;padding:10px;border-radius:9px;background:var(--codigo-fondo);border:1px solid var(--linea);font-size:11.5px;overflow-x:auto;">Sort  (cost=14.80..14.92 rows=6)
+  Sort Key: (sum(p.total)) DESC
+  -> HashAggregate
+     -> Hash Join (p.alumno_id = a.id)
+        -> Seq Scan on pedidos p</pre>
+      </div>
+
+      <div class="footer-acciones">
+        <button type="button" class="btn-ico" id="mov-pg-reset" aria-label="Reiniciar base de datos">↺</button>
+        <button type="button" class="btn-sec" id="mov-pg-run">▶ Ejecutar</button>
+        <button type="button" class="btn-senal" id="mov-pg-comprobar">Comprobar</button>
+      </div>
+      <div class="status-mov" id="mov-pg-status" role="status" aria-live="polite">~128 MB RAM · En móvil la primera carga tarda 6–10 s</div>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const vistaVm = document.getElementById("vista-mov-vm");
+    const vistaPg = document.getElementById("vista-mov-pg");
+    const estVm = document.getElementById("est-mov-vm");
+    const estPg = document.getElementById("est-mov-pg");
+    const cabTit = document.getElementById("cab-tit-mov");
+    const lblProg = document.getElementById("lbl-mov-prog");
+    const lblPeso = document.getElementById("lbl-mov-peso");
+    const progMov = document.getElementById("prog-mov");
+
+    function setModo(m) {
+      vistaVm.hidden = m !== "vm";
+      vistaPg.hidden = m !== "pg";
+      estVm.setAttribute("aria-pressed", String(m === "vm"));
+      estPg.setAttribute("aria-pressed", String(m === "pg"));
+      if (m === "vm") {
+        cabTit.textContent = "Nivel 1 · Reto 2 de 4";
+        lblProg.textContent = "Parte 1 de 4 · 50 %";
+        lblPeso.textContent = "~5,6 MB caché";
+        progMov.value = 50;
+      } else {
+        cabTit.textContent = "Nivel 2 · SQL-2.3";
+        lblProg.textContent = "Parte 2 de 4 · 62 %";
+        lblPeso.textContent = "~5,9 MB caché";
+        progMov.value = 62;
+      }
+    }
+    estVm.addEventListener("click", () => setModo("vm"));
+    estPg.addEventListener("click", () => setModo("pg"));
+
+    // Pestañas VM móvil
+    const vmTabReto = document.getElementById("mov-vm-tab-reto");
+    const vmTabPrac = document.getElementById("mov-vm-tab-practica");
+    const vmPanReto = document.getElementById("mov-vm-panel-reto");
+    const vmPanPrac = document.getElementById("mov-vm-panel-practica");
+    vmTabReto.addEventListener("click", () => {
+      vmTabReto.setAttribute("aria-selected", "true");
+      vmTabPrac.setAttribute("aria-selected", "false");
+      vmPanReto.hidden = false;
+      vmPanPrac.hidden = true;
+    });
+    vmTabPrac.addEventListener("click", () => {
+      vmTabReto.setAttribute("aria-selected", "false");
+      vmTabPrac.setAttribute("aria-selected", "true");
+      vmPanReto.hidden = true;
+      vmPanPrac.hidden = false;
+    });
+
+    // Terminal móvil interactiva
+    const movVmOut = document.getElementById("mov-vm-out");
+    const movVmInput = document.getElementById("mov-vm-input");
+    const movVmStatus = document.getElementById("mov-vm-status");
+    const movBaseOut = movVmOut.innerHTML;
+    document.querySelectorAll("[data-key]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.key;
+        if (["|", "~", "/", "-"].includes(k)) {
+          movVmInput.value += k;
+        }
+        movVmStatus.className = "status-mov";
+        movVmStatus.textContent = `Tecla «${k}» enviada a la terminal.`;
+        movVmInput.focus();
+      });
+    });
+    document.getElementById("mov-vm-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cmd = movVmInput.value.trim();
+      if (!cmd) return;
+      const safe = cmd.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      movVmOut.innerHTML += `\n<span class="t-prompt">alumno@nexus</span>:<span class="t-ruta">~</span>$ ${safe}\n${cmd === "pwd" ? "/home/alumno" : "Ejecutado en la vista previa móvil."}`;
+      movVmInput.value = "";
+      movVmStatus.textContent = "Comando añadido al historial.";
+    });
+    document.getElementById("mov-vm-reset").addEventListener("click", () => {
+      movVmOut.innerHTML = movBaseOut;
+      movVmStatus.className = "status-mov";
+      movVmStatus.textContent = "Máquina restaurada desde caché.";
+    });
+    document.getElementById("mov-vm-comprobar").addEventListener("click", () => {
+      movVmStatus.className = "status-mov ok";
+      movVmStatus.textContent = "✓ Reto LIN-1.2 comprobado.";
+    });
+
+    // Pestañas PostgreSQL móvil
+    const pgTabs = [
+      ["mov-pg-tab-consulta", "mov-pg-panel-consulta"],
+      ["mov-pg-tab-tablas", "mov-pg-panel-tablas"],
+      ["mov-pg-tab-explain", "mov-pg-panel-explain"],
+    ];
+    pgTabs.forEach(([tId]) => {
+      document.getElementById(tId).addEventListener("click", () => {
+        for (const [t, p] of pgTabs) {
+          document.getElementById(t).setAttribute("aria-selected", String(t === tId));
+          document.getElementById(p).hidden = t !== tId;
+        }
+      });
+    });
+    const movPgSql = document.getElementById("mov-pg-sql");
+    const movPgStatus = document.getElementById("mov-pg-status");
+    document.querySelectorAll("[data-sql]").forEach((b) => {
+      b.addEventListener("click", () => {
+        movPgSql.value = movPgSql.value.trimEnd() + "\n" + b.dataset.sql;
+        movPgSql.focus();
+      });
+    });
+    document.getElementById("mov-pg-run").addEventListener("click", () => {
+      movPgStatus.className = "status-mov ok";
+      movPgStatus.textContent = "Consulta ejecutada · 4 filas en 2,4 ms.";
+    });
+    document.getElementById("mov-pg-reset").addEventListener("click", () => {
+      movPgStatus.className = "status-mov";
+      movPgStatus.textContent = "Base academia_db reiniciada.";
+    });
+    document.getElementById("mov-pg-comprobar").addEventListener("click", () => {
+      movPgStatus.className = "status-mov ok";
+      movPgStatus.textContent = "✓ Reto SQL-2.3 comprobado.";
+    });
+  </script>
+</body>
+</html>

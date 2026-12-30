@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 32 · 3/3 · Práctica web y Cliente de API móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-web: #c084fc;
+      --ruta-web-fondo: #25193a;
+      --ruta-web-texto: #e9d5ff;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #86efac;
+      --c-numero: #fdba74;
+      --c-bool: #e9d5ff;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-web: #7e22ce;
+      --ruta-web-fondo: #f3e8ff;
+      --ruta-web-texto: #6b21a8;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #166534;
+      --c-numero: #9a3412;
+      --c-bool: #6b21a8;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, select, textarea, input.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+    textarea:focus-visible, summary:focus-visible, .table-wrapper:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Barra exclusiva de maqueta con controles >= 44 px */
+    .maqueta-bar {
+      padding: 8px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera móvil */
+    .cab-m {
+      padding: 10px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .marca {
+      min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 14px; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .pill-web {
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--ruta-web-fondo); color: var(--ruta-web-texto);
+      border: 1px solid var(--ruta-web); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--exito-fondo); color: var(--exito-texto);
+      border: 1px solid var(--exito-borde); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-warn {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+      border: 1px solid var(--aviso-borde); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-err {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--error-fondo); color: var(--error-texto);
+      border: 1px solid var(--error-borde); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+
+    main { padding: 12px; display: flex; flex-direction: column; gap: 12px; max-width: 440px; margin: 0 auto; }
+
+    /* Tabs de 1 fila >= 44 px */
+    .tabs-row {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 11px; overflow: hidden;
+    }
+    .tab-m {
+      min-height: 44px; min-width: 44px; padding: 0 6px; border: 0;
+      border-bottom: 3px solid transparent; background: transparent;
+      color: var(--secundario); font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+    .tab-m[aria-selected="true"] {
+      color: var(--texto); border-bottom-color: var(--ruta-web); background: var(--superficie-elevada);
+    }
+
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
+    }
+    .card h1 { margin: 0; font-size: 16px; line-height: 1.3; color: var(--texto); }
+    .sub { font-size: 12px; color: var(--secundario); margin: 0; }
+
+    /* Cuadrícula 2x2 de archivos: los 4 visibles sin recorte en 390/360 px */
+    .file-scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .file-pill {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+      text-align: center;
+    }
+    .file-pill[aria-pressed="true"] {
+      border-color: var(--ruta-web); background: var(--ruta-web-fondo); color: var(--ruta-web-texto);
+    }
+
+    .editor-m {
+      width: 100%; min-height: 164px; padding: 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      color: var(--texto); font-size: 12px; line-height: 1.5; resize: vertical;
+    }
+
+    /* Teclado táctil de símbolos web (>= 44x44 px) */
+    .sym-bar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+    .sym-key {
+      min-height: 44px; min-width: 44px; padding: 0; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 15px; font-weight: 800;
+    }
+    .sym-key:active { background: var(--ruta-web-fondo); }
+
+    .btn-pri {
+      min-height: 46px; width: 100%; padding: 0 16px; border-radius: 10px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 14px; font-weight: 800;
+    }
+    .btn-sec {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12.5px; font-weight: 700;
+    }
+    .btn-sec[aria-pressed="true"] {
+      border-color: var(--ruta-web); background: var(--ruta-web-fondo); color: var(--ruta-web-texto);
+    }
+
+    .summary-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 9px 11px; border-radius: 9px; background: var(--exito-fondo);
+      border: 1px solid var(--exito-borde); color: var(--exito-texto);
+      font-size: 12px; font-weight: 700;
+    }
+
+    /* Vista previa móvil independiente */
+    .preview-canvas {
+      border-radius: 10px; border: 1px solid var(--borde-control); padding: 12px;
+    }
+    .preview-canvas[data-preview-theme="claro"] {
+      color-scheme: only light; background-color: #f8fafc; color: #0f1a2a;
+      --pv-card: #ffffff; --pv-borde: #cbd5e1; --pv-sec: #475569;
+      --pv-precio-bg: #f3e8ff; --pv-precio-tx: #6b21a8;
+    }
+    .preview-canvas[data-preview-theme="oscuro"] {
+      color-scheme: only dark; background-color: #0b1220; color: #e6edf6;
+      --pv-card: #182438; --pv-borde: #334155; --pv-sec: #a9b8cc;
+      --pv-precio-bg: #25193a; --pv-precio-tx: #e9d5ff;
+    }
+    .pv-item {
+      padding: 9px 10px; border-radius: 8px; margin-top: 7px;
+      background: var(--pv-card); border: 1px solid var(--pv-borde);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; font-weight: 700;
+    }
+    .pv-precio {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--pv-precio-bg); color: var(--pv-precio-tx);
+    }
+
+    /* Cliente de API móvil */
+    .api-form-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; }
+    .method-select, .url-input {
+      min-height: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; width: 100%; min-width: 0;
+    }
+    @supports (appearance: base-select) {
+      .method-select, .method-select::picker(select) { appearance: base-select; }
+      .method-select { display: inline-flex; align-items: center; justify-content: space-between; }
+      .method-select::picker(select) {
+        background: var(--superficie); color: var(--texto);
+        border: 1px solid var(--borde-control); border-radius: 9px; padding: 4px;
+      }
+      .method-select option { padding: 9px 10px; border-radius: 6px; color: var(--texto); }
+    }
+    .presets-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .quota-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 9px; background: var(--superficie-elevada);
+      border: 1px solid var(--linea); font-size: 12px;
+    }
+    .json-out {
+      margin: 0; padding: 11px; border-radius: 9px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 11.5px; line-height: 1.5; overflow-x: auto; color: var(--texto);
+    }
+    .jk { color: var(--c-clave); font-weight: 600; }
+    .js { color: var(--c-cadena); }
+    .jn { color: var(--c-numero); }
+    .jb { color: var(--c-bool); font-weight: 700; }
+
+    .copy-status { font-size: 11.5px; font-weight: 700; color: var(--exito-texto); }
+    .copy-status:empty { display: none; }
+    .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 6px 9px; font-size: 11px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 6px 9px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    tbody td { padding: 7px 9px; border-top: 1px solid var(--linea); color: var(--texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 32 · Maqueta 3/3</strong> · Web y API móvil (390 px)</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-mov-web" aria-pressed="true">1 · Práctica web</button>
+      <button type="button" class="modo-btn" data-est="est-mov-api" aria-pressed="false">2 · Cliente de API</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab-m">
+    <a class="marca" href="#inicio">
+      <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M8 19V9l12 10V9" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <span class="pill-web" id="cab-pill">02 · Web · WEB-10.4</span>
+  </header>
+
+  <main>
+    <!-- ESTADO 1: Práctica web móvil -->
+    <div id="est-mov-web" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="tabs-row" role="tablist" aria-label="Vistas del reto web">
+        <button type="button" role="tab" id="mtab-reto" data-mtab="reto" aria-selected="false" class="tab-m">Reto</button>
+        <button type="button" role="tab" id="mtab-codigo" data-mtab="codigo" aria-selected="true" class="tab-m">Código</button>
+        <button type="button" role="tab" id="mtab-vista" data-mtab="vista" aria-selected="false" class="tab-m">Vista previa</button>
+      </div>
+
+      <section class="card" role="tabpanel" id="mpane-reto" hidden>
+        <h1>WEB-10.4.1 · Tienda y servidor</h1>
+        <p class="sub">Conecta <code>app.js</code> con <code>servidor.js</code> usando <code>fetch()</code> y valida los datos antes de responder <code>201 Created</code>.</p>
+        <div class="summary-strip">
+          <span>Red: 2 peticiones correctas</span>
+          <span class="mono">200 / 201</span>
+        </div>
+      </section>
+
+      <section class="card" role="tabpanel" id="mpane-codigo">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <h1>Editor web</h1>
+          <span class="pill-ok">CSP activo</span>
+        </div>
+
+        <div class="file-scroll" role="group" aria-label="Archivos del proyecto">
+          <button type="button" class="file-pill mono" data-mfile="index.html" aria-pressed="false">index.html</button>
+          <button type="button" class="file-pill mono" data-mfile="styles.css" aria-pressed="false">styles.css</button>
+          <button type="button" class="file-pill mono" data-mfile="servidor.js" aria-pressed="false">servidor.js</button>
+          <button type="button" class="file-pill mono" data-mfile="app.js" aria-pressed="true">app.js</button>
+        </div>
+
+        <label for="m-editor" class="sr-only">Código del archivo activo</label>
+        <textarea id="m-editor" class="editor-m mono" style="font-size:11.5px;" spellcheck="false">async function cargar() {
+  const r = await fetch("/api/v1/productos");
+  if (!r.ok) return;
+  const items = await r.json();
+  pintarLista(items);
+}</textarea>
+
+        <div class="sym-bar" role="toolbar" aria-label="Insertar símbolos frecuentes">
+          <button type="button" class="sym-key mono" data-sym="&lt;">&lt;</button>
+          <button type="button" class="sym-key mono" data-sym="&gt;">&gt;</button>
+          <button type="button" class="sym-key mono" data-sym="/">/</button>
+          <button type="button" class="sym-key mono" data-sym="{">{</button>
+          <button type="button" class="sym-key mono" data-sym="}">}</button>
+          <button type="button" class="sym-key mono" data-sym=";">;</button>
+        </div>
+
+        <div class="summary-strip">
+          <span>Consola: 0 errores · Red: 2 OK</span>
+          <span class="mono">4/4</span>
+        </div>
+
+        <button type="button" class="btn-pri" id="btn-m-comprobar">Comprobar reto</button>
+        <div id="m-web-status" role="status" aria-live="polite" style="font-size:12px;color:var(--exito-texto);font-weight:700;"></div>
+      </section>
+
+      <section class="card" role="tabpanel" id="mpane-vista" hidden>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <h1>Vista previa (390 px)</h1>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sec" id="m-pv-claro" aria-pressed="true">Claro</button>
+            <button type="button" class="btn-sec" id="m-pv-oscuro" aria-pressed="false">Oscuro</button>
+          </div>
+        </div>
+        <div class="preview-canvas" id="m-preview-canvas" data-preview-theme="claro">
+          <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Mi Tienda NEXUS</div>
+          <div class="pv-item"><span>Teclado Mecánico</span><span class="pv-precio">$95</span></div>
+          <div class="pv-item"><span>Monitor 4K 27"</span><span class="pv-precio">$320</span></div>
+          <div class="pv-item"><span>SSD NVMe 2TB</span><span class="pv-precio">$180</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ESTADO 2: Cliente de API móvil -->
+    <div id="est-mov-api" hidden style="display:flex;flex-direction:column;gap:12px;">
+      <section class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <h1>Cliente de API</h1>
+          <span class="pill-ok mono" id="m-api-cupo">Cupo: 4/5</span>
+        </div>
+
+        <div class="api-form-row">
+          <label for="m-metodo" class="sr-only">Método HTTP</label>
+          <select id="m-metodo" name="m-metodo" class="method-select">
+            <option value="GET">GET</option>
+            <option value="POST" selected>POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <label for="m-url" class="sr-only">Ruta API</label>
+          <input id="m-url" type="text" class="url-input mono" value="/api/v1/pagos">
+        </div>
+
+        <div class="presets-grid" role="group" aria-label="Token rápido de autorización">
+          <button type="button" class="btn-sec" data-mtok="" aria-pressed="false">Sin token</button>
+          <button type="button" class="btn-sec" data-mtok="Bearer token-user-2026" aria-pressed="true">Usuario</button>
+          <button type="button" class="btn-sec" data-mtok="Bearer token-admin-2026" aria-pressed="false">Admin</button>
+        </div>
+
+        <button type="button" class="btn-pri" id="btn-m-enviar">Enviar petición</button>
+        <div class="quota-bar">
+          <span style="color:var(--secundario);">Ventana: 5 req/min</span>
+          <button type="button" class="btn-sec" id="btn-m-reset">Reiniciar</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="pill-ok mono" id="m-resp-pill">201 Created · 11 ms</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="btn-sec" id="btn-m-copy" command="--copy">Copiar</button><span class="copy-status" id="m-copy-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="tabs-row" role="tablist" aria-label="Vista de respuesta API">
+          <button type="button" role="tab" id="mrtab-json" data-mrtab="json" aria-selected="true" class="tab-m">JSON</button>
+          <button type="button" role="tab" id="mrtab-hdr" data-mrtab="hdr" aria-selected="false" class="tab-m">Cabeceras</button>
+          <button type="button" role="tab" id="mrtab-curl" data-mrtab="curl" aria-selected="false" class="tab-m">cURL</button>
+        </div>
+
+        <div role="tabpanel" id="mrpane-json">
+          <pre class="json-out mono" id="m-json-out">{
+  <span class="jk">"paid"</span>: <span class="jb">true</span>,
+  <span class="jk">"monto"</span>: <span class="jn">120</span>,
+  <span class="jk">"idempotencyKey"</span>: <span class="js">"ord-2026-09"</span>,
+  <span class="jk">"deduplicated"</span>: <span class="jb">false</span>
+}</pre>
+        </div>
+
+        <div role="tabpanel" id="mrpane-hdr" hidden>
+          <div class="table-wrapper" role="region" tabindex="0" aria-label="Cabeceras HTTP">
+            <table>
+              <caption>Cabeceras de la respuesta</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Cabecera</th>
+                  <th scope="col">Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">Content-Type</td><td class="mono">application/json</td></tr>
+                <tr><td class="mono">X-RateLimit-Remaining</td><td class="mono" id="m-hdr-rem">4</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="mrpane-curl" hidden>
+          <pre class="json-out mono" id="m-curl-out">curl -X POST "https://api.nexus.dev/api/v1/pagos" \
+  -H "Authorization: Bearer $NEXUS_TOKEN"</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const SNIPPETS = {
+        'index.html': '<main class="tienda">\n  <h1>Mi Tienda NEXUS</h1>\n  <section id="lista"></section>\n</main>',
+        'styles.css': '@media (max-width: 600px) {\n  #lista { grid-template-columns: 1fr; }\n}',
+        'servidor.js': 'export function responder({ metodo, ruta }) {\n  return { estado: 200, datos: [] };\n}',
+        'app.js': 'async function cargar() {\n  const res = await fetch("/api/v1/productos");\n  if (!res.ok) return;\n  const items = await res.json();\n  pintarLista(items);\n}'
+      };
+      let tok = 'Bearer token-user-2026';
+      let cupo = 4;
+
+      function setEstado(est) {
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        document.getElementById('est-mov-web').hidden = (est !== 'est-mov-web');
+        document.getElementById('est-mov-api').hidden = (est !== 'est-mov-api');
+        document.getElementById('cab-pill').textContent = est === 'est-mov-web' ? '02 · Web · WEB-10.4' : '02 · Web · API';
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+
+      document.querySelectorAll('[data-mtab]').forEach(b => {
+        b.addEventListener('click', () => {
+          ['reto', 'codigo', 'vista'].forEach(k => {
+            document.getElementById(`mtab-${k}`).setAttribute('aria-selected', String(k === b.dataset.mtab));
+            document.getElementById(`mpane-${k}`).hidden = (k !== b.dataset.mtab);
+          });
+        });
+      });
+      document.querySelectorAll('[data-mrtab]').forEach(b => {
+        b.addEventListener('click', () => {
+          ['json', 'hdr', 'curl'].forEach(k => {
+            document.getElementById(`mrtab-${k}`).setAttribute('aria-selected', String(k === b.dataset.mrtab));
+            document.getElementById(`mrpane-${k}`).hidden = (k !== b.dataset.mrtab);
+          });
+        });
+      });
+      document.querySelectorAll('[role="tablist"]').forEach(list => {
+        list.addEventListener('keydown', e => {
+          const tabs = [...list.querySelectorAll('[role="tab"]')];
+          const i = tabs.indexOf(document.activeElement);
+          if (i < 0) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+          if (next >= 0) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        });
+      });
+
+      document.querySelectorAll('[data-mfile]').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('[data-mfile]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+          document.getElementById('m-editor').value = SNIPPETS[b.dataset.mfile];
+        });
+      });
+      document.querySelectorAll('[data-sym]').forEach(b => {
+        b.addEventListener('click', () => {
+          const ed = document.getElementById('m-editor');
+          ed.value += b.dataset.sym;
+        });
+      });
+      document.getElementById('btn-m-comprobar').addEventListener('click', () => {
+        document.getElementById('m-web-status').textContent = '4/4 comprobaciones aprobadas.';
+      });
+      document.getElementById('m-pv-claro').addEventListener('click', () => {
+        document.getElementById('m-preview-canvas').setAttribute('data-preview-theme', 'claro');
+        document.getElementById('m-pv-claro').setAttribute('aria-pressed', 'true');
+        document.getElementById('m-pv-oscuro').setAttribute('aria-pressed', 'false');
+      });
+      document.getElementById('m-pv-oscuro').addEventListener('click', () => {
+        document.getElementById('m-preview-canvas').setAttribute('data-preview-theme', 'oscuro');
+        document.getElementById('m-pv-oscuro').setAttribute('aria-pressed', 'true');
+        document.getElementById('m-pv-claro').setAttribute('aria-pressed', 'false');
+      });
+
+      document.querySelectorAll('[data-mtok]').forEach(b => {
+        b.addEventListener('click', () => {
+          tok = b.dataset.mtok;
+          document.querySelectorAll('[data-mtok]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        });
+      });
+      document.getElementById('btn-m-enviar').addEventListener('click', () => {
+        if (cupo <= 0) {
+          document.getElementById('m-resp-pill').className = 'pill-err mono';
+          document.getElementById('m-resp-pill').textContent = '429 Too Many Requests';
+          document.getElementById('m-json-out').textContent = '{\n  "error": "Rate limit exceeded"\n}';
+          return;
+        }
+        cupo -= 1;
+        document.getElementById('m-api-cupo').textContent = `Cupo: ${cupo}/5`;
+        document.getElementById('m-hdr-rem').textContent = String(cupo);
+        const pill = document.getElementById('m-resp-pill');
+        if (!tok) {
+          pill.className = 'pill-err mono';
+          pill.textContent = '401 Unauthorized · 5 ms';
+          document.getElementById('m-json-out').textContent = '{\n  "error": "Token Bearer requerido"\n}';
+        } else if (tok.includes('admin')) {
+          pill.className = 'pill-ok mono';
+          pill.textContent = '200 OK · 8 ms';
+          document.getElementById('m-json-out').textContent = '{\n  "ok": true,\n  "role": "admin"\n}';
+        } else {
+          pill.className = 'pill-ok mono';
+          pill.textContent = '201 Created · 11 ms';
+          document.getElementById('m-json-out').textContent = '{\n  "paid": true,\n  "monto": 120,\n  "deduplicated": false\n}';
+        }
+      });
+      document.getElementById('btn-m-reset').addEventListener('click', () => {
+        cupo = 5;
+        document.getElementById('m-api-cupo').textContent = 'Cupo: 5/5';
+        document.getElementById('m-hdr-rem').textContent = '5';
+      });
+      document.getElementById('btn-m-copy').addEventListener('click', () => {
+        const txt = document.getElementById('m-json-out').innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        document.getElementById('m-copy-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('m-copy-status').textContent = ''; }, 2000);
+      });
+    })();
+  </script>
+</body>
+</html>

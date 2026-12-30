@@ -1,0 +1,39 @@
+name: Guardia
+
+# Decisión del dueño (2026-12-30): un colaborador no puede cambiar las reglas que revisan su propio trabajo.
+# Corre siempre con el código de main (así funciona workflow_run), nunca con el del PR: quien propone un
+# cambio no puede tocar a su guardia. Reglas completas: scripts/guardia.sh.
+on:
+  workflow_run:
+    workflows: [Sin credenciales]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardia-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  guardia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write        # poner «Guardia de reglas» en verde o en rojo
+      pull-requests: write   # comentar en el PR
+      issues: write          # los comentarios de un PR usan la API de issues
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Revisar si el PR toca las reglas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ORIGEN: ${{ github.event.workflow_run.head_repository.full_name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/guardia.sh

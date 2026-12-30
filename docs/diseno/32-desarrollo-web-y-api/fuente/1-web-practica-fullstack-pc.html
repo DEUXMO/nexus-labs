@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 32 · 1/3 · Práctica web full-stack, vista previa y Red (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-web: #c084fc;
+      --ruta-web-fondo: #25193a;
+      --ruta-web-texto: #e9d5ff;
+      --exito: #4ade80;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --get-fondo: #0c2438;
+      --get-texto: #7dd3fc;
+      --post-fondo: #0e291d;
+      --post-texto: #86efac;
+      --c-clave: #7dd3fc;
+      --c-tag: #e9d5ff;
+      --c-prop: #fde68a;
+      --c-cadena: #86efac;
+      --c-numero: #fdba74;
+      --c-comentario: #9bb0cc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-web: #7e22ce;
+      --ruta-web-fondo: #f3e8ff;
+      --ruta-web-texto: #6b21a8;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --get-fondo: #e0f2fe;
+      --get-texto: #075985;
+      --post-fondo: #ecfdf5;
+      --post-texto: #166534;
+      --c-clave: #0369a1;
+      --c-tag: #6b21a8;
+      --c-prop: #92400e;
+      --c-cadena: #166534;
+      --c-numero: #9a3412;
+      --c-comentario: #475569;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, input.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible,
+    .table-wrapper:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera NEXUS LABS */
+    .cab {
+      height: 56px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1420px; margin: 0 auto; padding-inline: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cab-der { flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 25px; height: 25px; flex-shrink: 0; display: block; }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); flex-shrink: 0; }
+    .ruta-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+    .ruta-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ruta-web); flex-shrink: 0; }
+    .nivel-lbl { font-size: 12px; font-weight: 600; color: var(--secundario); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .avance-mini { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .avance-track { width: 82px; height: 6px; border-radius: 999px; background: var(--superficie-elevada); border: 1px solid var(--linea); overflow: clip; }
+    .avance-fill { display: block; width: 82%; height: 100%; background: var(--ruta-web); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sec:hover { background: var(--superficie-elevada); }
+    .btn-sec[aria-pressed="true"] {
+      border-color: var(--ruta-web);
+      background: var(--ruta-web-fondo);
+      color: var(--ruta-web-texto);
+    }
+    .btn-pri {
+      min-height: 34px; padding: 0 13px; border-radius: 9px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 12.5px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-tb {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-tb:hover { background: var(--superficie-elevada); }
+    .btn-tb[aria-pressed="true"] {
+      border-color: var(--ruta-web);
+      background: var(--ruta-web-fondo);
+      color: var(--ruta-web-texto);
+    }
+
+    /* Franja de entorno */
+    .franja-ent {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 7px 20px;
+    }
+    .franja-ent-in {
+      max-width: 1380px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-izq { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-web { background: var(--ruta-web-fondo); color: var(--ruta-web-texto); border: 1px solid var(--ruta-web); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+    .pill-get { background: var(--get-fondo); color: var(--get-texto); border: 1px solid color-mix(in srgb, var(--get-texto) 40%, transparent); }
+    .pill-post { background: var(--post-fondo); color: var(--post-texto); border: 1px solid color-mix(in srgb, var(--post-texto) 40%, transparent); }
+
+    /* Contenedor principal de 3 zonas */
+    .workspace {
+      max-width: 1420px; margin: 0 auto; padding: 14px 20px 22px;
+      display: grid;
+      grid-template-columns: minmax(252px, 276px) minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1320px) {
+      .workspace {
+        grid-template-columns: minmax(228px, 248px) minmax(0, 1.08fr) minmax(0, 0.96fr);
+        padding-inline: 16px;
+      }
+    }
+
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; overflow: hidden; min-width: 0;
+    }
+    .panel-reto { grid-column: 1; grid-row: 1 / span 2; }
+    .panel-editor { grid-column: 2; grid-row: 1; }
+    .panel-preview { grid-column: 3; grid-row: 1; }
+    .panel-drawer { grid-column: 2 / span 2; grid-row: 2; }
+
+    /* Panel izquierdo: Reto */
+    .reto-head { padding: 12px 14px; border-bottom: 1px solid var(--linea); }
+    .reto-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .reto-id { font-size: 11px; font-weight: 800; color: var(--ruta-web-texto); background: var(--ruta-web-fondo); padding: 2px 7px; border-radius: 6px; }
+    .reto-tipo { font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .reto-head h1 { margin: 0; font-size: 16px; line-height: 1.28; color: var(--texto); }
+    .reto-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .reto-body p { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .reto-body p strong { color: var(--texto); }
+    .bloque-lbl {
+      display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--secundario); margin-bottom: 6px;
+    }
+    .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .checklist li {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 7px 9px; border-radius: 8px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--texto);
+    }
+    .chk-ico {
+      flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; margin-top: 1px;
+    }
+    .chk-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .chk-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+    .reto-archivos {
+      padding: 9px 10px; border-radius: 8px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .reto-archivos strong { color: var(--texto); display: block; margin-bottom: 4px; }
+    .reto-archivos ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+    .reto-archivos code { color: var(--c-clave); font-size: 11px; }
+    .reto-acciones { padding: 12px 14px; border-top: 1px solid var(--linea); display: flex; flex-direction: column; gap: 8px; }
+    .reto-acciones .btn-pri { width: 100%; justify-content: center; min-height: 38px; }
+    .pista-box {
+      border: 1px solid var(--linea); border-radius: 8px; background: var(--superficie-elevada);
+    }
+    .pista-box summary {
+      padding: 8px 10px; font-size: 12px; font-weight: 700; color: var(--texto); cursor: pointer;
+    }
+    .pista-box .pista-in { padding: 0 10px 10px; font-size: 12px; color: var(--secundario); }
+    .pista-box code { color: var(--c-prop); font-size: 11.5px; }
+
+    /* Panel central: Editor multiarchivo */
+    .editor-tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 10px; min-height: 40px; flex-wrap: nowrap; overflow-x: auto;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+    .tab-btn {
+      padding: 0 11px; min-height: 40px; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--secundario);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .tab-btn:hover { color: var(--texto); background: color-mix(in srgb, var(--superficie) 50%, transparent); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--texto); border-bottom-color: var(--ruta-web); background: var(--superficie);
+    }
+    .tab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .dot-html { background: #fb923c; }
+    .dot-css { background: #38bdf8; }
+    .dot-srv { background: #c084fc; }
+    .dot-js { background: #fbbf24; }
+    [data-theme="claro"] .dot-html { background: #c2410c; }
+    [data-theme="claro"] .dot-css { background: #0369a1; }
+    [data-theme="claro"] .dot-srv { background: #7e22ce; }
+    [data-theme="claro"] .dot-js { background: #b45309; }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 7px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .toolbar-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .copy-status { font-size: 11px; font-weight: 700; color: var(--exito-texto); min-width: 0; }
+    .copy-status:empty { display: none; }
+
+    .alerta-error {
+      margin: 10px 10px 0; padding: 10px 12px; border-radius: 9px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      color: var(--error-texto); font-size: 12px;
+    }
+    .alerta-error strong { display: block; margin-bottom: 3px; font-size: 12.5px; }
+    .alerta-error details { margin-top: 6px; }
+    .alerta-error summary { cursor: pointer; font-weight: 700; font-size: 11.5px; }
+    .alerta-error pre {
+      margin: 6px 0 0; padding: 7px 9px; border-radius: 6px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      color: var(--texto); font-size: 11px; overflow-x: auto;
+    }
+
+    .code-pane {
+      background: var(--fondo-codigo); padding: 10px 0;
+      overflow-x: auto; min-height: 368px; max-height: 520px; overflow-y: auto;
+    }
+    .code-lines { width: 100%; font-size: 12px; line-height: 1.56; }
+    .code-row {
+      display: grid; grid-template-columns: 38px minmax(0, 1fr);
+      padding-right: 12px;
+    }
+    .code-row.err-line {
+      background: var(--error-fondo);
+      border-left: 3px solid var(--error-borde);
+    }
+    .code-row.err-line .ln { color: var(--error-texto); font-weight: 800; }
+    .ln {
+      text-align: right; padding-right: 10px; color: var(--secundario);
+      user-select: none; font-size: 11px;
+    }
+    .lc { white-space: pre; color: var(--texto); }
+    .tk-k { color: var(--c-clave); font-weight: 600; }
+    .tk-t { color: var(--c-tag); }
+    .tk-p { color: var(--c-prop); }
+    .tk-s { color: var(--c-cadena); }
+    .tk-n { color: var(--c-numero); }
+    .tk-c { color: var(--c-comentario); font-style: italic; }
+
+    .editor-foot {
+      padding: 6px 12px; background: var(--superficie-elevada); border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11px; color: var(--secundario);
+    }
+
+    /* Panel derecho: Vista previa con lienzo color-scheme independiente */
+    .preview-stage {
+      background: var(--superficie-elevada);
+      padding: 12px; min-height: 394px; max-height: 444px; overflow-y: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px;
+    }
+    .preview-frame-meta {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; font-weight: 700; color: var(--secundario);
+    }
+    .preview-canvas {
+      width: 100%; border-radius: 10px; border: 1px solid var(--borde-control);
+      overflow: hidden; transition: width 0.16s ease;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    .preview-canvas.movil-390 {
+      width: min(390px, 100%);
+      border-width: 2px;
+      border-color: var(--ruta-web);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+    /* MWG component-specific-light-dark-theme: siempre con fondo y color explícitos */
+    .preview-canvas[data-preview-theme="claro"] {
+      color-scheme: only light;
+      background-color: #ffffff;
+      color: #0f1a2a;
+      --pv-bg: #f8fafc;
+      --pv-card: #ffffff;
+      --pv-borde: #cbd5e1;
+      --pv-texto: #0f1a2a;
+      --pv-sec: #475569;
+      --pv-acento: #6b21a8;
+      --pv-acento-tinta: #ffffff;
+      --pv-precio-bg: #f3e8ff;
+      --pv-precio-tx: #6b21a8;
+    }
+    .preview-canvas[data-preview-theme="oscuro"] {
+      color-scheme: only dark;
+      background-color: #0b1220;
+      color: #e6edf6;
+      --pv-bg: #121b2c;
+      --pv-card: #182438;
+      --pv-borde: #334155;
+      --pv-texto: #e6edf6;
+      --pv-sec: #a9b8cc;
+      --pv-acento: #c084fc;
+      --pv-acento-tinta: #1e102e;
+      --pv-precio-bg: #25193a;
+      --pv-precio-tx: #e9d5ff;
+    }
+    .pv-chrome {
+      padding: 6px 10px; background: var(--pv-bg); border-bottom: 1px solid var(--pv-borde);
+      display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--pv-sec);
+    }
+    .pv-url {
+      flex: 1; padding: 2px 8px; border-radius: 5px;
+      background: var(--pv-card); border: 1px solid var(--pv-borde);
+      color: var(--pv-texto); font-size: 10.5px;
+    }
+    .pv-app { padding: 14px; background: var(--pv-bg); color: var(--pv-texto); }
+    .pv-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .pv-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--pv-texto); }
+    .pv-count { font-size: 11px; font-weight: 700; color: var(--pv-sec); }
+    .pv-lista {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px;
+    }
+    .preview-canvas.movil-390 .pv-lista { grid-template-columns: 1fr; }
+    .pv-item {
+      padding: 9px 10px; border-radius: 8px;
+      background: var(--pv-card); border: 1px solid var(--pv-borde);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .pv-item-nom { font-size: 12px; font-weight: 700; color: var(--pv-texto); }
+    .pv-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pv-precio {
+      padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--pv-precio-bg); color: var(--pv-precio-tx);
+    }
+    .pv-stock { font-size: 10.5px; color: var(--pv-sec); }
+    .pv-form {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 9px; border-radius: 8px; background: var(--pv-card); border: 1px solid var(--pv-borde);
+    }
+    .pv-form input {
+      flex: 1 1 110px; min-width: 0; min-height: 32px; padding: 0 8px;
+      border-radius: 6px; border: 1px solid var(--pv-borde);
+      background: var(--pv-bg); color: var(--pv-texto); font-size: 12px;
+    }
+    .pv-form input.pv-in-precio { flex: 0 1 78px; }
+    .pv-btn-add {
+      min-height: 32px; padding: 0 11px; border-radius: 6px; border: 0;
+      background: var(--pv-acento); color: var(--pv-acento-tinta);
+      font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .preview-canvas.movil-390 .pv-btn-add { width: 100%; min-height: 44px; }
+    .pv-error-inline {
+      margin-top: 8px; padding: 7px 9px; border-radius: 6px;
+      background: #fef2f2; color: #991b1b; border: 1px solid #dc2626;
+      font-size: 11.5px; font-weight: 600;
+    }
+    .preview-canvas[data-preview-theme="oscuro"] .pv-error-inline {
+      background: #2a1316; color: #fca5a5; border-color: #ef4444;
+    }
+
+    /* Bandeja inferior Consola y Red */
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 12px;
+    }
+    .drawer-meta { font-size: 11.5px; color: var(--secundario); padding: 6px 0; }
+    .drawer-pane { padding: 10px 12px; }
+    .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    tbody td { padding: 7px 10px; border-top: 1px solid var(--linea); color: var(--texto); vertical-align: middle; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .console-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .console-item {
+      padding: 7px 10px; border-radius: 8px; font-size: 12px;
+      border: 1px solid var(--linea); background: var(--fondo-codigo);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .console-item.is-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error-texto); }
+    .console-item.is-ok { background: var(--exito-fondo); border-color: var(--exito-borde); color: var(--exito-texto); }
+    .tests-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .test-card {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--exito-borde);
+      background: var(--exito-fondo); color: var(--exito-texto);
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+    }
+    .test-card.is-fail {
+      border-color: var(--error-borde); background: var(--error-fondo); color: var(--error-texto);
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 32 · Maqueta 1/3</strong> · Práctica web full-stack (PC 1440 px) · Ruta 02 Web</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-web-fullstack" aria-pressed="true">1 · Tienda full-stack y Red</button>
+      <button type="button" class="modo-btn" data-est="est-web-movil-preview" aria-pressed="false">2 · Vista previa móvil 390 px</button>
+      <button type="button" class="modo-btn" data-est="est-web-error" aria-pressed="false">3 · Error en servidor.js y consola</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 19V9l12 10V9" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span><span>02 · Web: frontend y backend</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="lbl-nivel-top">Parte 3 · Proyecto final · WEB-10.4.1</span>
+      </div>
+      <div class="cab-der">
+        <div class="avance-mini" aria-label="Avance de la parte: 10 de 12 retos">
+          <div class="avance-track" aria-hidden="true"><span class="avance-fill"></span></div>
+          <span class="nivel-lbl">10 / 12</span>
+        </div>
+        <button type="button" class="btn-sec">Guía rápida</button>
+        <button type="button" class="btn-sec">Volver a la ruta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-ent">
+    <div class="franja-ent-in">
+      <div class="franja-izq">
+        <span class="pill pill-web">Práctica web · Doble sandbox</span>
+        <span id="franja-desc">HTML, CSS, JS y servidor.js reales en el navegador (25 KB, sin red externa). fetch() conectado al servidor del reto.</span>
+      </div>
+      <div class="franja-izq">
+        <span class="pill pill-ok" id="pill-csp">CSP preview-web activa</span>
+        <span class="mono" style="font-size:11px;">entorno-web</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace" id="workspace-web">
+    <!-- Columna izquierda: Reto -->
+    <section class="panel panel-reto" aria-labelledby="reto-titulo">
+      <div class="reto-head">
+        <div class="reto-meta">
+          <span class="reto-id" id="reto-id">WEB-10.4.1</span>
+          <span class="reto-tipo" id="reto-tipo">Proyecto final · Full-stack</span>
+        </div>
+        <h1 id="reto-titulo">Conectar la tienda al servidor</h1>
+      </div>
+      <div class="reto-body">
+        <p id="reto-enunciado">Tu archivo <strong>app.js</strong> debe pedir los productos a <strong>servidor.js</strong> usando <code>fetch()</code> y enviar nuevos artículos por <code>POST</code>. Revisa el panel de <strong>Red</strong> abajo para confirmar cada respuesta.</p>
+
+        <div>
+          <span class="bloque-lbl">Criterios de aprobación</span>
+          <ul class="checklist" id="reto-checklist">
+            <li><span class="chk-ico chk-ok" aria-hidden="true">✓</span><span>Leer la lista inicial con <code>GET /api/v1/productos</code> (200 OK).</span></li>
+            <li><span class="chk-ico chk-ok" aria-hidden="true">✓</span><span>Validar nombre y precio positivo antes de guardar en servidor.</span></li>
+            <li><span class="chk-ico chk-ok" aria-hidden="true">✓</span><span>Actualizar <code>#lista</code> al recibir <code>201 Created</code> sin recargar.</span></li>
+            <li><span class="chk-ico chk-ok" aria-hidden="true">✓</span><span>Escapar texto del usuario con <code>textContent</code> (sin HTML crudo).</span></li>
+          </ul>
+        </div>
+
+        <div class="reto-archivos">
+          <strong>Proyecto de 4 archivos</strong>
+          <ul>
+            <li><code>index.html</code> — estructura semántica y formulario</li>
+            <li><code>styles.css</code> — rejilla adaptable para celular</li>
+            <li><code>servidor.js</code> — rutas GET y POST en memoria</li>
+            <li><code>app.js</code> — llamadas fetch() y DOM seguro</li>
+          </ul>
+        </div>
+
+        <details class="pista-box">
+          <summary>Ver pista rápida</summary>
+          <div class="pista-in">
+            Comprueba siempre <code>res.ok</code> antes de leer <code>await res.json()</code>. En <code>WEB-10</code>, el iframe intercepta <code>fetch()</code> y llama directo a tu función <code>responder({ metodo, ruta, cuerpo })</code>.
+          </div>
+        </details>
+      </div>
+      <div class="reto-acciones">
+        <button type="button" class="btn-pri" id="btn-comprobar">Comprobar reto</button>
+        <div id="reto-estado-msg" role="status" aria-live="polite" style="font-size:12px;color:var(--exito-texto);font-weight:700;"></div>
+      </div>
+    </section>
+
+    <!-- Centro: Editor multiarchivo -->
+    <section class="panel panel-editor" aria-label="Editor de archivos web">
+      <div class="editor-tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Archivos del proyecto">
+          <button type="button" role="tab" id="ftab-html" data-file="html" aria-selected="false" class="tab-btn">
+            <span class="tab-dot dot-html" aria-hidden="true"></span>index.html
+          </button>
+          <button type="button" role="tab" id="ftab-css" data-file="css" aria-selected="false" class="tab-btn">
+            <span class="tab-dot dot-css" aria-hidden="true"></span>styles.css
+          </button>
+          <button type="button" role="tab" id="ftab-srv" data-file="srv" aria-selected="false" class="tab-btn">
+            <span class="tab-dot dot-srv" aria-hidden="true"></span>servidor.js
+          </button>
+          <button type="button" role="tab" id="ftab-js" data-file="js" aria-selected="true" class="tab-btn">
+            <span class="tab-dot dot-js" aria-hidden="true"></span>app.js
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Acciones del editor">
+        <div class="toolbar-grp">
+          <button type="button" class="btn-tb" id="btn-copiar-cod" command="--copy">Copiar código</button><span class="copy-status" id="copy-cod-status" role="status" aria-live="polite"></span>
+          <button type="button" class="btn-tb" id="btn-formatear">Formatear</button>
+          <button type="button" class="btn-tb" id="btn-restaurar">Restaurar</button>
+        </div>
+        <span class="mono" id="editor-pos" style="font-size:11px;color:var(--secundario);">UTF-8 · 2 espacios</span>
+      </div>
+
+      <div class="alerta-error" id="editor-error-banner" role="alert" hidden>
+        <strong>Error detectado en servidor.js (línea 14): precio no válido</strong>
+        Se leyó <code>cuerpo.preci</code> en lugar de <code>cuerpo.precio</code>, por lo que <code>Number(undefined)</code> resultó <code>NaN</code> y la ruta devolvió <code>400 Bad Request</code>.
+        <details>
+          <summary>Ver traza técnica capturada</summary>
+          <pre class="mono">ValidacionError: precio debe ser numero mayor a 0
+  en responder (servidor.js:14:17)
+  en fetchInterceptado (/api/v1/productos [POST])</pre>
+        </details>
+      </div>
+
+      <div class="code-pane" role="tabpanel" id="editor-tabpanel" aria-label="Código del archivo activo">
+        <div class="code-lines mono" id="code-lines"></div>
+      </div>
+
+      <div class="editor-foot">
+        <span id="editor-foot-archivo" class="mono">app.js · 21 líneas</span>
+        <span>Guardado local automático · Sin ligaduras tipográficas</span>
+      </div>
+    </section>
+
+    <!-- Derecha: Vista previa en vivo -->
+    <section class="panel panel-preview" aria-label="Vista previa aislada">
+      <div class="toolbar" role="toolbar" aria-label="Controles de vista previa">
+        <div class="toolbar-grp">
+          <button type="button" class="btn-tb" id="btn-vp-desk" aria-pressed="true">Escritorio</button>
+          <button type="button" class="btn-tb" id="btn-vp-mob" aria-pressed="false">Móvil 390 px</button>
+        </div>
+        <div class="toolbar-grp">
+          <button type="button" class="btn-tb" id="btn-pv-claro" aria-pressed="true">Fondo claro</button>
+          <button type="button" class="btn-tb" id="btn-pv-oscuro" aria-pressed="false">Fondo oscuro</button>
+          <button type="button" class="btn-tb" id="btn-pv-refresh">Actualizar</button>
+        </div>
+      </div>
+
+      <div class="preview-stage">
+        <div class="preview-frame-meta">
+          <span id="pv-dim-lbl">Lienzo completo · tema claro independiente</span>
+          <span class="pill pill-ok" id="pv-sync-pill">Actualizada</span>
+        </div>
+
+        <div class="preview-canvas" id="preview-canvas" data-preview-theme="claro">
+          <div class="pv-chrome">
+            <span aria-hidden="true">● ● ●</span>
+            <div class="pv-url mono">sandbox://tienda.nexus.local/index.html</div>
+          </div>
+          <div class="pv-app">
+            <div class="pv-header">
+              <p class="pv-title">Mi Tienda NEXUS</p>
+              <span class="pv-count" id="pv-count">3 productos</span>
+            </div>
+            <div class="pv-lista" id="pv-lista">
+              <div class="pv-item">
+                <span class="pv-item-nom">Teclado Mecánico</span>
+                <div class="pv-item-meta">
+                  <span class="pv-precio">$95</span>
+                  <span class="pv-stock">24 disp.</span>
+                </div>
+              </div>
+              <div class="pv-item">
+                <span class="pv-item-nom">Monitor 4K 27"</span>
+                <div class="pv-item-meta">
+                  <span class="pv-precio">$320</span>
+                  <span class="pv-stock">12 disp.</span>
+                </div>
+              </div>
+              <div class="pv-item">
+                <span class="pv-item-nom">SSD NVMe 2TB</span>
+                <div class="pv-item-meta">
+                  <span class="pv-precio">$180</span>
+                  <span class="pv-stock">19 disp.</span>
+                </div>
+              </div>
+            </div>
+            <form class="pv-form" id="pv-form">
+              <label for="pv-in-nombre" class="sr-only">Nombre del producto</label>
+              <input id="pv-in-nombre" type="text" placeholder="Ej. Audífonos USB" value="Mouse inalámbrico">
+              <label for="pv-in-precio" class="sr-only">Precio en dólares</label>
+              <input id="pv-in-precio" class="pv-in-precio mono" type="number" min="1" placeholder="Precio" value="45">
+              <button type="submit" class="pv-btn-add" id="pv-btn-add">+ Agregar</button>
+            </form>
+            <div class="pv-error-inline" id="pv-err-inline" hidden>
+              HTTP 400 · El servidor rechazó el envío: precio debe ser número &gt; 0.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bandeja inferior: Consola y Red -->
+    <section class="panel panel-drawer" aria-label="Consola y Red de la vista previa">
+      <div class="drawer-head">
+        <div class="tablist" role="tablist" aria-label="Pestañas de diagnóstico">
+          <button type="button" role="tab" id="dtab-red" data-drawer="red" aria-selected="true" class="tab-btn">
+            Red (<span id="red-count">2</span>)
+          </button>
+          <button type="button" role="tab" id="dtab-consola" data-drawer="consola" aria-selected="false" class="tab-btn">
+            Consola (<span id="con-count">0</span>)
+          </button>
+          <button type="button" role="tab" id="dtab-pruebas" data-drawer="pruebas" aria-selected="false" class="tab-btn">
+            Pruebas (<span id="tst-count">4/4</span>)
+          </button>
+        </div>
+        <span class="drawer-meta" id="drawer-meta">Tráfico interceptado entre app.js y servidor.js (sin salir del navegador)</span>
+      </div>
+
+      <div class="drawer-pane" role="tabpanel" id="dpane-red">
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Registro de peticiones de red">
+          <table>
+            <caption>Peticiones fetch() ejecutadas dentro de la vista previa</caption>
+            <thead>
+              <tr>
+                <th scope="col">Método</th>
+                <th scope="col">Ruta</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Origen</th>
+                <th scope="col" class="num">Tiempo</th>
+              </tr>
+            </thead>
+            <tbody id="red-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="drawer-pane" role="tabpanel" id="dpane-consola" hidden>
+        <ul class="console-list" id="console-list"></ul>
+      </div>
+
+      <div class="drawer-pane" role="tabpanel" id="dpane-pruebas" hidden>
+        <div class="tests-grid" id="tests-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const FILES = {
+        html: {
+          name: 'index.html',
+          lines: [
+            '<span class="tk-t">&lt;!DOCTYPE html&gt;</span>',
+            '<span class="tk-t">&lt;html</span> <span class="tk-p">lang</span>=<span class="tk-s">"es"</span><span class="tk-t">&gt;</span>',
+            '<span class="tk-t">&lt;body&gt;</span>',
+            '  <span class="tk-t">&lt;main</span> <span class="tk-p">class</span>=<span class="tk-s">"tienda"</span><span class="tk-t">&gt;</span>',
+            '    <span class="tk-t">&lt;h1&gt;</span>Mi Tienda NEXUS<span class="tk-t">&lt;/h1&gt;</span>',
+            '    <span class="tk-t">&lt;section</span> <span class="tk-p">id</span>=<span class="tk-s">"lista"</span> <span class="tk-p">aria-label</span>=<span class="tk-s">"Catálogo"</span><span class="tk-t">&gt;&lt;/section&gt;</span>',
+            '    <span class="tk-t">&lt;form</span> <span class="tk-p">id</span>=<span class="tk-s">"nuevo"</span><span class="tk-t">&gt;</span>',
+            '      <span class="tk-t">&lt;input</span> <span class="tk-p">id</span>=<span class="tk-s">"nombre"</span> <span class="tk-p">required</span> <span class="tk-p">placeholder</span>=<span class="tk-s">"Producto"</span><span class="tk-t">&gt;</span>',
+            '      <span class="tk-t">&lt;input</span> <span class="tk-p">id</span>=<span class="tk-s">"precio"</span> <span class="tk-p">type</span>=<span class="tk-s">"number"</span> <span class="tk-p">min</span>=<span class="tk-s">"1"</span> <span class="tk-p">required</span><span class="tk-t">&gt;</span>',
+            '      <span class="tk-t">&lt;button</span> <span class="tk-p">type</span>=<span class="tk-s">"submit"</span><span class="tk-t">&gt;</span>+ Agregar<span class="tk-t">&lt;/button&gt;</span>',
+            '    <span class="tk-t">&lt;/form&gt;</span>',
+            '  <span class="tk-t">&lt;/main&gt;</span>',
+            '<span class="tk-t">&lt;/body&gt;</span>',
+            '<span class="tk-t">&lt;/html&gt;</span>'
+          ],
+          raw: '<!DOCTYPE html>\n<html lang="es">\n<body>\n  <main class="tienda">\n    <h1>Mi Tienda NEXUS</h1>\n    <section id="lista" aria-label="Catálogo"></section>\n    <form id="nuevo">\n      <input id="nombre" required placeholder="Producto">\n      <input id="precio" type="number" min="1" required>\n      <button type="submit">+ Agregar</button>\n    </form>\n  </main>\n</body>\n</html>'
+        },
+        css: {
+          name: 'styles.css',
+          lines: [
+            '<span class="tk-t">.tienda</span> { <span class="tk-p">max-width</span>: <span class="tk-n">760px</span>; <span class="tk-p">margin</span>: <span class="tk-n">0 auto</span>; }',
+            '<span class="tk-t">#lista</span> {',
+            '  <span class="tk-p">display</span>: grid;',
+            '  <span class="tk-p">grid-template-columns</span>: repeat(<span class="tk-n">2</span>, minmax(<span class="tk-n">0</span>, <span class="tk-n">1fr</span>));',
+            '  <span class="tk-p">gap</span>: <span class="tk-n">10px</span>;',
+            '}',
+            '<span class="tk-t">#nuevo</span> {',
+            '  <span class="tk-p">display</span>: flex;',
+            '  <span class="tk-p">flex-wrap</span>: wrap;',
+            '  <span class="tk-p">gap</span>: <span class="tk-n">8px</span>;',
+            '}',
+            '<span class="tk-c">/* Diseño adaptable para celular (390 px) */</span>',
+            '<span class="tk-k">@media</span> (<span class="tk-p">max-width</span>: <span class="tk-n">600px</span>) {',
+            '  <span class="tk-t">#lista</span> { <span class="tk-p">grid-template-columns</span>: <span class="tk-n">1fr</span>; }',
+            '  <span class="tk-t">#nuevo button</span> { <span class="tk-p">width</span>: <span class="tk-n">100%</span>; <span class="tk-p">min-height</span>: <span class="tk-n">44px</span>; }',
+            '}'
+          ],
+          raw: '.tienda { max-width: 760px; margin: 0 auto; }\n#lista {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n}\n#nuevo {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n@media (max-width: 600px) {\n  #lista { grid-template-columns: 1fr; }\n  #nuevo button { width: 100%; min-height: 44px; }\n}'
+        },
+        srv: {
+          name: 'servidor.js',
+          lines: [
+            '<span class="tk-k">const</span> productos = [',
+            '  { id: <span class="tk-n">1</span>, nombre: <span class="tk-s">"Teclado Mecánico"</span>, precio: <span class="tk-n">95</span> },',
+            '  { id: <span class="tk-n">2</span>, nombre: <span class="tk-s">"Monitor 4K 27\\""</span>, precio: <span class="tk-n">320</span> },',
+            '  { id: <span class="tk-n">3</span>, nombre: <span class="tk-s">"SSD NVMe 2TB"</span>, precio: <span class="tk-n">180</span> }',
+            '];',
+            '<span class="tk-k">export function</span> responder({ metodo, ruta, cuerpo }) {',
+            '  <span class="tk-k">if</span> (metodo === <span class="tk-s">"GET"</span> &amp;&amp; ruta === <span class="tk-s">"/api/v1/productos"</span>) {',
+            '    <span class="tk-k">return</span> { estado: <span class="tk-n">200</span>, datos: productos };',
+            '  }',
+            '  <span class="tk-k">if</span> (metodo === <span class="tk-s">"POST"</span> &amp;&amp; ruta === <span class="tk-s">"/api/v1/productos"</span>) {',
+            '    <span class="tk-k">const</span> nombre = String(cuerpo.nombre || <span class="tk-s">""</span>).trim();',
+            '    <span class="tk-k">const</span> precio = Number(cuerpo.precio);',
+            '    <span class="tk-k">if</span> (!nombre || !(precio > <span class="tk-n">0</span>)) {',
+            '      <span class="tk-k">return</span> { estado: <span class="tk-n">400</span>, datos: { error: <span class="tk-s">"Datos inválidos"</span> } };',
+            '    }',
+            '    <span class="tk-k">const</span> nuevo = { id: productos.length + <span class="tk-n">1</span>, nombre, precio };',
+            '    productos.push(nuevo);',
+            '    <span class="tk-k">return</span> { estado: <span class="tk-n">201</span>, datos: nuevo };',
+            '  }',
+            '  <span class="tk-k">return</span> { estado: <span class="tk-n">404</span>, datos: { error: <span class="tk-s">"Ruta no encontrada"</span> } };',
+            '}'
+          ],
+          raw: 'export function responder({ metodo, ruta, cuerpo }) {\n  if (metodo === "GET" && ruta === "/api/v1/productos") return { estado: 200, datos: productos };\n  return { estado: 404 };\n}'
+        },
+        srvErr: {
+          name: 'servidor.js',
+          errLine: 14,
+          lines: [
+            '<span class="tk-k">const</span> productos = [',
+            '  { id: <span class="tk-n">1</span>, nombre: <span class="tk-s">"Teclado Mecánico"</span>, precio: <span class="tk-n">95</span> },',
+            '  { id: <span class="tk-n">2</span>, nombre: <span class="tk-s">"Monitor 4K 27\\""</span>, precio: <span class="tk-n">320</span> },',
+            '  { id: <span class="tk-n">3</span>, nombre: <span class="tk-s">"SSD NVMe 2TB"</span>, precio: <span class="tk-n">180</span> }',
+            '];',
+            '<span class="tk-k">export function</span> responder({ metodo, ruta, cuerpo }) {',
+            '  <span class="tk-k">if</span> (metodo === <span class="tk-s">"GET"</span> &amp;&amp; ruta === <span class="tk-s">"/api/v1/productos"</span>) {',
+            '    <span class="tk-k">return</span> { estado: <span class="tk-n">200</span>, datos: productos };',
+            '  }',
+            '  <span class="tk-k">if</span> (metodo === <span class="tk-s">"POST"</span> &amp;&amp; ruta === <span class="tk-s">"/api/v1/productos"</span>) {',
+            '    <span class="tk-k">const</span> nombre = String(cuerpo.nombre || <span class="tk-s">""</span>).trim();',
+            '    <span class="tk-c">// Error intencional: campo mal escrito (preci en vez de precio)</span>',
+            '    <span class="tk-k">const</span> raw = cuerpo.preci;',
+            '    <span class="tk-k">const</span> precio = Number(raw); <span class="tk-c">// &lt;-- NaN</span>',
+            '    <span class="tk-k">if</span> (!nombre || !(precio > <span class="tk-n">0</span>)) {',
+            '      console.error(<span class="tk-s">"precio inválido en POST /api/v1/productos"</span>);',
+            '      <span class="tk-k">return</span> { estado: <span class="tk-n">400</span>, datos: { error: <span class="tk-s">"precio &gt; 0 requerido"</span> } };',
+            '    }',
+            '    <span class="tk-k">return</span> { estado: <span class="tk-n">201</span>, datos: { nombre, precio } };',
+            '  }',
+            '}'
+          ],
+          raw: 'const raw = cuerpo.preci;\nconst precio = Number(raw); // NaN -> 400 Bad Request'
+        },
+        js: {
+          name: 'app.js',
+          lines: [
+            '<span class="tk-k">async function</span> cargarProductos() {',
+            '  <span class="tk-k">const</span> res = <span class="tk-k">await</span> fetch(<span class="tk-s">"/api/v1/productos"</span>);',
+            '  <span class="tk-k">if</span> (!res.ok) <span class="tk-k">throw new</span> Error(<span class="tk-s">"No se pudo cargar"</span>);',
+            '  <span class="tk-k">const</span> items = <span class="tk-k">await</span> res.json();',
+            '  renderizar(items);',
+            '}',
+            '',
+            '<span class="tk-k">function</span> renderizar(items) {',
+            '  <span class="tk-k">const</span> lista = document.getElementById(<span class="tk-s">"lista"</span>);',
+            '  lista.replaceChildren();',
+            '  <span class="tk-k">for</span> (<span class="tk-k">const</span> p <span class="tk-k">of</span> items) {',
+            '    <span class="tk-k">const</span> card = document.createElement(<span class="tk-s">"article"</span>);',
+            '    card.textContent = p.nombre + <span class="tk-s">" — $"</span> + p.precio;',
+            '    lista.appendChild(card);',
+            '  }',
+            '}',
+            '',
+            'document.getElementById(<span class="tk-s">"nuevo"</span>).addEventListener(<span class="tk-s">"submit"</span>, <span class="tk-k">async</span> (e) =&gt; {',
+            '  e.preventDefault();',
+            '  <span class="tk-k">const</span> body = JSON.stringify({ nombre: nombre.value, precio: +precio.value });',
+            '  <span class="tk-k">const</span> res = <span class="tk-k">await</span> fetch(<span class="tk-s">"/api/v1/productos"</span>, { method: <span class="tk-s">"POST"</span>, body });',
+            '  <span class="tk-k">if</span> (res.status === <span class="tk-n">201</span>) cargarProductos();',
+            '});'
+          ],
+          raw: 'async function cargarProductos() {\n  const res = await fetch("/api/v1/productos");\n  if (!res.ok) throw new Error("No se pudo cargar");\n  const items = await res.json();\n  renderizar(items);\n}'
+        }
+      };
+
+      let curFile = 'js';
+      let curEstado = 'est-web-fullstack';
+      let netRows = [];
+      let conRows = [];
+      let products = [
+        { nombre: 'Teclado Mecánico', precio: 95, stock: 24 },
+        { nombre: 'Monitor 4K 27"', precio: 320, stock: 12 },
+        { nombre: 'SSD NVMe 2TB', precio: 180, stock: 19 }
+      ];
+
+      function renderCode(fileKey) {
+        const key = (curEstado === 'est-web-error' && fileKey === 'srv') ? 'srvErr' : fileKey;
+        const f = FILES[key];
+        const cont = document.getElementById('code-lines');
+        cont.innerHTML = f.lines.map((html, idx) => {
+          const ln = idx + 1;
+          const isErr = f.errLine === ln;
+          return `<div class="code-row${isErr ? ' err-line' : ''}"><span class="ln">${ln}</span><span class="lc">${html || ' '}</span></div>`;
+        }).join('');
+        document.getElementById('editor-foot-archivo').textContent = `${f.name} · ${f.lines.length} líneas`;
+        document.querySelectorAll('[data-file]').forEach(b => {
+          b.setAttribute('aria-selected', String(b.dataset.file === fileKey));
+        });
+        curFile = fileKey;
+      }
+
+      function renderNet() {
+        const tb = document.getElementById('red-tbody');
+        tb.innerHTML = netRows.map(r => {
+          const mCls = r.method === 'POST' ? 'pill-post' : 'pill-get';
+          const sCls = r.status >= 400 ? 'pill-err' : 'pill-ok';
+          return `<tr>
+            <td><span class="pill ${mCls} mono">${r.method}</span></td>
+            <td class="mono">${r.ruta}</td>
+            <td><span class="pill ${sCls} mono">${r.status} ${r.text}</span></td>
+            <td>${r.origen}</td>
+            <td class="num mono">${r.ms} ms</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('red-count').textContent = String(netRows.length);
+      }
+
+      function renderConsole() {
+        const ul = document.getElementById('console-list');
+        if (!conRows.length) {
+          ul.innerHTML = '<li class="console-item is-ok"><span>Sin errores de ejecución en la vista previa.</span><span class="mono">0 advertencias</span></li>';
+        } else {
+          ul.innerHTML = conRows.map(c => `<li class="console-item ${c.tipo === 'err' ? 'is-err' : 'is-ok'}"><span class="mono">${c.msg}</span><span class="mono">${c.origen}</span></li>`).join('');
+        }
+        document.getElementById('con-count').textContent = String(conRows.filter(x => x.tipo === 'err').length);
+      }
+
+      function renderTests(hasError) {
+        const g = document.getElementById('tests-grid');
+        if (hasError) {
+          g.innerHTML = [
+            ['ok', 'GET /api/v1/productos devuelve 200 OK'],
+            ['fail', 'POST /api/v1/productos debe devolver 201 (recibió 400)'],
+            ['ok', 'Estructura HTML y formulario accesibles'],
+            ['ok', 'Renderizado seguro con textContent']
+          ].map(([s, t]) => `<div class="test-card${s === 'fail' ? ' is-fail' : ''}">${s === 'ok' ? '✓' : '✕'} ${t}</div>`).join('');
+          document.getElementById('tst-count').textContent = '3/4';
+        } else {
+          g.innerHTML = [
+            'GET /api/v1/productos devuelve 200 OK',
+            'POST /api/v1/productos valida y responde 201',
+            'Rejilla de 1 columna a 390 px sin desborde',
+            'Renderizado seguro con textContent'
+          ].map(t => `<div class="test-card">✓ ${t}</div>`).join('');
+          document.getElementById('tst-count').textContent = '4/4';
+        }
+      }
+
+      function renderProducts() {
+        const lista = document.getElementById('pv-lista');
+        lista.innerHTML = products.map(p => `<div class="pv-item">
+          <span class="pv-item-nom">${p.nombre.replace(/</g, '&lt;')}</span>
+          <div class="pv-item-meta">
+            <span class="pv-precio">$${p.precio}</span>
+            <span class="pv-stock">${p.stock} disp.</span>
+          </div>
+        </div>`).join('');
+        document.getElementById('pv-count').textContent = `${products.length} productos`;
+      }
+
+      function setDrawerTab(key) {
+        ['red', 'consola', 'pruebas'].forEach(k => {
+          document.getElementById(`dtab-${k}`).setAttribute('aria-selected', String(k === key));
+          document.getElementById(`dpane-${k}`).hidden = (k !== key);
+        });
+      }
+
+      function setViewport(mob) {
+        const cv = document.getElementById('preview-canvas');
+        cv.classList.toggle('movil-390', mob);
+        document.getElementById('btn-vp-desk').setAttribute('aria-pressed', String(!mob));
+        document.getElementById('btn-vp-mob').setAttribute('aria-pressed', String(mob));
+        const theme = cv.getAttribute('data-preview-theme');
+        document.getElementById('pv-dim-lbl').textContent = mob
+          ? `390 × 640 px · Responsivo · fondo ${theme}`
+          : `Lienzo completo · fondo ${theme} independiente`;
+      }
+
+      function setPreviewTheme(theme) {
+        const cv = document.getElementById('preview-canvas');
+        cv.setAttribute('data-preview-theme', theme);
+        document.getElementById('btn-pv-claro').setAttribute('aria-pressed', String(theme === 'claro'));
+        document.getElementById('btn-pv-oscuro').setAttribute('aria-pressed', String(theme === 'oscuro'));
+        setViewport(cv.classList.contains('movil-390'));
+      }
+
+      function setEstado(est) {
+        curEstado = est;
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => {
+          b.setAttribute('aria-pressed', String(b.dataset.est === est));
+        });
+        const errBanner = document.getElementById('editor-error-banner');
+        const pvErr = document.getElementById('pv-err-inline');
+        const cspPill = document.getElementById('pill-csp');
+        const statusMsg = document.getElementById('reto-estado-msg');
+        statusMsg.textContent = '';
+
+        const chk2 = document.querySelector('#reto-checklist li:nth-child(2) .chk-ico');
+        if (chk2) {
+          const isErr = (est === 'est-web-error');
+          chk2.className = isErr ? 'chk-ico chk-err' : 'chk-ico chk-ok';
+          chk2.textContent = isErr ? '✕' : '✓';
+        }
+        if (est === 'est-web-fullstack') {
+          document.getElementById('lbl-nivel-top').textContent = 'Parte 3 · Proyecto final · WEB-10.4.1';
+          document.getElementById('reto-id').textContent = 'WEB-10.4.1';
+          document.getElementById('reto-tipo').textContent = 'Proyecto final · Full-stack';
+          document.getElementById('reto-titulo').textContent = 'Conectar la tienda al servidor';
+          document.getElementById('reto-enunciado').innerHTML = 'Tu archivo <strong>app.js</strong> debe pedir los productos a <strong>servidor.js</strong> usando <code>fetch()</code> y enviar nuevos artículos por <code>POST</code>. Revisa la pestaña <strong>Red</strong> abajo.';
+          document.getElementById('franja-desc').textContent = 'HTML, CSS, JS y servidor.js reales en el navegador (25 KB, sin red externa). fetch() conectado al servidor del reto.';
+          errBanner.hidden = true;
+          pvErr.hidden = true;
+          cspPill.className = 'pill pill-ok';
+          cspPill.textContent = 'CSP preview-web activa';
+          netRows = [
+            { method: 'GET', ruta: '/api/v1/productos', status: 200, text: 'OK', origen: 'servidor.js', ms: 6 },
+            { method: 'POST', ruta: '/api/v1/productos', status: 201, text: 'Created', origen: 'servidor.js', ms: 9 }
+          ];
+          conRows = [];
+          renderNet(); renderConsole(); renderTests(false);
+          setViewport(false);
+          renderCode('js');
+          setDrawerTab('red');
+        } else if (est === 'est-web-movil-preview') {
+          document.getElementById('lbl-nivel-top').textContent = 'Parte 3 · Proyecto final · WEB-10.1.3';
+          document.getElementById('reto-id').textContent = 'WEB-10.1.3';
+          document.getElementById('reto-tipo').textContent = 'CSS adaptable · 390 px';
+          document.getElementById('reto-titulo').textContent = 'La tienda en el celular';
+          document.getElementById('reto-enunciado').innerHTML = 'Ajusta <strong>styles.css</strong> para que <code>#lista</code> pase a una columna en pantallas menores a <code>600px</code> y el botón de <code>#nuevo</code> ocupe todo el ancho táctil.';
+          document.getElementById('franja-desc').textContent = 'Prueba responsiva integrada: alterna Escritorio o Móvil 390 px sin salir del entorno.';
+          errBanner.hidden = true;
+          pvErr.hidden = true;
+          cspPill.className = 'pill pill-ok';
+          cspPill.textContent = 'Vista 390 px verificada';
+          netRows = [
+            { method: 'GET', ruta: '/api/v1/productos', status: 200, text: 'OK', origen: 'servidor.js', ms: 5 }
+          ];
+          conRows = [];
+          renderNet(); renderConsole(); renderTests(false);
+          setViewport(true);
+          renderCode('css');
+          setDrawerTab('pruebas');
+        } else {
+          document.getElementById('lbl-nivel-top').textContent = 'Parte 3 · Proyecto final · WEB-10.3.3';
+          document.getElementById('reto-id').textContent = 'WEB-10.3.3';
+          document.getElementById('reto-tipo').textContent = 'Depuración · Validación POST';
+          document.getElementById('reto-titulo').textContent = 'Validar precio en servidor.js';
+          document.getElementById('reto-enunciado').innerHTML = 'El alta falló con <strong>400 Bad Request</strong>. Los errores ahora se muestran en la bandeja <strong>Consola</strong> fuera del DOM de tu página.';
+          document.getElementById('franja-desc').textContent = 'Errores de ejecución separados del diseño de la página para depurar con claridad.';
+          errBanner.hidden = false;
+          pvErr.hidden = false;
+          cspPill.className = 'pill pill-err';
+          cspPill.textContent = '1 error en servidor.js';
+          netRows = [
+            { method: 'GET', ruta: '/api/v1/productos', status: 200, text: 'OK', origen: 'servidor.js', ms: 6 },
+            { method: 'POST', ruta: '/api/v1/productos', status: 400, text: 'Bad Request', origen: 'servidor.js', ms: 8 }
+          ];
+          conRows = [
+            { tipo: 'err', msg: 'Error: precio inválido en POST /api/v1/productos (cuerpo.preci es undefined)', origen: 'servidor.js:14' }
+          ];
+          renderNet(); renderConsole(); renderTests(true);
+          setViewport(false);
+          renderCode('srv');
+          setDrawerTab('consola');
+        }
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => {
+        b.addEventListener('click', () => setEstado(b.dataset.est));
+      });
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+      document.querySelectorAll('[data-file]').forEach(b => {
+        b.addEventListener('click', () => renderCode(b.dataset.file));
+      });
+      document.querySelectorAll('[data-drawer]').forEach(b => {
+        b.addEventListener('click', () => setDrawerTab(b.dataset.drawer));
+      });
+      // Navegación por teclado en tablists (MWG tabs)
+      document.querySelectorAll('[role="tablist"]').forEach(list => {
+        list.addEventListener('keydown', e => {
+          const tabs = [...list.querySelectorAll('[role="tab"]')];
+          const i = tabs.indexOf(document.activeElement);
+          if (i < 0) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next >= 0) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        });
+      });
+
+      document.getElementById('btn-vp-desk').addEventListener('click', () => setViewport(false));
+      document.getElementById('btn-vp-mob').addEventListener('click', () => setViewport(true));
+      document.getElementById('btn-pv-claro').addEventListener('click', () => setPreviewTheme('claro'));
+      document.getElementById('btn-pv-oscuro').addEventListener('click', () => setPreviewTheme('oscuro'));
+      document.getElementById('btn-pv-refresh').addEventListener('click', () => {
+        document.getElementById('pv-sync-pill').textContent = 'Actualizada';
+      });
+
+      document.getElementById('btn-copiar-cod').addEventListener('click', () => {
+        const key = (curEstado === 'est-web-error' && curFile === 'srv') ? 'srvErr' : curFile;
+        const txt = FILES[key].raw;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        document.getElementById('copy-cod-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-cod-status').textContent = ''; }, 2400);
+      });
+
+      document.getElementById('pv-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const nom = document.getElementById('pv-in-nombre').value.trim();
+        const pre = Number(document.getElementById('pv-in-precio').value);
+        if (!nom || !(pre > 0)) {
+          netRows.unshift({ method: 'POST', ruta: '/api/v1/productos', status: 400, text: 'Bad Request', origen: 'servidor.js', ms: 7 });
+          renderNet();
+          return;
+        }
+        products.push({ nombre: nom, precio: pre, stock: 10 });
+        renderProducts();
+        netRows.unshift({ method: 'POST', ruta: '/api/v1/productos', status: 201, text: 'Created', origen: 'servidor.js', ms: 8 });
+        renderNet();
+        document.getElementById('pv-in-nombre').value = '';
+        document.getElementById('pv-err-inline').hidden = true;
+      });
+
+      document.getElementById('btn-comprobar').addEventListener('click', () => {
+        document.getElementById('reto-estado-msg').textContent = curEstado === 'est-web-error'
+          ? 'Corrige cuerpo.preci en servidor.js y vuelve a comprobar.'
+          : '4/4 comprobaciones aprobadas.';
+      });
+
+      renderProducts();
+      setEstado('est-web-fullstack');
+    })();
+  </script>
+</body>
+</html>
