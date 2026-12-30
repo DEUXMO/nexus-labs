@@ -273,33 +273,42 @@ func TestCargarSeguridad(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["seguridad"]
-	if c == nil || len(c.Partes) != 4 || len(c.Niveles) != 16 {
-		t.Fatalf("seguridad debe tener 4 partes y 16 niveles, tiene %v", c)
+	// SEG-19 y SEG-20 (equipo azul) van en la parte 2, entre SEG-3 y SEG-4. Los IDs SEG-n nunca cambian,
+	// así nadie pierde lo que ya hizo.
+	orden := []string{"SEG-1", "SEG-2", "SEG-3", "SEG-19", "SEG-20", "SEG-4", "SEG-5", "SEG-6", "SEG-7", "SEG-8",
+		"SEG-9", "SEG-10", "SEG-11", "SEG-12", "SEG-13", "SEG-14", "SEG-15", "SEG-16"}
+	// Entorno de los niveles que no se hacen en el laboratorio de Seguridad.
+	entornoDe := map[string]string{"SEG-19": "linux", "SEG-20": "programacion"}
+	if c == nil || len(c.Partes) != 4 || len(c.Niveles) != len(orden) {
+		t.Fatalf("seguridad debe tener 4 partes y %d niveles, tiene %v", len(orden), c)
 	}
 	if c.Entorno != "seguridad" || c.RequiereLenguaje() {
 		t.Errorf("seguridad metadatos inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
 	}
 	total := 0
 	for i, n := range c.Niveles {
-		wantID := "SEG-" + strconv.Itoa(i+1)
-		if n.ID != wantID {
-			t.Errorf("seguridad nivel %d: id=%q, esperaba %q", i+1, n.ID, wantID)
+		if n.ID != orden[i] {
+			t.Errorf("seguridad nivel %d: id=%q, esperaba %q", i+1, n.ID, orden[i])
 		}
-		if len(n.Retos) != 4 {
-			t.Errorf("%s debe tener 4 retos, tiene %d", n.ID, len(n.Retos))
+		quiere, retos := "seguridad", 4
+		if e, ok := entornoDe[n.ID]; ok {
+			quiere, retos = e, 12
+		}
+		if len(n.Retos) != retos {
+			t.Errorf("%s debe tener %d retos, tiene %d", n.ID, retos, len(n.Retos))
 		}
 		for _, r := range n.Retos {
 			total++
-			if c.EntornoDe(r) != "seguridad" {
-				t.Errorf("%s: EntornoDe=%q, esperaba seguridad", r.ID, c.EntornoDe(r))
+			if c.EntornoDe(r) != quiere {
+				t.Errorf("%s: EntornoDe=%q, esperaba %s", r.ID, c.EntornoDe(r), quiere)
 			}
-			if len(r.Escenario) == 0 || len(r.Comprobar) == 0 {
+			if len(r.Comprobar) == 0 || (quiere != "programacion" && len(r.Escenario) == 0) {
 				t.Errorf("%s: faltan escenario o comprobar", r.ID)
 			}
 		}
 	}
-	if total != 64 {
-		t.Errorf("seguridad debe sumar 64 retos, suma %d", total)
+	if total != 88 {
+		t.Errorf("seguridad debe sumar 88 retos, suma %d", total)
 	}
 }
 

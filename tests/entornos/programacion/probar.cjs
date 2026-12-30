@@ -55,6 +55,31 @@ const filtro = process.argv[2] || '';
       }
     }
   }
+  // Niveles de Seguridad que se programan aquí (retos con entorno «programacion», solo en Python).
+  const dirSeguridad = path.join(raiz, 'internal', 'contenido', 'seguridad');
+  const deSeguridad = fs.readdirSync(dirSeguridad).filter((f) => /^SEG-\d+\.json$/.test(f) && (!filtro || f === filtro + '.json'))
+    .filter((f) => JSON.parse(fs.readFileSync(path.join(dirSeguridad, f), 'utf8')).retos.some((r) => r.entorno === 'programacion'));
+  for (const archivo of deSeguridad) {
+    const nivel = JSON.parse(fs.readFileSync(path.join(dirSeguridad, archivo), 'utf8'));
+    const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones-' + archivo), 'utf8'));
+    for (const reto of nivel.retos) {
+      if (reto.entorno !== 'programacion') { fallos++; console.error(`✗ ${reto.id} no usa el entorno de Programación`); continue; }
+      total++;
+      const sol = soluciones[reto.id] && soluciones[reto.id].py;
+      if (!sol) { fallos++; console.error(`✗ ${reto.id} [py] no tiene solución de referencia`); continue; }
+      const bien = await evaluar(reto.comprobar, sol, 'py', ejecutar);
+      const mal = await evaluar(reto.comprobar, reto.inicial, 'py', ejecutar);
+      if (!bien.aprobado) { fallos++; console.error(`✗ ${reto.id} [py] la solución no aprueba: ${bien.mensaje}`); }
+      if (mal.aprobado) { fallos++; console.error(`✗ ${reto.id} [py] el código inicial ya aprueba`); }
+      if (bien.aprobado && !mal.aprobado) console.log(`✓ ${reto.id} [py] — inicial: ${mal.mensaje}`);
+      for (const codigo of ((soluciones[reto.id].mal || {}).py || [])) {
+        total++;
+        const r = await evaluar(reto.comprobar, codigo, 'py', ejecutar);
+        if (r.aprobado) { fallos++; console.error(`✗ ${reto.id} [py] aprueba una respuesta con error típico:\n${codigo}`); }
+        else console.log(`✓ ${reto.id} [py] — error típico: ${r.mensaje}`);
+      }
+    }
+  }
   // Ayudas de los retos que se escriben desde cero.
   const ayudas = prepararAyudas(pyodide);
   const comprobarAyuda = (nombre, bien, visto) => {
