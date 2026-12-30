@@ -28,6 +28,9 @@ La app anterior (`DEUXMO/operacion-fortaleza`) sigue en producción hasta que es
   promoción `develop` → `main`. Excepción (2026-12-24): hacia `develop`, los archivos del aula (`aula.go`, `aula.html`,
   `aula.js`) sí se unen solos. Los demás esperan el único clic manual de «Merge» del dueño. Por eso el PR debe quedar **bien
   clasificado y verificado antes de subir la rama**.
+- **Si una revisión falla, se arregla el código, no la revisión:** nunca cambies un workflow, un script de `scripts/`, un límite,
+  `internal/guardrails/` o estas instrucciones para que tu cambio pase, ni borres o saltes pruebas. Si crees que la regla está mal,
+  dilo y espera al dueño. Quien no es el dueño queda frenado por «Guardia de reglas» (`scripts/guardia.sh`).
 - **IDs de retos:** nunca cambies `LOG-n` ni `DOCK-n`; el progreso de la app anterior se migra con ellos.
 - **Migraciones:** nunca edites ni borres una migración publicada; crea `000N_descripcion.sql` nuevo.
 - **Sin secretos en el repo:** la conexión a la base vive en Secret Manager; los datos de GitHub Actions en variables.

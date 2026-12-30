@@ -143,6 +143,29 @@ Sirve para una cuenta que **ya existe**, sin configurar Brevo. En Render → *En
 
 La variable `PROD_URL` la usa también el informe semanal para comprobar producción.
 
+## Quién vigila a los vigilantes («Guardia de reglas»)
+
+Un colaborador, o su asistente, puede cambiar un workflow en su rama para que su propio PR salga en verde: GitHub
+ejecuta las revisiones con los archivos **del PR**. `guardia.yml` corre con los de `main`, que él no puede tocar.
+
+**Se pone en rojo** si quien propone no es el dueño y el PR toca workflows, `scripts/`, límites de las métricas,
+`internal/guardrails/`, la publicación o las instrucciones de los agentes, o borra o salta pruebas.
+**Para aceptarlo:** «Approve» en el PR y después *Re-run* en «Sin credenciales». Vale solo para ese commit.
+
+Pasos del dueño, **después de publicar en `main`** (antes, el estado no existe y nada se podría unir):
+
+1. Settings → Rules → «Proteger develop» y «Proteger main» → *Require status checks to pass* → añade
+   `Guardia de reglas`.
+2. Settings → Actions → **Policies** → crea dos, primero en modo **Evaluate**. Mira *Policy insights* unos días y pasa a **Active**:
+   - `solo-el-dueno-lanza`: todos los workflows **menos** `ci.yml`, `metricas.yml`, `clasificacion.yml`, `credenciales.yml`,
+     `unir-solo.yml` y `guardia.yml`; actores permitidos: administradores del repositorio, GitHub Actions y Dependabot.
+     Así, un workflow nuevo de un colaborador no llega a ejecutarse.
+   - `guardia-solo-desde-main`: `guardia.yml` y `unir-solo.yml`; único evento permitido: `workflow_run`.
+
+**Lo que no cubre:** un colaborador con *Write* puede cambiar `ci.yml` en su rama para que escriba él mismo un estado verde
+con ese nombre. Por eso lo que de verdad cierra la puerta es que **solo el dueño une** (regla «solo-mario»), y que el
+Guardia además comenta en el PR qué archivos tocó.
+
 ## Volver atrás a mano
 
 Render → servicio `nexus-labs` → *Deploys* → en el despliegue anterior, **Rollback** → *Rollback to this
