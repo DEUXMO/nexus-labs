@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 30 · 1/3 · IDE de Programación multi-archivo y pruebas (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2d1218;
+      --error-texto: #fda4af;
+      --error-borde: #fb7185;
+      --tok-kw: #7dd3fc;
+      --tok-str: #86efac;
+      --tok-num: #fde68a;
+      --tok-com: #9bb0cc;
+      --num-col: #93a7c2;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fff1f2;
+      --error-texto: #9f1239;
+      --error-borde: #be123c;
+      --tok-kw: #0369a1;
+      --tok-str: #166534;
+      --tok-num: #92400e;
+      --tok-com: #4a5a70;
+      --num-col: #4a5a70;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, .table-wrapper:focus-visible, [role="tabpanel"]:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1360px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 800;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px; }
+
+    .aula-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 11px 16px; border-radius: 13px;
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+    .migas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .migas a { font-size: 12.5px; font-weight: 700; color: var(--senal); }
+    .migas-sep { color: var(--secundario); font-size: 12px; }
+    .migas-act { font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .prog-caja { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .prog-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+
+    progress {
+      appearance: none; -webkit-appearance: none;
+      border: 0 solid; overflow: clip;
+      border-radius: 999px; background: var(--superficie-elevada);
+      block-size: 10px; inline-size: 180px; display: block;
+    }
+    progress.prog-lg { block-size: 12px; inline-size: 100%; }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .btn-senal {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; padding: 0 20px; border-radius: 10px;
+      background: var(--senal); color: var(--tinta-senal);
+      border: 1px solid var(--senal); font-weight: 800; font-size: 13.5px; white-space: nowrap;
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 13px; border-radius: 9px;
+      background: var(--superficie-elevada); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 12.5px; white-space: nowrap;
+    }
+    .btn-mini {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-block-size: 32px; padding: 0 10px; border-radius: 8px;
+      background: var(--fondo); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 12px; white-space: nowrap;
+    }
+
+    .aula-grid {
+      display: grid; grid-template-columns: minmax(310px, 370px) minmax(0, 1fr); gap: 15px; align-items: stretch;
+    }
+
+    .guia-panel, .ide-panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 15px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .guia-panel { padding: 17px; gap: 12px; }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--senal); margin: 0 0 3px; }
+    h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; }
+    .sub-guia { margin: 0; color: var(--secundario); font-size: 13px; }
+
+    .bloque {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px; padding: 11px 13px;
+    }
+    .bloque-num {
+      margin: 0 0 5px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--senal);
+    }
+    .bloque p { margin: 0; font-size: 13px; color: var(--texto); }
+    .bloque code {
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      padding: 1px 5px; border-radius: 5px; font-size: 12px;
+    }
+    .ejemplo-code {
+      margin: 5px 0 0; padding: 9px 11px; border-radius: 8px;
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      font-size: 12px; line-height: 1.48; overflow-x: auto; white-space: pre-wrap;
+    }
+    .bloque-tarea {
+      border-color: color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 6%, var(--fondo));
+    }
+
+    details.pista {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px; padding: 10px 13px;
+    }
+    details.pista summary {
+      cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--texto);
+      list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    details.pista summary::-webkit-details-marker { display: none; }
+    details.pista summary::after { content: "▾"; color: var(--secundario); }
+    details.pista[open] summary::after { content: "▴"; }
+    details.pista p { margin: 8px 0 0; font-size: 12.5px; color: var(--secundario); }
+
+    .guia-pie {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .chip-meta {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--superficie-elevada); border: 1px solid var(--linea); color: var(--secundario);
+    }
+
+    /* IDE */
+    .ide-top {
+      padding: 0 14px; min-height: 48px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .tablist-row {
+      display: flex; align-items: stretch; gap: 2px; overflow-x: auto; max-inline-size: 100%;
+    }
+    .tab-item {
+      position: relative; flex: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 44px; padding: 0 13px; border: 0; background: transparent;
+      color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-item[aria-selected="true"] { color: var(--texto); }
+    .tab-item[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 4px 0;
+      border-block-end: 3px solid var(--senal);
+    }
+    .tab-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--senal); display: inline-block;
+    }
+    .tab-dot.json { background: var(--aviso-borde); }
+
+    .ide-meta-der { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-block: 6px; }
+    .pill-motor {
+      display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito);
+      white-space: nowrap;
+    }
+    .pill-info {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--borde-control);
+      white-space: nowrap;
+    }
+    .pill-err {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde);
+      white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito);
+      white-space: nowrap;
+    }
+    .pill-fail {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde);
+      white-space: nowrap;
+    }
+
+    .toolbar-ide {
+      padding: 8px 14px; border-bottom: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .toolbar-grupos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tb-grupo { display: inline-flex; align-items: center; gap: 6px; }
+    .tb-sep { width: 1px; height: 20px; border-left: 1px solid var(--linea); display: inline-block; }
+    .copy-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .copy-tip {
+      font-size: 11.5px; font-weight: 700; color: var(--exito-texto);
+      background: var(--exito-fondo); border: 1px solid var(--exito);
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .copy-tip:empty { display: inline-block; width: 0; padding: 0; border-width: 0; overflow: hidden; }
+
+    .ide-workspace {
+      display: grid; grid-template-columns: 192px minmax(0, 1fr); min-height: 256px;
+      border-bottom: 1px solid var(--linea);
+    }
+    .ide-workspace.sin-lateral { grid-template-columns: minmax(0, 1fr); }
+    .explorador {
+      background: var(--fondo); border-right: 1px solid var(--linea);
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .exp-head {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secundario);
+    }
+    .exp-tabs { display: flex; gap: 4px; }
+    .exp-switch {
+      height: 24px; padding: 0 7px; border-radius: 6px;
+      border: 1px solid var(--linea); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario);
+    }
+    .exp-switch[aria-pressed="true"] {
+      border-color: var(--senal); color: var(--texto); background: var(--superficie-elevada);
+    }
+    .file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .file-btn {
+      width: 100%; min-height: 30px; padding: 0 8px; border-radius: 7px;
+      border: 1px solid transparent; background: transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 12px; font-weight: 600; color: var(--secundario); text-align: left;
+    }
+    .file-btn[aria-current="true"] {
+      background: var(--superficie-elevada); border-color: var(--linea); color: var(--texto); font-weight: 700;
+    }
+    .file-tag { font-size: 10px; font-weight: 700; color: var(--senal); }
+    .exp-search {
+      width: 100%; height: 30px; padding: 0 8px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie); font-size: 12px;
+    }
+    .exp-note { font-size: 11px; color: var(--secundario); margin: 0; line-height: 1.4; }
+
+    .editor-canvas {
+      background: var(--codigo-fondo); padding: 12px 0; overflow-x: auto;
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.62;
+      font-variant-numeric: tabular-nums;
+    }
+    .code-line {
+      display: flex; align-items: baseline; padding: 0 14px 0 0; min-width: max-content;
+      border-left: 3px solid transparent;
+    }
+    .code-line.err {
+      background: var(--error-fondo);
+      border-left-color: var(--error-borde);
+    }
+    .ln {
+      width: 42px; flex-shrink: 0; text-align: right; padding-right: 12px;
+      color: var(--num-col); user-select: none;
+    }
+    .code-txt { white-space: pre; color: var(--texto); }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .str { color: var(--tok-str); }
+    .num { color: var(--tok-num); }
+    .com { color: var(--tok-com); font-style: italic; }
+    .err-tag {
+      margin-left: 14px; padding: 1px 8px; border-radius: 999px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde); color: var(--error-texto);
+      font-family: "Plus Jakarta Sans", sans-serif; font-size: 11px; font-weight: 800;
+    }
+
+    .err-banner {
+      margin: 12px 14px 0; padding: 12px 14px; border-radius: 11px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      color: var(--error-texto); display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+    }
+    .err-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .err-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .err-banner details summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--error-texto); }
+    .err-banner pre {
+      margin: 6px 0 0; padding: 9px 11px; border-radius: 8px;
+      background: var(--codigo-fondo); color: var(--texto); border: 1px solid var(--linea);
+      font-size: 11.5px; overflow-x: auto;
+    }
+
+    .inferior-wrap { display: flex; flex-direction: column; flex: 1; }
+    .inferior-cab {
+      padding: 0 14px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-pad { padding: 12px 14px; }
+
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%;
+      border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo);
+    }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    table.data-table caption {
+      caption-side: top; text-align: left; padding: 8px 12px;
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    table.data-table thead th {
+      position: sticky; top: 0; background: var(--superficie); color: var(--texto);
+      font-weight: 800; font-size: 11.5px; padding: 8px 12px;
+      border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    table.data-table thead th.num, table.data-table tbody td.num { text-align: right; }
+    table.data-table tbody td {
+      padding: 8px 12px; border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    table.data-table tbody tr:last-child td { border-bottom: 0; }
+
+    .salida-pre {
+      margin: 0; padding: 12px 14px; border-radius: 10px;
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      font-size: 12.5px; line-height: 1.5; color: var(--texto);
+    }
+
+    /* Carga Pyodide */
+    .carga-card {
+      margin: 22px 18px; padding: 28px 26px; border-radius: 14px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .carga-card h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .carga-card p { margin: 0; color: var(--secundario); max-width: 62ch; }
+    .prog-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .prog-meta { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .stats-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stat-tile {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px; padding: 11px 13px;
+    }
+    .stat-tile span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .stat-tile strong { display: block; font-size: 14.5px; margin-top: 3px; }
+    .nota-motores {
+      padding: 10px 13px; border-radius: 10px; font-size: 12.5px; color: var(--secundario);
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+
+    .ide-pie {
+      margin-top: auto; padding: 11px 14px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .pie-izq { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-live { font-size: 12.5px; font-weight: 600; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 30 · 1/3 · IDE de Programación (multi-archivo, pruebas y carga de motor)</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos" role="group" aria-label="Estados del IDE de Programación">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-ide-pruebas" aria-pressed="true">1 · Multi-archivo y pruebas OK</button>
+      <button type="button" class="modo-btn" id="est-ide-error" aria-pressed="false">2 · Error en línea y pruebas 2/4</button>
+      <button type="button" class="modo-btn" id="est-ide-cargando" aria-pressed="false">3 · Primera carga Pyodide</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+            <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+            <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+            <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" aria-current="page">Rutas</a>
+          <a href="#guia">Guía rápida</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">AR</span><span>Ana Ruiz</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="aula-top" aria-label="Contexto del reto">
+      <div class="migas">
+        <a href="#ruta-prog">‹ Ruta 01 · Programación</a>
+        <span class="migas-sep" aria-hidden="true">·</span>
+        <span class="migas-act">Nivel 5 · Reto 4 de 12</span>
+      </div>
+      <div class="prog-caja">
+        <span class="prog-lbl" id="lbl-prog-reto">Parte 2 de 4 · 58 %</span>
+        <progress value="58" max="100" aria-labelledby="lbl-prog-reto"></progress>
+      </div>
+    </section>
+
+    <div class="aula-grid">
+      <!-- Guía izquierda siempre legible -->
+      <aside class="guia-panel" aria-label="Explicación del reto">
+        <div>
+          <p class="kicker">LOG-5.4 · Funciones y datos</p>
+          <h1>Calcular total con descuento</h1>
+          <p class="sub-guia">Divide la lógica en <code>utilidades.py</code> y úsala desde <code>main.py</code> para calcular el importe final.</p>
+        </div>
+
+        <div class="bloque">
+          <p class="bloque-num">1 · Aprende</p>
+          <p>En proyectos reales el código vive en varios archivos. Importa funciones con <code>from utilidades import aplicar_descuento</code> y devuelve siempre un número redondeado a 1 decimal.</p>
+        </div>
+
+        <div class="bloque">
+          <p class="bloque-num">2 · Mira el ejemplo</p>
+          <pre class="ejemplo-code"><code>def aplicar_descuento(precio, pct):
+    factor = 1 - pct / 100
+    return round(precio * factor, 1)</code></pre>
+        </div>
+
+        <div class="bloque bloque-tarea">
+          <p class="bloque-num">3 · Tu tarea</p>
+          <p>Completa <code>total_pedido(precio, descuento, stock)</code> en <code>main.py</code>: si <code>stock == 0</code> devuelve <code>0.0</code>; si no, aplica el descuento usando <code>utilidades.py</code>.</p>
+        </div>
+
+        <details class="pista" id="pista-log">
+          <summary>Ver pista</summary>
+          <p>Comprueba primero <code>if stock == 0: return 0.0</code> y asegúrate de usar el parámetro <code>descuento</code> (no una variable no definida como <code>impuesto</code>).</p>
+        </details>
+
+        <div class="guia-pie">
+          <span class="chip-meta">Python 3.14 · Multi-archivo</span>
+          <a href="#guia" style="font-size:12.5px;font-weight:700;">Guía rápida →</a>
+        </div>
+      </aside>
+
+      <!-- Panel derecho: IDE -->
+      <section class="ide-panel" aria-label="Entorno de desarrollo de Programación">
+        <!-- Cabecera de pestañas de archivo -->
+        <div class="ide-top">
+          <div class="tablist-row" role="tablist" aria-label="Archivos abiertos del reto">
+            <button type="button" class="tab-item" role="tab" id="tab-file-main" data-file="main.py" aria-selected="true"><span class="tab-dot" aria-hidden="true"></span>main.py</button>
+            <button type="button" class="tab-item" role="tab" id="tab-file-util" data-file="utilidades.py" aria-selected="false"><span class="tab-dot" aria-hidden="true"></span>utilidades.py</button>
+            <button type="button" class="tab-item" role="tab" id="tab-file-datos" data-file="datos.json" aria-selected="false"><span class="tab-dot json" aria-hidden="true"></span>datos.json</button>
+          </div>
+          <div class="ide-meta-der">
+            <span class="pill-motor" id="pill-motor-py">Python 3.14 · Pyodide listo</span>
+          </div>
+        </div>
+
+        <!-- Toolbar de acciones del editor -->
+        <div class="toolbar-ide" role="toolbar" aria-label="Acciones del editor">
+          <div class="toolbar-grupos">
+            <div class="tb-grupo" role="group" aria-label="Explorador">
+              <button type="button" class="btn-mini" id="btn-toggle-exp" aria-expanded="true">◧ Archivos</button>
+            </div>
+            <span class="tb-sep" role="separator" aria-orientation="vertical"></span>
+            <div class="tb-grupo" role="group" aria-label="Edición y formato">
+              <span class="copy-wrap">
+                <button type="button" class="btn-mini" id="btn-copiar-cod" command="--copy" commandfor="codigo-plano">Copiar código</button>
+                <span class="copy-tip" id="tip-copiar" role="status" aria-live="polite"></span>
+              </span>
+              <button type="button" class="btn-mini" id="btn-sangria">Ordenar sangría</button>
+              <button type="button" class="btn-mini" id="btn-restaurar">Restaurar inicio</button>
+            </div>
+          </div>
+          <span class="mono" style="font-size:11.5px;color:var(--secundario);" id="ruta-archivo">nivel-5 › main.py</span>
+        </div>
+
+        <!-- Estados 1 y 2: Workspace + Panel inferior -->
+        <div id="ide-cuerpo-activo" style="display:flex;flex-direction:column;flex:1;">
+          <div class="ide-workspace" id="ide-workspace">
+            <aside class="explorador" id="panel-explorador" aria-label="Explorador de archivos">
+              <div class="exp-head">
+                <span>nivel-5</span>
+                <div class="exp-tabs">
+                  <button type="button" class="exp-switch" id="sw-archivos" aria-pressed="true">Archivos</button>
+                  <button type="button" class="exp-switch" id="sw-buscar" aria-pressed="false">Buscar</button>
+                </div>
+              </div>
+              <ul class="file-list" id="exp-lista">
+                <li><button type="button" class="file-btn" data-file="main.py" aria-current="true"><span>main.py</span><span class="file-tag">Principal</span></button></li>
+                <li><button type="button" class="file-btn" data-file="utilidades.py"><span>utilidades.py</span></button></li>
+                <li><button type="button" class="file-btn" data-file="datos.json"><span>datos.json</span></button></li>
+              </ul>
+              <div id="exp-buscar-box" hidden style="display:flex;flex-direction:column;gap:6px;">
+                <label for="inp-buscar" class="mono" style="font-size:11px;color:var(--secundario);">Buscar en main.py</label>
+                <input class="exp-search" id="inp-buscar" type="search" placeholder="Ejemplo: return">
+                <p class="exp-note" id="buscar-res">Escribe una palabra para buscar.</p>
+              </div>
+              <p class="exp-note" id="exp-pie">3 archivos en este reto. El código se ejecuta en tu navegador.</p>
+            </aside>
+
+            <div class="editor-canvas" id="editor-canvas" aria-label="Código del archivo activo"></div>
+            <pre id="codigo-plano" hidden></pre>
+          </div>
+
+          <!-- Aviso de error en línea (solo Estado 2) -->
+          <div class="err-banner" id="banner-error-py" role="alert" hidden>
+            <div class="err-cab">
+              <div><strong>Error en línea 7 · NameError:</strong> Python buscó <code>impuesto</code>, pero no está definida dentro de <code>total_pedido</code>.</div>
+              <div class="err-acciones">
+                <button type="button" class="btn-mini" id="btn-ir-linea">Ir a la línea 7</button>
+                <button type="button" class="btn-mini" id="btn-abrir-pista">Ver pista</button>
+              </div>
+            </div>
+            <details>
+              <summary>Ver traza técnica de Python</summary>
+              <pre>Traceback (most recent call last):
+  File "main.py", line 7, in total_pedido
+    return aplicar_descuento(precio, descuento) + impuesto
+NameError: name 'impuesto' is not defined</pre>
+            </details>
+          </div>
+
+          <!-- Panel inferior con pestañas -->
+          <div class="inferior-wrap">
+            <div class="inferior-cab">
+              <div class="tablist-row" role="tablist" aria-label="Panel de salida y pruebas">
+                <button type="button" class="tab-item" role="tab" id="tab-out-pruebas" aria-selected="true">Pruebas del reto (<span id="pruebas-score">4/4</span>)</button>
+                <button type="button" class="tab-item" role="tab" id="tab-out-salida" aria-selected="false">Salida</button>
+                <button type="button" class="tab-item" role="tab" id="tab-out-vars" aria-selected="false">Variables</button>
+              </div>
+              <span class="mono" style="font-size:11.5px;color:var(--secundario);" id="out-tiempo">Ejecución: 18 ms</span>
+            </div>
+
+            <div role="tabpanel" aria-labelledby="tab-out-pruebas" id="panel-out-pruebas" class="panel-pad">
+              <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-pruebas-py">
+                <table class="data-table">
+                  <caption id="cap-pruebas-py">Casos automáticos de LOG-5.4 · 4 de 4 aprobados</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Caso</th>
+                      <th scope="col">Entrada</th>
+                      <th scope="col" class="num">Esperado</th>
+                      <th scope="col" class="num">Tu salida</th>
+                      <th scope="col">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-pruebas"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div role="tabpanel" aria-labelledby="tab-out-salida" id="panel-out-salida" class="panel-pad" hidden tabindex="0">
+              <pre class="salida-pre" id="salida-texto">Cargando datos de prueba desde datos.json…
+Total: 405.0</pre>
+            </div>
+
+            <div role="tabpanel" aria-labelledby="tab-out-vars" id="panel-out-vars" class="panel-pad" hidden>
+              <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-vars-py">
+                <table class="data-table">
+                  <caption id="cap-vars-py">Variables al terminar la ejecución</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Variable</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="mono">precio</td><td class="mono">float</td><td class="mono">450.0</td></tr>
+                    <tr><td class="mono">descuento</td><td class="mono">int</td><td class="mono">10</td></tr>
+                    <tr><td class="mono">total</td><td class="mono">float</td><td class="mono">405.0</td></tr>
+                    <tr><td class="mono">disponible</td><td class="mono">bool</td><td class="mono">True</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado 3: Primera carga Pyodide -->
+        <div id="ide-cuerpo-carga" hidden style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+          <div class="carga-card">
+            <div><span class="pill-info">Primera vez · se guarda en caché</span></div>
+            <h2>Preparando Python 3.14 en tu navegador…</h2>
+            <p>Estamos descargando el motor Pyodide 314.0.8 para ejecutar Python real sin depender del servidor. Mientras tanto puedes leer la guía de la izquierda.</p>
+
+            <div class="prog-wrap">
+              <div class="prog-meta">
+                <span id="lbl-carga-py">Descargando Python 3.14 (Pyodide)</span>
+                <span class="mono">72 %</span>
+              </div>
+              <progress class="prog-lg" id="prog-py" value="72" max="100" aria-labelledby="lbl-carga-py"></progress>
+            </div>
+
+            <div class="stats-3">
+              <div class="stat-tile"><span>Descarga comprimida</span><strong>4,5 de 6,3 MB</strong></div>
+              <div class="stat-tile"><span>Motor</span><strong>Pyodide 314.0.8</strong></div>
+              <div class="stat-tile"><span>Próximas visitas</span><strong>Desde caché local</strong></div>
+            </div>
+
+            <div class="nota-motores">
+              Para referencia: <strong>JavaScript</strong> pesa <strong>~30 KB</strong> y arranca al instante; <strong>Lua 5.4</strong> (Wasmoon) descarga <strong>~155 KB</strong> la primera vez.
+            </div>
+
+            <div>
+              <button type="button" class="btn-sec" id="btn-cambiar-js">Practicar con JavaScript mientras tanto</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ide-pie">
+          <div class="pie-izq">
+            <button type="button" class="btn-sec" id="btn-ejecutar-py">▶ Ejecutar</button>
+            <span class="status-live" id="ide-status" role="status" aria-live="polite">4 de 4 pruebas aprobadas · Listo para comprobar</span>
+          </div>
+          <button type="button" class="btn-senal" id="btn-comprobar-py">Comprobar</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const ARCHIVOS = {
+      "main.py": [
+        '<span class="kw">from</span> utilidades <span class="kw">import</span> aplicar_descuento',
+        '',
+        '<span class="kw">def</span> total_pedido(precio, descuento, stock):',
+        '    <span class="com"># Si no hay existencias, el total es 0.0</span>',
+        '    <span class="kw">if</span> stock == <span class="num">0</span>:',
+        '        <span class="kw">return</span> <span class="num">0.0</span>',
+        '    <span class="kw">return</span> aplicar_descuento(precio, descuento)',
+        '',
+        'total = total_pedido(<span class="num">450.0</span>, <span class="num">10</span>, <span class="num">5</span>)',
+        'print(<span class="str">f"Total: {total}"</span>)',
+      ],
+      "main.py:err": [
+        '<span class="kw">from</span> utilidades <span class="kw">import</span> aplicar_descuento',
+        '',
+        '<span class="kw">def</span> total_pedido(precio, descuento, stock):',
+        '    <span class="com"># Si no hay existencias, el total es 0.0</span>',
+        '    <span class="kw">if</span> stock == <span class="num">0</span>:',
+        '        <span class="kw">return</span> <span class="num">0.0</span>',
+        '    <span class="kw">return</span> aplicar_descuento(precio, descuento) + impuesto',
+        '',
+        'total = total_pedido(<span class="num">450.0</span>, <span class="num">10</span>, <span class="num">5</span>)',
+        'print(<span class="str">f"Total: {total}"</span>)',
+      ],
+      "utilidades.py": [
+        '<span class="com"># Funciones de apoyo compartidas en el reto</span>',
+        '<span class="kw">def</span> aplicar_descuento(precio, pct):',
+        '    <span class="kw">if</span> pct &lt;= <span class="num">0</span>:',
+        '        <span class="kw">return</span> round(precio, <span class="num">1</span>)',
+        '    factor = <span class="num">1</span> - (pct / <span class="num">100</span>)',
+        '    <span class="kw">return</span> round(precio * factor, <span class="num">1</span>)',
+      ],
+      "datos.json": [
+        '{',
+        '  <span class="str">"producto"</span>: <span class="str">"Teclado mecánico"</span>,',
+        '  <span class="str">"precio"</span>: <span class="num">450.0</span>,',
+        '  <span class="str">"descuento"</span>: <span class="num">10</span>,',
+        '  <span class="str">"stock"</span>: <span class="num">5</span>',
+        '}',
+      ],
+    };
+
+    const PLANO = {
+      "main.py": "from utilidades import aplicar_descuento\n\ndef total_pedido(precio, descuento, stock):\n    if stock == 0:\n        return 0.0\n    return aplicar_descuento(precio, descuento)\n\ntotal = total_pedido(450.0, 10, 5)\nprint(f\"Total: {total}\")",
+      "utilidades.py": "def aplicar_descuento(precio, pct):\n    if pct <= 0:\n        return round(precio, 1)\n    factor = 1 - (pct / 100)\n    return round(precio * factor, 1)",
+      "datos.json": "{\n  \"producto\": \"Teclado mecánico\",\n  \"precio\": 450.0,\n  \"descuento\": 10,\n  \"stock\": 5\n}",
+    };
+
+    const CASOS_OK = [
+      ["Crear producto", "total_pedido(450, 10, 5)", "405.0", "405.0", true],
+      ["Descuento 10 %", "total_pedido(200, 10, 3)", "180.0", "180.0", true],
+      ["Sin descuento", "total_pedido(120, 0, 2)", "120.0", "120.0", true],
+      ["Stock en cero", "total_pedido(300, 15, 0)", "0.0", "0.0", true],
+    ];
+    const CASOS_ERR = [
+      ["Crear producto", "total_pedido(450, 10, 5)", "405.0", "NameError", false],
+      ["Descuento 10 %", "total_pedido(200, 10, 3)", "180.0", "NameError", false],
+      ["Sin descuento", "total_pedido(120, 0, 2)", "120.0", "120.0", true],
+      ["Stock en cero", "total_pedido(300, 15, 0)", "0.0", "0.0", true],
+    ];
+
+    let estado = "pruebas";
+    let archivoActivo = "main.py";
+
+    const canvas = document.getElementById("editor-canvas");
+    const codigoPlano = document.getElementById("codigo-plano");
+    const rutaArchivo = document.getElementById("ruta-archivo");
+    const tbodyPruebas = document.getElementById("tbody-pruebas");
+    const capPruebas = document.getElementById("cap-pruebas-py");
+    const scoreEl = document.getElementById("pruebas-score");
+    const bannerErr = document.getElementById("banner-error-py");
+    const ideStatus = document.getElementById("ide-status");
+    const pillMotor = document.getElementById("pill-motor-py");
+    const cuerpoActivo = document.getElementById("ide-cuerpo-activo");
+    const cuerpoCarga = document.getElementById("ide-cuerpo-carga");
+
+    function renderCodigo() {
+      const key = (archivoActivo === "main.py" && estado === "error") ? "main.py:err" : archivoActivo;
+      const lines = ARCHIVOS[key];
+      canvas.innerHTML = lines.map((html, idx) => {
+        const isErr = key === "main.py:err" && idx === 6;
+        return `<div class="code-line${isErr ? " err" : ""}" id="linea-${idx + 1}"><span class="ln">${idx + 1}</span><span class="code-txt">${html || " "}</span>${isErr ? '<span class="err-tag">✕ Línea 7</span>' : ""}</div>`;
+      }).join("");
+      codigoPlano.textContent = PLANO[archivoActivo];
+      rutaArchivo.textContent = `nivel-5 › ${archivoActivo}`;
+      document.querySelectorAll("[data-file]").forEach((el) => {
+        if (el.getAttribute("role") === "tab") el.setAttribute("aria-selected", String(el.dataset.file === archivoActivo));
+        if (el.classList.contains("file-btn")) {
+          if (el.dataset.file === archivoActivo) el.setAttribute("aria-current", "true");
+          else el.removeAttribute("aria-current");
+        }
+      });
+    }
+
+    function renderPruebas() {
+      const lista = estado === "error" ? CASOS_ERR : CASOS_OK;
+      const okCount = lista.filter((r) => r[4]).length;
+      scoreEl.textContent = `${okCount}/4`;
+      capPruebas.textContent = `Casos automáticos de LOG-5.4 · ${okCount} de 4 aprobados`;
+      tbodyPruebas.innerHTML = lista.map(([caso, ent, esp, sal, ok]) => `
+        <tr>
+          <td><strong>${caso}</strong></td>
+          <td class="mono">${ent}</td>
+          <td class="mono num">${esp}</td>
+          <td class="mono num">${sal}</td>
+          <td><span class="${ok ? "pill-ok" : "pill-fail"}">${ok ? "✓ Aprobado" : "✕ Falla"}</span></td>
+        </tr>`).join("");
+    }
+
+    function setEstado(next) {
+      estado = next;
+      document.getElementById("est-ide-pruebas").setAttribute("aria-pressed", String(next === "pruebas"));
+      document.getElementById("est-ide-error").setAttribute("aria-pressed", String(next === "error"));
+      document.getElementById("est-ide-cargando").setAttribute("aria-pressed", String(next === "cargando"));
+      if (next === "cargando") {
+        cuerpoActivo.hidden = true;
+        cuerpoCarga.hidden = false;
+        pillMotor.className = "pill-info";
+        pillMotor.textContent = "Descargando · 72 %";
+        ideStatus.className = "status-live";
+        ideStatus.textContent = "Preparando Python 3.14 (4,5 de 6,3 MB)…";
+      } else {
+        cuerpoActivo.hidden = false;
+        cuerpoCarga.hidden = true;
+        archivoActivo = "main.py";
+        bannerErr.hidden = next !== "error";
+        if (next === "error") {
+          pillMotor.className = "pill-err";
+          pillMotor.textContent = "1 error en línea 7";
+          ideStatus.className = "status-live";
+          ideStatus.textContent = "2 de 4 pruebas aprobadas · Corrige la línea 7 y vuelve a ejecutar";
+        } else {
+          pillMotor.className = "pill-motor";
+          pillMotor.textContent = "Python 3.14 · Pyodide listo";
+          ideStatus.className = "status-live ok";
+          ideStatus.textContent = "4 de 4 pruebas aprobadas · Listo para comprobar";
+        }
+        renderCodigo();
+        renderPruebas();
+      }
+    }
+
+    document.getElementById("est-ide-pruebas").addEventListener("click", () => setEstado("pruebas"));
+    document.getElementById("est-ide-error").addEventListener("click", () => setEstado("error"));
+    document.getElementById("est-ide-cargando").addEventListener("click", () => setEstado("cargando"));
+
+    document.querySelectorAll("[data-file]").forEach((el) => {
+      el.addEventListener("click", () => {
+        archivoActivo = el.dataset.file;
+        renderCodigo();
+        ideStatus.className = "status-live";
+        ideStatus.textContent = `Editando ${archivoActivo}.`;
+      });
+    });
+
+    // Explorador plegable y buscar
+    const ws = document.getElementById("ide-workspace");
+    const panelExp = document.getElementById("panel-explorador");
+    const btnToggleExp = document.getElementById("btn-toggle-exp");
+    btnToggleExp.addEventListener("click", () => {
+      const open = btnToggleExp.getAttribute("aria-expanded") === "true";
+      btnToggleExp.setAttribute("aria-expanded", String(!open));
+      panelExp.hidden = open;
+      ws.classList.toggle("sin-lateral", open);
+    });
+    const swArch = document.getElementById("sw-archivos");
+    const swBus = document.getElementById("sw-buscar");
+    const expLista = document.getElementById("exp-lista");
+    const expBusBox = document.getElementById("exp-buscar-box");
+    swArch.addEventListener("click", () => {
+      swArch.setAttribute("aria-pressed", "true");
+      swBus.setAttribute("aria-pressed", "false");
+      expLista.hidden = false;
+      expBusBox.hidden = true;
+    });
+    swBus.addEventListener("click", () => {
+      swArch.setAttribute("aria-pressed", "false");
+      swBus.setAttribute("aria-pressed", "true");
+      expLista.hidden = true;
+      expBusBox.hidden = false;
+    });
+    document.getElementById("inp-buscar").addEventListener("input", (e) => {
+      const q = e.target.value.trim();
+      document.getElementById("buscar-res").textContent = q ? (PLANO[archivoActivo].includes(q) ? `Coincidencia encontrada en ${archivoActivo}.` : `Sin resultados para «${q}».`) : "Escribe una palabra para buscar.";
+    });
+
+    // Pestañas inferiores
+    const outTabs = [
+      ["tab-out-pruebas", "panel-out-pruebas"],
+      ["tab-out-salida", "panel-out-salida"],
+      ["tab-out-vars", "panel-out-vars"],
+    ];
+    outTabs.forEach(([tId]) => {
+      document.getElementById(tId).addEventListener("click", () => {
+        for (const [t, p] of outTabs) {
+          document.getElementById(t).setAttribute("aria-selected", String(t === tId));
+          document.getElementById(p).hidden = t !== tId;
+        }
+      });
+    });
+
+    // Botón copiar con fallback click
+    const btnCopiar = document.getElementById("btn-copiar-cod");
+    const tipCopiar = document.getElementById("tip-copiar");
+    let copyCount = 0;
+    btnCopiar.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(codigoPlano.textContent);
+        }
+      } catch (_) {}
+      copyCount += 1;
+      tipCopiar.textContent = copyCount % 2 === 1 ? "Copiado" : "Copiado\u00A0";
+      ideStatus.className = "status-live ok";
+      ideStatus.textContent = `Código de ${archivoActivo} copiado al portapapeles.`;
+    });
+
+    document.getElementById("btn-sangria").addEventListener("click", () => {
+      ideStatus.className = "status-live ok";
+      ideStatus.textContent = `Sangría ordenada a 4 espacios en ${archivoActivo}.`;
+    });
+    document.getElementById("btn-restaurar").addEventListener("click", () => {
+      ideStatus.className = "status-live";
+      ideStatus.textContent = "En la pantalla 2/3 se muestra el diálogo nativo de confirmación antes de restaurar.";
+    });
+    document.getElementById("btn-ir-linea").addEventListener("click", () => {
+      const l7 = document.getElementById("linea-7");
+      if (l7) l7.scrollIntoView({ block: "nearest" });
+      ideStatus.textContent = "Cursor colocado en la línea 7 de main.py.";
+    });
+    document.getElementById("btn-abrir-pista").addEventListener("click", () => {
+      document.getElementById("pista-log").open = true;
+    });
+    document.getElementById("btn-cambiar-js").addEventListener("click", () => {
+      ideStatus.textContent = "Abriendo JavaScript (~30 KB, arranque inmediato) mientras termina Pyodide.";
+    });
+    document.getElementById("btn-ejecutar-py").addEventListener("click", () => {
+      if (estado === "cargando") setEstado("pruebas");
+      ideStatus.className = "status-live ok";
+      ideStatus.textContent = "Programa ejecutado en 18 ms.";
+    });
+    document.getElementById("btn-comprobar-py").addEventListener("click", () => {
+      if (estado === "error") {
+        ideStatus.className = "status-live";
+        ideStatus.textContent = "Corrige el NameError de la línea 7 antes de aprobar LOG-5.4.";
+      } else {
+        ideStatus.className = "status-live ok";
+        ideStatus.textContent = "✓ Reto LOG-5.4 aprobado (4 de 4 casos).";
+      }
+    });
+
+    setEstado("pruebas");
+  </script>
+</body>
+</html>
