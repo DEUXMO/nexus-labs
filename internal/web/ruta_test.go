@@ -397,8 +397,8 @@ func TestRutaSeguridadInterruptor(t *testing.T) {
 	if strings.Contains(body, `id="titulo-pronto"`) || strings.Contains(body, `id="lenguaje"`) {
 		t.Error("con entorno-seguridad encendido no debe mostrar Próximamente ni selector de lenguaje")
 	}
-	if got := strings.Count(body, `class="tarjeta-nivel `); got != 16 {
-		t.Errorf("esperaba 16 niveles en /rutas/seguridad, hay %d", got)
+	if got := strings.Count(body, `class="tarjeta-nivel `); got != 18 {
+		t.Errorf("esperaba 18 niveles en /rutas/seguridad, hay %d", got)
 	}
 	if !strings.Contains(body, `href="/aula/seguridad/SEG-1.1.1"`) || !strings.Contains(body, "Red Team CTF") {
 		t.Error("faltan el enlace directo a SEG-1.1.1 o la parte Red Team CTF en /rutas/seguridad")

@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 34 · 1/3 · Consola SOC y Red Aislada RFC 5737 (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-seguridad: #fb7185;
+      --ruta-seguridad-fondo: #2d1320;
+      --ruta-seguridad-texto: #fecdd3;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #86efac;
+      --c-numero: #fcd34d;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-seguridad: #be123c;
+      --ruta-seguridad-fondo: #fff1f2;
+      --ruta-seguridad-texto: #9f1239;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #166534;
+      --c-numero: #92400e;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, input.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible,
+    .table-wrapper:focus-visible, [role="tab"]:focus-visible, .term-out:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      padding: 8px 20px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera NEXUS LABS */
+    .cab {
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+      padding: 0 20px;
+    }
+    .cont-cab {
+      max-width: 1400px; margin: 0 auto; min-height: 54px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-tag { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--ruta-seguridad-texto); white-space: nowrap; }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ruta-seguridad); }
+    .nivel-lbl { font-size: 12px; color: var(--secundario); white-space: nowrap; }
+    .avance-mini { display: inline-flex; align-items: center; gap: 8px; }
+    .avance-track { width: 80px; height: 7px; border-radius: 999px; background: var(--fondo-codigo); border: 1px solid var(--linea); overflow: hidden; }
+    .avance-fill { display: block; width: 45%; height: 100%; background: var(--ruta-seguridad); }
+    .btn-sec {
+      min-height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-pri {
+      min-height: 34px; padding: 0 13px; border-radius: 9px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .btn-tb {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+
+    /* Franja de motor activo */
+    .franja-ent {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 7px 20px;
+    }
+    .franja-ent-in {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-seg { background: var(--ruta-seguridad-fondo); color: var(--ruta-seguridad-texto); border: 1px solid var(--ruta-seguridad); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+
+    /* Guía desplegable (accordion MWG: sin heading dentro de summary) */
+    .guia-wrap { max-width: 1400px; margin: 12px auto 0; padding: 0 20px; }
+    details.guia-paso {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 11px; overflow: hidden;
+    }
+    details.guia-paso summary {
+      list-style: none; display: flex; align-items: center; gap: 7px;
+      padding: 9px 14px; font-size: 12.5px; font-weight: 700; color: var(--texto);
+      cursor: pointer; background: var(--superficie-elevada);
+    }
+    details.guia-paso summary::-webkit-details-marker { display: none; }
+    details.guia-paso summary::before {
+      content: ""; width: 8px; height: 8px; flex-shrink: 0;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg); margin-right: 2px;
+    }
+    details.guia-paso[open] > summary::before { transform: rotate(45deg); }
+    .guia-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      padding: 12px 14px; border-top: 1px solid var(--linea); font-size: 12px;
+    }
+    .guia-col strong { display: block; color: var(--texto); margin-bottom: 3px; font-size: 12px; }
+    .guia-col p { margin: 0; color: var(--secundario); }
+
+    /* Workspace principal */
+    .workspace {
+      max-width: 1440px; margin: 0 auto; padding: 12px 20px 24px;
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1280px) {
+      .workspace { grid-template-columns: 280px minmax(0, 1fr); padding-inline: 16px; gap: 12px; }
+    }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; overflow: hidden; min-width: 0;
+    }
+    .lat-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .bloque-etq {
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--secundario); margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .bloque-etq.seg { color: var(--ruta-seguridad-texto); }
+    .target-card {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--ruta-seguridad-fondo); border: 1px solid var(--ruta-seguridad);
+      color: var(--ruta-seguridad-texto);
+    }
+    .target-card strong { display: block; font-size: 14px; color: var(--texto); }
+    .target-card span { font-size: 12px; }
+
+    .acceso-box {
+      padding: 8px 11px; border-radius: 9px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 12px; font-weight: 700; color: var(--texto);
+    }
+    .acceso-box.elevado { background: var(--exito-fondo); border-color: var(--exito-borde); color: var(--exito-texto); }
+    .acceso-box.alerta { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error-texto); }
+
+    .kc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .kc-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 10px; border-radius: 8px; font-size: 12px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario);
+    }
+    .kc-item[data-estado="hecho"] { background: var(--exito-fondo); border-color: var(--exito-borde); color: var(--exito-texto); font-weight: 700; }
+    .kc-item[data-estado="actual"] { background: var(--ruta-seguridad-fondo); border-color: var(--ruta-seguridad); color: var(--texto); font-weight: 700; }
+    .kc-dot { width: 10px; height: 10px; border-radius: 999px; border: 2px solid currentColor; flex-shrink: 0; }
+    .kc-item[data-estado="hecho"] .kc-dot { background: currentColor; }
+
+    .ports-card {
+      padding: 10px 11px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .port-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; }
+    .defensa-box {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--exito-fondo); border: 1px solid var(--exito-borde);
+      color: var(--exito-texto); font-size: 11.5px;
+    }
+    .defensa-box h2 { margin: 0 0 3px; font-size: 12px; color: var(--exito-texto); }
+    .defensa-box p { margin: 0; color: var(--texto); }
+
+    /* Columna derecha: mapa SVG + consola / evidencias */
+    .col-der { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .topo-head {
+      padding: 9px 14px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .topo-head h1 { margin: 0; font-size: 14px; color: var(--texto); }
+    .topo-body { padding: 10px 14px 12px; }
+    .topo-svg { width: 100%; height: auto; display: block; }
+
+    .alerta-roe {
+      margin: 0 14px 10px; padding: 9px 12px; border-radius: 9px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      color: var(--error-texto); font-size: 12px;
+    }
+    .alerta-roe strong { display: block; color: var(--texto); margin-bottom: 2px; }
+
+    /* Tabs MWG: sin aria-controls, underline por border en ::after */
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 12px; min-height: 42px;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 4px; overflow-x: auto; }
+    .tab-btn {
+      position: relative; flex: none;
+      padding: 0 13px; min-height: 42px; border: 0;
+      background: transparent; color: var(--secundario);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--texto); }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0;
+      border-block-end: 3px solid var(--ruta-seguridad);
+    }
+
+    .paso-banner {
+      margin: 12px 14px 8px; padding: 9px 12px; border-radius: 9px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .paso-banner strong { font-size: 12.5px; color: var(--texto); }
+    .paso-lbl { font-size: 11px; font-weight: 800; color: var(--ruta-seguridad-texto); }
+
+    .term-wrap { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .term-out {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 9px;
+      padding: 12px; min-height: 230px; max-height: 280px; overflow: auto;
+      font-size: 12px; line-height: 1.55; white-space: pre-wrap; color: var(--texto); margin: 0;
+    }
+    .t-cmd { color: var(--c-clave); font-weight: 700; }
+    .t-ok { color: var(--exito-texto); }
+    .t-err { color: var(--error-texto); font-weight: 700; }
+    .t-warn { color: var(--aviso-texto); }
+
+    .term-form { display: flex; gap: 7px; align-items: center; }
+    .term-input {
+      flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 11px;
+      border-radius: 8px; border: 1px solid var(--borde-control);
+      background: var(--fondo-codigo); color: var(--texto); font-size: 12.5px;
+    }
+    .atajos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip-cmd {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 11.5px; font-weight: 700;
+    }
+
+    /* Panel evidencias */
+    .evid-grid {
+      padding: 12px 14px 14px;
+      display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: 12px; align-items: start;
+    }
+    .evid-list { display: flex; flex-direction: column; gap: 5px; }
+    .evid-btn {
+      text-align: left; min-height: 34px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+      color: var(--secundario); font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .evid-btn[aria-current="true"] {
+      border-color: var(--ruta-seguridad); background: var(--ruta-seguridad-fondo); color: var(--texto);
+    }
+    .evid-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; background: var(--superficie-elevada);
+      border: 1px solid var(--linea); border-bottom: 0; border-radius: 9px 9px 0 0;
+      font-size: 12px;
+    }
+    .copy-status { font-size: 11px; font-weight: 700; color: var(--exito-texto); }
+    .copy-status:empty { display: none; }
+    .evid-code {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 0 0 9px 9px;
+      padding: 10px 0; overflow-x: auto; min-height: 225px;
+    }
+    .ev-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); padding-right: 12px; font-size: 12px; line-height: 1.56; }
+    .ev-row.hit { background: var(--error-fondo); border-left: 3px solid var(--error-borde); }
+    .ev-row.ok-line { background: var(--exito-fondo); border-left: 3px solid var(--exito-borde); }
+    .ev-ln { text-align: right; padding-right: 10px; color: var(--secundario); user-select: none; }
+    .ev-tx { white-space: pre; color: var(--texto); }
+    .ev-note {
+      margin-top: 8px; padding: 8px 11px; border-radius: 8px;
+      background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 34 · Maqueta 1/3</strong> · Consola SOC y red aislada RFC 5737 (PC 1440 px) · Ruta 07 Ciberseguridad</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-seg-red-aislada" aria-pressed="true">1 · Red RFC 5737 y cierre UFW</button>
+      <button type="button" class="modo-btn" data-est="est-seg-bloqueo-roe" aria-pressed="false">2 · Bloqueo RoE fuera de alcance</button>
+      <button type="button" class="modo-btn" data-est="est-seg-evidencias-logs" aria-pressed="false">3 · Visor de evidencias y auth.log</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 19V9l12 10V9" fill="none" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span><span>07 · Ciberseguridad</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="top-nivel">Parte 3 · SEG-6 · Mapeo de puertos y cierre defensivo</span>
+      </div>
+      <div class="cab-der">
+        <div class="avance-mini" aria-label="Avance de la ruta: 6 de 16 niveles">
+          <div class="avance-track" aria-hidden="true"><span class="avance-fill"></span></div>
+          <span class="nivel-lbl">6 / 16</span>
+        </div>
+        <button type="button" class="btn-sec">Guía rápida</button>
+        <button type="button" class="btn-sec">Volver a la ruta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-ent">
+    <div class="franja-ent-in">
+      <div class="franja-grp">
+        <span class="pill pill-seg">Laboratorio de Red RFC 5737</span>
+        <span>Entorno híbrido: red aislada en RAM para 64 retos de red, más VM Linux real (Alpine) y Python (Pyodide) donde aplica.</span>
+      </div>
+      <div class="franja-grp">
+        <span class="pill pill-ok">CSP estricto · Sin tráfico externo</span>
+        <span class="mono" style="font-size:11px;">entorno-seguridad</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="guia-wrap">
+    <details class="guia-paso">
+      <summary>Concepto y comandos autorizados de este paso (RoE)</summary>
+      <div class="guia-grid">
+        <div class="guia-col">
+          <strong>Concepto del paso</strong>
+          <p>Toda auditoría ética confirma primero el alcance autorizado (RFC 5737) antes de escanear o endurecer servicios.</p>
+        </div>
+        <div class="guia-col">
+          <strong>Por qué importa</strong>
+          <p>Las reglas de compromiso (RoE) bloquean cualquier dirección o dominio fuera del laboratorio aislado.</p>
+        </div>
+        <div class="guia-col">
+          <strong>Comandos exploratorios</strong>
+          <p class="mono">cat scope.txt · nmap 192.0.2.15 · ss -tuln · ufw deny 8080/tcp</p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <main class="workspace">
+    <!-- Columna izquierda: Objetivo, Kill Chain y Blue Team -->
+    <aside class="panel" aria-label="Panel de objetivo, Kill Chain y defensa">
+      <div class="lat-body">
+        <div>
+          <span class="bloque-etq seg">Objetivo de laboratorio</span>
+          <div class="target-card">
+            <strong class="mono" id="obj-host">srv-web-lab</strong>
+            <span class="mono" id="obj-ip">192.0.2.15 · fortaleza.local</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="bloque-etq">Nivel de acceso actual</span>
+          <div class="acceso-box" id="acceso-box">Operador autorizado · Remediando 8080</div>
+        </div>
+
+        <div>
+          <div class="bloque-etq">
+            <span>Kill Chain</span>
+            <span class="mono" id="kc-count">3 / 4 pasos</span>
+          </div>
+          <ul class="kc-list" id="kc-list"></ul>
+        </div>
+
+        <div class="ports-card" aria-label="Estado de puertos Blue Team">
+          <div class="bloque-etq" style="margin-bottom:2px;">
+            <span>Cortafuegos UFW (Blue Team)</span>
+            <span class="mono" id="ufw-badge">Activo</span>
+          </div>
+          <div class="port-row"><span class="mono">22/tcp · ssh</span><span class="pill pill-ok">ALLOW (red lab)</span></div>
+          <div class="port-row"><span class="mono">80/tcp · http</span><span class="pill pill-ok">ALLOW</span></div>
+          <div class="port-row" id="port-8080-row"><span class="mono">8080/tcp · api-staging</span><span class="pill pill-ok" id="port-8080-pill">DENY IN</span></div>
+        </div>
+
+        <div class="defensa-box">
+          <h2>Defensa / Remediación Blue Team</h2>
+          <p id="defensa-txt">Cierra el puerto de pruebas 8080/tcp con cortafuegos UFW, desactiva el modo debug y registra la evidencia en el reporte.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Columna derecha -->
+    <div class="col-der">
+      <!-- Mapa SVG RFC 5737 -->
+      <section class="panel" aria-labelledby="topo-titulo">
+        <div class="topo-head">
+          <h1 id="topo-titulo">Mapa de red aislada RFC 5737 (192.0.2.0/24 → interna 198.51.100.0/24)</h1>
+          <span class="pill pill-ok" id="roe-pill">Frontera RoE activa</span>
+        </div>
+        <div class="topo-body">
+          <svg class="topo-svg" id="topo-svg" viewBox="0 0 960 132" role="img" aria-label="Mapa de red aislada RFC 5737 con activos autorizados y barrera de reglas de compromiso"></svg>
+        </div>
+        <div class="alerta-roe" id="alerta-roe" role="alert" hidden>
+          <strong>BLOQUEADO (RoE): 8.8.8.8 está fuera del rango autorizado RFC 5737 (192.0.2.0/24)</strong>
+          El simulador interceptó la orden antes de emitir tráfico. Revisa <code>scope.txt</code> y usa solo direcciones del laboratorio (<code>192.0.2.x</code>, <code>198.51.100.x</code> o <code>fortaleza.local</code>).
+        </div>
+      </section>
+
+      <!-- Consola aislada y Evidencias -->
+      <section class="panel" aria-label="Consola de seguridad y evidencias">
+        <div class="tabs-bar">
+          <div class="tablist" role="tablist" aria-label="Paneles del laboratorio de seguridad">
+            <button type="button" role="tab" id="tab-consola" data-tab="consola" aria-selected="true" class="tab-btn">Consola aislada</button>
+            <button type="button" role="tab" id="tab-evid" data-tab="evid" aria-selected="false" class="tab-btn">Evidencias y archivos (4)</button>
+          </div>
+          <span class="pill pill-ok mono" id="res-estado">OK</span>
+        </div>
+
+        <!-- Panel Consola -->
+        <div role="tabpanel" id="pane-consola" aria-labelledby="tab-consola">
+          <div class="paso-banner">
+            <div>
+              <span class="paso-lbl mono" id="paso-lbl">PASO 3 DE 4 · VALIDACIÓN Y CIERRE BLUE TEAM</span><br>
+              <strong id="paso-mision">Verifica los puertos expuestos en srv-web-lab y cierra 8080/tcp con ufw deny 8080/tcp.</strong>
+            </div>
+            <span class="mono" style="font-size:11.5px;color:var(--secundario);">~/lab-seg-6</span>
+          </div>
+
+          <div class="term-wrap">
+            <pre class="term-out mono" id="term-out" role="log" tabindex="0" aria-label="Salida de la consola aislada"></pre>
+            <form class="term-form" id="term-form">
+              <label for="cmd-in" class="mono" style="font-weight:800;color:var(--ruta-seguridad-texto);">lab$</label>
+              <input id="cmd-in" type="text" class="term-input mono" placeholder="Escribe un comando autorizado (ej. cat scope.txt)">
+              <button type="submit" class="btn-pri" id="btn-exec">Ejecutar</button>
+            </form>
+            <div class="atajos" role="group" aria-label="Comandos frecuentes">
+              <button type="button" class="chip-cmd mono" data-cmd="cat scope.txt">cat scope.txt</button>
+              <button type="button" class="chip-cmd mono" data-cmd="nmap 192.0.2.15">nmap 192.0.2.15</button>
+              <button type="button" class="chip-cmd mono" data-cmd="ss -tuln">ss -tuln</button>
+              <button type="button" class="chip-cmd mono" data-cmd="ufw deny 8080/tcp">ufw deny 8080/tcp</button>
+              <button type="button" class="chip-cmd mono" data-cmd="cat flag.txt">cat flag.txt</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Evidencias -->
+        <div role="tabpanel" id="pane-evid" aria-labelledby="tab-evid" hidden>
+          <div class="evid-grid">
+            <div class="evid-list" role="group" aria-label="Archivos del escenario">
+              <button type="button" class="evid-btn mono" data-ev="auth.log" aria-current="true"><span>auth.log</span><span class="pill pill-err">5 fallos</span></button>
+              <button type="button" class="evid-btn mono" data-ev="scope.txt" aria-current="false"><span>scope.txt</span><span class="pill pill-ok">RoE</span></button>
+              <button type="button" class="evid-btn mono" data-ev="notas_roe.md" aria-current="false"><span>notas_roe.md</span><span class="pill pill-seg">Guía</span></button>
+              <button type="button" class="evid-btn mono" data-ev="defensa.txt" aria-current="false"><span>defensa.txt</span><span class="pill pill-ok">Blue</span></button>
+            </div>
+            <div>
+              <div class="evid-head">
+                <strong class="mono" id="evid-name">auth.log (solo lectura)</strong>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" class="btn-tb" id="btn-copiar-ev" command="--copy">Copiar</button><span class="copy-status" id="copy-ev-status" role="status" aria-live="polite"></span>
+                </div>
+              </div>
+              <div class="evid-code mono" id="evid-code"></div>
+              <div class="ev-note" id="evid-note">
+                <strong>Hallazgo Blue Team:</strong> 5 intentos fallidos consecutivos de <code>ssh</code> desde <code>198.51.100.44</code> en 18 segundos. Registra la IP y bloquea el origen en el cortafuegos.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const FILES = {
+        'auth.log': {
+          note: '<strong>Hallazgo Blue Team:</strong> 5 intentos fallidos consecutivos de <code>ssh</code> desde <code>198.51.100.44</code> en 18 segundos. Registra la IP y bloquea el origen en el cortafuegos.',
+          lines: [
+            { t: 'Dec 30 09:12:01 srv-web-lab sshd[410]: Accepted publickey for operador from 192.0.2.10 port 51204', cls: 'ok-line' },
+            { t: 'Dec 30 09:14:03 srv-web-lab sshd[421]: Failed password for invalid user admin from 198.51.100.44 port 44102', cls: 'hit' },
+            { t: 'Dec 30 09:14:07 srv-web-lab sshd[421]: Failed password for invalid user root from 198.51.100.44 port 44108', cls: 'hit' },
+            { t: 'Dec 30 09:14:11 srv-web-lab sshd[422]: Failed password for operador from 198.51.100.44 port 44112', cls: 'hit' },
+            { t: 'Dec 30 09:14:15 srv-web-lab sshd[422]: Failed password for operador from 198.51.100.44 port 44119', cls: 'hit' },
+            { t: 'Dec 30 09:14:19 srv-web-lab sshd[423]: Failed password for backup from 198.51.100.44 port 44125', cls: 'hit' },
+            { t: 'Dec 30 09:15:02 srv-web-lab systemd[1]: UFW audit rule active on 8080/tcp.', cls: '' }
+          ]
+        },
+        'scope.txt': {
+          note: '<strong>Alcance autorizado:</strong> solo se permite probar los rangos de ejemplo RFC 5737 y el dominio local de laboratorio.',
+          lines: [
+            { t: 'ALCANCE AUTORIZADO (RFC 5737 — solo laboratorio aislado)', cls: 'ok-line' },
+            { t: '- Objetivo activo : srv-web-lab (192.0.2.15)', cls: '' },
+            { t: '- Red DMZ         : 192.0.2.0/24', cls: '' },
+            { t: '- Red interna     : 198.51.100.0/24', cls: '' },
+            { t: '- Dominio         : fortaleza.local (*.fortaleza.local)', cls: '' },
+            { t: '- Prohibido       : Destinos externos y acciones destructivas', cls: 'hit' }
+          ]
+        },
+        'notas_roe.md': {
+          note: '<strong>Reglas de compromiso:</strong> cada misión cierra siempre con evidencia verificable y remediación Blue Team.',
+          lines: [
+            { t: '# Reglas de Compromiso (RoE)', cls: '' },
+            { t: '1. Confirmar alcance antes de ejecutar herramientas de red.', cls: '' },
+            { t: '2. Documentar cada hallazgo con evidencia reproducible.', cls: '' },
+            { t: '3. Cerrar con remediación Blue Team verificable.', cls: 'ok-line' }
+          ]
+        },
+        'defensa.txt': {
+          note: '<strong>Cierre defensivo:</strong> prioriza el mínimo privilegio y valida que el puerto deje de aparecer en escucha.',
+          lines: [
+            { t: '1. Cerrar puerto 8080/tcp con: ufw deny 8080/tcp', cls: 'ok-line' },
+            { t: '2. Deshabilitar debug=on en api-staging.', cls: '' },
+            { t: '3. Añadir alerta por > 5 fallos SSH en auth.log.', cls: '' }
+          ]
+        }
+      };
+
+      const STATES = {
+        'est-seg-red-aislada': {
+          top: 'Parte 3 · SEG-6 · Mapeo de puertos y cierre defensivo',
+          host: 'srv-web-lab', ip: '192.0.2.15 · fortaleza.local',
+          acceso: 'Operador autorizado · Puerto 8080 cerrado', accesoCls: 'elevado',
+          kc: [['hecho', '1. Alcance verificado'], ['hecho', '2. Enumeración (Nmap)'], ['hecho', '3. Cierre UFW aplicado'], ['actual', '4. Evidencia (flag.txt)']],
+          kcCount: '3 / 4 pasos', port8080: 'DENY IN', port8080Cls: 'pill-ok',
+          roePill: 'Frontera RoE activa', roeCls: 'pill-ok', alert: false, tab: 'consola',
+          resEst: 'OK', resCls: 'pill-ok',
+          pasoLbl: 'PASO 3 DE 4 · VALIDACIÓN Y CIERRE BLUE TEAM',
+          pasoMis: 'Verifica los puertos expuestos en srv-web-lab y cierra 8080/tcp con ufw deny 8080/tcp.',
+          term: `<span class="t-cmd">lab$ cat scope.txt</span>
+ALCANCE AUTORIZADO (RFC 5737) · Objetivo: srv-web-lab (192.0.2.15)
+<span class="t-cmd">lab$ nmap 192.0.2.15</span>
+PORT     STATE SERVICE VERSION
+22/tcp   open  ssh     OpenSSH 9.6
+80/tcp   open  http    nginx 1.24
+8080/tcp open  http    App-Staging 1.4 (debug=on)
+<span class="t-cmd">lab$ ufw deny 8080/tcp</span>
+<span class="t-ok">Regla añadida: DENY IN 8080/tcp · servicio api-staging bloqueado</span>`,
+          blocked: false
+        },
+        'est-seg-bloqueo-roe': {
+          top: 'Parte 1 · SEG-1 · Reglas de compromiso (RoE) y RFC 5737',
+          host: 'srv-web-lab', ip: '192.0.2.15 · fortaleza.local',
+          acceso: 'Bloqueado por RoE · Revisa scope.txt', accesoCls: 'alerta',
+          kc: [['actual', '1. Verificar alcance'], ['pendiente', '2. Enumeración / Análisis'], ['pendiente', '3. Validación / Remediación'], ['pendiente', '4. Evidencia (flag.txt)']],
+          kcCount: '0 / 4 pasos', port8080: 'ABIERTO', port8080Cls: 'pill-warn',
+          roePill: 'Bloqueo RoE activado', roeCls: 'pill-err', alert: true, tab: 'consola',
+          resEst: 'Bloqueado', resCls: 'pill-err',
+          pasoLbl: 'PASO 1 DE 4 · ALCANCE AUTORIZADO',
+          pasoMis: 'Un destino externo fue rechazado. Usa solo IPs del laboratorio definidas en scope.txt.',
+          term: `<span class="t-cmd">lab$ nmap 8.8.8.8</span>
+<span class="t-err">BLOQUEADO (RoE): "8.8.8.8" está fuera del rango autorizado RFC 5737 (192.0.2.0/24).</span>
+<span class="t-warn">Sugerencia: revisa scope.txt antes de ejecutar herramientas de red.</span>
+<span class="t-cmd">lab$ cat scope.txt</span>
+- Red permitida : 192.0.2.0/24 y 198.51.100.0/24
+- Dominio       : fortaleza.local (*.fortaleza.local)`,
+          blocked: true
+        },
+        'est-seg-evidencias-logs': {
+          top: 'Parte 2 · SEG-3 · Análisis de auth.log y fuerza bruta',
+          host: 'srv-web-lab', ip: '192.0.2.15 · fortaleza.local',
+          acceso: 'Analista Blue Team · 5 fallos hallados', accesoCls: '',
+          kc: [['hecho', '1. Alcance verificado'], ['hecho', '2. Fuerza bruta hallada'], ['actual', '3. Registrar remediación'], ['pendiente', '4. Evidencia (flag.txt)']],
+          kcCount: '2 / 4 pasos', port8080: 'ABIERTO', port8080Cls: 'pill-warn',
+          roePill: 'Frontera RoE activa', roeCls: 'pill-ok', alert: false, tab: 'evid',
+          resEst: '5 alertas', resCls: 'pill-warn',
+          pasoLbl: 'PASO 2 DE 4 · ANÁLISIS FORENSE',
+          pasoMis: 'Revisa los 5 intentos fallidos desde 198.51.100.44 en auth.log.',
+          term: `<span class="t-cmd">lab$ grep -i fail auth.log</span>
+Dec 30 09:14:03 srv-web-lab sshd[421]: Failed password for invalid user admin from 198.51.100.44`,
+          blocked: false
+        }
+      };
+
+      function drawSvg(blocked, portOpen) {
+        const claro = document.documentElement.getAttribute('data-theme') === 'claro';
+        const txt = claro ? '#0f1a2a' : '#e6edf6';
+        const sub = claro ? '#4a5a70' : '#a9b8cc';
+        const box = claro ? '#ffffff' : '#121b2c';
+        const dmz = claro ? '#fff1f2' : '#2d1320';
+        const seg = claro ? '#be123c' : '#fb7185';
+        const ok = claro ? '#15803d' : '#22c55e';
+        const okBg = claro ? '#ecfdf5' : '#0e291d';
+        const warn = claro ? '#b45309' : '#fde68a';
+        const err = claro ? '#dc2626' : '#ef4444';
+        const errBg = claro ? '#fef2f2' : '#2a1316';
+        const line = claro ? '#64748b' : '#5e7393';
+        const edgeCol = blocked ? err : ok;
+        const pTxt = blocked ? '8080 expuesto' : (portOpen ? '8080 abierto' : '8080 DENY IN');
+        const pCol = blocked ? err : (portOpen ? warn : ok);
+        document.getElementById('topo-svg').innerHTML = `
+          <rect x="8" y="10" width="210" height="112" rx="10" fill="${box}" stroke="${line}" stroke-width="1.5"/>
+          <text x="113" y="34" text-anchor="middle" fill="${txt}" font-size="12" font-weight="800">Tu Consola</text>
+          <text x="113" y="53" text-anchor="middle" fill="${sub}" font-size="11">operador · laboratorio</text>
+          <rect x="38" y="68" width="150" height="36" rx="7" fill="${okBg}" stroke="${ok}" stroke-width="1.2"/>
+          <text x="113" y="90" text-anchor="middle" fill="${txt}" font-size="11" font-weight="700">192.0.2.10</text>
+
+          <line x1="218" y1="66" x2="296" y2="66" stroke="${edgeCol}" stroke-width="2.5"/>
+          <rect x="233" y="42" width="48" height="20" rx="10" fill="${blocked ? errBg : okBg}" stroke="${edgeCol}" stroke-width="1.5"/>
+          <text x="257" y="56" text-anchor="middle" fill="${txt}" font-size="10" font-weight="800">RoE</text>
+
+          <rect x="296" y="10" width="388" height="112" rx="10" fill="${dmz}" stroke="${seg}" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="310" y="29" fill="${txt}" font-size="11" font-weight="800">Red DMZ autorizada · 192.0.2.0/24</text>
+          <rect x="312" y="42" width="170" height="66" rx="8" fill="${box}" stroke="${seg}" stroke-width="1.6"/>
+          <text x="397" y="65" text-anchor="middle" fill="${txt}" font-size="12" font-weight="800">srv-web-lab</text>
+          <text x="397" y="83" text-anchor="middle" fill="${sub}" font-size="10.5">192.0.2.15 · 80/443</text>
+          <text x="397" y="99" text-anchor="middle" fill="${pCol}" font-size="10" font-weight="800">${pTxt}</text>
+          <rect x="498" y="42" width="170" height="66" rx="8" fill="${box}" stroke="${line}" stroke-width="1.3"/>
+          <text x="583" y="65" text-anchor="middle" fill="${txt}" font-size="12" font-weight="800">pivot-dmz / dns</text>
+          <text x="583" y="83" text-anchor="middle" fill="${sub}" font-size="10.5">192.0.2.53 · RFC 5737</text>
+          <text x="583" y="99" text-anchor="middle" fill="${sub}" font-size="10">solo pruebas aisladas</text>
+
+          <line x1="684" y1="66" x2="736" y2="66" stroke="${blocked ? err : line}" stroke-width="2" stroke-dasharray="${blocked ? '4 4' : 'none'}"/>
+          <rect x="736" y="10" width="216" height="112" rx="10" fill="${blocked ? errBg : box}" stroke="${blocked ? err : line}" stroke-width="1.8"/>
+          <text x="844" y="34" text-anchor="middle" fill="${txt}" font-size="11.5" font-weight="800">${blocked ? 'BLOQUEADO (Externo)' : 'Interna · 198.51.100.0/24'}</text>
+          <text x="844" y="60" text-anchor="middle" fill="${blocked ? err : sub}" font-size="11" font-weight="700">${blocked ? '8.8.8.8 rechazado' : 'workstation-lab-04'}</text>
+          <rect x="766" y="74" width="156" height="32" rx="7" fill="${blocked ? errBg : okBg}" stroke="${blocked ? err : ok}" stroke-width="1.2"/>
+          <text x="844" y="94" text-anchor="middle" fill="${txt}" font-size="10.5" font-weight="800">${blocked ? '0 paquetes enviados' : 'Red aislada'}</text>
+        `;
+      }
+
+      let curEst = 'est-seg-red-aislada';
+      function setTab(k) {
+        ['consola', 'evid'].forEach(x => {
+          document.getElementById(`tab-${x}`).setAttribute('aria-selected', String(x === k));
+          document.getElementById(`pane-${x}`).hidden = (x !== k);
+        });
+      }
+      function renderFile(name) {
+        const f = FILES[name];
+        document.getElementById('evid-name').textContent = `${name} (solo lectura)`;
+        document.getElementById('evid-note').innerHTML = f.note;
+        document.getElementById('evid-code').innerHTML = f.lines.map((l, i) =>
+          `<div class="ev-row${l.cls ? ' ' + l.cls : ''}"><span class="ev-ln">${i + 1}</span><span class="ev-tx">${l.t.replace(/</g, '&lt;')}</span></div>`
+        ).join('');
+        document.querySelectorAll('[data-ev]').forEach(b => b.setAttribute('aria-current', String(b.dataset.ev === name)));
+      }
+      function setEstado(est) {
+        curEst = est;
+        const s = STATES[est];
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        document.getElementById('top-nivel').textContent = s.top;
+        document.getElementById('obj-host').textContent = s.host;
+        document.getElementById('obj-ip').textContent = s.ip;
+        const ab = document.getElementById('acceso-box');
+        ab.textContent = s.acceso;
+        ab.className = `acceso-box ${s.accesoCls}`;
+        document.getElementById('kc-count').textContent = s.kcCount;
+        document.getElementById('kc-list').innerHTML = s.kc.map(([st, lbl]) =>
+          `<li class="kc-item" data-estado="${st}"><span class="kc-dot" aria-hidden="true"></span><span>${lbl}</span></li>`
+        ).join('');
+        const p8 = document.getElementById('port-8080-pill');
+        p8.textContent = s.port8080; p8.className = `pill ${s.port8080Cls}`;
+        const rp = document.getElementById('roe-pill');
+        rp.textContent = s.roePill; rp.className = `pill ${s.roeCls}`;
+        document.getElementById('alerta-roe').hidden = !s.alert;
+        const re = document.getElementById('res-estado');
+        re.textContent = s.resEst; re.className = `pill mono ${s.resCls}`;
+        document.getElementById('paso-lbl').textContent = s.pasoLbl;
+        document.getElementById('paso-mision').textContent = s.pasoMis;
+        document.getElementById('term-out').innerHTML = s.term;
+        setTab(s.tab);
+        drawSvg(s.blocked, s.port8080 === 'ABIERTO');
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+      document.querySelectorAll('[data-ev]').forEach(b => b.addEventListener('click', () => renderFile(b.dataset.ev)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+        const st = STATES[curEst];
+        drawSvg(st.blocked, st.port8080 === 'ABIERTO');
+      });
+      document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('cmd-in').value = b.dataset.cmd;
+      }));
+      document.getElementById('term-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('cmd-in');
+        const cmd = inp.value.trim();
+        if (!cmd) return;
+        const out = document.getElementById('term-out');
+        if (cmd.includes('8.8.8.8')) {
+          out.innerHTML += `\n<span class="t-cmd">lab$ ${cmd.replace(/</g, '&lt;')}</span>\n<span class="t-err">BLOQUEADO (RoE): destino fuera de RFC 5737.</span>`;
+        } else if (cmd.includes('ufw deny 8080')) {
+          out.innerHTML += `\n<span class="t-cmd">lab$ ${cmd}</span>\n<span class="t-ok">Regla añadida: DENY IN 8080/tcp</span>`;
+          document.getElementById('port-8080-pill').textContent = 'DENY IN';
+          document.getElementById('port-8080-pill').className = 'pill pill-ok';
+        } else {
+          out.innerHTML += `\n<span class="t-cmd">lab$ ${cmd.replace(/</g, '&lt;')}</span>\n<span class="t-ok">Comando validado dentro de RFC 5737.</span>`;
+        }
+        inp.value = '';
+      });
+      document.getElementById('btn-copiar-ev').addEventListener('click', () => {
+        const txt = document.getElementById('evid-code').innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        document.getElementById('copy-ev-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-ev-status').textContent = ''; }, 2000);
+      });
+
+      renderFile('auth.log');
+      setEstado('est-seg-red-aislada');
+    })();
+  </script>
+</body>
+</html>

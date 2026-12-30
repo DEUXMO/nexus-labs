@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 34 · 2/3 · VM Linux real, Python defensivo y CVSS 3.1 (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-seguridad: #fb7185;
+      --ruta-seguridad-fondo: #2d1320;
+      --ruta-seguridad-texto: #fecdd3;
+      --ruta-linux: #2dd4bf;
+      --ruta-linux-fondo: #0d2b28;
+      --ruta-linux-texto: #99f6e4;
+      --ruta-prog: #60a5fa;
+      --ruta-prog-fondo: #102441;
+      --ruta-prog-texto: #bfdbfe;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #86efac;
+      --c-numero: #fcd34d;
+      --c-com: #94a3b8;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-seguridad: #be123c;
+      --ruta-seguridad-fondo: #fff1f2;
+      --ruta-seguridad-texto: #9f1239;
+      --ruta-linux: #0f766e;
+      --ruta-linux-fondo: #f0fdfa;
+      --ruta-linux-texto: #115e59;
+      --ruta-prog: #1d4ed8;
+      --ruta-prog-fondo: #eff6ff;
+      --ruta-prog-texto: #1e40af;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #166534;
+      --c-numero: #92400e;
+      --c-com: #475569;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, select {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, select { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, select:focus-visible,
+    .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      padding: 8px 20px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab { background: var(--superficie); border-bottom: 1px solid var(--linea); padding: 0 20px; }
+    .cont-cab {
+      max-width: 1400px; margin: 0 auto; min-height: 54px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 10px; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-tag { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--ruta-seguridad-texto); }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ruta-seguridad); }
+    .nivel-lbl { font-size: 12px; color: var(--secundario); white-space: nowrap; }
+    .btn-sec {
+      min-height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-tb {
+      min-height: 30px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    .franja-ent {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); padding: 8px 20px;
+    }
+    .franja-ent-in {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-seg { background: var(--ruta-seguridad-fondo); color: var(--ruta-seguridad-texto); border: 1px solid var(--ruta-seguridad); }
+    .pill-lin { background: var(--ruta-linux-fondo); color: var(--ruta-linux-texto); border: 1px solid var(--ruta-linux); }
+    .pill-prog { background: var(--ruta-prog-fondo); color: var(--ruta-prog-texto); border: 1px solid var(--ruta-prog); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+
+    .split-grid {
+      max-width: 1440px; margin: 0 auto; padding: 14px 20px 24px;
+      display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 14px; align-items: start;
+    }
+    @media (max-width: 1280px) { .split-grid { padding-inline: 16px; gap: 12px; } }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; overflow: hidden; min-width: 0;
+    }
+    .panel-head {
+      padding: 10px 14px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .panel-head h1, .panel-head h2 { margin: 0; font-size: 14.5px; color: var(--texto); }
+    .panel-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .term-vm {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 14px; font-size: 12px; line-height: 1.56; white-space: pre-wrap; margin: 0;
+      min-height: 310px; color: var(--texto);
+    }
+    .t-lin { color: var(--ruta-linux-texto); font-weight: 700; }
+    .t-ok { color: var(--exito-texto); }
+    .t-warn { color: var(--aviso-texto); }
+    .t-err { color: var(--error-texto); }
+
+    .code-pane {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 10px 0; overflow-x: auto; min-height: 310px;
+    }
+    .code-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); padding-right: 12px; font-size: 12px; line-height: 1.58; }
+    .ln { text-align: right; padding-right: 10px; color: var(--secundario); user-select: none; }
+    .lc { white-space: pre; color: var(--texto); }
+    .tk-k { color: var(--c-clave); font-weight: 700; }
+    .tk-s { color: var(--c-cadena); }
+    .tk-n { color: var(--c-numero); }
+    .tk-c { color: var(--c-com); font-style: italic; }
+
+    .info-card {
+      padding: 11px 13px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .info-card strong { display: block; color: var(--texto); margin-bottom: 3px; font-size: 12.5px; }
+
+    .crit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .crit-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 9px; font-size: 12px;
+      background: var(--exito-fondo); border: 1px solid var(--exito-borde); color: var(--exito-texto); font-weight: 700;
+    }
+
+    /* Calculadora CVSS 3.1 */
+    .cvss-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; font-weight: 800; color: var(--secundario); }
+    .field select {
+      min-height: 34px; padding: 0 8px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      color: var(--texto); font-size: 12px;
+    }
+    .score-card {
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .score-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .score-num { font-size: 28px; font-weight: 800; color: var(--texto); }
+    progress {
+      width: 100%; height: 11px; appearance: none; border: 0;
+      border-radius: 999px; overflow: hidden; background: var(--fondo-codigo);
+    }
+    progress::-webkit-progress-bar { background: var(--fondo-codigo); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-seguridad); border-radius: 999px; }
+    progress.is-crit::-webkit-progress-value { background: var(--error-borde); }
+    progress.is-med::-webkit-progress-value { background: var(--aviso-borde); }
+    progress.is-low::-webkit-progress-value { background: var(--exito-borde); }
+
+    .report-pre {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 9px;
+      padding: 12px; margin: 0; font-size: 12px; line-height: 1.55; white-space: pre-wrap; color: var(--texto);
+    }
+    .copy-status { font-size: 11.5px; font-weight: 700; color: var(--exito-texto); }
+    .copy-status:empty { display: none; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 9px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 7px 10px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 7px 10px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      white-space: nowrap;
+    }
+    tbody td { padding: 8px 10px; border-top: 1px solid var(--linea); color: var(--texto); }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 34 · Maqueta 2/3</strong> · Reutilización de VM Alpine, Python y reporte CVSS 3.1 (PC 1440 px)</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-seg-vm-alpine" aria-pressed="true">1 · VM Alpine real (SEG-19)</button>
+      <button type="button" class="modo-btn" data-est="est-seg-python-defensa" aria-pressed="false">2 · Python defensivo (SEG-20)</button>
+      <button type="button" class="modo-btn" data-est="est-seg-cvss-reporte" aria-pressed="false">3 · CVSS 3.1 y Reporte (SEG-16)</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 19V9l12 10V9" fill="none" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span><span>07 · Ciberseguridad</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="top-nivel">Parte 2 · SEG-19 · Leer registros como analista</span>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-sec">Guía rápida</button>
+        <button type="button" class="btn-sec">Volver a la ruta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-ent">
+    <div class="franja-ent-in">
+      <div class="franja-grp">
+        <span class="pill pill-lin" id="motor-pill">VM Linux real · Alpine 3.21 (v86)</span>
+        <span id="motor-desc">Reutiliza el entorno existente <code>linux-vm</code> (estado.zst + xterm.js) sin duplicar motores.</span>
+      </div>
+      <span class="mono" style="font-size:11px;" id="motor-id">entorno: linux-vm</span>
+    </div>
+  </div>
+
+  <!-- VISTA 1: VM ALPINE REAL (SEG-19) -->
+  <main class="split-grid" id="vista-vm">
+    <section class="panel" aria-labelledby="vm-tit">
+      <div class="panel-head">
+        <h1 id="vm-tit">Terminal Alpine real (xterm.js · ttyS0)</h1>
+        <span class="pill pill-ok">Kernel 6.8.12 · Offline</span>
+      </div>
+      <div class="panel-body">
+        <pre class="term-vm mono" aria-label="Salida de la VM Alpine real"><span class="t-lin">alumno@nexus-vm:~/seg-19$</span> grep "Failed password" auth.log | awk '{print $11}' | sort | uniq -c | sort -rn
+      5 198.51.100.44
+      1 192.0.2.77
+
+<span class="t-lin">alumno@nexus-vm:~/seg-19$</span> grep "198.51.100.44" auth.log &gt; evidencia.txt
+<span class="t-lin">alumno@nexus-vm:~/seg-19$</span> chmod 444 evidencia.txt
+<span class="t-lin">alumno@nexus-vm:~/seg-19$</span> ls -l evidencia.txt
+<span class="t-ok">-r--r--r-- 1 alumno alumno  542 Dec 30 14:18 evidencia.txt</span>
+
+<span class="t-lin">alumno@nexus-vm:~/seg-19$</span> sha256sum evidencia.txt
+<span class="t-warn">b8a42f01c9...f31d  evidencia.txt</span>
+<span class="t-lin">alumno@nexus-vm:~/seg-19$</span> <span style="opacity:0.7;">█</span></pre>
+        <div class="info-card">
+          <strong>Por qué aquí SÍ llamamos a la VM Alpine</strong>
+          Los retos de análisis forense (<code>SEG-3</code>, <code>SEG-19</code>) y auditoría local (<code>SEG-11</code>, permisos y binarios SUID) aprovechan comandos y sistema de archivos reales de Alpine sin salir de la caja opaca del aula.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="vm-crit-tit">
+      <div class="panel-head">
+        <h2 id="vm-crit-tit">Validación en vivo (canal nexus-agente)</h2>
+        <span class="pill pill-ok">4 / 4 criterios</span>
+      </div>
+      <div class="panel-body">
+        <ul class="crit-list">
+          <li class="crit-item"><span>1. Contar fallos agrupados por IP en auth.log</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>2. Identificar la IP agresora (198.51.100.44 · 5)</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>3. Guardar evidencia en modo solo lectura (0444)</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>4. Calcular huella de integridad sha256sum</span><span class="mono">OK</span></li>
+        </ul>
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Mapa de reutilización de motores en Ciberseguridad">
+          <table>
+            <caption>Motores reutilizados en 07 · Ciberseguridad</caption>
+            <thead>
+              <tr>
+                <th scope="col">Niveles</th>
+                <th scope="col">Motor</th>
+                <th scope="col">Motivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">SEG-3, 11, 19</td><td><span class="pill pill-lin">linux-vm</span></td><td>Archivos, permisos y forense real</td></tr>
+              <tr><td class="mono">SEG-20</td><td><span class="pill pill-prog">programacion</span></td><td>Scripts de detección en Python real</td></tr>
+              <tr><td class="mono">SEG-1..16 (red)</td><td><span class="pill pill-seg">seguridad</span></td><td>Red RFC 5737, RoE y CVSS 3.1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VISTA 2: PYTHON DEFENSIVO (SEG-20) -->
+  <main class="split-grid" id="vista-py" hidden>
+    <section class="panel" aria-labelledby="py-tit">
+      <div class="panel-head">
+        <h1 id="py-tit">detector_alertas.py (Pyodide reutilizado)</h1>
+        <span class="pill pill-prog">Python 3.12 · en navegador</span>
+      </div>
+      <div class="panel-body">
+        <div class="code-pane mono" aria-label="Código Python defensivo">
+          <div class="code-row"><span class="ln">1</span><span class="lc"><span class="tk-k">from</span> collections <span class="tk-k">import</span> Counter</span></div>
+          <div class="code-row"><span class="ln">2</span><span class="lc"><span class="tk-c"># Reutiliza entorno programacion sin duplicar motor</span></span></div>
+          <div class="code-row"><span class="ln">3</span><span class="lc">CONFIANZA = {<span class="tk-s">"192.0.2.10"</span>}</span></div>
+          <div class="code-row"><span class="ln">4</span><span class="lc"></span></div>
+          <div class="code-row"><span class="ln">5</span><span class="lc"><span class="tk-k">def</span> detectar_fuerza_bruta(lineas, umbral=<span class="tk-n">3</span>):</span></div>
+          <div class="code-row"><span class="ln">6</span><span class="lc">    fallos = Counter()</span></div>
+          <div class="code-row"><span class="ln">7</span><span class="lc">    <span class="tk-k">for</span> l <span class="tk-k">in</span> lineas:</span></div>
+          <div class="code-row"><span class="ln">8</span><span class="lc">        <span class="tk-k">if</span> <span class="tk-s">"Failed password"</span> <span class="tk-k">in</span> l:</span></div>
+          <div class="code-row"><span class="ln">9</span><span class="lc">            ip = l.split(<span class="tk-s">"from "</span>)[<span class="tk-n">1</span>].split()[<span class="tk-n">0</span>]</span></div>
+          <div class="code-row"><span class="ln">10</span><span class="lc">            <span class="tk-k">if</span> ip <span class="tk-k">not in</span> CONFIANZA:</span></div>
+          <div class="code-row"><span class="ln">11</span><span class="lc">                fallos[ip] += <span class="tk-n">1</span></span></div>
+          <div class="code-row"><span class="ln">12</span><span class="lc">    <span class="tk-k">return</span> [ip <span class="tk-k">for</span> ip, n <span class="tk-k">in</span> fallos.items() <span class="tk-k">if</span> n &gt;= umbral]</span></div>
+        </div>
+        <div class="info-card">
+          <strong>Integración directa con SEG-20 (PR #181)</strong>
+          El alumno resuelve retos Blue Team con Python real y casos de prueba automáticos, respetando listas de confianza RFC 5737.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="py-res-tit">
+      <div class="panel-head">
+        <h2 id="py-res-tit">Pruebas automáticas y alertas</h2>
+        <span class="pill pill-ok">5 / 5 aprobadas</span>
+      </div>
+      <div class="panel-body">
+        <ul class="crit-list">
+          <li class="crit-item"><span>Detecta 198.51.100.44 con 5 intentos fallidos</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>Ignora IP de confianza 192.0.2.10</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>Sin falsos positivos bajo el umbral (&lt; 3)</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>Detecta acceso válido tras fallos previos</span><span class="mono">OK</span></li>
+          <li class="crit-item"><span>Lista de alertas vacía cuando el registro está sano</span><span class="mono">OK</span></li>
+        </ul>
+        <pre class="term-vm mono" style="min-height:110px;"><span class="t-ok">SALIDA · alertas.json</span>
+[{"ip": "198.51.100.44", "fallos": 5, "accion": "bloquear_ufw"}]</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- VISTA 3: CALCULADORA CVSS 3.1 Y REPORTE PURPLE TEAM (SEG-16) -->
+  <main class="split-grid" id="vista-cvss" hidden>
+    <section class="panel" aria-labelledby="cvss-tit">
+      <div class="panel-head">
+        <h1 id="cvss-tit">Calculadora visual CVSS 3.1 (calcCvssSimple)</h1>
+        <span class="pill pill-seg mono" id="cvss-vector">AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N</span>
+      </div>
+      <div class="panel-body">
+        <div class="score-card">
+          <div class="score-top">
+            <div>
+              <span style="font-size:11.5px;color:var(--secundario);display:block;">Puntuación base oficial (redondeo CVSS 3.1)</span>
+              <span class="score-num mono" id="cvss-score">8.2</span>
+            </div>
+            <span class="pill pill-warn" id="cvss-sev" style="font-size:12px;">Severidad: Alta</span>
+          </div>
+          <label for="cvss-prog" style="font-size:11px;color:var(--secundario);">Escala de 0.0 (ninguna) a 10.0 (crítica)</label>
+          <progress id="cvss-prog" max="10" value="8.2"></progress>
+        </div>
+
+        <div class="cvss-grid">
+          <div class="field"><label for="m-av">Vector (AV)</label><select id="m-av"><option value="N" selected>N · Red</option><option value="A">A · Adyacente</option><option value="L">L · Local</option><option value="P">P · Físico</option></select></div>
+          <div class="field"><label for="m-ac">Complejidad (AC)</label><select id="m-ac"><option value="L" selected>L · Baja</option><option value="H">H · Alta</option></select></div>
+          <div class="field"><label for="m-pr">Privilegios (PR)</label><select id="m-pr"><option value="N" selected>N · Ninguno</option><option value="L">L · Bajo</option><option value="H">H · Alto</option></select></div>
+          <div class="field"><label for="m-ui">Interacción (UI)</label><select id="m-ui"><option value="N" selected>N · Ninguna</option><option value="R">R · Requerida</option></select></div>
+          <div class="field"><label for="m-s">Alcance (S)</label><select id="m-s"><option value="U" selected>U · Sin cambio</option><option value="C">C · Cambiado</option></select></div>
+          <div class="field"><label for="m-c">Confidencialidad (C)</label><select id="m-c"><option value="H" selected>H · Alta</option><option value="L">L · Baja</option><option value="N">N · Ninguna</option></select></div>
+          <div class="field"><label for="m-i">Integridad (I)</label><select id="m-i"><option value="L" selected>L · Baja</option><option value="H">H · Alta</option><option value="N">N · Ninguna</option></select></div>
+          <div class="field"><label for="m-a">Disponibilidad (A)</label><select id="m-a"><option value="N" selected>N · Ninguna</option><option value="L">L · Baja</option><option value="H">H · Alta</option></select></div>
+        </div>
+
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Hallazgos priorizados Purple Team">
+          <table>
+            <caption>Matriz de priorización para el reporte ejecutivo</caption>
+            <thead>
+              <tr>
+                <th scope="col">Activo (RFC 5737)</th>
+                <th scope="col">Hallazgo</th>
+                <th scope="col" class="num">CVSS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">portal.fortaleza.local:8080</td><td>Panel staging expuesto sin filtro</td><td class="num mono">8.2</td></tr>
+              <tr><td class="mono">srv-web-lab:22</td><td>Fuerza bruta SSH sin bloqueo</td><td class="num mono">7.5</td></tr>
+              <tr><td class="mono">fortaleza.local</td><td>Política SPF permisiva (~all)</td><td class="num mono">5.3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="rep-tit">
+      <div class="panel-head">
+        <h2 id="rep-tit">Reporte Purple Team (SEG-16)</h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn-tb" id="btn-copiar-rep" command="--copy">Copiar reporte</button><span class="copy-status" id="copy-rep-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <pre class="report-pre mono" id="report-pre">=== REPORTE PURPLE TEAM (portal.fortaleza.local) ===
+Activo    : portal.fortaleza.local (192.0.2.15)
+Alcance   : RFC 5737 (192.0.2.0/24 · laboratorio aislado)
+Severidad : 8.2 (Alta)
+Vector    : CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N
+
+Evidencia Red Team:
+- Puerto 8080/tcp (api-staging) accesible sin restricción.
+- Cabecera debug=on detectada en entorno de pruebas.
+
+Remediación Blue Team aplicada:
+- Regla UFW aplicada: DENY IN 8080/tcp.
+- Alerta creada ante &gt; 5 fallos SSH en auth.log.
+- Retest verificado sin exposición externa.</pre>
+        <div class="info-card">
+          <strong>Reutiliza calcCvssSimple() de seguridad-sim.js</strong>
+          El simulador actual ya calcula CVSS 3.1 exacto con redondeo oficial hacia arriba y genera este reporte con el comando <code>reporte</code>.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      function calcCvss(m) {
+        const av = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 };
+        const ac = { L: 0.77, H: 0.44 };
+        const ui = { N: 0.85, R: 0.62 };
+        const cia = { N: 0, L: 0.22, H: 0.56 };
+        const pr = m.S === 'C' ? { N: 0.85, L: 0.68, H: 0.5 } : { N: 0.85, L: 0.62, H: 0.27 };
+        const iss = 1 - (1 - cia[m.C]) * (1 - cia[m.I]) * (1 - cia[m.A]);
+        const impact = m.S === 'C' ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15) : 6.42 * iss;
+        if (impact <= 0) return { score: 0, sev: 'Ninguna', cls: 'pill-ok', pcls: 'is-low' };
+        const exploit = 8.22 * av[m.AV] * ac[m.AC] * pr[m.PR] * ui[m.UI];
+        const raw = m.S === 'C' ? Math.min(1.08 * (impact + exploit), 10) : Math.min(impact + exploit, 10);
+        const ent = Math.round(raw * 100000);
+        const score = ent % 10000 === 0 ? ent / 100000 : (Math.floor(ent / 10000) + 1) / 10;
+        if (score >= 9) return { score, sev: 'Crítica', cls: 'pill-err', pcls: 'is-crit' };
+        if (score >= 7) return { score, sev: 'Alta', cls: 'pill-warn', pcls: '' };
+        if (score >= 4) return { score, sev: 'Media', cls: 'pill-warn', pcls: 'is-med' };
+        return { score, sev: 'Baja', cls: 'pill-ok', pcls: 'is-low' };
+      }
+
+      function updateCvss() {
+        const m = {
+          AV: document.getElementById('m-av').value,
+          AC: document.getElementById('m-ac').value,
+          PR: document.getElementById('m-pr').value,
+          UI: document.getElementById('m-ui').value,
+          S: document.getElementById('m-s').value,
+          C: document.getElementById('m-c').value,
+          I: document.getElementById('m-i').value,
+          A: document.getElementById('m-a').value
+        };
+        const vec = `AV:${m.AV}/AC:${m.AC}/PR:${m.PR}/UI:${m.UI}/S:${m.S}/C:${m.C}/I:${m.I}/A:${m.A}`;
+        const r = calcCvss(m);
+        document.getElementById('cvss-vector').textContent = vec;
+        document.getElementById('cvss-score').textContent = r.score.toFixed(1);
+        const sev = document.getElementById('cvss-sev');
+        sev.textContent = `Severidad: ${r.sev}`;
+        sev.className = `pill ${r.cls}`;
+        const prog = document.getElementById('cvss-prog');
+        prog.value = r.score;
+        prog.className = r.pcls;
+        document.getElementById('report-pre').textContent = `=== REPORTE PURPLE TEAM (portal.fortaleza.local) ===
+Activo    : portal.fortaleza.local (192.0.2.15)
+Alcance   : RFC 5737 (192.0.2.0/24 · laboratorio aislado)
+Severidad : ${r.score.toFixed(1)} (${r.sev})
+Vector    : CVSS:3.1/${vec}
+
+Evidencia Red Team:
+- Puerto 8080/tcp (api-staging) accesible sin restricción.
+- Cabecera debug=on detectada en entorno de pruebas.
+
+Remediación Blue Team aplicada:
+- Regla UFW aplicada: DENY IN 8080/tcp.
+- Alerta creada ante > 5 fallos SSH en auth.log.
+- Retest verificado sin exposición externa.`;
+      }
+
+      const META = {
+        'est-seg-vm-alpine': {
+          vista: 'vista-vm',
+          top: 'Parte 2 · SEG-19 · Leer registros como analista',
+          pill: 'VM Linux real · Alpine 3.21 (v86)', pillCls: 'pill-lin',
+          desc: 'Reutiliza el entorno existente linux-vm (estado.zst + xterm.js) sin duplicar motores.',
+          id: 'entorno: linux-vm'
+        },
+        'est-seg-python-defensa': {
+          vista: 'vista-py',
+          top: 'Parte 2 · SEG-20 · Tu primer script de detección',
+          pill: 'Python real · Pyodide', pillCls: 'pill-prog',
+          desc: 'Reutiliza el entorno existente programacion (solo Python) para detección defensiva.',
+          id: 'entorno: programacion'
+        },
+        'est-seg-cvss-reporte': {
+          vista: 'vista-cvss',
+          top: 'Parte 4 · SEG-16 · Severidad CVSS 3.1 y reporte final',
+          pill: 'Laboratorio Purple Team · CVSS 3.1', pillCls: 'pill-seg',
+          desc: 'Calcula puntuaciones reales con calcCvssSimple() de seguridad-sim.js.',
+          id: 'entorno: seguridad'
+        }
+      };
+
+      function setEstado(est) {
+        const s = META[est];
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        ['vista-vm', 'vista-py', 'vista-cvss'].forEach(v => { document.getElementById(v).hidden = (v !== s.vista); });
+        document.getElementById('top-nivel').textContent = s.top;
+        const mp = document.getElementById('motor-pill');
+        mp.textContent = s.pill; mp.className = `pill ${s.pillCls}`;
+        document.getElementById('motor-desc').textContent = s.desc;
+        document.getElementById('motor-id').textContent = s.id;
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.querySelectorAll('select').forEach(sel => sel.addEventListener('change', updateCvss));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+      document.getElementById('btn-copiar-rep').addEventListener('click', () => {
+        const txt = document.getElementById('report-pre').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        document.getElementById('copy-rep-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-rep-status').textContent = ''; }, 2000);
+      });
+
+      updateCvss();
+      setEstado('est-seg-vm-alpine');
+    })();
+  </script>
+</body>
+</html>

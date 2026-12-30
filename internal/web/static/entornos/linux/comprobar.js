@@ -50,6 +50,40 @@
     });
   }
 
+
+  // ---------- Ayudas de Seguridad (SEG-19, leer registros como analista) ----------
+  // Lo esperado se calcula con los registros del propio escenario; los números fijos evitan que
+  // un registro cambiado a mano dé por buena otra respuesta.
+  var ATACANTE = '203.0.113.50';
+  var IPRE = /\d{1,3}(?:\.\d{1,3}){3}/;
+  function lineasDe(o, f) { return o.texto(f).split('\n').filter(function (l) { return l; }); }
+  function salidaFinal(o, cmds, texto) {
+    return o.r.estado.ordenes.some(function (x) {
+      var ult = x.etapas[x.etapas.length - 1] || [];
+      return x.ok && cmds.indexOf(ult[0]) >= 0 && x.out === texto;
+    });
+  }
+  function deLin(l) { return l.length ? l.join('\n') + '\n' : ''; }
+  function ipsDeFallos(o) {
+    return lineasDe(o, 'logs/auth.log').filter(function (l) { return /Failed password/.test(l); }).map(function (l) { return l.match(IPRE)[0]; });
+  }
+  function conteoIPs(o) {
+    var c = Object.create(null);
+    ipsDeFallos(o).forEach(function (ip) { c[ip] = (c[ip] || 0) + 1; });
+    return Object.keys(c).sort().map(function (ip) { return String(c[ip]).padStart(7) + ' ' + ip; });
+  }
+  function evidenciaCompleta(o) {
+    var esperado = lineasDe(o, 'logs/auth.log').concat(lineasDe(o, 'logs/web.log')).filter(function (l) { return l.indexOf(ATACANTE) >= 0; });
+    var guardado = lineasDe(o, 'evidencia/atacante.txt').map(function (l) { return l.replace(/^logs\/(auth|web)\.log:/, ''); });
+    if (!guardado.length) return 'Guarda las líneas en evidencia/atacante.txt (primero mkdir evidencia).';
+    if (o.sim.existe(CASA + 'logs/auth.log') !== 'file' || o.sim.existe(CASA + 'logs/web.log') !== 'file') return 'Los registros originales tienen que quedarse donde estaban: copia las líneas con grep, no muevas los archivos.';
+    if (esperado.length !== 17) return 'Los registros cambiaron: vuelve a empezar con Reiniciar.';
+    var faltan = esperado.filter(function (l) { return guardado.indexOf(l) < 0; });
+    if (faltan.length) return 'Faltan ' + faltan.length + ' líneas de ' + ATACANTE + '. Busca en los dos registros: logs/auth.log y logs/web.log.';
+    if (guardado.length !== esperado.length) return 'En evidencia/atacante.txt hay líneas de más: guarda solo las de ' + ATACANTE + '.';
+    return true;
+  }
+
   // [se cumple, mensaje si aprueba, mensaje si falta algo]
   var RETOS = {
     'LIN-1.1.1': [function (o) { return o.usa('pwd'); },
@@ -357,6 +391,83 @@
       if (!o.sim.escucha(3000)) return 'La aplicación no está escuchando en el puerto 3000. Lo que respondió fue nginx, en el puerto 80. Arráncala con sh scripts/arrancar.sh.';
       return respondio(o) || 'Ahora compruébala en su puerto: curl http://localhost:3000/salud.';
     }, 'Bien visto: nginx respondía, pero tu aplicación estaba caída. Ahora sí está arriba.', 'Arranca la aplicación y compruébala en el puerto 3000.'],
+
+    'SEG-19.1.1': [function (o) {
+      if (cuenta(o, 12)) return true;
+      return cuenta(o, 13) ? 'Contaste 13: password también aparece en el inicio de sesión que funcionó. Busca "Failed password".'
+        : 'Cuenta las líneas con Failed password: grep -c "Failed password" logs/auth.log.';
+    }, 'Exacto: 12 intentos fallidos en pocos minutos.', 'Usa grep -c "Failed password" logs/auth.log.'],
+
+    'SEG-19.1.2': [function (o) {
+      var esperado = lineasDe(o, 'logs/auth.log').filter(function (l) { return /invalid user/.test(l); });
+      if (esperado.length === 7 && salidaFinal(o, ['grep'], deLin(esperado))) return true;
+      return o.usa('grep') ? 'Esas no son exactamente las líneas de usuarios que no existen. Busca el texto invalid user.' : '';
+    }, 'Bien: siete intentos con usuarios inventados.', 'Usa grep "invalid user" logs/auth.log.'],
+
+    'SEG-19.1.3': [function (o) {
+      var esperado = lineasDe(o, 'logs/auth.log').filter(function (l) { return /Accepted/.test(l); });
+      if (esperado.length === 2 && salidaFinal(o, ['grep'], deLin(esperado))) return true;
+      return o.muestra(/Accepted password/, 'grep') ? 'Ahí falta el que entró con publickey. Busca solo Accepted, sin decir cómo entró.' : '';
+    }, 'Lo encontraste: deploy entró desde la IP que estaba fallando.', 'Usa grep Accepted logs/auth.log.'],
+
+    'SEG-19.2.1': [function (o) {
+      var ips = ipsDeFallos(o);
+      if (ips.length === 12 && salidaFinal(o, ['grep'], deLin(ips))) return true;
+      return o.muestra(IPRE, 'grep') ? 'Muestra solo las IPs de las líneas Failed: primero grep Failed, después grep -oE con el patrón de la IP.' : '';
+    }, 'Bien: doce IPs, una por cada intento fallido.', 'Usa grep Failed logs/auth.log | grep -oE con el patrón de una IP.'],
+
+    'SEG-19.2.2': [function (o) {
+      var c = conteoIPs(o);
+      if (c.length === 3 && salidaFinal(o, ['uniq'], deLin(c))) return true;
+      return o.usa('uniq') ? 'El conteo no cuadra. Si una IP aparece varias veces, te faltó sort antes de uniq -c. Y cuenta solo las líneas Failed.' : '';
+    }, 'Bien: cada IP con su número de intentos.', 'Usa ... | sort | uniq -c sobre las IPs de los fallos.'],
+
+    'SEG-19.2.3': [function (o) {
+      var c = conteoIPs(o).sort(function (a, b) { return parseFloat(b) - parseFloat(a); });
+      if (c.length === 3 && salidaFinal(o, ['head', 'sort'], c[0] + '\n')) return true;
+      if (salidaFinal(o, ['sort'], deLin(c))) return 'Está ordenado. Ahora quédate solo con la primera línea: head -n 1.';
+      return o.usa('head') ? 'La primera línea no es la IP con más intentos. Ordena por número y de mayor a menor: sort -rn.' : '';
+    }, 'La encontraste: 203.0.113.50, con 7 intentos.', 'Añade | sort -rn | head -n 1 al conteo.'],
+
+    'SEG-19.3.1': [function (o) {
+      return cuenta(o, 6);
+    }, 'Bien: seis respuestas 404, casi todas de la misma IP.', 'Usa grep -c " 404 " logs/web.log.'],
+
+    'SEG-19.3.2': [function (o) {
+      var esperado = lineasDe(o, 'logs/web.log').filter(function (l) { return /union/i.test(l); });
+      if (esperado.length === 2 && salidaFinal(o, ['grep'], deLin(esperado))) return true;
+      return o.muestra(/UNION/, 'grep') ? 'Te falta el que está en minúsculas. Usa -i para que grep no distinga mayúsculas.' : '';
+    }, 'Bien: dos intentos de inyección, en mayúsculas y en minúsculas.', 'Usa grep -i union logs/web.log.'],
+
+    'SEG-19.3.3': [function (o) {
+      var esperado = lineasDe(o, 'logs/web.log').filter(function (l) { return l.indexOf(ATACANTE) >= 0 && / 200 /.test(l); });
+      if (esperado.length === 1 && salidaFinal(o, ['grep'], deLin(esperado))) return true;
+      return o.usa('grep') ? 'Muestra solo las peticiones de ' + ATACANTE + ' con respuesta 200: dos grep seguidos.' : '';
+    }, 'Entró al panel: ya tienes todo el recorrido del atacante.', 'Usa grep 203.0.113.50 logs/web.log | grep " 200 ".'],
+
+    'SEG-19.4.1': [function (o) { return evidenciaCompleta(o); },
+      'Evidencia guardada sin tocar los originales.', 'Crea evidencia y guarda ahí las líneas de 203.0.113.50 de los dos registros.'],
+
+    'SEG-19.4.2': [function (o) {
+      var ev = evidenciaCompleta(o);
+      if (ev !== true) return ev;
+      var m = o.sim.leerModo(CASA + 'evidencia/atacante.txt');
+      if (m === '400') return true;
+      if (/^[67]/.test(m)) return 'Todavía puedes modificarla (' + m + '). Déjala en solo lectura: chmod 400.';
+      return 'Con ' + m + ' otros también pueden leerla. Solo para ti y solo lectura: chmod 400.';
+    }, 'Evidencia en solo lectura, solo para ti.', 'Usa chmod 400 evidencia/atacante.txt.'],
+
+    'SEG-19.4.3': [function (o) {
+      var ev = evidenciaCompleta(o);
+      if (ev !== true) return ev;
+      if (o.sim.leerModo(CASA + 'evidencia/atacante.txt') !== '400') return 'La evidencia tiene que seguir en solo lectura: chmod 400 evidencia/atacante.txt.';
+      var inf = o.texto('evidencia/informe.txt');
+      if (!inf.trim()) return 'Escribe el informe en evidencia/informe.txt.';
+      if (inf.indexOf(ATACANTE) < 0) return 'Falta la IP atacante en el informe.';
+      if (!/(^|\D)7(\D|$)/.test(inf)) return /(^|\D)12(\D|$)/.test(inf) ? '12 son todos los fallos. De esta IP fueron 7.' : 'Falta cuántos intentos fallidos hizo esa IP.';
+      if (!/deploy/.test(inf)) return 'Falta el usuario con el que entró.';
+      return true;
+    }, '¡Caso documentado! Leíste los registros como un analista del equipo azul.', 'Escribe la IP, los 7 fallos y el usuario deploy en evidencia/informe.txt.'],
 
     'LIN-11.4.3': [function (o) {
       if (o.sim.existe(CASA + 'logs/app.log') !== 'file' || o.texto('incidente/app.log') !== o.texto('logs/app.log')) return 'Guarda una copia de logs/app.log en incidente/ (con cp, sin mover el original).';

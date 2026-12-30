@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 29 · 2/3 · PostgreSQL 17 real y Panel admin (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2d1218;
+      --error-texto: #fda4af;
+      --error-borde: #fb7185;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fff1f2;
+      --error-texto: #9f1239;
+      --error-borde: #be123c;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, textarea { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 800;
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .pill-rol.admin {
+      border-color: color-mix(in srgb, var(--aviso-borde) 65%, var(--linea));
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1320px; margin: 0 auto; padding: 18px 24px 36px; display: flex; flex-direction: column; gap: 14px; }
+
+    .aula-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 13px;
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+    .migas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .migas a { font-size: 12.5px; font-weight: 700; color: var(--senal); }
+    .migas-sep { color: var(--secundario); font-size: 12px; }
+    .migas-act { font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .top-der { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .prog-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+
+    progress {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      border-radius: 999px;
+      background: var(--superficie-elevada);
+      block-size: 10px;
+      inline-size: 160px;
+      display: block;
+    }
+    progress.prog-lg { block-size: 12px; inline-size: 100%; }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .btn-senal {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 20px; border-radius: 10px;
+      background: var(--senal); color: var(--tinta-senal);
+      border: 1px solid var(--senal); font-weight: 800; font-size: 13.5px; white-space: nowrap;
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 9px;
+      background: var(--superficie-elevada); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 12.5px; white-space: nowrap;
+    }
+    .btn-sim {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 34px; padding: 0 13px; border-radius: 9px;
+      background: var(--fondo); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 12px; white-space: nowrap;
+    }
+
+    .tarea-strip {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 13px;
+      padding: 13px 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--senal); margin: 0 0 2px; }
+    .tarea-strip p { margin: 0; font-size: 13.5px; color: var(--texto); max-width: 78ch; }
+    .tarea-strip code {
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.5px;
+    }
+    details.pista-mini {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 8px 13px; min-width: 240px; max-width: 380px;
+    }
+    details.pista-mini summary { cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--texto); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    details.pista-mini summary::-webkit-details-marker { display: none; }
+    details.pista-mini summary::after { content: "▾"; color: var(--secundario); }
+    details.pista-mini[open] summary::after { content: "▴"; }
+    details.pista-mini p { margin: 7px 0 0; font-size: 12.5px; color: var(--secundario); }
+
+    .sql-grid {
+      display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: stretch;
+    }
+    .explorer, .console-panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 15px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .explorer { padding: 14px; gap: 10px; }
+    .exp-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+    .exp-cab strong { font-size: 13.5px; }
+    .exp-db { font-size: 12px; font-weight: 700; color: var(--senal); }
+
+    details.tabla-det {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px; padding: 9px 11px;
+    }
+    details.tabla-det summary {
+      cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--texto);
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    details.tabla-det summary::-webkit-details-marker { display: none; }
+    details.tabla-det summary::after { content: "▾"; color: var(--secundario); }
+    details.tabla-det[open] summary::after { content: "▴"; }
+    .col-list { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .col-list li { display: flex; justify-content: space-between; gap: 6px; color: var(--secundario); }
+    .col-list code { color: var(--texto); font-size: 11.5px; }
+
+    .exp-nota {
+      margin-top: auto; padding: 10px 11px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 11.5px; color: var(--secundario); line-height: 1.42;
+    }
+    .exp-nota strong { color: var(--texto); }
+
+    .panel-cab {
+      padding: 12px 18px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      height: 32px; padding: 0 13px; border-radius: 9px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 14%, var(--superficie)); color: var(--texto);
+    }
+
+    .pill-motor {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      border: 1px solid color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+      color: var(--senal); white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito); white-space: nowrap;
+    }
+    .pill-aviso {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); white-space: nowrap;
+    }
+    .pill-info {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--borde-control); white-space: nowrap;
+    }
+
+    .panel-cuerpo { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .atajos-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .atajo-sql {
+      height: 29px; padding: 0 10px; border-radius: 8px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; font-weight: 700;
+    }
+    .sql-editor {
+      width: 100%; min-height: 152px; padding: 12px 14px; border-radius: 11px; resize: vertical;
+      background: var(--codigo-fondo); border: 1px solid var(--borde-control);
+      color: var(--texto); font-size: 13px; line-height: 1.5;
+    }
+    .acciones-sql { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .acciones-izq { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .err-sql {
+      border-radius: 11px; border: 1px solid var(--error-borde);
+      background: var(--error-fondo); color: var(--error-texto);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+    }
+    .err-sql strong { color: var(--error-texto); }
+    .err-sql details summary { cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--error-texto); }
+    .err-sql pre {
+      margin: 6px 0 0; padding: 8px 10px; border-radius: 8px;
+      background: var(--codigo-fondo); color: var(--texto); border: 1px solid var(--linea);
+      font-size: 12px; overflow-x: auto;
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      border: 1px solid var(--linea);
+      border-radius: 11px;
+      background: var(--fondo);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    table.data-table caption {
+      caption-side: top;
+      text-align: left;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--secundario);
+      background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea);
+    }
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--superficie);
+      color: var(--texto);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--linea);
+      white-space: nowrap;
+    }
+    table.data-table tbody td {
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--linea);
+      color: var(--texto);
+      white-space: nowrap;
+    }
+    table.data-table tbody tr:last-child td { border-bottom: 0; }
+    table.data-table thead th.num { text-align: right; }
+    table.data-table td.num { font-family: "JetBrains Mono", ui-monospace, monospace; text-align: right; }
+
+    .plan-box {
+      padding: 13px 14px; border-radius: 11px;
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      font-size: 12.5px; line-height: 1.55; margin: 0; overflow-x: auto;
+    }
+
+    .panel-pie {
+      padding: 12px 18px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .pie-izq { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .status-live { font-size: 12.5px; font-weight: 600; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+
+    /* Estado 2: Cargando PGlite */
+    .estado-card {
+      margin: auto 0; padding: 30px 28px; border-radius: 13px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .estado-card h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .estado-card p { margin: 0; color: var(--secundario); font-size: 14px; max-width: 64ch; }
+    .prog-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .prog-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+    .stats-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stat-tile {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px; padding: 11px 13px;
+    }
+    .stat-tile span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .stat-tile strong { display: block; font-size: 15px; margin-top: 3px; color: var(--texto); }
+    .desglose-nota {
+      padding: 10px 13px; border-radius: 10px; font-size: 12.5px; color: var(--secundario);
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+
+    /* Estado 3: /admin Motores reales */
+    .admin-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .admin-hero h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.025em; }
+    .admin-hero p.sub { margin: 0; color: var(--secundario); max-width: 68ch; }
+    .admin-status-bar {
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--superficie); border: 1px solid var(--linea);
+      font-size: 13px; font-weight: 600; color: var(--secundario);
+    }
+    .admin-status-bar.ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .kpi-card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 13px;
+      padding: 15px 18px;
+    }
+    .kpi-card span { display: block; font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi-card strong { display: block; font-size: 26px; margin-top: 4px; letter-spacing: -0.02em; }
+    .kpi-card small { display: block; font-size: 12px; color: var(--secundario); margin-top: 2px; }
+
+    .motores-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .motor-card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 15px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .motor-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .motor-cab h2 { margin: 2px 0 0; font-size: 18px; }
+    .motor-flag { font-size: 12px; color: var(--senal); font-weight: 700; }
+
+    .seg-group {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 6px;
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px;
+    }
+    .seg-btn {
+      flex: 1 1 auto; min-height: 34px; padding: 0 12px; border-radius: 8px;
+      background: transparent; border: 1px solid transparent;
+      font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--senal); color: var(--tinta-senal); border-color: var(--senal);
+    }
+
+    .specs-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .spec-item {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 9px; padding: 9px 11px;
+    }
+    .spec-item span { display: block; font-size: 11px; font-weight: 700; color: var(--secundario); }
+    .spec-item strong { display: block; font-size: 13px; margin-top: 2px; }
+    .motor-lim { margin: 0; font-size: 12.5px; color: var(--secundario); line-height: 1.48; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 29 · 2/3 · PostgreSQL 17 real (PGlite) y /admin Motores reales</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos" role="group" aria-label="Estados de SQL real y administración">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-pg-listo" aria-pressed="true">1 · PostgreSQL 17 listo</button>
+      <button type="button" class="modo-btn" id="est-pg-cargando" aria-pressed="false">2 · Primera carga PGlite</button>
+      <button type="button" class="modo-btn" id="est-admin-reales" aria-pressed="false">3 · /admin Motores reales</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+            <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+            <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+            <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol" id="cab-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" id="nav-rutas" aria-current="page">Rutas</a>
+          <a href="#guia">Guía rápida</a>
+          <a href="#admin" id="nav-admin" hidden>Panel admin</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" id="cab-av" aria-hidden="true">AR</span><span id="cab-nom">Ana Ruiz</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Estados 1 y 2: Entorno SQL real -->
+    <div id="bloque-sql" style="display:flex;flex-direction:column;gap:14px;">
+      <section class="aula-top" aria-label="Contexto del reto SQL">
+        <div class="migas">
+          <a href="#ruta-bd">‹ Ruta 03 · Bases de datos</a>
+          <span class="migas-sep" aria-hidden="true">·</span>
+          <span class="migas-act">Nivel 2 · SQL-2.3</span>
+          <span class="pill-motor">PostgreSQL 17 real · en tu navegador</span>
+        </div>
+        <div class="top-der">
+          <span class="prog-lbl" id="lbl-sql-prog">Parte 2 de 4 · 62 %</span>
+          <progress value="62" max="100" aria-labelledby="lbl-sql-prog"></progress>
+          <button type="button" class="btn-sim" id="btn-pg-sim">Usar simulador ligero</button>
+        </div>
+      </section>
+
+      <section class="tarea-strip" aria-label="Consigna del reto">
+        <div>
+          <p class="kicker">Tu tarea · SQL-2.3 · Consulta agrupada</p>
+          <p>Lista el <code>nombre</code> y el total gastado de cada alumno con pedidos <code>confirmado</code>, ordenando el resultado de mayor a menor importe.</p>
+        </div>
+        <details class="pista-mini">
+          <summary>Ver pista</summary>
+          <p>Une <code>alumnos</code> con <code>pedidos</code> por <code>alumno_id</code>, filtra con <code>WHERE</code> y agrupa con <code>GROUP BY a.nombre</code>.</p>
+        </details>
+      </section>
+
+      <div class="sql-grid">
+        <aside class="explorer" aria-label="Explorador de base de datos">
+          <div class="exp-cab">
+            <strong>Explorador</strong>
+            <span class="exp-db mono">academia_db</span>
+          </div>
+
+          <details class="tabla-det" open>
+            <summary>alumnos <span class="mono" style="font-size:11px;color:var(--secundario);">6 filas</span></summary>
+            <ul class="col-list">
+              <li><code>id</code><span>entero (PK)</span></li>
+              <li><code>nombre</code><span>texto</span></li>
+              <li><code>correo</code><span>texto</span></li>
+              <li><code>pais</code><span>texto</span></li>
+            </ul>
+          </details>
+
+          <details class="tabla-det" open>
+            <summary>pedidos <span class="mono" style="font-size:11px;color:var(--secundario);">12 filas</span></summary>
+            <ul class="col-list">
+              <li><code>id</code><span>entero (PK)</span></li>
+              <li><code>alumno_id</code><span>entero (FK)</span></li>
+              <li><code>total</code><span>numérico</span></li>
+              <li><code>estado</code><span>texto</span></li>
+            </ul>
+          </details>
+
+          <div class="exp-nota">
+            <strong>Motor PGlite 0.6.4:</strong> ejecuta PostgreSQL 17 real sobre WebAssembly. Usa una sola base (<code>academia_db</code>) sin modo MySQL ni <code>CREATE DATABASE</code>.
+          </div>
+        </aside>
+
+        <section class="console-panel" aria-label="Consola PostgreSQL 17">
+          <div class="panel-cab">
+            <div class="tabs" role="tablist" aria-label="Secciones de la consola SQL">
+              <button type="button" class="tab-btn" role="tab" id="tab-pg-consulta" aria-selected="true">Consulta</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-pg-tablas" aria-selected="false">Tablas</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-pg-explain" aria-selected="false">Plan EXPLAIN</button>
+            </div>
+            <span class="pill-ok" id="pill-pg-estado">Motor listo · PGlite 0.6.4</span>
+          </div>
+
+          <!-- Estado 1: PostgreSQL 17 listo -->
+          <div class="panel-cuerpo" id="vista-pg-listo">
+            <div id="sub-pg-consulta" style="display:flex;flex-direction:column;gap:11px;">
+              <div class="atajos-fila" role="group" aria-label="Atajos SQL">
+                <button type="button" class="atajo-sql" data-kw="SELECT ">SELECT</button>
+                <button type="button" class="atajo-sql" data-kw="WHERE ">WHERE</button>
+                <button type="button" class="atajo-sql" data-kw="JOIN ">JOIN</button>
+                <button type="button" class="atajo-sql" data-kw="UPDATE ">UPDATE</button>
+                <button type="button" class="atajo-sql" data-kw="CREATE TABLE ">CREATE TABLE</button>
+                <button type="button" class="atajo-sql" data-kw="EXPLAIN ">EXPLAIN</button>
+              </div>
+
+              <label for="pg-sql" style="font-size:12px;font-weight:700;color:var(--secundario);">Editor SQL · academia_db</label>
+              <textarea class="sql-editor" id="pg-sql" rows="6" spellcheck="false">SELECT a.nombre, COUNT(p.id) AS pedidos, SUM(p.total) AS total_gastado, p.estado
+FROM alumnos a
+JOIN pedidos p ON p.alumno_id = a.id
+WHERE p.estado = 'confirmado'
+GROUP BY a.nombre, p.estado
+ORDER BY total_gastado DESC;</textarea>
+
+              <div class="acciones-sql">
+                <div class="acciones-izq">
+                  <button type="button" class="btn-sec" id="btn-pg-run">▶ Ejecutar SQL</button>
+                  <button type="button" class="btn-sim" id="btn-pg-plan">Plan EXPLAIN</button>
+                  <button type="button" class="btn-sim" id="btn-pg-error">Simular error SQL</button>
+                </div>
+                <div class="tabs" role="tablist" aria-label="Salida de consulta">
+                  <button type="button" class="tab-btn" role="tab" id="out-tab-res" aria-selected="true">Resultados</button>
+                  <button type="button" class="tab-btn" role="tab" id="out-tab-msg" aria-selected="false">Mensajes (<span id="msg-count">0</span>)</button>
+                </div>
+              </div>
+
+              <div class="err-sql" id="pg-error-box" role="alert" hidden>
+                <div><strong>Error en tu consulta:</strong> no existe la columna <code>totales</code> en la tabla <code>pedidos</code>.</div>
+                <div>Sugerencia: revisa el explorador de <code>academia_db</code>; la columna se llama <code>total</code>.</div>
+                <details id="det-err-pg">
+                  <summary>Ver detalle técnico de PostgreSQL</summary>
+                  <pre class="mono">ERROR: column p.totales does not exist
+LINE 1: SELECT a.nombre, SUM(p.totales) AS total_gastado</pre>
+                </details>
+              </div>
+
+              <div class="table-wrapper" id="pg-tabla-wrap" tabindex="0" role="region" aria-labelledby="cap-pg-res">
+                <table class="data-table">
+                  <caption id="cap-pg-res">Resultados de academia_db · 4 filas en 2,4 ms</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">nombre</th>
+                      <th scope="col" class="num">pedidos</th>
+                      <th scope="col" class="num">total_gastado</th>
+                      <th scope="col">estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Ana Ruiz</td><td class="num">4</td><td class="num">480.00</td><td>confirmado</td></tr>
+                    <tr><td>Luis Vera</td><td class="num">3</td><td class="num">315.50</td><td>confirmado</td></tr>
+                    <tr><td>Sofía Mora</td><td class="num">2</td><td class="num">240.00</td><td>confirmado</td></tr>
+                    <tr><td>Diego Paz</td><td class="num">1</td><td class="num">95.00</td><td>confirmado</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div id="pg-msg-wrap" hidden style="padding:12px 14px;border-radius:10px;background:var(--fondo);border:1px solid var(--linea);font-size:13px;color:var(--secundario);">
+                Sin advertencias ni errores en la última ejecución. PostgreSQL 17 devolvió 4 filas en 2,4 ms.
+              </div>
+            </div>
+
+            <div id="sub-pg-tablas" hidden>
+              <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-pg-esquema">
+                <table class="data-table">
+                  <caption id="cap-pg-esquema">Esquema activo en academia_db</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tabla</th>
+                      <th scope="col" class="num">Filas</th>
+                      <th scope="col">Clave primaria</th>
+                      <th scope="col">Columnas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="mono">alumnos</td><td class="num">6</td><td class="mono">id</td><td>id, nombre, correo, pais</td></tr>
+                    <tr><td class="mono">pedidos</td><td class="num">12</td><td class="mono">id</td><td>id, alumno_id, total, estado</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="sub-pg-explain" hidden>
+              <pre class="plan-box mono">Sort  (cost=14.80..14.92 rows=6 width=48)
+  Sort Key: (sum(p.total)) DESC
+  ->  HashAggregate  (cost=13.50..13.98 rows=6 width=48)
+        Group Key: a.nombre
+        ->  Hash Join  (cost=4.10..12.10 rows=10 width=28)
+              Hash Cond: (p.alumno_id = a.id)
+              ->  Seq Scan on pedidos p  (cost=0.00..7.20 rows=10 width=14)
+                    Filter: (estado = 'confirmado'::text)
+              ->  Hash  (cost=3.00..3.00 rows=6 width=18)
+                    ->  Seq Scan on alumnos a  (cost=0.00..3.00 rows=6 width=18)</pre>
+              <p style="margin:8px 0 0;font-size:12.5px;color:var(--secundario);">Nota: PGlite muestra el plan real de PostgreSQL 17, aunque no incluye la comparativa guiada antes/después de crear un índice que sí ofrece el simulador ligero.</p>
+            </div>
+          </div>
+
+          <!-- Estado 2: Primera carga PGlite -->
+          <div class="panel-cuerpo" id="vista-pg-cargando" hidden>
+            <div class="estado-card">
+              <div><span class="pill-info">Primera vez · se guarda en caché</span></div>
+              <h2>Preparando PostgreSQL 17 en tu navegador…</h2>
+              <p>Estamos cargando PGlite 0.6.4 (licencia Apache 2.0 / PostgreSQL) en WebAssembly con los mismos 32 retos y tablas de SQL-1 a SQL-8.</p>
+
+              <div class="prog-wrap">
+                <div class="prog-meta">
+                  <span id="lbl-carga-pg">Cargando motor PostgreSQL 17</span>
+                  <span class="mono">54 %</span>
+                </div>
+                <progress class="prog-lg" id="prog-pg" value="54" max="100" aria-labelledby="lbl-carga-pg"></progress>
+              </div>
+
+              <div class="stats-3">
+                <div class="stat-tile"><span>Descarga comprimida</span><strong>3,2 de 5,9 MB</strong></div>
+                <div class="stat-tile"><span>Memoria estimada</span><strong>~128 MB RAM</strong></div>
+                <div class="stat-tile"><span>Arranque estimado</span><strong>1,2–1,5 s PC · 6–10 s móvil</strong></div>
+              </div>
+
+              <div class="desglose-nota">
+                El simulador SQL ligero pesa <strong>~30 KB</strong> y arranca al instante, pero no ejecuta el motor PostgreSQL 17 real ni sus errores nativos.
+              </div>
+
+              <div>
+                <button type="button" class="btn-sec" id="btn-pg-sim-carga">Usar simulador SQL ligero</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-pie">
+            <div class="pie-izq">
+              <button type="button" class="btn-sec" id="btn-pg-reset">↺ Reiniciar base</button>
+              <span class="status-live" id="pg-status" role="status" aria-live="polite">Mismos 32 retos y tablas de referencia que el simulador</span>
+            </div>
+            <button type="button" class="btn-senal" id="btn-pg-comprobar">Comprobar</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Estado 3: /admin Motores reales en el navegador -->
+    <section id="vista-admin-reales" hidden aria-labelledby="tit-admin-reales" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="admin-hero">
+        <div>
+          <p class="kicker">Panel admin · Banderas de motores WebAssembly</p>
+          <h1 id="tit-admin-reales">Motores reales en el navegador</h1>
+          <p class="sub">Elige cuándo abrir Linux Alpine (v86) y PostgreSQL 17 (PGlite) al alumnado. Mientras una bandera siga apagada, el alumnado mantiene el simulador ligero sin descargas grandes.</p>
+        </div>
+        <a class="btn-sec" href="#admin-resumen">← Volver al resumen admin</a>
+      </div>
+
+      <div class="admin-status-bar" id="admin-status" role="status" aria-live="polite">
+        Configuración inicial: Linux real en vista previa solo para administradores; PostgreSQL 17 real apagado.
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span>Motores disponibles</span>
+          <strong id="kpi-total">2</strong>
+          <small>v86 (Alpine 3.21) y PGlite (PostgreSQL 17)</small>
+        </div>
+        <div class="kpi-card">
+          <span>Abiertos al alumnado</span>
+          <strong id="kpi-abiertos">0 de 2</strong>
+          <small>Reciben la descarga WebAssembly en primera visita</small>
+        </div>
+        <div class="kpi-card">
+          <span>Vista previa admin</span>
+          <strong id="kpi-preview">1 activo</strong>
+          <small>Disponible solo para entorno-linux-vm</small>
+        </div>
+      </div>
+
+      <div class="motores-grid">
+        <!-- Tarjeta 1: entorno-linux-vm -->
+        <article class="motor-card" aria-labelledby="tit-linux-flag">
+          <div class="motor-cab">
+            <div>
+              <span class="motor-flag mono">entorno-linux-vm</span>
+              <h2 id="tit-linux-flag">Terminal Linux real (Alpine 3.21 · v86)</h2>
+            </div>
+            <span class="pill-aviso" id="badge-linux">Solo administradores</span>
+          </div>
+
+          <div class="seg-group" role="group" aria-label="Visibilidad de entorno-linux-vm">
+            <button type="button" class="seg-btn" data-motor="linux" data-modo="off" aria-pressed="false">Apagado</button>
+            <button type="button" class="seg-btn" data-motor="linux" data-modo="admin" aria-pressed="true">Solo administradores</button>
+            <button type="button" class="seg-btn" data-motor="linux" data-modo="todos" aria-pressed="false">Todos los estudiantes</button>
+          </div>
+
+          <div class="specs-2x2">
+            <div class="spec-item"><span>Alcance</span><strong>LIN-1 y LIN-2 · 8 retos</strong></div>
+            <div class="spec-item"><span>Primera descarga</span><strong>~5,6 MB (luego caché)</strong></div>
+            <div class="spec-item"><span>Memoria</span><strong>~170 MB (VM 96 MB)</strong></div>
+            <div class="spec-item"><span>Arranque caché</span><strong>~0,13 s (PC 4 núcleos)</strong></div>
+          </div>
+
+          <p class="motor-lim">
+            Sin internet, sin <code>apk add</code>, sin <code>su</code>/root y solo 32 bits. El disco raíz vive en memoria RAM (<code>df /</code> no encuentra disco). Con la bandera apagada, los administradores ven la vista previa real y el alumnado sigue en <code>linux-sim.js</code>.
+          </p>
+        </article>
+
+        <!-- Tarjeta 2: entorno-sql-pg -->
+        <article class="motor-card" aria-labelledby="tit-pg-flag">
+          <div class="motor-cab">
+            <div>
+              <span class="motor-flag mono">entorno-sql-pg</span>
+              <h2 id="tit-pg-flag">PostgreSQL 17 real (PGlite 0.6.4)</h2>
+            </div>
+            <span class="pill-info" id="badge-pg">Apagado</span>
+          </div>
+
+          <div class="seg-group" role="group" aria-label="Visibilidad de entorno-sql-pg">
+            <button type="button" class="seg-btn" data-motor="pg" data-modo="off" aria-pressed="true">Apagado</button>
+            <button type="button" class="seg-btn" data-motor="pg" data-modo="todos" aria-pressed="false">Encendido para todos</button>
+          </div>
+
+          <div class="specs-2x2">
+            <div class="spec-item"><span>Alcance</span><strong>SQL-1 a SQL-8 · 32 retos</strong></div>
+            <div class="spec-item"><span>Primera descarga</span><strong>~5,9 MB (vs ~30 KB)</strong></div>
+            <div class="spec-item"><span>Memoria</span><strong>~128 MB RAM</strong></div>
+            <div class="spec-item"><span>Arranque</span><strong>1,2–1,5 s PC · 6–10 s móvil</strong></div>
+          </div>
+
+          <p class="motor-lim">
+            Sin vista previa exclusiva para administradores: se controla solo por bandera. Frente al simulador ligero pierde multi-base (<code>CREATE DATABASE</code>, <code>USE</code>, <code>\c</code>), modo MySQL y la comparativa de plan antes/después de índices. Los errores nativos llegan en inglés y los comunes se explican en español.
+          </p>
+        </article>
+      </div>
+
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-comparativa">
+        <table class="data-table">
+          <caption id="cap-comparativa">Comparativa técnica rápida para decidir activación</caption>
+          <thead>
+            <tr>
+              <th scope="col">Bandera</th>
+              <th scope="col">Motor</th>
+              <th scope="col">Primera carga</th>
+              <th scope="col">Memoria</th>
+              <th scope="col">Alcance</th>
+              <th scope="col">Vista previa admin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">entorno-linux-vm</td>
+              <td>v86 0.5.530 + Alpine 3.21 + xterm.js 6.0.0</td>
+              <td>~5,6 MB</td>
+              <td>~170 MB</td>
+              <td>LIN-1 y LIN-2 (8 retos)</td>
+              <td>Sí (activa con bandera apagada)</td>
+            </tr>
+            <tr>
+              <td class="mono">entorno-sql-pg</td>
+              <td>PGlite 0.6.4 (PostgreSQL 17)</td>
+              <td>~5,9 MB</td>
+              <td>~128 MB</td>
+              <td>SQL-1 a SQL-8 (32 retos)</td>
+              <td>No (bandera general)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const bloqueSql = document.getElementById("bloque-sql");
+    const vistaPgListo = document.getElementById("vista-pg-listo");
+    const vistaPgCarga = document.getElementById("vista-pg-cargando");
+    const vistaAdmin = document.getElementById("vista-admin-reales");
+    const btnListo = document.getElementById("est-pg-listo");
+    const btnCarga = document.getElementById("est-pg-cargando");
+    const btnAdmin = document.getElementById("est-admin-reales");
+    const pillPgEstado = document.getElementById("pill-pg-estado");
+    const pgStatus = document.getElementById("pg-status");
+
+    const cabRol = document.getElementById("cab-rol");
+    const cabAv = document.getElementById("cab-av");
+    const cabNom = document.getElementById("cab-nom");
+    const navRutas = document.getElementById("nav-rutas");
+    const navAdmin = document.getElementById("nav-admin");
+
+    function setEstado(key) {
+      btnListo.setAttribute("aria-pressed", String(key === "listo"));
+      btnCarga.setAttribute("aria-pressed", String(key === "cargando"));
+      btnAdmin.setAttribute("aria-pressed", String(key === "admin"));
+
+      if (key === "admin") {
+        bloqueSql.hidden = true;
+        vistaAdmin.hidden = false;
+        cabRol.textContent = "Admin";
+        cabRol.classList.add("admin");
+        cabAv.textContent = "AD";
+        cabNom.textContent = "Admin";
+        navRutas.removeAttribute("aria-current");
+        navAdmin.hidden = false;
+        navAdmin.setAttribute("aria-current", "page");
+      } else {
+        bloqueSql.hidden = false;
+        vistaAdmin.hidden = true;
+        vistaPgListo.hidden = key !== "listo";
+        vistaPgCarga.hidden = key !== "cargando";
+        cabRol.textContent = "Estudiante";
+        cabRol.classList.remove("admin");
+        cabAv.textContent = "AR";
+        cabNom.textContent = "Ana Ruiz";
+        navRutas.setAttribute("aria-current", "page");
+        navAdmin.hidden = true;
+        navAdmin.removeAttribute("aria-current");
+        if (key === "listo") {
+          pillPgEstado.className = "pill-ok";
+          pillPgEstado.textContent = "Motor listo · PGlite 0.6.4";
+          pgStatus.className = "status-live";
+          pgStatus.textContent = "Mismos 32 retos y tablas de referencia que el simulador";
+        } else {
+          pillPgEstado.className = "pill-info";
+          pillPgEstado.textContent = "Cargando · 54 %";
+          pgStatus.className = "status-live";
+          pgStatus.textContent = "Descargando PostgreSQL 17 (3,2 de 5,9 MB)…";
+        }
+      }
+    }
+
+    btnListo.addEventListener("click", () => setEstado("listo"));
+    btnCarga.addEventListener("click", () => setEstado("cargando"));
+    btnAdmin.addEventListener("click", () => setEstado("admin"));
+
+    // Pestañas superiores de consola SQL
+    const mainTabs = [
+      ["tab-pg-consulta", "sub-pg-consulta"],
+      ["tab-pg-tablas", "sub-pg-tablas"],
+      ["tab-pg-explain", "sub-pg-explain"],
+    ];
+    function activarMainTab(tabId) {
+      for (const [t, p] of mainTabs) {
+        document.getElementById(t).setAttribute("aria-selected", String(t === tabId));
+        document.getElementById(p).hidden = t !== tabId;
+      }
+    }
+    mainTabs.forEach(([t]) => {
+      document.getElementById(t).addEventListener("click", () => activarMainTab(t));
+    });
+    document.getElementById("btn-pg-plan").addEventListener("click", () => activarMainTab("tab-pg-explain"));
+
+    // Atajos SQL
+    const sqlInput = document.getElementById("pg-sql");
+    document.querySelectorAll(".atajo-sql").forEach((b) => {
+      b.addEventListener("click", () => {
+        sqlInput.value = sqlInput.value.trimEnd() + "\n" + b.dataset.kw;
+        sqlInput.focus();
+      });
+    });
+
+    // Salida Resultados / Mensajes / Error SQL
+    const errBox = document.getElementById("pg-error-box");
+    const detErr = document.getElementById("det-err-pg");
+    const tblWrap = document.getElementById("pg-tabla-wrap");
+    const msgWrap = document.getElementById("pg-msg-wrap");
+    const msgCount = document.getElementById("msg-count");
+    const outRes = document.getElementById("out-tab-res");
+    const outMsg = document.getElementById("out-tab-msg");
+
+    outRes.addEventListener("click", () => {
+      outRes.setAttribute("aria-selected", "true");
+      outMsg.setAttribute("aria-selected", "false");
+      tblWrap.hidden = false;
+      msgWrap.hidden = true;
+    });
+    outMsg.addEventListener("click", () => {
+      outRes.setAttribute("aria-selected", "false");
+      outMsg.setAttribute("aria-selected", "true");
+      tblWrap.hidden = true;
+      msgWrap.hidden = false;
+    });
+
+    document.getElementById("btn-pg-error").addEventListener("click", () => {
+      activarMainTab("tab-pg-consulta");
+      errBox.hidden = false;
+      detErr.open = false;
+      msgCount.textContent = "1";
+      pgStatus.className = "status-live";
+      pgStatus.textContent = "Revisa la explicación en español o despliega el detalle técnico de PostgreSQL.";
+    });
+
+    document.getElementById("btn-pg-run").addEventListener("click", () => {
+      activarMainTab("tab-pg-consulta");
+      errBox.hidden = true;
+      tblWrap.hidden = false;
+      msgWrap.hidden = true;
+      outRes.setAttribute("aria-selected", "true");
+      outMsg.setAttribute("aria-selected", "false");
+      msgCount.textContent = "0";
+      pgStatus.className = "status-live ok";
+      pgStatus.textContent = "Consulta ejecutada en PostgreSQL 17 · 4 filas en 2,4 ms.";
+    });
+
+    document.getElementById("btn-pg-reset").addEventListener("click", () => {
+      setEstado("listo");
+      activarMainTab("tab-pg-consulta");
+      errBox.hidden = true;
+      msgCount.textContent = "0";
+      pgStatus.className = "status-live";
+      pgStatus.textContent = "Base academia_db restaurada con sus datos iniciales.";
+    });
+
+    document.getElementById("btn-pg-comprobar").addEventListener("click", () => {
+      setEstado("listo");
+      errBox.hidden = true;
+      pgStatus.className = "status-live ok";
+      pgStatus.textContent = "✓ Reto SQL-2.3 comprobado contra los resultados de referencia.";
+    });
+
+    ["btn-pg-sim", "btn-pg-sim-carga"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", () => {
+        pgStatus.className = "status-live";
+        pgStatus.textContent = "Cambiando vista al simulador SQL ligero (~30 KB, arranque inmediato).";
+      });
+    });
+
+    // Panel /admin Motores reales
+    const estadoMotores = { linux: "admin", pg: "off" };
+    const kpiAbiertos = document.getElementById("kpi-abiertos");
+    const kpiPreview = document.getElementById("kpi-preview");
+    const badgeLinux = document.getElementById("badge-linux");
+    const badgePg = document.getElementById("badge-pg");
+    const adminStatus = document.getElementById("admin-status");
+
+    function renderAdmin() {
+      const abiertos = (estadoMotores.linux === "todos" ? 1 : 0) + (estadoMotores.pg === "todos" ? 1 : 0);
+      const preview = estadoMotores.linux === "admin" ? 1 : 0;
+      kpiAbiertos.textContent = `${abiertos} de 2`;
+      kpiPreview.textContent = preview === 1 ? "1 activo" : "0 activos";
+
+      if (estadoMotores.linux === "todos") {
+        badgeLinux.className = "pill-ok";
+        badgeLinux.textContent = "Todos los estudiantes";
+      } else if (estadoMotores.linux === "admin") {
+        badgeLinux.className = "pill-aviso";
+        badgeLinux.textContent = "Solo administradores";
+      } else {
+        badgeLinux.className = "pill-info";
+        badgeLinux.textContent = "Apagado";
+      }
+
+      if (estadoMotores.pg === "todos") {
+        badgePg.className = "pill-ok";
+        badgePg.textContent = "Encendido para todos";
+      } else {
+        badgePg.className = "pill-info";
+        badgePg.textContent = "Apagado";
+      }
+
+      document.querySelectorAll(".seg-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(estadoMotores[b.dataset.motor] === b.dataset.modo));
+      });
+    }
+
+    document.querySelectorAll(".seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        estadoMotores[b.dataset.motor] = b.dataset.modo;
+        renderAdmin();
+        const nom = b.dataset.motor === "linux" ? "entorno-linux-vm" : "entorno-sql-pg";
+        const etq = b.textContent;
+        adminStatus.className = "admin-status-bar ok";
+        adminStatus.textContent = `Bandera ${nom} cambiada a «${etq}». Los indicadores se actualizaron al instante.`;
+      });
+    });
+
+    renderAdmin();
+  </script>
+</body>
+</html>

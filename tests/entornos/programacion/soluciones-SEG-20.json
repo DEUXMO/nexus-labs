@@ -1,0 +1,104 @@
+{
+  "SEG-20.1.1": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed\" in linea or \"password\" in linea\n",
+        "def es_fallo(linea):\n    return \"password\" in linea\n"
+      ]
+    }
+  },
+  "SEG-20.1.2": {
+    "py": "def ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n",
+    "mal": {
+      "py": [
+        "def ip_de(linea):\n    return linea.split()[12]\n",
+        "def ip_de(linea):\n    return linea.split(\" from \")[1]\n"
+      ]
+    }
+  },
+  "SEG-20.1.3": {
+    "py": "def usuario_de(linea):\n    parte = linea.split(\" for \")[1].split(\" from \")[0]\n    return parte.replace(\"invalid user \", \"\")\n",
+    "mal": {
+      "py": [
+        "def usuario_de(linea):\n    return linea.split(\" for \")[1].split(\" from \")[0]\n",
+        "def usuario_de(linea):\n    return linea.split()[-5]\n"
+      ]
+    }
+  },
+  "SEG-20.2.1": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        conteo[ip_de(linea)] = conteo.get(ip_de(linea), 0) + 1\n    return conteo\n"
+      ]
+    }
+  },
+  "SEG-20.2.2": {
+    "py": "def sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n",
+    "mal": {
+      "py": [
+        "def sospechosas(conteo, umbral):\n    return [ip for ip, veces in conteo.items() if veces >= umbral]\n"
+      ]
+    }
+  },
+  "SEG-20.2.3": {
+    "py": "def mas_activa(conteo):\n    if not conteo:\n        return None\n    return max(conteo, key=conteo.get)\n",
+    "mal": {
+      "py": [
+        "def mas_activa(conteo):\n    return max(conteo, key=conteo.get)\n",
+        "def mas_activa(conteo):\n    return max(conteo)\n"
+      ]
+    }
+  },
+  "SEG-20.3.1": {
+    "py": "def alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n",
+    "mal": {
+      "py": [
+        "def alerta(ip, veces):\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" veces\"\n",
+        "def alerta(ip, veces):\n    return \"ALERTA \" + ip + \" falló \" + str(veces) + \" veces\"\n"
+      ]
+    }
+  },
+  "SEG-20.3.2": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\n\ndef entro_despues(texto, ip):\n    for linea in texto.splitlines():\n        if \"Accepted\" in linea and \" from \" in linea and ip_de(linea) == ip:\n            return True\n    return False\n"
+      ]
+    }
+  },
+  "SEG-20.3.3": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    return [alerta(ip, conteo[ip]) for ip in sospechosas(conteo, umbral)]\n"
+      ]
+    }
+  },
+  "SEG-20.4.1": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    return revisar(ruta, umbral)\n"
+      ]
+    }
+  },
+  "SEG-20.4.2": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef guardar_alertas(alertas, ruta):\n    with open(ruta, \"w\") as f:\n        for a in alertas:\n            f.write(a + \"\\n\")\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef guardar_alertas(alertas, ruta):\n    with open(ruta, \"a\") as f:\n        f.write(\", \".join(alertas))\n"
+      ]
+    }
+  },
+  "SEG-20.4.3": {
+    "py": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef revisar_con_confianza(ruta, umbral, confianza):\n    return [a for a in revisar_archivo(ruta, umbral) if a.split()[1] not in confianza]\n",
+    "mal": {
+      "py": [
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef revisar_con_confianza(ruta, umbral, confianza):\n    return revisar_archivo(ruta, umbral)\n",
+        "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef revisar_con_confianza(ruta, umbral, confianza):\n    return [a for a in revisar_archivo(ruta, umbral) if not any(ip in a for ip in confianza)]\n"
+      ]
+    }
+  }
+}

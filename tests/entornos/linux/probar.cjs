@@ -13,19 +13,25 @@ for (const rel of ['linux-sim.js', 'comprobar.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, rel), 'utf8'), { filename: rel });
 }
 assert(global.LinuxSim && global.LinuxComprobar, 'LinuxSim o LinuxComprobar no quedaron expuestos');
-assert.strictEqual(global.LinuxComprobar.ids.length, 72, 'Se esperaban 72 validadores LIN-1..16');
+assert.strictEqual(global.LinuxComprobar.ids.length, 84, 'Se esperaban 84 validadores: LIN-1..16 y SEG-19');
 
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 let totalRetos = 0;
 let totalTrampas = 0;
 
-for (let n = 1; n <= 16; n++) {
-  const nivel = JSON.parse(fs.readFileSync(path.join(dirContenido, `LIN-${n}.json`), 'utf8'));
-  assert.strictEqual(nivel.id, `LIN-${n}`);
+// Niveles de Seguridad que se hacen en esta terminal (sus retos tienen entorno «linux»).
+const dirSeguridad = path.join(raiz, 'internal', 'contenido', 'seguridad');
+const niveles = [];
+for (let n = 1; n <= 16; n++) niveles.push([path.join(dirContenido, `LIN-${n}.json`), `LIN-${n}`, soluciones]);
+niveles.push([path.join(dirSeguridad, 'SEG-19.json'), 'SEG-19', JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones-SEG-19.json'), 'utf8'))]);
+
+for (const [archivo, id, solucionesNivel] of niveles) {
+  const nivel = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+  assert.strictEqual(nivel.id, id);
   for (const reto of nivel.retos) {
     totalRetos++;
     assert.strictEqual(reto.entorno, 'linux');
-    const sol = soluciones[reto.id];
+    const sol = solucionesNivel[reto.id];
     assert(sol, `Falta solución para ${reto.id}`);
 
     // Con escenario (proyecto final), cada prueba arranca su propia terminal con esos archivos.
@@ -47,6 +53,12 @@ for (let n = 1; n <= 16; n++) {
     }
   }
 }
+
+// grep -o muestra solo lo que coincide; con -c sigue contando líneas, como el grep de verdad.
+const rTrozo = global.LinuxSim.create().ejecutar('grep -oE "[0-9]+ ERROR" logs/app.log\ngrep -oc ERROR logs/app.log');
+assert.deepStrictEqual(rTrozo.estado.ordenes.map((o) => o.out), ['45 ERROR\n22 ERROR\n', '2\n'], 'grep -o y grep -oc');
+const rIps = global.LinuxSim.create().ejecutar('grep -oE "[0-9]+:[0-9]+" logs/app.log | head -n 2');
+assert.strictEqual(rIps.estado.ordenes[0].out, '09:00\n09:01\n', 'grep -oE muestra un trozo por línea');
 
 // Seguridad contra polución de prototipos, profundidad y entrada enorme
 const simProto = global.LinuxSim.create();

@@ -21,6 +21,9 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # El token que une (UNIR_TOKEN) vive en este entorno, que solo puede usar main: una automatización escrita
+    # en otra rama (por ejemplo, la de un colaborador) no lo recibe. Pasos del dueño en docs/DESPLIEGUE.md.
+    environment: unir
     permissions:
       contents: write        # unir el PR
       pull-requests: write
@@ -35,6 +38,7 @@ jobs:
       - name: Unir si todo está en verde
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UNIR_TOKEN: ${{ secrets.UNIR_TOKEN }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}

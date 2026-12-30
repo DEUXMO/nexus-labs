@@ -1,0 +1,312 @@
+{
+  "id": "SEG-19",
+  "nombre": "Leer registros como analista",
+  "pasos": [
+    "El registro de accesos",
+    "Quién está atacando",
+    "El registro de la web",
+    "Guardar la evidencia"
+  ],
+  "retos": [
+    {
+      "id": "SEG-19.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Contar los intentos fallidos",
+      "entorno": "linux",
+      "explicacion": "Te conviene haber hecho LIN-4, LIN-5 y LIN-6: aquí usas grep, wc y las tuberías que ya conoces, pero como lo hace un analista del equipo azul.\n\nEn un servidor Linux, cada intento de entrar por SSH queda escrito en `/var/log/auth.log`. En este laboratorio tienes una copia en `logs/auth.log`. Lo primero que mira un analista es cuántas veces falló una contraseña: muchas en poco tiempo es la señal de un ataque de **fuerza bruta**, alguien probando claves una tras otra.",
+      "ejemplo": "grep -c ERROR logs/app.log",
+      "despues": "`grep -c` cuenta las líneas que coinciden en vez de mostrarlas. Es lo mismo que `grep ... | wc -l`.",
+      "tarea": "¿Cuántos intentos con contraseña equivocada hay en `logs/auth.log`? Cada uno dice `Failed password`.",
+      "pista": "Usa grep -c \"Failed password\" logs/auth.log.",
+      "inicial": {
+        "comandos.sh": "cat logs/auth.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.1.1"
+      },
+      "exito": "Doce fallos en tres minutos: eso no es alguien que olvidó su clave."
+    },
+    {
+      "id": "SEG-19.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Usuarios que no existen",
+      "entorno": "linux",
+      "explicacion": "Los atacantes prueban nombres típicos (`admin`, `test`, `oracle`, `pi`) aunque no existan en tu servidor. SSH lo marca como `invalid user`. Ver esos nombres te dice que el ataque es automático: nadie de tu equipo se llama `oracle`.",
+      "ejemplo": "grep \"No se pudo\" logs/app.log",
+      "despues": "Busca el texto exacto que distingue esas líneas. Si buscas algo más general, te traes también los fallos de usuarios que sí existen.",
+      "tarea": "Muestra solo los intentos fallidos con usuarios que no existen en el servidor.",
+      "pista": "Esas líneas dicen invalid user: grep \"invalid user\" logs/auth.log.",
+      "inicial": {
+        "comandos.sh": "grep Failed logs/auth.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.1.2"
+      },
+      "exito": "Siete intentos con nombres inventados: es un programa probando una lista."
+    },
+    {
+      "id": "SEG-19.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "¿Alguien logró entrar?",
+      "entorno": "linux",
+      "explicacion": "La pregunta que importa no es cuántas veces fallaron, sino si alguna vez acertaron. Un inicio de sesión que funciona queda como `Accepted`, seguido de cómo entró (`password` o `publickey`), el usuario y la IP.",
+      "ejemplo": "grep INFO logs/app.log",
+      "despues": "Compara cada IP que entró con las IPs que estaban fallando. Si coinciden, ya no es un intento: es un incidente.",
+      "tarea": "Muestra todos los inicios de sesión que sí funcionaron en `logs/auth.log`.",
+      "pista": "Busca Accepted: grep Accepted logs/auth.log.",
+      "inicial": {
+        "comandos.sh": "grep \"Failed password\" logs/auth.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.1.3"
+      },
+      "exito": "deploy entró desde 203.0.113.50, la misma IP que falló una y otra vez. Esto ya es un incidente."
+    },
+    {
+      "id": "SEG-19.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Sacar solo las IPs",
+      "entorno": "linux",
+      "explicacion": "Para saber quién ataca necesitas la IP de cada fallo, no la línea entera. `grep -o` muestra solo el trozo que coincide con el patrón, y con `-E` puedes escribir un patrón como «números separados por puntos»: `[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+`.\n\nTodas las IPs de este laboratorio son de ejemplo (RFC 5737): no pertenecen a nadie real.",
+      "ejemplo": "grep -oE '[0-9]+:[0-9]+:[0-9]+' logs/app.log",
+      "despues": "El ejemplo saca las horas. Con el mismo truco sacas las IPs de las líneas de fallo.",
+      "tarea": "Muestra solo la IP de cada intento fallido, una por línea.",
+      "pista": "Encadena dos grep: grep Failed logs/auth.log | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+'.",
+      "inicial": {
+        "comandos.sh": "grep Failed logs/auth.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.2.1"
+      },
+      "exito": "Tienes la lista cruda de quién falló, en orden."
+    },
+    {
+      "id": "SEG-19.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Contar los fallos de cada IP",
+      "entorno": "linux",
+      "explicacion": "`uniq -c` cuenta líneas repetidas, pero solo las que están **juntas**. Por eso antes va `sort`: deja todas las iguales una al lado de la otra.",
+      "ejemplo": "grep -oE '(INFO|ERROR)' logs/app.log | sort | uniq -c",
+      "despues": "Sin sort, una misma IP aparece varias veces en el conteo, partida en trozos.",
+      "tarea": "Cuenta cuántos intentos fallidos hizo cada IP.",
+      "pista": "Agrega | sort | uniq -c al final de la orden del reto anterior.",
+      "inicial": {
+        "comandos.sh": "grep Failed logs/auth.log | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+' | uniq -c\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.2.2"
+      },
+      "exito": "Tres IPs atacan, y una hace más de la mitad de los intentos."
+    },
+    {
+      "id": "SEG-19.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La IP más insistente",
+      "entorno": "linux",
+      "explicacion": "Un analista ordena de mayor a menor para empezar por lo más grave. `sort -rn` ordena por número (`-n`) y al revés (`-r`), y `head -n 1` se queda con la primera línea.",
+      "ejemplo": "grep -oE '(INFO|ERROR)' logs/app.log | sort | uniq -c | sort -rn",
+      "despues": "Esta es la IP que va primera en tu informe y en la regla del cortafuegos.",
+      "tarea": "Muestra solo la IP con más intentos fallidos, junto a su número.",
+      "pista": "Añade | sort -rn | head -n 1 al conteo del reto anterior.",
+      "inicial": {
+        "comandos.sh": "grep Failed logs/auth.log | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+' | sort | uniq -c\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.2.3"
+      },
+      "exito": "203.0.113.50, con 7 fallos. Es la misma IP que después entró."
+    },
+    {
+      "id": "SEG-19.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Rutas que no existen",
+      "entorno": "linux",
+      "explicacion": "El servidor web también lleva su registro: cada línea es una petición con la IP, la fecha, la ruta pedida y el código de respuesta. Un `404` es «no existe». Muchos 404 seguidos desde una misma IP son alguien **escaneando**: prueba rutas a ciegas buscando algo olvidado.",
+      "ejemplo": "grep -c \" 200 \" logs/web.log",
+      "despues": "Los espacios alrededor del número evitan contar por error un 404 que aparezca dentro de otra cosa.",
+      "tarea": "¿Cuántas peticiones de `logs/web.log` terminaron en 404?",
+      "pista": "Usa grep -c \" 404 \" logs/web.log.",
+      "inicial": {
+        "comandos.sh": "cat logs/web.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.3.1"
+      },
+      "exito": "Seis 404, y cinco son de la misma IP pidiendo .env, .git y copias de seguridad."
+    },
+    {
+      "id": "SEG-19.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Intentos de inyección SQL",
+      "entorno": "linux",
+      "explicacion": "Ya sabes SQL, así que reconoces esto: alguien metió `UNION SELECT` dentro de la dirección para que la base de datos devuelva otra tabla. Es una **inyección SQL**. Los atacantes cambian mayúsculas y minúsculas para esquivar filtros simples, así que búscalo sin distinguirlas.",
+      "ejemplo": "grep -i get logs/web.log",
+      "despues": "`-i` hace que grep no distinga mayúsculas: UNION, union y Union son lo mismo.",
+      "tarea": "Muestra todas las peticiones que intentan una inyección con UNION, se escriban como se escriban.",
+      "pista": "Usa grep -i union logs/web.log.",
+      "inicial": {
+        "comandos.sh": "grep UNION logs/web.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.3.2"
+      },
+      "exito": "Dos intentos de inyección. El servidor respondió 500: algo se rompió, hay que revisar esa consulta."
+    },
+    {
+      "id": "SEG-19.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Qué consiguió en la web",
+      "entorno": "linux",
+      "explicacion": "Después de entrar por SSH, el atacante volvió a la web. Las peticiones que respondieron `200` son las que sí le dieron algo.",
+      "ejemplo": "grep 192.0.2.77 logs/web.log | grep \" 200 \"",
+      "despues": "Dos filtros seguidos: primero la IP, después el código.",
+      "tarea": "Muestra solo las peticiones de 203.0.113.50 que el servidor respondió con 200.",
+      "pista": "grep 203.0.113.50 logs/web.log | grep \" 200 \".",
+      "inicial": {
+        "comandos.sh": "grep 203.0.113.50 logs/web.log\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.3.3"
+      },
+      "exito": "Entró al /panel. Ya tienes el camino completo: escaneo, inyección, contraseña y panel."
+    },
+    {
+      "id": "SEG-19.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Guardar la evidencia",
+      "entorno": "linux",
+      "explicacion": "Antes de arreglar nada, se guarda la evidencia: si el atacante o un compañero borra el registro, pierdes la prueba. Se copia todo lo que hizo esa IP en los dos registros a una carpeta aparte, sin tocar los originales.",
+      "ejemplo": "mkdir copia\ngrep ERROR logs/app.log > copia/errores.txt",
+      "despues": "Con dos archivos, grep pone delante de qué archivo salió cada línea. Para la evidencia eso es bueno.",
+      "tarea": "Crea la carpeta `evidencia` y guarda en `evidencia/atacante.txt` todas las líneas de 203.0.113.50 de `logs/auth.log` y `logs/web.log`.",
+      "pista": "mkdir evidencia y luego grep 203.0.113.50 logs/auth.log logs/web.log > evidencia/atacante.txt.",
+      "inicial": {
+        "comandos.sh": "ls\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.4.1"
+      },
+      "exito": "17 líneas de evidencia a salvo, y los registros originales siguen en su sitio."
+    },
+    {
+      "id": "SEG-19.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Que nadie cambie la evidencia",
+      "entorno": "linux",
+      "explicacion": "Una evidencia que se puede editar vale menos. Con `chmod 400` el archivo queda de solo lectura y solo para ti: nadie lo modifica por accidente.",
+      "ejemplo": "chmod 400 notas.txt",
+      "despues": "600 te deja escribir, y 444 deja que todos lo lean. Para la evidencia, 400.",
+      "tarea": "Guarda la evidencia como en el reto anterior y déjala de solo lectura, solo para ti.",
+      "pista": "Después de guardarla: chmod 400 evidencia/atacante.txt.",
+      "inicial": {
+        "comandos.sh": "mkdir evidencia\ngrep 203.0.113.50 logs/auth.log logs/web.log > evidencia/atacante.txt\nchmod 600 evidencia/atacante.txt\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.4.2"
+      },
+      "exito": "Evidencia protegida: solo lectura, solo para ti."
+    },
+    {
+      "id": "SEG-19.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El informe en tres datos",
+      "entorno": "linux",
+      "explicacion": "El informe de un analista empieza por tres datos: quién atacó, cuántas veces falló y con qué usuario entró. Con eso, el equipo puede bloquear la IP y cambiar la clave de esa cuenta.",
+      "ejemplo": "echo \"Errores: 2\" > copia/resumen.txt",
+      "despues": "Con `>>` agregas más líneas al mismo archivo sin borrar lo anterior.",
+      "tarea": "Escribe `evidencia/informe.txt` con la IP atacante, cuántos intentos fallidos hizo y el usuario con el que entró. La evidencia tiene que seguir guardada y en solo lectura.",
+      "pista": "Por ejemplo: echo \"IP: 203.0.113.50\" > evidencia/informe.txt y luego agrega con >> los fallos (7) y el usuario (deploy).",
+      "inicial": {
+        "comandos.sh": "mkdir evidencia\ngrep 203.0.113.50 logs/auth.log logs/web.log > evidencia/atacante.txt\nchmod 400 evidencia/atacante.txt\n"
+      },
+      "escenario": {
+        "archivos": {
+          "logs/auth.log": "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+          "logs/web.log": "192.0.2.77 - - [27/Dec/2026:02:56:10 +0000] \"GET / HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [27/Dec/2026:02:57:02 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:01 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:02 +0000] \"GET /.git/config HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:03 +0000] \"GET /wp-admin/ HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:04 +0000] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:58:05 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:02:59:30 +0000] \"GET /productos?id=3 HTTP/1.1\" 200 2210 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:41 +0000] \"GET /productos?id=3%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n203.0.113.50 - - [27/Dec/2026:02:59:44 +0000] \"GET /productos?id=3%20union%20select%20null,version() HTTP/1.1\" 500 98 \"-\" \"curl/8.5.0\"\n192.0.2.77 - - [27/Dec/2026:03:00:12 +0000] \"POST /login HTTP/1.1\" 200 310 \"-\" \"Mozilla/5.0\"\n203.0.113.50 - - [27/Dec/2026:03:05:40 +0000] \"GET /panel HTTP/1.1\" 200 4096 \"-\" \"curl/8.5.0\"\n"
+        }
+      },
+      "comprobar": {
+        "validador": "SEG-19.4.3"
+      },
+      "exito": "Nivel completo: leíste los registros como un analista y dejaste el caso listo para actuar."
+    }
+  ]
+}
