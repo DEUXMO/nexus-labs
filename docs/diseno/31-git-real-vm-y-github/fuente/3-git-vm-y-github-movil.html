@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 31 · 3/3 · Git real en VM y Pull Request en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-git: #fb923c;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --diff-add-bg: #112a1f;
+      --diff-del-bg: #32161b;
+      --error: #fca5a5;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-git: #c2410c;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --diff-add-bg: #e7f8ee;
+      --diff-del-bg: #fdecef;
+      --error: #991b1b;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, summary:focus-visible, .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      padding: 8px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 44px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera móvil */
+    .cab-mov {
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cab-izq { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; display: block; }
+    .cab-tit { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+    .cab-tit strong { font-size: 13px; color: var(--texto); white-space: nowrap; }
+    .cab-tit span { font-size: 11px; color: var(--secundario); white-space: nowrap; }
+    .cab-acc { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-mov {
+      min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700; color: var(--texto); white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri-mov {
+      min-height: 44px; width: 100%; padding: 0 14px; border-radius: 12px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Pestañas en una sola fila (sin aria-controls, ::after de 3px) */
+    .tabs-mov {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .tab-mov {
+      position: relative; min-height: 44px; background: transparent; border: 0;
+      font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .tab-mov[aria-selected="true"] { color: var(--texto); }
+    .tab-mov[aria-selected="true"]::after {
+      content: ""; position: absolute; inset-inline: 10px; inset-block-end: 0;
+      border-block-end: 3px solid var(--ruta-git); border-radius: 3px 3px 0 0;
+    }
+
+    main.mov-wrap { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 14px; overflow: hidden;
+    }
+    .card-pad { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+    .badge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pill-git {
+      padding: 3px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--ruta-git) 14%, var(--superficie));
+      color: var(--ruta-git); border: 1px solid color-mix(in srgb, var(--ruta-git) 50%, var(--linea));
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-ok {
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--exito-fondo); color: var(--exito-texto);
+      border: 1px solid var(--exito); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-unida {
+      padding: 3px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--senal) 18%, var(--superficie));
+      color: var(--texto); border: 1px solid var(--senal);
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+
+    /* Terminal móvil */
+    .term-mov {
+      background: #090f1b; color: #e6edf6; padding: 12px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px; line-height: 1.5;
+      overflow-x: auto; min-height: 224px;
+    }
+    .t-line { white-space: pre-wrap; word-break: break-word; margin-bottom: 2px; }
+    .t-p { color: #a3e635; font-weight: 700; }
+    .t-b { color: #fb923c; font-weight: 700; }
+    .t-ok { color: #86efac; }
+    .t-dim { color: #9bb0cc; }
+
+    /* Teclas táctiles >= 44x44 */
+    .keys-scroll {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .key-btn {
+      flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 12px;
+      border-radius: 10px; border: 1px solid var(--borde-control);
+      background: var(--superficie-elevada); color: var(--texto);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .status-mov {
+      font-size: 12px; color: var(--secundario);
+      padding: 8px 12px; border-top: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+    }
+
+    /* Diff móvil accesible */
+    details.diff-m { border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; }
+    details.diff-m > summary {
+      list-style: none; min-height: 44px; padding: 10px 12px; cursor: pointer;
+      background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--texto);
+    }
+    details.diff-m > summary::-webkit-details-marker { display: none; }
+    .sum-l { display: flex; align-items: center; gap: 8px; }
+    .sum-l::before {
+      content: ""; width: 0.55em; height: 0.55em; flex-shrink: 0;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg);
+    }
+    details.diff-m[open] > summary .sum-l::before { transform: rotate(45deg); }
+    .table-wrapper { overflow-x: auto; max-inline-size: 100%; }
+    table.diff-tbl { width: 100%; border-collapse: collapse; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-variant-ligatures: none; }
+    caption { text-align: left; padding: 7px 10px; font-size: 11px; font-weight: 700; color: var(--secundario); border-bottom: 1px solid var(--linea); }
+    table.diff-tbl th, table.diff-tbl td { padding: 4px 8px; border-bottom: 1px solid var(--linea); }
+    table.diff-tbl thead th { background: var(--fondo-codigo); color: var(--secundario); text-align: left; }
+    table.diff-tbl thead th:first-child { text-align: right; width: 28px; }
+    table.diff-tbl td.ln { color: var(--secundario); text-align: right; }
+    table.diff-tbl td.code { white-space: pre; color: var(--texto); }
+    tr.d-add td { background: var(--diff-add-bg); color: var(--exito-texto); }
+    tr.d-add td.code { color: var(--texto); }
+    tr.d-del td { background: var(--diff-del-bg); color: var(--error); }
+    tr.d-del td.code { color: var(--texto); }
+
+    /* Diálogo nativo en móvil */
+    dialog#dlg-merge-m {
+      border: 1px solid var(--borde-control); border-radius: 16px;
+      background: var(--superficie); color: var(--texto);
+      padding: 0; width: calc(100vw - 24px); max-width: 366px;
+      overscroll-behavior: contain;
+    }
+    dialog#dlg-merge-m::backdrop { background: rgb(3 8 18 / 0.72); }
+    dialog#dlg-merge-m[open] { display: flex; flex-direction: column; }
+    .dlg-pad { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .dlg-foot { padding: 12px 16px; border-top: 1px solid var(--linea); display: flex; gap: 8px; }
+    .dlg-foot button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Controles de maqueta">
+    <div><strong>Etapa 31 · 3/3</strong> · Git VM y PR interno en móvil (390 px)</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-mov-terminal" aria-pressed="true">1 · Terminal Git VM</button>
+      <button type="button" class="modo-btn" data-est="est-mov-pr" aria-pressed="false">2 · PR y diff</button>
+    </div>
+  </div>
+
+  <header class="cab-mov">
+    <div class="cab-izq">
+      <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+        <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+        <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+        <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="cab-tit">
+        <strong>GIT-9 · 1/4</strong>
+        <span>Alpine + Git 2.47</span>
+      </div>
+    </div>
+    <div class="cab-acc">
+      <button type="button" class="btn-mov" id="btn-ligero-m">Ligero</button>
+      <button type="button" class="btn-mov" id="btn-tema" aria-label="Cambiar tema">Claro</button>
+    </div>
+  </header>
+
+  <nav class="tabs-mov" role="tablist" aria-label="Vistas del reto Git">
+    <button type="button" class="tab-mov" role="tab" id="mtab-reto" aria-selected="false" tabindex="-1">Reto</button>
+    <button type="button" class="tab-mov" role="tab" id="mtab-term" aria-selected="true" tabindex="0">Terminal</button>
+    <button type="button" class="tab-mov" role="tab" id="mtab-pr" aria-selected="false" tabindex="-1">Remoto PR</button>
+  </nav>
+
+  <main class="mov-wrap">
+    <!-- Reto (resumen accesible) -->
+    <section id="est-mov-reto" class="card" hidden aria-label="Resumen del reto">
+      <div class="card-pad">
+        <span class="pill-git" style="align-self:flex-start;">NIVEL GIT-9 · RETO 9.1.1</span>
+        <h1 style="margin:0;font-size:17px;">Preparar y subir una rama para PR</h1>
+        <p style="margin:0;font-size:13px;color:var(--secundario);">Crea <code>feat/carrito</code>, confirma <code>precios.js</code> y súbela al remoto interno <code>/srv/remotos/equipo/tienda.git</code>.</p>
+      </div>
+    </section>
+
+    <!-- ESTADO 1: Terminal Git VM móvil -->
+    <section id="est-mov-terminal" aria-label="Terminal Git VM en móvil">
+      <div class="card">
+        <div class="card-pad" style="padding-bottom:8px;">
+          <div class="badge-row">
+            <span class="pill-git">⎇ feat/carrito</span>
+            <span class="pill-ok">VM lista · 1 commit</span>
+          </div>
+          <span style="font-size:12px;color:var(--secundario);">Remoto local: <code class="mono" style="color:var(--texto);">equipo/tienda.git</code></span>
+        </div>
+
+        <div class="term-mov" id="mov-term-out" role="log" aria-live="polite" aria-label="Salida de terminal móvil">
+          <div class="t-line"><span class="t-p">alumno</span>:<span class="t-b">(feat/carrito)</span>$ git commit -m "Envío"</div>
+          <div class="t-line"><span class="t-ok">[feat/carrito 8f3a21d]</span> Envío</div>
+          <div class="t-line"><span class="t-p">alumno</span>:<span class="t-b">(feat/carrito)</span>$ git push -u origin feat/carrito</div>
+          <div class="t-line"><span class="t-dim">To /srv/remotos/equipo/tienda.git</span></div>
+          <div class="t-line"><span class="t-ok">* [new branch] feat/carrito -&gt; origin</span></div>
+        </div>
+
+        <div class="card-pad" style="padding-top:10px;">
+          <span style="font-size:11.5px;font-weight:700;color:var(--secundario);">Teclas rápidas (desliza →)</span>
+          <div class="keys-scroll" role="group" aria-label="Teclas rápidas de Git">
+            <button type="button" class="key-btn" data-key="Tab">Tab</button>
+            <button type="button" class="key-btn" data-key="Ctrl+C">Ctrl+C</button>
+            <button type="button" class="key-btn" data-key="↑" aria-label="Comando anterior">↑</button>
+            <button type="button" class="key-btn" data-key="git status">git status</button>
+            <button type="button" class="key-btn" data-key="git add .">git add .</button>
+            <button type="button" class="key-btn" data-key="git commit">git commit</button>
+            <button type="button" class="key-btn" data-key="git push">git push</button>
+            <button type="button" class="key-btn" data-key="git log">git log</button>
+          </div>
+        </div>
+
+        <div class="status-mov" id="mov-status" role="status">Listo: <code>feat/carrito</code> enviada al remoto interno.</div>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: Pull Request y diff móvil -->
+    <section id="est-mov-pr" hidden aria-label="Pull Request y diff en móvil">
+      <div class="card">
+        <div class="card-pad">
+          <div class="badge-row">
+            <span class="pill-git">equipo / tienda · PR #14</span>
+            <span class="pill-ok" id="mov-pr-pill">Abierta</span>
+          </div>
+          <h1 style="margin:0;font-size:16.5px;line-height:1.3;">Agregar cálculo de envío en carrito</h1>
+          <div style="font-size:12px;color:var(--secundario);display:flex;flex-direction:column;gap:2px;">
+            <span><code class="mono" style="color:var(--texto);">feat/carrito</code> → <code class="mono" style="color:var(--texto);">main</code></span>
+            <span>4/4 pruebas aprobadas · Sin conflictos</span>
+          </div>
+        </div>
+      </div>
+
+      <details class="diff-m" open>
+        <summary>
+          <span class="sum-l"><span class="mono">precios.js</span></span>
+          <span class="mono" style="font-size:11.5px;"><span style="color:var(--exito-texto);">+8</span> <span style="color:var(--error);">−2</span></span>
+        </summary>
+        <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-m-diff">
+          <table class="diff-tbl">
+            <caption id="cap-m-diff">Cambios en precios.js (desliza horizontalmente si hace falta)</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Línea</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="d-del"><td class="ln">2</td><td class="code">- const envio = 5;</td></tr>
+              <tr class="d-add"><td class="ln">2</td><td class="code">+ const envio = subtotal &gt;= 50 ? 0 : 7;</td></tr>
+              <tr class="d-del"><td class="ln">3</td><td class="code">- return subtotal + envio;</td></tr>
+              <tr class="d-add"><td class="ln">3</td><td class="code">+ const iva = Math.round(subtotal * 0.19);</td></tr>
+              <tr class="d-add"><td class="ln">4</td><td class="code">+ return subtotal + envio + iva;</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="card">
+        <div class="card-pad">
+          <button type="button" class="btn-pri-mov" id="btn-mov-merge" command="show-modal" commandfor="dlg-merge-m">Unir cambio (Merge)</button>
+          <button type="button" class="btn-mov" id="btn-mov-volver" style="width:100%;">← Volver a terminal</button>
+          <span id="mov-pr-status" role="status" style="font-size:12px;color:var(--secundario);">Lista para unir en /srv/remotos/equipo/tienda.git.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-merge-m" aria-labelledby="dlg-m-tit">
+    <div class="dlg-pad">
+      <h2 id="dlg-m-tit" style="margin:0;font-size:16px;">Confirmar unión de PR #14</h2>
+      <p style="margin:0;font-size:13px;color:var(--secundario);">Se ejecutará <code>git merge --no-ff feat/carrito</code> en el remoto interno de la VM.</p>
+    </div>
+    <form method="dialog">
+      <div class="dlg-foot">
+        <button type="button" class="btn-mov" id="btn-m-cancel" autofocus>Cancelar</button>
+        <button type="submit" value="confirmar" class="btn-pri-mov">Unir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      document.documentElement.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Claro" : "Oscuro";
+    });
+
+    const panes = {
+      "est-mov-reto": "mtab-reto",
+      "est-mov-terminal": "mtab-term",
+      "est-mov-pr": "mtab-pr",
+    };
+    function mostrar(id) {
+      Object.entries(panes).forEach(([secId, tabId]) => {
+        const on = secId === id;
+        document.getElementById(secId).hidden = !on;
+        const tab = document.getElementById(tabId);
+        tab.setAttribute("aria-selected", String(on));
+        tab.setAttribute("tabindex", on ? "0" : "-1");
+      });
+      document.querySelectorAll(".modo-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.est === id));
+      });
+    }
+
+    document.querySelectorAll(".modo-btn").forEach((b) => {
+      b.addEventListener("click", () => mostrar(b.dataset.est));
+    });
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => {
+        const sec = Object.keys(panes).find((k) => panes[k] === t.id);
+        if (sec) mostrar(sec);
+      });
+      t.addEventListener("keydown", (e) => {
+        let idx = -1;
+        if (e.key === "ArrowRight") idx = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") idx = (i - 1 + tabs.length) % tabs.length;
+        if (idx >= 0) {
+          e.preventDefault();
+          tabs[idx].focus();
+          const sec = Object.keys(panes).find((k) => panes[k] === tabs[idx].id);
+          if (sec) mostrar(sec);
+        }
+      });
+    });
+
+    const out = document.getElementById("mov-term-out");
+    const st = document.getElementById("mov-status");
+    document.querySelectorAll("[data-key]").forEach((k) => {
+      k.addEventListener("click", () => {
+        const v = k.dataset.key;
+        const l = document.createElement("div");
+        l.className = "t-line";
+        l.innerHTML = `<span class="t-p">alumno</span>:<span class="t-b">(feat/carrito)</span>$ ${v}`;
+        out.appendChild(l);
+        out.scrollTop = out.scrollHeight;
+        st.textContent = `Enviado «${v}» a la terminal de la VM.`;
+      });
+    });
+
+    const dlg = document.getElementById("dlg-merge-m");
+    if (!("CommandEvent" in window)) {
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest('button[command="show-modal"]');
+        if (b && b.getAttribute("commandfor") === "dlg-merge-m" && !dlg.open) dlg.showModal();
+      });
+    }
+    document.getElementById("btn-m-cancel").addEventListener("click", () => dlg.close(""));
+    dlg.addEventListener("close", () => {
+      if (dlg.returnValue === "confirmar") {
+        const p = document.getElementById("mov-pr-pill");
+        p.className = "pill-unida";
+        p.textContent = "Unida";
+        document.getElementById("mov-pr-status").textContent = "PR #14 unida en main dentro de la VM.";
+      }
+      dlg.returnValue = "";
+    });
+
+    document.getElementById("btn-mov-volver").addEventListener("click", () => mostrar("est-mov-terminal"));
+    document.getElementById("btn-ligero-m").addEventListener("click", () => {
+      st.textContent = "Simulador ligero git-sim.js disponible (60 KB).";
+    });
+  </script>
+</body>
+</html>

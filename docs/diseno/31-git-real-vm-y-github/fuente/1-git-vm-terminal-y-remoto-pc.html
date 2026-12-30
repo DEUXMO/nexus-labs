@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 31 · 1/3 · Git real en VM Alpine y remoto en vivo (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-git: #fb923c;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #9bb0cc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-git: #c2410c;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera común */
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1400px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .cab-der { gap: 8px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14.5px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .sep-v { width: 1px; height: 22px; background: var(--linea); flex-shrink: 0; }
+    .ruta-tag {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700;
+      color: var(--texto); white-space: nowrap;
+    }
+    .ruta-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ruta-git); flex-shrink: 0; }
+    .nivel-lbl { font-size: 12.5px; font-weight: 600; color: var(--secundario); white-space: nowrap; }
+    .avance-mini { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .avance-track { width: 88px; height: 6px; border-radius: 999px; background: var(--superficie-elevada); border: 1px solid var(--linea); overflow: clip; }
+    .avance-fill { display: block; width: 25%; height: 100%; background: var(--ruta-git); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sec:hover { background: var(--superficie-elevada); }
+    .btn-pri {
+      min-height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+
+    /* Aviso superior de motor real */
+    .franja-vm {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 8px 24px;
+    }
+    .franja-vm-in {
+      max-width: 1352px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12.5px; color: var(--secundario);
+    }
+    .franja-vm-izq { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .pill-admin {
+      padding: 2px 9px; border-radius: 999px;
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+      border: 1px solid var(--aviso-borde);
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-git {
+      padding: 2px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--ruta-git) 14%, var(--superficie));
+      color: var(--ruta-git);
+      border: 1px solid color-mix(in srgb, var(--ruta-git) 50%, var(--linea));
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-ok {
+      padding: 2px 9px; border-radius: 999px;
+      background: var(--exito-fondo); color: var(--exito-texto);
+      border: 1px solid var(--exito);
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-err {
+      padding: 2px 9px; border-radius: 999px;
+      background: var(--error-fondo); color: var(--error);
+      border: 1px solid var(--error-borde);
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+
+    /* Layout del aula */
+    .workspace {
+      max-width: 1400px; margin: 0 auto; padding: 16px 24px 24px;
+      display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 16px; overflow: hidden; min-width: 0;
+    }
+    .guia-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .reto-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .reto-id { font-size: 11.5px; font-weight: 800; color: var(--ruta-git); letter-spacing: 0.03em; }
+    .reto-tipo { font-size: 11px; font-weight: 700; color: var(--secundario); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linea); background: var(--superficie-elevada); }
+    h1 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 800; color: var(--texto); }
+    .bloque-lbl { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--secundario); margin-bottom: 5px; }
+    .guia-body p { margin: 0; font-size: 13px; color: var(--texto); line-height: 1.5; }
+    .guia-body p.mut { color: var(--secundario); font-size: 12.5px; }
+
+    /* Copiar MWG */
+    .codigo-ej {
+      position: relative;
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .codigo-ej-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .copy { position: relative; display: inline-flex; align-items: center; }
+    .copy-button {
+      min-inline-size: 28px; min-block-size: 28px; padding: 0 9px;
+      border-radius: 8px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+      font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .copy-button:hover { background: var(--superficie-elevada); }
+    .copy-button[data-copied] { border-color: var(--exito); color: var(--exito-texto); background: var(--exito-fondo); }
+    .copy-tip {
+      position: absolute; inset-block-start: -30px; inset-inline-end: 0;
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-size: 11px; font-weight: 700; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+    }
+    .copy-button[data-copied] + .copy-tip,
+    .copy-button[data-failed] + .copy-tip { opacity: 1; }
+    .codigo-ej pre { margin: 0; font-size: 12px; line-height: 1.5; color: var(--texto); white-space: pre-wrap; word-break: break-word; }
+
+    .tarea-box {
+      padding: 12px; border-radius: 12px;
+      background: color-mix(in srgb, var(--ruta-git) 9%, var(--superficie));
+      border: 1px solid color-mix(in srgb, var(--ruta-git) 40%, var(--linea));
+    }
+
+    /* Acordeón MWG (<details>) */
+    details.pista, details.tec {
+      border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie-elevada);
+    }
+    details summary {
+      list-style: none; padding: 9px 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--texto);
+    }
+    details summary::-webkit-details-marker { display: none; }
+    details summary::before {
+      content: ""; width: 0.55em; height: 0.55em; flex-shrink: 0;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg);
+    }
+    details[open] > summary::before { transform: rotate(45deg); }
+    @media (prefers-reduced-motion: no-preference) {
+      details summary::before { transition: transform 0.2s ease; }
+    }
+    .det-body { padding: 0 12px 11px; font-size: 12.5px; color: var(--secundario); line-height: 1.48; }
+    .det-body code { color: var(--texto); }
+
+    /* Panel derecho principal */
+    .zona-der { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .grid-git { display: grid; grid-template-columns: minmax(0, 1.35fr) 310px; gap: 14px; align-items: start; }
+
+    .panel-cab {
+      padding: 10px 14px; border-bottom: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-cab h2 { margin: 0; font-size: 13px; font-weight: 800; color: var(--texto); display: flex; align-items: center; gap: 8px; }
+    .vm-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Terminal xterm.js real (estilizada para maqueta) */
+    .term-wrap {
+      background: #090f1b; color: #e6edf6;
+      padding: 14px 16px; min-height: 368px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12.5px; line-height: 1.56;
+      overflow-x: auto;
+    }
+    .term-line { white-space: pre-wrap; word-break: break-word; margin-bottom: 2px; }
+    .t-prompt { color: #a3e635; font-weight: 700; }
+    .t-path { color: #7dd3fc; font-weight: 700; }
+    .t-br { color: #fb923c; font-weight: 700; }
+    .t-ok { color: #86efac; }
+    .t-warn { color: #fde68a; }
+    .t-dim { color: #9bb0cc; }
+    .t-cursor {
+      display: inline-block; width: 8px; height: 15px; vertical-align: -3px;
+      background: #38bdf8; margin-left: 2px;
+    }
+
+    /* Comandos rápidos interactivos */
+    .barra-cmd {
+      padding: 10px 14px; border-top: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .cmd-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .cmd-btn {
+      min-height: 30px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11.5px; font-weight: 700; color: var(--texto);
+    }
+    .cmd-btn:hover { border-color: var(--ruta-git); }
+
+    .status-line {
+      padding: 8px 14px; border-top: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--superficie);
+    }
+    .status-line strong { color: var(--texto); }
+
+    /* Panel lateral sincronizado vía ttyS1 */
+    .lat-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .ramas-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-rama {
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada); color: var(--texto);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+    .chip-rama.activa {
+      border-color: var(--ruta-git);
+      background: color-mix(in srgb, var(--ruta-git) 16%, var(--superficie));
+      color: var(--ruta-git);
+    }
+
+    .grafo-box {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .grafo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+    .grafo-list li { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
+    .c-hash { font-size: 11px; color: var(--ruta-git); font-weight: 700; }
+    .c-msg { font-size: 12px; color: var(--texto); font-weight: 600; }
+    .c-ref { font-size: 10.5px; color: var(--secundario); }
+
+    .remoto-card {
+      padding: 12px; border-radius: 12px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .remoto-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .remoto-repo { font-size: 12.5px; font-weight: 800; color: var(--texto); }
+    .remoto-path { font-size: 11px; color: var(--secundario); word-break: break-all; }
+    .remoto-pr {
+      padding: 8px 10px; border-radius: 8px; background: var(--superficie);
+      border: 1px solid var(--linea); font-size: 12px; color: var(--texto);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .remoto-pr span.sub { font-size: 11px; color: var(--secundario); }
+
+    /* Tarjeta pie de canal ttyS1 */
+    .canal-nota {
+      padding: 10px 14px; border-radius: 12px;
+      background: var(--superficie); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .canal-nota strong { color: var(--texto); }
+
+    /* Estado 2: Primera carga VM Git */
+    .carga-card {
+      padding: 28px 32px; display: flex; flex-direction: column; gap: 18px;
+      min-height: 452px; justify-content: center;
+    }
+    .carga-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .carga-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 800; color: var(--texto); }
+    .carga-head p { margin: 0; font-size: 13.5px; color: var(--secundario); max-width: 56ch; }
+    .carga-pct { font-size: 26px; font-weight: 800; color: var(--ruta-git); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .prog-row { display: flex; flex-direction: column; gap: 6px; }
+    .prog-lbl { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--secundario); font-weight: 600; }
+    progress.vm-prog {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 12px; border: 0 solid; border-radius: 999px;
+      overflow: clip; background: var(--superficie-elevada);
+      box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
+      --progress-bar-fill: var(--ruta-git);
+    }
+    progress.vm-prog::-webkit-progress-bar { background: transparent; }
+    progress.vm-prog::-webkit-progress-value { background: var(--progress-bar-fill); border-radius: 999px; transition: inline-size 0.3s ease; }
+    progress.vm-prog::-moz-progress-bar { background: var(--progress-bar-fill); border-radius: 999px; transition: inline-size 0.3s ease; }
+
+    .metricas-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .metrica {
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+    }
+    .metrica .k { font-size: 11.5px; color: var(--secundario); font-weight: 600; display: block; margin-bottom: 3px; }
+    .metrica .v { font-size: 15px; color: var(--texto); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .metrica .s { font-size: 11px; color: var(--secundario); display: block; margin-top: 2px; }
+
+    .carga-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+    .carga-foot p { margin: 0; font-size: 12.5px; color: var(--secundario); max-width: 58ch; }
+
+    /* Estado 3: Error recuperable */
+    .err-card {
+      padding: 26px 30px; display: flex; flex-direction: column; gap: 16px;
+      min-height: 452px; justify-content: center;
+    }
+    .alerta-err {
+      padding: 14px 16px; border-radius: 12px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      color: var(--error); display: flex; flex-direction: column; gap: 4px;
+    }
+    .alerta-err strong { font-size: 15px; }
+    .alerta-err p { margin: 0; font-size: 13px; color: var(--texto); }
+    .err-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 310px minmax(0, 1fr); }
+      .grid-git { grid-template-columns: minmax(0, 1fr); }
+      .metricas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Controles de maqueta">
+    <div><strong>Etapa 31 · 1/3</strong> · Git real en VM Alpine (git-vm) y remoto interno sincronizado — PC 1440 px</div>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" data-est="est-git-terminal" aria-pressed="true">1 · Terminal real + remoto</button>
+      <button type="button" class="modo-btn" data-est="est-git-carga" aria-pressed="false">2 · Primera carga VM Git</button>
+      <button type="button" class="modo-btn" data-est="est-git-error" aria-pressed="false">3 · Error recuperable</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+            <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+            <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+            <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span>04 · Git y GitHub</span>
+        <span class="nivel-lbl">GIT-9 · Reto 1 de 4</span>
+        <div class="avance-mini" aria-hidden="true">
+          <div class="avance-track"><span class="avance-fill"></span></div>
+          <span class="nivel-lbl">25 %</span>
+        </div>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-sec" id="btn-sim-ligero">Usar simulador ligero</button>
+        <button type="button" class="btn-sec" id="btn-tema" aria-label="Cambiar entre tema oscuro y claro">Tema claro</button>
+        <button type="button" class="btn-pri" id="btn-comprobar">Comprobar reto</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-vm">
+    <div class="franja-vm-in">
+      <div class="franja-vm-izq">
+        <span class="pill-admin">Vista previa admin</span>
+        <span class="pill-git">entorno-git-vm · Alpine 3.21 + Git 2.47</span>
+        <span>Emulación local en WebAssembly (v86 0.5.530). Remoto <code>origin</code> dentro de la misma VM, sin internet.</span>
+      </div>
+      <span class="mono" style="font-size:11.5px; color:var(--texto);">ttyS0 terminal · ttyS1 inspector</span>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Guía pedagógica izquierda (siempre visible) -->
+    <aside class="panel" aria-label="Instrucciones del reto">
+      <div class="guia-body">
+        <div class="reto-meta">
+          <span class="reto-id">NIVEL GIT-9 · RETO 9.1.1</span>
+          <span class="reto-tipo">Base</span>
+        </div>
+        <h1>Preparar y subir una rama para Pull Request</h1>
+
+        <div>
+          <span class="bloque-lbl">Explicación</span>
+          <p>En equipo no se envía trabajo directo a <code>main</code>. Primero creas una rama, confirmas tus cambios con un mensaje claro y la subes al servidor remoto para abrir una solicitud de cambio (Pull Request).</p>
+        </div>
+
+        <div class="codigo-ej">
+          <div class="codigo-ej-cab">
+            <span class="bloque-lbl" style="margin:0;">Ejemplo</span>
+            <span class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="ej-git-911" aria-label="Copiar ejemplo de Git">Copiar</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="ej-git-911">git switch -c feat/carrito
+git add precios.js
+git commit -m "Agrega envío"
+git push -u origin feat/carrito</pre>
+        </div>
+
+        <div class="tarea-box">
+          <span class="bloque-lbl" style="color:var(--ruta-git);">Tu tarea</span>
+          <p>Crea la rama <code>feat/carrito</code>, confirma el cambio en <code>precios.js</code> y súbela con <code>git push -u origin feat/carrito</code> hacia el remoto interno <code>equipo/tienda</code>.</p>
+        </div>
+
+        <details class="pista">
+          <summary>Ver pista</summary>
+          <div class="det-body">
+            Puedes comprobar el remoto real antes de subir con <code>git remote -v</code>. Verás la ruta local <code>/srv/remotos/equipo/tienda.git</code> dentro de la VM.
+          </div>
+        </details>
+
+        <p class="mut">¿Usas un teléfono o equipo con poca memoria? Puedes cambiar en cualquier momento al simulador ligero de 60 KB sin perder tu avance.</p>
+      </div>
+    </aside>
+
+    <!-- Zona derecha con los 3 estados -->
+    <div class="zona-der">
+      <!-- ESTADO 1: Terminal real + remoto sincronizado -->
+      <section id="est-git-terminal" aria-label="Terminal Git real y panel remoto">
+        <div class="grid-git">
+          <div class="panel">
+            <div class="panel-cab">
+              <h2><span>Terminal Linux + Git 2.47</span> <span class="pill-ok">VM lista · 0,18 s</span></h2>
+              <div class="vm-badges">
+                <span class="mono" style="font-size:11.5px;color:var(--secundario);">~/tienda</span>
+                <span class="pill-git">⎇ feat/carrito</span>
+              </div>
+            </div>
+            <div class="term-wrap" id="term-out" role="log" aria-live="polite" aria-label="Salida de la terminal">
+              <div class="term-line"><span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(main)</span>$ git switch -c feat/carrito</div>
+              <div class="term-line"><span class="t-dim">Switched to a new branch 'feat/carrito'</span></div>
+              <div class="term-line"><span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(feat/carrito)</span>$ git add precios.js README.md</div>
+              <div class="term-line"><span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(feat/carrito)</span>$ git commit -m "Agrega cálculo de envío"</div>
+              <div class="term-line"><span class="t-ok">[feat/carrito 8f3a21d]</span> Agrega cálculo de envío</div>
+              <div class="term-line"><span class="t-dim"> 2 files changed, 11 insertions(+), 3 deletions(-)</span></div>
+              <div class="term-line"><span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(feat/carrito)</span>$ git push -u origin feat/carrito</div>
+              <div class="term-line"><span class="t-dim">Enumerating objects: 7, done.</span></div>
+              <div class="term-line"><span class="t-dim">To /srv/remotos/equipo/tienda.git</span></div>
+              <div class="term-line"><span class="t-ok"> * [new branch]      feat/carrito -&gt; feat/carrito</span></div>
+              <div class="term-line"><span class="t-dim">branch 'feat/carrito' set up to track 'origin/feat/carrito'.</span></div>
+              <div class="term-line"><span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(feat/carrito)</span>$ <span class="t-cursor" aria-hidden="true"></span></div>
+            </div>
+            <div class="barra-cmd">
+              <div class="cmd-grupo" role="group" aria-label="Comandos de prueba rápidos">
+                <button type="button" class="cmd-btn" data-cmd="status">git status</button>
+                <button type="button" class="cmd-btn" data-cmd="log">git log --graph</button>
+                <button type="button" class="cmd-btn" data-cmd="remote">git remote -v</button>
+                <button type="button" class="cmd-btn" data-cmd="push">git push</button>
+              </div>
+              <span class="mono" style="font-size:11px;color:var(--secundario);">Sin internet · todo local</span>
+            </div>
+            <div class="status-line">
+              <span id="term-status" role="status"><strong>Listo:</strong> <code>feat/carrito</code> sincronizada con el remoto interno.</span>
+              <span class="mono" style="font-size:11.5px;">RAM VM: 96 MB · Uso pestaña: ~185 MB</span>
+            </div>
+          </div>
+
+          <div class="panel" aria-label="Estado sincronizado vía canal ttyS1">
+            <div class="panel-cab">
+              <h2>Remoto interno</h2>
+              <span class="pill-ok">Sincronizado</span>
+            </div>
+            <div class="lat-body">
+              <div>
+                <span class="bloque-lbl">Ramas en el repo</span>
+                <div class="ramas-lista">
+                  <span class="chip-rama">main</span>
+                  <span class="chip-rama activa">⎇ feat/carrito</span>
+                  <span class="chip-rama">origin/main</span>
+                </div>
+              </div>
+
+              <div>
+                <span class="bloque-lbl">Historial reciente</span>
+                <div class="grafo-box">
+                  <svg width="26" height="148" viewBox="0 0 26 148" fill="none" aria-hidden="true" style="flex-shrink:0;">
+                    <line x1="8" y1="74" x2="8" y2="128" stroke="#5e7393" stroke-width="2"/>
+                    <path d="M20 20 C20 47, 8 47, 8 74" stroke="#fb923c" stroke-width="2" fill="none"/>
+                    <circle cx="20" cy="20" r="5" fill="#fb923c"/>
+                    <circle cx="8" cy="74" r="4.5" fill="#38bdf8"/>
+                    <circle cx="8" cy="128" r="4.5" fill="#5e7393"/>
+                  </svg>
+                  <ul class="grafo-list" style="gap:14px;">
+                    <li>
+                      <span class="c-hash mono">8f3a21d</span>
+                      <span class="c-msg">Agrega cálculo de envío</span>
+                      <span class="c-ref">HEAD → feat/carrito</span>
+                    </li>
+                    <li>
+                      <span class="c-hash mono">4c1d09b</span>
+                      <span class="c-msg">Tarifa base de tienda</span>
+                      <span class="c-ref">main · origin/main</span>
+                    </li>
+                    <li>
+                      <span class="c-hash mono">1a9e702</span>
+                      <span class="c-msg">Estructura inicial</span>
+                      <span class="c-ref">inicio del proyecto</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="remoto-card">
+                <div class="remoto-card-top">
+                  <span class="remoto-repo">equipo / tienda</span>
+                  <span class="pill-git">bare</span>
+                </div>
+                <span class="remoto-path mono">/srv/remotos/equipo/tienda.git</span>
+                <div class="remoto-pr">
+                  <strong>1 rama lista para revisión</strong>
+                  <span class="sub">PR #14 · feat/carrito → main</span>
+                </div>
+                <button type="button" class="btn-pri" id="btn-abrir-pr" style="justify-content:center;width:100%;">Abrir vista Pull Request →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="canal-nota" style="margin-top:12px;">
+          <span><strong>Canal interno:</strong> <code>ttyS0</code> muestra tu terminal real (<code>xterm.js</code>); <code>ttyS1</code> (<code>nexus-agente</code>) lee el repositorio <em>bare</em> sin internet.</span>
+          <span class="mono" style="font-size:11.5px;color:var(--texto);">imagen-git-1.0.0/estado.zst</span>
+        </div>
+      </section>
+
+      <!-- ESTADO 2: Primera carga de la VM Git -->
+      <section id="est-git-carga" class="panel" hidden aria-label="Primera carga de la máquina virtual Git">
+        <div class="panel-cab">
+          <h2><span>Preparando Git real (Alpine 3.21 + Git 2.47)</span></h2>
+          <span class="pill-git">Descargando instantánea…</span>
+        </div>
+        <div class="carga-card">
+          <div class="carga-head">
+            <div>
+              <h2>Iniciando tu repositorio real en el navegador</h2>
+              <p>Solo la primera vez se descarga la imagen comprimida con Alpine Linux 3.21, Git 2.47 y el repositorio remoto <em>bare</em> local. Luego arranca desde la caché del navegador.</p>
+            </div>
+            <div class="carga-pct mono" id="carga-pct">69 %</div>
+          </div>
+
+          <div class="prog-row">
+            <label class="prog-lbl" for="prog-git-vm">
+              <span>Descargando imagen-git-1.0.0/estado.zst</span>
+              <span class="mono" id="carga-mb">5,4 de 7,8 MB</span>
+            </label>
+            <progress id="prog-git-vm" class="vm-prog" value="69" max="100"></progress>
+          </div>
+          <span role="status" id="carga-status" style="font-size:12.5px;color:var(--secundario);">Preparando Git 2.47 y el remoto <code>/srv/remotos/equipo/tienda.git</code> (69 %).</span>
+
+          <div class="metricas-grid">
+            <div class="metrica">
+              <span class="k">Descarga inicial</span>
+              <span class="v">~7,8 MB</span>
+              <span class="s">solo primera vez</span>
+            </div>
+            <div class="metrica">
+              <span class="k">Desde caché</span>
+              <span class="v">~0,18 s</span>
+              <span class="s">restauración rápida</span>
+            </div>
+            <div class="metrica">
+              <span class="k">Memoria estimada</span>
+              <span class="v">~185 MB</span>
+              <span class="s">VM fija de 96 MB</span>
+            </div>
+            <div class="metrica">
+              <span class="k">Remoto origin</span>
+              <span class="v">Local</span>
+              <span class="s">sin conexión externa</span>
+            </div>
+          </div>
+
+          <div class="carga-foot">
+            <p>Tu guía a la izquierda sigue disponible mientras carga. Si prefieres practicar al instante sin descargar la VM, usa el simulador ligero.</p>
+            <button type="button" class="btn-sec" id="btn-carga-ligero">Usar simulador ligero (60 KB)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ESTADO 3: Error de arranque recuperable -->
+      <section id="est-git-error" class="panel" hidden aria-label="Error recuperable al arrancar Git VM">
+        <div class="panel-cab">
+          <h2><span>Terminal Linux + Git 2.47</span></h2>
+          <span class="pill-err">Arranque detenido</span>
+        </div>
+        <div class="err-card">
+          <div class="alerta-err" role="alert">
+            <strong>No se pudo iniciar la máquina virtual de Git</strong>
+            <p>La descarga de la instantánea se interrumpió o el navegador no tiene memoria disponible en este momento. Tu código y tu avance del reto siguen guardados.</p>
+          </div>
+
+          <details class="tec" open>
+            <summary>Ver detalle técnico</summary>
+            <div class="det-body">
+              <code class="mono">v86: no se pudo restaurar imagen-git-1.0.0/estado.zst (lectura incompleta en bloque 4 de 6).</code>
+              <p style="margin-top:6px;">Causas comunes: red inestable durante la primera descarga, pestaña con límite de memoria en móvil o caché corrupta. Reintentar vuelve a comprobar la instantánea desde cero.</p>
+            </div>
+          </details>
+
+          <div class="err-acciones">
+            <button type="button" class="btn-pri" id="btn-reintentar-vm">Reintentar arranque</button>
+            <button type="button" class="btn-sec" id="btn-err-ligero">Usar simulador ligero</button>
+          </div>
+
+          <span role="status" id="err-status" style="font-size:12.5px;color:var(--secundario);">Puedes seguir practicando GIT-9.1.1 en el simulador ligero mientras tanto.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Tema oscuro / claro
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      document.documentElement.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    // Cambio de estado de la maqueta
+    const estados = ["est-git-terminal", "est-git-carga", "est-git-error"];
+    document.querySelectorAll(".modo-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const target = b.dataset.est;
+        document.querySelectorAll(".modo-btn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        estados.forEach((id) => {
+          document.getElementById(id).hidden = id !== target;
+        });
+      });
+    });
+
+    // Comandos interactivos en la terminal
+    const termOut = document.getElementById("term-out");
+    const termStatus = document.getElementById("term-status");
+    const salidas = {
+      status: [
+        ["cmd", "git status"],
+        ["ok", "On branch feat/carrito"],
+        ["dim", "Your branch is up to date with 'origin/feat/carrito'."],
+        ["dim", "nothing to commit, working tree clean"],
+      ],
+      log: [
+        ["cmd", "git log --graph --oneline -3"],
+        ["ok", "* 8f3a21d (HEAD -> feat/carrito, origin/feat/carrito) Agrega cálculo de envío"],
+        ["dim", "* 4c1d09b (origin/main, main) Tarifa base de tienda"],
+        ["dim", "* 1a9e702 Estructura inicial"],
+      ],
+      remote: [
+        ["cmd", "git remote -v"],
+        ["dim", "origin  /srv/remotos/equipo/tienda.git (fetch)"],
+        ["dim", "origin  /srv/remotos/equipo/tienda.git (push)"],
+      ],
+      push: [
+        ["cmd", "git push"],
+        ["dim", "Everything up-to-date"],
+      ],
+    };
+    const notas = {
+      status: "Árbol limpio en feat/carrito; lista para Pull Request.",
+      log: "Historial real leído desde el repositorio en la VM.",
+      remote: "Remoto bare configurado en /srv/remotos/equipo/tienda.git.",
+      push: "origin/feat/carrito ya contiene el último commit 8f3a21d.",
+    };
+    document.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.cmd;
+        const rows = salidas[key];
+        const prev = termOut.querySelector(".t-cursor");
+        if (prev) prev.parentElement.remove();
+        rows.forEach(([kind, text]) => {
+          const line = document.createElement("div");
+          line.className = "term-line";
+          if (kind === "cmd") {
+            line.innerHTML = `<span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(feat/carrito)</span>$ ${text}`;
+          } else {
+            const sp = document.createElement("span");
+            sp.className = kind === "ok" ? "t-ok" : "t-dim";
+            sp.textContent = text;
+            line.appendChild(sp);
+          }
+          termOut.appendChild(line);
+        });
+        const tail = document.createElement("div");
+        tail.className = "term-line";
+        tail.innerHTML = `<span class="t-prompt">alumno@nexus</span>:<span class="t-path">~/tienda</span> <span class="t-br">(feat/carrito)</span>$ <span class="t-cursor" aria-hidden="true"></span>`;
+        termOut.appendChild(tail);
+        termOut.scrollTop = termOut.scrollHeight;
+        termStatus.innerHTML = `<strong>Ejecutado:</strong> ${notas[key]}`;
+      });
+    });
+
+    // Botones de acción
+    document.getElementById("btn-reintentar-vm").addEventListener("click", () => {
+      document.querySelector('[data-est="est-git-carga"]').click();
+      document.getElementById("carga-status").textContent = "Reintentando restauración de imagen-git-1.0.0/estado.zst (69 %).";
+    });
+    document.getElementById("btn-abrir-pr").addEventListener("click", () => {
+      termStatus.innerHTML = "<strong>Vista remota:</strong> PR #14 abierta en la maqueta 2/3 (Remoto interno).";
+    });
+    ["btn-sim-ligero", "btn-carga-ligero", "btn-err-ligero"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", () => {
+        const st = id === "btn-err-ligero" ? document.getElementById("err-status") : termStatus;
+        st.textContent = "Cambio al simulador ligero git-sim.js (60 KB) conservando tu progreso.";
+      });
+    });
+    document.getElementById("btn-comprobar").addEventListener("click", () => {
+      document.querySelector('[data-est="est-git-terminal"]').click();
+      termStatus.innerHTML = "<strong>Comprobado por ttyS1:</strong> rama feat/carrito encontrada en el bare repo. ¡Reto aprobado!";
+    });
+
+    // Botón copiar MWG (Invoker Commands + fallback click + \u00A0)
+    const copyTimers = new WeakMap();
+    let lastMsg = "";
+    function reportCopy(button, ok) {
+      const tip = button.nextElementSibling;
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute("data-copied");
+      button.removeAttribute("data-failed");
+      let msg = ok ? "Copiado" : "No se pudo copiar";
+      if (msg === lastMsg) msg += "\u00A0";
+      lastMsg = msg;
+      tip.textContent = "";
+      void button.offsetWidth;
+      button.setAttribute(ok ? "data-copied" : "data-failed", "");
+      requestAnimationFrame(() => { tip.textContent = msg; });
+      copyTimers.set(button, setTimeout(() => {
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        tip.textContent = "";
+      }, 2000));
+    }
+    async function handleCopy(button, target) {
+      const text = target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(button, true);
+      } catch {
+        reportCopy(button, false);
+      }
+    }
+    if ("CommandEvent" in window) {
+      document.addEventListener("command", (ev) => {
+        if (ev.command === "--copy") handleCopy(ev.source, ev.target);
+      }, true);
+    } else {
+      document.addEventListener("click", (ev) => {
+        if (ev.defaultPrevented) return;
+        const btn = ev.target.closest('button[command="--copy"]');
+        if (!btn) return;
+        const tgt = document.getElementById(btn.getAttribute("commandfor"));
+        if (tgt) handleCopy(btn, tgt);
+      });
+    }
+  </script>
+</body>
+</html>

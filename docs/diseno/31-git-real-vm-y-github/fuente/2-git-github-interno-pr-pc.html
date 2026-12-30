@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 31 · 2/3 · Vista remota interna tipo GitHub: PR, diff, conflicto y fusión (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-git: #fb923c;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --diff-add-bg: #112a1f;
+      --diff-del-bg: #32161b;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error: #fca5a5;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-git: #c2410c;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --diff-add-bg: #e7f8ee;
+      --diff-del-bg: #fdecef;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error: #991b1b;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera del repositorio interno */
+    .cab {
+      height: 60px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1360px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .cab-der { gap: 8px; flex-shrink: 0; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .repo-crumb { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+    .repo-crumb span.org { color: var(--secundario); font-weight: 600; }
+    .repo-crumb strong { color: var(--texto); font-weight: 800; }
+
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sec:hover { background: var(--superficie-elevada); }
+    .btn-pri {
+      min-height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-pri[aria-disabled="true"] {
+      background: var(--superficie-elevada); color: var(--secundario);
+      border-color: var(--borde-control); cursor: not-allowed; filter: none;
+    }
+
+    .pill-ok {
+      padding: 2px 10px; border-radius: 999px;
+      background: var(--exito-fondo); color: var(--exito-texto);
+      border: 1px solid var(--exito); font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-git {
+      padding: 2px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--ruta-git) 14%, var(--superficie));
+      color: var(--ruta-git); border: 1px solid color-mix(in srgb, var(--ruta-git) 50%, var(--linea));
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-err {
+      padding: 2px 10px; border-radius: 999px;
+      background: var(--error-fondo); color: var(--error);
+      border: 1px solid var(--error-borde); font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-unida {
+      padding: 2px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--senal) 18%, var(--superficie));
+      color: var(--texto); border: 1px solid var(--senal);
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    .franja-remoto {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 8px 24px;
+    }
+    .franja-remoto-in {
+      max-width: 1312px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+
+    /* Contenedor principal */
+    main.wrap { max-width: 1360px; margin: 0 auto; padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 16px; }
+
+    .pr-header {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .pr-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .pr-title-row h1 { margin: 0; font-size: 21px; font-weight: 800; color: var(--texto); }
+    .pr-num { color: var(--secundario); font-weight: 600; margin-left: 4px; }
+    .pr-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--secundario); }
+    .branch-pill {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px; font-weight: 700; color: var(--texto);
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      padding: 2px 8px; border-radius: 6px;
+    }
+
+    /* Pestañas MWG (sin aria-controls, ::after de 3px) */
+    .tabs-bar {
+      display: flex; gap: 4px; border-bottom: 1px solid var(--linea);
+      padding-inline: 2px; overflow-x: auto;
+    }
+    .tab-btn {
+      position: relative; background: transparent; border: 0;
+      padding: 10px 14px; font-size: 13px; font-weight: 700;
+      color: var(--secundario); white-space: nowrap; flex-shrink: 0;
+    }
+    .tab-btn:hover { color: var(--texto); }
+    .tab-btn[aria-selected="true"] { color: var(--texto); }
+    .tab-btn[aria-selected="true"]::after {
+      content: ""; position: absolute; inset-inline: 10px; inset-block-end: 0;
+      border-block-end: 3px solid var(--ruta-git); border-radius: 3px 3px 0 0;
+    }
+
+    .pr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; align-items: start; }
+    .panel { background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; min-width: 0; }
+    .panel-pad { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Acordeón de archivos cambiados (<details> sin heading en summary) */
+    .diff-stack { display: flex; flex-direction: column; gap: 12px; }
+    details.diff-file { border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); overflow: hidden; }
+    details.diff-file > summary {
+      list-style: none; padding: 10px 14px; cursor: pointer;
+      background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 13px; font-weight: 700; color: var(--texto);
+    }
+    details.diff-file > summary::-webkit-details-marker { display: none; }
+    .sum-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sum-left::before {
+      content: ""; width: 0.55em; height: 0.55em; flex-shrink: 0;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: rotate(-45deg);
+    }
+    details.diff-file[open] > summary .sum-left::before { transform: rotate(45deg); }
+    @media (prefers-reduced-motion: no-preference) {
+      .sum-left::before { transition: transform 0.2s ease; }
+    }
+    .diff-stat { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; white-space: nowrap; display: flex; gap: 6px; }
+    .st-add { color: var(--exito-texto); font-weight: 700; }
+    .st-del { color: var(--error); font-weight: 700; }
+
+    /* Tablas accesibles MWG */
+    .table-wrapper { overflow-x: auto; max-inline-size: 100%; }
+    table.diff-tbl, table.info-tbl {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+    table.info-tbl { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 12.5px; }
+    caption { text-align: left; padding: 8px 12px; font-size: 11.5px; font-weight: 700; color: var(--secundario); background: var(--superficie); border-bottom: 1px solid var(--linea); }
+    table.diff-tbl th, table.diff-tbl td {
+      padding: 4px 10px; border-bottom: 1px solid var(--linea); vertical-align: top;
+    }
+    table.diff-tbl thead th {
+      background: var(--fondo-codigo); color: var(--secundario); font-size: 11px; text-align: left;
+    }
+    table.diff-tbl thead th.ln-h { width: 48px; text-align: right; }
+    table.diff-tbl td.ln { width: 48px; text-align: right; color: var(--secundario); user-select: none; }
+    table.diff-tbl td.code { white-space: pre; color: var(--texto); }
+    tr.d-hunk td { background: var(--superficie-elevada); color: var(--secundario); font-weight: 700; }
+    tr.d-add td { background: var(--diff-add-bg); color: var(--exito-texto); }
+    tr.d-add td.code { color: var(--texto); }
+    tr.d-del td { background: var(--diff-del-bg); color: var(--error); }
+    tr.d-del td.code { color: var(--texto); }
+    tr.d-conf td { background: var(--aviso-fondo); color: var(--aviso-texto); font-weight: 700; }
+
+    table.info-tbl th, table.info-tbl td {
+      padding: 9px 12px; border-bottom: 1px solid var(--linea); text-align: left;
+    }
+    table.info-tbl thead th { background: var(--superficie-elevada); color: var(--secundario); font-size: 11.5px; }
+
+    /* Caja de comprobaciones y fusión */
+    .merge-box {
+      padding: 16px 18px; border-radius: 14px;
+      background: var(--superficie); border: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .merge-checks { display: flex; flex-direction: column; gap: 3px; }
+    .merge-checks strong { font-size: 14px; color: var(--texto); }
+    .merge-checks span { font-size: 12.5px; color: var(--secundario); }
+
+    /* Lateral metadatos */
+    .meta-block { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+    .meta-block:last-child { padding-bottom: 0; border-bottom: 0; }
+    .meta-lbl { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--texto); }
+
+    /* Alerta de conflicto */
+    .alerta-conf {
+      padding: 14px 16px; border-radius: 12px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .alerta-conf strong { color: var(--error); font-size: 14.5px; }
+    .alerta-conf p { margin: 0; color: var(--texto); font-size: 13px; }
+
+    .copy-box {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .copy-box-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .copy-box pre { margin: 0; font-size: 12px; color: var(--texto); white-space: pre-wrap; }
+    .copy { position: relative; display: inline-flex; align-items: center; }
+    .copy-button {
+      min-inline-size: 28px; min-block-size: 28px; padding: 0 9px;
+      border-radius: 8px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+      font-size: 11.5px; font-weight: 700;
+    }
+    .copy-button[data-copied] { border-color: var(--exito); color: var(--exito-texto); background: var(--exito-fondo); }
+    .copy-tip {
+      position: absolute; inset-block-start: -30px; inset-inline-end: 0;
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-size: 11px; font-weight: 700; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+    }
+    .copy-button[data-copied] + .copy-tip,
+    .copy-button[data-failed] + .copy-tip { opacity: 1; }
+
+    /* Comentarios */
+    .comentario {
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+    }
+    .com-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--secundario); margin-bottom: 5px; }
+    .com-head strong { color: var(--texto); }
+    .comentario p { margin: 0; font-size: 13px; color: var(--texto); }
+
+    /* Diálogo modal nativo MWG (sin role=dialog ni aria-modal) */
+    dialog#dlg-merge {
+      border: 1px solid var(--borde-control); border-radius: 16px;
+      background: var(--superficie); color: var(--texto);
+      padding: 0; width: min(520px, calc(100vw - 32px));
+      box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+      overscroll-behavior: contain;
+    }
+    dialog#dlg-merge::backdrop { background: rgb(3 8 18 / 0.72); }
+    dialog#dlg-merge[open] { display: flex; flex-direction: column; }
+    .dlg-head {
+      padding: 16px 20px; border-bottom: 1px solid var(--linea);
+      background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .dlg-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--texto); }
+    .dlg-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .radio-card {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      cursor: pointer; font-size: 13px;
+    }
+    .radio-card input { margin-top: 3px; accent-color: var(--senal); }
+    .radio-card strong { display: block; color: var(--texto); }
+    .radio-card span { color: var(--secundario); font-size: 12px; }
+    .dlg-cmd {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--texto);
+    }
+    .dlg-foot {
+      padding: 14px 20px; border-top: 1px solid var(--linea);
+      display: flex; justify-content: flex-end; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Controles de maqueta">
+    <div><strong>Etapa 31 · 2/3</strong> · Vista remota interna tipo GitHub (Pull Request, diff, conflicto y fusión) — PC 1440 px</div>
+    <div class="maqueta-modos">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" data-est="est-pr-abierta" aria-pressed="true">1 · PR #14 y diff</button>
+      <button type="button" class="modo-btn" data-est="est-pr-conflicto" aria-pressed="false">2 · Conflicto (GIT-10.3.2)</button>
+      <button type="button" class="modo-btn" data-est="est-pr-dialogo" aria-pressed="false">3 · Confirmar fusión</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+          <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+          <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+          <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="repo-crumb">
+          <span class="org">equipo /</span>
+          <strong>tienda</strong>
+        </div>
+        <span class="pill-git">Remoto en VM</span>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-sec" id="btn-volver-term">← Volver a terminal</button>
+        <button type="button" class="btn-sec" id="btn-tema" aria-label="Cambiar entre tema oscuro y claro">Tema claro</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-remoto">
+    <div class="franja-remoto-in">
+      <span>Repositorio <em>bare</em> interno: <code class="mono" style="color:var(--texto);">/srv/remotos/equipo/tienda.git</code> · Sincronizado por <code>ttyS1</code> (sin cuentas ni internet).</span>
+      <span role="status" id="global-status" style="color:var(--texto);font-weight:600;">Rama activa: feat/carrito · 2 archivos cambiados</span>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <!-- ESTADO 1: PR abierta con diff unificado -->
+    <section id="est-pr-abierta" aria-label="Solicitud de cambio abierta PR #14">
+      <div class="pr-header">
+        <div class="pr-title-row">
+          <h1>Agregar cálculo de envío en carrito <span class="pr-num">#14</span></h1>
+          <span class="pill-ok" id="pr-estado-pill">Abierta</span>
+        </div>
+        <div class="pr-meta">
+          <span>Propuesta por <strong>alumno</strong> para unir</span>
+          <span class="branch-pill">feat/carrito</span>
+          <span>→</span>
+          <span class="branch-pill">main</span>
+          <span>· 2 commits · <strong style="color:var(--exito-texto);">+11</strong> <strong style="color:var(--error);">−3</strong> líneas</span>
+        </div>
+        <div class="tabs-bar" role="tablist" aria-label="Secciones de la solicitud de cambio">
+          <button type="button" class="tab-btn" role="tab" id="tab-pr-diff" aria-selected="true" tabindex="0">Archivos cambiados (2)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-pr-conv" aria-selected="false" tabindex="-1">Conversación (2)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-pr-commits" aria-selected="false" tabindex="-1">Commits (2)</button>
+        </div>
+      </div>
+
+      <div class="pr-grid" style="margin-top:16px;">
+        <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+          <!-- Panel 1: Diffs -->
+          <div id="pane-pr-diff" class="diff-stack" role="tabpanel" aria-labelledby="tab-pr-diff">
+            <details class="diff-file" open>
+              <summary>
+                <span class="sum-left"><span class="mono">precios.js</span></span>
+                <span class="diff-stat"><span class="st-add">+8</span><span class="st-del">−2</span></span>
+              </summary>
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-precios">
+                <table class="diff-tbl">
+                  <caption id="cap-precios">Diferencias unificadas de precios.js (feat/carrito frente a main)</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="ln-h">Antes</th>
+                      <th scope="col" class="ln-h">Ahora</th>
+                      <th scope="col">Código</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="d-hunk"><td colspan="3">@@ -1,6 +1,12 @@ export function totalPedido(subtotal)</td></tr>
+                    <tr><td class="ln">1</td><td class="ln">1</td><td class="code"> export function totalPedido(subtotal) {</td></tr>
+                    <tr class="d-del"><td class="ln">2</td><td class="ln"></td><td class="code">-  const envio = 5;</td></tr>
+                    <tr class="d-add"><td class="ln"></td><td class="ln">2</td><td class="code">+  const envio = subtotal &gt;= 50 ? 0 : 7;</td></tr>
+                    <tr class="d-del"><td class="ln">3</td><td class="ln"></td><td class="code">-  return subtotal + envio;</td></tr>
+                    <tr class="d-add"><td class="ln"></td><td class="ln">3</td><td class="code">+  const iva = Math.round(subtotal * 0.19);</td></tr>
+                    <tr class="d-add"><td class="ln"></td><td class="ln">4</td><td class="code">+  return subtotal + envio + iva;</td></tr>
+                    <tr><td class="ln">4</td><td class="ln">5</td><td class="code"> }</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+
+            <details class="diff-file">
+              <summary>
+                <span class="sum-left"><span class="mono">README.md</span></span>
+                <span class="diff-stat"><span class="st-add">+3</span><span class="st-del">−1</span></span>
+              </summary>
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-readme">
+                <table class="diff-tbl">
+                  <caption id="cap-readme">Diferencias unificadas de README.md</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="ln-h">Antes</th>
+                      <th scope="col" class="ln-h">Ahora</th>
+                      <th scope="col">Código</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="d-hunk"><td colspan="3">@@ -1,4 +1,6 @@</td></tr>
+                    <tr><td class="ln">1</td><td class="ln">1</td><td class="code"> # Proyecto NEXUS</td></tr>
+                    <tr class="d-del"><td class="ln">2</td><td class="ln"></td><td class="code">-Envío fijo: 5</td></tr>
+                    <tr class="d-add"><td class="ln"></td><td class="ln">2</td><td class="code">+Envío desde 7 (gratis desde 50)</td></tr>
+                    <tr class="d-add"><td class="ln"></td><td class="ln">3</td><td class="code">+Incluye cálculo de IVA del 19 %</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+
+          <!-- Panel 2: Conversación -->
+          <div id="pane-pr-conv" class="panel" hidden role="tabpanel" aria-labelledby="tab-pr-conv">
+            <div class="panel-pad">
+              <div class="comentario">
+                <div class="com-head"><strong>alumno</strong><span>hace 2 min</span></div>
+                <p>Actualicé el envío base a 7, añadí el cálculo de IVA en <code>precios.js</code> y documenté la regla en <code>README.md</code>.</p>
+              </div>
+              <div class="comentario">
+                <div class="com-head"><strong>Revisor automático (VM)</strong><span>hace 1 min</span></div>
+                <p>Las 4 pruebas de <code>feat/carrito</code> pasaron sin errores. No hay conflictos con <code>main</code>.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Commits -->
+          <div id="pane-pr-commits" class="panel" hidden role="tabpanel" aria-labelledby="tab-pr-commits">
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-commits">
+              <table class="info-tbl">
+                <caption id="cap-commits">Commits incluidos en PR #14 (feat/carrito)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Identificador</th>
+                    <th scope="col">Mensaje</th>
+                    <th scope="col">Rama</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono">8f3a21d</td><td>Agrega cálculo de envío</td><td class="mono">feat/carrito</td></tr>
+                  <tr><td class="mono">6b0f52e</td><td>Actualiza regla en README.md</td><td class="mono">feat/carrito</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="merge-box">
+            <div class="merge-checks">
+              <strong>Pruebas de la rama: 4/4 aprobadas · Sin conflictos con <code>main</code></strong>
+              <span>Al pulsar unir se ejecutará la fusión sobre el remoto <code>/srv/remotos/equipo/tienda.git</code>.</span>
+            </div>
+            <button type="button" class="btn-pri" id="btn-abrir-merge" command="show-modal" commandfor="dlg-merge">Unir cambio (Merge)</button>
+          </div>
+        </div>
+
+        <aside class="panel" aria-label="Resumen de la solicitud">
+          <div class="panel-pad">
+            <div class="meta-block">
+              <span class="meta-lbl">Estado de revisión</span>
+              <div class="check-row"><span>Pruebas automáticas</span><span class="pill-ok">4/4 OK</span></div>
+              <div class="check-row"><span>Conflictos con main</span><span class="pill-ok">Ninguno</span></div>
+              <div class="check-row"><span>Red externa</span><span class="pill-git">Apagada</span></div>
+            </div>
+            <div class="meta-block">
+              <span class="meta-lbl">Archivos tocados</span>
+              <div class="check-row"><span class="mono">precios.js</span><span class="diff-stat"><span class="st-add">+8</span><span class="st-del">−2</span></span></div>
+              <div class="check-row"><span class="mono">README.md</span><span class="diff-stat"><span class="st-add">+3</span><span class="st-del">−1</span></span></div>
+            </div>
+            <div class="meta-block">
+              <span class="meta-lbl">Origen en VM</span>
+              <span class="mono" style="font-size:11.5px;color:var(--secundario);">equipo/tienda.git</span>
+              <span style="font-size:12px;color:var(--secundario);">Actualizado mediante <code>ttyS1</code> tras tu último <code>git push</code>.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: Conflicto de fusión (GIT-10.3.2) -->
+    <section id="est-pr-conflicto" hidden aria-label="Conflicto de fusión en GIT-10.3.2">
+      <div class="pr-header">
+        <div class="pr-title-row">
+          <h1>Actualizar tarifas y envío <span class="pr-num">#15</span></h1>
+          <span class="pill-err">Con conflictos</span>
+        </div>
+        <div class="pr-meta">
+          <span>Escenario real de <strong>GIT-10.3.2</strong> ·</span>
+          <span class="branch-pill">feat/carrito</span>
+          <span>→</span>
+          <span class="branch-pill">main</span>
+          <span>· 2 archivos chocan en las mismas líneas</span>
+        </div>
+      </div>
+
+      <div class="pr-grid" style="margin-top:16px;">
+        <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+          <div class="alerta-conf" role="alert">
+            <strong>Esta solicitud no se puede unir automáticamente</strong>
+            <p>Las ramas <code>main</code> y <code>feat/carrito</code> cambiaron las mismas líneas en <code>precios.js</code> y <code>README.md</code>. Trae <code>origin/main</code>, resuelve las marcas en tu terminal y vuelve a subir.</p>
+          </div>
+
+          <details class="diff-file" open>
+            <summary>
+              <span class="sum-left"><span class="mono">precios.js</span> · conflicto de contenido</span>
+              <span class="pill-err">Conflicto</span>
+            </summary>
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-conf">
+              <table class="diff-tbl">
+                <caption id="cap-conf">Marcas de conflicto detectadas por Git en precios.js</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="ln-h">Línea</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Contenido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="d-conf"><td class="ln">2</td><td>marca</td><td class="code">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD (main)</td></tr>
+                  <tr class="d-del"><td class="ln">3</td><td>main</td><td class="code">  const envio = 9; // tarifa anterior</td></tr>
+                  <tr class="d-conf"><td class="ln">4</td><td>marca</td><td class="code">=======</td></tr>
+                  <tr class="d-add"><td class="ln">5</td><td>rama</td><td class="code">  const envio = 7; // más IVA del 19 %</td></tr>
+                  <tr class="d-conf"><td class="ln">6</td><td>marca</td><td class="code">&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat/carrito</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+
+          <div class="panel">
+            <div class="panel-pad">
+              <div class="copy-box">
+                <div class="copy-box-top">
+                  <span style="font-size:12px;font-weight:800;color:var(--secundario);text-transform:uppercase;">Resolver desde tu terminal Git</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="cmd-resolver" aria-label="Copiar comandos para resolver el conflicto">Copiar</button>
+                    <span class="copy-tip" role="status"></span>
+                  </span>
+                </div>
+                <pre id="cmd-resolver">git fetch origin
+git merge origin/main
+# Deja envío a 7 + IVA en precios.js y "Envío desde 7" en README.md
+git add precios.js README.md
+git commit -m "Resuelve conflictos con main"
+git push</pre>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <button type="button" class="btn-sec" id="btn-ir-term-conf">Abrir terminal para resolver</button>
+                <button type="button" class="btn-pri" aria-disabled="true" title="Resuelve los 2 conflictos primero">Unir cambio (bloqueado)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel" aria-label="Archivos en conflicto">
+          <div class="panel-pad">
+            <div class="meta-block">
+              <span class="meta-lbl">Archivos afectados (2)</span>
+              <div class="check-row"><span class="mono">precios.js</span><span class="pill-err">Choca</span></div>
+              <div class="check-row"><span class="mono">README.md</span><span class="pill-err">Choca</span></div>
+            </div>
+            <div class="meta-block">
+              <span class="meta-lbl">Resultado esperado</span>
+              <span style="font-size:12.5px;color:var(--secundario);">Deja <code>precios.js</code> con envío a <strong>7</strong> y el IVA, y <code>README.md</code> con <code># Proyecto NEXUS</code> y <code>Envío desde 7</code>.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ESTADO 3: Página de fondo para el diálogo nativo de fusión -->
+    <section id="est-pr-dialogo" hidden aria-label="Confirmación de fusión">
+      <div class="pr-header">
+        <div class="pr-title-row">
+          <h1>Agregar cálculo de envío en carrito <span class="pr-num">#14</span></h1>
+          <span class="pill-ok" id="pr-dlg-pill">Abierta</span>
+        </div>
+        <div class="pr-meta">
+          <span class="branch-pill">feat/carrito</span>
+          <span>→</span>
+          <span class="branch-pill">main</span>
+          <span>· Lista para confirmar la estrategia de unión</span>
+        </div>
+      </div>
+      <div class="merge-box" style="margin-top:16px;">
+        <div class="merge-checks">
+          <strong>Las 4 pruebas automáticas están en verde</strong>
+          <span>Pulsa para reabrir el cuadro de confirmación nativo y elegir la estrategia de fusión.</span>
+        </div>
+        <button type="button" class="btn-pri" id="btn-reabrir-dlg" command="show-modal" commandfor="dlg-merge">Confirmar fusión…</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Diálogo modal nativo MWG (sin role="dialog" ni aria-modal) -->
+  <dialog id="dlg-merge" aria-labelledby="dlg-merge-tit">
+    <div class="dlg-head">
+      <h2 id="dlg-merge-tit">Unir solicitud #14 en main</h2>
+      <button type="button" class="btn-sec" id="btn-dlg-x" aria-label="Cerrar cuadro">✕</button>
+    </div>
+    <form method="dialog">
+      <div class="dlg-body">
+        <p style="margin:0;font-size:13px;color:var(--secundario);">Elige cómo registrarás los 2 commits de <code>feat/carrito</code> en el remoto interno <code>/srv/remotos/equipo/tienda.git</code>.</p>
+        <label class="radio-card">
+          <input type="radio" name="estrategia" value="merge" checked>
+          <div>
+            <strong>Commit de unión (<code>git merge --no-ff</code>)</strong>
+            <span>Conserva los 2 commits y añade un commit que une la rama.</span>
+          </div>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="estrategia" value="squash">
+          <div>
+            <strong>Un solo commit (<code>Squash</code>)</strong>
+            <span>Agrupa todos los cambios en un commit limpio sobre <code>main</code>.</span>
+          </div>
+        </label>
+        <div class="dlg-cmd mono" id="dlg-cmd-prev">$ git merge --no-ff feat/carrito -m "Unir PR #14"</div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn-sec" id="btn-dlg-cancel" autofocus>Cancelar</button>
+        <button type="submit" value="confirmar" class="btn-pri">Confirmar unión</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      document.documentElement.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const dlg = document.getElementById("dlg-merge");
+    const globalStatus = document.getElementById("global-status");
+
+    function abrirDlg() {
+      if (!dlg.open) dlg.showModal();
+    }
+    function cerrarDlg(val = "") {
+      if (dlg.open) dlg.close(val);
+    }
+
+    const estados = ["est-pr-abierta", "est-pr-conflicto", "est-pr-dialogo"];
+    document.querySelectorAll(".modo-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const target = b.dataset.est;
+        document.querySelectorAll(".modo-btn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        estados.forEach((id) => { document.getElementById(id).hidden = id !== target; });
+        if (target === "est-pr-dialogo") {
+          globalStatus.textContent = "Confirmando fusión de PR #14 en /srv/remotos/equipo/tienda.git.";
+          abrirDlg();
+        } else {
+          cerrarDlg("");
+          globalStatus.textContent = target === "est-pr-conflicto"
+            ? "PR #15 bloqueada: resuelve precios.js y README.md."
+            : "Rama activa: feat/carrito · 2 archivos cambiados";
+        }
+      });
+    });
+
+    // Pestañas MWG sin aria-controls
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const mapPane = {
+      "tab-pr-diff": "pane-pr-diff",
+      "tab-pr-conv": "pane-pr-conv",
+      "tab-pr-commits": "pane-pr-commits",
+    };
+    function activarTab(btn) {
+      tabs.forEach((t) => {
+        const on = t === btn;
+        t.setAttribute("aria-selected", String(on));
+        t.setAttribute("tabindex", on ? "0" : "-1");
+        document.getElementById(mapPane[t.id]).hidden = !on;
+      });
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => activarTab(t));
+      t.addEventListener("keydown", (e) => {
+        let idx = -1;
+        if (e.key === "ArrowRight") idx = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") idx = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") idx = 0;
+        else if (e.key === "End") idx = tabs.length - 1;
+        if (idx >= 0) {
+          e.preventDefault();
+          tabs[idx].focus();
+          activarTab(tabs[idx]);
+        }
+      });
+    });
+
+    // Fallback de Invoker Commands para show-modal
+    if (!("CommandEvent" in window)) {
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest('button[command="show-modal"]');
+        if (b && b.getAttribute("commandfor") === "dlg-merge") abrirDlg();
+      });
+    }
+    document.getElementById("btn-dlg-x").addEventListener("click", () => cerrarDlg(""));
+    document.getElementById("btn-dlg-cancel").addEventListener("click", () => cerrarDlg(""));
+
+    document.querySelectorAll('input[name="estrategia"]').forEach((r) => {
+      r.addEventListener("change", () => {
+        document.getElementById("dlg-cmd-prev").textContent = r.value === "squash"
+          ? '$ git merge --squash feat/carrito && git commit -m "Unir PR #14"'
+          : '$ git merge --no-ff feat/carrito -m "Unir PR #14"';
+      });
+    });
+
+    dlg.addEventListener("close", () => {
+      if (dlg.returnValue === "confirmar") {
+        ["pr-estado-pill", "pr-dlg-pill"].forEach((id) => {
+          const p = document.getElementById(id);
+          p.className = "pill-unida";
+          p.textContent = "Unida";
+        });
+        globalStatus.textContent = "PR #14 unida correctamente en main dentro de la VM.";
+      }
+      dlg.returnValue = "";
+    });
+
+    document.getElementById("btn-volver-term").addEventListener("click", () => {
+      globalStatus.textContent = "Regreso a la terminal Git real (maqueta 1/3).";
+    });
+    document.getElementById("btn-ir-term-conf").addEventListener("click", () => {
+      globalStatus.textContent = "Abriendo terminal en ~/tienda para resolver los 2 conflictos.";
+    });
+
+    // Botón copiar MWG
+    const copyTimers = new WeakMap();
+    let lastMsg = "";
+    function reportCopy(button, ok) {
+      const tip = button.nextElementSibling;
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute("data-copied");
+      button.removeAttribute("data-failed");
+      let msg = ok ? "Copiado" : "No se pudo copiar";
+      if (msg === lastMsg) msg += "\u00A0";
+      lastMsg = msg;
+      tip.textContent = "";
+      void button.offsetWidth;
+      button.setAttribute(ok ? "data-copied" : "data-failed", "");
+      requestAnimationFrame(() => { tip.textContent = msg; });
+      copyTimers.set(button, setTimeout(() => {
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        tip.textContent = "";
+      }, 2000));
+    }
+    async function handleCopy(button, target) {
+      const text = target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(button, true);
+      } catch {
+        reportCopy(button, false);
+      }
+    }
+    if ("CommandEvent" in window) {
+      document.addEventListener("command", (ev) => {
+        if (ev.command === "--copy") handleCopy(ev.source, ev.target);
+      }, true);
+    } else {
+      document.addEventListener("click", (ev) => {
+        if (ev.defaultPrevented) return;
+        const btn = ev.target.closest('button[command="--copy"]');
+        if (!btn) return;
+        const tgt = document.getElementById(btn.getAttribute("commandfor"));
+        if (tgt) handleCopy(btn, tgt);
+      });
+    }
+  </script>
+</body>
+</html>
