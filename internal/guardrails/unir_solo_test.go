@@ -52,6 +52,9 @@ func TestUnirSoloDecide(t *testing.T) {
 		{"aula en rama de seguridad", "develop", "seguridad/x", aula, "Mantenimiento verificable", manual, false},
 		{"develop hacia main", "main", "develop", "docs/README.md", "Cambio visible para el alumno", haciaOtra, false},
 		{"aula con una revisión en rojo", "develop", "feat/x", aula, "Cambio visible para el alumno", "revisiones en rojo", true},
+		{"rama de Mario", "develop", "Mario", aula, "Cambio visible para el alumno", "rama de un colaborador", false},
+		{"rama de Mario en minúsculas", "develop", "mario/x", "docs/README.md", "Mantenimiento verificable", "rama de un colaborador", false},
+		{"rama de Mario con zonas delicadas", "develop", "Mario", ".github/workflows/ci.yml", "Mantenimiento verificable", delicada, false},
 	}
 	root := repoRoot(t)
 	for _, c := range casos {

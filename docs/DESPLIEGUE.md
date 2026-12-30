@@ -131,6 +131,38 @@ Sirve para una cuenta que **ya existe**, sin configurar Brevo. En Render → *En
 - Render pone HTTPS y redirige HTTP a HTTPS; la app añade HSTS y la CSP.
 - La imagen es *distroless* (sin shell) y corre sin privilegios.
 
+## Un colaborador con rama propia (Mario)
+
+Decisión del dueño (2026-12-28): Mario trabaja en la rama `Mario` con permiso **Write**. La regla «solo-mario»
+(Settings → Rules) le impide crear o cambiar cualquier otra rama, y solo los administradores se la saltan.
+
+- **Sus PR nunca se unen solos:** `scripts/unir-solo.sh` reconoce la rama `Mario` (o `mario/...`) y solo avisa
+  al dueño, aunque todo esté en verde.
+- **Quién une lo demás:** el token de la automatización (`GITHUB_TOKEN`) **no** va en la lista de excepciones de
+  «solo-mario»: un workflow escrito en la rama de Mario también recibe ese token, y podría pedir permiso de
+  escritura. En su lugar, `unir-solo.yml` une con `UNIR_TOKEN`, un token del dueño guardado en el entorno
+  `unir`, que solo puede usar `main`. Como el dueño es administrador, ese token sí se salta «solo-mario».
+- **Las claves de publicación** siguen en el entorno `produccion`, que solo puede usar `main`.
+
+Pasos del dueño en el navegador, en este orden:
+
+1. **Token:** github.com → foto de perfil → Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token. Solo el repositorio `nexus-labs`; permisos **Contents: Read and
+   write** y **Pull requests: Read and write**; caducidad de un año como mucho. Copia el token.
+2. **Entorno `unir`:** en el repositorio, Settings → Environments → New environment → `unir`. En
+   *Deployment branches and tags* elige *Selected branches and tags* y agrega solo `main`. En *Environment
+   secrets* agrega `UNIR_TOKEN` con el token del paso 1.
+3. **Entorno `produccion`:** comprueba que en *Deployment branches and tags* solo esté `main`, y que no haya
+   claves en Settings → Secrets and variables → Actions → *Repository secrets* (deben vivir en un entorno).
+4. **Permisos de las automatizaciones:** Settings → Actions → General → *Workflow permissions* → *Read
+   repository contents and packages permissions*, y desmarca *Allow GitHub Actions to create and approve pull
+   requests*.
+5. **Etiquetas:** Settings → Rules → New ruleset → New tag ruleset, para todas las etiquetas, con *Restrict
+   creations*, *Restrict updates* y *Restrict deletions*, y en la lista de excepciones solo *Repository admin*.
+6. Invita a `AkaMario` con permiso **Write** (Settings → Collaborators).
+
+Cuando caduque el token, repite el paso 1 y cambia `UNIR_TOKEN` en el entorno `unir`.
+
 ## Verificación después de publicar
 
 `deploy.yml` despierta el sitio, pide la publicación y espera a que `/healthz` diga, en la cabecera

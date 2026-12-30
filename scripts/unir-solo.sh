@@ -11,7 +11,11 @@
 #     aunque no esté marcado (por si la clasificación se equivoca).
 # Excepción (decisión del dueño, 2026-12-24): hacia develop, los archivos del aula no esperan.
 #
+# Nunca se une solo un PR desde la rama de un colaborador (Mario): siempre espera el «Merge» del dueño.
+#
 # Variables: GH_TOKEN, REPO (dueño/repo), BRANCH (rama del PR), SHA (commit revisado).
+# UNIR_TOKEN (opcional): token del dueño, guardado en el entorno «unir» que solo puede usar main. Solo se usa
+# para la llamada que une; todo lo demás va con GH_TOKEN. Sin él, se une con GH_TOKEN como antes.
 # Con SOLO_REVISAR=1 dice lo que haría, sin unir, comentar ni publicar (para probarlo a mano).
 set -euo pipefail
 
@@ -38,7 +42,13 @@ $marca" >/dev/null
 }
 
 SOLO_AVISAR=false
-case "$BRANCH" in
+# Ramas de colaboradores: se avisa al dueño y nunca se une solo, toque lo que toque.
+COLABORADOR=false
+case "$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]')" in
+  mario|mario/*) COLABORADOR=true ;;
+esac
+if [ "$COLABORADOR" = "true" ]; then SOLO_AVISAR=true; fi
+[ "$COLABORADOR" = "true" ] || case "$BRANCH" in
   agente/*|fase*/*|feat/*|fix/*|docs/*|mejoras/*) ;;
   seguridad/*|ci/*|develop) SOLO_AVISAR=true ;;
   *) decir "La rama $BRANCH no se gestiona aquí."; exit 0 ;;
@@ -126,6 +136,10 @@ $TOCA
 Revísalo y pulsa «Merge» (unir) para unirlo en \`$BASE\`."
   exit 0
 fi
+if [ "$COLABORADOR" = "true" ]; then
+  avisar_una_vez "colaborador" "@$OWNER Todas las revisiones están en verde. Este PR viene de la rama de un colaborador (\`$BRANCH\`), así que **nunca se une solo**: revísalo y pulsa «Merge» (unir) hacia \`$BASE\` si estás de acuerdo."
+  exit 0
+fi
 if [ "$SOLO_AVISAR" = "true" ]; then
   avisar_una_vez "rama-manual" "@$OWNER Todas las revisiones están en verde. Las ramas \`seguridad/\` y \`ci/\` **no se unen solas**: revísalo y pulsa «Merge» (unir) hacia \`$BASE\`."
   exit 0
@@ -134,7 +148,7 @@ fi
 if [ -n "$SOLO_REVISAR" ]; then decir "[solo revisar] uniría el PR #$N en $BASE."; exit 0; fi
 
 # Unir. Con «sha» GitHub se niega si el PR cambió mientras tanto.
-if ! ERROR="$(gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
+if ! ERROR="$(GH_TOKEN="${UNIR_TOKEN:-${GH_TOKEN:-}}" gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$HEAD" 2>&1)"; then
   avisar_una_vez "no-pude-unir-${HEAD:0:7}" "@$OWNER Todas las revisiones están en verde, pero no pude unir este PR solo. GitHub respondió: \`$(printf '%s' "$ERROR" | head -c 300)\`
 
 Revísalo y pulsa «Merge» (unir) a mano."
