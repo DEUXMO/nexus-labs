@@ -28,13 +28,14 @@ y el PR del código enlaza a ella. Nunca se borran etapas anteriores: son el his
 | **Aprobado y pendiente de programar** | Etapa 26: [26-entrar-con-google/](26-entrar-con-google/) | **Etapa 26 (interruptor `oauth-google`):** acceso y registro opcional con Google (`/entrar`, `/crear-cuenta` conservando el avance de prueba), vinculación segura confirmando la contraseña local una vez, `Métodos de acceso` en `/cuenta` con protección anti-bloqueo y `<dialog>`, panel `/admin` y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 27: [27-niveles-con-candado/](27-niveles-con-candado/) | **Etapa 27 (interruptor `progresion-guiada`):** niveles en orden con candado en el mapa de Ruta, parte futura bloqueada con retorno directo al nivel activo, protección de acceso directo (`/aula/programacion/LOG-3`), confirmación de desbloqueo (`+120 XP`), control global y por ruta en `/admin` (`Ver como estudiante` / `Abrir como admin`) y pasada móvil `390 px`. |
 | **Aprobado y pendiente de programar** | Etapa 28: [28-guia-y-constancias/](28-guia-y-constancias/) | **Etapa 28 (interruptor `guia-y-constancias`):** página `/guia` con buscador, 7 rutas, 10 lenguajes y botón copiar accesible; constancia verificable imprimible `/constancias/<ruta>`, sección `Mis constancias` con control de privacidad en `/cuenta`, estado pendiente y versión móvil `390 px`. |
+| **Aprobado y pendiente de programar** | Etapa 33: [33-docker-y-contenedores/](33-docker-y-contenedores/) | **Etapa 33 (PC y móvil):** `06 · Docker y Contenedores` (`entorno-docker`, `140 KB`, CSP estricto, 96 retos): topología SVG en `app-net`, diagnóstico de fallo `bridge` + logs, modal nativo `Hazlo con Docker real`, inspector de capas `layers[]` + `lintDockerfile()`, multi-stage + registro local y versión móvil `390 px`. |
 | **Historial y comparativas (solo referencia)** | Etapas 1 a 11 y [comparativas/](comparativas/) | Conservan la evolución del diseño y los estudios de 2026-12-23 frente a `operacion-fortaleza` y `cyberlab-academy`. No sustituir la Etapa 12 con estas vistas sin aprobación del dueño. |
 
-**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
+**Relevo entre agentes:** toda vista nueva aprobada (hecha en Antigravity o en Claude) entra en la siguiente carpeta numerada (`13-...`, `14-...`, `15-...`, `16-...`, `17-...`, `18-...`, `19-...`, `20-...`, `21-...`, `22-...`, `23-...`, `24-...`, `25-...`, `26-...`, `27-...`, `28-...`, `33-...`) con `.png` + `.html` en `fuente/`, actualiza esta tabla y deja nota en `docs/sesiones/` mediante PR hacia **`develop`**.
 
-## Índice completo de mockups (etapas 1 a 28)
+## Índice completo de mockups (etapas 1 a 28 y 33)
 
-Inventario verificado en `docs/diseno/`: **435 imágenes PNG** y **102 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 28 añaden `358 PNG` y `57 HTML` cubriendo todos los estados, modos y temas).
+Inventario verificado en `docs/diseno/`: **451 imágenes PNG** y **105 fuentes HTML** (las etapas 1 a 12 suman `77 PNG` y `45 HTML`; las etapas 13 a 28 añaden `358 PNG` y `57 HTML`, y la Etapa 33 suma `16 PNG` y `3 HTML` cubriendo todos los estados, modos y temas).
 
 | Etapa | Carpeta | PNG | HTML | Enfoque |
 |---|---|---:|---:|---|
@@ -66,7 +67,8 @@ Inventario verificado en `docs/diseno/`: **435 imágenes PNG** y **102 fuentes H
 | 26 | [26-entrar-con-google](26-entrar-con-google/) | 16 | 3 | Entrar con Google (interruptor `oauth-google`) en PC y móvil: acceso y registro conservando el avance de prueba, vinculación segura con contraseña actual, `Métodos de acceso` en `/cuenta` y control en `/admin` |
 | 27 | [27-niveles-con-candado](27-niveles-con-candado/) | 16 | 3 | Niveles en orden con candado (interruptor `progresion-guiada`) en PC y móvil: mapa de ruta, parte futura bloqueada, acceso directo protegido, desbloqueo, panel `/admin` por ruta y supervisión `Ver como estudiante` |
 | 28 | [28-guia-y-constancias](28-guia-y-constancias/) | 16 | 3 | Guía rápida `/guia` y Constancia de ruta (interruptor `guia-y-constancias`) en PC y móvil: buscador, 7 rutas, 10 lenguajes, botón copiar accesible, constancia imprimible con folio, privacidad en `/cuenta` y estado pendiente |
-| **Total** | | **435** | **102** | |
+| 33 | [33-docker-y-contenedores](33-docker-y-contenedores/) | 16 | 3 | `06 · Docker y Contenedores` (`entorno-docker`, 96 retos) en PC y móvil: topología SVG en `app-net`, fallo de red `bridge` + logs, modal `Hazlo con Docker real`, inspector de capas `layers[]` + `lintDockerfile()`, multi-stage + registro local y controles táctiles `≥ 44 px` |
+| **Total** | | **451** | **105** | |
 
 ## 1. Primera propuesta (sobre la app v189)
 
@@ -589,6 +591,24 @@ Paquete visual aprobado por el dueño el **2026-12-26** en PC (`1440 px`, verifi
 - **Reutilizar `guiasRapidas` y `guia-y-constancias`:** servir `/guia` directamente desde `internal/web/guias.go` sin duplicar listas de comandos; mantener la página y las constancias detrás del interruptor `guia-y-constancias`.
 - **Botón copiar y contenido desplegable accesibles:** usar Invoker Commands (`command="--copy"` + `commandfor`) con fallback `click`, región `role="status"` vacía fuera del botón (sin deshabilitarlo durante el mensaje y con `\u00A0` en repeticiones), y `<details>` nativo para la ayuda desplegable.
 - **Constancias imprimibles y privadas:** aplicar `@media print` ocultando cabecera y controles, permitir alternar entre `Enlace verificable` y `Solo para mí` desde `/cuenta` sin exponer jamás el correo en el enlace público, y respetar controles táctiles `≥ 44 px` en móvil.
+
+## 33. Docker y Contenedores (Terminal, Topología e Inspector de Capas)
+
+Paquete visual aprobado por el dueño el **2026-12-30** en PC (`1440 px`, verificado en `1280 px`) y móvil (`390 px`, verificado en `360 px`), en tema oscuro y claro, con `0` errores, contraste WCAG AA y controles táctiles `≥ 44 px`. Renueva la ergonomía de `06 · Docker y Contenedores` (`entorno-docker`, `140 KB`, CSP estricto, `96` retos en `DOCK-1`..`DOCK-8`) conservando el motor en RAM y aprovechando los datos que ya expone `sim.state()`.
+
+| Vista | Capturas (oscuro / claro / estados) | Qué propone |
+|---|---|---|
+| Terminal, topología Compose y modal real en PC (`1440 px`) | [Compose oscuro](33-docker-y-contenedores/1-docker-compose-topologia-pc-oscuro.png) · [Compose claro](33-docker-y-contenedores/2-docker-compose-topologia-pc-claro.png) · [Fallo red oscuro](33-docker-y-contenedores/3-docker-fallo-red-logs-pc-oscuro.png) · [Fallo red claro](33-docker-y-contenedores/4-docker-fallo-red-logs-pc-claro.png) · [Docker real oscuro](33-docker-y-contenedores/5-docker-real-dialogo-pc-oscuro.png) · [Docker real claro](33-docker-y-contenedores/6-docker-real-dialogo-pc-claro.png) | Barra lateral de recursos, editor YAML (`compose.yml`, `.env`, `Dockerfile`) con validación `parseCompose`, topología SVG `Host → web → cache → db → pg_datos` en `app-net`, alerta de fallo en red `bridge` sin DNS interno + `Restarting (1)`, logs separados y modal nativo `Hazlo con Docker real` |
+| Dockerfile, inspector de capas y multi-stage en PC (`1440 px`) | [Slim oscuro](33-docker-y-contenedores/7-docker-imagen-slim-capas-pc-oscuro.png) · [Slim claro](33-docker-y-contenedores/8-docker-imagen-slim-capas-pc-claro.png) · [Pesada oscuro](33-docker-y-contenedores/9-docker-lint-pesada-pc-oscuro.png) · [Pesada claro](33-docker-y-contenedores/10-docker-lint-pesada-pc-claro.png) · [Multi-stage oscuro](33-docker-y-contenedores/11-docker-multistage-registry-pc-oscuro.png) · [Multi-stage claro](33-docker-y-contenedores/12-docker-multistage-registry-pc-claro.png) | Editor `Dockerfile` + lint en vivo (`lintDockerfile`), barra `<progress>` nativa frente a `1.04 GB`, barra apilada proporcional de capas, desglose real de `images[].layers[]` (estado pesada corregido a `4 capas · 0 en caché`), comparativa `builder → final` (`412 MB → 118 MB`) y tabla de `registry.local` |
+| Versión móvil (`390 px`) | [Terminal oscuro](33-docker-y-contenedores/13-docker-terminal-movil-oscuro.png) · [Terminal claro](33-docker-y-contenedores/14-docker-terminal-movil-claro.png) · [Inspector oscuro](33-docker-y-contenedores/15-docker-inspector-capas-movil-oscuro.png) · [Inspector claro](33-docker-y-contenedores/16-docker-inspector-capas-movil-claro.png) | Pestañas de 1 fila (`Terminal` / `Archivos` / `Inspector`), atajos táctiles (`ps -a`, `images`, `logs db`, `compose`, `networks`, `build`), subpestañas (`Servicios` / `Capas` / `Red`), tarjetas adaptables con Container Queries y controles `≥ 44×44 px` (`0 px` de desborde en `390` y `360 px`) |
+
+**Fuentes HTML interactivas:** [1-docker-terminal-y-topologia-pc.html](33-docker-y-contenedores/fuente/1-docker-terminal-y-topologia-pc.html) · [2-docker-dockerfile-y-capas-pc.html](33-docker-y-contenedores/fuente/2-docker-dockerfile-y-capas-pc.html) · [3-docker-movil.html](33-docker-y-contenedores/fuente/3-docker-movil.html).
+
+**Notas clave para Claude Code:**
+- **No renderizar `.maqueta-bar`:** solo alterna estados dentro de la maqueta.
+- **Conservar `docker-sim.js` (`140 KB`, CSP `estricto`, 96 retos):** no introducir `v86` ni `container2wasm` para `dockerd`; mantener la ejecución en RAM y el modal nativo `Hazlo con Docker real` con comandos copiables.
+- **Conectar datos ya existentes de `sim.state()`:** alimentar topología SVG y tarjetas desde `containers[]`, `networks[]` (`driver`, `dns`) y `volumes[]` (`usedBy[]`); el inspector desde `images[].layers[]`, `sizeHuman`, `healthcheck` y `registry{}`; el lint en vivo desde `DockerSim.lintDockerfile()`; y el diagnóstico desde `containers[].logs[]` y `DockerSim.parseCompose()`.
+- **Accesibilidad y móvil:** usar `<dialog>` y `<progress>` nativos, pestañas `role="tablist"` sin `aria-controls`, botones de copia con `command="--copy"` y hermano `role="status"`, tablas dentro de `.table-wrapper[role="region"][tabindex="0"]` con `<caption>` y `<th scope="col">`, `font-variant-ligatures: none`, tarjetas con Container Queries y controles táctiles `≥ 44×44 px` en móvil.
 
 ## Comparativas de referencia (2026-12-23)
 
