@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 33 · 1/3 · Práctica de Docker: Compose, topología y logs (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-docker: #818cf8;
+      --ruta-docker-fondo: #1c2046;
+      --ruta-docker-texto: #c7d2fe;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-prop: #c7d2fe;
+      --c-cadena: #86efac;
+      --c-numero: #fdba74;
+      --c-comentario: #9bb0cc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-docker: #4338ca;
+      --ruta-docker-fondo: #eef2ff;
+      --ruta-docker-texto: #3730a3;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-prop: #3730a3;
+      --c-cadena: #166534;
+      --c-numero: #9a3412;
+      --c-comentario: #475569;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, input.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible,
+    .table-wrapper:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera NEXUS LABS */
+    .cab {
+      height: 56px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1420px; margin: 0 auto; padding-inline: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cab-der { flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 25px; height: 25px; flex-shrink: 0; display: block; }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); flex-shrink: 0; }
+    .ruta-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+    .ruta-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ruta-docker); flex-shrink: 0; }
+    .nivel-lbl { font-size: 12px; font-weight: 600; color: var(--secundario); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .avance-mini { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .avance-track { width: 82px; height: 6px; border-radius: 999px; background: var(--superficie-elevada); border: 1px solid var(--linea); overflow: clip; }
+    .avance-fill { display: block; width: 75%; height: 100%; background: var(--ruta-docker); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sec:hover { background: var(--superficie-elevada); }
+    .btn-pri {
+      min-height: 34px; padding: 0 13px; border-radius: 9px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 12.5px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-tb {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-tb:hover { background: var(--superficie-elevada); }
+
+    .franja-ent {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 7px 20px;
+    }
+    .franja-ent-in {
+      max-width: 1380px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-dock { background: var(--ruta-docker-fondo); color: var(--ruta-docker-texto); border: 1px solid var(--ruta-docker); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+
+    /* Layout principal de 3 zonas */
+    .workspace {
+      max-width: 1420px; margin: 0 auto; padding: 14px 20px 22px;
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1.05fr) minmax(0, 1.05fr);
+      grid-template-rows: auto auto;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1320px) {
+      .workspace {
+        grid-template-columns: 212px minmax(0, 1fr) minmax(0, 1fr);
+        padding-inline: 16px;
+      }
+    }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; overflow: hidden; min-width: 0;
+    }
+    .panel-lateral { grid-column: 1; grid-row: 1 / span 2; }
+    .panel-editor { grid-column: 2; grid-row: 1; }
+    .panel-term { grid-column: 3; grid-row: 1; }
+    .panel-inspector { grid-column: 2 / span 2; grid-row: 2; }
+
+    /* Barra lateral de recursos */
+    .lat-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .bloque-lbl {
+      display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--secundario); margin-bottom: 6px;
+    }
+    .nav-stack { display: flex; flex-direction: column; gap: 4px; }
+    .nav-rec {
+      width: 100%; min-height: 36px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid transparent; background: transparent; color: var(--texto);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; font-weight: 700; text-align: left;
+    }
+    .nav-rec:hover { background: var(--superficie-elevada); }
+    .nav-rec[aria-pressed="true"] {
+      background: var(--ruta-docker-fondo); border-color: var(--ruta-docker); color: var(--ruta-docker-texto);
+    }
+    .nav-cnt {
+      padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--linea);
+    }
+    .mem-card {
+      padding: 10px; border-radius: 9px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario); display: flex; flex-direction: column; gap: 4px;
+    }
+    .mem-card strong { color: var(--texto); font-size: 12.5px; }
+    .reto-mini {
+      padding: 10px; border-radius: 9px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .reto-mini strong { display: block; color: var(--texto); margin-bottom: 4px; }
+    .reto-id {
+      display: inline-block; font-size: 10.5px; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; margin-bottom: 5px;
+      background: var(--ruta-docker-fondo); color: var(--ruta-docker-texto);
+    }
+    .lat-body .btn-pri { width: 100%; justify-content: center; }
+
+    /* Tabs MWG sin aria-controls */
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 10px; min-height: 40px; overflow-x: auto;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+    .tab-btn {
+      padding: 0 11px; min-height: 40px; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--secundario);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--texto); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--texto); border-bottom-color: var(--ruta-docker); background: var(--superficie);
+    }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 7px 10px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .toolbar-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .copy-status { font-size: 11px; font-weight: 700; color: var(--exito-texto); }
+    .copy-status:empty { display: none; }
+
+    /* Editor YAML */
+    .code-pane {
+      background: var(--fondo-codigo); padding: 10px 0;
+      overflow-x: auto; min-height: 294px; max-height: 360px; overflow-y: auto;
+    }
+    .code-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding-right: 10px; font-size: 11.5px; line-height: 1.56; }
+    .ln { text-align: right; padding-right: 10px; color: var(--secundario); user-select: none; }
+    .lc { white-space: pre; color: var(--texto); }
+    .tk-k { color: var(--c-clave); font-weight: 700; }
+    .tk-p { color: var(--c-prop); }
+    .tk-s { color: var(--c-cadena); }
+    .tk-n { color: var(--c-numero); }
+    .tk-c { color: var(--c-comentario); font-style: italic; }
+
+    .lint-bar {
+      padding: 7px 12px; border-top: 1px solid var(--linea);
+      font-size: 11.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .lint-ok { background: var(--exito-fondo); color: var(--exito-texto); }
+    .lint-err { background: var(--error-fondo); color: var(--error-texto); }
+
+    /* Terminal Docker */
+    .term-head {
+      padding: 0 12px; min-height: 40px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .term-head strong { font-size: 12.5px; color: var(--texto); }
+    .term-out {
+      background: var(--fondo-codigo); padding: 12px;
+      min-height: 266px; max-height: 310px; overflow-y: auto;
+      font-size: 11.5px; line-height: 1.52; color: var(--texto);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .t-cmd { color: var(--c-clave); font-weight: 700; }
+    .t-ok { color: var(--exito-texto); }
+    .t-warn { color: var(--aviso-texto); }
+    .t-err { color: var(--error-texto); }
+    .term-form {
+      display: flex; align-items: center; gap: 7px;
+      padding: 8px 10px; border-top: 1px solid var(--linea); background: var(--superficie);
+    }
+    .term-input {
+      flex: 1 1 0; min-width: 0; min-height: 32px; padding: 0 9px;
+      border-radius: 7px; border: 1px solid var(--borde-control);
+      background: var(--fondo-codigo); color: var(--texto); font-size: 12px;
+    }
+    .atajos {
+      display: flex; gap: 5px; flex-wrap: wrap;
+      padding: 6px 10px 8px; border-top: 1px solid var(--linea); background: var(--superficie-elevada);
+    }
+    .chip-cmd {
+      min-height: 26px; padding: 0 8px; border-radius: 6px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 11px; font-weight: 700;
+    }
+    .chip-cmd:hover { background: var(--ruta-docker-fondo); }
+
+    /* Inspector: Topología, Contenedores, Logs */
+    .alerta-red {
+      margin: 10px 12px 0; padding: 9px 12px; border-radius: 9px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      color: var(--error-texto); font-size: 12px;
+    }
+    .alerta-red strong { display: block; margin-bottom: 2px; font-size: 12.5px; }
+    .insp-pane { padding: 12px; }
+
+    /* Topología SVG + tarjetas con Container Queries */
+    .topo-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .topo-svg {
+      width: 100%; height: auto; display: block;
+      border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo-codigo);
+    }
+    .cards-container { container-type: inline-size; }
+    .cards-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 720px) {
+      .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @supports (container-type: inline-size) {
+      @container (min-width: 640px) {
+        .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+    }
+    .dock-card {
+      padding: 10px 12px; border-radius: 9px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .dock-card header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .dock-card h3 { margin: 0; font-size: 13px; color: var(--texto); }
+    .dock-card p { margin: 0; font-size: 11.5px; color: var(--secundario); }
+    .dock-card footer { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      white-space: nowrap;
+    }
+    tbody td { padding: 7px 10px; border-top: 1px solid var(--linea); color: var(--texto); vertical-align: middle; }
+
+    .logs-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr); gap: 10px; }
+    .logs-box {
+      margin: 0; padding: 10px 12px; border-radius: 8px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 11.5px; line-height: 1.54; overflow-x: auto; color: var(--texto);
+    }
+    .diag-list {
+      margin: 0; padding: 10px 12px 10px 26px; border-radius: 8px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 11.5px; color: var(--texto); display: flex; flex-direction: column; gap: 4px;
+    }
+
+    /* Diálogo nativo Hazlo con Docker real (sin role=dialog ni aria-modal) */
+    dialog {
+      width: min(560px, calc(100vw - 32px)); padding: 0;
+      border-radius: 14px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+    dialog::backdrop { background: rgba(4, 10, 22, 0.68); }
+    .dlg-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .dlg-head h2 { margin: 0; font-size: 16px; color: var(--texto); }
+    .dlg-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--secundario); }
+    .dlg-body p { margin: 0; }
+    .dlg-code {
+      margin: 0; padding: 12px; border-radius: 9px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      color: var(--texto); font-size: 12px; line-height: 1.55; overflow-x: auto;
+    }
+    .dlg-foot {
+      padding: 12px 18px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 33 · Maqueta 1/3</strong> · Práctica de Docker: Compose, topología y logs (PC 1440 px) · Ruta 06 Docker</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-dock-compose" aria-pressed="true">1 · Pila Compose y Topología</button>
+      <button type="button" class="modo-btn" data-est="est-dock-fallo-red" aria-pressed="false">2 · Fallo de red bridge y Logs</button>
+      <button type="button" class="modo-btn" data-est="est-dock-real-dialog" aria-pressed="false">3 · Modal Docker real</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 19V9l12 10V9" fill="none" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span><span>06 · Docker y Contenedores</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="top-nivel">Parte 3 · Compose · DOCK-6.1.1</span>
+      </div>
+      <div class="cab-der">
+        <div class="avance-mini" aria-label="Avance de la ruta: 6 de 8 niveles">
+          <div class="avance-track" aria-hidden="true"><span class="avance-fill"></span></div>
+          <span class="nivel-lbl">6 / 8</span>
+        </div>
+        <button type="button" class="btn-sec" id="btn-abrir-real-top">Docker real</button>
+        <button type="button" class="btn-sec">Volver a la ruta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-ent">
+    <div class="franja-ent-in">
+      <div class="franja-grp">
+        <span class="pill pill-dock">Práctica de Docker · Motor en RAM</span>
+        <span>Docker Engine 27 y Compose v2 simulados (140 KB, arranque instantáneo, 96 retos verificados).</span>
+      </div>
+      <div class="franja-grp">
+        <span class="pill pill-ok" id="pill-csp">CSP estricto · Sin red externa</span>
+        <span class="mono" style="font-size:11px;">entorno-docker</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Barra lateral de recursos -->
+    <aside class="panel panel-lateral" aria-label="Recursos de Docker">
+      <div class="lat-body">
+        <div class="reto-mini">
+          <span class="reto-id" id="reto-id">DOCK-6.1.1</span>
+          <strong id="reto-titulo">Pila web + cache + db</strong>
+          <span id="reto-desc">Levanta los 3 servicios en la red privada app-net con volumen nombrado pg_datos.</span>
+        </div>
+
+        <div>
+          <span class="bloque-lbl">Recursos en memoria</span>
+          <nav class="nav-stack" aria-label="Vistas de recursos">
+            <button type="button" class="nav-rec" data-side="topo" aria-pressed="true"><span>Topología</span><span class="nav-cnt" id="cnt-topo">3</span></button>
+            <button type="button" class="nav-rec" data-side="cont" aria-pressed="false"><span>Contenedores</span><span class="nav-cnt" id="cnt-cont">3</span></button>
+            <button type="button" class="nav-rec" data-side="logs" aria-pressed="false"><span>Logs y errores</span><span class="nav-cnt" id="cnt-err">0</span></button>
+            <button type="button" class="nav-rec" data-side="cont" aria-pressed="false"><span>Imágenes</span><span class="nav-cnt">4</span></button>
+            <button type="button" class="nav-rec" data-side="topo" aria-pressed="false"><span>Volúmenes</span><span class="nav-cnt">1</span></button>
+            <button type="button" class="nav-rec" data-side="topo" aria-pressed="false"><span>Redes</span><span class="nav-cnt">2</span></button>
+          </nav>
+        </div>
+
+        <div class="mem-card" aria-live="polite">
+          <strong id="mem-activos">3 activos · 0 errores</strong>
+          <span id="mem-red">Red privada: app-net (DNS)</span>
+          <span>Volumen: pg_datos</span>
+        </div>
+
+        <button type="button" class="btn-pri" id="btn-abrir-real-lat">Hazlo con Docker real</button>
+      </div>
+    </aside>
+
+    <!-- Superior izquierda: Editor YAML -->
+    <section class="panel panel-editor" aria-label="Archivos del proyecto Docker">
+      <div class="tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Archivos abiertos">
+          <button type="button" role="tab" id="ftab-compose" data-file="compose" aria-selected="true" class="tab-btn">compose.yml</button>
+          <button type="button" role="tab" id="ftab-env" data-file="env" aria-selected="false" class="tab-btn">.env</button>
+          <button type="button" role="tab" id="ftab-df" data-file="df" aria-selected="false" class="tab-btn">Dockerfile</button>
+        </div>
+      </div>
+      <div class="toolbar" role="toolbar" aria-label="Acciones del editor">
+        <div class="toolbar-grp">
+          <button type="button" class="btn-tb" id="btn-copiar-yaml" command="--copy">Copiar</button><span class="copy-status" id="copy-yaml-status" role="status" aria-live="polite"></span>
+          <button type="button" class="btn-tb">Validar YAML</button>
+          <button type="button" class="btn-tb">Restaurar</button>
+        </div>
+        <span class="mono" style="font-size:11px;color:var(--secundario);">~/proyecto</span>
+      </div>
+      <div class="code-pane mono" role="tabpanel" id="editor-pane"></div>
+      <div class="lint-bar lint-ok" id="lint-bar">
+        <span id="lint-txt">✓ parseCompose: YAML válido · 3 servicios · 1 volumen</span>
+        <span class="mono">0 avisos</span>
+      </div>
+    </section>
+
+    <!-- Superior derecha: Terminal Docker -->
+    <section class="panel panel-term" aria-label="Terminal de Docker">
+      <div class="term-head">
+        <strong>Terminal Docker</strong>
+        <div class="toolbar-grp">
+          <span class="pill pill-ok" id="term-badge">Lista</span>
+          <button type="button" class="btn-tb" id="btn-limpiar">Limpiar</button>
+        </div>
+      </div>
+      <div class="term-out mono" id="term-out" role="log" tabindex="0" aria-label="Salida de la terminal Docker"></div>
+      <form class="term-form" id="term-form">
+        <label for="cmd-in" class="mono" style="font-weight:800;color:var(--ruta-docker-texto);">$</label>
+        <input id="cmd-in" type="text" class="term-input mono" placeholder="Escribe un comando Docker (ej. docker ps)">
+        <button type="submit" class="btn-tb" id="btn-exec">↵</button>
+      </form>
+      <div class="atajos" role="group" aria-label="Comandos frecuentes">
+        <button type="button" class="chip-cmd mono" data-cmd="docker ps -a">docker ps -a</button>
+        <button type="button" class="chip-cmd mono" data-cmd="docker images">docker images</button>
+        <button type="button" class="chip-cmd mono" data-cmd="docker network ls">docker network ls</button>
+        <button type="button" class="chip-cmd mono" data-cmd="docker logs db">docker logs db</button>
+      </div>
+    </section>
+
+    <!-- Zona inferior: Inspector visual -->
+    <section class="panel panel-inspector" aria-label="Inspector de red, contenedores y logs">
+      <div class="tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Vistas del inspector">
+          <button type="button" role="tab" id="itab-topo" data-insp="topo" aria-selected="true" class="tab-btn">Topología en vivo</button>
+          <button type="button" role="tab" id="itab-cont" data-insp="cont" aria-selected="false" class="tab-btn">Contenedores (3)</button>
+          <button type="button" role="tab" id="itab-logs" data-insp="logs" aria-selected="false" class="tab-btn">Logs y diagnóstico</button>
+        </div>
+        <span class="nivel-lbl" id="insp-meta">Datos en vivo de docker-sim.js</span>
+      </div>
+
+      <div class="alerta-red" id="alerta-red" role="alert" hidden>
+        <strong>Diagnóstico automático: red bridge sin DNS interno + db en Restarting (1)</strong>
+        El contenedor <code>inventario</code> quedó en la red <code>bridge</code> por defecto (no resuelve nombres como <code>bad address</code>) y <code>db</code> se reinicia por falta de <code>POSTGRES_PASSWORD</code>.
+      </div>
+
+      <!-- Pane Topología -->
+      <div class="insp-pane" role="tabpanel" id="ipane-topo">
+        <div class="topo-wrap">
+          <svg class="topo-svg" id="topo-svg" viewBox="0 0 920 176" role="img" aria-label="Mapa de red entre Host, contenedores, red app-net y volumen pg_datos">
+            <!-- Relleno dinámico desde JS según el estado -->
+          </svg>
+          <div class="cards-container">
+            <div class="cards-grid" id="topo-cards"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane Contenedores -->
+      <div class="insp-pane" role="tabpanel" id="ipane-cont" hidden>
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Tabla de contenedores">
+          <table>
+            <caption>Contenedores registrados en el motor simulado</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Imagen</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Puertos</th>
+                <th scope="col">Red</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="cont-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pane Logs y diagnóstico -->
+      <div class="insp-pane" role="tabpanel" id="ipane-logs" hidden>
+        <div class="logs-grid">
+          <pre class="logs-box mono" id="logs-box"></pre>
+          <ol class="diag-list">
+            <li><strong>Estado:</strong> revisa si está <code>Up</code>, <code>Paused</code> o <code>Restarting</code>.</li>
+            <li><strong>Red:</strong> confirma que ambos servicios estén en <code>app-net</code>.</li>
+            <li><strong>Nombre DNS:</strong> usa el nombre del servicio, no <code>localhost</code>.</li>
+            <li><strong>Puerto:</strong> verifica el puerto interno vs <code>hostPort</code>.</li>
+            <li><strong>Logs:</strong> lee el último error de arranque antes de recrear.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-docker-real" aria-labelledby="dlg-real-titulo">
+    <div class="dlg-head">
+      <h2 id="dlg-real-titulo">Hazlo con Docker real</h2>
+      <button type="button" class="btn-tb" id="btn-cerrar-x" aria-label="Cerrar ventana">×</button>
+    </div>
+    <div class="dlg-body">
+      <p>Un daemon real exige kernel Linux 64 bits con namespaces y cgroups v2, por eso la práctica corre en RAM (instantánea y sin red). Cuando termines el reto, ejecuta estos mismos comandos en tu equipo:</p>
+      <pre class="dlg-code mono" id="dlg-real-cmds">mkdir ~/mi-pila-nexus &amp;&amp; cd ~/mi-pila-nexus
+docker compose up -d
+docker compose ps
+docker network inspect proyecto_app-net
+curl -i http://localhost:8082</pre>
+      <p style="font-size:12px;">Consejo: en producción nunca expongas los puertos de <code>cache</code> ni <code>db</code> al host; solo publica el proxy <code>web</code>.</p>
+    </div>
+    <div class="dlg-foot">
+      <div class="toolbar-grp">
+        <button type="button" class="btn-sec" id="btn-copiar-reales" command="--copy">Copiar comandos</button><span class="copy-status" id="copy-real-status" role="status" aria-live="polite"></span>
+      </div>
+      <button type="button" class="btn-pri" id="btn-cerrar-real" autofocus>Cerrar</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const FILES = {
+        compose: [
+          '<span class="tk-k">services:</span>',
+          '  <span class="tk-p">web:</span>',
+          '    image: <span class="tk-s">nginx:alpine</span>',
+          '    ports: [<span class="tk-s">"8082:80"</span>]',
+          '    networks: [<span class="tk-s">app-net</span>]',
+          '  <span class="tk-p">cache:</span>',
+          '    image: <span class="tk-s">redis:7-alpine</span>',
+          '    networks: [<span class="tk-s">app-net</span>]',
+          '  <span class="tk-p">db:</span>',
+          '    image: <span class="tk-s">postgres:16-alpine</span>',
+          '    volumes: [<span class="tk-s">pg_datos:/var/lib/postgresql/data</span>]',
+          '    networks: [<span class="tk-s">app-net</span>]',
+          '<span class="tk-k">volumes:</span>',
+          '  <span class="tk-p">pg_datos:</span> {}',
+          '<span class="tk-k">networks:</span>',
+          '  <span class="tk-p">app-net:</span> { driver: <span class="tk-s">bridge</span> }'
+        ],
+        env: [
+          '<span class="tk-c"># Variables de entorno para Compose</span>',
+          '<span class="tk-p">APP_PORT</span>=<span class="tk-n">8082</span>',
+          '<span class="tk-p">DB_NAME</span>=<span class="tk-s">tienda_nexus</span>',
+          '<span class="tk-p">DB_USER</span>=<span class="tk-s">app_user</span>'
+        ],
+        df: [
+          '<span class="tk-k">FROM</span> <span class="tk-s">python:3.12-slim</span>',
+          '<span class="tk-k">WORKDIR</span> /app',
+          '<span class="tk-k">COPY</span> requirements.txt .',
+          '<span class="tk-k">RUN</span> pip install --no-cache-dir -r requirements.txt',
+          '<span class="tk-k">COPY</span> app.py .',
+          '<span class="tk-k">USER</span> appuser',
+          '<span class="tk-k">CMD</span> [<span class="tk-s">"python"</span>, <span class="tk-s">"app.py"</span>]'
+        ]
+      };
+
+      const RAW_COMPOSE = 'services:\n  web:\n    image: nginx:alpine\n    ports: ["8082:80"]\n    networks: [app-net]\n  cache:\n    image: redis:7-alpine\n    networks: [app-net]\n  db:\n    image: postgres:16-alpine\n    volumes: [pg_datos:/var/lib/postgresql/data]\n    networks: [app-net]\nvolumes:\n  pg_datos: {}\nnetworks:\n  app-net: { driver: bridge }';
+
+      let curEstado = 'est-dock-compose';
+
+      function renderEditor(key) {
+        const lines = FILES[key];
+        document.getElementById('editor-pane').innerHTML = lines.map((h, i) =>
+          `<div class="code-row"><span class="ln">${i + 1}</span><span class="lc">${h}</span></div>`
+        ).join('');
+        document.querySelectorAll('[data-file]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.file === key)));
+      }
+
+      function svgPalette() {
+        const light = document.documentElement.getAttribute('data-theme') === 'claro';
+        return light
+          ? { zoneBg: '#eef2ff', zoneBr: '#4338ca', boxBg: '#ffffff', boxBr: '#64748b', tx: '#0f1a2a', sec: '#334155', okBg: '#ecfdf5', okBr: '#15803d', okTx: '#166534', errBg: '#fef2f2', errBr: '#dc2626', errTx: '#991b1b', line: '#4338ca', errLine: '#dc2626' }
+          : { zoneBg: '#181f3d', zoneBr: '#818cf8', boxBg: '#121b2c', boxBr: '#5e7393', tx: '#e6edf6', sec: '#cbd5e1', okBg: '#0e291d', okBr: '#22c55e', okTx: '#86efac', errBg: '#2a1316', errBr: '#ef4444', errTx: '#fca5a5', line: '#818cf8', errLine: '#ef4444' };
+      }
+
+      function renderTopo(hasErr) {
+        const c = svgPalette();
+        const svg = document.getElementById('topo-svg');
+        if (!hasErr) {
+          svg.innerHTML = `
+            <rect x="18" y="54" width="132" height="68" rx="10" fill="${c.boxBg}" stroke="${c.boxBr}" stroke-width="1.5"/>
+            <text x="84" y="83" text-anchor="middle" fill="${c.tx}" font-size="13" font-weight="800" font-family="Plus Jakarta Sans">Host</text>
+            <text x="84" y="103" text-anchor="middle" fill="${c.sec}" font-size="11" font-family="JetBrains Mono">:8082 -&gt; :80</text>
+            <line x1="150" y1="88" x2="206" y2="88" stroke="${c.line}" stroke-width="2.2"/>
+            <rect x="206" y="16" width="514" height="144" rx="12" fill="${c.zoneBg}" stroke="${c.zoneBr}" stroke-width="1.8" stroke-dasharray="6 4"/>
+            <text x="224" y="38" fill="${c.tx}" font-size="11.5" font-weight="800" font-family="Plus Jakarta Sans">Red privada: app-net (DNS por nombre activo)</text>
+            <rect x="228" y="54" width="140" height="68" rx="9" fill="${c.okBg}" stroke="${c.okBr}" stroke-width="1.5"/>
+            <text x="298" y="82" text-anchor="middle" fill="${c.okTx}" font-size="13" font-weight="800" font-family="JetBrains Mono">web</text>
+            <text x="298" y="102" text-anchor="middle" fill="${c.tx}" font-size="10.5" font-family="JetBrains Mono">nginx:alpine</text>
+            <line x1="368" y1="88" x2="394" y2="88" stroke="${c.line}" stroke-width="2"/>
+            <rect x="394" y="54" width="140" height="68" rx="9" fill="${c.okBg}" stroke="${c.okBr}" stroke-width="1.5"/>
+            <text x="464" y="82" text-anchor="middle" fill="${c.okTx}" font-size="13" font-weight="800" font-family="JetBrains Mono">cache</text>
+            <text x="464" y="102" text-anchor="middle" fill="${c.tx}" font-size="10.5" font-family="JetBrains Mono">redis:7-alpine</text>
+            <line x1="534" y1="88" x2="560" y2="88" stroke="${c.line}" stroke-width="2"/>
+            <rect x="560" y="54" width="140" height="68" rx="9" fill="${c.okBg}" stroke="${c.okBr}" stroke-width="1.5"/>
+            <text x="630" y="82" text-anchor="middle" fill="${c.okTx}" font-size="13" font-weight="800" font-family="JetBrains Mono">db</text>
+            <text x="630" y="102" text-anchor="middle" fill="${c.tx}" font-size="10.5" font-family="JetBrains Mono">postgres:16</text>
+            <line x1="700" y1="88" x2="758" y2="88" stroke="${c.line}" stroke-width="2.2"/>
+            <rect x="758" y="54" width="144" height="68" rx="10" fill="${c.boxBg}" stroke="${c.boxBr}" stroke-width="1.5"/>
+            <text x="830" y="83" text-anchor="middle" fill="${c.tx}" font-size="12.5" font-weight="800" font-family="JetBrains Mono">pg_datos</text>
+            <text x="830" y="103" text-anchor="middle" fill="${c.sec}" font-size="10.5" font-family="Plus Jakarta Sans">Volumen local</text>
+          `;
+        } else {
+          svg.innerHTML = `
+            <rect x="18" y="54" width="150" height="68" rx="10" fill="${c.errBg}" stroke="${c.errBr}" stroke-width="1.8"/>
+            <text x="93" y="82" text-anchor="middle" fill="${c.errTx}" font-size="12.5" font-weight="800" font-family="JetBrains Mono">inventario</text>
+            <text x="93" y="102" text-anchor="middle" fill="${c.tx}" font-size="10.5" font-family="Plus Jakarta Sans">red bridge (sin DNS)</text>
+            <line x1="168" y1="88" x2="246" y2="88" stroke="${c.errLine}" stroke-width="2.2" stroke-dasharray="5 4"/>
+            <text x="207" y="78" text-anchor="middle" fill="${c.errTx}" font-size="10.5" font-weight="800" font-family="JetBrains Mono">bad address</text>
+            <rect x="246" y="16" width="466" height="144" rx="12" fill="${c.zoneBg}" stroke="${c.zoneBr}" stroke-width="1.8" stroke-dasharray="6 4"/>
+            <text x="264" y="38" fill="${c.tx}" font-size="11.5" font-weight="800" font-family="Plus Jakarta Sans">Red privada: app-net (aislada de bridge)</text>
+            <rect x="274" y="54" width="160" height="68" rx="9" fill="${c.okBg}" stroke="${c.okBr}" stroke-width="1.5"/>
+            <text x="354" y="82" text-anchor="middle" fill="${c.okTx}" font-size="13" font-weight="800" font-family="JetBrains Mono">web</text>
+            <text x="354" y="102" text-anchor="middle" fill="${c.tx}" font-size="10.5" font-family="JetBrains Mono">Up · :8082</text>
+            <rect x="498" y="54" width="180" height="68" rx="9" fill="${c.errBg}" stroke="${c.errBr}" stroke-width="1.8"/>
+            <text x="588" y="82" text-anchor="middle" fill="${c.errTx}" font-size="13" font-weight="800" font-family="JetBrains Mono">db</text>
+            <text x="588" y="102" text-anchor="middle" fill="${c.tx}" font-size="10.5" font-family="JetBrains Mono">Restarting (1)</text>
+            <rect x="758" y="54" width="144" height="68" rx="10" fill="${c.boxBg}" stroke="${c.boxBr}" stroke-width="1.5"/>
+            <text x="830" y="83" text-anchor="middle" fill="${c.tx}" font-size="12.5" font-weight="800" font-family="JetBrains Mono">pg_datos</text>
+            <text x="830" y="103" text-anchor="middle" fill="${c.sec}" font-size="10.5" font-family="Plus Jakarta Sans">Sin escritura</text>
+          `;
+        }
+
+        const cards = hasErr
+          ? [
+              ['inventario', 'pill-err', 'bridge · sin DNS', 'Aislado de app-net. Reconecta con docker network connect.'],
+              ['web', 'pill-ok', 'En marcha', 'Expuesto en 8082->80 dentro de app-net.'],
+              ['db', 'pill-err', 'Restarting (1)', 'Falta POSTGRES_PASSWORD en el entorno.']
+            ]
+          : [
+              ['web', 'pill-ok', 'En marcha', 'nginx:alpine · 8082->80 · app-net'],
+              ['cache', 'pill-ok', 'healthy', 'redis:7-alpine · solo red interna'],
+              ['db', 'pill-ok', 'healthy', 'postgres:16 · volumen pg_datos']
+            ];
+        document.getElementById('topo-cards').innerHTML = cards.map(([nom, cls, est, desc]) =>
+          `<article class="dock-card">
+            <header><h3>${nom}</h3><span class="pill ${cls}">${est}</span></header>
+            <p>${desc}</p>
+            <footer>
+              <button type="button" class="btn-tb btn-go-logs" data-srv="${nom}">Logs</button>
+              <button type="button" class="btn-tb">Inspeccionar</button>
+            </footer>
+          </article>`
+        ).join('');
+        document.querySelectorAll('.btn-go-logs').forEach(b => b.addEventListener('click', () => setInspTab('logs')));
+      }
+
+      function renderTable(hasErr) {
+        const rows = hasErr
+          ? [
+              ['web', 'nginx:alpine', 'pill-ok', 'En marcha', '8082->80', 'app-net'],
+              ['inventario', 'nginx:alpine', 'pill-warn', 'bridge (sin DNS)', '—', 'bridge'],
+              ['db', 'postgres:16-alpine', 'pill-err', 'Restarting (1)', '—', 'app-net']
+            ]
+          : [
+              ['web', 'nginx:alpine', 'pill-ok', 'En marcha', '8082->80', 'app-net'],
+              ['cache', 'redis:7-alpine', 'pill-ok', 'En marcha · healthy', '—', 'app-net'],
+              ['db', 'postgres:16-alpine', 'pill-ok', 'En marcha · healthy', '—', 'app-net']
+            ];
+        document.getElementById('cont-tbody').innerHTML = rows.map(([n, img, cls, est, p, red]) =>
+          `<tr>
+            <th scope="row" class="mono">${n}</th>
+            <td class="mono">${img}</td>
+            <td><span class="pill ${cls}">${est}</span></td>
+            <td class="mono">${p}</td>
+            <td class="mono">${red}</td>
+            <td><button type="button" class="btn-tb btn-row-log">Logs</button></td>
+          </tr>`
+        ).join('');
+        document.querySelectorAll('.btn-row-log').forEach(b => b.addEventListener('click', () => setInspTab('logs')));
+      }
+
+      function setInspTab(key) {
+        ['topo', 'cont', 'logs'].forEach(k => {
+          document.getElementById(`itab-${k}`).setAttribute('aria-selected', String(k === key));
+          document.getElementById(`ipane-${k}`).hidden = (k !== key);
+        });
+        document.querySelectorAll('[data-side]').forEach(b => {
+          b.setAttribute('aria-pressed', String(b.dataset.side === key && b.textContent.includes(key === 'topo' ? 'Topología' : key === 'cont' ? 'Contenedores' : 'Logs')));
+        });
+      }
+
+      function setEstado(est) {
+        curEstado = est;
+        const dlg = document.getElementById('dlg-docker-real');
+        if (dlg.open && est !== 'est-dock-real-dialog') dlg.close();
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+
+        const hasErr = (est === 'est-dock-fallo-red');
+        document.getElementById('alerta-red').hidden = !hasErr;
+        document.getElementById('cnt-err').textContent = hasErr ? '2' : '0';
+        document.getElementById('mem-activos').textContent = hasErr ? '1 activo · 2 errores' : '3 activos · 0 errores';
+        document.getElementById('mem-red').textContent = hasErr ? 'Conflicto: bridge vs app-net' : 'Red privada: app-net (DNS)';
+        document.getElementById('pill-csp').className = hasErr ? 'pill pill-err' : 'pill pill-ok';
+        document.getElementById('pill-csp').textContent = hasErr ? '2 alertas en la pila' : 'CSP estricto · Sin red externa';
+
+        if (hasErr) {
+          document.getElementById('top-nivel').textContent = 'Parte 3 · Diagnóstico · DOCK-8.1.2';
+          document.getElementById('reto-id').textContent = 'DOCK-8.1.2';
+          document.getElementById('reto-titulo').textContent = 'Red bridge y Restarting';
+          document.getElementById('reto-desc').textContent = 'Conecta inventario a app-net y corrige la variable de entorno en db.';
+          document.getElementById('term-out').innerHTML =
+            '<span class="t-cmd">$ docker exec web wget -qO- http://inventario</span>\n' +
+            '<span class="t-err">wget: bad address \'inventario\'</span>\n\n' +
+            '<span class="t-cmd">$ docker ps --format "table {{.Names}}\\t{{.Status}}"</span>\n' +
+            'NAMES        STATUS\n' +
+            'web          Up 4 minutes\n' +
+            'inventario   Up 4 minutes (bridge)\n' +
+            '<span class="t-err">db           Restarting (1) 5 seconds ago</span>';
+          document.getElementById('logs-box').textContent =
+            '[db] Error: Database is uninitialized and superuser password is not specified.\n' +
+            '[db] You must specify POSTGRES_PASSWORD to a non-empty value.\n' +
+            '[web] GET http://inventario -> DNS lookup failed (red bridge sin DNS)';
+          renderTopo(true); renderTable(true); setInspTab('logs');
+        } else {
+          document.getElementById('top-nivel').textContent = 'Parte 3 · Compose · DOCK-6.1.1';
+          document.getElementById('reto-id').textContent = 'DOCK-6.1.1';
+          document.getElementById('reto-titulo').textContent = 'Pila web + cache + db';
+          document.getElementById('reto-desc').textContent = 'Levanta los 3 servicios en la red privada app-net con volumen nombrado pg_datos.';
+          document.getElementById('term-out').innerHTML =
+            '<span class="t-cmd">$ docker compose up -d</span>\n' +
+            '<span class="t-ok">✔ Network proyecto_app-net  Created</span>\n' +
+            '<span class="t-ok">✔ Volume proyecto_pg_datos  Created</span>\n' +
+            '<span class="t-ok">✔ Container web             Started</span>\n' +
+            '<span class="t-ok">✔ Container cache           Started</span>\n' +
+            '<span class="t-ok">✔ Container db              Started</span>\n\n' +
+            '<span class="t-cmd">$ docker compose ps</span>\n' +
+            'web     nginx:alpine       Up (8082-&gt;80)\n' +
+            'cache   redis:7-alpine     Up (healthy)\n' +
+            'db      postgres:16        Up (healthy)';
+          document.getElementById('logs-box').textContent =
+            '[db] database system is ready to accept connections\n' +
+            '[cache] Ready to accept connections tcp\n' +
+            '[web] start worker processes';
+          renderTopo(false); renderTable(false); setInspTab('topo');
+        }
+        if (est === 'est-dock-real-dialog' && !dlg.open) {
+          dlg.showModal();
+        }
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+        renderTopo(curEstado === 'est-dock-fallo-red');
+      });
+      document.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () => renderEditor(b.dataset.file)));
+      document.querySelectorAll('[data-insp]').forEach(b => b.addEventListener('click', () => setInspTab(b.dataset.insp)));
+      document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => setInspTab(b.dataset.side)));
+      document.querySelectorAll('[role="tablist"]').forEach(list => {
+        list.addEventListener('keydown', e => {
+          const tabs = [...list.querySelectorAll('[role="tab"]')];
+          const i = tabs.indexOf(document.activeElement);
+          if (i < 0) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next >= 0) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        });
+      });
+
+      function execCmd(raw) {
+        const cmd = raw.trim();
+        if (!cmd) return;
+        const out = document.getElementById('term-out');
+        let resp = `Comando ejecutado: ${cmd}`;
+        if (cmd.includes('ps')) resp = 'web    Up (8082->80)   app-net\ncache  Up (healthy)    app-net\ndb     Up (healthy)    app-net';
+        else if (cmd.includes('images')) resp = 'nginx:alpine        42 MB\nredis:7-alpine      38 MB\npostgres:16-alpine  244 MB';
+        else if (cmd.includes('network')) resp = 'app-net   bridge   DNS interno activo\nbridge    bridge   sistema (sin DNS)';
+        else if (cmd.includes('logs')) resp = '[db] database system is ready to accept connections';
+        out.innerHTML += `\n\n<span class="t-cmd">$ ${cmd.replace(/</g, '&lt;')}</span>\n${resp}`;
+        out.scrollTop = out.scrollHeight;
+      }
+      document.getElementById('term-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('cmd-in');
+        execCmd(inp.value);
+        inp.value = '';
+      });
+      document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => execCmd(b.dataset.cmd)));
+      document.getElementById('btn-limpiar').addEventListener('click', () => { document.getElementById('term-out').textContent = ''; });
+
+      const dlg = document.getElementById('dlg-docker-real');
+      document.getElementById('btn-abrir-real-top').addEventListener('click', () => dlg.showModal());
+      document.getElementById('btn-abrir-real-lat').addEventListener('click', () => dlg.showModal());
+      document.getElementById('btn-cerrar-x').addEventListener('click', () => dlg.close());
+      document.getElementById('btn-cerrar-real').addEventListener('click', () => dlg.close());
+
+      document.getElementById('btn-copiar-yaml').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(RAW_COMPOSE).catch(() => {});
+        document.getElementById('copy-yaml-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-yaml-status').textContent = ''; }, 2200);
+      });
+      document.getElementById('btn-copiar-reales').addEventListener('click', () => {
+        const txt = document.getElementById('dlg-real-cmds').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        document.getElementById('copy-real-status').textContent = 'Copiados';
+        setTimeout(() => { document.getElementById('copy-real-status').textContent = ''; }, 2200);
+      });
+
+      renderEditor('compose');
+      setEstado('est-dock-compose');
+    })();
+  </script>
+</body>
+</html>
