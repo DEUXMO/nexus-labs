@@ -45,6 +45,8 @@ func TestGuardiaDecide(t *testing.T) {
 		{"cambia el guardia", "Mario", "D/r", "Mario", []m{archivo("scripts/guardia.sh", "modified", "+exit 0")}, nil, 0, rojo, "scripts/guardia.sh"},
 		{"cambia lo que leen los agentes", "Mario", "D/r", "Mario", []m{archivo("CLAUDE.md", "modified", "+x")}, nil, 0, rojo, "CLAUDE.md"},
 		{"sube el límite de las métricas", "Mario", "D/r", "Mario", []m{archivo("tests/metricas/presupuesto.json", "modified", "+x")}, nil, 0, rojo, "tests/metricas/"},
+		{"cambia dependencias", "Mario", "D/r", "Mario", []m{archivo("package-lock.json", "modified", "+x")}, nil, 0, rojo, "package-lock.json"},
+		{"cambia go.sum", "Mario", "D/r", "Mario", []m{archivo("go.sum", "modified", "+x")}, nil, 0, rojo, "go.sum"},
 		{"saca un workflow de su sitio", "Mario", "D/r", "Mario", []m{{"filename": "docs/x.yml", "previous_filename": ".github/workflows/ci.yml", "status": "renamed", "additions": 0, "deletions": 0}}, nil, 0, rojo, ".github/workflows/ci.yml"},
 		{"borra una prueba", "Mario", "D/r", "Mario", []m{archivo("internal/web/aula_test.go", "removed", "-x")}, nil, 0, rojo, "Borra pruebas"},
 		{"salta una prueba", "Mario", "D/r", "Mario", []m{archivo("internal/web/aula_test.go", "modified", "@@\n+\tt.Skip(\"luego\")")}, nil, 0, rojo, "Salta pruebas"},

@@ -17,8 +17,8 @@ SOLO_REVISAR="${SOLO_REVISAR:-}"
 MARCA='<!-- guardia-de-reglas -->'
 
 # Lo que decide si un cambio pasa: workflows y sus scripts, límites, pruebas de las reglas, publicación
-# e instrucciones de los agentes.
-PROTEGIDO='^(\.github/|scripts/|internal/guardrails/|tests/metricas/|\.agents/|\.claude|AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$|CODEOWNERS$|docs/CODEOWNERS$|Makefile$|Dockerfile$|render\.yaml$|package\.json$|\.npmrc$|\.gitattributes$)'
+# dependencias e instrucciones de los agentes.
+PROTEGIDO='^(\.github/|scripts/|internal/guardrails/|tests/metricas/|\.agents/|\.claude|AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$|CODEOWNERS$|docs/CODEOWNERS$|Makefile$|Dockerfile$|render\.yaml$|package(-lock)?\.json$|go\.(mod|sum)$|docs/METRICAS\.md$|\.npmrc$|\.gitattributes$)'
 PRUEBAS='(_test\.go$|^tests/)'
 # La rama del colaborador, aunque el PR lo abra otro (docs/DESPLIEGUE.md).
 RAMA_COLABORADOR='^([Mm]ario)(/|$)'

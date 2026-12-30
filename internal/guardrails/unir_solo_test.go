@@ -47,6 +47,7 @@ func TestUnirSoloDecide(t *testing.T) {
 		{"este script", "develop", "feat/x", "scripts/unir-solo.sh", "Mantenimiento verificable", delicada, false},
 		{"instrucciones de los agentes", "develop", "feat/x", "internal/web/static/css/app.css CLAUDE.md", "Mantenimiento verificable", delicada, false},
 		{"skills", "develop", "feat/x", ".agents/skills/nexus-mode/SKILL.md", "Mantenimiento verificable", delicada, false},
+		{"límites de las métricas", "develop", "feat/x", "tests/metricas/presupuesto.json", "Mantenimiento verificable", delicada, false},
 		{"dependencias", "develop", "feat/x", "package-lock.json", "Mantenimiento verificable", delicada, false},
 		{"aula de alto riesgo", "develop", "feat/x", aula, "Alto riesgo", altoRiesgo, false},
 		{"aula en rama de seguridad", "develop", "seguridad/x", aula, "Mantenimiento verificable", manual, false},
