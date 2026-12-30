@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 30 · 3/3 · IDE de Programación en móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --error-fondo: #2d1218;
+      --error-texto: #fda4af;
+      --error-borde: #fb7185;
+      --tok-kw: #7dd3fc;
+      --tok-str: #86efac;
+      --tok-num: #fde68a;
+      --tok-com: #9bb0cc;
+      --num-col: #93a7c2;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --error-fondo: #fff1f2;
+      --error-texto: #9f1239;
+      --error-borde: #be123c;
+      --tok-kw: #0369a1;
+      --tok-str: #166534;
+      --tok-num: #92400e;
+      --tok-com: #4a5a70;
+      --num-col: #4a5a70;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      padding: 8px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      min-height: 60px; padding: 8px 10px;
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-volver {
+      min-height: 44px; min-width: 68px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      color: var(--texto); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0;
+    }
+    .cab-titulo { font-size: 12.5px; font-weight: 800; color: var(--texto); text-align: center; min-width: 0; }
+    .btn-tema {
+      min-height: 44px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+    }
+
+    main { padding: 12px 12px 26px; display: flex; flex-direction: column; gap: 11px; }
+
+    .prog-strip {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .prog-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--secundario); }
+    progress {
+      appearance: none; -webkit-appearance: none; border: 0 solid; overflow: clip;
+      border-radius: 999px; background: var(--superficie-elevada); block-size: 9px; inline-size: 100%; display: block;
+    }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .tablist-row {
+      display: flex; overflow-x: auto; gap: 4px; max-inline-size: 100%;
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; padding: 0 4px;
+    }
+    .tab-mov {
+      position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 11px;
+      border: 0; background: transparent; color: var(--secundario);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .tab-mov[aria-selected="true"] { color: var(--texto); }
+    .tab-mov[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 6px 0;
+      border-block-end: 3px solid var(--senal);
+    }
+
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .card-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 16px; letter-spacing: -0.02em; }
+    .pill-motor {
+      display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito); white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito); white-space: nowrap;
+    }
+    .pill-fail {
+      display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); white-space: nowrap;
+    }
+
+    .editor-canvas {
+      border-radius: 10px; border: 1px solid var(--linea); background: var(--codigo-fondo);
+      padding: 10px 0; overflow-x: auto; font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11.5px; line-height: 1.55; font-variant-numeric: tabular-nums;
+    }
+    .code-line { display: flex; padding-right: 10px; min-width: max-content; border-left: 3px solid transparent; }
+    .code-line.err { background: var(--error-fondo); border-left-color: var(--error-borde); }
+    .ln { width: 28px; flex-shrink: 0; text-align: right; padding-right: 8px; color: var(--num-col); }
+    .code-txt { white-space: pre; color: var(--texto); }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .str { color: var(--tok-str); }
+    .num { color: var(--tok-num); }
+    .com { color: var(--tok-com); font-style: italic; }
+
+    .keys-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; max-inline-size: 100%; }
+    .tecla-btn {
+      flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px; font-weight: 700;
+    }
+
+    .err-card {
+      border-radius: 12px; border: 1px solid var(--error-borde);
+      background: var(--error-fondo); color: var(--error-texto);
+      padding: 12px; display: flex; flex-direction: column; gap: 9px; font-size: 13px;
+    }
+    .btn-err-ir {
+      min-height: 44px; width: 100%; border-radius: 10px;
+      background: var(--superficie); color: var(--texto); border: 1px solid var(--error-borde);
+      font-size: 13px; font-weight: 700;
+    }
+
+    .caso-card {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .caso-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .caso-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 12px; }
+    .caso-dato span { display: block; font-size: 10.5px; color: var(--secundario); font-weight: 700; }
+
+    .bloque { background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px; padding: 11px 12px; font-size: 13px; }
+    .bloque p { margin: 4px 0 0; }
+
+    .footer-acciones { display: flex; gap: 8px; align-items: center; }
+    .btn-ico {
+      min-width: 44px; min-height: 44px; padding: 0; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .btn-sec {
+      min-height: 44px; padding: 0 12px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-senal {
+      min-height: 46px; flex: 1; padding: 0 14px; border-radius: 11px;
+      background: var(--senal); color: var(--tinta-senal); border: 1px solid var(--senal);
+      font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .status-mov { font-size: 12px; font-weight: 600; color: var(--secundario); }
+    .status-mov.ok { color: var(--exito-texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 30 · 3/3 · IDE de Programación en móvil (390 px)</strong></span>
+    <div class="maqueta-modos" role="group" aria-label="Estados móviles del IDE">
+      <button type="button" class="modo-btn" id="est-mov-editor" aria-pressed="true">1 · Editor y símbolos táctiles</button>
+      <button type="button" class="modo-btn" id="est-mov-pruebas" aria-pressed="false">2 · Pruebas y error en línea</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <a class="btn-volver" href="#ruta">‹ Ruta</a>
+    <span class="cab-titulo">Nivel 5 · Reto 4</span>
+    <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+  </header>
+
+  <main>
+    <div class="prog-strip">
+      <div class="prog-meta">
+        <span id="lbl-mov-p">Parte 2 de 4 · 58 %</span>
+        <span class="mono">LOG-5.4</span>
+      </div>
+      <progress value="58" max="100" aria-labelledby="lbl-mov-p"></progress>
+    </div>
+
+    <!-- Estado 1: Editor y símbolos táctiles -->
+    <section id="vista-mov-editor" style="display:flex;flex-direction:column;gap:10px;" aria-label="Editor móvil">
+      <div class="tablist-row" role="tablist" aria-label="Vista principal del reto">
+        <button type="button" class="tab-mov" role="tab" id="mov-tab-reto" aria-selected="false">Reto</button>
+        <button type="button" class="tab-mov" role="tab" id="mov-tab-codigo" aria-selected="true">Código</button>
+      </div>
+
+      <div id="mov-panel-reto" class="card" hidden>
+        <h1>Calcular total con descuento</h1>
+        <div class="bloque"><strong>1 · Aprende</strong><p>Importa <code>aplicar_descuento</code> desde <code>utilidades.py</code> y devuelve el total redondeado.</p></div>
+        <div class="bloque"><strong>2 · Tu tarea</strong><p>Si <code>stock == 0</code> devuelve <code>0.0</code>; si no, aplica el descuento.</p></div>
+      </div>
+
+      <div id="mov-panel-codigo" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="tablist-row" role="tablist" aria-label="Archivos del reto">
+          <button type="button" class="tab-mov" role="tab" data-mfile="main.py" aria-selected="true">main.py</button>
+          <button type="button" class="tab-mov" role="tab" data-mfile="utilidades.py" aria-selected="false">utilidades.py</button>
+          <button type="button" class="tab-mov" role="tab" data-mfile="datos.json" aria-selected="false">datos.json</button>
+        </div>
+
+        <div class="card">
+          <div class="card-cab">
+            <h1 id="mov-fname">main.py</h1>
+            <span class="pill-motor">Python 3.14 · Pyodide</span>
+          </div>
+
+          <div class="editor-canvas" id="mov-code-box"></div>
+
+          <div>
+            <span style="display:block;font-size:11.5px;font-weight:700;color:var(--secundario);margin-bottom:5px;">Símbolos rápidos (desliza →)</span>
+            <div class="keys-scroll" role="group" aria-label="Símbolos táctiles de Python">
+              <button type="button" class="tecla-btn" data-sym="(">(</button>
+              <button type="button" class="tecla-btn" data-sym=")">)</button>
+              <button type="button" class="tecla-btn" data-sym='"'>"</button>
+              <button type="button" class="tecla-btn" data-sym=":">:</button>
+              <button type="button" class="tecla-btn" data-sym="=">=</button>
+              <button type="button" class="tecla-btn" data-sym="#">#</button>
+              <button type="button" class="tecla-btn" data-sym="    " aria-label="Sangría">⇥</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estado 2: Pruebas y error en línea -->
+    <section id="vista-mov-pruebas" hidden style="display:flex;flex-direction:column;gap:10px;" aria-label="Pruebas y diagnóstico móvil">
+      <div class="err-card" role="alert">
+        <div><strong>Error en línea 7 · NameError:</strong> falta definir <code>impuesto</code> en <code>total_pedido</code>.</div>
+        <button type="button" class="btn-err-ir" id="btn-mov-ir-l7">Ir a línea 7 en main.py</button>
+      </div>
+
+      <div class="tablist-row" role="tablist" aria-label="Resultados en móvil">
+        <button type="button" class="tab-mov" role="tab" id="mp-tab-pruebas" aria-selected="true">Pruebas (2/4)</button>
+        <button type="button" class="tab-mov" role="tab" id="mp-tab-salida" aria-selected="false">Salida</button>
+        <button type="button" class="tab-mov" role="tab" id="mp-tab-vars" aria-selected="false">Variables</button>
+      </div>
+
+      <div id="mp-pan-pruebas" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="caso-card">
+          <div class="caso-cab"><strong>Crear producto</strong><span class="pill-fail">✕ Falla</span></div>
+          <div class="caso-grid">
+            <div class="caso-dato"><span>Esperado</span><code class="mono">405.0</code></div>
+            <div class="caso-dato"><span>Tu salida</span><code class="mono">NameError</code></div>
+          </div>
+        </div>
+        <div class="caso-card">
+          <div class="caso-cab"><strong>Descuento 10 %</strong><span class="pill-fail">✕ Falla</span></div>
+          <div class="caso-grid">
+            <div class="caso-dato"><span>Esperado</span><code class="mono">180.0</code></div>
+            <div class="caso-dato"><span>Tu salida</span><code class="mono">NameError</code></div>
+          </div>
+        </div>
+        <div class="caso-card">
+          <div class="caso-cab"><strong>Sin descuento</strong><span class="pill-ok">✓ Aprobado</span></div>
+          <div class="caso-grid">
+            <div class="caso-dato"><span>Esperado</span><code class="mono">120.0</code></div>
+            <div class="caso-dato"><span>Tu salida</span><code class="mono">120.0</code></div>
+          </div>
+        </div>
+        <div class="caso-card">
+          <div class="caso-cab"><strong>Stock en cero</strong><span class="pill-ok">✓ Aprobado</span></div>
+          <div class="caso-grid">
+            <div class="caso-dato"><span>Esperado</span><code class="mono">0.0</code></div>
+            <div class="caso-dato"><span>Tu salida</span><code class="mono">0.0</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="mp-pan-salida" class="card" hidden>
+        <pre class="mono" style="margin:0;padding:10px;border-radius:9px;background:var(--codigo-fondo);border:1px solid var(--linea);font-size:11.5px;overflow-x:auto;">NameError: name 'impuesto' is not defined (línea 7)</pre>
+      </div>
+
+      <div id="mp-pan-vars" class="card" hidden>
+        <div class="caso-grid">
+          <div class="caso-dato"><span>precio (float)</span><code class="mono">450.0</code></div>
+          <div class="caso-dato"><span>descuento (int)</span><code class="mono">10</code></div>
+          <div class="caso-dato"><span>stock (int)</span><code class="mono">5</code></div>
+          <div class="caso-dato"><span>disponible (bool)</span><code class="mono">True</code></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-acciones">
+      <button type="button" class="btn-ico" id="mov-reset" aria-label="Restaurar archivo">↺</button>
+      <button type="button" class="btn-sec" id="mov-run">▶ Ejecutar</button>
+      <button type="button" class="btn-senal" id="mov-check">Comprobar</button>
+    </div>
+    <div class="status-mov" id="mov-status" role="status" aria-live="polite">3 archivos · 7 símbolos táctiles listos</div>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const CODE = {
+      "main.py": [
+        '<span class="kw">from</span> utilidades <span class="kw">import</span> aplicar_descuento',
+        '',
+        '<span class="kw">def</span> total_pedido(precio, pct, stock):',
+        '    <span class="kw">if</span> stock == <span class="num">0</span>:',
+        '        <span class="kw">return</span> <span class="num">0.0</span>',
+        '    <span class="kw">return</span> aplicar_descuento(precio, pct)',
+      ],
+      "utilidades.py": [
+        '<span class="kw">def</span> aplicar_descuento(precio, pct):',
+        '    factor = <span class="num">1</span> - (pct / <span class="num">100</span>)',
+        '    <span class="kw">return</span> round(precio * factor, <span class="num">1</span>)',
+      ],
+      "datos.json": [
+        '{',
+        '  <span class="str">"precio"</span>: <span class="num">450.0</span>,',
+        '  <span class="str">"descuento"</span>: <span class="num">10</span>,',
+        '  <span class="str">"stock"</span>: <span class="num">5</span>',
+        '}',
+      ],
+    };
+
+    const box = document.getElementById("mov-code-box");
+    const fname = document.getElementById("mov-fname");
+    const status = document.getElementById("mov-status");
+
+    function renderFile(f) {
+      fname.textContent = f;
+      box.innerHTML = CODE[f].map((l, i) => `<div class="code-line"><span class="ln">${i + 1}</span><span class="code-txt">${l || " "}</span></div>`).join("");
+      document.querySelectorAll("[data-mfile]").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.mfile === f));
+      });
+    }
+    renderFile("main.py");
+
+    document.querySelectorAll("[data-mfile]").forEach((b) => {
+      b.addEventListener("click", () => {
+        renderFile(b.dataset.mfile);
+        status.className = "status-mov";
+        status.textContent = `Abierto ${b.dataset.mfile}.`;
+      });
+    });
+
+    const vistaEd = document.getElementById("vista-mov-editor");
+    const vistaPr = document.getElementById("vista-mov-pruebas");
+    function setModo(m) {
+      vistaEd.hidden = m !== "editor";
+      vistaPr.hidden = m !== "pruebas";
+      document.getElementById("est-mov-editor").setAttribute("aria-pressed", String(m === "editor"));
+      document.getElementById("est-mov-pruebas").setAttribute("aria-pressed", String(m === "pruebas"));
+      status.className = "status-mov";
+      status.textContent = m === "editor" ? "3 archivos · 7 símbolos táctiles listos" : "2 de 4 pruebas aprobadas · Revisa la línea 7";
+    }
+    document.getElementById("est-mov-editor").addEventListener("click", () => setModo("editor"));
+    document.getElementById("est-mov-pruebas").addEventListener("click", () => setModo("pruebas"));
+    document.getElementById("btn-mov-ir-l7").addEventListener("click", () => {
+      setModo("editor");
+      renderFile("main.py");
+      status.textContent = "Abierta la línea 7 en main.py.";
+    });
+
+    // Pestaña Reto / Código
+    const tReto = document.getElementById("mov-tab-reto");
+    const tCod = document.getElementById("mov-tab-codigo");
+    const pReto = document.getElementById("mov-panel-reto");
+    const pCod = document.getElementById("mov-panel-codigo");
+    tReto.addEventListener("click", () => {
+      tReto.setAttribute("aria-selected", "true");
+      tCod.setAttribute("aria-selected", "false");
+      pReto.hidden = false;
+      pCod.hidden = true;
+    });
+    tCod.addEventListener("click", () => {
+      tReto.setAttribute("aria-selected", "false");
+      tCod.setAttribute("aria-selected", "true");
+      pReto.hidden = true;
+      pCod.hidden = false;
+    });
+
+    // Pestañas Pruebas / Salida / Variables
+    const mpTabs = [
+      ["mp-tab-pruebas", "mp-pan-pruebas"],
+      ["mp-tab-salida", "mp-pan-salida"],
+      ["mp-tab-vars", "mp-pan-vars"],
+    ];
+    mpTabs.forEach(([tId]) => {
+      document.getElementById(tId).addEventListener("click", () => {
+        for (const [t, p] of mpTabs) {
+          document.getElementById(t).setAttribute("aria-selected", String(t === tId));
+          document.getElementById(p).hidden = t !== tId;
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-sym]").forEach((b) => {
+      b.addEventListener("click", () => {
+        status.className = "status-mov";
+        status.textContent = `Símbolo «${b.textContent}» insertado en el editor.`;
+      });
+    });
+    document.getElementById("mov-reset").addEventListener("click", () => {
+      renderFile("main.py");
+      status.textContent = "Confirmación de restauración disponible en PC.";
+    });
+    document.getElementById("mov-run").addEventListener("click", () => {
+      status.className = "status-mov ok";
+      status.textContent = "Ejecutado en 18 ms.";
+    });
+    document.getElementById("mov-check").addEventListener("click", () => {
+      status.className = "status-mov";
+      status.textContent = vistaPr.hidden ? "✓ Reto LOG-5.4 listo para aprobar." : "Corrige la línea 7 antes de aprobar.";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 33 · 3/3 · Práctica de Docker móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-docker: #818cf8;
+      --ruta-docker-fondo: #1c2046;
+      --ruta-docker-texto: #c7d2fe;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-docker: #4338ca;
+      --ruta-docker-fondo: #eef2ff;
+      --ruta-docker-texto: #3730a3;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, input.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible,
+    .table-wrapper:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    /* Barra exclusiva de maqueta >= 44 px */
+    .maqueta-bar {
+      padding: 8px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 44px; min-width: 44px; padding: 0 11px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab-m {
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .marca {
+      min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 14px; color: var(--texto); white-space: nowrap;
+    }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .pill {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-dock { background: var(--ruta-docker-fondo); color: var(--ruta-docker-texto); border: 1px solid var(--ruta-docker); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+
+    main { padding: 12px; display: flex; flex-direction: column; gap: 12px; max-width: 440px; margin: 0 auto; }
+
+    .tabs-row {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 11px; overflow: hidden;
+    }
+    .tab-m {
+      min-height: 44px; min-width: 44px; padding: 0 6px; border: 0;
+      border-bottom: 3px solid transparent; background: transparent;
+      color: var(--secundario); font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+    .tab-m[aria-selected="true"] {
+      color: var(--texto); border-bottom-color: var(--ruta-docker); background: var(--superficie-elevada);
+    }
+
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
+    }
+    .card h1 { margin: 0; font-size: 16px; line-height: 1.3; color: var(--texto); }
+    .term-out {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 9px;
+      padding: 10px; min-height: 168px; font-size: 11.5px; line-height: 1.5;
+      white-space: pre-wrap; word-break: break-word; color: var(--texto);
+    }
+    .t-cmd { color: var(--c-clave); font-weight: 700; }
+    .t-ok { color: var(--exito-texto); }
+
+    .cmd-row { display: flex; gap: 6px; align-items: center; }
+    .cmd-in {
+      flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px;
+      border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--fondo-codigo); color: var(--texto); font-size: 12.5px;
+    }
+    .btn-exec {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 16px; font-weight: 800;
+    }
+    .keys-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .key-btn {
+      min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+    .summary-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 9px 11px; border-radius: 9px; background: var(--exito-fondo);
+      border: 1px solid var(--exito-borde); color: var(--exito-texto);
+      font-size: 12px; font-weight: 700;
+    }
+    .btn-pri {
+      min-height: 46px; width: 100%; padding: 0 14px; border-radius: 10px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 13.5px; font-weight: 800;
+    }
+    .btn-sec {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 12px; font-weight: 700;
+    }
+
+    /* Container queries para tarjetas Docker */
+    .cards-zone { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; }
+    .dock-card {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .dock-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dock-card h2 { margin: 0; font-size: 14px; color: var(--texto); }
+    .dock-card p { margin: 0; font-size: 12px; color: var(--secundario); }
+    .dock-card footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    @supports (container-type: inline-size) {
+      @container (min-width: 340px) {
+        .dock-card footer { grid-template-columns: repeat(2, max-content); }
+      }
+    }
+
+    progress {
+      width: 100%; height: 10px; appearance: none; border: 0;
+      border-radius: 999px; overflow: hidden; background: var(--fondo-codigo);
+    }
+    progress::-webkit-progress-bar { background: var(--fondo-codigo); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-docker); border-radius: 999px; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 6px 9px; font-size: 11px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 6px 9px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    tbody td { padding: 7px 9px; border-top: 1px solid var(--linea); color: var(--texto); }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    dialog {
+      width: calc(100vw - 24px); max-width: 400px; padding: 0;
+      border-radius: 13px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+    }
+    dialog::backdrop { background: rgba(4, 10, 22, 0.7); }
+    .dlg-in { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .dlg-in h2 { margin: 0; font-size: 15px; }
+    .dlg-in pre {
+      margin: 0; padding: 10px; border-radius: 8px; background: var(--fondo-codigo);
+      border: 1px solid var(--linea); font-size: 11.5px; overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 33 · Maqueta 3/3</strong> · Práctica de Docker móvil (390 px)</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-mov-term" aria-pressed="true">1 · Terminal Docker</button>
+      <button type="button" class="modo-btn" data-est="est-mov-insp" aria-pressed="false">2 · Inspector y capas</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab-m">
+    <a class="marca" href="#inicio">
+      <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M8 19V9l12 10V9" fill="none" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <span class="pill pill-dock">06 · Docker</span>
+  </header>
+
+  <main>
+    <div class="tabs-row" role="tablist" aria-label="Vistas de la práctica Docker">
+      <button type="button" role="tab" id="mtab-term" data-mtab="term" aria-selected="true" class="tab-m">Terminal</button>
+      <button type="button" role="tab" id="mtab-arch" data-mtab="arch" aria-selected="false" class="tab-m">Archivos</button>
+      <button type="button" role="tab" id="mtab-insp" data-mtab="insp" aria-selected="false" class="tab-m">Inspector</button>
+    </div>
+
+    <!-- Pane Terminal -->
+    <section class="card" role="tabpanel" id="mpane-term">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h1>DOCK-6.1 · Compose</h1>
+        <span class="pill pill-ok">Motor RAM</span>
+      </div>
+      <div class="term-out mono" id="m-term-out" role="log" tabindex="0" aria-label="Salida de terminal Docker"><span class="t-cmd">$ docker compose up -d</span>
+<span class="t-ok">✔ Network app-net  Created</span>
+<span class="t-ok">✔ Container web    Started</span>
+<span class="t-ok">✔ Container cache  Started</span>
+<span class="t-ok">✔ Container db     Started</span></div>
+      <form class="cmd-row" id="m-cmd-form">
+        <label for="m-cmd-in" class="mono" style="font-weight:800;">$</label>
+        <input id="m-cmd-in" type="text" class="cmd-in mono" placeholder="docker ps -a">
+        <button type="submit" class="btn-exec" id="btn-m-exec" aria-label="Ejecutar comando">↵</button>
+      </form>
+      <div class="keys-grid" role="group" aria-label="Atajos táctiles Docker">
+        <button type="button" class="key-btn mono" data-mkey="docker ps -a">ps -a</button>
+        <button type="button" class="key-btn mono" data-mkey="docker images">images</button>
+        <button type="button" class="key-btn mono" data-mkey="docker logs db">logs db</button>
+        <button type="button" class="key-btn mono" data-mkey="docker compose ps">compose</button>
+        <button type="button" class="key-btn mono" data-mkey="docker network ls">networks</button>
+        <button type="button" class="key-btn mono" data-mkey="docker build -t api:slim .">build</button>
+      </div>
+      <div class="summary-strip">
+        <span>3 activos · app-net · 0 errores</span>
+        <span class="mono">6/8</span>
+      </div>
+      <button type="button" class="btn-pri" id="btn-m-real">Hazlo con Docker real</button>
+    </section>
+
+    <!-- Pane Archivos -->
+    <section class="card" role="tabpanel" id="mpane-arch" hidden>
+      <h1>compose.yml</h1>
+      <pre class="term-out mono" style="margin:0;">services:
+  web: { image: nginx:alpine, ports: ["8082:80"] }
+  cache: { image: redis:7-alpine }
+  db: { image: postgres:16-alpine }</pre>
+    </section>
+
+    <!-- Pane Inspector y capas -->
+    <section class="card" role="tabpanel" id="mpane-insp" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <h1>Inspector</h1>
+        <span class="pill pill-ok">app-net · DNS</span>
+      </div>
+
+      <div class="tabs-row" role="tablist" aria-label="Secciones del inspector">
+        <button type="button" role="tab" id="sub-cont" data-sub="cont" aria-selected="true" class="tab-m">Servicios</button>
+        <button type="button" role="tab" id="sub-capas" data-sub="capas" aria-selected="false" class="tab-m">Capas</button>
+        <button type="button" role="tab" id="sub-red" data-sub="red" aria-selected="false" class="tab-m">Red</button>
+      </div>
+
+      <div id="subpane-cont" class="cards-zone">
+        <article class="dock-card">
+          <header><h2>web</h2><span class="pill pill-ok">En marcha</span></header>
+          <p class="mono">nginx:alpine · 8082-&gt;80 · app-net</p>
+          <footer>
+            <button type="button" class="btn-sec">Logs</button>
+            <button type="button" class="btn-sec">Detener</button>
+          </footer>
+        </article>
+        <article class="dock-card">
+          <header><h2>cache</h2><span class="pill pill-ok">healthy</span></header>
+          <p class="mono">redis:7-alpine · red interna</p>
+          <footer>
+            <button type="button" class="btn-sec">Logs</button>
+            <button type="button" class="btn-sec">Detener</button>
+          </footer>
+        </article>
+        <article class="dock-card">
+          <header><h2>db</h2><span class="pill pill-ok">healthy</span></header>
+          <p class="mono">postgres:16 · vol: pg_datos</p>
+          <footer>
+            <button type="button" class="btn-sec">Logs</button>
+            <button type="button" class="btn-sec">Detener</button>
+          </footer>
+        </article>
+      </div>
+
+      <div id="subpane-capas" hidden style="display:flex;flex-direction:column;gap:10px;">
+        <div class="dock-card">
+          <header><h2>api-nexus:slim</h2><span class="pill pill-ok mono">−84 %</span></header>
+          <p class="mono">168 MB frente a 1.04 GB (python:latest)</p>
+          <progress max="1040" value="168" aria-label="Peso de la imagen optimizada"></progress>
+        </div>
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Capas de imagen">
+          <table>
+            <caption>Capas en caché</caption>
+            <thead>
+              <tr>
+                <th scope="col">Capa</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="num">Peso</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">python:3.12-slim</td><td><span class="pill pill-ok mono">CACHED</span></td><td class="num mono">128 MB</td></tr>
+              <tr><td class="mono">pip install</td><td><span class="pill pill-ok mono">CACHED</span></td><td class="num mono">38 MB</td></tr>
+              <tr><td class="mono">COPY app.py</td><td><span class="pill pill-warn mono">REBUILD</span></td><td class="num mono">12 KB</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="subpane-red" hidden>
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Redes Docker">
+          <table>
+            <caption>Redes activas</caption>
+            <thead>
+              <tr>
+                <th scope="col">Red</th>
+                <th scope="col">DNS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">app-net</td><td><span class="pill pill-ok">Activo</span></td></tr>
+              <tr><td class="mono">bridge</td><td><span class="pill pill-warn">Sin DNS</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-m-real" aria-labelledby="dlg-m-tit">
+    <div class="dlg-in">
+      <h2 id="dlg-m-tit">Hazlo con Docker real</h2>
+      <pre class="mono">docker compose up -d
+docker compose ps</pre>
+      <button type="button" class="btn-pri" id="btn-m-cerrar" autofocus>Cerrar</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      function setMainTab(k) {
+        ['term', 'arch', 'insp'].forEach(x => {
+          document.getElementById(`mtab-${x}`).setAttribute('aria-selected', String(x === k));
+          document.getElementById(`mpane-${x}`).hidden = (x !== k);
+        });
+      }
+      function setSubTab(k) {
+        ['cont', 'capas', 'red'].forEach(x => {
+          document.getElementById(`sub-${x}`).setAttribute('aria-selected', String(x === k));
+          document.getElementById(`subpane-${x}`).hidden = (x !== k);
+        });
+      }
+      function setEstado(est) {
+        const dlg = document.getElementById('dlg-m-real');
+        if (dlg.open) dlg.close();
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        if (est === 'est-mov-term') { setMainTab('term'); }
+        else { setMainTab('insp'); setSubTab('cont'); }
+      }
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.querySelectorAll('[data-mtab]').forEach(b => b.addEventListener('click', () => setMainTab(b.dataset.mtab)));
+      document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => setSubTab(b.dataset.sub)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+      document.querySelectorAll('[data-mkey]').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('m-cmd-in').value = b.dataset.mkey;
+      }));
+      document.getElementById('m-cmd-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('m-cmd-in');
+        const cmd = inp.value.trim();
+        if (!cmd) return;
+        const out = document.getElementById('m-term-out');
+        out.innerHTML += `\n<span class="t-cmd">$ ${cmd.replace(/</g, '&lt;')}</span>\nweb  Up (8082->80) · app-net`;
+        inp.value = '';
+      });
+      document.getElementById('btn-m-real').addEventListener('click', () => document.getElementById('dlg-m-real').showModal());
+      document.getElementById('btn-m-cerrar').addEventListener('click', () => document.getElementById('dlg-m-real').close());
+    })();
+  </script>
+</body>
+</html>

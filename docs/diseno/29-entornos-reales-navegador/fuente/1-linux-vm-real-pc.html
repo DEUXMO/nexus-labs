@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 29 · 1/3 · Terminal Linux real en navegador (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2d1218;
+      --error-texto: #fda4af;
+      --error-borde: #fb7185;
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #86efac;
+      --term-ruta: #7dd3fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fff1f2;
+      --error-texto: #9f1239;
+      --error-borde: #be123c;
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #bdd0e6;
+      --term-prompt: #86efac;
+      --term-ruta: #7dd3fc;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1320px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--aviso-borde) 65%, var(--linea));
+      background: var(--aviso-fondo); color: var(--aviso-texto);
+      font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1320px; margin: 0 auto; padding: 18px 24px 36px; display: flex; flex-direction: column; gap: 14px; }
+
+    .aula-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 13px;
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+    .migas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .migas a { font-size: 12.5px; font-weight: 700; color: var(--senal); }
+    .migas-sep { color: var(--secundario); font-size: 12px; }
+    .migas-act { font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .prog-caja { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .prog-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+
+    progress {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      border-radius: 999px;
+      background: var(--superficie-elevada);
+      block-size: 10px;
+      inline-size: 180px;
+      display: block;
+    }
+    progress.prog-lg {
+      block-size: 12px;
+      inline-size: 100%;
+    }
+    progress::-webkit-progress-bar {
+      background: var(--superficie-elevada);
+      border-radius: 999px;
+    }
+    progress::-webkit-progress-value {
+      background: var(--senal);
+      border-radius: 999px;
+    }
+    progress::-moz-progress-bar {
+      background: var(--senal);
+      border-radius: 999px;
+    }
+
+    .aviso-admin {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 11px 16px; border-radius: 12px;
+      background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto);
+      font-size: 13px;
+    }
+    .aviso-admin strong { color: var(--aviso-texto); font-weight: 800; }
+    .aviso-admin code {
+      background: color-mix(in srgb, var(--aviso-borde) 18%, var(--aviso-fondo));
+      padding: 1px 6px; border-radius: 6px; font-size: 12px; color: var(--aviso-texto);
+    }
+
+    .btn-senal {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 20px; border-radius: 10px;
+      background: var(--senal); color: var(--tinta-senal);
+      border: 1px solid var(--senal); font-weight: 800; font-size: 13.5px; white-space: nowrap;
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 9px;
+      background: var(--superficie); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 12.5px; white-space: nowrap;
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 13px; border-radius: 9px;
+      background: var(--superficie-elevada); color: var(--texto);
+      border: 1px solid var(--borde-control); font-weight: 700; font-size: 12.5px; white-space: nowrap;
+    }
+
+    .aula-grid {
+      display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 16px; align-items: stretch;
+    }
+
+    .guia-panel, .practica-panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 15px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .guia-panel { padding: 18px; gap: 14px; }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--senal); margin: 0 0 3px; }
+    h1 { margin: 0 0 4px; font-size: 21px; letter-spacing: -0.02em; line-height: 1.2; }
+    .sub-guia { margin: 0; color: var(--secundario); font-size: 13.5px; }
+
+    .bloque {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .bloque-num {
+      display: inline-flex; align-items: center; gap: 7px; margin: 0 0 6px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: var(--senal);
+    }
+    .bloque p { margin: 0; font-size: 13.5px; color: var(--texto); }
+    .bloque code {
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.5px;
+    }
+    .ejemplo-code {
+      margin: 6px 0 0; padding: 10px 12px; border-radius: 9px;
+      background: var(--codigo-fondo); border: 1px solid var(--linea);
+      font-size: 12.5px; line-height: 1.5; color: var(--texto); overflow-x: auto;
+    }
+    .bloque-tarea {
+      border-color: color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 6%, var(--fondo));
+    }
+
+    details.pista {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px; padding: 10px 14px;
+    }
+    details.pista summary {
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--texto);
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    details.pista summary::-webkit-details-marker { display: none; }
+    details.pista summary::after { content: "▾"; color: var(--secundario); }
+    details.pista[open] summary::after { content: "▴"; }
+    details.pista p { margin: 8px 0 0; font-size: 13px; color: var(--secundario); }
+
+    .guia-pie {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .chips-lim { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip-meta {
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: var(--superficie-elevada); border: 1px solid var(--linea); color: var(--secundario);
+    }
+
+    .panel-cab {
+      padding: 14px 18px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-tit-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .panel-tit { margin: 0; font-size: 16px; font-weight: 800; }
+    .pill-motor {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      border: 1px solid color-mix(in srgb, var(--senal) 50%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 12%, var(--superficie));
+      color: var(--senal); white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito);
+      white-space: nowrap;
+    }
+    .pill-err {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde);
+      white-space: nowrap;
+    }
+    .pill-info {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--borde-control);
+      white-space: nowrap;
+    }
+
+    .panel-cuerpo { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+
+    .term-wrap {
+      border-radius: 12px; border: 1px solid var(--term-borde); background: var(--term-fondo);
+      overflow: hidden; display: flex; flex-direction: column; flex: 1; min-height: 330px;
+    }
+    .term-cab {
+      padding: 8px 14px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 11.5px; color: var(--term-sec);
+    }
+    .term-dots { display: inline-flex; gap: 6px; align-items: center; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #475569; }
+    .dot-ok { background: #22c55e; }
+    .term-out {
+      margin: 0; padding: 14px 16px; flex: 1; overflow-y: auto;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12.5px; line-height: 1.55; color: var(--term-texto);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .t-prompt { color: var(--term-prompt); font-weight: 700; }
+    .t-ruta { color: var(--term-ruta); font-weight: 700; }
+    .t-sec { color: var(--term-sec); }
+
+    .term-form {
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      background: var(--term-cab); border-top: 1px solid var(--term-borde);
+    }
+    .term-form label { color: var(--term-prompt); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .term-input {
+      flex: 1; min-width: 140px; height: 34px; padding: 0 10px; border-radius: 8px;
+      background: var(--term-fondo); border: 1px solid #4d6282; color: var(--term-texto);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px;
+    }
+    .term-input::placeholder { color: var(--term-sec); }
+    .btn-term-run {
+      height: 34px; padding: 0 13px; border-radius: 8px;
+      background: #1e293b; border: 1px solid #64748b; color: #f8fafc;
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+
+    .atajos-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .atajos-lbl { font-size: 11.5px; font-weight: 700; color: var(--secundario); margin-right: 2px; }
+    .chip-cmd {
+      height: 28px; padding: 0 10px; border-radius: 8px;
+      background: var(--superficie-elevada); border: 1px solid var(--borde-control);
+      color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px; font-weight: 600;
+    }
+
+    .estado-card {
+      margin: auto 0; padding: 28px 26px; border-radius: 13px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .estado-card h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .estado-card p { margin: 0; color: var(--secundario); font-size: 14px; max-width: 62ch; }
+    .prog-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .prog-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--texto); }
+
+    .stats-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stat-tile {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 11px 13px; min-width: 0;
+    }
+    .stat-tile span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .stat-tile strong { display: block; font-size: 15px; margin-top: 3px; color: var(--texto); }
+
+    .desglose-nota {
+      padding: 10px 13px; border-radius: 10px; font-size: 12.5px; color: var(--secundario);
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+
+    .error-card {
+      border-color: var(--error-borde);
+      background: color-mix(in srgb, var(--error-fondo) 65%, var(--fondo));
+    }
+    .error-card h2 { color: var(--error-texto); }
+    .error-card p { color: var(--texto); }
+    .acciones-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .panel-pie {
+      padding: 12px 18px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .pie-izq { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .status-live { font-size: 12.5px; font-weight: 600; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+
+    .specs-bar {
+      padding: 10px 16px; border-radius: 11px;
+      background: var(--superficie); border: 1px solid var(--linea);
+      font-size: 12.5px; color: var(--secundario);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .specs-bar strong { color: var(--texto); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 29 · 1/3 · Terminal Linux real (Alpine 3.21 · v86)</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos" role="group" aria-label="Estados de la terminal Linux real">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-vm-listo" aria-pressed="true">1 · Lista (Vista previa admin)</button>
+      <button type="button" class="modo-btn" id="est-vm-cargando" aria-pressed="false">2 · Primera carga en caché</button>
+      <button type="button" class="modo-btn" id="est-vm-error" aria-pressed="false">3 · Error recuperable</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+            <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+            <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+            <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Admin</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" aria-current="page">Rutas</a>
+          <a href="#guia">Guía rápida</a>
+          <a href="#admin">Panel admin</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">AD</span><span>Admin</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="aula-top" aria-label="Contexto del reto">
+      <div class="migas">
+        <a href="#ruta-linux">‹ Ruta 05 · Linux</a>
+        <span class="migas-sep" aria-hidden="true">·</span>
+        <span class="migas-act">Nivel 1 · Reto 2 de 4</span>
+      </div>
+      <div class="prog-caja">
+        <span class="prog-lbl" id="lbl-reto-vm">Parte 1 de 4 · 50 %</span>
+        <progress value="50" max="100" aria-labelledby="lbl-reto-vm"></progress>
+      </div>
+    </section>
+
+    <div class="aviso-admin" role="region" aria-label="Aviso de vista previa">
+      <div>
+        <strong>Vista previa de administrador.</strong> La bandera <code>entorno-linux-vm</code> está apagada para estudiantes; el alumnado sigue usando el simulador ligero (<code>linux-sim.js</code>).
+      </div>
+      <button type="button" class="btn-sec" id="btn-ver-sim-banner">Ver simulador ligero</button>
+    </div>
+
+    <div class="aula-grid">
+      <!-- Columna izquierda: guía en 3 bloques siempre legible -->
+      <aside class="guia-panel" aria-label="Guía del reto">
+        <div>
+          <p class="kicker">LIN-1.2 · Primeros pasos</p>
+          <h1>Explora tu carpeta personal</h1>
+          <p class="sub-guia">En la máquina Alpine 3.21 real ejecutas comandos de Linux directamente dentro del navegador.</p>
+        </div>
+
+        <div class="bloque">
+          <p class="bloque-num">1 · Aprende</p>
+          <p>Al abrir la terminal entras en <code>/home/alumno</code>. Usa <code>pwd</code> para confirmar tu ubicación y <code>ls -la</code> para ver todos los archivos, incluidos los ocultos que empiezan por punto.</p>
+        </div>
+
+        <div class="bloque">
+          <p class="bloque-num">2 · Mira el ejemplo</p>
+          <pre class="ejemplo-code"><code>pwd
+ls -la</code></pre>
+        </div>
+
+        <div class="bloque bloque-tarea">
+          <p class="bloque-num">3 · Tu tarea</p>
+          <p>Ejecuta <code>ls -la</code> dentro de <code>/home/alumno</code> para listar el contenido completo y pulsa <strong>Comprobar</strong>.</p>
+        </div>
+
+        <details class="pista">
+          <summary>Ver pista</summary>
+          <p>Combina las banderas <code>-l</code> (formato de lista con permisos) y <code>-a</code> (incluir archivos ocultos como <code>.profile</code>).</p>
+        </details>
+
+        <div class="guia-pie">
+          <div class="chips-lim">
+            <span class="chip-meta">Sin internet</span>
+            <span class="chip-meta">Solo en RAM</span>
+            <span class="chip-meta">32 bits</span>
+          </div>
+          <a href="#guia" style="font-size:12.5px;font-weight:700;">Guía rápida →</a>
+        </div>
+      </aside>
+
+      <!-- Columna derecha: Terminal Linux real (3 estados) -->
+      <section class="practica-panel" aria-label="Terminal Linux real">
+        <div class="panel-cab">
+          <div class="panel-tit-wrap">
+            <h2 class="panel-tit">Terminal Linux</h2>
+            <span class="pill-motor">Linux real · Alpine (en tu navegador)</span>
+          </div>
+          <span class="pill-ok" id="pill-estado-vm">Lista · 96 MB RAM</span>
+        </div>
+
+        <!-- Estado 1: Lista -->
+        <div class="panel-cuerpo" id="vista-vm-listo">
+          <div class="term-wrap">
+            <div class="term-cab">
+              <div class="term-dots" aria-hidden="true">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot dot-ok"></span>
+                <span class="mono" style="margin-left:6px;">alumno@nexus: ~</span>
+              </div>
+              <span>v86 0.5.530 · Kernel 6.8 · imagen 1.0.0</span>
+            </div>
+            <pre class="term-out" id="vm-term-out" aria-live="polite"><span class="t-sec">Alpine Linux 3.21 (x86 32 bits) · restaurada desde caché en 0,13 s
+Sin internet, sin apk add, sin su/root. Puerto serial oculto de verificación activo.</span>
+
+<span class="t-prompt">alumno@nexus</span>:<span class="t-ruta">~</span>$ pwd
+/home/alumno
+<span class="t-prompt">alumno@nexus</span>:<span class="t-ruta">~</span>$ ls -la
+drwxr-xr-x    2 alumno   alumno          60 dic 30 05:30 .
+drwxr-xr-x    3 root     root            60 dic 30 05:30 ..
+-rw-r--r--    1 alumno   alumno         189 dic 30 05:30 .profile
+-rw-r--r--    1 alumno   alumno          74 dic 30 05:30 bienvenida.txt</pre>
+            <form class="term-form" id="vm-form" autocomplete="off">
+              <label for="vm-cmd-input">alumno@nexus:~$</label>
+              <input class="term-input" id="vm-cmd-input" type="text" placeholder="Escribe un comando: whoami, uname -a, df /, apk add…" spellcheck="false" autocomplete="off">
+              <button type="submit" class="btn-term-run">Ejecutar</button>
+            </form>
+          </div>
+
+          <div class="atajos-fila" role="group" aria-label="Probar comandos rápidos">
+            <span class="atajos-lbl">Probar:</span>
+            <button type="button" class="chip-cmd" data-cmd="whoami">whoami</button>
+            <button type="button" class="chip-cmd" data-cmd="uname -a">uname -a</button>
+            <button type="button" class="chip-cmd" data-cmd="df /">df /</button>
+            <button type="button" class="chip-cmd" data-cmd="apk add curl">apk add curl</button>
+          </div>
+        </div>
+
+        <!-- Estado 2: Cargando -->
+        <div class="panel-cuerpo" id="vista-vm-cargando" hidden>
+          <div class="estado-card">
+            <div>
+              <span class="pill-info">Primera vez · se guarda en caché</span>
+            </div>
+            <h2>Iniciando terminal Linux real…</h2>
+            <p>Estamos descargando la instantánea de Alpine 3.21 (<code class="mono">imagen-1.0.0/estado.zst</code>) para arrancar el sistema en tu navegador. Puedes leer la guía a la izquierda mientras termina.</p>
+
+            <div class="prog-wrap">
+              <div class="prog-meta">
+                <span id="lbl-carga-vm">Descargando máquina virtual Linux real</span>
+                <span class="mono">68 %</span>
+              </div>
+              <progress class="prog-lg" id="prog-vm" value="68" max="100" aria-labelledby="lbl-carga-vm"></progress>
+            </div>
+
+            <div class="stats-3">
+              <div class="stat-tile"><span>Descarga</span><strong>3,8 de 5,6 MB</strong></div>
+              <div class="stat-tile"><span>Luego desde caché</span><strong>~0,13 s</strong></div>
+              <div class="stat-tile"><span>Memoria estimada</span><strong>~170 MB RAM</strong></div>
+            </div>
+
+            <div class="desglose-nota">
+              Desglose de la primera visita: instantánea comprimida <strong>4,8 MB</strong> · motor v86 <strong>0,6 MB</strong> · consola xterm.js <strong>0,13 MB</strong>. En frío (sin instantánea) el arranque tarda ~2 s.
+            </div>
+
+            <div class="acciones-fila">
+              <button type="button" class="btn-ghost" id="btn-sim-desde-carga">Cambiar al simulador ligero</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado 3: Error recuperable -->
+        <div class="panel-cuerpo" id="vista-vm-error" hidden>
+          <div class="estado-card error-card" role="alert">
+            <div>
+              <span class="pill-err">Arranque detenido</span>
+            </div>
+            <h2>No pudimos arrancar la máquina Linux real</h2>
+            <p>Tu navegador no tuvo memoria disponible (~170 MB necesarios) o la descarga de la instantánea se interrumpió antes de completarse. <strong>Tu historial de comandos guardado no se perdió.</strong></p>
+
+            <details class="pista">
+              <summary>Ver causas y recomendaciones</summary>
+              <p>Cierra otras pestañas pesadas antes de reintentar, revisa tu conexión si es la primera visita, o cambia al simulador ligero para resolver LIN-1 y LIN-2 al instante sin esperar.</p>
+            </details>
+
+            <div class="acciones-fila">
+              <button type="button" class="btn-senal" id="btn-vm-reintentar">Reintentar arranque</button>
+              <button type="button" class="btn-ghost" id="btn-sim-desde-error">Usar simulador ligero</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-pie">
+          <div class="pie-izq">
+            <button type="button" class="btn-sec" id="btn-vm-reset">↺ Reiniciar máquina</button>
+            <span class="status-live" id="vm-status" role="status" aria-live="polite">Historial guardado en tu navegador · 2 comandos registrados</span>
+          </div>
+          <button type="button" class="btn-senal" id="btn-vm-comprobar">Comprobar</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="specs-bar">
+      <span><strong>Alcance real del prototipo:</strong> LIN-1 y LIN-2 (8 retos) con verificación por puerto serial oculto (<code>comprobar-vm.js</code>).</span>
+      <span><strong>Estado guardado:</strong> historial de comandos</span>
+    </div>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const views = {
+      listo: document.getElementById("vista-vm-listo"),
+      cargando: document.getElementById("vista-vm-cargando"),
+      error: document.getElementById("vista-vm-error"),
+    };
+    const btns = {
+      listo: document.getElementById("est-vm-listo"),
+      cargando: document.getElementById("est-vm-cargando"),
+      error: document.getElementById("est-vm-error"),
+    };
+    const pillEstado = document.getElementById("pill-estado-vm");
+    const statusEl = document.getElementById("vm-status");
+
+    function setEstado(key) {
+      for (const k of Object.keys(views)) {
+        views[k].hidden = k !== key;
+        btns[k].setAttribute("aria-pressed", String(k === key));
+      }
+      if (key === "listo") {
+        pillEstado.className = "pill-ok";
+        pillEstado.textContent = "Lista · 96 MB RAM";
+        statusEl.className = "status-live";
+        statusEl.textContent = "Historial guardado en tu navegador · 2 comandos registrados";
+      } else if (key === "cargando") {
+        pillEstado.className = "pill-info";
+        pillEstado.textContent = "Cargando · 68 %";
+        statusEl.className = "status-live";
+        statusEl.textContent = "Descargando instantánea de Alpine 3.21 (3,8 de 5,6 MB)…";
+      } else {
+        pillEstado.className = "pill-err";
+        pillEstado.textContent = "No iniciada";
+        statusEl.className = "status-live";
+        statusEl.textContent = "Historial intacto. Puedes reintentar o usar el simulador ligero.";
+      }
+    }
+
+    btns.listo.addEventListener("click", () => setEstado("listo"));
+    btns.cargando.addEventListener("click", () => setEstado("cargando"));
+    btns.error.addEventListener("click", () => setEstado("error"));
+
+    const termOut = document.getElementById("vm-term-out");
+    const cmdInput = document.getElementById("vm-cmd-input");
+    const baseOut = termOut.innerHTML;
+    let cmdCount = 2;
+
+    function esc(s) {
+      return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+
+    function runCommand(raw) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+      let resp = "";
+      if (cmd === "whoami") {
+        resp = "alumno";
+      } else if (cmd === "pwd") {
+        resp = "/home/alumno";
+      } else if (cmd === "uname -a") {
+        resp = "Linux nexus 6.8.0-alpine-v86 #1 i686 Linux";
+      } else if (cmd === "df /") {
+        resp = "df: /: no hay disco físico montado (sistema completo en memoria RAM)";
+      } else if (cmd.startsWith("apk")) {
+        resp = "apk: red desactivada y sin permisos root en esta máquina de práctica";
+      } else if (cmd === "ls -la" || cmd === "ls -al") {
+        resp = "drwxr-xr-x    2 alumno   alumno          60 dic 30 05:30 .\ndrwxr-xr-x    3 root     root            60 dic 30 05:30 ..\n-rw-r--r--    1 alumno   alumno         189 dic 30 05:30 .profile\n-rw-r--r--    1 alumno   alumno          74 dic 30 05:30 bienvenida.txt";
+      } else if (cmd === "ls") {
+        resp = "bienvenida.txt";
+      } else if (cmd === "su" || cmd.startsWith("sudo")) {
+        resp = "Permiso denegado: la máquina de práctica no habilita acceso root.";
+      } else {
+        resp = `sh: ${esc(cmd.split(" ")[0])}: comando de ejemplo no simulado en la maqueta (en Alpine real se ejecuta completo).`;
+      }
+      termOut.innerHTML += `\n<span class="t-prompt">alumno@nexus</span>:<span class="t-ruta">~</span>$ ${esc(cmd)}\n${esc(resp)}`;
+      termOut.scrollTop = termOut.scrollHeight;
+      cmdCount += 1;
+      statusEl.className = "status-live";
+      statusEl.textContent = `Historial guardado en tu navegador · ${cmdCount} comandos registrados`;
+      cmdInput.value = "";
+    }
+
+    document.getElementById("vm-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runCommand(cmdInput.value);
+    });
+    document.querySelectorAll(".chip-cmd").forEach((b) => {
+      b.addEventListener("click", () => runCommand(b.dataset.cmd));
+    });
+
+    document.getElementById("btn-vm-reset").addEventListener("click", () => {
+      setEstado("listo");
+      termOut.innerHTML = baseOut;
+      cmdCount = 2;
+      statusEl.className = "status-live";
+      statusEl.textContent = "Máquina restaurada desde la instantánea imagen-1.0.0/estado.zst (~0,13 s).";
+    });
+
+    document.getElementById("btn-vm-comprobar").addEventListener("click", () => {
+      setEstado("listo");
+      statusEl.className = "status-live ok";
+      statusEl.textContent = "✓ Reto LIN-1.2 comprobado por el puerto serial oculto.";
+    });
+
+    document.getElementById("btn-vm-reintentar").addEventListener("click", () => {
+      setEstado("listo");
+      statusEl.className = "status-live ok";
+      statusEl.textContent = "Máquina restaurada desde caché tras reintentar (~0,13 s).";
+    });
+
+    ["btn-ver-sim-banner", "btn-sim-desde-carga", "btn-sim-desde-error"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", () => {
+        statusEl.className = "status-live";
+        statusEl.textContent = "Vista comparativa: en el simulador ligero (linux-sim.js) no se descarga la instantánea de 5,6 MB.";
+      });
+    });
+  </script>
+</body>
+</html>

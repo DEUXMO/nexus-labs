@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 32 · 2/3 · Cliente de API moderno con colección, RFC 9457 y cuota (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-web: #c084fc;
+      --ruta-web-fondo: #25193a;
+      --ruta-web-texto: #e9d5ff;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --get-fondo: #0c2438;
+      --get-texto: #7dd3fc;
+      --post-fondo: #0e291d;
+      --post-texto: #86efac;
+      --put-fondo: #2b210e;
+      --put-texto: #fde68a;
+      --del-fondo: #2a1316;
+      --del-texto: #fca5a5;
+      --c-clave: #7dd3fc;
+      --c-cadena: #86efac;
+      --c-numero: #fdba74;
+      --c-bool: #e9d5ff;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-web: #7e22ce;
+      --ruta-web-fondo: #f3e8ff;
+      --ruta-web-texto: #6b21a8;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --get-fondo: #e0f2fe;
+      --get-texto: #075985;
+      --post-fondo: #ecfdf5;
+      --post-texto: #166534;
+      --put-fondo: #fef3c7;
+      --put-texto: #92400e;
+      --del-fondo: #fef2f2;
+      --del-texto: #991b1b;
+      --c-clave: #0369a1;
+      --c-cadena: #166534;
+      --c-numero: #9a3412;
+      --c-bool: #6b21a8;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, select, input.mono, textarea.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+    textarea:focus-visible, summary:focus-visible, .table-wrapper:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera común */
+    .cab {
+      height: 56px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1420px; margin: 0 auto; padding-inline: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cab-der { flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 25px; height: 25px; flex-shrink: 0; display: block; }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); flex-shrink: 0; }
+    .ruta-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+    .ruta-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ruta-web); flex-shrink: 0; }
+    .nivel-lbl { font-size: 12px; font-weight: 600; color: var(--secundario); white-space: nowrap; }
+    .avance-mini { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .avance-track { width: 82px; height: 6px; border-radius: 999px; background: var(--superficie-elevada); border: 1px solid var(--linea); overflow: clip; }
+    .avance-fill { display: block; width: 65%; height: 100%; background: var(--ruta-web); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sec:hover { background: var(--superficie-elevada); }
+    .btn-sec[aria-pressed="true"] {
+      border-color: var(--ruta-web);
+      background: var(--ruta-web-fondo);
+      color: var(--ruta-web-texto);
+    }
+    .btn-pri {
+      min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-tb {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-tb:hover { background: var(--superficie-elevada); }
+    .btn-tb[aria-pressed="true"] {
+      border-color: var(--ruta-web);
+      background: var(--ruta-web-fondo);
+      color: var(--ruta-web-texto);
+    }
+
+    /* Franja superior */
+    .franja-ent {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 7px 20px;
+    }
+    .franja-ent-in {
+      max-width: 1380px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-web { background: var(--ruta-web-fondo); color: var(--ruta-web-texto); border: 1px solid var(--ruta-web); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+
+    .m-badge {
+      display: inline-block; min-width: 46px; text-align: center;
+      padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 800;
+      letter-spacing: 0.02em; flex-shrink: 0;
+    }
+    .m-GET { background: var(--get-fondo); color: var(--get-texto); }
+    .m-POST { background: var(--post-fondo); color: var(--post-texto); }
+    .m-PUT { background: var(--put-fondo); color: var(--put-texto); }
+    .m-DELETE { background: var(--del-fondo); color: var(--del-texto); }
+
+    /* Layout 3 columnas PC */
+    .api-grid {
+      max-width: 1420px; margin: 0 auto; padding: 14px 20px 24px;
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1.04fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1320px) {
+      .api-grid {
+        grid-template-columns: 242px minmax(0, 1.02fr) minmax(0, 1fr);
+        padding-inline: 16px;
+      }
+    }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; overflow: hidden; min-width: 0;
+    }
+    .panel-head {
+      padding: 10px 14px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .panel-head h1, .panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--texto); }
+
+    /* Columna izquierda: Colección de rutas */
+    .col-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .grupo { border: 1px solid var(--linea); border-radius: 9px; background: var(--fondo); overflow: hidden; }
+    .grupo summary {
+      padding: 7px 10px; font-size: 11.5px; font-weight: 800; color: var(--texto);
+      cursor: pointer; background: var(--superficie-elevada); list-style: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .grupo summary::-webkit-details-marker { display: none; }
+    .grupo summary::after { content: "▾"; color: var(--secundario); font-size: 11px; }
+    .grupo:not([open]) summary::after { content: "▸"; }
+    .ruta-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+    .ruta-item {
+      width: 100%; padding: 6px 7px; border-radius: 6px; border: 1px solid transparent;
+      background: transparent; color: var(--texto); text-align: left;
+      display: flex; align-items: center; gap: 7px; font-size: 11px;
+    }
+    .ruta-item:hover { background: var(--superficie-elevada); }
+    .ruta-item[aria-current="true"] {
+      background: var(--ruta-web-fondo); border-color: var(--ruta-web); color: var(--ruta-web-texto);
+    }
+    .ruta-item .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+    /* Columna central: Petición */
+    .req-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .req-bar-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .req-top-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .reto-id { font-size: 11px; font-weight: 800; color: var(--ruta-web-texto); background: var(--ruta-web-fondo); padding: 2px 7px; border-radius: 6px; }
+    .req-bar { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+
+    /* MWG branded-select-styling con fallback nativo limpio */
+    .method-select {
+      min-width: 106px; min-height: 38px; padding: 0 10px;
+      border-radius: 9px; border: 1px solid var(--borde-control);
+      background-color: var(--fondo-codigo); color: var(--texto);
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    @supports (appearance: base-select) {
+      .method-select,
+      .method-select::picker(select) {
+        appearance: base-select;
+      }
+      .method-select {
+        display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+        background-color: var(--fondo-codigo); color: var(--texto);
+      }
+      .method-select::picker(select) {
+        background-color: var(--superficie); color: var(--texto);
+        border: 1px solid var(--borde-control); border-radius: 10px;
+        padding: 4px; margin-top: 4px;
+      }
+      .method-select::picker-icon { color: var(--secundario); }
+      .method-select option {
+        padding: 7px 10px; border-radius: 6px; font-weight: 700; color: var(--texto);
+      }
+      .method-select option:hover { background-color: var(--superficie-elevada); }
+    }
+
+    .url-input {
+      flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0 11px;
+      border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--fondo-codigo); color: var(--texto); font-size: 12.5px;
+    }
+    .cuota-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 10px; border-radius: 8px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 12px;
+    }
+    .cuota-izq { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; min-width: 0; }
+    .cuota-track { width: 72px; height: 7px; flex-shrink: 0; border-radius: 999px; background: var(--fondo-codigo); border: 1px solid var(--linea); overflow: clip; }
+    .cuota-fill { display: block; height: 100%; background: var(--ruta-web); border-radius: 999px; transition: width 0.2s ease; }
+    .cuota-fill.agotado { background: var(--error-borde); }
+
+    /* Tabs MWG sin aria-controls */
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 10px; overflow-x: auto;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; }
+    .tab-btn {
+      padding: 0 12px; min-height: 40px; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--secundario);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--texto); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--texto); border-bottom-color: var(--ruta-web); background: var(--superficie);
+    }
+    .tab-pane { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+    .token-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .field-lbl { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); margin-bottom: 5px; }
+    .json-area {
+      width: 100%; min-height: 158px; padding: 11px 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      color: var(--texto); font-size: 12px; line-height: 1.55; resize: vertical;
+    }
+    .nota-box {
+      padding: 9px 11px; border-radius: 9px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .nota-box strong { color: var(--texto); }
+    .hist-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .hist-row {
+      padding: 7px 9px; border-radius: 8px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px;
+    }
+
+    /* Columna derecha: Respuesta */
+    .resp-status-bar {
+      padding: 10px 14px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .resp-metrics { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11.5px; color: var(--secundario); }
+    .copy-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .copy-status { font-size: 11px; font-weight: 700; color: var(--exito-texto); }
+    .copy-status:empty { display: none; }
+
+    .pedag-card {
+      margin: 12px 14px 0; padding: 10px 12px; border-radius: 9px;
+      font-size: 12px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); color: var(--texto);
+    }
+    .pedag-card strong { display: block; margin-bottom: 3px; font-size: 12.5px; }
+    .pedag-card.is-ok { background: var(--exito-fondo); border-color: var(--exito-borde); color: var(--exito-texto); }
+    .pedag-card.is-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .pedag-card.is-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error-texto); }
+    .rfc-grid {
+      margin: 8px 0 0; padding: 0; list-style: none;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px;
+      font-size: 11.5px;
+    }
+
+    .json-out {
+      margin: 0; padding: 12px 14px; border-radius: 9px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 12px; line-height: 1.56; overflow-x: auto; color: var(--texto);
+      min-height: 168px;
+    }
+    .jk { color: var(--c-clave); font-weight: 600; }
+    .js { color: var(--c-cadena); }
+    .jn { color: var(--c-numero); }
+    .jb { color: var(--c-bool); font-weight: 700; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    tbody td { padding: 7px 10px; border-top: 1px solid var(--linea); color: var(--texto); }
+    .btn-reset-hi {
+      min-height: 32px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--error-borde); background: var(--error-fondo);
+      color: var(--error-texto); font-size: 12px; font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 32 · Maqueta 2/3</strong> · Cliente de API moderno (PC 1440 px) · Ruta 02 Web</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-api-post-201" aria-pressed="true">1 · POST 201 Idempotente</button>
+      <button type="button" class="modo-btn" data-est="est-api-rfc9457" aria-pressed="false">2 · Error RFC 9457 (422)</button>
+      <button type="button" class="modo-btn" data-est="est-api-429" aria-pressed="false">3 · Límite de peticiones (429)</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 19V9l12 10V9" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span><span>02 · Web: frontend y backend</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="top-nivel">Parte 2 · APIs y backend · WEB-7.2.1</span>
+      </div>
+      <div class="cab-der">
+        <div class="avance-mini" aria-label="Avance de la parte: 13 de 20 retos">
+          <div class="avance-track" aria-hidden="true"><span class="avance-fill"></span></div>
+          <span class="nivel-lbl">13 / 20</span>
+        </div>
+        <button type="button" class="btn-sec">Guía HTTP</button>
+        <button type="button" class="btn-sec">Volver a la ruta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-ent">
+    <div class="franja-ent-in">
+      <div class="franja-grp">
+        <span class="pill pill-web">Cliente de API · Local en navegador</span>
+        <span>Ergonomía local-first inspirada en clientes REST ligeros: colección clicable, tokens rápidos, cabeceras y cURL.</span>
+      </div>
+      <div class="franja-grp">
+        <span class="pill pill-ok">CSP estricto · Sin red externa</span>
+        <span class="mono" style="font-size:11px;">entorno-api · 22 KB</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="api-grid">
+    <!-- Izquierda: Colección de rutas reales de api-sim.js -->
+    <aside class="panel" aria-label="Colección de rutas del servidor">
+      <div class="panel-head">
+        <h2>Colección de rutas</h2>
+        <span class="nivel-lbl">14 ops</span>
+      </div>
+      <div class="col-body" id="coleccion-rutas">
+        <details class="grupo" open>
+          <summary>Productos</summary>
+          <ul class="ruta-list">
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/productos" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/productos</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="POST" data-u="/api/v1/productos" data-b='{"nombre": "Audífonos USB", "precio": 65, "stock": 14}'><span class="m-badge m-POST mono">POST</span><span class="mono">/api/v1/productos</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/productos/1" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/productos/1</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="DELETE" data-u="/api/v1/productos/1" data-b=""><span class="m-badge m-DELETE mono">DEL</span><span class="mono">/api/v1/productos/1</span></button></li>
+          </ul>
+        </details>
+        <details class="grupo" open>
+          <summary>Pagos y tareas</summary>
+          <ul class="ruta-list">
+            <li><button type="button" class="ruta-item" data-m="POST" data-u="/api/v1/pagos" data-b='{"monto": 120, "idempotencyKey": "ord-2026-09"}' aria-current="true"><span class="m-badge m-POST mono">POST</span><span class="mono">/api/v1/pagos</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="POST" data-u="/api/v1/jobs" data-b='{"tipo": "reporte_pdf"}'><span class="m-badge m-POST mono">POST</span><span class="mono">/api/v1/jobs</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="POST" data-u="/api/v1/webhooks/stripe" data-b='{"hmacValid": true, "evento": "pago.ok"}'><span class="m-badge m-POST mono">POST</span><span class="mono">/webhooks/stripe</span></button></li>
+          </ul>
+        </details>
+        <details class="grupo" open>
+          <summary>Seguridad y errores</summary>
+          <ul class="ruta-list">
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/problem-demo" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/problem-demo</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/admin/audit" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/admin/audit</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/auth/pkce-status" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/auth/pkce-status</span></button></li>
+          </ul>
+        </details>
+        <details class="grupo">
+          <summary>Salud y métricas</summary>
+          <ul class="ruta-list">
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/health" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/health</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/cache/stats" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/cache/stats</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/outbox/status" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/outbox/status</span></button></li>
+            <li><button type="button" class="ruta-item" data-m="GET" data-u="/api/v1/metrics" data-b=""><span class="m-badge m-GET mono">GET</span><span class="mono">/api/v1/metrics</span></button></li>
+          </ul>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Centro: Constructor de petición -->
+    <div class="req-stack">
+      <section class="panel" aria-labelledby="reto-api-titulo">
+        <div class="req-bar-card">
+          <div class="req-top-meta">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="reto-id" id="reto-api-id">WEB-7.2.1</span>
+              <h1 id="reto-api-titulo" style="margin:0;font-size:15.5px;">Cobro idempotente con POST</h1>
+            </div>
+            <span class="nivel-lbl" id="reto-api-sub">Sin duplicar cargos</span>
+          </div>
+
+          <div class="req-bar">
+            <label for="api-metodo" class="sr-only">Método HTTP</label>
+            <select id="api-metodo" name="metodo" class="method-select">
+              <option value="GET">GET</option>
+              <option value="POST" selected>POST</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+            </select>
+            <label for="api-url" class="sr-only">Ruta del endpoint</label>
+            <input id="api-url" type="text" class="url-input mono" value="/api/v1/pagos">
+            <button type="button" class="btn-pri" id="btn-enviar">Enviar</button>
+          </div>
+
+          <div class="cuota-row">
+            <div class="cuota-izq">
+              <strong id="cupo-lbl" class="mono" style="white-space:nowrap;">Cupo: 4/5</strong>
+              <div class="cuota-track" aria-hidden="true"><span class="cuota-fill" id="cupo-fill" style="width:80%"></span></div>
+              <span style="color:var(--secundario);font-size:11px;white-space:nowrap;">1 min · libres sin cupo</span>
+            </div>
+            <button type="button" class="btn-sec" id="btn-reset-ventana">Reiniciar ventana</button>
+          </div>
+          <div id="ventana-status" role="status" aria-live="polite" style="font-size:12px;color:var(--exito-texto);font-weight:700;" hidden></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Configuración de la petición">
+        <div class="tabs-bar">
+          <div class="tablist" role="tablist" aria-label="Opciones de la petición">
+            <button type="button" role="tab" id="rtab-auth" data-reqtab="auth" aria-selected="true" class="tab-btn">Autorización</button>
+            <button type="button" role="tab" id="rtab-body" data-reqtab="body" aria-selected="false" class="tab-btn">Cuerpo JSON</button>
+            <button type="button" role="tab" id="rtab-hist" data-reqtab="hist" aria-selected="false" class="tab-btn">Historial (<span id="hist-count">3</span>)</button>
+          </div>
+        </div>
+
+        <div class="tab-pane" role="tabpanel" id="rpane-auth">
+          <div>
+            <span class="field-lbl">Accesos rápidos de rol (compara 401 vs 403 vs 200)</span>
+            <div class="token-presets">
+              <button type="button" class="btn-tb" data-token="" id="tok-none" aria-pressed="false">Sin token</button>
+              <button type="button" class="btn-tb" data-token="Bearer token-user-2026" id="tok-user" aria-pressed="true">Usuario</button>
+              <button type="button" class="btn-tb" data-token="Bearer token-admin-2026" id="tok-admin" aria-pressed="false">Admin</button>
+            </div>
+          </div>
+          <div>
+            <label for="api-auth" class="field-lbl">Cabecera Authorization</label>
+            <input id="api-auth" type="text" class="url-input mono" style="width:100%;" value="Bearer token-user-2026">
+          </div>
+          <div class="nota-box">
+            <strong>Regla práctica:</strong> sin cabecera recibes <code>401 Unauthorized</code>; con token de usuario en <code>/api/v1/admin/audit</code> recibes <code>403 Forbidden</code>; con token de administrador obtienes <code>200 OK</code>.
+          </div>
+        </div>
+
+        <div class="tab-pane" role="tabpanel" id="rpane-body" hidden>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <label for="api-body" class="field-lbl" style="margin:0;">Cuerpo JSON enviado al servidor</label>
+            <button type="button" class="btn-tb" id="btn-fmt-json">Formatear JSON</button>
+          </div>
+          <textarea id="api-body" class="json-area mono" spellcheck="false">{
+  "monto": 120,
+  "idempotencyKey": "ord-2026-09"
+}</textarea>
+        </div>
+
+        <div class="tab-pane" role="tabpanel" id="rpane-hist" hidden>
+          <ul class="hist-list" id="hist-list">
+            <li class="hist-row"><span class="mono">GET /api/v1/health</span><span class="pill pill-ok mono">200 OK</span></li>
+            <li class="hist-row"><span class="mono">GET /api/v1/productos</span><span class="pill pill-ok mono">200 OK</span></li>
+            <li class="hist-row"><span class="mono">POST /api/v1/pagos</span><span class="pill pill-ok mono">201 Created</span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- Derecha: Respuesta -->
+    <section class="panel" aria-label="Respuesta del servidor">
+      <div class="panel-head">
+        <h2>Respuesta</h2>
+        <div class="copy-wrap">
+          <button type="button" class="btn-tb" id="btn-copy-resp" command="--copy">Copiar JSON</button><span class="copy-status" id="copy-resp-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="resp-status-bar">
+        <div class="resp-metrics">
+          <span class="pill pill-ok mono" id="resp-status-pill">201 Created</span>
+          <span class="mono" id="resp-ms">11 ms</span>
+          <span class="mono" id="resp-bytes">96 B</span>
+        </div>
+        <span class="mono" id="resp-ctype" style="font-size:11px;color:var(--secundario);">application/json</span>
+      </div>
+
+      <div class="pedag-card is-ok" id="pedag-card">
+        <strong id="pedag-title">Recurso creado sin duplicar cobro (201 Created)</strong>
+        <span id="pedag-body">La clave idempotencyKey protege contra reintentos de red: si reenvías la misma petición con el mismo monto, el servidor responde 200 con deduplicated: true sin cobrar dos veces.</span>
+        <ul class="rfc-grid" id="rfc-grid" hidden>
+          <li><strong>type:</strong> enlace al tipo de error</li>
+          <li><strong>title:</strong> resumen legible corto</li>
+          <li><strong>status:</strong> código HTTP exacto (422)</li>
+          <li><strong>detail:</strong> qué campo debes corregir</li>
+        </ul>
+      </div>
+
+      <div class="tabs-bar" style="margin-top:12px;">
+        <div class="tablist" role="tablist" aria-label="Vistas de la respuesta">
+          <button type="button" role="tab" id="ptab-json" data-resptab="json" aria-selected="true" class="tab-btn">Cuerpo JSON</button>
+          <button type="button" role="tab" id="ptab-hdr" data-resptab="hdr" aria-selected="false" class="tab-btn">Cabeceras (<span id="hdr-count">4</span>)</button>
+          <button type="button" role="tab" id="ptab-curl" data-resptab="curl" aria-selected="false" class="tab-btn">cURL</button>
+        </div>
+      </div>
+
+      <div class="tab-pane" role="tabpanel" id="ppane-json">
+        <pre class="json-out mono" id="json-out"></pre>
+      </div>
+
+      <div class="tab-pane" role="tabpanel" id="ppane-hdr" hidden>
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Cabeceras HTTP de respuesta">
+          <table>
+            <caption>Cabeceras HTTP devueltas por el servidor</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cabecera</th>
+                <th scope="col">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="hdr-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-pane" role="tabpanel" id="ppane-curl" hidden>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:12px;color:var(--secundario);">Ejecuta la misma petición desde tu terminal:</span>
+          <div class="copy-wrap">
+            <button type="button" class="btn-tb" id="btn-copy-curl" command="--copy">Copiar cURL</button><span class="copy-status" id="copy-curl-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+        <pre class="json-out mono" id="curl-out" style="min-height:118px;"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      let remaining = 4;
+      const limit = 5;
+      let lastRawJson = '';
+      let lastCurl = '';
+      let histItems = [
+        { m: 'GET', u: '/api/v1/health', s: 200, t: 'OK' },
+        { m: 'GET', u: '/api/v1/productos', s: 200, t: 'OK' },
+        { m: 'POST', u: '/api/v1/pagos', s: 201, t: 'Created' }
+      ];
+
+      function highlightJson(obj) {
+        const raw = JSON.stringify(obj, null, 2);
+        return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/"([^"]+)":/g, '<span class="jk">"$1"</span>:')
+          .replace(/:\s*"([^"]*)"/g, ': <span class="js">"$1"</span>')
+          .replace(/:\s*(\d+(\.\d+)?)/g, ': <span class="jn">$1</span>')
+          .replace(/:\s*(true|false|null)/g, ': <span class="jb">$1</span>');
+      }
+
+      function updateCurl() {
+        const m = document.getElementById('api-metodo').value;
+        const u = document.getElementById('api-url').value.trim();
+        const a = document.getElementById('api-auth').value.trim();
+        const b = document.getElementById('api-body').value.trim();
+        const parts = [`curl -i -X ${m} "https://api.nexus.dev${u}"`];
+        if (a) parts.push(`  -H "Authorization: ${a}"`);
+        if (m === 'POST' || m === 'PUT') {
+          parts.push('  -H "Content-Type: application/json"');
+          parts.push(`  -d '${b.replace(/\s+/g, ' ')}'`);
+        }
+        lastCurl = parts.join(' \\\n');
+        document.getElementById('curl-out').textContent = lastCurl;
+      }
+
+      function updateQuota(rem) {
+        remaining = Math.max(0, rem);
+        document.getElementById('cupo-lbl').textContent = `Cupo: ${remaining}/${limit}`;
+        const fill = document.getElementById('cupo-fill');
+        fill.style.width = `${(remaining / limit) * 100}%`;
+        fill.classList.toggle('agotado', remaining === 0);
+        const btnReset = document.getElementById('btn-reset-ventana');
+        btnReset.className = remaining === 0 ? 'btn-reset-hi' : 'btn-sec';
+      }
+
+      function setActiveRoute(m, u) {
+        document.querySelectorAll('.ruta-item').forEach(x => {
+          if (x.dataset.m === m && x.dataset.u === u) x.setAttribute('aria-current', 'true');
+          else x.removeAttribute('aria-current');
+        });
+      }
+
+      function renderResponse(cfg) {
+        const pill = document.getElementById('resp-status-pill');
+        pill.textContent = `${cfg.status} ${cfg.statusText}`;
+        pill.className = `pill mono ${cfg.status < 300 ? 'pill-ok' : (cfg.status === 422 || cfg.status === 400 ? 'pill-warn' : 'pill-err')}`;
+        document.getElementById('resp-ms').textContent = `${cfg.ms} ms`;
+        lastRawJson = JSON.stringify(cfg.payload, null, 2);
+        document.getElementById('resp-bytes').textContent = `${lastRawJson.length} B`;
+        document.getElementById('resp-ctype').textContent = cfg.ctype;
+        document.getElementById('json-out').innerHTML = highlightJson(cfg.payload);
+
+        const card = document.getElementById('pedag-card');
+        card.className = `pedag-card ${cfg.cardTone}`;
+        card.setAttribute('role', cfg.status === 429 ? 'alert' : 'note');
+        document.getElementById('pedag-title').textContent = cfg.title;
+        document.getElementById('pedag-body').textContent = cfg.body;
+        document.getElementById('rfc-grid').hidden = !cfg.showRfc;
+
+        document.getElementById('hdr-tbody').innerHTML = cfg.headers.map(([k, v]) => `<tr><td class="mono">${k}</td><td class="mono">${v}</td></tr>`).join('');
+        document.getElementById('hdr-count').textContent = String(cfg.headers.length);
+        updateCurl();
+      }
+
+      function renderHist() {
+        document.getElementById('hist-list').innerHTML = histItems.map(h => {
+          const cls = h.s < 300 ? 'pill-ok' : (h.s === 422 || h.s === 400 ? 'pill-warn' : 'pill-err');
+          return `<li class="hist-row"><span class="mono">${h.m} ${h.u}</span><span class="pill ${cls} mono">${h.s} ${h.t}</span></li>`;
+        }).join('');
+        document.getElementById('hist-count').textContent = String(histItems.length);
+      }
+
+      function setToken(tok) {
+        document.getElementById('api-auth').value = tok;
+        document.getElementById('tok-none').setAttribute('aria-pressed', String(tok === ''));
+        document.getElementById('tok-user').setAttribute('aria-pressed', String(tok === 'Bearer token-user-2026'));
+        document.getElementById('tok-admin').setAttribute('aria-pressed', String(tok === 'Bearer token-admin-2026'));
+        updateCurl();
+      }
+
+      function setEstado(est) {
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => {
+          b.setAttribute('aria-pressed', String(b.dataset.est === est));
+        });
+        document.getElementById('ventana-status').hidden = true;
+        if (est === 'est-api-post-201') {
+          document.getElementById('top-nivel').textContent = 'Parte 2 · APIs y backend · WEB-7.2.1';
+          document.getElementById('reto-api-id').textContent = 'WEB-7.2.1';
+          document.getElementById('reto-api-titulo').textContent = 'Cobro idempotente con POST';
+          document.getElementById('reto-api-sub').textContent = 'Sin duplicar cargos';
+          document.getElementById('api-metodo').value = 'POST';
+          document.getElementById('api-url').value = '/api/v1/pagos';
+          setActiveRoute('POST', '/api/v1/pagos');
+          document.getElementById('api-body').value = '{\n  "monto": 120,\n  "idempotencyKey": "ord-2026-09"\n}';
+          setToken('Bearer token-user-2026');
+          updateQuota(4);
+          renderResponse({
+            status: 201, statusText: 'Created', ms: 11, ctype: 'application/json',
+            payload: { paid: true, monto: 120, idempotencyKey: 'ord-2026-09', deduplicated: false },
+            cardTone: 'is-ok',
+            title: 'Recurso creado sin duplicar cobro (201 Created)',
+            body: 'La clave idempotencyKey protege contra reintentos de red: si reenvías la misma petición con el mismo monto, responde 200 con deduplicated: true sin cobrar dos veces.',
+            showRfc: false,
+            headers: [['Content-Type', 'application/json'], ['X-RateLimit-Limit', '5'], ['X-RateLimit-Remaining', '4'], ['Idempotency-Replayed', 'false']]
+          });
+        } else if (est === 'est-api-rfc9457') {
+          document.getElementById('top-nivel').textContent = 'Parte 2 · APIs y backend · WEB-7.1.1';
+          document.getElementById('reto-api-id').textContent = 'WEB-7.1.1';
+          document.getElementById('reto-api-titulo').textContent = 'Errores estándar RFC 9457';
+          document.getElementById('reto-api-sub').textContent = 'application/problem+json';
+          document.getElementById('api-metodo').value = 'GET';
+          document.getElementById('api-url').value = '/api/v1/problem-demo';
+          setActiveRoute('GET', '/api/v1/problem-demo');
+          setToken('Bearer token-user-2026');
+          updateQuota(4);
+          renderResponse({
+            status: 422, statusText: 'Unprocessable Content', ms: 7, ctype: 'application/problem+json',
+            payload: {
+              type: 'https://api.nexus.dev/errors/validation',
+              title: 'Validation Error',
+              status: 422,
+              detail: 'El campo precio debe ser mayor a 0',
+              instance: '/api/v1/problem-demo'
+            },
+            cardTone: 'is-warn',
+            title: 'Formato RFC 9457 (422 Unprocessable Content)',
+            body: 'Ruta libre para inspeccionar el contrato de error estándar. Contrasta con 401 (sin token) y 403 (rol insuficiente en /api/v1/admin/audit).',
+            showRfc: true,
+            headers: [['Content-Type', 'application/problem+json'], ['Cache-Control', 'no-store'], ['X-RateLimit-Limit', '5'], ['X-RateLimit-Remaining', '4']]
+          });
+        } else {
+          document.getElementById('top-nivel').textContent = 'Parte 2 · APIs y backend · WEB-6.2.1';
+          document.getElementById('reto-api-id').textContent = 'WEB-6.2.1';
+          document.getElementById('reto-api-titulo').textContent = 'Límite de peticiones (429)';
+          document.getElementById('reto-api-sub').textContent = 'Protección ante abuso';
+          document.getElementById('api-metodo').value = 'GET';
+          document.getElementById('api-url').value = '/api/v1/productos';
+          setActiveRoute('GET', '/api/v1/productos');
+          setToken('Bearer token-user-2026');
+          updateQuota(0);
+          renderResponse({
+            status: 429, statusText: 'Too Many Requests', ms: 4, ctype: 'application/json',
+            payload: { error: 'Rate limit exceeded', limit: '5 req/min', retryAfterSec: 60 },
+            cardTone: 'is-err',
+            title: 'Cupo agotado: espera o reinicia la ventana (429)',
+            body: 'Superaste 5 peticiones por minuto. El servidor incluye Retry-After: 60 para que el cliente respete el enfriamiento. Pulsa Reiniciar ventana para continuar practicando.',
+            showRfc: false,
+            headers: [['Content-Type', 'application/json'], ['Retry-After', '60'], ['X-RateLimit-Limit', '5'], ['X-RateLimit-Remaining', '0']]
+          });
+        }
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+      document.querySelectorAll('.ruta-item').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.ruta-item').forEach(x => x.removeAttribute('aria-current'));
+          b.setAttribute('aria-current', 'true');
+          document.getElementById('api-metodo').value = b.dataset.m;
+          document.getElementById('api-url').value = b.dataset.u;
+          if (b.dataset.b) {
+            try { document.getElementById('api-body').value = JSON.stringify(JSON.parse(b.dataset.b), null, 2); } catch (_) {}
+          }
+          updateCurl();
+        });
+      });
+      document.querySelectorAll('[data-token]').forEach(b => b.addEventListener('click', () => setToken(b.dataset.token)));
+      document.querySelectorAll('[data-reqtab]').forEach(b => {
+        b.addEventListener('click', () => {
+          ['auth', 'body', 'hist'].forEach(k => {
+            document.getElementById(`rtab-${k}`).setAttribute('aria-selected', String(k === b.dataset.reqtab));
+            document.getElementById(`rpane-${k}`).hidden = (k !== b.dataset.reqtab);
+          });
+        });
+      });
+      document.querySelectorAll('[data-resptab]').forEach(b => {
+        b.addEventListener('click', () => {
+          ['json', 'hdr', 'curl'].forEach(k => {
+            document.getElementById(`ptab-${k}`).setAttribute('aria-selected', String(k === b.dataset.resptab));
+            document.getElementById(`ppane-${k}`).hidden = (k !== b.dataset.resptab);
+          });
+        });
+      });
+      document.querySelectorAll('[role="tablist"]').forEach(list => {
+        list.addEventListener('keydown', e => {
+          const tabs = [...list.querySelectorAll('[role="tab"]')];
+          const i = tabs.indexOf(document.activeElement);
+          if (i < 0) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next >= 0) { e.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        });
+      });
+
+      document.getElementById('btn-enviar').addEventListener('click', () => {
+        const m = document.getElementById('api-metodo').value;
+        const u = document.getElementById('api-url').value.trim();
+        const auth = document.getElementById('api-auth').value.trim();
+        const isAdmin = auth.includes('token-admin-2026');
+        const isUser = auth.includes('token-user-2026');
+        const libre = ['/api/v1/health', '/api/v1/problem-demo', '/api/v1/auth/pkce-status', '/api/v1/cache/stats', '/api/v1/outbox/status', '/api/v1/metrics'].includes(u);
+        if (!libre && remaining <= 0) {
+          setEstado('est-api-429');
+          return;
+        }
+        if (!libre) updateQuota(remaining - 1);
+        let resp;
+        if (u === '/api/v1/admin/audit') {
+          if (!isUser && !isAdmin) resp = { status: 401, statusText: 'Unauthorized', ms: 5, ctype: 'application/json', payload: { error: 'Token Bearer requerido' }, cardTone: 'is-err', title: 'Falta autenticación (401)', body: 'Añade un token Bearer en Autorización.', showRfc: false };
+          else if (!isAdmin) resp = { status: 403, statusText: 'Forbidden', ms: 6, ctype: 'application/json', payload: { error: 'Permiso denegado: se requiere rol admin para /api/v1/admin/audit' }, cardTone: 'is-err', title: 'Permiso denegado (403)', body: 'Tu identidad es válida, pero tu rol usuario no puede leer auditoría.', showRfc: false };
+          else resp = { status: 200, statusText: 'OK', ms: 8, ctype: 'application/json', payload: { role: 'admin', auditEvents: [{ id: 1, action: 'DEPLOY_PROD', by: 'admin_root' }, { id: 2, action: 'ROTATE_JWT_KEY', by: 'secops' }] }, cardTone: 'is-ok', title: 'Auditoría autorizada (200 OK)', body: 'El token de administrador tiene acceso a /api/v1/admin/audit.', showRfc: false };
+        } else if (u === '/api/v1/problem-demo') {
+          setEstado('est-api-rfc9457'); return;
+        } else {
+          resp = { status: m === 'POST' ? 201 : 200, statusText: m === 'POST' ? 'Created' : 'OK', ms: 9, ctype: 'application/json', payload: { ok: true, method: m, path: u }, cardTone: 'is-ok', title: 'Respuesta correcta del servidor', body: 'Petición atendida por el motor local en navegador.', showRfc: false };
+        }
+        resp.headers = [['Content-Type', resp.ctype], ['X-RateLimit-Limit', '5'], ['X-RateLimit-Remaining', String(remaining)]];
+        renderResponse(resp);
+        histItems.unshift({ m, u, s: resp.status, t: resp.statusText });
+        histItems = histItems.slice(0, 6);
+        renderHist();
+      });
+
+      document.getElementById('btn-reset-ventana').addEventListener('click', () => {
+        updateQuota(5);
+        const st = document.getElementById('ventana-status');
+        st.hidden = false;
+        st.textContent = 'Ventana reiniciada: cupo disponible 5/5.';
+      });
+      document.getElementById('btn-fmt-json').addEventListener('click', () => {
+        const el = document.getElementById('api-body');
+        try { el.value = JSON.stringify(JSON.parse(el.value), null, 2); updateCurl(); } catch (_) {}
+      });
+      document.getElementById('btn-copy-resp').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastRawJson).catch(() => {});
+        document.getElementById('copy-resp-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-resp-status').textContent = ''; }, 2200);
+      });
+      document.getElementById('btn-copy-curl').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastCurl).catch(() => {});
+        document.getElementById('copy-curl-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-curl-status').textContent = ''; }, 2200);
+      });
+
+      setEstado('est-api-post-201');
+    })();
+  </script>
+</body>
+</html>
