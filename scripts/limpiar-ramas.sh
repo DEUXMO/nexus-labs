@@ -5,14 +5,17 @@
 # después, se queda. Nunca toca main, develop ni una rama con un PR abierto. GitHub guarda en cada PR
 # unido el botón «Restore branch», por si hiciera falta volver.
 #
-# Variables: GH_TOKEN, REPO (dueño/repo). Con SOLO_REVISAR=1 dice lo que haría, sin borrar.
+# La rama fija de un colaborador (Mario) tampoco se borra: es donde trabaja siempre. La regla «solo-mario» no deja
+# borrar a GITHUB_TOKEN, así que se borra con UNIR_TOKEN, el token del dueño que usa unir-solo.sh.
+#
+# Variables: GH_TOKEN, UNIR_TOKEN (opcional; sin él no borra nada), REPO (dueño/repo). Con SOLO_REVISAR=1 dice lo que haría, sin borrar.
 set -euo pipefail
 
 OWNER="${REPO%%/*}"
 RAMAS="$(gh api "repos/$REPO/branches?per_page=100" --paginate --jq '.[] | "\(.name) \(.commit.sha)"')"
 
 while read -r rama sha; do
-  case "$rama" in main | develop | '') continue ;; esac
+  case "$rama" in main | develop | Mario | '') continue ;; esac
   # Con ella de origen («head») o de destino («base»): ninguna puede tener un PR abierto.
   PRS="$(gh api --method GET "repos/$REPO/pulls" -f state=all -f head="$OWNER:$rama" -F per_page=100)"
   HACIA="$(gh api --method GET "repos/$REPO/pulls" -f state=open -f base="$rama" --jq length)"
@@ -25,8 +28,10 @@ while read -r rama sha; do
     echo "$rama: tiene trabajo sin unir, se queda."
   elif [ -n "${SOLO_REVISAR:-}" ]; then
     echo "$rama: [solo revisar] se borraría (unida en el PR #$N)."
+  elif [ -z "${UNIR_TOKEN:-}" ]; then
+    echo "$rama: unida en el PR #$N, pero falta UNIR_TOKEN para borrarla (docs/DESPLIEGUE.md)."
   else
-    gh api -X DELETE "repos/$REPO/git/refs/heads/$rama" >/dev/null
+    GH_TOKEN="$UNIR_TOKEN" gh api -X DELETE "repos/$REPO/git/refs/heads/$rama" >/dev/null
     echo "$rama: borrada (unida en el PR #$N)."
   fi
 done <<<"$RAMAS"

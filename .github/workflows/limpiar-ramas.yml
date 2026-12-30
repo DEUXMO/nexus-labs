@@ -1,10 +1,11 @@
 name: Limpiar ramas
 
-# Pedido del dueño (2026-12-25): las ramas ya unidas se borran solas. Corre al unir un PR y una vez al
-# día, porque los PR que une «Unir solo» no avisan a otras automatizaciones. Reglas: scripts/limpiar-ramas.sh.
+# Pedido del dueño (2026-12-25): las ramas ya unidas se borran solas. Corre cuando cambia develop o main y una
+# vez al día. Siempre con el código de main, porque usa el token del entorno «unir». Reglas: scripts/limpiar-ramas.sh.
 on:
-  pull_request:
-    types: [closed]
+  workflow_run:
+    workflows: [Sin credenciales]
+    types: [completed]
     branches: [develop, main]
   schedule:
     - cron: '41 9 * * *'
@@ -19,22 +20,20 @@ concurrency:
 
 jobs:
   limpiar:
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    environment: unir      # UNIR_TOKEN: solo lo recibe main
     permissions:
-      contents: write      # borrar la rama
+      contents: read
       pull-requests: read  # comprobar que se unió
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # El código ya unido, nunca el de la rama.
-          ref: ${{ github.event.pull_request.base.ref || 'main' }}
+          ref: main
           persist-credentials: false
       - name: Borrar las ramas ya unidas
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UNIR_TOKEN: ${{ secrets.UNIR_TOKEN }}
           REPO: ${{ github.repository }}
         run: scripts/limpiar-ramas.sh
