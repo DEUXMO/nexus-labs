@@ -1,0 +1,624 @@
+{
+  "id": "SEG-20",
+  "nombre": "Tu primer script de detección",
+  "pasos": [
+    "Leer cada línea",
+    "Contar por IP",
+    "Avisar",
+    "Trabajar con el archivo"
+  ],
+  "retos": [
+    {
+      "id": "SEG-20.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Esta línea es un fallo?",
+      "entorno": "programacion",
+      "explicacion": "Te conviene haber hecho LOG-4, LOG-15 y LOG-7. Ya sabes escribir funciones y trabajar con texto. Aquí aprendes **qué** script escribe un analista del equipo azul: uno que lee el registro de accesos de un servidor y avisa cuando alguien intenta adivinar contraseñas.\n\nEn el trabajo real ese script corre en el propio servidor, cada pocos minutos, sobre `/var/log/auth.log`. Se arma por piezas pequeñas, y la primera decide si una línea es un intento fallido: las que dicen `Failed password`.",
+      "ejemplo": "def es_error(linea):\n    return \"ERROR\" in linea",
+      "tarea": "Escribe `es_fallo(linea)`: devuelve `True` si la línea es un intento de contraseña fallido y `False` si no.",
+      "pista": "Usa `in`: `return \"Failed password\" in linea`.",
+      "inicial": "def es_fallo(linea):\n    # ¿La línea dice \"Failed password\"?\n    pass\n\nprint(es_fallo(\"Dec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "es_fallo",
+                "args": [
+                  "Dec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2"
+                ],
+                "devuelve": true
+              },
+              {
+                "funcion": "es_fallo",
+                "args": [
+                  "Dec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2"
+                ],
+                "devuelve": false
+              },
+              {
+                "funcion": "es_fallo",
+                "args": [
+                  "Dec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root"
+                ],
+                "devuelve": false
+              },
+              {
+                "funcion": "es_fallo",
+                "args": [
+                  "Dec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2"
+                ],
+                "devuelve": true
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Primera pieza lista: tu script ya distingue un intento fallido."
+    },
+    {
+      "id": "SEG-20.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Sacar la IP",
+      "entorno": "programacion",
+      "explicacion": "Para saber quién ataca necesitas la IP. La tentación es partir la línea por espacios y tomar siempre la misma posición, pero las líneas no tienen siempre las mismas palabras: `for root from ...` tiene dos menos que `for invalid user admin from ...`. Lo seguro es buscar lo que viene después de `from`.",
+      "ejemplo": "linea = \"pedido 7 de ana desde Lima\"\nciudad = linea.split(\" desde \")[1].split()[0]",
+      "tarea": "Esta `ip_de(linea)` funciona con unas líneas y con otras no. Arréglala para que siempre devuelva la IP que va después de `from`.",
+      "pista": "Parte la línea por `\" from \"`, toma lo de la derecha y quédate con su primera palabra: `linea.split(\" from \")[1].split()[0]`.",
+      "inicial": "def ip_de(linea):\n    return linea.split()[10]\n\nprint(ip_de(\"Dec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\"))\nprint(ip_de(\"Dec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "ip_de",
+                "args": [
+                  "Dec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2"
+                ],
+                "devuelve": "203.0.113.50"
+              },
+              {
+                "funcion": "ip_de",
+                "args": [
+                  "Dec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2"
+                ],
+                "devuelve": "203.0.113.50"
+              },
+              {
+                "funcion": "ip_de",
+                "args": [
+                  "Dec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2"
+                ],
+                "devuelve": "203.0.113.50"
+              },
+              {
+                "funcion": "ip_de",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2"
+                ],
+                "devuelve": "192.0.2.77"
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Ahora la IP sale bien en cualquier línea, tenga las palabras que tenga."
+    },
+    {
+      "id": "SEG-20.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Qué usuario probaron",
+      "entorno": "programacion",
+      "explicacion": "Saber qué usuarios prueban te dice qué buscan. `root` y `deploy` existen y son valiosos: si los prueban, hay que proteger esas cuentas primero. Cuando el usuario no existe, SSH escribe `invalid user` delante del nombre.",
+      "ejemplo": "linea = \"pedido 7 de ana desde Lima\"\nquien = linea.split(\" de \")[1].split(\" desde \")[0]",
+      "tarea": "Escribe `usuario_de(linea)`: devuelve el usuario que aparece entre `for` y `from`, sin el texto `invalid user`.",
+      "pista": "Toma lo que hay entre `\" for \"` y `\" from \"`, y quítale `\"invalid user \"` con `replace`.",
+      "inicial": "def usuario_de(linea):\n    # Lo que hay entre \" for \" y \" from \", sin \"invalid user \"\n    pass\n\nprint(usuario_de(\"Dec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "usuario_de",
+                "args": [
+                  "Dec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2"
+                ],
+                "devuelve": "admin"
+              },
+              {
+                "funcion": "usuario_de",
+                "args": [
+                  "Dec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2"
+                ],
+                "devuelve": "root"
+              },
+              {
+                "funcion": "usuario_de",
+                "args": [
+                  "Dec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2"
+                ],
+                "devuelve": "deploy"
+              },
+              {
+                "funcion": "usuario_de",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2"
+                ],
+                "devuelve": "alumno"
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Tu script ya sabe quién, desde dónde y si falló."
+    },
+    {
+      "id": "SEG-20.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Contar los fallos de cada IP",
+      "entorno": "programacion",
+      "explicacion": "Un fallo solo no dice nada: todos nos equivocamos de clave alguna vez. Lo que delata un ataque es la **cantidad**. Un diccionario con la IP como clave y el número de fallos como valor es justo lo que necesitas. `conteo.get(ip, 0)` da 0 la primera vez que aparece una IP.",
+      "ejemplo": "conteo = {}\nfor color in [\"rojo\", \"azul\", \"rojo\"]:\n    conteo[color] = conteo.get(color, 0) + 1",
+      "tarea": "Ya tienes `es_fallo` e `ip_de`. Escribe `contar_fallos(texto)`: recibe el registro entero y devuelve un diccionario con cuántos intentos fallidos hizo cada IP.",
+      "pista": "Recorre `texto.splitlines()`. Si `es_fallo(linea)`, suma 1 a `conteo[ip_de(linea)]`.",
+      "inicial": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\n\ndef contar_fallos(texto):\n    conteo = {}\n    # Recorre las líneas y cuenta los fallos de cada IP\n    return conteo\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "contar_fallos",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n"
+                ],
+                "texto": "contar_fallos(el registro del servidor)",
+                "devuelve": {
+                  "203.0.113.50": 7,
+                  "198.51.100.23": 3,
+                  "203.0.113.9": 2
+                }
+              },
+              {
+                "funcion": "contar_fallos",
+                "args": [
+                  "Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\n"
+                ],
+                "texto": "contar_fallos(otro registro)",
+                "devuelve": {
+                  "192.0.2.10": 4,
+                  "198.51.100.7": 1
+                }
+              },
+              {
+                "funcion": "contar_fallos",
+                "args": [
+                  ""
+                ],
+                "devuelve": {}
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Ya no lees líneas: tienes el resumen de quién ataca y cuánto."
+    },
+    {
+      "id": "SEG-20.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Las IPs sospechosas",
+      "entorno": "programacion",
+      "explicacion": "Un script de detección necesita un **umbral**: a partir de cuántos fallos una IP pasa a ser sospechosa. Herramientas reales como fail2ban hacen exactamente esto. El cuidado está en el borde: si el umbral es 3, una IP con 3 fallos ya cuenta.",
+      "ejemplo": "notas = {\"ana\": 7, \"luis\": 5}\naprobados = sorted(n for n, v in notas.items() if v >= 6)",
+      "tarea": "Esta `sospechosas(conteo, umbral)` deja afuera a una IP que debería avisar. Arréglala: tiene que devolver, ordenadas, las IPs con al menos `umbral` fallos.",
+      "pista": "«Al menos» es `>=`, no `>`.",
+      "inicial": "def sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces > umbral)\n\nprint(sospechosas({\"203.0.113.50\": 7, \"198.51.100.23\": 3}, 3))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "sospechosas",
+                "args": [
+                  {
+                    "203.0.113.50": 7,
+                    "198.51.100.23": 3,
+                    "203.0.113.9": 2
+                  },
+                  3
+                ],
+                "devuelve": [
+                  "198.51.100.23",
+                  "203.0.113.50"
+                ]
+              },
+              {
+                "funcion": "sospechosas",
+                "args": [
+                  {
+                    "192.0.2.10": 4,
+                    "198.51.100.7": 1
+                  },
+                  5
+                ],
+                "devuelve": []
+              },
+              {
+                "funcion": "sospechosas",
+                "args": [
+                  {
+                    "192.0.2.10": 4,
+                    "198.51.100.7": 1
+                  },
+                  1
+                ],
+                "devuelve": [
+                  "192.0.2.10",
+                  "198.51.100.7"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Ahora la IP que llega justo al umbral también avisa."
+    },
+    {
+      "id": "SEG-20.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La IP más insistente",
+      "entorno": "programacion",
+      "explicacion": "En el informe, la primera IP que se nombra es la que más intentó. `max(conteo, key=conteo.get)` recorre las claves y se queda con la de mayor valor. Si el registro no tiene fallos, el diccionario está vacío y `max` daría error: en ese caso no hay nadie que nombrar.",
+      "ejemplo": "ventas = {\"ana\": 3, \"luis\": 9}\nmejor = max(ventas, key=ventas.get)",
+      "tarea": "Escribe `mas_activa(conteo)`: devuelve la IP con más fallos, o `None` si el diccionario está vacío.",
+      "pista": "Primero `if not conteo: return None`. Después `return max(conteo, key=conteo.get)`.",
+      "inicial": "def mas_activa(conteo):\n    pass\n\nprint(mas_activa({\"203.0.113.50\": 7, \"198.51.100.23\": 3}))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "mas_activa",
+                "args": [
+                  {
+                    "203.0.113.50": 7,
+                    "198.51.100.23": 3,
+                    "203.0.113.9": 2
+                  }
+                ],
+                "devuelve": "203.0.113.50"
+              },
+              {
+                "funcion": "mas_activa",
+                "args": [
+                  {
+                    "192.0.2.10": 4,
+                    "198.51.100.7": 1
+                  }
+                ],
+                "devuelve": "192.0.2.10"
+              },
+              {
+                "funcion": "mas_activa",
+                "args": [
+                  {}
+                ],
+                "devuelve": null
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Ya sabes por quién empieza el informe."
+    },
+    {
+      "id": "SEG-20.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "El texto de la alerta",
+      "entorno": "programacion",
+      "explicacion": "Una alerta la lee una persona, a veces de madrugada y en el teléfono. Tiene que decir lo justo y estar bien escrita: «falló 1 vez», no «falló 1 veces».",
+      "ejemplo": "def aviso(nombre, n):\n    palabra = \"mensaje\" if n == 1 else \"mensajes\"\n    return nombre + \" tiene \" + str(n) + \" \" + palabra",
+      "tarea": "Escribe `alerta(ip, veces)`: devuelve, por ejemplo, `\"ALERTA: 203.0.113.50 falló 7 veces\"`, y con una sola vez `\"ALERTA: 192.0.2.10 falló 1 vez\"`.",
+      "pista": "Elige la palabra con `\"vez\" if veces == 1 else \"veces\"` y arma el texto con `+` y `str(veces)`.",
+      "inicial": "def alerta(ip, veces):\n    pass\n\nprint(alerta(\"203.0.113.50\", 7))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "alerta",
+                "args": [
+                  "203.0.113.50",
+                  7
+                ],
+                "devuelve": "ALERTA: 203.0.113.50 falló 7 veces"
+              },
+              {
+                "funcion": "alerta",
+                "args": [
+                  "192.0.2.10",
+                  1
+                ],
+                "devuelve": "ALERTA: 192.0.2.10 falló 1 vez"
+              },
+              {
+                "funcion": "alerta",
+                "args": [
+                  "198.51.100.23",
+                  3
+                ],
+                "devuelve": "ALERTA: 198.51.100.23 falló 3 veces"
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Alerta clara: quién y cuántas veces, bien escrito."
+    },
+    {
+      "id": "SEG-20.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "¿Entró después de fallar?",
+      "entorno": "programacion",
+      "explicacion": "La alerta más grave no es «falló muchas veces» sino «falló y después entró»: puede que haya adivinado la clave. Para saberlo hay que mirar el **orden**: un `Accepted` de esa IP que llega después de algún fallo suyo.\n\nOjo con comparar la IP con `in`: `\"203.0.113.5\" in linea` también es verdad en una línea de `203.0.113.50`. Compara la IP completa con `ip_de`.",
+      "ejemplo": "vio_rojo = False\nfor luz in [\"verde\", \"rojo\", \"verde\"]:\n    if luz == \"rojo\":\n        vio_rojo = True\n    elif luz == \"verde\" and vio_rojo:\n        print(\"arrancó después del rojo\")",
+      "tarea": "Esta `entro_despues(texto, ip)` se equivoca en dos casos: no mira el orden y confunde IPs parecidas. Arréglala para que devuelva `True` solo si esa IP exacta entró después de haber fallado.",
+      "pista": "Recorre las líneas que tienen `\" from \"` y cuya `ip_de(linea) == ip`. Marca `fallo = True` al ver un fallo, y devuelve `True` si ves `Accepted` con `fallo` ya marcado.",
+      "inicial": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\n\ndef entro_despues(texto, ip):\n    for linea in texto.splitlines():\n        if \"Accepted\" in linea and ip in linea:\n            return True\n    return False\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "entro_despues",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+                  "203.0.113.50"
+                ],
+                "texto": "entro_despues(el registro, \"203.0.113.50\")",
+                "devuelve": true
+              },
+              {
+                "funcion": "entro_despues",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+                  "192.0.2.77"
+                ],
+                "texto": "entro_despues(el registro, \"192.0.2.77\")",
+                "devuelve": false
+              },
+              {
+                "funcion": "entro_despues",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+                  "203.0.113.5"
+                ],
+                "texto": "entro_despues(el registro, \"203.0.113.5\")",
+                "devuelve": false
+              },
+              {
+                "funcion": "entro_despues",
+                "args": [
+                  "Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\n",
+                  "198.51.100.7"
+                ],
+                "texto": "entro_despues(otro registro, \"198.51.100.7\")",
+                "devuelve": false
+              },
+              {
+                "funcion": "entro_despues",
+                "args": [
+                  "Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\n",
+                  "192.0.2.10"
+                ],
+                "texto": "entro_despues(otro registro, \"192.0.2.10\")",
+                "devuelve": true
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Ahora distingues al que entró adivinando del que entró normalmente."
+    },
+    {
+      "id": "SEG-20.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Juntar todo en una revisión",
+      "entorno": "programacion",
+      "explicacion": "Ya tienes todas las piezas. Un script de detección real las junta en una sola función que recibe el registro y devuelve la lista de alertas, una por IP sospechosa, marcando las que además entraron.",
+      "ejemplo": "def informe(notas, minimo):\n    lineas = []\n    for nombre in sorted(notas):\n        if notas[nombre] >= minimo:\n            lineas.append(nombre + \": \" + str(notas[nombre]))\n    return lineas",
+      "tarea": "Escribe `revisar(texto, umbral)`: devuelve la lista de alertas de las IPs sospechosas, en orden. Si esa IP además entró después de fallar, la alerta termina en `\" y ENTRÓ\"`.",
+      "pista": "Usa `contar_fallos`, recorre `sospechosas(conteo, umbral)`, arma `alerta(ip, conteo[ip])` y súmale `\" y ENTRÓ\"` si `entro_despues(texto, ip)`.",
+      "inicial": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    alertas = []\n    # Junta las piezas de arriba\n    return alertas\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "revisar",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+                  3
+                ],
+                "texto": "revisar(el registro, 3)",
+                "devuelve": [
+                  "ALERTA: 198.51.100.23 falló 3 veces",
+                  "ALERTA: 203.0.113.50 falló 7 veces y ENTRÓ"
+                ]
+              },
+              {
+                "funcion": "revisar",
+                "args": [
+                  "Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\n",
+                  2
+                ],
+                "texto": "revisar(el registro, 2)",
+                "devuelve": [
+                  "ALERTA: 198.51.100.23 falló 3 veces",
+                  "ALERTA: 203.0.113.50 falló 7 veces y ENTRÓ",
+                  "ALERTA: 203.0.113.9 falló 2 veces"
+                ]
+              },
+              {
+                "funcion": "revisar",
+                "args": [
+                  "Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\n",
+                  2
+                ],
+                "texto": "revisar(otro registro, 2)",
+                "devuelve": [
+                  "ALERTA: 192.0.2.10 falló 4 veces y ENTRÓ"
+                ]
+              },
+              {
+                "funcion": "revisar",
+                "args": [
+                  "Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\n",
+                  10
+                ],
+                "texto": "revisar(otro registro, 10)",
+                "devuelve": []
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Tienes un script de detección completo: del registro a las alertas."
+    },
+    {
+      "id": "SEG-20.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Leer el registro de verdad",
+      "entorno": "programacion",
+      "explicacion": "En el servidor, el registro es un archivo. Abrirlo con `with open(ruta) as f:` asegura que se cierre aunque algo falle, y `f.read()` te da todo su texto para pasárselo a `revisar`.",
+      "ejemplo": "with open(\"notas.txt\") as f:\n    texto = f.read()",
+      "tarea": "Escribe `revisar_archivo(ruta, umbral)`: abre el archivo, lee su texto y devuelve lo que da `revisar` con ese umbral.",
+      "pista": "Dentro de `with open(ruta) as f:`, `return revisar(f.read(), umbral)`.",
+      "inicial": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    pass\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "expr": "revisar_archivo(\"auth.log\", 3)",
+                "antes": "with open(\"auth.log\", \"w\") as f:\n    f.write(\"Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\\n\")",
+                "texto": "revisar_archivo(\"auth.log\", 3) con el registro del servidor",
+                "devuelve": [
+                  "ALERTA: 198.51.100.23 falló 3 veces",
+                  "ALERTA: 203.0.113.50 falló 7 veces y ENTRÓ"
+                ]
+              },
+              {
+                "expr": "revisar_archivo(\"web-02.log\", 2)",
+                "antes": "with open(\"web-02.log\", \"w\") as f:\n    f.write(\"Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\\n\")",
+                "texto": "revisar_archivo(\"web-02.log\", 2) con otro registro",
+                "devuelve": [
+                  "ALERTA: 192.0.2.10 falló 4 veces y ENTRÓ"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Tu script ya trabaja con el archivo, como en el servidor."
+    },
+    {
+      "id": "SEG-20.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Guardar las alertas",
+      "entorno": "programacion",
+      "explicacion": "Las alertas se guardan en un archivo para que otra herramienta las mande por correo o al chat del equipo. Cada alerta va en **su propia línea**: `write` no agrega el salto de línea por ti.",
+      "ejemplo": "with open(\"lista.txt\", \"w\") as f:\n    for cosa in [\"pan\", \"leche\"]:\n        f.write(cosa + \"\\n\")",
+      "tarea": "Esta `guardar_alertas(alertas, ruta)` deja todas las alertas pegadas en una sola línea. Arréglala para que cada una quede en su línea.",
+      "pista": "Escribe `f.write(a + \"\\n\")` en lugar de `f.write(a)`.",
+      "inicial": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef guardar_alertas(alertas, ruta):\n    with open(ruta, \"w\") as f:\n        for a in alertas:\n            f.write(a)\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "expr": "open(\"alertas.txt\").read()",
+                "antes": "with open(\"auth.log\", \"w\") as f:\n    f.write(\"Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\\n\")\nguardar_alertas(revisar_archivo(\"auth.log\", 3), \"alertas.txt\")",
+                "texto": "lo que queda en alertas.txt tras guardar las alertas del registro",
+                "devuelve": "ALERTA: 198.51.100.23 falló 3 veces\nALERTA: 203.0.113.50 falló 7 veces y ENTRÓ\n"
+              },
+              {
+                "expr": "open(\"vacio.txt\").read()",
+                "antes": "guardar_alertas([], \"vacio.txt\")",
+                "texto": "lo que queda en vacio.txt sin alertas",
+                "devuelve": ""
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Alertas guardadas, una por línea, listas para enviarse."
+    },
+    {
+      "id": "SEG-20.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "IPs de confianza",
+      "entorno": "programacion",
+      "explicacion": "Un script que avisa de más termina ignorado. Por eso los equipos tienen una lista de **IPs de confianza**, como la de la oficina o la del servidor de copias, que no deben disparar alertas aunque fallen. Ojo: la lista sirve para no molestar, no para dejar entrar a cualquiera desde esas IPs.",
+      "ejemplo": "confianza = [\"ana\"]\nquedan = [n for n in [\"ana\", \"luis\"] if n not in confianza]",
+      "tarea": "Escribe `revisar_con_confianza(ruta, umbral, confianza)`: hace lo mismo que `revisar_archivo`, pero sin las alertas de las IPs que están en la lista `confianza`.",
+      "pista": "Cada alerta empieza con `\"ALERTA: \" + ip`, así que `a.split()[1]` es la IP. Quédate con las que no están en `confianza`.",
+      "inicial": "def es_fallo(linea):\n    return \"Failed password\" in linea\n\ndef ip_de(linea):\n    return linea.split(\" from \")[1].split()[0]\n\ndef contar_fallos(texto):\n    conteo = {}\n    for linea in texto.splitlines():\n        if es_fallo(linea):\n            ip = ip_de(linea)\n            conteo[ip] = conteo.get(ip, 0) + 1\n    return conteo\n\ndef sospechosas(conteo, umbral):\n    return sorted(ip for ip, veces in conteo.items() if veces >= umbral)\n\ndef alerta(ip, veces):\n    palabra = \"vez\" if veces == 1 else \"veces\"\n    return \"ALERTA: \" + ip + \" falló \" + str(veces) + \" \" + palabra\n\ndef entro_despues(texto, ip):\n    fallo = False\n    for linea in texto.splitlines():\n        if \" from \" not in linea or ip_de(linea) != ip:\n            continue\n        if es_fallo(linea):\n            fallo = True\n        elif \"Accepted\" in linea and fallo:\n            return True\n    return False\n\ndef revisar(texto, umbral):\n    conteo = contar_fallos(texto)\n    alertas = []\n    for ip in sospechosas(conteo, umbral):\n        texto_alerta = alerta(ip, conteo[ip])\n        if entro_despues(texto, ip):\n            texto_alerta += \" y ENTRÓ\"\n        alertas.append(texto_alerta)\n    return alertas\n\ndef revisar_archivo(ruta, umbral):\n    with open(ruta) as f:\n        return revisar(f.read(), umbral)\n\ndef revisar_con_confianza(ruta, umbral, confianza):\n    pass\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "expr": "revisar_con_confianza(\"auth.log\", 3, [\"198.51.100.23\"])",
+                "antes": "with open(\"auth.log\", \"w\") as f:\n    f.write(\"Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\\n\")",
+                "texto": "revisar_con_confianza(\"auth.log\", 3, [\"198.51.100.23\"])",
+                "devuelve": [
+                  "ALERTA: 203.0.113.50 falló 7 veces y ENTRÓ"
+                ]
+              },
+              {
+                "expr": "revisar_con_confianza(\"web-02.log\", 1, [\"192.0.2.10\"])",
+                "antes": "with open(\"web-02.log\", \"w\") as f:\n    f.write(\"Dec 28 10:00:02 web-02 sshd[810]: Failed password for invalid user guest from 192.0.2.10 port 40100 ssh2\\nDec 28 10:00:05 web-02 sshd[811]: Accepted publickey for ana from 198.51.100.7 port 52000 ssh2\\nDec 28 10:00:09 web-02 sshd[812]: Failed password for ana from 192.0.2.10 port 40101 ssh2\\nDec 28 10:00:12 web-02 sshd[813]: Failed password for ana from 198.51.100.7 port 52010 ssh2\\nDec 28 10:00:20 web-02 sshd[814]: Failed password for invalid user guest from 192.0.2.10 port 40102 ssh2\\nDec 28 10:00:31 web-02 sshd[815]: Failed password for root from 192.0.2.10 port 40103 ssh2\\nDec 28 10:01:02 web-02 sshd[816]: Accepted password for ana from 192.0.2.10 port 40110 ssh2\\n\")",
+                "texto": "revisar_con_confianza(\"web-02.log\", 1, [\"192.0.2.10\"])",
+                "devuelve": [
+                  "ALERTA: 198.51.100.7 falló 1 vez"
+                ]
+              },
+              {
+                "expr": "revisar_con_confianza(\"auth.log\", 2, [])",
+                "antes": "with open(\"auth.log\", \"w\") as f:\n    f.write(\"Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\\n\")",
+                "texto": "revisar_con_confianza(\"auth.log\", 2, [])",
+                "devuelve": [
+                  "ALERTA: 198.51.100.23 falló 3 veces",
+                  "ALERTA: 203.0.113.50 falló 7 veces y ENTRÓ",
+                  "ALERTA: 203.0.113.9 falló 2 veces"
+                ]
+              },
+              {
+                "expr": "revisar_con_confianza(\"auth.log\", 3, [\"203.0.113.5\"])",
+                "antes": "with open(\"auth.log\", \"w\") as f:\n    f.write(\"Dec 27 02:55:03 nexus-srv sshd[2088]: Accepted publickey for alumno from 192.0.2.77 port 50210 ssh2\\nDec 27 03:00:01 nexus-srv CRON[2095]: pam_unix(cron:session): session opened for user root\\nDec 27 03:01:12 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2\\nDec 27 03:01:14 nexus-srv sshd[2101]: Failed password for invalid user admin from 203.0.113.50 port 51124 ssh2\\nDec 27 03:01:17 nexus-srv sshd[2103]: Failed password for invalid user test from 203.0.113.50 port 51130 ssh2\\nDec 27 03:01:20 nexus-srv sshd[2104]: Failed password for root from 203.0.113.50 port 51133 ssh2\\nDec 27 03:01:41 nexus-srv sshd[2110]: Failed password for invalid user oracle from 198.51.100.23 port 40001 ssh2\\nDec 27 03:01:58 nexus-srv sshd[2112]: Failed password for root from 203.0.113.50 port 51140 ssh2\\nDec 27 03:02:10 nexus-srv sshd[2115]: Failed password for invalid user pi from 203.0.113.9 port 60112 ssh2\\nDec 27 03:02:33 nexus-srv sshd[2118]: Failed password for deploy from 203.0.113.50 port 51151 ssh2\\nDec 27 03:02:47 nexus-srv sshd[2120]: Failed password for invalid user oracle from 198.51.100.23 port 40007 ssh2\\nDec 27 03:03:05 nexus-srv sshd[2121]: Failed password for deploy from 203.0.113.50 port 51158 ssh2\\nDec 27 03:03:30 nexus-srv sshd[2124]: Failed password for invalid user ubuntu from 203.0.113.9 port 60120 ssh2\\nDec 27 03:03:52 nexus-srv sshd[2126]: Failed password for alumno from 198.51.100.23 port 40015 ssh2\\nDec 27 03:04:40 nexus-srv sshd[2130]: Accepted password for deploy from 203.0.113.50 port 51166 ssh2\\nDec 27 03:05:12 nexus-srv sudo[2141]: deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/bin/cat /etc/shadow\\nDec 27 03:06:00 nexus-srv sshd[2130]: Disconnected from user deploy 203.0.113.50 port 51166\\n\")",
+                "texto": "revisar_con_confianza(\"auth.log\", 3, [\"203.0.113.5\"]), una IP parecida pero distinta",
+                "devuelve": [
+                  "ALERTA: 198.51.100.23 falló 3 veces",
+                  "ALERTA: 203.0.113.50 falló 7 veces y ENTRÓ"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "¡Nivel completo! Escribiste el script de detección que corre en un servidor de verdad: lee el registro, cuenta, avisa y guarda."
+    }
+  ]
+}

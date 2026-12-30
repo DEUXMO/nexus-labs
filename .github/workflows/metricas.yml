@@ -129,10 +129,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number || inputs.pr }}
           REPO: ${{ github.repository }}
+          FORK: ${{ github.event.pull_request.head.repo.fork }}
         run: |
           [ -s resumen.md ] || { echo "No se generó la tabla."; exit 0; }
           cat resumen.md >> "$GITHUB_STEP_SUMMARY"
           [ -n "$PR" ] || exit 0
+          # Desde un fork, GitHub da un permiso de solo lectura: la tabla queda en el resumen, sin comentario.
+          [ "$FORK" != "true" ] || exit 0
           { echo '<!-- metricas-nexus -->'; cat resumen.md; } > comentario.md
           ID="$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- metricas-nexus -->"))][0].id')"
           if [ -n "$ID" ] && [ "$ID" != "null" ]; then

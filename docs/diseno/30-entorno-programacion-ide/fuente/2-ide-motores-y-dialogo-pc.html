@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 30 · 2/3 · Ensamblador, TypeScript y diálogo de restaurar (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --codigo-fondo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2d1218;
+      --error-texto: #fda4af;
+      --error-borde: #fb7185;
+      --tok-kw: #7dd3fc;
+      --tok-str: #86efac;
+      --tok-num: #fde68a;
+      --tok-com: #9bb0cc;
+      --num-col: #93a7c2;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --codigo-fondo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fff1f2;
+      --error-texto: #9f1239;
+      --error-borde: #be123c;
+      --tok-kw: #0369a1;
+      --tok-str: #166534;
+      --tok-num: #92400e;
+      --tok-com: #4a5a70;
+      --num-col: #4a5a70;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible, .table-wrapper:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal); background: color-mix(in srgb, var(--senal) 16%, var(--superficie)); color: var(--texto);
+    }
+
+    .cab {
+      height: 58px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1360px; margin: 0 auto; padding-inline: 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cab-izq, .cab-der, .cab-nav { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .cab-der { gap: 10px; flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 26px; height: 26px; flex-shrink: 0; display: block; }
+    .pill-rol {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--senal) 45%, var(--linea));
+      background: color-mix(in srgb, var(--senal) 10%, var(--superficie));
+      color: var(--senal); font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cab-nav a { font-size: 13.5px; font-weight: 600; color: var(--secundario); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+    .cab-nav a[aria-current="page"] { color: var(--texto); background: var(--superficie-elevada); }
+    .btn-tema {
+      height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--fondo);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cab-usuario {
+      display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px;
+      border-radius: 999px; border: 1px solid var(--linea); background: var(--fondo);
+      font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap;
+    }
+    .avatar-cab {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px; }
+
+    .aula-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 11px 16px; border-radius: 13px;
+      background: var(--superficie); border: 1px solid var(--linea);
+    }
+    .migas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .migas a { font-size: 12.5px; font-weight: 700; color: var(--senal); }
+    .migas-sep { color: var(--secundario); font-size: 12px; }
+    .migas-act { font-size: 13.5px; font-weight: 800; color: var(--texto); }
+    .prog-caja { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .prog-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+
+    progress {
+      appearance: none; -webkit-appearance: none;
+      border: 0 solid; overflow: clip;
+      border-radius: 999px; background: var(--superficie-elevada);
+      block-size: 10px; inline-size: 160px; display: block;
+    }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--senal); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--senal); border-radius: 999px; }
+
+    .aula-grid {
+      display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 15px; align-items: stretch;
+    }
+    .guia-panel, .ide-panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 15px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .guia-panel { padding: 17px; gap: 12px; }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--senal); margin: 0 0 3px; }
+    .guia-panel h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; }
+    .sub-guia { margin: 0; color: var(--secundario); font-size: 13px; }
+
+    .bloque { background: var(--fondo); border: 1px solid var(--linea); border-radius: 11px; padding: 11px 13px; }
+    .bloque-num { margin: 0 0 5px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--senal); }
+    .bloque p { margin: 0; font-size: 13px; }
+    .bloque code { background: var(--codigo-fondo); border: 1px solid var(--linea); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+    .bloque-tarea { border-color: color-mix(in srgb, var(--senal) 50%, var(--linea)); background: color-mix(in srgb, var(--senal) 6%, var(--fondo)); }
+
+    .ide-top {
+      padding: 0 14px; min-height: 48px; border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .tablist-row { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; max-inline-size: 100%; }
+    .tab-item {
+      position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px;
+      height: 44px; padding: 0 13px; border: 0; background: transparent;
+      color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-item[aria-selected="true"] { color: var(--texto); }
+    .tab-item[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 4px 0;
+      border-block-end: 3px solid var(--senal);
+    }
+
+    .pill-motor {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito); white-space: nowrap;
+    }
+    .pill-aviso {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); white-space: nowrap;
+    }
+    .pill-ok {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito); white-space: nowrap;
+    }
+    .pill-fail {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); white-space: nowrap;
+    }
+
+    .toolbar-ide {
+      padding: 8px 14px; border-bottom: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .simbolos-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .simb-btn {
+      min-width: 32px; height: 30px; padding: 0 8px; border-radius: 7px;
+      background: var(--fondo); border: 1px solid var(--borde-control);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 700;
+    }
+
+    .editor-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) 280px; border-bottom: 1px solid var(--linea);
+    }
+    .editor-split.solo { grid-template-columns: minmax(0, 1fr); }
+    .editor-canvas {
+      background: var(--codigo-fondo); padding: 12px 0; overflow-x: auto;
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.62;
+      font-variant-numeric: tabular-nums;
+    }
+    .code-line { display: flex; align-items: baseline; padding: 0 14px 0 0; min-width: max-content; border-left: 3px solid transparent; }
+    .code-line.err { background: var(--error-fondo); border-left-color: var(--error-borde); }
+    .ln { width: 42px; flex-shrink: 0; text-align: right; padding-right: 12px; color: var(--num-col); user-select: none; }
+    .code-txt { white-space: pre; color: var(--texto); }
+    .kw { color: var(--tok-kw); font-weight: 700; }
+    .str { color: var(--tok-str); }
+    .num { color: var(--tok-num); }
+    .com { color: var(--tok-com); font-style: italic; }
+    .err-tag {
+      margin-left: 12px; padding: 1px 8px; border-radius: 999px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde); color: var(--error-texto);
+      font-family: "Plus Jakarta Sans", sans-serif; font-size: 11px; font-weight: 800;
+    }
+
+    .reg-panel { background: var(--fondo); border-left: 1px solid var(--linea); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+    .err-banner {
+      margin: 12px 14px 0; padding: 12px 14px; border-radius: 11px;
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      color: var(--error-texto); display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+    }
+    .err-banner details summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--error-texto); }
+    .err-banner pre {
+      margin: 6px 0 0; padding: 8px 10px; border-radius: 8px;
+      background: var(--codigo-fondo); color: var(--texto); border: 1px solid var(--linea);
+      font-size: 11.5px; overflow-x: auto;
+    }
+
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%;
+      border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo);
+    }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    table.data-table caption {
+      caption-side: top; text-align: left; padding: 8px 11px;
+      font-size: 11.5px; font-weight: 700; color: var(--secundario);
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    table.data-table thead th {
+      position: sticky; top: 0; background: var(--superficie); color: var(--texto);
+      font-weight: 800; font-size: 11.5px; padding: 8px 11px;
+      border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    table.data-table thead th.num, table.data-table tbody td.num { text-align: right; }
+    table.data-table tbody td { padding: 8px 11px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+    table.data-table tbody tr:last-child td { border-bottom: 0; }
+
+    .inferior-cab { padding: 0 14px; border-bottom: 1px solid var(--linea); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-pad { padding: 12px 14px; }
+
+    .btn-senal {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 38px; padding: 0 20px; border-radius: 10px;
+      background: var(--senal); color: var(--tinta-senal); border: 1px solid var(--senal);
+      font-weight: 800; font-size: 13.5px; white-space: nowrap;
+    }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 13px; border-radius: 9px;
+      background: var(--superficie-elevada); color: var(--texto); border: 1px solid var(--borde-control);
+      font-weight: 700; font-size: 12.5px; white-space: nowrap;
+    }
+    .btn-peligro {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 38px; padding: 0 18px; border-radius: 10px;
+      background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde);
+      font-weight: 800; font-size: 13.5px; white-space: nowrap;
+    }
+    .ide-pie {
+      margin-top: auto; padding: 11px 14px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .pie-izq { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-live { font-size: 12.5px; font-weight: 600; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+
+    /* Diálogo nativo modal */
+    dialog:modal {
+      overscroll-behavior: contain;
+      padding: 0; border: 1px solid var(--borde-control); border-radius: 16px;
+      background: var(--superficie); color: var(--texto);
+      max-width: 470px; width: calc(100% - 32px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(4, 10, 20, 0.72);
+    }
+    dialog[open] { display: flex; flex-direction: column; }
+    .dlg-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .dlg-body h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .dlg-body p { margin: 0; color: var(--secundario); font-size: 14px; line-height: 1.5; }
+    .dlg-note {
+      padding: 10px 12px; border-radius: 10px; font-size: 12.5px;
+      background: var(--fondo); border: 1px solid var(--linea); color: var(--texto);
+    }
+    .dlg-actions {
+      padding: 14px 24px; border-top: 1px solid var(--linea); background: var(--superficie-elevada);
+      display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar">
+    <span><strong>Etapa 30 · 2/3 · Ensamblador, TypeScript y diálogo nativo de restaurar</strong> — Maqueta visual (PC 1440 px)</span>
+    <div class="maqueta-modos" role="group" aria-label="Estados de motores y diálogo">
+      <span>Estado:</span>
+      <button type="button" class="modo-btn" id="est-ide-asm" aria-pressed="true">1 · Ensamblador: registros y pila</button>
+      <button type="button" class="modo-btn" id="est-ide-ts" aria-pressed="false">2 · TypeScript: tipos en vivo</button>
+      <button type="button" class="modo-btn" id="est-ide-restaurar" aria-pressed="false">3 · Confirmar restaurar plantilla</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#182438" stroke="#5e7393"/>
+            <circle cx="9" cy="22" r="2.8" fill="none" stroke="#e6edf6" stroke-width="2"/>
+            <circle cx="23" cy="10" r="3" fill="#38bdf8"/>
+            <path d="M9 19V11L23 21V13" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="pill-rol">Estudiante</span>
+        <nav class="cab-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas" aria-current="page">Rutas</a>
+          <a href="#guia">Guía rápida</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-tema" id="btn-tema">Tema claro</button>
+        <a class="cab-usuario" href="#cuenta"><span class="avatar-cab" aria-hidden="true">AR</span><span>Ana Ruiz</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="aula-top" aria-label="Contexto del reto">
+      <div class="migas">
+        <a href="#ruta-prog">‹ Ruta 01 · Programación</a>
+        <span class="migas-sep" aria-hidden="true">·</span>
+        <span class="migas-act" id="migas-texto">Ensamblador RISC-V · ASM-3 · Reto 2 de 4</span>
+      </div>
+      <div class="prog-caja">
+        <span class="prog-lbl" id="lbl-prog-2">Parte 1 de 4 · 45 %</span>
+        <progress id="prog-2" value="45" max="100" aria-labelledby="lbl-prog-2"></progress>
+      </div>
+    </section>
+
+    <div class="aula-grid">
+      <aside class="guia-panel" aria-label="Guía del reto">
+        <div>
+          <p class="kicker" id="guia-kicker">ASM-3.2 · Registros y suma</p>
+          <h1 id="guia-tit">Suma dos valores en registros</h1>
+          <p class="sub-guia" id="guia-sub">Observa cómo cambian los registros del procesador RISC-V RV32IM al ejecutar cada instrucción.</p>
+        </div>
+        <div class="bloque">
+          <p class="bloque-num">1 · Aprende</p>
+          <p id="guia-b1">Carga el primer entero en <code>t0</code> (<code>x5</code>), el segundo en <code>t1</code> (<code>x6</code>) y guarda el resultado en <code>a0</code> (<code>x10</code>) usando <code>add a0, t0, t1</code>.</p>
+        </div>
+        <div class="bloque bloque-tarea">
+          <p class="bloque-num">2 · Tu tarea</p>
+          <p id="guia-b2">Deja en <code>a0</code> la suma <code>0x14 + 0x0A</code> (decimal <code>30</code>) sin alterar el puntero de pila <code>sp</code>.</p>
+        </div>
+      </aside>
+
+      <section class="ide-panel" aria-label="IDE adaptado por lenguaje">
+        <!-- Estado 1: Ensamblador -->
+        <div id="vista-asm" style="display:flex;flex-direction:column;flex:1;">
+          <div class="ide-top">
+            <div class="tablist-row" role="tablist" aria-label="Archivo abierto">
+              <button type="button" class="tab-item" role="tab" aria-selected="true">programa.s</button>
+            </div>
+            <span class="pill-motor">RISC-V RV32IM · Verificado con GNU as + qemu</span>
+          </div>
+          <div class="toolbar-ide" role="toolbar" aria-label="Símbolos de Ensamblador">
+            <div class="simbolos-row" role="group" aria-label="Insertar símbolos">
+              <button type="button" class="simb-btn">0x</button>
+              <button type="button" class="simb-btn">0b</button>
+              <button type="button" class="simb-btn">,</button>
+              <button type="button" class="simb-btn">:</button>
+              <button type="button" class="simb-btn">#</button>
+            </div>
+            <button type="button" class="btn-sec" id="btn-abrir-dlg-1" command="show-modal" commandfor="dlg-restaurar">Restaurar inicio</button>
+          </div>
+          <div class="editor-split">
+            <div class="editor-canvas">
+              <div class="code-line"><span class="ln">1</span><span class="code-txt"><span class="com"># Suma hexadecimal y deja el resultado en a0</span></span></div>
+              <div class="code-line"><span class="ln">2</span><span class="code-txt"><span class="kw">.text</span></span></div>
+              <div class="code-line"><span class="ln">3</span><span class="code-txt"><span class="kw">.globl</span> _start</span></div>
+              <div class="code-line"><span class="ln">4</span><span class="code-txt">_start:</span></div>
+              <div class="code-line"><span class="ln">5</span><span class="code-txt">    <span class="kw">li</span>   t0, <span class="num">0x14</span>      <span class="com"># 20 en decimal</span></span></div>
+              <div class="code-line"><span class="ln">6</span><span class="code-txt">    <span class="kw">li</span>   t1, <span class="num">0x0A</span>      <span class="com"># 10 en decimal</span></span></div>
+              <div class="code-line"><span class="ln">7</span><span class="code-txt">    <span class="kw">add</span>  a0, t0, t1    <span class="com"># a0 = 30 (0x1E)</span></span></div>
+              <div class="code-line"><span class="ln">8</span><span class="code-txt">    <span class="kw">li</span>   a7, <span class="num">93</span>        <span class="com"># terminar</span></span></div>
+              <div class="code-line"><span class="ln">9</span><span class="code-txt">    <span class="kw">ecall</span></span></div>
+            </div>
+            <aside class="reg-panel" aria-label="Inspector de registros y pila">
+              <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-regs">
+                <table class="data-table">
+                  <caption id="cap-regs">Registros y pila (RV32IM)</caption>
+                  <thead>
+                    <tr><th scope="col">Registro</th><th scope="col" class="num">Hex</th><th scope="col" class="num">Dec</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="mono">x5 / t0</td><td class="mono num">0x14</td><td class="mono num">20</td></tr>
+                    <tr><td class="mono">x6 / t1</td><td class="mono num">0x0A</td><td class="mono num">10</td></tr>
+                    <tr><td class="mono">x10 / a0</td><td class="mono num">0x1E</td><td class="mono num">30</td></tr>
+                    <tr><td class="mono">sp</td><td class="mono num">0x8000</td><td class="mono num">32768</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="sub-guia" style="font-size:12px;">Pila libre: sin desbordes. Ejecución en memoria sin red.</p>
+            </aside>
+          </div>
+          <div class="panel-pad">
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-asm-pruebas">
+              <table class="data-table">
+                <caption id="cap-asm-pruebas">Pruebas del reto ASM-3.2 · 3 de 3 aprobadas</caption>
+                <thead>
+                  <tr><th scope="col">Prueba</th><th scope="col" class="num">Esperado</th><th scope="col" class="num">Obtenido</th><th scope="col">Estado</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Registro <code>t0</code></td><td class="mono num">20</td><td class="mono num">20</td><td><span class="pill-ok">✓ Aprobado</span></td></tr>
+                  <tr><td>Registro <code>a0</code></td><td class="mono num">30</td><td class="mono num">30</td><td><span class="pill-ok">✓ Aprobado</span></td></tr>
+                  <tr><td>Puntero <code>sp</code> intacto</td><td class="mono num">0x8000</td><td class="mono num">0x8000</td><td><span class="pill-ok">✓ Aprobado</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado 2: TypeScript -->
+        <div id="vista-ts" hidden style="display:flex;flex-direction:column;flex:1;">
+          <div class="ide-top">
+            <div class="tablist-row" role="tablist" aria-label="Archivo TypeScript">
+              <button type="button" class="tab-item" role="tab" aria-selected="true">pedido.ts</button>
+            </div>
+            <span class="pill-aviso">TypeScript 6.0.3 · Compilador oficial</span>
+          </div>
+          <div class="toolbar-ide" role="toolbar" aria-label="Símbolos de TypeScript">
+            <div class="simbolos-row" role="group" aria-label="Insertar símbolos TypeScript">
+              <button type="button" class="simb-btn">=&gt;</button>
+              <button type="button" class="simb-btn">${</button>
+              <button type="button" class="simb-btn">?</button>
+              <button type="button" class="simb-btn">|</button>
+              <button type="button" class="simb-btn">`</button>
+            </div>
+            <button type="button" class="btn-sec" id="btn-abrir-dlg-2" command="show-modal" commandfor="dlg-restaurar">Restaurar inicio</button>
+          </div>
+          <div class="editor-split solo">
+            <div class="editor-canvas">
+              <div class="code-line"><span class="ln">1</span><span class="code-txt"><span class="kw">type</span> Pedido = { cliente: <span class="kw">string</span>; total: <span class="kw">number</span> };</span></div>
+              <div class="code-line"><span class="ln">2</span><span class="code-txt"><span class="kw">function</span> resumen(p: Pedido): <span class="kw">string</span> {</span></div>
+              <div class="code-line"><span class="ln">3</span><span class="code-txt">  <span class="kw">return</span> <span class="str">`${p.cliente}: ${p.total}`</span>;</span></div>
+              <div class="code-line"><span class="ln">4</span><span class="code-txt">}</span></div>
+              <div class="code-line err"><span class="ln">5</span><span class="code-txt"><span class="kw">const</span> orden: Pedido = { cliente: <span class="str">"Ana"</span>, total: <span class="str">"120"</span> };</span><span class="err-tag">✕ TS2322</span></div>
+              <div class="code-line"><span class="ln">6</span><span class="code-txt">console.log(resumen(orden));</span></div>
+            </div>
+          </div>
+          <div class="err-banner" role="alert">
+            <div><strong>Línea 5 · Tipo incompatible:</strong> se esperaba <code>number</code> en <code>total</code> y llegó <code>string</code> (<code>"120"</code>). Cambia el texto por el número <code>120</code>.</div>
+            <details>
+              <summary>Ver mensaje técnico de TypeScript (TS2322)</summary>
+              <pre>pedido.ts(5,41): error TS2322: Type 'string' is not assignable to type 'number'.</pre>
+            </details>
+          </div>
+          <div class="inferior-cab" style="margin-top:8px;">
+            <div class="tablist-row" role="tablist" aria-label="Salida de TypeScript">
+              <button type="button" class="tab-item" role="tab" id="ts-tab-pruebas" aria-selected="true">Pruebas del reto (1/3)</button>
+              <button type="button" class="tab-item" role="tab" id="ts-tab-salida" aria-selected="false">Salida</button>
+              <button type="button" class="tab-item" role="tab" id="ts-tab-tipos" aria-selected="false">Tipos</button>
+            </div>
+          </div>
+          <div role="tabpanel" aria-labelledby="ts-tab-pruebas" id="ts-pan-pruebas" class="panel-pad">
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-ts-pruebas">
+              <table class="data-table">
+                <caption id="cap-ts-pruebas">Casos automáticos de TS-4.1 · 1 de 3 aprobados</caption>
+                <thead>
+                  <tr><th scope="col">Caso</th><th scope="col">Esperado</th><th scope="col">Obtenido</th><th scope="col">Estado</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Tipo <code>Pedido</code> declarado</td><td>objeto válido</td><td>objeto válido</td><td><span class="pill-ok">✓ Aprobado</span></td></tr>
+                  <tr><td>Campo <code>total</code> numérico</td><td><code>number</code></td><td><code>string</code></td><td><span class="pill-fail">✕ Falla</span></td></tr>
+                  <tr><td>Compilación sin errores</td><td>0 errores</td><td>1 error (TS2322)</td><td><span class="pill-fail">✕ Falla</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div role="tabpanel" aria-labelledby="ts-tab-salida" id="ts-pan-salida" class="panel-pad" hidden tabindex="0">
+            <pre class="mono" style="margin:0;padding:11px;border-radius:9px;background:var(--codigo-fondo);border:1px solid var(--linea);font-size:12px;">No se ejecutó el programa porque la comprobación de tipos detectó 1 error en la línea 5.</pre>
+          </div>
+          <div role="tabpanel" aria-labelledby="ts-tab-tipos" id="ts-pan-tipos" class="panel-pad" hidden tabindex="0">
+            <pre class="mono" style="margin:0;padding:11px;border-radius:9px;background:var(--codigo-fondo);border:1px solid var(--linea);font-size:12px;">type Pedido = { cliente: string; total: number }
+function resumen(p: Pedido): string</pre>
+          </div>
+        </div>
+
+        <div class="ide-pie">
+          <div class="pie-izq">
+            <button type="button" class="btn-sec" id="btn-run-2">▶ Ejecutar</button>
+            <span class="status-live" id="status-2" role="status" aria-live="polite">3 de 3 pruebas aprobadas en ASM-3.2</span>
+          </div>
+          <button type="button" class="btn-senal" id="btn-check-2">Comprobar</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Diálogo modal nativo de confirmación -->
+  <dialog id="dlg-restaurar" aria-labelledby="tit-dlg-restaurar">
+    <div class="dlg-body">
+      <h1 id="tit-dlg-restaurar">¿Restaurar el código inicial?</h1>
+      <p>Si confirmas, los cambios escritos en <code class="mono" id="dlg-archivo">programa.s</code> se reemplazarán por la plantilla original del reto.</p>
+      <div class="dlg-note">
+        <strong>Tu progreso sigue a salvo:</strong> solo se reinicia este archivo; los retos ya aprobados no se borran.
+      </div>
+    </div>
+    <form method="dialog" class="dlg-actions">
+      <button type="submit" class="btn-sec" value="cancelar" autofocus>Cancelar</button>
+      <button type="submit" class="btn-peligro" value="restaurar">Sí, restaurar archivo</button>
+    </form>
+  </dialog>
+
+  <script>
+    const root = document.documentElement;
+    const btnTema = document.getElementById("btn-tema");
+    btnTema.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "oscuro" ? "claro" : "oscuro";
+      root.setAttribute("data-theme", next);
+      btnTema.textContent = next === "oscuro" ? "Tema claro" : "Tema oscuro";
+    });
+
+    const vistaAsm = document.getElementById("vista-asm");
+    const vistaTs = document.getElementById("vista-ts");
+    const dlg = document.getElementById("dlg-restaurar");
+    const status2 = document.getElementById("status-2");
+
+    const migas = document.getElementById("migas-texto");
+    const lblProg = document.getElementById("lbl-prog-2");
+    const prog2 = document.getElementById("prog-2");
+    const gKick = document.getElementById("guia-kicker");
+    const gTit = document.getElementById("guia-tit");
+    const gSub = document.getElementById("guia-sub");
+    const gB1 = document.getElementById("guia-b1");
+    const gB2 = document.getElementById("guia-b2");
+
+    function setEstado(k) {
+      if (dlg.open) dlg.close();
+      document.getElementById("est-ide-asm").setAttribute("aria-pressed", String(k === "asm"));
+      document.getElementById("est-ide-ts").setAttribute("aria-pressed", String(k === "ts"));
+      document.getElementById("est-ide-restaurar").setAttribute("aria-pressed", String(k === "restaurar"));
+
+      if (k === "ts") {
+        vistaAsm.hidden = true;
+        vistaTs.hidden = false;
+        migas.textContent = "TypeScript 6.0.3 · TS-4 · Reto 1 de 4";
+        lblProg.textContent = "Parte 2 de 4 · 50 %";
+        prog2.value = 50;
+        gKick.textContent = "TS-4.1 · Tipos en vivo";
+        gTit.textContent = "Corrige el tipo de Pedido";
+        gSub.textContent = "El compilador oficial revisa tus tipos en el navegador antes de ejecutar el código.";
+        gB1.innerHTML = 'Si un campo se declara como <code>total: number</code>, TypeScript rechaza textos como <code>"120"</code>.';
+        gB2.innerHTML = 'Reemplaza <code>"120"</code> por el número <code>120</code> en <code>pedido.ts</code> y vuelve a comprobar.';
+        status2.className = "status-live";
+        status2.textContent = "1 error de tipos detectado (TS2322) · 1 de 3 pruebas aprobadas";
+        document.getElementById("dlg-archivo").textContent = "pedido.ts";
+      } else {
+        vistaAsm.hidden = false;
+        vistaTs.hidden = true;
+        document.getElementById("dlg-archivo").textContent = "programa.s";
+        migas.textContent = "Ensamblador RISC-V · ASM-3 · Reto 2 de 4";
+        lblProg.textContent = "Parte 1 de 4 · 45 %";
+        prog2.value = 45;
+        gKick.textContent = "ASM-3.2 · Registros y suma";
+        gTit.textContent = "Suma dos valores en registros";
+        gSub.textContent = "Observa cómo cambian los registros del procesador RISC-V RV32IM al ejecutar cada instrucción.";
+        gB1.innerHTML = 'Carga el primer entero en <code>t0</code> (<code>x5</code>), el segundo en <code>t1</code> (<code>x6</code>) y guarda el resultado en <code>a0</code> (<code>x10</code>) usando <code>add a0, t0, t1</code>.';
+        gB2.innerHTML = 'Deja en <code>a0</code> la suma <code>0x14 + 0x0A</code> (decimal <code>30</code>) sin alterar el puntero de pila <code>sp</code>.';
+        status2.className = "status-live ok";
+        status2.textContent = "3 de 3 pruebas aprobadas en ASM-3.2";
+      }
+      if (k === "restaurar") {
+        dlg.showModal();
+      }
+    }
+
+    document.getElementById("est-ide-asm").addEventListener("click", () => setEstado("asm"));
+    document.getElementById("est-ide-ts").addEventListener("click", () => setEstado("ts"));
+    document.getElementById("est-ide-restaurar").addEventListener("click", () => setEstado("restaurar"));
+
+    // Fallback de apertura si el navegador no soporta command="show-modal"
+    ["btn-abrir-dlg-1", "btn-abrir-dlg-2"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", () => {
+        if (!dlg.open) dlg.showModal();
+      });
+    });
+
+    dlg.addEventListener("close", () => {
+      const val = dlg.returnValue;
+      dlg.returnValue = "";
+      if (val === "restaurar") {
+        status2.className = "status-live ok";
+        status2.textContent = "Archivo restaurado a su plantilla inicial. Tu progreso sigue guardado.";
+      } else if (val === "cancelar") {
+        status2.className = "status-live";
+        status2.textContent = "Acción cancelada. Se conservan tus cambios.";
+      }
+    });
+
+    // Pestañas TypeScript
+    const tsTabs = [
+      ["ts-tab-pruebas", "ts-pan-pruebas"],
+      ["ts-tab-salida", "ts-pan-salida"],
+      ["ts-tab-tipos", "ts-pan-tipos"],
+    ];
+    tsTabs.forEach(([tId]) => {
+      document.getElementById(tId).addEventListener("click", () => {
+        for (const [t, p] of tsTabs) {
+          document.getElementById(t).setAttribute("aria-selected", String(t === tId));
+          document.getElementById(p).hidden = t !== tId;
+        }
+      });
+    });
+
+    document.getElementById("btn-run-2").addEventListener("click", () => {
+      status2.className = "status-live";
+      status2.textContent = vistaTs.hidden ? "Programa ensamblador ejecutado en RV32IM." : "Revisión de tipos ejecutada: revisa la línea 5.";
+    });
+    document.getElementById("btn-check-2").addEventListener("click", () => {
+      status2.className = vistaTs.hidden ? "status-live ok" : "status-live";
+      status2.textContent = vistaTs.hidden ? "✓ Reto ASM-3.2 aprobado." : "Corrige TS2322 antes de aprobar TS-4.1.";
+    });
+  </script>
+</body>
+</html>

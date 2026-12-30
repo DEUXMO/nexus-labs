@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 33 · 2/3 · Práctica de Docker: Dockerfile, capas y multi-stage (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-docker: #818cf8;
+      --ruta-docker-fondo: #1c2046;
+      --ruta-docker-texto: #c7d2fe;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error-fondo: #2a1316;
+      --error-texto: #fca5a5;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #86efac;
+      --c-numero: #fdba74;
+      --c-comentario: #9bb0cc;
+      --lay-1: #6366f1;
+      --lay-2: #0284c7;
+      --lay-3: #10b981;
+      --lay-4: #d97706;
+      --lay-5: #dc2626;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-docker: #4338ca;
+      --ruta-docker-fondo: #eef2ff;
+      --ruta-docker-texto: #3730a3;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error-fondo: #fef2f2;
+      --error-texto: #991b1b;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #166534;
+      --c-numero: #9a3412;
+      --c-comentario: #475569;
+      --lay-1: #4338ca;
+      --lay-2: #0369a1;
+      --lay-3: #15803d;
+      --lay-4: #b45309;
+      --lay-5: #b91c1c;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13.5px; line-height: 1.46;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible,
+    .table-wrapper:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    /* Barra exclusiva de maqueta */
+    .maqueta-bar {
+      min-height: 36px; padding: 5px 20px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      height: 24px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab {
+      height: 56px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont-cab {
+      width: 100%; max-width: 1420px; margin: 0 auto; padding-inline: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cab-der { flex-shrink: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: var(--texto); white-space: nowrap; }
+    .iso { width: 25px; height: 25px; flex-shrink: 0; display: block; }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); flex-shrink: 0; }
+    .ruta-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--texto); white-space: nowrap; }
+    .ruta-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ruta-docker); flex-shrink: 0; }
+    .nivel-lbl { font-size: 12px; font-weight: 600; color: var(--secundario); white-space: nowrap; }
+
+    .btn-sec {
+      min-height: 32px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .btn-pri {
+      min-height: 32px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .btn-tb {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .copy-status { font-size: 11px; font-weight: 700; color: var(--exito-texto); }
+    .copy-status:empty { display: none; }
+
+    .franja-ent {
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 7px 20px;
+    }
+    .franja-ent-in {
+      max-width: 1380px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-dock { background: var(--ruta-docker-fondo); color: var(--ruta-docker-texto); border: 1px solid var(--ruta-docker); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .pill-err { background: var(--error-fondo); color: var(--error-texto); border: 1px solid var(--error-borde); }
+
+    /* Layout 2 columnas */
+    .split-grid {
+      max-width: 1420px; margin: 0 auto; padding: 14px 20px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1280px) { .split-grid { padding-inline: 16px; gap: 12px; } }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; overflow: hidden; min-width: 0;
+    }
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 10px; min-height: 40px;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; }
+    .tab-btn {
+      padding: 0 12px; min-height: 40px; border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--secundario);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--texto); border-bottom-color: var(--ruta-docker); background: var(--superficie);
+    }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .toolbar-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .code-pane { background: var(--fondo-codigo); padding: 10px 0; overflow-x: auto; min-height: 318px; }
+    .code-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); padding-right: 12px; font-size: 12px; line-height: 1.58; }
+    .code-row.warn-line { background: var(--aviso-fondo); border-left: 3px solid var(--aviso-borde); }
+    .code-row.warn-line .ln { color: var(--aviso-texto); font-weight: 800; }
+    .ln { text-align: right; padding-right: 10px; color: var(--secundario); user-select: none; }
+    .lc { white-space: pre; color: var(--texto); }
+    .tk-k { color: var(--c-clave); font-weight: 700; }
+    .tk-s { color: var(--c-cadena); }
+    .tk-n { color: var(--c-numero); }
+    .tk-c { color: var(--c-comentario); font-style: italic; }
+
+    .lint-panel {
+      padding: 12px 14px; border-top: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .lint-panel h2 { margin: 0; font-size: 13px; color: var(--texto); }
+    .lint-item {
+      padding: 8px 10px; border-radius: 8px; font-size: 12px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--texto);
+    }
+    .lint-item.is-ok { background: var(--exito-fondo); border-color: var(--exito-borde); color: var(--exito-texto); }
+    .lint-item.is-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+
+    /* Panel derecho: Peso, barras y capas */
+    .panel-head {
+      padding: 10px 14px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .panel-head h1 { margin: 0; font-size: 14.5px; color: var(--texto); }
+    .right-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .size-card {
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .size-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .size-big { font-size: 24px; font-weight: 800; color: var(--texto); }
+    progress {
+      width: 100%; height: 10px; appearance: none; border: 0;
+      border-radius: 999px; overflow: hidden; background: var(--fondo-codigo);
+    }
+    progress::-webkit-progress-bar { background: var(--fondo-codigo); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-docker); border-radius: 999px; }
+    progress.is-heavy::-webkit-progress-value { background: var(--error-borde); }
+
+    /* Barra apilada de capas */
+    .layer-bar {
+      display: flex; height: 22px; border-radius: 7px; overflow: hidden;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+    }
+    .seg { height: 100%; }
+    .seg-1 { background: var(--lay-1); }
+    .seg-2 { background: var(--lay-2); }
+    .seg-3 { background: var(--lay-3); }
+    .seg-4 { background: var(--lay-4); }
+    .seg-5 { background: var(--lay-5); }
+
+    .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--linea); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--superficie); }
+    caption {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 6px 10px; font-size: 11px; font-weight: 800;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      white-space: nowrap;
+    }
+    tbody td { padding: 7px 10px; border-top: 1px solid var(--linea); color: var(--texto); vertical-align: middle; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .bp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .bp-chip {
+      padding: 7px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--exito-borde); background: var(--exito-fondo); color: var(--exito-texto);
+    }
+    .bp-chip.is-warn {
+      border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto);
+    }
+
+    .stages-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 8px; align-items: center;
+    }
+    .stage-box {
+      padding: 10px 12px; border-radius: 9px;
+      border: 1px solid var(--linea); background: var(--superficie-elevada);
+      font-size: 12px;
+    }
+    .stage-box.final { border-color: var(--exito-borde); background: var(--exito-fondo); color: var(--exito-texto); }
+    .stage-box strong { display: block; margin-bottom: 2px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 33 · Maqueta 2/3</strong> · Dockerfile, capas y multi-stage (PC 1440 px) · Ruta 06 Docker</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-img-optimizada" aria-pressed="true">1 · Imagen slim y caché óptima</button>
+      <button type="button" class="modo-btn" data-est="est-img-lint-pesada" aria-pressed="false">2 · Imagen pesada &gt;1 GB y lint</button>
+      <button type="button" class="modo-btn" data-est="est-img-multistage" aria-pressed="false">3 · Multi-stage Build y Registry</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont-cab">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 19V9l12 10V9" fill="none" stroke="#818cf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-tag"><span class="ruta-dot" aria-hidden="true"></span><span>06 · Docker y Contenedores</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="top-nivel">Parte 2 · Imágenes · DOCK-5.1.1</span>
+      </div>
+      <div class="cab-der">
+        <button type="button" class="btn-sec">Guía Dockerfile</button>
+        <button type="button" class="btn-sec">Volver a la ruta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja-ent">
+    <div class="franja-ent-in">
+      <div class="franja-grp">
+        <span class="pill pill-dock">Inspector de Capas</span>
+        <span>Reutiliza <code>images[].layers[]</code> y <code>DockerSim.lintDockerfile()</code> ya incluidos en <code>docker-sim.js</code>.</span>
+      </div>
+      <span class="pill pill-ok" id="pill-build-status">Caché óptima · 4/5 capas</span>
+    </div>
+  </div>
+
+  <main class="split-grid">
+    <!-- Izquierda: Editor Dockerfile + Lint -->
+    <section class="panel" aria-label="Editor de Dockerfile y lint en vivo">
+      <div class="tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Archivos de construcción">
+          <button type="button" role="tab" id="ftab-df" data-file="df" aria-selected="true" class="tab-btn">Dockerfile</button>
+          <button type="button" role="tab" id="ftab-ig" data-file="ig" aria-selected="false" class="tab-btn">.dockerignore</button>
+          <button type="button" role="tab" id="ftab-req" data-file="req" aria-selected="false" class="tab-btn">requirements.txt</button>
+        </div>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Acciones de construcción">
+        <div class="toolbar-grp">
+          <button type="button" class="btn-pri" id="btn-build">Construir imagen</button>
+          <button type="button" class="btn-tb" id="btn-copiar-df" command="--copy">Copiar</button><span class="copy-status" id="copy-df-status" role="status" aria-live="polite"></span>
+          <button type="button" class="btn-tb">Restaurar</button>
+        </div>
+        <span class="mono" id="build-msg" role="status" aria-live="polite" style="font-size:11px;color:var(--secundario);">Lista para construir</span>
+      </div>
+
+      <div class="code-pane mono" role="tabpanel" id="df-code-pane"></div>
+
+      <div class="lint-panel" id="lint-panel">
+        <h2>Lint en vivo (lintDockerfile)</h2>
+        <div id="lint-items"></div>
+      </div>
+    </section>
+
+    <!-- Derecha: Capas, peso y buenas prácticas -->
+    <section class="panel" aria-labelledby="img-titulo">
+      <div class="panel-head">
+        <h1 id="img-titulo">api-nexus:slim (Capas e historial)</h1>
+        <span class="pill pill-ok mono" id="img-badge">−84 % peso</span>
+      </div>
+      <div class="right-body">
+        <div class="size-card">
+          <div class="size-top">
+            <div>
+              <span style="font-size:11.5px;color:var(--secundario);display:block;" id="size-sub">Tamaño total frente a python:latest (1.04 GB)</span>
+              <span class="size-big mono" id="size-big">168 MB</span>
+            </div>
+            <span class="mono" style="font-size:12px;color:var(--secundario);" id="size-meta">5 capas · 4 en caché</span>
+          </div>
+          <label for="prog-peso" style="font-size:11px;color:var(--secundario);">Proporción respecto al tope de 1.04 GB</label>
+          <progress id="prog-peso" max="1040" value="168"></progress>
+          <div class="layer-bar" id="layer-bar" aria-label="Distribución visual proporcional de las capas de la imagen"></div>
+        </div>
+
+        <div id="multistage-block" hidden>
+          <div class="stages-row">
+            <div class="stage-box">
+              <strong>Etapa 1 · builder (descartada)</strong>
+              <span class="mono">node:20 · 412 MB (compiladores y dev)</span>
+            </div>
+            <div style="text-align:center;font-weight:800;color:var(--ruta-docker-texto);" aria-hidden="true">→</div>
+            <div class="stage-box final">
+              <strong>Etapa 2 · final (publicada)</strong>
+              <span class="mono">node:20-alpine · 118 MB (--omit=dev)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrapper" role="region" tabindex="0" aria-label="Capas de la imagen Docker">
+          <table>
+            <caption>Desglose real de layers[] de la imagen seleccionada</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Instrucción</th>
+                <th scope="col">Caché</th>
+                <th scope="col" class="num">Tamaño</th>
+              </tr>
+            </thead>
+            <tbody id="layers-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="bp-grid" id="bp-grid"></div>
+
+        <div class="table-wrapper" id="registry-wrap" role="region" tabindex="0" aria-label="Registro local de imágenes" hidden>
+          <table>
+            <caption>Imágenes publicadas en el registro local simulado</caption>
+            <thead>
+              <tr>
+                <th scope="col">Etiqueta</th>
+                <th scope="col">Digest</th>
+                <th scope="col" class="num">Tamaño</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">registry.local/api:2.0</td>
+                <td class="mono">sha256:9f41c8a2</td>
+                <td class="num mono">118 MB</td>
+              </tr>
+              <tr>
+                <td class="mono">registry.local/api:latest</td>
+                <td class="mono">sha256:9f41c8a2</td>
+                <td class="num mono">118 MB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const SCENARIOS = {
+        'est-img-optimizada': {
+          top: 'Parte 2 · Imágenes · DOCK-5.1.1',
+          titulo: 'api-nexus:slim (Capas e historial)',
+          badge: '−84 % peso',
+          badgeCls: 'pill-ok',
+          pill: 'Caché óptima · 4/5 capas',
+          pillCls: 'pill-ok',
+          sizeSub: 'Tamaño total frente a python:latest (1.04 GB)',
+          sizeBig: '168 MB',
+          sizeVal: 168,
+          heavy: false,
+          sizeMeta: '5 capas · 4 en caché',
+          showMulti: false,
+          showReg: false,
+          df: [
+            { h: '<span class="tk-k">FROM</span> <span class="tk-s">python:3.12-slim</span>' },
+            { h: '<span class="tk-k">LABEL</span> org.opencontainers.image.title=<span class="tk-s">"api-nexus"</span>' },
+            { h: '<span class="tk-k">WORKDIR</span> /app' },
+            { h: '<span class="tk-k">COPY</span> requirements.txt .' },
+            { h: '<span class="tk-k">RUN</span> pip install --no-cache-dir -r requirements.txt' },
+            { h: '<span class="tk-k">COPY</span> app.py .' },
+            { h: '<span class="tk-k">RUN</span> adduser --disabled-password appuser' },
+            { h: '<span class="tk-k">USER</span> appuser' },
+            { h: '<span class="tk-k">HEALTHCHECK</span> CMD python -c <span class="tk-s">"import urllib.request"</span>' },
+            { h: '<span class="tk-k">CMD</span> [<span class="tk-s">"python"</span>, <span class="tk-s">"app.py"</span>]' }
+          ],
+          lint: [['ok', '0 errores y 0 avisos: etiqueta fija, caché de dependencias separada, USER sin privilegios y HEALTHCHECK.']],
+          layers: [
+            ['1', 'FROM python:3.12-slim', 'CACHED', '128 MB', 76, 'seg-1'],
+            ['2', 'COPY requirements.txt .', 'CACHED', '4 KB', 2, 'seg-2'],
+            ['3', 'RUN pip install --no-cache-dir', 'CACHED', '38 MB', 20, 'seg-3'],
+            ['4', 'COPY app.py .', 'REBUILD', '12 KB', 1, 'seg-4'],
+            ['5', 'USER appuser + HEALTHCHECK', 'CACHED', '2 MB', 1, 'seg-2']
+          ],
+          bps: [
+            ['ok', '✓ Etiqueta fija (sin :latest)'],
+            ['ok', '✓ USER appuser (no root)'],
+            ['ok', '✓ HEALTHCHECK configurado'],
+            ['ok', '✓ OCI LABEL presente']
+          ]
+        },
+        'est-img-lint-pesada': {
+          top: 'Parte 2 · Trampa · DOCK-4.1.2',
+          titulo: 'api-pesada:1.0 (Imagen sin optimizar)',
+          badge: '1.04 GB · Pesada',
+          badgeCls: 'pill-err',
+          pill: '3 avisos de lintDockerfile',
+          pillCls: 'pill-warn',
+          sizeSub: 'Excede el objetivo recomendado (< 250 MB)',
+          sizeBig: '1.04 GB',
+          sizeVal: 1040,
+          heavy: true,
+          sizeMeta: '4 capas · 0 en caché',
+          showMulti: false,
+          showReg: false,
+          df: [
+            { warn: true, h: '<span class="tk-k">FROM</span> <span class="tk-s">python:latest</span> <span class="tk-c"># evita :latest</span>' },
+            { h: '<span class="tk-k">WORKDIR</span> /app' },
+            { warn: true, h: '<span class="tk-k">COPY</span> . . <span class="tk-c"># rompe caché al editar app.py</span>' },
+            { warn: true, h: '<span class="tk-k">RUN</span> apt-get install -y curl <span class="tk-c"># falta update/limpieza</span>' },
+            { h: '<span class="tk-k">RUN</span> pip install -r requirements.txt' },
+            { h: '<span class="tk-k">CMD</span> [<span class="tk-s">"python"</span>, <span class="tk-s">"app.py"</span>]' }
+          ],
+          lint: [
+            ['warn', 'DL3006 (L1): evita python:latest; fija una versión slim (ej. python:3.12-slim).'],
+            ['warn', 'Caché (L3): COPY . . antes de pip install invalida dependencias en cada cambio.'],
+            ['warn', 'DL3008 (L4): falta apt-get update y rm -rf /var/lib/apt/lists/* en el mismo RUN.']
+          ],
+          layers: [
+            ['1', 'FROM python:latest', 'REBUILD', '920 MB', 82, 'seg-5'],
+            ['2', 'COPY . . (incluye archivos extra)', 'REBUILD', '42 MB', 5, 'seg-4'],
+            ['3', 'RUN apt-get install curl', 'REBUILD', '40 MB', 6, 'seg-5'],
+            ['4', 'RUN pip install (sin --no-cache-dir)', 'REBUILD', '38 MB', 7, 'seg-4']
+          ],
+          bps: [
+            ['warn', '⚠ Usa :latest (no reproducible)'],
+            ['warn', '⚠ Corre como root'],
+            ['warn', '⚠ Sin HEALTHCHECK'],
+            ['warn', '⚠ Sin .dockerignore']
+          ]
+        },
+        'est-img-multistage': {
+          top: 'Parte 2 · Multi-stage · DOCK-5.2',
+          titulo: 'registry.local/api:2.0 (2 etapas)',
+          badge: '118 MB · Lista',
+          badgeCls: 'pill-ok',
+          pill: 'Publicada en Registry local',
+          pillCls: 'pill-ok',
+          sizeSub: 'Ahorro del 71 % respecto a etapa builder (412 MB)',
+          sizeBig: '118 MB',
+          sizeVal: 118,
+          heavy: false,
+          sizeMeta: '2 etapas · 1 publicada',
+          showMulti: true,
+          showReg: true,
+          df: [
+            { h: '<span class="tk-k">FROM</span> <span class="tk-s">node:20</span> <span class="tk-k">AS</span> builder' },
+            { h: '<span class="tk-k">WORKDIR</span> /src' },
+            { h: '<span class="tk-k">COPY</span> package*.json ./' },
+            { h: '<span class="tk-k">RUN</span> npm ci &amp;&amp; npm run build' },
+            { h: '' },
+            { h: '<span class="tk-k">FROM</span> <span class="tk-s">node:20-alpine</span>' },
+            { h: '<span class="tk-k">WORKDIR</span> /app' },
+            { h: '<span class="tk-k">COPY</span> --from=builder /src/dist ./dist' },
+            { h: '<span class="tk-k">RUN</span> npm ci --omit=dev' },
+            { h: '<span class="tk-k">USER</span> node' },
+            { h: '<span class="tk-k">CMD</span> [<span class="tk-s">"node"</span>, <span class="tk-s">"dist/server.js"</span>]' }
+          ],
+          lint: [['ok', 'Multi-stage óptimo: las dependencias de compilación quedan en builder y no se envían al registro.']],
+          layers: [
+            ['1', 'FROM node:20-alpine', 'CACHED', '96 MB', 81, 'seg-1'],
+            ['2', 'COPY --from=builder /src/dist', 'REBUILD', '4 MB', 3, 'seg-3'],
+            ['3', 'RUN npm ci --omit=dev', 'CACHED', '18 MB', 16, 'seg-2']
+          ],
+          bps: [
+            ['ok', '✓ Multi-stage (2 etapas)'],
+            ['ok', '✓ USER node (no root)'],
+            ['ok', '✓ Solo deps de producción'],
+            ['ok', '✓ Etiqueta v2.0 en Registry']
+          ]
+        }
+      };
+
+      const EXTRA_FILES = {
+        ig: [
+          { h: '<span class="tk-c"># Evita copiar archivos pesados al contexto</span>' },
+          { h: '.git' },
+          { h: 'node_modules' },
+          { h: '__pycache__' },
+          { h: '*.env' }
+        ],
+        req: [
+          { h: 'flask==3.0.3' },
+          { h: 'gunicorn==22.0.0' },
+          { h: 'redis==5.0.8' }
+        ]
+      };
+
+      let curEst = 'est-img-optimizada';
+      let curFile = 'df';
+
+      function renderCode(fileKey) {
+        curFile = fileKey;
+        const rows = fileKey === 'df' ? SCENARIOS[curEst].df : EXTRA_FILES[fileKey];
+        document.getElementById('df-code-pane').innerHTML = rows.map((r, i) =>
+          `<div class="code-row${r.warn ? ' warn-line' : ''}"><span class="ln">${i + 1}</span><span class="lc">${r.h || ' '}</span></div>`
+        ).join('');
+        document.querySelectorAll('[data-file]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.file === fileKey)));
+      }
+
+      function setEstado(est) {
+        curEst = est;
+        const s = SCENARIOS[est];
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        document.getElementById('top-nivel').textContent = s.top;
+        document.getElementById('img-titulo').textContent = s.titulo;
+        const b = document.getElementById('img-badge');
+        b.className = `pill mono ${s.badgeCls}`;
+        b.textContent = s.badge;
+        const p = document.getElementById('pill-build-status');
+        p.className = `pill ${s.pillCls}`;
+        p.textContent = s.pill;
+
+        document.getElementById('size-sub').textContent = s.sizeSub;
+        document.getElementById('size-big').textContent = s.sizeBig;
+        document.getElementById('size-meta').textContent = s.sizeMeta;
+        const prog = document.getElementById('prog-peso');
+        prog.value = s.sizeVal;
+        prog.classList.toggle('is-heavy', s.heavy);
+
+        document.getElementById('layer-bar').innerHTML = s.layers.map(l =>
+          `<div class="seg ${l[5]}" style="width:${l[4]}%" title="${l[1]} (${l[3]})"></div>`
+        ).join('');
+
+        document.getElementById('layers-tbody').innerHTML = s.layers.map(l =>
+          `<tr>
+            <td class="mono">${l[0]}</td>
+            <td class="mono">${l[1]}</td>
+            <td><span class="pill ${l[2] === 'CACHED' ? 'pill-ok' : 'pill-warn'} mono">${l[2]}</span></td>
+            <td class="num mono">${l[3]}</td>
+          </tr>`
+        ).join('');
+
+        document.getElementById('lint-items').innerHTML = s.lint.map(([t, m]) =>
+          `<div class="lint-item ${t === 'ok' ? 'is-ok' : 'is-warn'}"${t === 'warn' ? ' role="alert"' : ''}>${m}</div>`
+        ).join('');
+        document.getElementById('bp-grid').innerHTML = s.bps.map(([t, m]) =>
+          `<div class="bp-chip${t === 'warn' ? ' is-warn' : ''}">${m}</div>`
+        ).join('');
+
+        document.getElementById('multistage-block').hidden = !s.showMulti;
+        document.getElementById('registry-wrap').hidden = !s.showReg;
+        renderCode('df');
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+      document.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () => renderCode(b.dataset.file)));
+      document.getElementById('btn-build').addEventListener('click', () => {
+        document.getElementById('build-msg').textContent = 'Imagen construida en 0,4 s (caché RAM)';
+      });
+      document.getElementById('btn-copiar-df').addEventListener('click', () => {
+        const txt = document.getElementById('df-code-pane').innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+        document.getElementById('copy-df-status').textContent = 'Copiado';
+        setTimeout(() => { document.getElementById('copy-df-status').textContent = ''; }, 2200);
+      });
+
+      setEstado('est-img-optimizada');
+    })();
+  </script>
+</body>
+</html>

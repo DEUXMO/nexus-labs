@@ -1458,9 +1458,9 @@ if (process.env.SEGURIDAD === '1') {
     });
 
     await ir(page, BASE + '/rutas/seguridad');
-    ok(`${id}: /rutas/seguridad muestra 4 partes y 16 niveles sin elegir lenguaje`,
+    ok(`${id}: /rutas/seguridad muestra 4 partes y 18 niveles sin elegir lenguaje`,
       (await page.locator('.parte-tarjeta').count()) === 4 &&
-      (await page.locator('.tarjeta-nivel').count()) === 16 &&
+      (await page.locator('.tarjeta-nivel').count()) === 18 &&
       (await page.locator('#lenguaje').count()) === 0);
     const dRutaS = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(`${id}: /rutas/seguridad sin scroll horizontal`, dRutaS <= 0, `${dRutaS}px`);

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 34 · 3/3 · Ciberseguridad móvil (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --ruta-seguridad: #fb7185;
+      --ruta-seguridad-fondo: #2d1320;
+      --ruta-seguridad-texto: #fecdd3;
+      --ruta-linux-fondo: #0d2b28;
+      --ruta-linux-texto: #99f6e4;
+      --ruta-linux: #2dd4bf;
+      --ruta-prog-fondo: #102441;
+      --ruta-prog-texto: #bfdbfe;
+      --ruta-prog: #60a5fa;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --exito-borde: #22c55e;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --c-clave: #7dd3fc;
+      color-scheme: dark;
+    }
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --ruta-seguridad: #be123c;
+      --ruta-seguridad-fondo: #fff1f2;
+      --ruta-seguridad-texto: #9f1239;
+      --ruta-linux-fondo: #f0fdfa;
+      --ruta-linux-texto: #115e59;
+      --ruta-linux: #0f766e;
+      --ruta-prog-fondo: #eff6ff;
+      --ruta-prog-texto: #1e40af;
+      --ruta-prog: #1d4ed8;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --exito-borde: #15803d;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --c-clave: #0369a1;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre, input.mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--senal); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--senal); outline-offset: 2px;
+    }
+
+    .maqueta-bar {
+      padding: 8px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 44px; min-width: 44px; padding: 0 11px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 12px; font-weight: 700; color: var(--secundario);
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .cab-m {
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .marca { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: var(--texto); white-space: nowrap; }
+    .iso { width: 24px; height: 24px; flex-shrink: 0; }
+    .pill {
+      display: inline-flex; align-items: center;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .pill-seg { background: var(--ruta-seguridad-fondo); color: var(--ruta-seguridad-texto); border: 1px solid var(--ruta-seguridad); }
+    .pill-lin { background: var(--ruta-linux-fondo); color: var(--ruta-linux-texto); border: 1px solid var(--ruta-linux); }
+    .pill-prog { background: var(--ruta-prog-fondo); color: var(--ruta-prog-texto); border: 1px solid var(--ruta-prog); }
+    .pill-ok { background: var(--exito-fondo); color: var(--exito-texto); border: 1px solid var(--exito-borde); }
+    .pill-warn { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+
+    main { padding: 12px; display: flex; flex-direction: column; gap: 12px; max-width: 440px; margin: 0 auto; }
+
+    .tabs-row {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 11px; overflow: hidden;
+    }
+    .tab-m {
+      position: relative; min-height: 44px; min-width: 44px; padding: 0 6px; border: 0;
+      background: transparent; color: var(--secundario);
+      font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+    .tab-m[aria-selected="true"] { color: var(--texto); background: var(--superficie-elevada); }
+    .tab-m[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0;
+      border-block-end: 3px solid var(--ruta-seguridad);
+    }
+
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
+    }
+    .card h1, .card h2 { margin: 0; font-size: 15.5px; line-height: 1.3; color: var(--texto); }
+    .term-out {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 9px;
+      padding: 10px; min-height: 180px; font-size: 11.5px; line-height: 1.5;
+      white-space: pre-wrap; word-break: break-word; color: var(--texto); margin: 0;
+    }
+    .t-cmd { color: var(--c-clave); font-weight: 700; }
+    .t-ok { color: var(--exito-texto); }
+
+    .cmd-row { display: flex; gap: 6px; align-items: center; }
+    .cmd-in {
+      flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px;
+      border-radius: 9px; border: 1px solid var(--borde-control);
+      background: var(--fondo-codigo); color: var(--texto); font-size: 12.5px;
+    }
+    .btn-exec {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal);
+      font-size: 16px; font-weight: 800;
+    }
+    .keys-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .key-btn {
+      min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    .summary-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 9px 11px; border-radius: 9px;
+      background: var(--ruta-seguridad-fondo); border: 1px solid var(--ruta-seguridad);
+      color: var(--ruta-seguridad-texto); font-size: 12px; font-weight: 700;
+    }
+    .kc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .kc-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; font-size: 12.5px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea); color: var(--secundario);
+    }
+    .kc-item.ok { background: var(--exito-fondo); border-color: var(--exito-borde); color: var(--exito-texto); font-weight: 700; }
+    .kc-item.cur { background: var(--ruta-seguridad-fondo); border-color: var(--ruta-seguridad); color: var(--texto); font-weight: 700; }
+
+    .mini-box {
+      padding: 10px 11px; border-radius: 10px;
+      background: var(--superficie-elevada); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .mini-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    progress {
+      width: 100%; height: 10px; appearance: none; border: 0;
+      border-radius: 999px; overflow: hidden; background: var(--fondo-codigo);
+    }
+    progress::-webkit-progress-bar { background: var(--fondo-codigo); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-seguridad); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 34 · Maqueta 3/3</strong> · Ciberseguridad móvil (390 px)</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-mov-consola" aria-pressed="true">1 · Consola SOC</button>
+      <button type="button" class="modo-btn" data-est="est-mov-killchain" aria-pressed="false">2 · Kill Chain y CVSS</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab-m">
+    <a class="marca" href="#inicio">
+      <svg class="iso" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="2" y="2" width="24" height="24" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M8 19V9l12 10V9" fill="none" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <span class="pill pill-seg">07 · Seguridad</span>
+  </header>
+
+  <main>
+    <div class="tabs-row" role="tablist" aria-label="Vistas de ciberseguridad">
+      <button type="button" role="tab" id="mtab-con" data-mtab="con" aria-selected="true" class="tab-m">Consola</button>
+      <button type="button" role="tab" id="mtab-kc" data-mtab="kc" aria-selected="false" class="tab-m">Kill Chain</button>
+      <button type="button" role="tab" id="mtab-vm" data-mtab="vm" aria-selected="false" class="tab-m">CVSS / VM</button>
+    </div>
+
+    <!-- Consola móvil -->
+    <section class="card" role="tabpanel" id="mpane-con" aria-labelledby="mtab-con">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <h1>SEG-6 · Red RFC 5737</h1>
+        <span class="pill pill-ok">RoE activo</span>
+      </div>
+      <pre class="term-out mono" id="m-term-out" role="log" aria-label="Salida de consola móvil"><span class="t-cmd">lab$ cat scope.txt</span>
+Objetivo: srv-web-lab (192.0.2.15)
+<span class="t-cmd">lab$ nmap 192.0.2.15</span>
+22/tcp   open  ssh
+80/tcp   open  http
+8080/tcp open  api-staging
+<span class="t-cmd">lab$ ufw deny 8080/tcp</span>
+<span class="t-ok">Regla añadida: DENY IN 8080/tcp</span></pre>
+      <form class="cmd-row" id="m-cmd-form">
+        <label for="m-cmd-in" class="mono" style="font-weight:800;color:var(--ruta-seguridad-texto);">$</label>
+        <input id="m-cmd-in" type="text" class="cmd-in mono" placeholder="cat scope.txt">
+        <button type="submit" class="btn-exec" id="btn-m-exec" aria-label="Ejecutar comando">↵</button>
+      </form>
+      <div class="keys-grid" role="group" aria-label="Atajos táctiles de seguridad">
+        <button type="button" class="key-btn mono" data-mkey="ls">ls</button>
+        <button type="button" class="key-btn mono" data-mkey="cat scope.txt">scope</button>
+        <button type="button" class="key-btn mono" data-mkey="grep fail auth.log">grep</button>
+        <button type="button" class="key-btn mono" data-mkey="ss -tuln">ss</button>
+        <button type="button" class="key-btn mono" data-mkey="ufw deny 8080/tcp">ufw</button>
+        <button type="button" class="key-btn mono" data-mkey="cvss AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N">cvss</button>
+      </div>
+      <div class="summary-strip">
+        <span>192.0.2.15 · 8080 DENY IN</span>
+        <span class="mono">3 / 4</span>
+      </div>
+    </section>
+
+    <!-- Kill Chain y CVSS móvil -->
+    <section class="card" role="tabpanel" id="mpane-kc" aria-labelledby="mtab-kc" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <h1>Kill Chain y Blue Team</h1>
+        <span class="pill pill-ok mono">3 / 4 pasos</span>
+      </div>
+      <ul class="kc-list">
+        <li class="kc-item ok"><span>1. Alcance verificado</span><span class="mono">OK</span></li>
+        <li class="kc-item ok"><span>2. Enumeración (Nmap)</span><span class="mono">OK</span></li>
+        <li class="kc-item ok"><span>3. Cierre UFW 8080/tcp</span><span class="mono">OK</span></li>
+        <li class="kc-item cur"><span>4. Evidencia (flag.txt)</span><span class="mono">Actual</span></li>
+      </ul>
+      <div class="mini-box">
+        <div class="mini-row"><strong>CVSS 3.1 base (SEG-16)</strong><span class="pill pill-warn mono">8.2 · Alta</span></div>
+        <progress max="10" value="8.2" aria-label="Puntuación CVSS 8.2 de 10"></progress>
+        <span class="mono" style="font-size:11px;color:var(--secundario);">AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N</span>
+      </div>
+      <div class="mini-box">
+        <strong style="font-size:12.5px;">Motores integrados en esta ruta</strong>
+        <div class="mini-row"><span>Forense y SUID</span><span class="pill pill-lin">VM Alpine</span></div>
+        <div class="mini-row"><span>Scripts de detección</span><span class="pill pill-prog">Python</span></div>
+        <div class="mini-row"><span>Red aislada</span><span class="pill pill-seg">RFC 5737</span></div>
+      </div>
+    </section>
+
+    <!-- Pane VM -->
+    <section class="card" role="tabpanel" id="mpane-vm" aria-labelledby="mtab-vm" hidden>
+      <h2>Reutilización de motores reales</h2>
+      <div class="mini-box">
+        <div class="mini-row"><strong>SEG-3, 11, 19</strong><span class="pill pill-lin">linux-vm</span></div>
+        <span style="font-size:12px;color:var(--secundario);">Alpine 3.21 real en navegador para logs, permisos y auditoría local.</span>
+      </div>
+      <div class="mini-box">
+        <div class="mini-row"><strong>SEG-20</strong><span class="pill pill-prog">programacion</span></div>
+        <span style="font-size:12px;color:var(--secundario);">Python real en Pyodide para scripts defensivos de detección.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      function setTab(k) {
+        ['con', 'kc', 'vm'].forEach(x => {
+          document.getElementById(`mtab-${x}`).setAttribute('aria-selected', String(x === k));
+          document.getElementById(`mpane-${x}`).hidden = (x !== k);
+        });
+      }
+      function setEstado(est) {
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        setTab(est === 'est-mov-consola' ? 'con' : 'kc');
+      }
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.querySelectorAll('[data-mtab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.mtab)));
+      document.getElementById('btn-tema').addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        document.getElementById('btn-tema').textContent = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+      });
+      document.querySelectorAll('[data-mkey]').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('m-cmd-in').value = b.dataset.mkey;
+      }));
+      document.getElementById('m-cmd-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('m-cmd-in');
+        const cmd = inp.value.trim();
+        if (!cmd) return;
+        const out = document.getElementById('m-term-out');
+        out.innerHTML += `\n<span class="t-cmd">lab$ ${cmd.replace(/</g, '&lt;')}</span>\n<span class="t-ok">OK · aislado en RFC 5737</span>`;
+        inp.value = '';
+      });
+    })();
+  </script>
+</body>
+</html>
