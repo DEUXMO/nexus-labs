@@ -296,6 +296,30 @@
       return true;
     }, '¡Nivel LIN-15 completado! Instalas programas y cuidas servicios como en un servidor de verdad.', 'Lee journalctl -u nexus, arregla el permiso, arranca y activa nexus.'],
 
+    // ---------- LIN-16 · cron y ssh ----------
+    'LIN-16.1.1': [function (o) {
+      return o.corrio(function (a, out) { return a[0] === 'crontab' && a[1] === '-l' && /curl/.test(out); });
+    }, 'Bien: hay una tarea que revisa la aplicación cada 5 minutos.', 'Usa crontab -l para ver las tareas.'],
+    'LIN-16.2.1': [function (o) {
+      var c = o.sim.crontab() || '';
+      var nueva = /^0\s+3\s+\*\s+\*\s+\*\s+\S.*scripts\/backup\.sh\s*$/m.test(c);
+      var vieja = /^\*\/5 \* \* \* \* curl -s http:\/\/localhost:3000\/salud$/m.test(c);
+      if (nueva && vieja) return true;
+      if (nueva) return 'Se perdió la revisión de cada 5 minutos: crontab archivo reemplaza la lista entera. Empieza con crontab -l > tareas.cron.';
+      if (/scripts\/backup\.sh/.test(c)) return 'La tarea está, pero no a las 3:00. Los dos primeros campos son minuto y hora: 0 3.';
+      if (/scripts\/backup\.sh/.test(o.texto('tareas.cron'))) return 'tareas.cron está listo, pero falta instalarlo con crontab tareas.cron.';
+      return false;
+    }, 'Excelente: el respaldo corre cada noche a las 3:00 y la revisión de cada 5 minutos sigue ahí.', "Usa crontab -l > tareas.cron, echo '0 3 * * * bash scripts/backup.sh' >> tareas.cron y crontab tareas.cron."],
+    'LIN-16.3.1': [function (o) {
+      if (o.corrio(function (a, out) { return /LLAVE PRIVADA DE PRÁCTICA/.test(out); })) return 'Mostraste la llave privada. Esa nunca se enseña ni se copia: la que se comparte es la que termina en .pub.';
+      if (o.sim.existe(CASA + '.ssh/id_ed25519.pub') !== 'file') return 'Todavía no tienes llaves: créalas con ssh-keygen -t ed25519.';
+      return o.corrio(function (a, out) { return a[0] === 'cat' && /^ssh-ed25519 /.test(out); }) || 'Ya tienes tus llaves. Ahora muestra la pública con cat ~/.ssh/id_ed25519.pub.';
+    }, 'Correcto: ya tienes tus llaves, y mostraste solo la pública.', 'Usa ssh-keygen -t ed25519 y cat ~/.ssh/id_ed25519.pub.'],
+    'LIN-16.4.1': [function (o) {
+      if (o.sim.remoto('/home/alumno/respaldos/app.conf') !== o.texto('config/app.conf')) return 'config/app.conf todavía no está en respaldos/ del servidor respaldo. Primero ssh-copy-id alumno@respaldo, luego scp.';
+      return o.corrio(function (a, out) { return a[0] === 'ssh' && a.indexOf('ls') > 0 && /app\.conf/.test(out); }) || 'El archivo llegó. Compruébalo desde allá con ssh alumno@respaldo ls respaldos.';
+    }, '¡Nivel LIN-16 completado! Programas tareas y trabajas con otros servidores de forma segura.', 'Usa ssh-copy-id alumno@respaldo, scp config/app.conf alumno@respaldo:respaldos/ y ssh alumno@respaldo ls respaldos.'],
+
     // ---------- LIN-11 · Proyecto final: la aplicación se cayó de madrugada ----------
     'LIN-11.1.1': [function (o) {
       if (o.sim.existe(CASA + 'incidente') === 'file') return 'incidente quedó como un archivo, no como carpeta. Bórralo con rm incidente y crea la carpeta con mkdir incidente.';
