@@ -12,6 +12,7 @@ import (
 type pageData struct {
 	Title       string
 	Description string
+	SEO         vistaSEO // dirección canónica; vacía en lo que no se indexa
 	Rutas       []Route
 	Primera     Route
 	Portada     *vistaPortada // solo en la portada
@@ -65,12 +66,13 @@ type formCuenta struct {
 
 // vistaPortada es lo que la portada enseña de la primera ruta.
 type vistaPortada struct {
-	Partes   []parteRuta
-	Abiertas int              // cuántas rutas se pueden practicar hoy
-	Base     []opcionLenguaje // lenguajes que comparten los niveles de la ruta
-	Propias  []opcionLenguaje // y los que tienen los suyos
-	PyJs     bool             // se ofrecen Python y JavaScript, que comparten niveles
-	Muestra  string           // en cuál está el ejemplo de arriba: py o js
+	Partes    []parteRuta
+	Abiertas  int              // cuántas rutas se pueden practicar hoy
+	Base      []opcionLenguaje // lenguajes que comparten los niveles de la ruta
+	Propias   []opcionLenguaje // y los que tienen los suyos
+	PyJs      bool             // se ofrecen Python y JavaScript, que comparten niveles
+	Muestra   string           // en cuál está el ejemplo de arriba: py o js
+	Preguntas []pregunta       // preguntas frecuentes (también van en /llms.txt)
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -97,7 +99,9 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	portada.Preguntas = preguntasPortada(rutas[0], portada.PyJs)
 	s.render(w, http.StatusOK, "home", pageData{
+		SEO:         s.seoPortada(r),
 		Usuario:     u,
 		Prueba:      s.vistaDePrueba(r),
 		Nav:         "entrar",

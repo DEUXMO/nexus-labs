@@ -169,6 +169,9 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.handleHome)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /robots.txt", s.handleRobots)
+	mux.HandleFunc("GET /sitemap.xml", s.handleSitemap)
+	mux.HandleFunc("GET /llms.txt", s.handleLLMs)
 	mux.HandleFunc("GET /readyz", s.handleReady)
 	mux.HandleFunc("GET /empezar", s.handleEmpezar)
 	mux.HandleFunc("GET /prueba", s.handlePrueba)
@@ -208,7 +211,7 @@ func (s *Server) Handler() http.Handler {
 	// CrossOriginProtection (Go 1.25) rechaza los envíos de formulario que llegan desde
 	// otra web (CSRF) mirando las cabeceras Sec-Fetch-Site y Origin del navegador.
 	csrf := http.NewCrossOriginProtection()
-	return s.logRequests(s.securityHeaders(csrf.Handler(mux)))
+	return s.logRequests(s.securityHeaders(s.noIndexar(csrf.Handler(mux))))
 }
 
 func (s *Server) staticHandler() http.Handler {

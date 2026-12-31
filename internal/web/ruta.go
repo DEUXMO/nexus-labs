@@ -220,6 +220,7 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 	}
 	s.render(w, http.StatusOK, "ruta", pageData{
+		SEO:         s.seoRuta(r, v.Ruta),
 		Title:       v.Ruta.Name + " | NEXUS LABS",
 		Description: v.Ruta.Summary,
 		Usuario:     u,
