@@ -13,7 +13,7 @@ const raiz = path.resolve(__dirname, '..', '..', '..');
 const dirContenido = path.join(raiz, 'internal', 'contenido', 'seo');
 const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web');
 
-for (const f of ['seo.js', 'seo-control.js']) vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, f), 'utf8'), { filename: f });
+for (const f of ['seo.js', 'seo-control.js', 'seo-geo.js']) vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, f), 'utf8'), { filename: f });
 assert(global.SeoComprobar, 'SeoComprobar no quedó expuesto');
 
 // Inspector: robots.txt se lee como dice el RFC 9309.

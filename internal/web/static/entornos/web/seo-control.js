@@ -5,6 +5,7 @@
   // reglas que usa el inspector (SeoInspector.puede, RFC 9309): se mira qué deja pasar, no cómo está escrito.
   var A = root.SeoComprobar.ayudas;
   var falta = A.falta, plano = A.plano, todos = A.todos;
+  function visible(doc) { return A.visible(doc.body); }
 
   // ---- SEO-4: robots.txt y sitemap.xml ----
   var CAMPOS = ['user-agent', 'allow', 'disallow', 'sitemap', 'crawl-delay'];
@@ -121,19 +122,6 @@
   }
 
   // ---- SEO-6: datos estructurados ----
-  // Lo que una persona lee en la página: sin código, sin comentarios y sin lo escondido con hidden o style.
-  function visible(doc) {
-    var out = [];
-    (function andar(n) {
-      [].forEach.call(n.childNodes, function (h) {
-        if (h.nodeType === 3) { out.push(h.data); return; }
-        if (h.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(h.tagName) || h.hasAttribute('hidden')) return;
-        if (/display\s*:\s*none|visibility\s*:\s*hidden/i.test(h.getAttribute('style') || '')) return;
-        out.push(' '); andar(h); out.push(' ');
-      });
-    })(doc.body);
-    return plano(out.join(''));
-  }
   function seVe(doc, texto) { return (' ' + visible(doc) + ' ').indexOf(' ' + plano(texto) + ' ') >= 0; }
 
   // Todas las cosas que declara la página, con su @type. Vale un bloque por cosa, una lista o @graph.

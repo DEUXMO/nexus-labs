@@ -23,6 +23,20 @@
   }
   function todos(doc, sel) { return [].slice.call(doc.querySelectorAll(sel)); }
 
+  // Lo que una persona lee en ese trozo de página: sin código, sin comentarios y sin lo escondido con hidden o style.
+  function visible(el) {
+    var out = [];
+    (function andar(n) {
+      if (n.nodeType === 3) { out.push(n.data); return; }
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(n.tagName) || n.hasAttribute('hidden')) return;
+      if (/display\s*:\s*none|visibility\s*:\s*hidden/i.test(n.getAttribute('style') || '')) return;
+      out.push(' ');
+      [].forEach.call(n.childNodes, andar);
+      out.push(' ');
+    })(el);
+    return plano(out.join(''));
+  }
+
   function h1Con(doc, texto) {
     var buscado = plano(texto);
     var h1 = todos(doc, 'h1');
@@ -515,7 +529,7 @@
     ids: function () { return Object.keys(RETOS); },
     // SEO-4 en adelante viven en otros archivos (seo-control.js…): suman sus retos y usan estas ayudas.
     agregar: function (retos) { Object.keys(retos).forEach(function (id) { RETOS[id] = retos[id]; }); },
-    ayudas: { falta: falta, plano: plano, palabras: palabras, todos: todos, destino: destino, enlaceA: enlaceA, titulo: titulo, descripcion: descripcion,
+    ayudas: { falta: falta, plano: plano, palabras: palabras, todos: todos, visible: visible, destino: destino, enlaceA: enlaceA, titulo: titulo, descripcion: descripcion,
       descripcionBuena: descripcionBuena, encabezado: encabezado, unMain: unMain, titulosEnOrden: titulosEnOrden, repetida: repetida }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
