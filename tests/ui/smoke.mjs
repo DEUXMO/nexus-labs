@@ -947,7 +947,7 @@ if (process.env.WEB === '1') {
     const editorWeb = marcoWeb.locator('#editor-codigo');
     await editorWeb.waitFor({ state: 'visible' });
     await escribir(editorWeb, '<main class="card">\n  <h1>Panel Nexus</h1>\n  <button type="button">Abrir</button>\n</main>\n');
-    if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
+    if (vista.isMobile) await page.click('#accion-propia');
     await marcoWeb.locator('#btn-actualizar').click();
     const srcdocPrevio = await marcoWeb.locator('#visor-previo').getAttribute('srcdoc');
     const sandboxPrevio = await marcoWeb.locator('#visor-previo').getAttribute('sandbox');
@@ -957,12 +957,29 @@ if (process.env.WEB === '1') {
     // Un bucle sin fin en app.js no bloquea la pestaña: se corta y la vista previa lo explica.
     await marcoWeb.locator('.pestana', { hasText: 'app.js' }).click();
     await escribir(editorWeb, 'while (true) { document.body.append("x"); }');
-    if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
+    if (vista.isMobile) await page.click('#accion-propia');
     await marcoWeb.locator('#btn-actualizar').click();
-    const avisoBucle = marcoWeb.frameLocator('#visor-previo').locator('.nexus-preview-error');
+    const avisoBucle = marcoWeb.locator('.mensaje-error');
     await avisoBucle.waitFor({ timeout: 8000 }).catch(() => {});
-    ok(`${id}: un bucle sin fin se corta y la vista previa lo explica`, ((await avisoBucle.first().textContent({ timeout: 1000 }).catch(() => '')) || '').includes('un bucle no termina nunca'));
+    ok(`${id}: un bucle sin fin se corta y la consola lo explica`, ((await avisoBucle.first().textContent({ timeout: 1000 }).catch(() => '')) || '').includes('un bucle no termina nunca'));
+    // El error dice su línea, y al tocarla se abre el archivo justo ahí.
     if (vista.isMobile) await page.click('#accion-propia'); // en la vista previa dice «Ver el código»
+    await escribir(editorWeb, 'console.log("hola", [1]);\nfetch("/api/v1/productos");\nroto.nada();\n');
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoWeb.locator('#btn-actualizar').click();
+    await marcoWeb.locator('.ir-linea').waitFor({ timeout: 8000 }).catch(() => {});
+    const mensajesWeb = await marcoWeb.locator('#mensajes').textContent();
+    ok(`${id}: la consola muestra console.log y el error con su línea`, mensajesWeb.includes('hola [1]') && mensajesWeb.includes('app.js:3') && (await marcoWeb.locator('#previo-estado').textContent()) === '1 error', mensajesWeb);
+    ok(`${id}: la bandeja Red anota cada fetch`, (await marcoWeb.locator('#red-filas').textContent()).startsWith('GET/api/v1/productos200'));
+    if (!vista.isMobile) {
+      await marcoWeb.locator('#ancho-movil').click();
+      const anchoPrevio = await marcoWeb.frameLocator('#visor-previo').locator('html').evaluate(() => innerWidth);
+      ok(`${id}: «Móvil» da a la página 390 px de verdad`, anchoPrevio === 390, `${anchoPrevio}px`);
+      await marcoWeb.locator('#ancho-escritorio').click();
+    }
+    await page.screenshot({ path: `${OUT}${id}-consola.png` });
+    await marcoWeb.locator('.ir-linea').click();
+    ok(`${id}: tocar la línea del error lleva a ella`, (await editorWeb.evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd))) === 'roto.nada();');
     await escribir(editorWeb, '// sin código\n');
 
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
@@ -1002,7 +1019,7 @@ if (process.env.WEB === '1') {
     await editorSrv.waitFor({ state: 'visible' });
     ok(`${id}: WEB-9.1.1 abre en app.js`, (await editorSrv.inputValue()).includes('function responder(peticion)'));
     await escribir(editorSrv, casosWeb['WEB-9.1.1'].files['app.js']);
-    if (vista.isMobile) await marcoSrv.locator('#tab-vista').click();
+    if (vista.isMobile) await page.click('#accion-propia');
     await marcoSrv.locator('#btn-actualizar').click();
     const salidaSrv = marcoSrv.frameLocator('#visor-previo').locator('#out', { hasText: 'Teclado' });
     await salidaSrv.waitFor({ timeout: 8000 }).catch(() => {});
@@ -1025,6 +1042,20 @@ if (process.env.WEB === '1') {
     await marcoApi.locator('#resp-estado', { hasText: '200 OK' }).waitFor({ timeout: 5000 });
     const cuerpoApi = await marcoApi.locator('#resp-cuerpo').textContent();
     ok(`${id}: GET /api/v1/productos responde 200 OK con catálogo`, cuerpoApi.includes('Teclado Mecánico'));
+    ok(`${id}: explica el código y no inventa tiempos`, (await marcoApi.locator('#explica').isVisible()) && /^\d+ B · Motor local$/.test(await marcoApi.locator('#resp-peso').textContent()));
+    await marcoApi.locator('#tab-cabeceras').click();
+    ok(`${id}: enseña las cabeceras`, (await marcoApi.locator('#cabeceras-filas').textContent()).includes('RateLimit-Remaining4'));
+    await marcoApi.locator('#accesos button', { hasText: 'Sin token' }).click();
+    if (vista.isMobile) await marcoApi.locator('#btn-rutas').click();
+    await marcoApi.locator('#coleccion button', { hasText: '/admin/audit' }).click();
+    await marcoApi.locator('#tab-curl').click();
+    ok(`${id}: ruta y acceso se eligen con un toque y salen en el cURL`, (await marcoApi.locator('#resp-curl').textContent()) === "curl -X GET 'https://api.nexus.dev/api/v1/admin/audit'");
+    await marcoApi.locator('#accesos button', { hasText: 'Admin' }).click();
+    if (vista.isMobile) await marcoApi.locator('#btn-rutas').click();
+    await marcoApi.locator('#coleccion button[data-metodo=GET]').first().click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoApi.locator('#btn-enviar').click();
+    await marcoApi.locator('#tab-json').click();
     const altoResp = await marcoApi.locator('#resp-cuerpo').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: respuesta JSON visible con altura cómoda`, altoResp >= 120, `${Math.round(altoResp)}px`);
 
