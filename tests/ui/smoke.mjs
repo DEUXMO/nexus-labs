@@ -902,10 +902,43 @@ if (process.env.DOCKER) {
     await editorArchivo.waitFor({ state: 'visible' });
     ok(`${id}: DOCK-4.1.1 abre Dockerfile por defecto`,
       (await marco.locator('.pestana-archivo[aria-selected="true"]').textContent()).includes('Dockerfile'));
-    await escribir(editorArchivo, 'FROM python:latest\nCMD python app.py\n');
+    await escribir(editorArchivo, 'FROM python:latest\nRUN pip install flask\nCMD python app.py\n');
     await marco.locator('#caja-lint:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
     ok(`${id}: lintDockerfile avisa en vivo sobre :latest`,
       (await marco.locator('#caja-lint').textContent()).includes('LatestTag'));
+
+    ok(`${id}: los números marcan las líneas con avisos`,
+      (await marco.locator('.numeros .con-aviso').first().textContent()) === '1');
+
+    // Etapa 33: topología, logs con diagnóstico y capas, dibujados con los datos del simulador.
+    const recurso = async (r) => {
+      if (vista.isMobile) await marco.locator('#tab-inspector').click();
+      await marco.locator(`[data-vista-rec="${r}"]`).click();
+    };
+    const orden = async (c) => { await cmdInput.fill(c); await cmdInput.press('Enter'); };
+    await orden('docker network create red-propia');
+    await orden('docker run -d --name web --network red-propia -p 8090:80 -v datos:/datos nginx:alpine');
+    await orden('docker run -d --name base postgres:16-alpine');
+    await recurso('topologia');
+    const topo = await marco.locator('.topo').textContent();
+    ok(`${id}: la topología une puerto, red, contenedor y volumen`,
+      ['localhost:8090', 'Red red-propia', '← web'].every((t) => topo.includes(t)), topo.slice(0, 160));
+    await recurso('logs');
+    ok(`${id}: el diagnóstico señala el contenedor caído y abre sus logs`,
+      (await marco.locator('.diag-aviso').textContent()).includes('base terminó con el código 1') &&
+      (await marco.locator('.diag-logs[open]').first().textContent()).includes('POSTGRES_PASSWORD'));
+    await orden('docker build -t api:1.0 .');
+    await orden('docker build -t api:1.0 .');
+    await recurso('imagenes');
+    await marco.locator('[aria-label="Ver las capas de api:1.0"]').click();
+    ok(`${id}: las capas dicen el peso, la caché y las revisiones`,
+      /salieron de la caché/.test(await marco.locator('.capas-resumen').textContent()) &&
+      (await marco.locator('.capas-revisiones').textContent()).includes('Corre como root'));
+    const desbordeCapas = await marco.locator('html').evaluate((h) => h.scrollWidth - h.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: las capas sin scroll horizontal`, desbordeCapas <= 0, `${desbordeCapas}px`);
+    await page.screenshot({ path: `${OUT}${id}-capas.png` });
+    await marco.locator('#btn-volver-imagenes').click();
+    ok(`${id}: «← Imágenes» vuelve a la tabla`, (await marco.locator('#tabla-body').textContent()).includes('api:1.0'));
 
     ok(`${id}: consola sin errores en Taller Docker`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
@@ -1666,6 +1699,45 @@ if (process.env.ADMIN === '1') {
     await page.click('.admin-confirmar button');
     await page.waitForSelector('.aviso-listo');
     ok(`${id}: quitar el rol también`, (await page.textContent('.admin-actividad li')).includes('quitó el rol de administrador a Leo Paz'));
+    // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
+    // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
+    await ir(page, BASE + '/admin');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Apagado');
+    const motor = await ctx.newPage();
+    const fallos = [];
+    motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
+    motor.on('pageerror', (e) => fallos.push(e.message));
+    await motor.route(/estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(motor, BASE + '/aula/linux/LIN-1.1.1');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    ok(`${id}: si Linux no arranca, se explica y ofrece reintentar o el simulador`, (await motor.isDisabled('#comprobar')) && (await motor.locator('#error-motor a, #error-motor button').count()) === 2);
+    await motor.screenshot({ path: `${OUT}${id}-motor-error.png` });
+    // Se deja de interceptar del todo: en WebKit, Playwright no deja crear trabajadores blob: mientras hay una ruta.
+    await motor.unroute(/estado\.zst/);
+    await motor.click('#reintentar-motor');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 40000 });
+    ok(`${id}: «Reintentar» arranca Linux y avisa de que es una vista previa`, (await motor.isHidden('#error-motor')) && (await motor.isHidden('#estado-entorno')) && (await motor.isVisible('.aviso-motor')) && (await motor.isVisible('#entorno')));
+    await motor.frameLocator('#entorno').locator('.xterm-helper-textarea').focus();
+    await motor.keyboard.type('pwd\n');
+    await motor.waitForTimeout(800);
+    await motor.click('#comprobar');
+    await motor.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+    await motor.screenshot({ path: `${OUT}${id}-motor-linux.png` });
+    ok(`${id}: el reto se aprueba en Linux de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
+    await ir(motor, BASE + '/aula/linux/LIN-1.1.1?motor=ligero');
+    ok(`${id}: el simulador ligero se recuerda y se puede volver`, !(await motor.getAttribute('#entorno', 'src')).includes('linux-vm') && (await motor.textContent('.aviso-motor a')).includes('Terminal Linux real'));
+    await ir(motor, BASE + '/static/entornos/sql-pg/entorno.html');
+    await motor.waitForFunction(() => !document.getElementById('btn-ejecutar').disabled, null, { timeout: 40000 });
+    const consulta = async (sql) => { await motor.fill('#editor-sql', sql); await motor.press('#editor-sql', 'Control+Enter'); };
+    await consulta('SELECT nombre, edad FROM alumnos;');
+    await motor.waitForSelector('#res-tabla:not([hidden]) tbody tr');
+    ok(`${id}: PostgreSQL real responde con una tabla accesible`, (await motor.locator('#res-tabla thead th[scope=col]').count()) === 2 && (await motor.textContent('#res-titulo')).includes('6 filas'));
+    await consulta('SELECT * FROM nada;');
+    await motor.waitForSelector('.error-tecnico');
+    ok(`${id}: el error sale en español y guarda el original`, (await motor.textContent('#res-vacio')).startsWith('La tabla «nada» no existe.') && (await motor.textContent('.error-tecnico code')).includes('does not exist'));
+    ok(`${id}: consola sin errores en los motores reales`, fallos.filter((t) => !/503/.test(t)).length === 0, fallos.join(' | '));
+    await motor.close();
     ok(`${id}: consola sin errores en /admin`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }

@@ -32,8 +32,15 @@
     estadoEl.setAttribute('data-nivel', nivel || 'neutro');
   }
 
-  // xterm.js añade sus estilos con <style>, que la CSP de la caja bloquea. Se copian a hojas
-  // construidas (adoptedStyleSheets), que no son estilos en línea.
+  // xterm.js añade sus estilos con <style>, que la CSP de la caja bloquea y anota como error. Aquí recibe en su
+  // lugar una etiqueta sin efecto, y su texto se copia a hojas construidas (adoptedStyleSheets), que sí valen.
+  var crearElemento = document.createElement.bind(document);
+  document.createElement = function (etiqueta, opciones) {
+    if (String(etiqueta).toLowerCase() !== 'style') return crearElemento(etiqueta, opciones);
+    var e = crearElemento('nexus-estilo');
+    e.hidden = true;
+    return e;
+  };
   function espejoEstilos(contenedor) {
     if (!('adoptedStyleSheets' in document) || typeof CSSStyleSheet !== 'function') return;
     var hojas = new Map();
@@ -55,12 +62,12 @@
     new MutationObserver(function (cambios) {
       cambios.forEach(function (c) {
         var t = c.target.nodeType === 1 ? c.target : c.target.parentNode;
-        if (t && t.tagName === 'STYLE') copiar(t);
+        if (t && t.tagName === 'NEXUS-ESTILO') copiar(t);
         c.addedNodes.forEach(function (n) {
-          if (n.tagName === 'STYLE') copiar(n);
-          else if (n.querySelectorAll) n.querySelectorAll('style').forEach(copiar);
+          if (n.tagName === 'NEXUS-ESTILO') copiar(n);
+          else if (n.querySelectorAll) n.querySelectorAll('nexus-estilo').forEach(copiar);
         });
-        c.removedNodes.forEach(function (n) { if (n.tagName === 'STYLE') quitar(n); });
+        c.removedNodes.forEach(function (n) { if (n.tagName === 'NEXUS-ESTILO') quitar(n); });
       });
     }).observe(contenedor, { subtree: true, childList: true, characterData: true });
   }
@@ -186,6 +193,7 @@
           if (pc !== ultimo && pc % 5 === 0) {
             ultimo = pc;
             ponerEstado('Descargando Linux… ' + pc + ' %');
+            avisar('estado', { fase: 'cargando', progreso: pc });
           }
           return leer();
         });
@@ -201,6 +209,7 @@
       estadoLimpio = new Uint8Array(buf);
       var tDescarga = performance.now();
       ponerEstado('Arrancando Linux…');
+      avisar('estado', { fase: 'cargando' });
       return new Promise(function (ok, mal) {
         emu = new root.V86({
           wasm_path: 'emulador-0.5.530/v86.wasm',
@@ -260,8 +269,9 @@
         ponerEstado('Lista', 'ok');
         avisar('accion', { texto: 'Limpiar' });
         avisar('estado', { fase: 'listo', capacidades: CAPACIDADES });
-        avisar('listo', { capacidades: CAPACIDADES });
-        term.focus();
+        avisar('listo', { capacidades: CAPACIDADES, preparado: true });
+        // Solo si ya se estaba en la terminal: quien lee la explicación no pierde su sitio.
+        if (document.hasFocus()) term.focus();
       });
     }).catch(function (err) {
       ponerEstado('Error', 'error');
