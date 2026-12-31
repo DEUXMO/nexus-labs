@@ -313,6 +313,9 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	if l := fichaLenguaje(langID); l != nil {
 		v.Archivo, v.Version, v.Orden, v.Espacios, v.PasoAPaso = l.Archivo, l.Version, l.Orden, l.Espacios, l.Pasos
 		v.Archivos = reto.Archivos[langID]
+	} else if l := fichaLenguaje("py"); l != nil && entornoID == "programacion" && c.Entorno != entornoID && reto.Inicial[""] != "" {
+		// Retos de otra ruta que se programan (SEG-20, SEO-10): son de Python y no se escoge lenguaje.
+		v.Archivo, v.Version, v.Orden, v.Espacios = l.Archivo, l.Version, l.Orden, l.Espacios
 	} else {
 		if strings.TrimSpace(reto.Inicial[""]) == "" && len(reto.Inicial) > 0 {
 			claves := make([]string, 0, len(reto.Inicial))

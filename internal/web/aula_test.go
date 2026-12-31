@@ -984,6 +984,9 @@ func TestRetosQueUsanElEntornoDeOtraRuta(t *testing.T) {
 		if !strings.Contains(body, `data-entorno="`+quiere+`"`) || !strings.Contains(body, "/static/entornos/"+quiere+"/entorno.html") {
 			t.Errorf("/aula/%s debería abrir el entorno %s", reto, quiere)
 		}
+		if quiere == "programacion" && !strings.Contains(body, "Buscar en main.py") {
+			t.Errorf("/aula/%s debería llamar main.py al archivo", reto)
+		}
 		res, body = b.get("/aula/" + reto + "/datos")
 		var d datosReto
 		if res.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &d) != nil || d.Entorno != quiere {
