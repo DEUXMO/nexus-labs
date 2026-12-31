@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -47,5 +48,62 @@ func TestEntornoSustitutoSQLNoEsSoloAdmin(t *testing.T) {
 	}
 	if _, _, ok := s.entornoSustituto("sql", "SQL-1.1.1", true); ok {
 		t.Error("sql-pg no debería abrirse con su interruptor apagado")
+	}
+}
+
+// Quien prefiere el simulador ligero lo elige una vez y vale para los demás retos de ese motor; puede volver.
+func TestCambiarDeMotor(t *testing.T) {
+	n := navegadorConFlags(t, "aula,entorno-linux,entorno-linux-vm,entorno-sql,entorno-sql-pg")
+	n.entrarComoAna()
+	abre := func(ruta string, real bool) string {
+		t.Helper()
+		_, body := n.get(ruta)
+		if got := strings.Contains(body, "/entornos/linux-vm/") || strings.Contains(body, "/entornos/sql-pg/"); got != real {
+			t.Errorf("%s: motor real=%v, quería %v", ruta, got, real)
+		}
+		return body
+	}
+	body := abre("/aula/linux/LIN-1.1.1", true)
+	for _, debe := range []string{`id="error-motor"`, `id="carga-progreso"`, `href="/aula/linux/LIN-1.1.1?motor=ligero"`, "En tu navegador"} {
+		if !strings.Contains(body, debe) {
+			t.Errorf("con el motor real falta %q", debe)
+		}
+	}
+	if strings.Contains(body, "aviso-motor") {
+		t.Error("con el interruptor encendido no es una vista previa")
+	}
+	res, _ := n.get("/aula/linux/LIN-1.1.1?motor=ligero")
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/aula/linux/LIN-1.1.1" {
+		t.Fatalf("cambiar de motor debe volver al reto: %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+	if body = abre("/aula/linux/LIN-2.1.1", false); !strings.Contains(body, "Usar Terminal Linux real") || strings.Contains(body, `id="error-motor"`) {
+		t.Error("en el ligero debe poder volver al real, y no llevar su tarjeta de error")
+	}
+	abre("/aula/datos/SQL-1.1.1", true) // la elección es por motor
+	n.get("/aula/linux/LIN-1.1.1?motor=real")
+	abre("/aula/linux/LIN-1.1.1", true)
+	if _, body = n.get("/aula/linux/LIN-3.1.1"); strings.Contains(body, "motor-cambiar") {
+		t.Error("un reto con un solo motor no ofrece cambiar")
+	}
+}
+
+// Con el interruptor apagado, el administrador ve la vista previa avisada y el panel dice quién ve cada motor.
+func TestMotoresRealesEnElPanel(t *testing.T) {
+	estados := func(f string) []string {
+		s, err := New(Options{Flags: flags.Parse(f)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := []string{}
+		for _, m := range s.motoresReales() {
+			out = append(out, m.Bandera+"="+m.Estado)
+		}
+		return out
+	}
+	if got := strings.Join(estados("aula"), ","); got != "entorno-linux-vm=Solo administradores,entorno-sql-pg=Apagado" {
+		t.Errorf("apagados: %s", got)
+	}
+	if got := strings.Join(estados("aula,entorno-linux-vm,entorno-sql-pg"), ","); got != "entorno-linux-vm=Lo ven todos,entorno-sql-pg=Lo ven todos" {
+		t.Errorf("encendidos: %s", got)
 	}
 }

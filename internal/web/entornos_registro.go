@@ -25,6 +25,19 @@ type fichaEntorno struct {
 	Protocolo   int      `json:"protocolo"`
 	PanelPropio bool     `json:"panel_propio,omitempty"`
 	Lenguajes   []string `json:"lenguajes"`
+
+	MotorReal *motorReal `json:"motor_real,omitempty"` // solo los entornos que corren el programa de verdad
+}
+
+// motorReal es lo que se le cuenta al alumno mientras carga, y al administrador para decidir si lo enciende.
+type motorReal struct {
+	Nombre   string `json:"nombre"`
+	Motor    string `json:"motor"`
+	Descarga string `json:"descarga"`
+	Memoria  string `json:"memoria"`
+	Arranque string `json:"arranque"`
+	Alcance  string `json:"alcance"`
+	Limites  string `json:"limites"`
 }
 
 const cspPerfilEstricto = "default-src 'self'; " +

@@ -18,6 +18,7 @@ import (
 )
 
 type vistaAdmin struct {
+	Motores       []adminMotor // programas de verdad que corren en el navegador
 	TotalUsuarios int
 	TotalEstud    int
 	TotalAdmins   int
@@ -332,6 +333,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		Usuario:     u,
 		Rutas:       rutas,
 		Admin: &vistaAdmin{
+			Motores:       s.motoresReales(),
 			TotalUsuarios: len(usuarios),
 			TotalEstud:    totalEstud,
 			TotalAdmins:   totalAdmins,
@@ -483,4 +485,34 @@ func (s *Server) handleAdminCambiarRol(w http.ResponseWriter, r *http.Request) {
 	default:
 		s.errorInterno(w, r, "cambiar rol admin", err)
 	}
+}
+
+// adminMotor es la ficha de un motor real en el panel: qué cuesta encenderlo y quién lo ve ahora.
+type adminMotor struct {
+	motorReal
+	Bandera string
+	Estado  string
+	Clase   string // de la etiqueta: admin-pill-ok, admin-pill-pend o admin-pill-apagado
+	URL     string // un reto para probarlo, si el administrador puede abrirlo ahora
+}
+
+func (s *Server) motoresReales() []adminMotor {
+	out := []adminMotor{}
+	for _, base := range []string{"linux", "sql"} {
+		p := entornoPrototipo[base]
+		f, ok := s.entornos[p.Otro]
+		if !ok || f.MotorReal == nil {
+			continue
+		}
+		m := adminMotor{motorReal: *f.MotorReal, Bandera: f.Interruptor, Estado: "Apagado", Clase: "admin-pill-apagado"}
+		reto := map[string]string{"linux": "/aula/linux/LIN-1.1.1", "sql": "/aula/datos/SQL-1.1.1"}[base]
+		switch {
+		case s.flags.On(f.Interruptor):
+			m.Estado, m.Clase, m.URL = "Lo ven todos", "admin-pill-ok", reto
+		case p.SoloAdmin:
+			m.Estado, m.Clase, m.URL = "Solo administradores", "admin-pill-pend", reto
+		}
+		out = append(out, m)
+	}
+	return out
 }
