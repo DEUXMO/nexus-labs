@@ -58,6 +58,10 @@ type pageData struct {
 	Traslado      *vistaTraslado
 	AvisoTraslado bool
 
+	// Portafolio público (/u/…): nil si no se puede ver
+	Portafolio       *vistaPortafolio
+	PaginaPortafolio bool
+
 	// Entrar con Google: el botón, el aviso si no se pudo y la pantalla que pide la contraseña para vincular
 	GoogleDisponible bool
 	GoogleFallo      string

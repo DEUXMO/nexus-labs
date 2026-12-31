@@ -26,6 +26,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/fuentes"
 	"github.com/DEUXMO/nexus-labs/internal/google"
+	"github.com/DEUXMO/nexus-labs/internal/portafolio"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 	"github.com/DEUXMO/nexus-labs/internal/web"
 )
@@ -58,6 +59,7 @@ func run() error {
 	var visibles *ajustes.Servicio
 	var oficiales *fuentes.Servicio
 	var emitidas *constancias.Servicio
+	var portafolios *portafolio.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -77,6 +79,7 @@ func run() error {
 		visibles = ajustes.NuevoServicio(ajustes.Postgres{Pool: pool})
 		oficiales = fuentes.NuevoServicio(fuentes.Postgres{Pool: pool})
 		emitidas = constancias.NuevoServicio(constancias.Postgres{Pool: pool})
+		portafolios = portafolio.NuevoServicio(portafolio.Postgres{Pool: pool})
 		if err := visibles.Cargar(ctx); err != nil {
 			log.Error("no se pudo leer qué rutas y lenguajes están activos; se reintenta en unos segundos", "err", err)
 		}
@@ -129,14 +132,14 @@ func run() error {
 		Progreso:    avance,
 		Ajustes:     visibles,
 		Fuentes:     oficiales,
-		Constancias: emitidas,
-		Flags:       interruptores,
-		Production:  cfg.Production(),
-		Version:     cfg.Version,
-		Correo:      enviador,
-		Buzon:       buzon,
-		SitioURL:    cfg.SitioURL,
-		Google:      conGoogle,
+		Constancias: emitidas, Portafolios: portafolios,
+		Flags:      interruptores,
+		Production: cfg.Production(),
+		Version:    cfg.Version,
+		Correo:     enviador,
+		Buzon:      buzon,
+		SitioURL:   cfg.SitioURL,
+		Google:     conGoogle,
 	})
 	if err != nil {
 		return err

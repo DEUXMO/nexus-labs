@@ -28,6 +28,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/fuentes"
 	"github.com/DEUXMO/nexus-labs/internal/google"
+	"github.com/DEUXMO/nexus-labs/internal/portafolio"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
@@ -57,6 +58,7 @@ type Server struct {
 	ajustes     *ajustes.Servicio
 	fuentes     *fuentes.Servicio
 	constancias *constancias.Servicio
+	portafolios *portafolio.Servicio
 	cursos      map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
 	entornos    map[string]fichaEntorno
 	version     string
@@ -78,6 +80,7 @@ type Options struct {
 	Ajustes     *ajustes.Servicio     // nil: lo que se activa en /admin vive en memoria
 	Fuentes     *fuentes.Servicio     // nil: las versiones de las fuentes oficiales viven en memoria
 	Constancias *constancias.Servicio // nil: las constancias viven en memoria
+	Portafolios *portafolio.Servicio  // nil: los portafolios viven en memoria
 	Flags       flags.Set
 	Production  bool
 	Version     string // commit publicado; /healthz lo muestra en la cabecera X-Version
@@ -113,7 +116,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, fuentes: o.Fuentes, constancias: o.Constancias, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, fuentes: o.Fuentes, constancias: o.Constancias, portafolios: o.Portafolios, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
@@ -129,6 +132,9 @@ func New(o Options) (*Server, error) {
 	}
 	if s.fuentes == nil {
 		s.fuentes = fuentes.NuevoServicio(fuentes.NuevaMemoria())
+	}
+	if s.portafolios == nil {
+		s.portafolios = portafolio.NuevoServicio(portafolio.NuevaMemoria())
 	}
 	if s.constancias == nil {
 		s.constancias = constancias.NuevoServicio(constancias.NuevaMemoria())
@@ -176,7 +182,7 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia", "traslado", "vincular-google"} {
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia", "traslado", "vincular-google", "portafolio", "admin-portafolios"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -203,6 +209,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
 	mux.HandleFunc("POST /cuenta/constancias", s.handlePrivacidadConstancias)
+	mux.HandleFunc("POST /cuenta/portafolio", s.handleGuardarPortafolio)
+	mux.HandleFunc("POST /cuenta/portafolio/privado", s.handlePortafolioPrivado)
+	mux.HandleFunc("GET /u/{alias}", s.handlePortafolio)
+	mux.HandleFunc("GET /admin/portafolios", s.handleAdminPortafolios)
+	mux.HandleFunc("POST /admin/portafolios/{alias}", s.handleAdminOcultarPortafolio)
 	mux.HandleFunc("GET /cuenta/traer-progreso", s.handleTraslado)
 	mux.HandleFunc("POST /cuenta/traer-progreso", s.handleTrasladar)
 	mux.HandleFunc("POST /inicio/ocultar-aviso", s.handleOcultarAviso)
