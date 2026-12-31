@@ -48,22 +48,12 @@
   function cuantas(n, que) { return n + ' ' + que + (n === 1 ? '' : 's'); }
 
   editorEl.addEventListener('input', programarBorrador);
+  NexusTeclas.poner(editorEl, { correr: ejecutar });
   editorEl.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       ejecutar();
     }
-  });
-
-  // ---------- Atajos: se escriben donde está el cursor ----------
-
-  $('atajos').addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
-  $('atajos').addEventListener('click', function (e) {
-    if (!e.target.classList.contains('atajo')) return;
-    var t = e.target.textContent;
-    editorEl.setRangeText(/^[A-Z]/.test(t) ? t + ' ' : t, editorEl.selectionStart, editorEl.selectionEnd, 'end');
-    editorEl.focus();
-    programarBorrador();
   });
 
   // ---------- Vistas del teléfono ----------

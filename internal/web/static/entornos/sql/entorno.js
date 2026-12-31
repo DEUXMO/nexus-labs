@@ -37,25 +37,12 @@
   }
 
   editorEl.addEventListener('input', programarBorrador);
+  NexusTeclas.poner(editorEl, { correr: ejecutarConsulta });
   editorEl.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       ejecutarConsulta();
     }
-  });
-
-  // ---------- Atajos: se escriben donde está el cursor ----------
-
-  var atajosEl = document.getElementById('atajos');
-  atajosEl.addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
-  atajosEl.addEventListener('click', function (e) {
-    if (!e.target.classList.contains('atajo')) return;
-    var antes = editorEl.value.slice(0, editorEl.selectionStart);
-    var desde = editorEl.selectionStart;
-    var texto = (antes && !/\s$/.test(antes) ? ' ' : '') + e.target.textContent + ' ';
-    editorEl.setRangeText(texto, desde, editorEl.selectionEnd, 'end');
-    editorEl.focus();
-    programarBorrador();
   });
 
   // ---------- Vistas: consulta, bases (teléfono), estructura y plan ----------

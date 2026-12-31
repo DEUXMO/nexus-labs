@@ -181,6 +181,7 @@
     campo.addEventListener('change', alEditar);
   });
 
+  NexusTeclas.poner(bodyEl, { abre: function () { return /[{[]\s*$/; }, correr: enviarPeticion });
   urlEl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
       e.preventDefault();

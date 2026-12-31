@@ -355,23 +355,12 @@
     programarBorrador();
   });
 
-  // En el teclado del teléfono, estos símbolos están a dos o tres toques.
-  ['<', '>', '/', '{', '}', ';', '=', '"'].forEach(function (c) {
-    var b = nodo('button', null, c);
-    b.type = 'button';
-    b.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // el teclado no se cierra
-    b.addEventListener('click', function () {
-      editorEl.focus();
-      editorEl.setRangeText(c, editorEl.selectionStart, editorEl.selectionEnd, 'end');
-      editorEl.dispatchEvent(new Event('input'));
-    });
-    document.getElementById('simbolos').appendChild(b);
-  });
-
-  btnActualizar.addEventListener('click', function () {
+  function actualizar() {
     if (esClaveSegura(archivoActivo)) archivos[archivoActivo] = editorEl.value;
     actualizarVistaPrevia();
-  });
+  }
+  btnActualizar.addEventListener('click', actualizar);
+  NexusTeclas.poner(editorEl, { abre: function () { return /[{([]\s*$/; }, correr: actualizar });
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);

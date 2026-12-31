@@ -100,21 +100,12 @@ function programarBorrador() {
   }, 250);
 }
 editorEl.addEventListener('input', programarBorrador);
+NexusTeclas.poner(editorEl, { correr: ejecutarYVer });
 editorEl.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault();
     ejecutarYVer();
   }
-});
-const atajosEl = $('atajos');
-atajosEl.addEventListener('mousedown', (e) => e.preventDefault()); // el teclado del teléfono no se cierra
-atajosEl.addEventListener('click', (e) => {
-  if (!e.target.classList.contains('atajo')) return;
-  const antes = editorEl.value.slice(0, editorEl.selectionStart);
-  const texto = (antes && !/\s$/.test(antes) ? ' ' : '') + e.target.textContent + ' ';
-  editorEl.setRangeText(texto, editorEl.selectionStart, editorEl.selectionEnd, 'end');
-  editorEl.focus();
-  programarBorrador();
 });
 
 // ---------- Vistas ----------

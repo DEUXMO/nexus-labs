@@ -620,6 +620,9 @@
         botonPropio.textContent = m.texto.slice(0, 24);
         botonPropio.hidden = false;
         break;
+      case 'correr': // F5 dentro del editor
+        if (!botonEjecutar.hidden) botonEjecutar.click();
+        break;
       case 'salida':
         ocupado(false);
         limpiarResultado();

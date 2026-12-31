@@ -1,7 +1,7 @@
 // Entorno de Programación: editor + ejecución en un trabajador. Corre dentro de un
 // <iframe sandbox="allow-scripts"> y solo habla con el aula por mensajes (docs/ENTORNOS.md):
 //   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar {pasos}, comprobar, tema {tema}, enfocar {linea}
-//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, salida {texto, error, pasos}, resultado {...}, error {mensaje}
+//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, correr (F5), salida {texto, error, pasos}, resultado {...}, error {mensaje}
 (function () {
   'use strict';
 
@@ -16,12 +16,10 @@
   var colores = document.getElementById('colores');
   var numeros = document.getElementById('numeros');
   var estado = document.getElementById('estado');
-  var simbolos = document.querySelectorAll('.simbolos button');
 
   var lenguaje = 'py';
   var comprobacion = null;
   var lineaError = null;
-  var salirConTab = false;
   var desdeCero = false; // el reto se escribe con el editor vacío: hay subrayado, paso a paso y revisión
 
   function avisar(tipo, datos) {
@@ -177,15 +175,6 @@
 
   // ---------- Escritura ----------
 
-  function insertar(trozo) {
-    texto.focus();
-    // execCommand conserva el «deshacer» del navegador; si no existe, se inserta a mano.
-    if (!document.execCommand || !document.execCommand('insertText', false, trozo)) {
-      texto.setRangeText(trozo, texto.selectionStart, texto.selectionEnd, 'end');
-      alCambiar();
-    }
-  }
-
   var esperaCambio = null;
   function alCambiar() {
     if (lineaError) { lineaError = null; }
@@ -200,39 +189,11 @@
   texto.addEventListener('input', function () {
     (lenguaje === 'py' ? prepararPython() : prepararSubmodulo(lenguaje)).catch(function () { /* se avisa en el estado */ });
   });
-  texto.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { salirConTab = true; return; }
-    if (e.key === 'Tab' && !e.shiftKey && !salirConTab && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      insertar(SANGRIA[lenguaje]);
-      return;
-    }
-    salirConTab = false;
-    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
-      // Al saltar de línea se conserva la sangría y se añade una más tras «:» (Python) o «{» (JavaScript).
-      var antes = texto.value.slice(0, texto.selectionStart);
-      var linea = antes.slice(antes.lastIndexOf('\n') + 1);
-      var sangria = linea.match(/^[ \t]*/)[0];
-      if (ABRE[lenguaje] && ABRE[lenguaje].test(linea)) sangria += SANGRIA[lenguaje];
-      e.preventDefault();
-      insertar('\n' + sangria);
-    }
+  NexusTeclas.poner(texto, {
+    sangria: function () { return SANGRIA[lenguaje]; },
+    abre: function () { return ABRE[lenguaje]; },
+    correr: function () { avisar('correr'); } // lo decide el aula: es lo mismo que pulsar «Ejecutar»
   });
-
-  Array.prototype.forEach.call(simbolos, function (b) {
-    // pointerdown evita que el botón le quite el foco al editor (y que se cierre el teclado del móvil).
-    b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
-    b.addEventListener('click', function () {
-      insertar(b.getAttribute('data-texto') === '    ' ? SANGRIA[lenguaje] : b.getAttribute('data-texto'));
-    });
-  });
-
-  function mostrarSimbolos() {
-    Array.prototype.forEach.call(simbolos, function (b) {
-      var solo = b.getAttribute('data-lenguaje');
-      b.hidden = !!solo && solo.split(' ').indexOf(lenguaje) < 0;
-    });
-  }
 
   // ---------- Trabajador ----------
 
@@ -421,7 +382,6 @@
         texto.disabled = false;
         lineaError = null;
         quitarAviso();
-        mostrarSimbolos();
         pintar();
         pintarLateral();
         // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando

@@ -34,28 +34,12 @@
   }
 
   editorEl.addEventListener('input', programarBorrador);
+  NexusTeclas.poner(editorEl, { correr: ejecutarConsulta });
   editorEl.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       ejecutarConsulta();
     }
-  });
-
-  // ---------- Atajos: se escriben donde está el cursor ----------
-
-  var atajosEl = document.getElementById('atajos');
-  atajosEl.addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
-  atajosEl.addEventListener('click', function (e) {
-    if (!e.target.classList.contains('atajo')) return;
-    var desde = editorEl.selectionStart;
-    // El cursor queda dentro: «$set: { | }» o «find(|)».
-    var orden = e.target.textContent;
-    var texto = orden === 'find()' ? orden : orden + ': {  }';
-    editorEl.setRangeText(texto, desde, editorEl.selectionEnd, 'end');
-    var dentro = desde + texto.length - (orden === 'find()' ? 1 : 2);
-    editorEl.focus();
-    editorEl.setSelectionRange(dentro, dentro);
-    programarBorrador();
   });
 
   function nodo(etiqueta, clase, texto) {

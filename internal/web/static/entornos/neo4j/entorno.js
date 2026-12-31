@@ -37,24 +37,12 @@
   }
 
   editorEl.addEventListener('input', programarBorrador);
+  NexusTeclas.poner(editorEl, { correr: ejecutar });
   editorEl.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       ejecutar();
     }
-  });
-
-  // ---------- Atajos: [lo que se escribe, cuántas letras retrocede el cursor para quedar dentro] ----------
-
-  var ATAJOS = { '( )': ['()', 1], '-[:]->': ['-[:]->', 3], '<-[:]-': ['<-[:]-', 2], '{ }': ['{}', 1], '"': ['""', 1] };
-  $('atajos').addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
-  $('atajos').addEventListener('click', function (e) {
-    if (!e.target.classList.contains('atajo')) return;
-    var a = ATAJOS[e.target.textContent] || [e.target.textContent + ' ', 0];
-    editorEl.setRangeText(a[0], editorEl.selectionStart, editorEl.selectionEnd, 'end');
-    editorEl.selectionStart = editorEl.selectionEnd -= a[1];
-    editorEl.focus();
-    programarBorrador();
   });
 
   // ---------- Vistas del teléfono ----------
