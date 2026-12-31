@@ -240,8 +240,8 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
       addEventListener(t, fn) { if (t === 'message') messageHandler = fn; },
     });
     ctx.window = ctx;
-    // Los mismos dos guiones y en el mismo orden que entorno.html.
-    for (const ruta of [path.join(dirEntorno, '../../js/terminal-entorno.js'), path.join(dirEntorno, 'entorno.js')]) {
+    // Los mismos guiones y en el mismo orden que entorno.html.
+    for (const ruta of [path.join(dirEntorno, '../../js/terminal-entorno.js'), path.join(dirEntorno, 'vistas.js'), path.join(dirEntorno, 'entorno.js')]) {
       vm.runInContext(fs.readFileSync(ruta, 'utf8'), ctx, { filename: ruta });
     }
     return {

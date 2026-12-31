@@ -60,6 +60,7 @@ body {
   color: var(--texto);
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
   line-height: 1.45;
   overflow: hidden;
 }
@@ -126,6 +127,43 @@ body {
   padding: 7px 14px;
 }
 
+/* Donde el navegador lo permite, la lista de métodos toma los colores de la academia. */
+@supports (appearance: base-select) {
+  .campo-metodo, .campo-metodo::picker(select) { appearance: base-select; }
+  .campo-metodo::picker(select) { border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie); color: var(--texto); }
+  .campo-metodo option { padding: 8px 12px; }
+  .campo-metodo option:hover, .campo-metodo option:focus { background: var(--superficie-elevada); }
+}
+
+.btn-rutas { flex: none; padding: 7px 10px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+.btn-rutas[aria-expanded="true"] { border-color: var(--senal); color: var(--senal); }
+
+.coleccion { grid-area: 1 / 1 / 3 / 2; min-height: 0; overflow-y: auto; padding: 8px; border-right: 1px solid var(--linea); background: var(--superficie); }
+.coleccion[hidden] { display: none; }
+.coleccion summary { padding: 6px; color: var(--secundario); font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.coleccion button { display: flex; gap: 6px; align-items: baseline; width: 100%; padding: 5px 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--texto); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.74rem; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.coleccion button:hover { background: var(--superficie-elevada); }
+.coleccion button[aria-current] { border-color: var(--senal); background: var(--fondo-codigo); }
+.coleccion .metodo { flex: none; width: 3.1rem; font-size: 0.68rem; font-weight: 700; color: var(--senal); }
+.coleccion [data-metodo="POST"] .metodo { color: var(--exito-texto); }
+.coleccion [data-metodo="DELETE"] .metodo { color: var(--error-texto); }
+
+.accesos { display: flex; gap: 6px; }
+.accesos button { padding: 5px 10px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie-elevada); color: var(--texto); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.accesos button[aria-pressed="true"] { border-color: var(--senal); background: var(--fondo-codigo); color: var(--senal); font-weight: 600; }
+
+.explica { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--linea); font-size: 0.8rem; background: var(--exito-fondo); color: var(--exito-texto); }
+.explica[data-nivel="aviso"] { background: var(--aviso-fondo); color: var(--aviso-texto); }
+.explica[data-nivel="error"] { background: var(--error-fondo); color: var(--error-texto); }
+.panel-respuesta .pestanas { background: var(--superficie); }
+.pestanas-grupo { display: flex; flex: 1; gap: inherit; }
+.btn-secundario.urgente { border-color: var(--senal); background: var(--senal); color: var(--tinta-senal); font-weight: 700; }
+.resp-tabla { flex: 1; min-height: 0; overflow: auto; font-size: 0.8rem; }
+.resp-tabla[hidden], .resp-cuerpo[hidden] { display: none; }
+.resp-tabla table { width: 100%; border-collapse: collapse; }
+.resp-tabla th, .resp-tabla td { padding: 6px 12px; border-bottom: 1px solid var(--linea); text-align: left; overflow-wrap: anywhere; }
+.resp-tabla td { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
 .btn-secundario {
   background: var(--superficie-elevada);
   cursor: pointer;
@@ -137,7 +175,8 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-pre:focus-visible {
+summary:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--senal);
   outline-offset: 2px;
 }
@@ -146,7 +185,16 @@ pre:focus-visible {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(128px, 38%) minmax(0, 1fr);
+  grid-template: minmax(150px, 38%) minmax(0, 1fr) / 13.5rem minmax(0, 1fr);
+}
+.cuerpo.sin-rutas { grid-template-columns: 0 minmax(0, 1fr); }
+.panel-entrada, .panel-respuesta { grid-column: 2; }
+@media (min-width: 860px) {
+  .cuerpo { grid-template: minmax(0, 1fr) / 13.5rem minmax(0, 1fr) minmax(0, 1.1fr); }
+  .cuerpo.sin-rutas { grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1.1fr); }
+  .coleccion { grid-area: 1 / 1; }
+  .panel-entrada { border-right: 1px solid var(--linea); }
+  .panel-respuesta { grid-column: 3; }
 }
 
 .panel-entrada {
@@ -309,21 +357,23 @@ pre:focus-visible {
 }
 
 
-.solo-movil { display: none; }
-
 @media (max-width: 720px) {
   body { overflow-y: auto; overflow-x: hidden; }
   .taller { height: auto; min-height: 100%; }
-  .solo-ancho, .btn-enviar { display: none; } /* «Enviar» está en la barra de abajo del aula */
-  .solo-movil { display: inline; }
+  .btn-enviar { display: none; } /* «Enviar» está en la barra de abajo del aula */
   .campo-metodo, .campo-url, .campo-texto { min-height: 44px; font-size: 16px; } /* con menos, el iPhone acerca la página al tocar */
   .editor-json { min-height: 132px; font-size: 16px; }
-  .btn-secundario { min-height: 44px; }
+  .btn-secundario, .btn-rutas, .accesos button, .coleccion button, .coleccion summary { min-height: 44px; }
+  .coleccion button { align-items: center; font-size: 0.8125rem; }
+  .coleccion summary { align-content: center; }
+  .accesos button { flex: 1; }
   .pestanas { gap: 0; padding: 0; }
-  .pestana, .pestana[aria-selected="true"] { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; font-size: 0.8125rem; font-weight: 600; }
+  .pestana, .pestana[aria-selected="true"] { flex: 1 0 auto; padding-inline: 8px; min-height: 44px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; font-size: 0.8125rem; font-weight: 600; }
   .pestana[aria-selected="false"] { color: var(--secundario); }
   .pestana[aria-selected="true"] { border-bottom-color: var(--senal); }
   .pestana:focus-visible { outline-offset: -3px; }
-  .cuerpo { grid-template-rows: auto minmax(180px, 1fr); }
+  .cuerpo, .cuerpo.sin-rutas { display: block; }
+  .coleccion { border-right: 0; border-bottom: 1px solid var(--linea); }
+  #btn-copiar { border: 0; border-radius: 0; background: none; }
   .resp-cuerpo { min-height: 140px; overflow: visible; }
 }

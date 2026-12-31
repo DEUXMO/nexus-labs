@@ -166,7 +166,17 @@
       }
       var statusText = status + ' ' + TEXTOS[status];
 
-      var ms = 4 + ((reqCount * 3 + url.length) % 14);
+      // Las cabeceras que mandaría un servidor real con esta misma respuesta.
+      var bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+      var cabeceras = [
+        ['Content-Type', payload.type && payload.title ? 'application/problem+json' : 'application/json'],
+        ['Content-Length', String(bytes)]
+      ];
+      if (!r || !r.libre) cabeceras.push(['RateLimit-Limit', String(rateLimit)], ['RateLimit-Remaining', String(Math.max(0, rateLimit - reqCount))]);
+      if (status === 201 && payload.data) cabeceras.push(['Location', ruta + '/' + payload.data.id]);
+      if (status === 401 && r && !r.libre) cabeceras.push(['WWW-Authenticate', 'Bearer']);
+      if (status === 405) cabeceras.push(['Allow', payload.allow]);
+      if (status === 429) cabeceras.push(['Retry-After', String(payload.retryAfterSec)]);
       var resp = {
         method: method,
         url: url,
@@ -174,7 +184,8 @@
         auth: auth,
         status: status,
         statusText: statusText,
-        ms: ms,
+        bytes: bytes,
+        cabeceras: cabeceras,
         remaining: Math.max(0, rateLimit - reqCount),
         rateLimit: rateLimit,
         reqCount: reqCount,
