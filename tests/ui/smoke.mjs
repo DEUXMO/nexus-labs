@@ -259,9 +259,12 @@ const foco = (page, id) => page.waitForFunction((i) => document.activeElement?.i
 // - Firefox anota en la consola que la política de seguridad bloqueó un script «data:» vacío: es
 //   Pyodide comprobando qué tipo de trabajador es (lo intenta y captura el bloqueo). Es correcto
 //   que se bloquee; no afecta al alumno.
+// - Firefox anota NS_BINDING_ABORTED cuando la prueba deja la página con el trabajador a medio descargar:
+//   la descarga la corta el propio cambio de página.
 const esperado = (t) => /Failed to load resource: the server responded with a status of (401|422|429)/.test(t)
   || /Content-Security-Policy: .*blocked a script \(script-src-elem\) at data:text\/javascript,/.test(t)
   || /^Refused to load data:text\/javascript, because it does not appear in the script-src directive/.test(t)
+  || (NAVEGADOR === 'firefox' && /NS_BINDING_ABORTED: ".*\/trabajador\.js"/.test(t))
   || estiloDeCaptura(t);
 for (const vista of vistas) {
   const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
@@ -2096,8 +2099,16 @@ if (process.env.LENGUAJES === '1') {
       } else {
         const editor = marco.locator(c.python ? 'textarea[aria-label="Tu código en Python"]' : c.editor);
         await escribir(editor, '');
-        await editor.pressSequentially(c.codigo); // como en el ejemplo: con sus espacios y un Enter por línea
-        if (c.python && (await editor.inputValue()) !== c.codigo) { fallan.push(`${c.id} (quedó otra sangría)`); continue; }
+        // Como en el ejemplo: con sus espacios y un Enter por línea. Tras el primer Enter se pierde el foco y se
+        // vuelve, como al cambiar de aplicación: no debe quedar el doble de sangría.
+        const corte = c.python ? c.codigo.indexOf('\n') + 1 : 0;
+        if (corte) {
+          await editor.pressSequentially(c.codigo.slice(0, corte));
+          await editor.evaluate((x) => { x.blur(); x.focus(); });
+        }
+        await editor.pressSequentially(c.codigo.slice(corte));
+        const quedo = await editor.inputValue();
+        if (c.python && quedo !== c.codigo) { fallan.push(`${c.id} (quedó otro texto: ${JSON.stringify(quedo)})`); continue; }
       }
       await page.click('#comprobar');
       const bien = await page.waitForSelector('.aula-resultado-exito', { timeout: c.python ? 90000 : 15000 }).then(() => true, () => false);

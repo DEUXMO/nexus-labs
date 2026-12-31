@@ -147,8 +147,8 @@
       if (!espacio) sugerida = null;
       if (e.inputType === 'insertText' && e.data === ':') alinearCierre();
     });
+    // Perder el foco no la olvida: quien cambia de aplicación tras Enter y vuelve sigue en la misma línea.
     texto.addEventListener('mousedown', function () { sugerida = null; });
-    texto.addEventListener('blur', function () { sugerida = null; });
 
     // Retroceso dentro de la sangría: quita un nivel entero, no un espacio (en el teléfono son cuatro toques menos).
     function retroceder() {
