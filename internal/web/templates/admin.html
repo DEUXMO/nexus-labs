@@ -74,7 +74,7 @@
       <section class="admin-bloque" id="rutas-academia" aria-labelledby="titulo-rutas">
         <div class="admin-bloque-cab">
           <h2 id="titulo-rutas">Rutas de la academia</h2>
-          <p>En Programación se gestionan el módulo y cada lenguaje por separado. Ocultar un lenguaje o una ruta no borra el avance de los estudiantes.</p>
+          <p>Donde se elige lenguaje o motor, el módulo y cada uno se gestionan por separado. Ocultar un lenguaje o una ruta no borra el avance de los estudiantes.</p>
         </div>
         {{if .SinBase}}<p class="admin-nota admin-nota-error" role="status"><span aria-hidden="true">! </span>Interruptores bloqueados mientras no haya conexión con PostgreSQL.</p>{{end}}
         <ul class="admin-rutas-lista">
@@ -86,11 +86,11 @@
                 <span class="ruta-icono" aria-hidden="true">{{template "icono-ruta" .Slug}}</span>
                 <span class="admin-ruta-info">
                   <span class="admin-ruta-titulo"><span class="ruta-num">{{numeroModulo $i}}</span> <strong>{{.Name}}</strong> <span class="admin-pill admin-pill-mini admin-pill-admin">Módulo</span></span>
-                  <span class="admin-ruta-meta">{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} lenguajes activos · {{.Base}} base + {{.Propios}} {{if eq .Propios 1}}propio{{else}}propios{{end}}{{else}}Módulo desactivado · {{len .Lenguajes}} lenguajes en pausa{{end}} · <code>{{or .Flag "aula"}}</code></span>
+                  <span class="admin-ruta-meta">{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} {{.Cosas}} activos · {{.Base}} base + {{.Propios}} {{if eq .Propios 1}}propio{{else}}propios{{end}}{{else}}Módulo desactivado · {{len .Lenguajes}} {{.Cosas}} en pausa{{end}} · <code>{{or .Flag "aula"}}</code></span>
                 </span>
                 <span class="admin-fila-fin">
                   {{template "pildora-ruta" .}}
-                  <span class="admin-desplegar"><span class="admin-si-cerrado">Ver lenguajes <span aria-hidden="true">▾</span></span><span class="admin-si-abierto">Ocultar lenguajes <span aria-hidden="true">▴</span></span></span>
+                  <span class="admin-desplegar"><span class="admin-si-cerrado">Ver {{.Cosas}} <span aria-hidden="true">▾</span></span><span class="admin-si-abierto">Ocultar {{.Cosas}} <span aria-hidden="true">▴</span></span></span>
                 </span>
               </summary>
               <div class="admin-lenguajes">
@@ -98,7 +98,7 @@
                   <div class="admin-fila">
                     <div class="admin-ruta-info">
                       <h3>Módulo completo<span class="admin-solo-pc"> · {{.Name}}</span></h3>
-                      <p class="admin-ruta-meta">{{if .Activa}}Visible para los estudiantes con los lenguajes activos de abajo.{{else}}Oculto para los estudiantes («Próximamente»). Al reactivarlo, cada lenguaje recupera su estado.{{end}}</p>
+                      <p class="admin-ruta-meta">{{if .Activa}}Visible para los estudiantes con los {{.Cosas}} activos de abajo.{{else}}Oculto para los estudiantes («Próximamente»). Al reactivarlo, cada {{.Cosa}} recupera su estado.{{end}}</p>
                     </div>
                     <div class="admin-fila-fin">
                       <span class="admin-pill {{if .Activa}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Activa}}<span aria-hidden="true">● </span>Activo{{else}}<span aria-hidden="true">○ </span>Desactivado{{end}}</span>
@@ -107,13 +107,13 @@
                   </div>
                   {{if .Confirmar}}
                   <div class="admin-confirmar" role="group" aria-label="Confirmar">
-                    <p>Desactivar todo el módulo <strong>{{.Name}}</strong> lo oculta a los estudiantes como «Próximamente» y deja sus lenguajes en pausa. <strong>Nadie pierde su avance</strong> y, al reactivarlo, cada uno recupera su estado.</p>
+                    <p>Desactivar todo el módulo <strong>{{.Name}}</strong> lo oculta a los estudiantes como «Próximamente» y deja sus {{.Cosas}} en pausa. <strong>Nadie pierde su avance</strong> y, al reactivarlo, cada uno recupera su estado.</p>
                     {{template "confirmar" (dict "Clave" .Clave "Abrir" .Slug "Ancla" (printf "modulo-%s" .Slug) "Texto" "Confirmar desactivar")}}
                   </div>
                   {{end}}
                 </div>
-                {{if not .Activa}}<p class="admin-nota">Módulo en pausa: ningún estudiante ve {{.Name}} ahora. Los lenguajes de abajo conservan su configuración y se reactivan igual cuando enciendas el módulo.</p>{{end}}
-                <div class="admin-lenguajes-cab"><h3 id="lenguajes-{{.Slug}}">Lenguajes<span class="admin-solo-pc"> dentro de {{.Name}}</span></h3><span>{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} activos{{else}}En pausa · {{.Activos}} {{if eq .Activos 1}}guardado activo{{else}}guardados activos{{end}}{{end}}</span></div>
+                {{if not .Activa}}<p class="admin-nota">Módulo en pausa: ningún estudiante ve {{.Name}} ahora. Los {{.Cosas}} de abajo conservan su configuración y se reactivan igual cuando enciendas el módulo.</p>{{end}}
+                <div class="admin-lenguajes-cab"><h3 id="lenguajes-{{.Slug}}">{{if eq .Cosa "motor"}}Motores{{else}}Lenguajes{{end}}<span class="admin-solo-pc"> dentro de {{.Name}}</span></h3><span>{{if .Activa}}{{.Activos}} de {{len .Lenguajes}} activos{{else}}En pausa · {{.Activos}} {{if eq .Activos 1}}guardado activo{{else}}guardados activos{{end}}{{end}}</span></div>
                 <ul class="admin-rutas-lista" aria-labelledby="lenguajes-{{.Slug}}">
                   {{range .Lenguajes}}
                   <li class="admin-lenguaje{{if or (not $m.Activa) (not .Activo)}} admin-oculta{{else if .Ultimo}} admin-ultimo{{end}}" id="lenguaje-{{.ID}}">
@@ -128,10 +128,10 @@
                         {{template "interruptor" (dict "Clave" .Clave "Activo" .Activo "Bloqueado" (or $.Admin.SinBase (not $m.Activa) .Ultimo) "Nombre" .Nombre "Abrir" $m.Slug "Ancla" (printf "lenguaje-%s" .ID))}}
                       </div>
                     </div>
-                    {{if .Ultimo}}<p class="admin-nota">Es el último lenguaje activo y no se puede desactivar solo. Para ocultar {{$m.Name}} a los estudiantes, usa el interruptor de <strong>Módulo completo</strong> arriba.</p>{{end}}
+                    {{if .Ultimo}}<p class="admin-nota">Es el último {{$m.Cosa}} activo y no se puede desactivar solo. Para ocultar {{$m.Name}} a los estudiantes, usa el interruptor de <strong>Módulo completo</strong> arriba.</p>{{end}}
                     {{if .Confirmar}}
                     <div class="admin-confirmar" role="group" aria-label="Confirmar">
-                      <p>Desactivar <strong>{{.Nombre}}</strong> lo quita de la portada, «¿Con qué lenguaje quieres aprender?» y Mi cuenta. <strong>Nadie pierde su avance:</strong> quien estaba en {{.Nombre}} escoge otro mientras tanto y retoma donde iba si vuelves a activarlo.</p>
+                      <p>Desactivar <strong>{{.Nombre}}</strong> lo quita {{if eq $m.Cosa "motor"}}de la página de la ruta{{else}}de la portada, «¿Con qué lenguaje quieres aprender?»{{end}} y Mi cuenta. <strong>Nadie pierde su avance:</strong> quien estaba en {{.Nombre}} escoge otro mientras tanto y retoma donde iba si vuelves a activarlo.</p>
                       {{template "confirmar" (dict "Clave" .Clave "Abrir" $m.Slug "Ancla" (printf "lenguaje-%s" .ID) "Texto" "Confirmar desactivar")}}
                     </div>
                     {{end}}

@@ -125,7 +125,11 @@ func New(o Options) (*Server, error) {
 		s.flags = flags.Set{}
 	}
 	for slug, c := range s.cursos {
-		s.cursos[slug] = c.SinPartesApagadas(s.flags.On)
+		c = c.SinPartesApagadas(s.flags.On)
+		if s.flags.On("catalogo-datos") {
+			c = c.PorMotores()
+		}
+		s.cursos[slug] = c
 	}
 	funcs := template.FuncMap{
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el

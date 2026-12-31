@@ -36,9 +36,11 @@ type opcionLenguaje struct {
 
 // fichaLenguaje es lo que la app sabe del lenguaje, o nil si el curso no tiene lenguajes.
 func fichaLenguaje(id string) *opcionLenguaje {
-	for i := range opcionesLenguaje {
-		if opcionesLenguaje[i].ID == id {
-			return &opcionesLenguaje[i]
+	for _, fichas := range [][]opcionLenguaje{opcionesLenguaje, opcionesMotor} {
+		for i := range fichas {
+			if fichas[i].ID == id {
+				return &fichas[i]
+			}
 		}
 	}
 	return nil
@@ -260,31 +262,43 @@ type lenguajesPropios struct {
 }
 
 func propiosDe(c *contenido.Curso) *lenguajesPropios {
-	var n []string
+	var n []contenido.Lenguaje
 	for _, v := range c.Variantes() {
-		n = append(n, v.Lenguajes[0].Nombre)
+		n = append(n, v.Lenguajes[0])
 	}
 	switch len(n) {
 	case 0:
 		return nil
 	case 1:
-		return &lenguajesPropios{n[0], "tiene"}
+		return &lenguajesPropios{n[0].Nombre, "tiene"}
 	}
-	return &lenguajesPropios{strings.Join(n[:len(n)-1], ", ") + " y " + n[len(n)-1], "tienen"}
+	return &lenguajesPropios{nombrar(n), "tienen"}
 }
 
-// cursoConLenguaje devuelve el primer curso abierto (en el orden de Rutas) que pide escoger lenguaje.
-func (s *Server) cursoConLenguaje() *contenido.Curso {
+// nombrar los une en una frase: «COBOL», «COBOL y C» o «COBOL, C y Lua».
+func nombrar(ls []contenido.Lenguaje) string {
+	n := make([]string, len(ls))
+	for i, l := range ls {
+		n[i] = l.Nombre
+	}
+	if len(n) < 2 {
+		return strings.Join(n, "")
+	}
+	return strings.Join(n[:len(n)-1], ", ") + " y " + n[len(n)-1]
+}
+
+// cursosConLenguaje son los cursos abiertos (en el orden de Rutas) que piden escoger lenguaje o motor.
+func (s *Server) cursosConLenguaje() []*contenido.Curso {
 	if !s.flags.On("aula") {
 		return nil
 	}
+	var out []*contenido.Curso
 	for _, r := range Rutas {
-		c := s.curso(r.Slug)
-		if s.rutaAbierta(r.Slug) && c != nil && c.RequiereLenguaje() {
-			return c
+		if c := s.curso(r.Slug); s.rutaAbierta(r.Slug) && c.RequiereLenguaje() {
+			out = append(out, c)
 		}
 	}
-	return nil
+	return out
 }
 
 // claveVariante guarda aparte, por alumno y curso, el lenguaje con el que sigue ahora. La elección entre los
@@ -313,6 +327,15 @@ func (s *Server) lenguajeDe(ctx context.Context, usuarioID string, c *contenido.
 	ahora, err := s.progreso.Lenguaje(ctx, usuarioID, c.Slug+claveVariante)
 	if err != nil {
 		return "", nil, err
+	}
+	if todos.Motores && compartido == "" && ahora == "" {
+		// Empezó antes de que se eligiera motor: sigue con el del último reto que hizo.
+		if ahora, err = s.motorPorAvance(ctx, usuarioID, todos); err != nil {
+			return "", nil, err
+		}
+		if todos.Variante(ahora) == nil {
+			compartido = ahora
+		}
 	}
 	switch {
 	case todos.Variante(ahora) != nil: // sigue un lenguaje con niveles propios
@@ -382,6 +405,9 @@ func lenguajesParaCambiar(c *contenido.Curso, activo, compartido string, hechos 
 // puedeCambiarLenguaje dice si aún no hizo ningún reto de los niveles que comparten Python y JavaScript.
 // Después, el lenguaje de esos niveles queda fijo.
 func puedeCambiarLenguaje(c *contenido.Curso, hechos map[string]bool) bool {
+	if c.Motores { // la consulta es la misma en PostgreSQL y en MySQL
+		return true
+	}
 	for _, nivel := range c.Niveles {
 		for _, r := range nivel.Retos {
 			if hechos[r.ID] {

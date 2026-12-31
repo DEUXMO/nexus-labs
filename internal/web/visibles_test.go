@@ -237,7 +237,7 @@ func TestCambiarVisibilidadProtegido(t *testing.T) {
 	if e := s.ajustes.Estado(); len(e) != 0 {
 		t.Errorf("no debía cambiar nada: %v", e)
 	}
-	for q, dice := range map[string]string{"no-existe": "no existe", "ultimo-lenguaje": "Es el último lenguaje activo", "modulo-pausa": "El módulo está desactivado", "sin-guardar": "No se pudo guardar el cambio"} {
+	for q, dice := range map[string]string{"no-existe": "no existe", "ultimo-lenguaje": "Es el último activo", "modulo-pausa": "El módulo está desactivado", "sin-guardar": "No se pudo guardar el cambio"} {
 		admin.debe("/admin?error="+q, []string{dice}, nil)
 	}
 }

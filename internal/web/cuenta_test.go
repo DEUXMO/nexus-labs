@@ -132,8 +132,8 @@ func TestMiCuentaSinCursoConLenguaje(t *testing.T) {
 	delete(s.cursos, "programacion")
 	s.cursos["docker"] = cursoDockerSintetico(t)
 
-	if c := s.cursoConLenguaje(); c != nil {
-		t.Errorf("no debía encontrar curso con lenguaje, encontró %v", c.Slug)
+	if cs := s.cursosConLenguaje(); len(cs) != 0 {
+		t.Errorf("no debía encontrar cursos con lenguaje, encontró %v", cs[0].Slug)
 	}
 	n := &navegador{t: t, h: s.Handler()}
 	n.entrarComoAna()
