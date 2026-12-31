@@ -15,6 +15,7 @@
   var avisoComprobar = document.getElementById('aviso-comprobar');
   var resultado = document.getElementById('resultado');
   var estadoEntorno = document.getElementById('estado-entorno');
+  var errorMotor = document.getElementById('error-motor'); // solo en los entornos con el programa de verdad
   var estadoEntornoTitulo = document.getElementById('estado-entorno-titulo');
   var estadoEntornoNota = document.getElementById('estado-entorno-nota');
   var estadoEntornoDesc = document.getElementById('estado-entorno-desc');
@@ -292,9 +293,19 @@
 
   function mostrarCargando(titulo, desc, nota) {
     if (!estadoEntorno) return;
+    if (errorMotor) { ponerProgreso(); return; } // su tarjeta ya viene escrita
     if (estadoEntornoTitulo) estadoEntornoTitulo.textContent = titulo || 'Preparando el entorno…';
     if (estadoEntornoDesc) estadoEntornoDesc.textContent = desc || 'Mientras termina de prepararse, puedes leer la explicación y pensar tu solución.';
     if (estadoEntornoNota) estadoEntornoNota.textContent = nota || 'Solo la primera vez';
+    estadoEntorno.hidden = false;
+  }
+
+  // Motores reales: la tarjeta ya viene escrita; aquí solo avanza la descarga (sin número: arrancando).
+  function ponerProgreso(p) {
+    var barra = document.getElementById('carga-progreso');
+    var conocido = typeof p === 'number' && p >= 0 && p <= 100;
+    if (conocido) barra.value = p; else barra.removeAttribute('value');
+    document.getElementById('carga-porcentaje').textContent = conocido ? Math.floor(p) + ' %' : '';
     estadoEntorno.hidden = false;
   }
 
@@ -555,7 +566,7 @@
         if (!entornoListo) {
           entornoListo = true;
           cargarEntorno();
-        } else if (generacionCarga > 0) {
+        } else if (generacionCarga > 0 && (!errorMotor || m.preparado)) { // un motor real avisa cuando ya responde
           // Antes de cargar el reto los botones siguen apagados: si no, lo que el alumno escribiera
           // en ese momento se perdería al llegar su código.
           ocultarCargando();
@@ -563,7 +574,13 @@
         }
         break;
       case 'estado':
-        if (m.fase === 'cargando') {
+        if (errorMotor && m.fase === 'error') {
+          ocultarCargando();
+          document.getElementById('error-motor-detalle').textContent = String(m.mensaje || '').slice(0, 300);
+          errorMotor.hidden = false;
+        } else if (errorMotor && m.fase === 'cargando') {
+          ponerProgreso(m.progreso);
+        } else if (m.fase === 'cargando') {
           mostrarCargando(m.mensaje || 'Cargando el motor en tu navegador…', 'Mientras termina de prepararse, ya puedes leer la explicación y pensar tu solución.', 'Solo la primera vez');
         } else if (m.fase === 'listo') {
           ocultarCargando();
@@ -736,5 +753,14 @@
   });
   // Lo mismo si lo que no llega es el editor: se vuelve a pedir una vez.
   setTimeout(function () { if (!entornoListo) marco.src = marco.src; }, 12000);
+  if (errorMotor) {
+    document.getElementById('reintentar-motor').addEventListener('click', function () {
+      errorMotor.hidden = true;
+      entornoListo = false;
+      ocupado(true);
+      ponerProgreso();
+      marco.src = marco.src;
+    });
+  }
   cargarDatos();
 })();
