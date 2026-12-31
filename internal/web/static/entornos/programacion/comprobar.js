@@ -263,14 +263,72 @@
     return partes.length ? 'Con ' + partes.join(', ') : 'Con los datos del enunciado';
   }
 
+  // ---------- La tabla de pruebas ----------
+  // Cada fila: { ok: true | false | null (sin probar), caso, esperado, obtenido }. «esperado» va vacío cuando
+  // decirlo sería regalar la respuesta, con la misma regla que compararPantallas.
+
+  function pares(caso, lang, spec, valor) {
+    return Object.keys(caso.variables || {}).map(function (k) {
+      var n = nombreEn(spec, k, lang);
+      return n + ' = ' + valor(n, k);
+    }).join('\n');
+  }
+
+  function filaPrograma(caso, r, lang, spec, ok) {
+    var salida = (r.salida || []).join('\n');
+    var tipos = Object.keys(caso.tipos || {});
+    var pantalla = (caso.salida || caso.muestra || []).map(function (x) { return textoDe(x, lang); }).join('\n');
+    var esperado = [pares(caso, lang, spec, function (n, k) { return mostrar(caso.variables[k], lang); }),
+      tipos.map(function (k) { return nombreEn(spec, k, lang) + ': ' + NOMBRE_TIPO[caso.tipos[k]]; }).join('\n'), pantalla,
+      (caso.no_muestra || []).map(function (x) { return 'sin «' + textoDe(x, lang) + '»'; }).join('\n')];
+    var obtenido = [pares(caso, lang, spec, function (n) { return n in r.vars ? mostrar(r.vars[n], lang) : 'no existe'; }),
+      tipos.map(function (k) { var n = nombreEn(spec, k, lang); return n + ': ' + (n in r.tipos ? NOMBRE_TIPO[r.tipos[n]] || r.tipos[n] : 'no existe'); }).join('\n'),
+      pantalla || caso.no_muestra ? salida || '(nada)' : ''];
+    return { ok: ok, esperado: esperado.filter(Boolean).join('\n'), obtenido: r.error ? 'Se detuvo con un error' : obtenido.filter(Boolean).join('\n') };
+  }
+
+  function filasDe(caso, r, motivo, lang, spec, lineas) {
+    var lls = caso.llamadas || [];
+    var datos = Object.keys(caso.entradas || {}).length ? describirEntradas(caso, lang, spec) : '';
+    var callar = !!motivo && (caso.ocultar_esperado || !!enLang(caso.mensaje, lang));
+    var filas = [];
+    if (!r.error) {
+      filas = lls.map(function (ll, i) {
+        var got = leidoLlamada(r, 'r' + i);
+        return { ok: igual(got, ll.devuelve), caso: (datos ? datos + ': ' : '') + describirLlamada(ll, lang, spec), esperado: mostrar(ll.devuelve, lang), obtenido: mostrar(got, lang) };
+      });
+    }
+    var solo = {};
+    Object.keys(caso).forEach(function (k) { if (k !== 'llamadas') solo[k] = caso[k]; });
+    var bien = !r.error && !revisarCaso(solo, r, lang, spec, lineas);
+    if (!filas.length || !bien || caso.variables || caso.tipos || caso.salida || caso.muestra || caso.no_muestra) {
+      var f = filaPrograma(caso, r, lang, spec, bien && (!!filas.length || !motivo));
+      f.caso = datos || (r.error && lls.length ? describirEntradas(caso, lang, spec) : 'Con los datos del enunciado');
+      filas.unshift(f);
+    }
+    // Un mensaje propio que no nombra lo esperado es una decisión del reto: la tabla tampoco lo dice.
+    filas.forEach(function (x) {
+      if (!x.ok && callar && (caso.ocultar_esperado || motivo.indexOf(x.esperado) < 0)) x.esperado = '';
+    });
+    return filas;
+  }
+
+  function sinProbar(casos, lang, spec) {
+    return casos.map(function (c) { return { ok: null, caso: describirEntradas(c, lang, spec), esperado: '', obtenido: '' }; });
+  }
+
   // Ejecuta todos los casos con la función «ejecutar» que da cada sitio (trabajador o Node):
   //   ejecutar(codigo, lang, nombresALeer) -> Promise<{ salida: [], vars: {}, tipos: {}, error: null | {...} }>
-  function evaluar(spec, codigo, lang, ejecutar) {
+  // El resultado es el del primer caso que falla. Con «alFallar», que lo recibe en ese momento, los demás se
+  // prueban también para la tabla: otro caso puede no terminar nunca, y quien llama pone el límite.
+  function evaluar(spec, codigo, lang, ejecutar, alFallar) {
     var casos = spec.casos || [];
     var detalle = [];
     var primeraSalida = null; // lo que mostró el programa con los datos del enunciado
+    var fallo = null;
     var i = 0;
     function siguiente() {
+      if (fallo && i >= casos.length) return fallo;
       if (i >= casos.length) {
         return { aprobado: true, mensaje: spec.exito || '¡Reto superado!', detalle: detalle, salida: primeraSalida || [] };
       }
@@ -290,9 +348,9 @@
         if (r.error && r.error.linea && r.error.linea <= lineas) r.error.texto = programa.split('\n')[r.error.linea - 1];
         var motivo = revisarCaso(caso, r, lang, spec, lineas);
         var cuando = describirEntradas(caso, lang, spec);
-        detalle.push({ ok: !motivo, texto: cuando + (motivo ? ': ' + motivo : ': bien.') });
-        if (motivo) {
-          return {
+        detalle.push.apply(detalle, filasDe(caso, r, motivo, lang, spec, lineas));
+        if (motivo && !fallo) {
+          fallo = {
             // Si el caso solo llama funciones, el mensaje ya nombra la llamada.
             aprobado: false, mensaje: motivo, cuando: lls.length && !caso.entradas ? '' : cuando, detalle: detalle, salida: r.salida || [],
             comparar: compararPantallas(caso, r, motivo, lang),
@@ -300,6 +358,10 @@
             linea: r.error && r.error.linea && r.error.linea <= lineas ? r.error.linea : null,
             original: r.error ? r.error.tipo + ': ' + r.error.mensaje : ''
           };
+          fallo.detalle = detalle.concat(sinProbar(casos.slice(i), lang, spec));
+          if (r.error || !alFallar || i === casos.length) return fallo;
+          alFallar(fallo);
+          fallo.detalle = detalle;
         }
         return siguiente();
       });
