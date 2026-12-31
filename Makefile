@@ -39,6 +39,8 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/git/probar.cjs
 	node tests/entornos/linux/probar.cjs
 	node tests/entornos/linux-vm/probar.mjs
+	# Teclea los 48 retos en la máquina; en tres partes a la vez tarda un tercio.
+	printf '%s\n' 1/3 2/3 3/3 | xargs -P 3 -I{} env PARTE={} node tests/entornos/git-vm/probar.mjs
 	node tests/entornos/seguridad/probar.cjs
 	node tests/entornos/programacion/cobol/probar.cjs
 	node tests/entornos/programacion/ensamblador/probar.cjs

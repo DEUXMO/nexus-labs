@@ -98,6 +98,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 8 retos LIN-1..2 aprueban con su solución y rechazan el estado inicial dentro de la máquina, y la terminal queda lista en menos de 10 s en un Android de gama baja",
 		Revisar:     "2027-03-31",
 	},
+	"entorno-git-vm": {
+		Descripcion: "Los retos GIT-1..10 con Git 2.47 de verdad en una máquina Linux que corre en el navegador, con servidor remoto y propuestas de cambio sin internet. Apagado, lo ven solo las cuentas de administrador",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 48 retos GIT-1..10 aprueban con su solución y rechazan el estado inicial y las trampas dentro de la máquina, y la terminal queda lista en menos de 10 s en un Android de gama baja",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-seguridad": {
 		Descripcion: "Laboratorio de Ciberseguridad Blue/Red/Purple aislado en memoria con retos SEG-1..16 (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
