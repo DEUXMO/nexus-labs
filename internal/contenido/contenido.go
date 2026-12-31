@@ -13,6 +13,7 @@ import (
 	"html/template"
 	"io/fs"
 	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -90,22 +91,35 @@ func (p PorLenguaje) TieneContenido() bool {
 	return false
 }
 
+// Archivo acompaña al programa principal en los retos de varios archivos.
+type Archivo struct {
+	Nombre string `json:"nombre"`
+	Codigo string `json:"codigo"`
+	Fijo   bool   `json:"fijo,omitempty"` // solo lectura: el alumno lo usa, pero no lo cambia
+}
+
+// Tipo es la extensión, para el distintivo de la pestaña.
+func (a Archivo) Tipo() string { return strings.TrimPrefix(path.Ext(a.Nombre), ".") }
+
+var nombreArchivo = regexp.MustCompile(`^[a-z][a-z_]*\.(py|js|json)$`)
+
 // Reto es un ejercicio del aula.
 type Reto struct {
-	ID          string          `json:"id"` // LOG-1.2.3: nivel LOG-1, paso 2, reto 3
-	Paso        int             `json:"paso"`
-	Tipo        string          `json:"tipo"` // base, trampa o caso
-	Titulo      string          `json:"titulo"`
-	Entorno     string          `json:"entorno,omitempty"`
-	Explicacion PorLenguaje     `json:"explicacion"`
-	Ejemplo     PorLenguaje     `json:"ejemplo"`
-	Despues     PorLenguaje     `json:"despues"` // texto opcional tras el ejemplo
-	Tarea       PorLenguaje     `json:"tarea"`
-	Pista       PorLenguaje     `json:"pista"`
-	Inicial     PorLenguaje     `json:"inicial"`
-	Escenario   json.RawMessage `json:"escenario,omitempty"`
-	Comprobar   json.RawMessage `json:"comprobar"` // lo interpreta el entorno (comprobar.js)
-	Exito       string          `json:"exito"`
+	ID          string               `json:"id"` // LOG-1.2.3: nivel LOG-1, paso 2, reto 3
+	Paso        int                  `json:"paso"`
+	Tipo        string               `json:"tipo"` // base, trampa o caso
+	Titulo      string               `json:"titulo"`
+	Entorno     string               `json:"entorno,omitempty"`
+	Explicacion PorLenguaje          `json:"explicacion"`
+	Ejemplo     PorLenguaje          `json:"ejemplo"`
+	Despues     PorLenguaje          `json:"despues"` // texto opcional tras el ejemplo
+	Tarea       PorLenguaje          `json:"tarea"`
+	Pista       PorLenguaje          `json:"pista"`
+	Inicial     PorLenguaje          `json:"inicial"`
+	Archivos    map[string][]Archivo `json:"archivos,omitempty"` // por lenguaje: los que acompañan al principal
+	Escenario   json.RawMessage      `json:"escenario,omitempty"`
+	Comprobar   json.RawMessage      `json:"comprobar"` // lo interpreta el entorno (comprobar.js)
+	Exito       string               `json:"exito"`
 
 	Nivel  *Nivel `json:"-"`
 	Indice int    `json:"-"` // posición dentro del nivel, desde 0
@@ -499,6 +513,13 @@ func validar(c *Curso, n *Nivel, r *Reto) error {
 	}
 	if len(c.Lenguajes) > 0 {
 		for _, l := range c.Lenguajes {
+			vistos := map[string]bool{"main.py": true, "main.js": true}
+			for _, a := range r.Archivos[l.ID] {
+				if vistos[a.Nombre] || !nombreArchivo.MatchString(a.Nombre) || a.Codigo == "" {
+					return fmt.Errorf("%s: archivo %q repetido, vacío o con un nombre que no vale en %s", r.ID, a.Nombre, l.Nombre)
+				}
+				vistos[a.Nombre] = true
+			}
 			for nombre, campo := range map[string]PorLenguaje{"explicacion": r.Explicacion, "tarea": r.Tarea, "pista": r.Pista, "inicial": r.Inicial} {
 				if nombre == "inicial" && campo.Vacio(l.ID) {
 					continue // editor vacío a propósito

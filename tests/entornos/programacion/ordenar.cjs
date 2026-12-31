@@ -49,7 +49,8 @@ let distintos = 0;
 for (const c of codigos.js) {
   const plano = c.replace(/^[ \t]+/gm, '');
   const r = ordenar(/`/.test(c) ? c : plano, 'js', '  ').codigo;
-  new vm.Script(`(async()=>{${r}\n})`);
+  // Los retos de varios archivos llevan import y export, que dentro de una función no valen.
+  if (!/^(import|export)\b/m.test(r)) new vm.Script(`(async()=>{${r}\n})`);
   assert.strictEqual(r.replace(/\s/g, ''), c.replace(/\s/g, ''));
   if (r.trimEnd() !== c.trimEnd()) distintos += 1;
 }

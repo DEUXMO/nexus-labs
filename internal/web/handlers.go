@@ -40,7 +40,8 @@ type pageData struct {
 	PruebaPasada string // el inicio dice si lo hecho sin cuenta quedó en ella
 
 	// Página de una ruta
-	Ruta *vistaRuta
+	Ruta    *vistaRuta
+	Candado *vistaBloqueado // el nivel aún no está abierto
 
 	// Mi cuenta
 	Cuenta *vistaCuenta

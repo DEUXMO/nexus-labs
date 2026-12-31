@@ -152,7 +152,7 @@ func TestEnlaceMiCuentaYAvisoComprobar(t *testing.T) {
 }
 
 func TestRutaPartesYResumenes(t *testing.T) {
-	c := cursoProgramacion(t)
+	c := cursoProgramacion(t).SinPartesApagadas(func(string) bool { return false })
 
 	// 1. Sin avance: todos los niveles traen resumen, Parte 1 es Actual y sus totales cuadran (5+3+4+3+2+2=19).
 	niveles, _ := calcularRuta(c, map[string]bool{})

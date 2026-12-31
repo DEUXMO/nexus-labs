@@ -32,6 +32,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los retos publicados se ejecutan y comprueban en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
 	},
+	"programacion-archivos": {
+		Descripcion: "Programación: la parte 7, con programas de varios archivos (nivel LOG-20). Apagado, la parte no se ve ni cuenta para el avance",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 6 retos LOG-20 aprueban con su solución en Python y JavaScript, rechazan el código inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-docker": {
 		Descripcion: "Taller Docker simulado en navegador con retos DOCK-1..8 (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
@@ -133,6 +139,12 @@ var Known = map[string]Flag{
 		Dueno:       "DEUXMO",
 		Criterio:    "Quien ya tenía retos hechos sigue donde iba y se cambia de motor en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
+	},
+	"progresion-guiada": {
+		Descripcion: "Niveles en orden: cada nivel se abre al completar el anterior. Se enciende por rutas en /admin (Etapa 27)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Con el candado puesto en una ruta durante dos semanas, ningún alumno pierde el acceso a un nivel que ya había empezado y nadie queda sin un nivel abierto",
+		Revisar:     "2027-06-30",
 	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",

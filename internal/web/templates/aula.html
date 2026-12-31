@@ -6,7 +6,7 @@
 {{$l := $.Aula.LenguajeID}}
 <div class="aula" id="aula" data-lenguaje-activo="{{$l}}"{{with .Lenguaje}} data-lenguaje-nombre="{{.Nombre}}"{{end}} data-entorno="{{.EntornoID}}"{{with .MotorDatos}} data-motor-datos="{{.}}"{{end}}{{if .PanelPropio}} data-panel-propio="si"{{end}}{{if .EditorVacio}} data-editor-vacio="si"{{end}}{{if $.Prueba}} data-prueba="si"{{end}} data-vista="reto" data-explicacion="abierta"
   data-reto="{{.Reto.ID}}" data-curso="{{.Curso.Slug}}"
-  data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}>
+  data-completado="{{if .Completado}}si{{else}}no{{end}}"{{if .Siguiente}} data-siguiente="{{.Siguiente}}"{{end}}{{with .Abre}} data-abre="Nivel {{.Numero}} completado (+{{.XP}} XP). El Nivel {{.Siguiente}} · {{.Nombre}} ya está disponible."{{end}}>
 
   {{if .PanelPropio}}
   <div class="avance-movil" data-ruta="{{.Curso.Slug}}">
@@ -114,8 +114,13 @@
             <div class="ide-lateral" id="ide-lateral">
               <div class="ide-lateral-cab"><p class="ide-rotulo" id="lateral-titulo">Explorador</p><button type="button" class="ide-mini" id="plegar-lateral" aria-label="Plegar el panel">‹</button></div>
               <div id="lateral-explorador" class="lateral-explorador">
+                {{if .Archivos}}
+                <ul><li>▾ nivel-{{.Nivel.Numero}}</li><li><button type="button" class="archivo-actual" data-archivo="" aria-pressed="true"><span aria-hidden="true">{{$l}}</span> {{.Archivo}} <small>Principal</small></button></li>{{range .Archivos}}<li><button type="button" data-archivo="{{.Nombre}}" aria-pressed="false"><span aria-hidden="true">{{.Tipo}}</span> {{.Nombre}}{{if .Fijo}} <small>Solo lectura</small>{{end}}</button></li>{{end}}</ul>
+                <p>Al ejecutar empieza <code>{{.Archivo}}</code>, que es el principal.</p>
+                {{else}}
                 <ul><li>▾ nivel-{{.Nivel.Numero}}</li><li class="archivo-actual" aria-current="true"><span aria-hidden="true">{{$l}}</span> {{.Archivo}} <small>Principal</small></li></ul>
                 <p>En este nivel trabajas en un solo archivo.</p>
+                {{end}}
               </div>
               <div id="lateral-buscar" class="lateral-buscar" hidden>
                 <label for="buscar-codigo" class="solo-lectores">Buscar en {{.Archivo}}</label>
@@ -127,11 +132,11 @@
             {{end}}
             <div class="ide-principal">
               <div class="ide-pestanas">
-                <span class="ide-pestana"{{if and $l (not .PanelPropio)}} data-tipo="{{$l}}"{{end}}>{{if .PanelPropio}}{{.NombreTaller}}{{else}}{{.Archivo}}{{end}}</span>
+                {{if .Archivos}}<div class="ide-archivos" role="group" aria-label="Archivos del programa"><button type="button" class="ide-pestana" data-tipo="{{$l}}" data-archivo="" aria-pressed="true">{{.Archivo}}</button>{{range .Archivos}}<button type="button" class="ide-pestana" data-tipo="{{.Tipo}}" data-archivo="{{.Nombre}}"{{if .Fijo}} data-fijo{{end}} aria-pressed="false">{{.Nombre}}</button>{{end}}</div>{{else}}<span class="ide-pestana"{{if and $l (not .PanelPropio)}} data-tipo="{{$l}}"{{end}}>{{if .PanelPropio}}{{.NombreTaller}}{{else}}{{.Archivo}}{{end}}</span>{{end}}
                 {{if .PanelPropio}}{{with .DetalleTaller}}<span class="taller-detalle">{{.}}</span>{{end}}{{with .Motor}}{{if not .Previa}}<a class="ide-mini motor-cambiar" href="{{.URLCambio}}">{{if .Real}}Usar el simulador ligero{{else}}Usar {{.Ficha.Nombre}}{{end}}</a>{{end}}{{end}}<button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
               </div>
               {{if not .PanelPropio}}
-              <div class="ide-camino"><div class="ide-acciones" role="group" aria-label="Acciones del código"><button type="button" class="ide-mini" id="copiar-codigo" hidden>Copiar código</button><button type="button" class="ide-mini" id="ordenar-codigo" hidden>Ordenar sangría</button><button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button></div><p id="aviso-accion" class="aviso-accion" role="status"></p><p class="ide-ruta-archivo">nivel-{{.Nivel.Numero}} › {{.Archivo}}</p></div>
+              <div class="ide-camino"><div class="ide-acciones" role="group" aria-label="Acciones del código"><button type="button" class="ide-mini" id="copiar-codigo" hidden>Copiar código</button><button type="button" class="ide-mini" id="ordenar-codigo" hidden>Ordenar sangría</button><button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button></div><p id="aviso-accion" class="aviso-accion" role="status"></p><p class="ide-ruta-archivo">nivel-{{.Nivel.Numero}} › <span id="ruta-archivo">{{.Archivo}}</span></p>{{if .Archivos}}<p class="archivo-fijo" id="archivo-fijo" role="status"></p>{{end}}</div>
               {{end}}
 
               {{with .Motor}}{{if .Previa}}
@@ -175,7 +180,7 @@
                 <dialog class="confirmar" id="confirmar-reinicio" aria-labelledby="titulo-reinicio">
                   <form method="dialog">
                     <h2 id="titulo-reinicio">¿Restaurar el código inicial?</h2>
-                    <p>Lo que escribiste en <code>{{.Archivo}}</code> se cambia por la plantilla del reto y no se puede recuperar.</p>
+                    <p>Lo que escribiste en {{if .Archivos}}todos los archivos{{else}}<code>{{.Archivo}}</code>{{end}} se cambia por la plantilla del reto y no se puede recuperar.</p>
                     <p class="confirmar-nota"><strong>Tu progreso sigue a salvo:</strong> los retos que ya aprobaste no se borran.</p>
                     <div class="confirmar-botones"><button class="ide-boton" value="" autofocus>Cancelar</button><button class="ide-boton confirmar-si" value="si">Sí, restaurar</button></div>
                   </form>

@@ -25,6 +25,12 @@
   var lenguaje = 'py';
   var comprobacion = null;
   var lineaError = null;
+  var errorEn = '';       // el archivo de esa línea; '' es el principal
+  // Los demás archivos del programa: { nombre: { codigo, fijo } }, o nada si es uno solo. El cuadro de texto tiene
+  // siempre el archivo abierto; mientras no es el principal, el código del principal espera en «principal».
+  var archivos = null;
+  var abierto = '';
+  var principal = '';
   var desdeCero = false; // el reto se escribe con el editor vacío: hay subrayado, paso a paso y revisión
 
   function avisar(tipo, datos) {
@@ -92,14 +98,15 @@
     var codigo = texto.value;
     var lineas = codigo.split('\n');
     var html = colorear(codigo).split('\n');
-    if (lineaError && html[lineaError - 1] !== undefined) {
+    var suya = errorEn === abierto ? lineaError : null;
+    if (suya && html[lineaError - 1] !== undefined) {
       html[lineaError - 1] = '<span class="linea-error">' + (html[lineaError - 1] || ' ') + '<span class="marca-error">✕ Línea ' + lineaError + '</span></span>';
     }
     // El salto final extra mantiene la última línea vacía con altura, igual que en el textarea.
     colores.innerHTML = html.join('\n') + '\n';
     var n = '';
     for (var i = 1; i <= lineas.length; i++) {
-      n += '<span' + (i === lineaError ? ' class="con-error"' : '') + '>' + i + '</span>';
+      n += '<span' + (i === suya ? ' class="con-error"' : '') + '>' + i + '</span>';
     }
     numeros.innerHTML = n;
   }
@@ -163,9 +170,7 @@
   // Al salir del editor el aula recibe ya lo último escrito: «Copiar código» no puede quedarse atrás.
   texto.addEventListener('blur', function () {
     if (avisoCodigo) pintarAviso();
-    if (!esperaCambio) return;
-    clearTimeout(esperaCambio);
-    avisarCambio();
+    if (esperaCambio) avisarCambio();
   });
 
   function revisarPronto() {
@@ -173,7 +178,7 @@
     var lang = lenguaje;
     var submodulo = SUBMODULOS[lang];
     var tipos = !!submodulo && submodulo.revisa === true; // TypeScript mira los tipos en todos sus retos
-    if (!tipos && (!desdeCero || lang !== 'py') || !texto.value.trim()) return;
+    if (abierto || !tipos && (!desdeCero || lang !== 'py') || !texto.value.trim()) return;
     var pedida = version;
     esperaRevision = setTimeout(function () {
       (tipos ? prepararSubmodulo(lang) : prepararPython()).then(function () {
@@ -190,6 +195,7 @@
   // ---------- Escritura ----------
 
   function insertar(trozo) {
+    if (texto.readOnly) return;
     texto.focus();
     // execCommand conserva el «deshacer» del navegador; si no existe, se inserta a mano.
     if (!document.execCommand || !document.execCommand('insertText', false, trozo)) {
@@ -207,12 +213,37 @@
     esperaCambio = setTimeout(avisarCambio, 300);
   }
   function avisarCambio() {
+    clearTimeout(esperaCambio);
     esperaCambio = null;
-    avisar('cambio', { codigo: texto.value });
+    if (!texto.readOnly) avisar('cambio', { codigo: texto.value, archivo: abierto });
+  }
+
+  // Guarda lo que hay en el cuadro de texto en su archivo.
+  function recoger() {
+    if (abierto) archivos[abierto].codigo = texto.value; else principal = texto.value;
+  }
+  function abrir(nombre) {
+    if (!archivos || nombre === abierto || (nombre && !Object.prototype.hasOwnProperty.call(archivos, nombre))) return;
+    if (esperaCambio) avisarCambio();
+    recoger();
+    abierto = nombre;
+    mostrarAbierto();
+  }
+  function mostrarAbierto() {
+    texto.value = abierto ? archivos[abierto].codigo : principal;
+    texto.readOnly = !!abierto && archivos[abierto].fijo;
+    texto.setAttribute('aria-label', abierto ? 'Archivo ' + abierto + (texto.readOnly ? ', solo lectura' : '') : 'Tu código en ' + NOMBRES[lenguaje]);
+    document.getElementById('solo-lectura').hidden = !texto.readOnly; // en el teléfono ocupa el sitio de los símbolos
+    document.getElementById('simbolos').hidden = texto.readOnly;
+    document.getElementById('editor').scrollTop = 0;
+    texto.setSelectionRange(0, 0);
+    quitarAviso();
+    pintar();
   }
 
   // Deja el cursor en la misma línea, y Ctrl + Z lo deshace de una vez.
   function ordenar() {
+    if (texto.readOnly) { avisar('ordenado', { cambios: 0 }); return; }
     var r = NexusOrdenar.ordenar(texto.value, lenguaje, SANGRIA[lenguaje]);
     if (r.linea) { enfocar(r.linea); avisar('ordenado', { linea: r.linea }); return; }
     if (r.cambios) {
@@ -379,11 +410,16 @@
   function correr(tipo, conPasos) {
     var lang = lenguaje;
     // Antes de ejecutar se guarda lo último escrito, por si el alumno pasa enseguida al siguiente reto.
-    clearTimeout(esperaCambio);
-    avisar('cambio', { codigo: texto.value });
+    avisarCambio();
+    recoger();
+    var otros;
+    if (archivos) {
+      otros = {};
+      Object.keys(archivos).forEach(function (n) { otros[n] = archivos[n].codigo; });
+    }
     var listo = lang === 'py' ? prepararPython() : prepararSubmodulo(lang);
     return listo.then(function () {
-      return pedir({ tipo: tipo, lang: lang, codigo: texto.value, comprobar: comprobacion, carpeta: (SUBMODULOS[lang] || {}).carpeta, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
+      return pedir({ tipo: tipo, lang: lang, codigo: principal, archivos: otros, comprobar: comprobacion, carpeta: (SUBMODULOS[lang] || {}).carpeta, desdeCero: desdeCero, pasos: conPasos === true }, TIEMPO_MAXIMO[lang]);
     }).then(function (r) {
       if (r && r.tiempoAgotado) {
         return { tiempoAgotado: true };
@@ -392,8 +428,9 @@
     });
   }
 
-  function marcarLinea(n) {
+  function marcarLinea(n, archivo) {
     lineaError = n || null;
+    errorEn = archivo || '';
     pintar();
   }
 
@@ -410,7 +447,7 @@
         avisar('salida', { texto: '', error: { mensaje: MENSAJE_TIEMPO, linea: null, original: detenido() } });
         return;
       }
-      marcarLinea(r.error ? r.error.linea : null);
+      if (r.error) marcarLinea(r.error.linea, r.error.archivo); else marcarLinea(null);
       avisar('salida', { texto: r.salida.join('\n'), error: r.error, pasos: r.pasos, registros: r.registros });
     }, function (err) {
       avisar('error', { mensaje: 'No se pudo ejecutar tu código: ' + err.message });
@@ -425,7 +462,7 @@
         avisar('resultado', { aprobado: false, mensaje: MENSAJE_TIEMPO, linea: null, original: detenido(), detalle: [], salida: [] });
         return;
       }
-      marcarLinea(r.aprobado ? null : r.linea);
+      marcarLinea(r.aprobado ? null : r.linea, r.archivo);
       avisar('resultado', r);
     }, function (err) {
       avisar('error', { mensaje: 'No se pudo comprobar tu código: ' + err.message });
@@ -454,13 +491,20 @@
         comprobacion = m.comprobar || null;
         desdeCero = m.desdeCero === true;
         texto.placeholder = desdeCero ? 'Escribe aquí tu programa…' : '';
-        texto.value = typeof m.codigo === 'string' ? m.codigo : '';
-        texto.setAttribute('aria-label', 'Tu código en ' + NOMBRES[lenguaje]);
+        clearTimeout(esperaCambio);
+        esperaCambio = null;
+        principal = typeof m.codigo === 'string' ? m.codigo : '';
+        archivos = null;
+        if (Array.isArray(m.archivos)) {
+          archivos = {};
+          m.archivos.forEach(function (a) { archivos[a.nombre] = { codigo: String(a.codigo), fijo: a.fijo === true }; });
+        }
+        abierto = archivos && typeof m.abierto === 'string' && archivos[m.abierto] ? m.abierto : '';
         texto.disabled = false;
         lineaError = null;
-        quitarAviso();
+        errorEn = '';
         mostrarSimbolos();
-        pintar();
+        mostrarAbierto();
         pintarLateral();
         // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando
         // el alumno escribe o pulsa Ejecutar/Comprobar. Así leer el reto no gasta datos del móvil.
@@ -469,6 +513,7 @@
         break;
       case 'ejecutar': ejecutar(m.pasos); break;
       case 'comprobar': comprobar(); break;
+      case 'abrir': abrir(String(m.archivo || '')); break;
       case 'enfocar': enfocar(m.linea); break;
       case 'ordenar': ordenar(); break;
       // Si el editor cargó antes que la página, su primer «listo» se perdió: aquí lo repite.

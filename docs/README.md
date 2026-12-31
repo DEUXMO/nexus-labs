@@ -39,9 +39,8 @@
   lleva a la página del curso).
 - Fase 2, P3 Ola 1 (Docker) y P3 Ola 2 (Web y API): pasan las pruebas automáticas y de pantalla en Chromium, Firefox y WebKit. Falta que el dueño revise textos y encienda `aula`, `entorno-programacion`, `entorno-docker`, `entorno-web` y `entorno-api` en Render cuando quiera abrirlos.
 - Propuesta pendiente de decidir: traer del editor anterior «Traza» (paso a paso) y «Variables» dentro de la caja.
-- Propuesta pendiente de decidir (dueño, 2026-12-11): niveles **en orden** con candado (los hechos y el actual se
-  abren; los siguientes se ven bloqueados hasta terminar el anterior). Hoy están **libres** a propósito, para
-  poder probar cualquier nivel. Se cambiaría en `calcularRuta` (`ruta.go`) y en `handleAulaReto`.
+- Niveles **en orden** con candado (Etapa 27): hechos, con el interruptor `progresion-guiada` apagado. Al añadirlo a `FLAGS` sale
+  en `/admin` la sección «Niveles en orden»; mientras no se ponga allí el candado, los niveles siguen **libres**.
 - Después: **Guía Rápida + Radar**, motor semanal multi-fuente y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura

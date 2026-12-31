@@ -29,6 +29,7 @@
     </div>
     <nav class="admin-nav" aria-label="Secciones del panel">
       <a href="#rutas-academia">Rutas</a>
+      {{if .Candado}}<a href="#orden">Orden</a>{{end}}
       <a href="/admin/fuentes">Fuentes{{with .Fuentes}}{{with .Pendientes}} ({{len .}}){{end}}{{end}}</a>
       <a href="/admin/cuentas">Cuentas</a>
       <a href="#actividad">Actividad</a>
@@ -164,6 +165,51 @@
           {{end}}
         </ul>
       </section>
+
+      {{with .Candado}}
+      <section class="admin-bloque" id="orden" aria-labelledby="titulo-orden">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-orden">Niveles en orden con candado</h2>
+          <p>Con el candado puesto, cada nivel se abre al completar el anterior. Quitarlo es inmediato y no toca el avance de nadie.</p>
+        </div>
+        <div class="admin-lenguaje" id="orden-todas">
+          <div class="admin-fila">
+            <div class="admin-ruta-info">
+              <h3>Candado general</h3>
+              <p class="admin-ruta-meta">{{if .Puesto}}{{if eq .ConOrden (len .Rutas)}}Todas las rutas van en orden.{{else}}{{.ConOrden}} de {{len .Rutas}} rutas van en orden; las demás son de acceso libre.{{end}}{{else}}Ahora todas las rutas son de acceso libre. Al ponerlo irán en orden las que abajo dicen «En orden».{{end}}</p>
+            </div>
+            <div class="admin-fila-fin">
+              <span class="admin-pill {{if .Puesto}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Puesto}}<span aria-hidden="true">● </span>Puesto{{else}}<span aria-hidden="true">○ </span>Quitado{{end}}</span>
+              {{template "interruptor" (dict "Clave" "candado:todas" "Activo" .Puesto "Bloqueado" $.Admin.SinBase "Nombre" "Candado general" "Abrir" "" "Ancla" "orden")}}
+            </div>
+          </div>
+          {{if .Confirmar}}
+          <div class="admin-confirmar" role="group" aria-label="Confirmar">
+            <p>Quitar el candado general deja abiertos todos los niveles de todas las rutas. <strong>Nadie pierde su avance</strong> y cada ruta conserva su ajuste para cuando lo vuelvas a poner.</p>
+            {{template "confirmar" (dict "Clave" "candado:todas" "Abrir" "" "Ancla" "orden" "Texto" "Quitar el candado")}}
+          </div>
+          {{end}}
+        </div>
+        <ul class="admin-rutas-lista" aria-label="Candado de cada ruta">
+          {{range .Rutas}}
+          <li class="admin-lenguaje{{if not $.Admin.Candado.Puesto}} admin-oculta{{end}}">
+            <div class="admin-fila">
+              <div class="admin-ruta-info">
+                <h4>{{.Numero}} {{.Nombre}}</h4>
+                <p class="admin-ruta-meta">{{.Niveles}} niveles</p>
+              </div>
+              <form class="admin-fila-fin" method="post" action="/admin/visibilidad">
+                <span class="admin-pill {{if .Puesto}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Puesto}}En orden{{else}}Acceso libre{{end}}</span>
+                <input type="hidden" name="clave" value="{{.Clave}}">
+                <button class="boton boton-secundario admin-btn-mini" type="submit" name="activo" value="{{if .Puesto}}no{{else}}si{{end}}"{{if $.Admin.SinBase}} disabled{{end}}>{{if .Puesto}}Pasar a libre{{else}}Poner candado{{end}}<span class="solo-lectores"> en {{.Nombre}}</span></button>
+              </form>
+            </div>
+          </li>
+          {{end}}
+        </ul>
+        <p class="admin-flags-nota">Siempre se cumple: el nivel 1 está abierto, también para probar sin cuenta; un nivel completado o empezado no se vuelve a cerrar; y los administradores pueden abrir cualquiera.</p>
+      </section>
+      {{end}}
 
       {{with .Motores}}
       <section class="admin-bloque" id="motores" aria-labelledby="titulo-motores">
