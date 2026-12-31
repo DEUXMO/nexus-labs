@@ -6,7 +6,7 @@
     <p class="tarjeta-nivel-cab"><span class="tarjeta-nivel-num" aria-hidden="true">{{printf "%02d" .Numero}}</span><span class="tarjeta-nivel-estado">{{if .Candado}}{{template "icono-candado"}} {{if .URL}}Bloqueado para alumnos{{else}}Bloqueado{{end}}{{else if eq .Estado "hecho"}}<span aria-hidden="true">✓</span> Completado{{else if eq .Estado "pronto"}}Próximamente{{else if $aqui}}<span aria-hidden="true">◉</span> {{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}{{else if eq .Estado "en-curso"}}<span aria-hidden="true">◉</span> En curso{{else}}<span aria-hidden="true">○</span> Pendiente{{end}}</span></p>
     <p class="tarjeta-nivel-numero">Nivel {{.Numero}}{{if .EsFinal}} <span class="nivel-final-marca" aria-hidden="true">Proyecto final</span>{{end}}</p>
     <h4>{{.Nombre}}</h4>
-    {{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}
+    {{if not $.SinResumen}}{{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}{{end}}
     {{if and .Candado (not .URL)}}<p class="tarjeta-nivel-falta" id="falta-{{.Numero}}">{{template "falta" .Candado}}</p>{{end}}
     {{if .Retos}}
     <dl class="tarjeta-nivel-datos">
@@ -147,12 +147,12 @@
           {{with .Resumen}}<p class="parte-resumen">{{.}}</p>{{end}}
           {{if and .Cerrada (not $.Ruta.ModoAdmin)}}{{with (index .Niveles 0).Candado}}<p class="parte-cerrada"><span>{{template "icono-candado"}} Esta parte se abre al completar el <strong>Nivel {{.Anterior.Numero}}</strong>. Vas en el <strong>Nivel {{.Ir.Numero}}</strong> ({{.Ir.Hechos}} de {{.Ir.Retos}} retos).</span> <a class="boton boton-secundario" href="{{.Ir.URL}}">Ir al Nivel {{.Ir.Numero}} <span aria-hidden="true">→</span></a></p>{{end}}{{end}}
         </div>
-        {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
+        {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con "SinResumen" (eq $.Ruta.Ruta.Slug "programacion"))}}
       </section>
       {{end}}
     </div>
     {{else}}
-    {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
+    {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con "SinResumen" (eq $.Ruta.Ruta.Slug "programacion"))}}
     {{end}}
   </section>
   {{else}}
