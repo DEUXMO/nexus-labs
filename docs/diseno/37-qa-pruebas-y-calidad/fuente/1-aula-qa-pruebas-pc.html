@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 37 · Aula QA: pruebas, falso verde y carga (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --c-linea: #7e90aa;
+      --ruta-qa: #34d399;
+      --tinta-qa: #032217;
+      --qa-suave: rgb(52 211 153 / 0.13);
+      --qa-borde: rgb(52 211 153 / 0.44);
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --c-linea: #4a5a70;
+      --ruta-qa: #065f46;
+      --tinta-qa: #ffffff;
+      --qa-suave: rgb(6 95 70 / 0.09);
+      --qa-borde: rgb(6 95 70 / 0.36);
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: var(--fuente);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    code, pre, .mono, .code-wrap, .diff-box, .fail-expr, .mini-ejemplo { font-family: var(--mono); font-variant-ligatures: none; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ruta-qa); outline-offset: 2px; }
+
+    /* Barra de estados de la maqueta */
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12px; font-weight: 600;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--ruta-qa); background: var(--qa-suave); color: var(--ruta-qa);
+    }
+
+    /* Cabecera del aula */
+    .aula-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 24px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .head-izq { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14.5px; text-decoration: none; letter-spacing: 0.04em; white-space: nowrap; }
+    .logo svg { width: 22px; height: 22px; flex: none; }
+    .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secundario); min-width: 0; flex-wrap: wrap; }
+    .crumb a { text-decoration: none; }
+    .crumb a:hover { color: var(--texto); text-decoration: underline; }
+    .ruta-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 10px; border-radius: 999px;
+      background: var(--qa-suave); border: 1px solid var(--qa-borde);
+      color: var(--ruta-qa); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .head-der { display: flex; align-items: center; gap: 10px; flex: none; }
+    .pasos { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secundario); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--borde-control); display: inline-block; }
+    .dot.ok { background: var(--exito); border-color: var(--exito); }
+    .dot.now { background: var(--ruta-qa); border-color: var(--ruta-qa); }
+    .pill-engine {
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); color: var(--secundario); font-size: 12px; font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-ghost {
+      min-height: 36px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: var(--ruta-qa); }
+
+    /* Distribución principal */
+    .workspace {
+      flex: 1; display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 16px; padding: 16px 24px 20px;
+      max-width: 1440px; width: 100%; margin-inline: auto;
+    }
+    @media (max-width: 1320px) {
+      .workspace { grid-template-columns: 296px minmax(0, 1fr); padding: 14px 18px 18px; gap: 14px; }
+    }
+
+    /* Carril de guía */
+    .guia-rail {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-top: 3px solid var(--ruta-qa); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; gap: 14px;
+      align-self: start;
+    }
+    .guia-kicker {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--secundario); font-weight: 700;
+    }
+    .guia-kicker .nivel-id { color: var(--ruta-qa); font-family: var(--mono); }
+    .guia-rail h1 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; }
+    .paso-bloque {
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      border-radius: 10px; padding: 12px;
+    }
+    .paso-bloque h2 {
+      margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--ruta-qa);
+    }
+    .paso-bloque p { margin: 0; font-size: 13px; color: var(--texto); line-height: 1.5; }
+    .paso-bloque .mini-ejemplo {
+      margin: 8px 0 0; padding: 8px 10px; border-radius: 7px;
+      background: var(--superficie); border: 1px solid var(--linea);
+      font-family: var(--mono); font-size: 11.5px; line-height: 1.5; color: var(--texto);
+      overflow-x: auto;
+    }
+    .meta-reglas { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: var(--secundario); }
+    .meta-reglas li { margin-bottom: 3px; }
+    .meta-reglas strong { color: var(--texto); }
+
+    /* Acordeón MWG */
+    details.pista {
+      border: 1px solid var(--linea); border-radius: 10px;
+      background: var(--superficie-elevada); overflow: clip;
+    }
+    details.pista > summary {
+      list-style: none; display: flex; align-items: center; gap: 8px;
+      padding: 10px 12px; font-size: 13px; font-weight: 700; color: var(--texto);
+      cursor: pointer; user-select: none;
+    }
+    details.pista > summary::-webkit-details-marker { display: none; }
+    details.pista > summary::before {
+      content: ""; width: 0; height: 0; flex: none;
+      border-left: 5px solid currentColor;
+      border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+      transition: rotate 0.18s ease;
+    }
+    details.pista[open] > summary::before { rotate: 90deg; }
+    details.pista .pista-body {
+      padding: 0 12px 12px; font-size: 12.5px; color: var(--secundario); line-height: 1.5;
+      border-top: 1px solid var(--linea); padding-top: 10px;
+    }
+    details.pista::details-content { interpolate-size: allow-keywords; overflow: clip; contain: layout; }
+
+    /* Columna práctica: editor + resultados */
+    .practica-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    }
+
+    /* Pestañas de archivos MWG */
+    .editor-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 14px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      min-height: 44px;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; }
+    .tablist [role="tab"] {
+      position: relative; background: transparent; border: 0;
+      padding: 10px 14px; font-size: 12.5px; font-weight: 700; color: var(--secundario);
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none;
+      min-height: 42px;
+    }
+    .tablist [role="tab"][aria-selected="true"] { color: var(--texto); }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--ruta-qa);
+    }
+    .file-mode {
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      border: 1px solid var(--linea); background: var(--fondo-codigo); color: var(--secundario);
+    }
+    .file-mode.edit { color: var(--ruta-qa); border-color: var(--qa-borde); background: var(--qa-suave); }
+    .editor-meta { font-size: 11.5px; color: var(--secundario); white-space: nowrap; font-family: var(--mono); }
+
+    .code-wrap {
+      background: var(--fondo-codigo); padding: 10px 0; overflow-x: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 1.62;
+    }
+    .code-line {
+      display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px;
+      padding: 0 14px 0 0; white-space: pre; min-height: 20px;
+    }
+    .code-line.err-line { background: var(--error-fondo); border-left: 3px solid var(--error-borde); }
+    .code-line.warn-line { background: var(--aviso-fondo); border-left: 3px solid var(--aviso-borde); }
+    .code-line.ok-line { background: var(--exito-fondo); border-left: 3px solid var(--exito); }
+    .ln { text-align: right; color: var(--c-linea); user-select: none; padding-right: 4px; }
+    .k { color: var(--c-clave); font-weight: 600; }
+    .s { color: var(--c-cadena); }
+    .n { color: var(--c-numero); }
+    .cm { color: var(--c-comentario); font-style: italic; }
+
+    /* Acciones del editor */
+    .acciones-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 14px; background: var(--superficie); border-top: 1px solid var(--linea);
+    }
+    .acciones-izq { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .acciones-der { display: flex; align-items: center; gap: 8px; }
+    .estado-motor { font-size: 12px; color: var(--secundario); }
+    .btn-sec {
+      min-height: 38px; padding: 0 14px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 13px; font-weight: 700;
+    }
+    .btn-sec:hover { border-color: var(--ruta-qa); }
+    .btn-prim {
+      min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid var(--ruta-qa); background: var(--ruta-qa);
+      color: var(--tinta-qa); font-size: 13px; font-weight: 800;
+    }
+    .btn-prim.aprobado {
+      background: var(--exito); border-color: var(--exito); color: #052e16;
+    }
+    [data-theme="claro"] .btn-prim.aprobado { color: #ffffff; }
+    .btn-sec[disabled], .btn-prim[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+    /* Panel de resultados de pruebas */
+    .res-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 16px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    .res-titulo { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; }
+    .res-contadores { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .st-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--secundario);
+      white-space: nowrap;
+    }
+    .st-pill.ok { color: var(--exito-texto); background: var(--exito-fondo); border-color: var(--exito); }
+    .st-pill.err { color: var(--error); background: var(--error-fondo); border-color: var(--error-borde); }
+    .st-pill.warn { color: var(--aviso-texto); background: var(--aviso-fondo); border-color: var(--aviso-borde); }
+    .st-pill.qa { color: var(--ruta-qa); background: var(--qa-suave); border-color: var(--qa-borde); }
+
+    .res-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Paso de comprobación */
+    .step-card {
+      border: 1px solid var(--linea); border-radius: 11px; padding: 12px 14px;
+      background: var(--fondo-codigo); display: flex; flex-direction: column; gap: 8px;
+    }
+    .step-card.ok { border-color: var(--exito); background: var(--exito-fondo); }
+    .step-card.warn { border-color: var(--aviso-borde); border-width: 2px; background: var(--aviso-fondo); }
+    .step-card.err { border-color: var(--error-borde); background: var(--error-fondo); }
+    .step-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .step-label { font-size: 13.5px; font-weight: 800; color: var(--texto); display: inline-flex; align-items: center; gap: 8px; }
+    .step-card.warn .step-label { color: var(--aviso-texto); }
+    .step-card.ok .step-label { color: var(--exito-texto); }
+    .step-card.err .step-label { color: var(--error); }
+    .step-msg { margin: 0; font-size: 13px; color: var(--texto); line-height: 1.5; }
+
+    /* Diff del programa defectuoso (falso verde) */
+    .diff-box {
+      border: 1px solid var(--aviso-borde); border-radius: 9px; overflow: hidden;
+      background: var(--fondo-codigo); font-family: var(--mono); font-size: 12px;
+    }
+    .diff-head {
+      padding: 6px 12px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      font-family: var(--fuente); font-size: 12px; font-weight: 700; color: var(--secundario);
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .diff-line { padding: 4px 12px; white-space: pre; overflow-x: auto; }
+    .diff-line.rem { background: var(--exito-fondo); color: var(--exito-texto); }
+    .diff-line.add { background: var(--error-fondo); color: var(--error); }
+
+    /* Lista de pruebas */
+    .tests-list { display: flex; flex-direction: column; gap: 7px; }
+    .test-row {
+      border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo-codigo);
+      overflow: clip;
+    }
+    .test-row.ok { border-left: 3px solid var(--exito); }
+    .test-row.err { border-left: 3px solid var(--error-borde); border-color: var(--error-borde); }
+    .test-static {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; font-size: 12.5px;
+    }
+    .test-name { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--texto); min-width: 0; }
+    .test-time { font-family: var(--mono); font-size: 11.5px; color: var(--secundario); white-space: nowrap; }
+    details.test-fail > summary {
+      list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; cursor: pointer; background: var(--error-fondo);
+    }
+    details.test-fail > summary::-webkit-details-marker { display: none; }
+    .sum-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .sum-left::before {
+      content: ""; width: 0; height: 0; flex: none;
+      border-left: 5px solid var(--error);
+      border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+      transition: rotate 0.16s ease;
+    }
+    details.test-fail[open] > summary .sum-left::before { rotate: 90deg; }
+    .fail-detail {
+      padding: 12px; border-top: 1px solid var(--error-borde);
+      background: var(--fondo-codigo); display: flex; flex-direction: column; gap: 10px;
+    }
+    .fail-expr {
+      padding: 8px 11px; border-radius: 8px; background: var(--superficie);
+      border: 1px solid var(--linea); font-family: var(--mono); font-size: 12px; color: var(--error);
+    }
+    .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .cmp-box {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--linea); background: var(--superficie);
+    }
+    .cmp-box span { display: block; font-size: 11.5px; color: var(--secundario); font-weight: 700; }
+    .cmp-box strong { font-family: var(--mono); font-size: 15px; color: var(--texto); }
+    .cmp-box.exp strong { color: var(--exito-texto); }
+    .cmp-box.got strong { color: var(--error); }
+
+    /* Barra de carga MWG */
+    .carga-card {
+      border: 1px solid var(--qa-borde); border-radius: 12px;
+      background: var(--superficie-elevada); padding: 18px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .carga-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .carga-top strong { font-size: 14px; color: var(--texto); }
+    .carga-pct { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ruta-qa); }
+    progress.qa-progress {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 10px; border: 0 solid; border-radius: 999px;
+      background: var(--fondo-codigo); overflow: clip;
+    }
+    progress.qa-progress::-webkit-progress-bar { background: transparent; }
+    progress.qa-progress::-webkit-progress-value { background: var(--ruta-qa); border-radius: 999px; transition: inline-size 0.3s; }
+    progress.qa-progress::-moz-progress-bar { background: var(--ruta-qa); border-radius: 999px; transition: inline-size 0.3s; }
+    .carga-desc { margin: 0; font-size: 12.5px; color: var(--secundario); }
+
+    /* Estado vacío */
+    .vacio-box {
+      border: 1px dashed var(--borde-control); border-radius: 12px;
+      padding: 24px; text-align: center; background: var(--fondo-codigo);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .vacio-box strong { font-size: 14px; color: var(--texto); }
+    .vacio-box p { margin: 0; font-size: 13px; color: var(--secundario); max-width: 52ch; }
+
+    /* Lista compacta de defectos detectados (aprobado) */
+    .mut-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mut-chip {
+      padding: 9px 11px; border-radius: 9px; border: 1px solid var(--exito);
+      background: var(--fondo-codigo); font-size: 12px;
+    }
+    .mut-chip strong { display: block; color: var(--exito-texto); margin-bottom: 2px; }
+    .mut-chip span { color: var(--secundario); font-family: var(--mono); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de maqueta">
+    <span><strong>Etapa 37 · 37_1 Aula QA (PC 1440 px)</strong> · Python, pytest 9.2 y falso verde</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-fallo" aria-pressed="true">Alguna falla (QA-2)</button>
+      <button type="button" class="modo-btn" data-est="est-falso-verde" aria-pressed="false">Pasan, no detectan fallo (QA-3)</button>
+      <button type="button" class="modo-btn" data-est="est-aprobado" aria-pressed="false">Aprobado (QA-3)</button>
+      <button type="button" class="modo-btn" data-est="est-carga" aria-pressed="false">Primera carga</button>
+      <button type="button" class="modo-btn" data-est="est-sin-ejecutar" aria-pressed="false">Sin ejecutar</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="aula-head">
+    <div class="head-izq">
+      <a class="logo" href="#inicio">
+        <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+          <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+        </svg>
+        NEXUS LABS
+      </a>
+      <nav class="crumb" aria-label="Ruta actual">
+        <a href="#rutas">Rutas</a>
+        <span aria-hidden="true">/</span>
+        <span class="ruta-chip">09 · Pruebas y Calidad (QA)</span>
+        <span aria-hidden="true">/</span>
+        <strong id="crumb-nivel">QA-2 · Tu primera prueba con pytest</strong>
+      </nav>
+    </div>
+    <div class="head-der">
+      <div class="pasos" aria-label="Progreso del nivel">
+        <span class="dot ok" aria-hidden="true"></span>
+        <span class="dot now" id="dot-2" aria-hidden="true"></span>
+        <span class="dot" id="dot-3" aria-hidden="true"></span>
+        <span class="dot" aria-hidden="true"></span>
+        <span id="paso-txt">Reto 2 de 4</span>
+      </div>
+      <span class="pill-engine">Python · pytest 9.2</span>
+      <button type="button" class="btn-ghost" id="btn-tema-cab">Tema claro</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Carril izquierdo de guía -->
+    <aside class="guia-rail" aria-label="Guía del reto">
+      <div class="guia-kicker">
+        <span class="nivel-id" id="guia-id">QA-2.2</span>
+        <span>Parte 1 · Empezar a probar</span>
+      </div>
+      <h1 id="guia-titulo">Lee un fallo y corrige la expectativa</h1>
+
+      <section class="paso-bloque" aria-labelledby="t-aprende">
+        <h2 id="t-aprende">1 · Aprende</h2>
+        <p id="txt-aprende">Cada prueba tiene tres pasos: preparar datos, ejecutar la función y comprobar el resultado. Cuando una comprobación falla, pytest muestra la línea exacta, lo que esperabas y lo que devolvió el programa.</p>
+      </section>
+
+      <section class="paso-bloque" aria-labelledby="t-ejemplo">
+        <h2 id="t-ejemplo">2 · Mira el ejemplo</h2>
+        <p>Reglas de <strong>envio.py</strong> (solo lectura):</p>
+        <ul class="meta-reglas">
+          <li><strong>Gratis (0):</strong> total desde 100.000 o si es socio.</li>
+          <li><strong>Estándar (12.000):</strong> resto de compras válidas.</li>
+          <li><strong>Error:</strong> lanza ValueError si total es negativo.</li>
+        </ul>
+        <pre class="mini-ejemplo">def test_gratis_por_socio():
+    res = costo_envio(25000, True)
+    assert res == 0</pre>
+      </section>
+
+      <section class="paso-bloque" aria-labelledby="t-tarea">
+        <h2 id="t-tarea">3 · Tu tarea</h2>
+        <p id="txt-tarea">Ejecuta la batería de pruebas en test_envio.py, abre el detalle de la prueba que falla y corrige el valor esperado para que coincida con la regla de envío estándar.</p>
+      </section>
+
+      <details class="pista" id="det-pista">
+        <summary>Ver pista</summary>
+        <div class="pista-body" id="txt-pista">En test_envio.py línea 14 se espera 5 para una compra de 50.000 sin ser socio. La tarifa estándar definida en envio.py es 12000.</div>
+      </details>
+    </aside>
+
+    <!-- Columna práctica -->
+    <div class="practica-col">
+      <!-- Editor de archivos -->
+      <section class="panel" aria-label="Editor de código de QA">
+        <div class="editor-bar">
+          <div class="tablist" focusgroup="tablist nomemory" aria-label="Archivos del reto">
+            <button type="button" role="tab" id="ftab-test" aria-selected="true" focusgroupstart>
+              <span>test_envio.py</span>
+              <span class="file-mode edit">Editable</span>
+            </button>
+            <button type="button" role="tab" id="ftab-envio" aria-selected="false">
+              <span>envio.py</span>
+              <span class="file-mode">Solo lectura</span>
+            </button>
+          </div>
+          <span class="editor-meta" id="editor-meta">Python 3.14 · UTF-8</span>
+        </div>
+
+        <div role="tabpanel" id="fpanel-test" aria-labelledby="ftab-test" tabindex="0">
+          <div class="code-wrap" id="code-test"></div>
+        </div>
+        <div role="tabpanel" id="fpanel-envio" aria-labelledby="ftab-envio" hidden>
+          <div class="code-wrap" id="code-envio"></div>
+        </div>
+
+        <div class="acciones-bar">
+          <div class="acciones-izq">
+            <button type="button" class="btn-sec" id="btn-reiniciar">Reiniciar</button>
+            <span class="estado-motor" id="estado-motor" role="status" aria-live="polite">Listo · 6 pruebas encontradas en test_envio.py</span>
+          </div>
+          <div class="acciones-der">
+            <button type="button" class="btn-sec" id="btn-ejecutar">Ejecutar</button>
+            <button type="button" class="btn-prim" id="btn-comprobar">Comprobar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Resultado de pruebas -->
+      <section class="panel" aria-label="Resultado de las pruebas">
+        <div class="res-head">
+          <div class="res-titulo">
+            <span id="res-titulo-txt">Resultado de pytest</span>
+          </div>
+          <div class="res-contadores" id="res-contadores"></div>
+        </div>
+        <div class="res-body" id="res-body"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const CODE_ENVIO = [
+        `<span class="cm"># Programa bajo prueba (solo lectura)</span>`,
+        `<span class="k">def</span> costo_envio(total, socio):`,
+        `    <span class="k">if</span> total &lt; <span class="n">0</span>:`,
+        `        <span class="k">raise</span> ValueError(<span class="s">"Total negativo"</span>)`,
+        `    <span class="k">if</span> total &gt;= <span class="n">100000</span> <span class="k">or</span> socio:`,
+        `        <span class="k">return</span> <span class="n">0</span>`,
+        `    <span class="k">return</span> <span class="n">12000</span>`
+      ];
+
+      function codeLinesHtml(lines, errLine, warnLine, okLine) {
+        return lines.map((html, idx) => {
+          const ln = idx + 1;
+          let cls = "code-line";
+          if (ln === errLine) cls += " err-line";
+          else if (ln === warnLine) cls += " warn-line";
+          else if (ln === okLine) cls += " ok-line";
+          return `<div class="${cls}"><span class="ln">${ln}</span><span>${html}</span></div>`;
+        }).join("");
+      }
+
+      const TEST_FALLO = [
+        `<span class="k">import</span> pytest`,
+        `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+        ``,
+        `<span class="k">def</span> test_total_alto_es_gratis():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">120000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_limite_exacto_es_gratis():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">100000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_socio_compra_pequena():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">20000</span>, <span class="k">True</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_cliente_estandar_paga_tarifa():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span>) == <span class="n">5</span>`,
+        ``,
+        `<span class="k">def</span> test_total_cero_no_socio():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">0</span>, <span class="k">False</span>) == <span class="n">12000</span>`,
+        ``,
+        `<span class="k">def</span> test_total_negativo_lanza_error():`,
+        `    <span class="k">with</span> pytest.raises(ValueError):`,
+        `        costo_envio(-<span class="n">1000</span>, <span class="k">False</span>)`
+      ];
+
+      const TEST_FALSO_VERDE = [
+        `<span class="k">import</span> pytest`,
+        `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+        ``,
+        `<span class="k">def</span> test_total_alto_es_gratis():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">120000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_otro_total_alto_es_gratis():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">150000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_socio_compra_pequena():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">20000</span>, <span class="k">True</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_cliente_estandar_paga_tarifa():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span>) == <span class="n">12000</span>`,
+        ``,
+        `<span class="k">def</span> test_total_cero_no_socio():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">0</span>, <span class="k">False</span>) == <span class="n">12000</span>`,
+        ``,
+        `<span class="k">def</span> test_total_negativo_lanza_error():`,
+        `    <span class="k">with</span> pytest.raises(ValueError):`,
+        `        costo_envio(-<span class="n">1000</span>, <span class="k">False</span>)`
+      ];
+
+      const TEST_APROBADO = [
+        `<span class="k">import</span> pytest`,
+        `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+        ``,
+        `<span class="k">def</span> test_total_alto_es_gratis():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">120000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_limite_exacto_es_gratis():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">100000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_socio_compra_pequena():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">20000</span>, <span class="k">True</span>) == <span class="n">0</span>`,
+        ``,
+        `<span class="k">def</span> test_cliente_estandar_paga_tarifa():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span>) == <span class="n">12000</span>`,
+        ``,
+        `<span class="k">def</span> test_total_cero_no_socio():`,
+        `    <span class="k">assert</span> costo_envio(<span class="n">0</span>, <span class="k">False</span>) == <span class="n">12000</span>`,
+        ``,
+        `<span class="k">def</span> test_total_negativo_lanza_error():`,
+        `    <span class="k">with</span> pytest.raises(ValueError):`,
+        `        costo_envio(-<span class="n">1000</span>, <span class="k">False</span>)`
+      ];
+
+      function renderState(est) {
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        const cTest = document.getElementById("code-test");
+        const cEnvio = document.getElementById("code-envio");
+        const resT = document.getElementById("res-titulo-txt");
+        const resC = document.getElementById("res-contadores");
+        const resB = document.getElementById("res-body");
+        const btnC = document.getElementById("btn-comprobar");
+        const btnE = document.getElementById("btn-ejecutar");
+        const btnR = document.getElementById("btn-reiniciar");
+        const motor = document.getElementById("estado-motor");
+        const crumb = document.getElementById("crumb-nivel");
+        const gId = document.getElementById("guia-id");
+        const gTit = document.getElementById("guia-titulo");
+        const txtA = document.getElementById("txt-aprende");
+        const txtT = document.getElementById("txt-tarea");
+        const txtP = document.getElementById("txt-pista");
+        const paso = document.getElementById("paso-txt");
+        const dot2 = document.getElementById("dot-2");
+        const dot3 = document.getElementById("dot-3");
+
+        btnC.disabled = false;
+        btnE.disabled = false;
+        btnR.disabled = false;
+        btnC.classList.remove("aprobado");
+        btnC.textContent = "Comprobar";
+
+        if (est === "est-fallo") {
+          crumb.textContent = "QA-2 · Tu primera prueba con pytest";
+          gId.textContent = "QA-2.2";
+          gTit.textContent = "Lee un fallo y corrige la expectativa";
+          txtA.textContent = "Cada prueba tiene tres pasos: preparar datos, ejecutar la función y comprobar el resultado. Cuando una comprobación falla, pytest muestra la línea exacta, lo que esperabas y lo que devolvió el programa.";
+          txtT.textContent = "Ejecuta las pruebas en test_envio.py, abre el detalle de la que falla y corrige el valor esperado según la tarifa estándar.";
+          txtP.textContent = "En test_envio.py línea 14 se espera 5 para una compra de 50.000 sin ser socio. La tarifa estándar en envio.py es 12000.";
+          paso.textContent = "Reto 2 de 4";
+          dot2.className = "dot now"; dot3.className = "dot";
+          cTest.innerHTML = codeLinesHtml(TEST_FALLO, 14, 0, 0);
+          cEnvio.innerHTML = codeLinesHtml(CODE_ENVIO, 0, 0, 0);
+          motor.textContent = "Ejecutado en 0,13 s · 5 pasan, 1 falla";
+          resT.textContent = "Resultado de pytest";
+          resC.innerHTML = `<span class="st-pill ok">✓ 5 pasan</span><span class="st-pill err">✕ 1 falla</span><span class="st-pill">0,13 s</span>`;
+          resB.innerHTML = `
+            <div class="tests-list">
+              <div class="test-row ok"><div class="test-static"><span class="test-name"><span class="st-pill ok">✓ Pasa</span> test_total_alto_es_gratis</span><span class="test-time">0,02 s</span></div></div>
+              <div class="test-row ok"><div class="test-static"><span class="test-name"><span class="st-pill ok">✓ Pasa</span> test_limite_exacto_es_gratis</span><span class="test-time">0,01 s</span></div></div>
+              <div class="test-row ok"><div class="test-static"><span class="test-name"><span class="st-pill ok">✓ Pasa</span> test_socio_compra_pequena</span><span class="test-time">0,02 s</span></div></div>
+              <details class="test-row err test-fail" open>
+                <summary>
+                  <span class="sum-left"><span class="st-pill err">✕ Falla</span><span class="mono" style="font-size:12px;font-weight:700;">test_cliente_estandar_paga_tarifa</span></span>
+                  <span class="test-time">test_envio.py · línea 14</span>
+                </summary>
+                <div class="fail-detail">
+                  <div class="fail-expr">AssertionError: assert 12000 == 5</div>
+                  <div class="compare-grid">
+                    <div class="cmp-box exp"><span>Esperado en tu prueba</span><strong>5</strong></div>
+                    <div class="cmp-box got"><span>Obtenido de envio.py</span><strong>12000</strong></div>
+                  </div>
+                  <p class="step-msg">Con total = 50000 y socio = False, envio.py devuelve 12000. Revisa la regla de envío estándar y actualiza el valor esperado en la línea 14.</p>
+                </div>
+              </details>
+              <div class="test-row ok"><div class="test-static"><span class="test-name"><span class="st-pill ok">✓ Pasa</span> test_total_cero_no_socio</span><span class="test-time">0,02 s</span></div></div>
+              <div class="test-row ok"><div class="test-static"><span class="test-name"><span class="st-pill ok">✓ Pasa</span> test_total_negativo_lanza_error</span><span class="test-time">0,03 s</span></div></div>
+            </div>`;
+        } else if (est === "est-falso-verde") {
+          crumb.textContent = "QA-3 · Elegir buenos casos";
+          gId.textContent = "QA-3.3";
+          gTit.textContent = "Atrapa el caso exacto del límite";
+          txtA.textContent = "Que todas tus pruebas salgan en verde no basta si dejan sin probar el límite. El verificador vuelve a correr tu archivo contra copias defectuosas de envio.py.";
+          txtT.textContent = "Agrega una prueba para el borde exacto (total = 100000 y socio = False) para que tu batería detecte si alguien escribe > en lugar de >=.";
+          txtP.textContent = "Usa assert costo_envio(100000, False) == 0. Con total = 120000 el defecto queda escondido.";
+          paso.textContent = "Reto 3 de 4";
+          dot2.className = "dot ok"; dot3.className = "dot now";
+          cTest.innerHTML = codeLinesHtml(TEST_FALSO_VERDE, 0, 5, 0);
+          cEnvio.innerHTML = codeLinesHtml(CODE_ENVIO, 0, 5, 0);
+          motor.textContent = "Comprobado · 6 pasan, pero un defecto pasó sin avisar";
+          resT.textContent = "Comprobación del reto";
+          resC.innerHTML = `<span class="st-pill ok">✓ 6 de 6 pasan</span><span class="st-pill warn">⚠ Reto no aprobado</span>`;
+          resB.innerHTML = `
+            <div class="step-card ok">
+              <div class="step-top">
+                <span class="step-label">✓ Paso 1 · Tus pruebas sobre envio.py correcto</span>
+                <span class="st-pill ok">6 / 6 pasan</span>
+              </div>
+              <p class="step-msg">Todas tus pruebas terminaron bien cuando el programa cumple las reglas.</p>
+            </div>
+            <div class="step-card warn" role="alert">
+              <div class="step-top">
+                <span class="step-label">⚠ Paso 2 · Tus pruebas pasan, pero no detectan el programa defectuoso</span>
+                <span class="st-pill warn">0 errores detectados</span>
+              </div>
+              <p class="step-msg">Cambiamos una sola condición en una copia de envio.py para ver si tu batería se da cuenta. Las 6 pruebas siguieron pasando:</p>
+              <div class="diff-box">
+                <div class="diff-head"><span>envio.py (copia defectuosa de prueba)</span><span>línea 5</span></div>
+                <div class="diff-line rem">-     if total &gt;= 100000 or socio:   # envío gratis desde 100.000</div>
+                <div class="diff-line add">+     if total &gt; 100000 or socio:    # defecto: cobra 12.000 en 100.000 exactos</div>
+              </div>
+              <p class="step-msg"><strong>Qué falta:</strong> ningún caso probó <strong>total = 100000</strong> con <strong>socio = False</strong>. Añade ese caso en test_envio.py y vuelve a pulsar «Comprobar».</p>
+            </div>`;
+        } else if (est === "est-aprobado") {
+          crumb.textContent = "QA-3 · Elegir buenos casos";
+          gId.textContent = "QA-3.3";
+          gTit.textContent = "Atrapa el caso exacto del límite";
+          txtA.textContent = "Que todas tus pruebas salgan en verde no basta si dejan sin probar el límite. El verificador vuelve a correr tu archivo contra copias defectuosas de envio.py.";
+          txtT.textContent = "Agrega una prueba para el borde exacto (total = 100000 y socio = False) para que tu batería detecte si alguien escribe > en lugar de >=.";
+          txtP.textContent = "Listo: test_limite_exacto_es_gratis ya cubre el borde de 100.000.";
+          paso.textContent = "Reto 3 de 4";
+          dot2.className = "dot ok"; dot3.className = "dot ok";
+          cTest.innerHTML = codeLinesHtml(TEST_APROBADO, 0, 0, 8);
+          cEnvio.innerHTML = codeLinesHtml(CODE_ENVIO, 0, 0, 5);
+          motor.textContent = "Reto aprobado · 3 de 3 defectos detectados";
+          btnC.textContent = "Siguiente reto →";
+          btnC.classList.add("aprobado");
+          resT.textContent = "Comprobación del reto";
+          resC.innerHTML = `<span class="st-pill ok">✓ 6 de 6 pasan</span><span class="st-pill ok">✓ 3 / 3 defectos detectados</span>`;
+          resB.innerHTML = `
+            <div class="step-card ok" role="status">
+              <div class="step-top">
+                <span class="step-label">✓ Reto aprobado · Tus pruebas sirven de verdad</span>
+                <span class="st-pill ok">Paso 1 y Paso 2 superados</span>
+              </div>
+              <p class="step-msg">Las 6 pruebas pasan con envio.py correcto y fallan al instante cuando aparece cualquiera de estos defectos:</p>
+              <div class="mut-grid">
+                <div class="mut-chip"><strong>✓ Límite roto</strong><span>&gt;= cambiado a &gt; (línea 5)</span></div>
+                <div class="mut-chip"><strong>✓ Socio ignorado</strong><span>or cambiado a and (línea 5)</span></div>
+                <div class="mut-chip"><strong>✓ Negativo sin error</strong><span>&lt; cambiado a &lt;= (línea 3)</span></div>
+              </div>
+            </div>`;
+        } else if (est === "est-carga") {
+          crumb.textContent = "QA-2 · Tu primera prueba con pytest";
+          gId.textContent = "QA-2.2";
+          gTit.textContent = "Lee un fallo y corrige la expectativa";
+          txtA.textContent = "Mientras se descargan Python y los paquetes de prueba puedes leer la tarea y revisar el archivo de ejemplo.";
+          txtT.textContent = "Espera un momento a que termine la primera descarga para ejecutar tus pruebas.";
+          txtP.textContent = "Después de la primera vez, los paquetes quedan guardados en la caché de tu navegador.";
+          paso.textContent = "Reto 2 de 4";
+          dot2.className = "dot now"; dot3.className = "dot";
+          cTest.innerHTML = codeLinesHtml(TEST_FALLO, 0, 0, 0);
+          cEnvio.innerHTML = codeLinesHtml(CODE_ENVIO, 0, 0, 0);
+          btnC.disabled = true; btnE.disabled = true;
+          motor.textContent = "Preparando entorno de pruebas (68 %)";
+          resT.textContent = "Preparando Python y paquetes de prueba";
+          resC.innerHTML = `<span class="st-pill qa">Primera descarga</span><span class="st-pill">2,07 MB</span>`;
+          resB.innerHTML = `
+            <div class="carga-card">
+              <div class="carga-top">
+                <strong id="lbl-carga">Descargando pytest 9.2 y coverage 7.18</strong>
+                <span class="carga-pct">68 %</span>
+              </div>
+              <progress class="qa-progress" value="68" max="100" aria-labelledby="lbl-carga"></progress>
+              <p class="carga-desc" role="status" aria-live="polite">1,41 MB de 2,07 MB descargados · Solo ocurre la primera vez; en las siguientes visitas arranca desde la caché del navegador.</p>
+            </div>`;
+        } else {
+          crumb.textContent = "QA-2 · Tu primera prueba con pytest";
+          gId.textContent = "QA-2.2";
+          gTit.textContent = "Lee un fallo y corrige la expectativa";
+          txtA.textContent = "Cada prueba tiene tres pasos: preparar datos, ejecutar la función y comprobar el resultado. Cuando una comprobación falla, pytest muestra la línea exacta, lo que esperabas y lo que devolvió el programa.";
+          txtT.textContent = "Ejecuta las pruebas en test_envio.py, abre el detalle de la que falla y corrige el valor esperado según la tarifa estándar.";
+          txtP.textContent = "En test_envio.py línea 14 se espera 5 para una compra de 50.000 sin ser socio. La tarifa estándar en envio.py es 12000.";
+          paso.textContent = "Reto 2 de 4";
+          dot2.className = "dot now"; dot3.className = "dot";
+          cTest.innerHTML = codeLinesHtml(TEST_FALLO, 0, 0, 0);
+          cEnvio.innerHTML = codeLinesHtml(CODE_ENVIO, 0, 0, 0);
+          motor.textContent = "Listo · sin ejecutar todavía";
+          resT.textContent = "Resultado de pytest";
+          resC.innerHTML = `<span class="st-pill">Sin ejecutar</span>`;
+          resB.innerHTML = `
+            <div class="vacio-box">
+              <strong>Aún no has ejecutado las pruebas</strong>
+              <p>Pulsa «Ejecutar» para correr test_envio.py o «Comprobar» para evaluar si tus pruebas también detectan defectos ocultos.</p>
+            </div>`;
+        }
+      }
+
+      // Tabs MWG con teclado (sin aria-controls)
+      const ftabs = [...document.querySelectorAll('.tablist [role="tab"]')];
+      const fpanels = [document.getElementById("fpanel-test"), document.getElementById("fpanel-envio")];
+      function selectFileTab(tab) {
+        ftabs.forEach((t, i) => {
+          const sel = t === tab;
+          t.setAttribute("aria-selected", sel ? "true" : "false");
+          t.toggleAttribute("focusgroupstart", sel);
+          fpanels[i].hidden = !sel;
+          fpanels[i].tabIndex = sel ? 0 : -1;
+        });
+        document.getElementById("editor-meta").textContent = tab.id === "ftab-envio"
+          ? "Solo lectura · Python 3.14"
+          : "Python 3.14 · UTF-8";
+      }
+      ftabs.forEach((t, i) => {
+        t.addEventListener("click", () => selectFileTab(t));
+        t.addEventListener("keydown", e => {
+          let next = null;
+          if (e.key === "ArrowRight") next = ftabs[(i + 1) % ftabs.length];
+          else if (e.key === "ArrowLeft") next = ftabs[(i - 1 + ftabs.length) % ftabs.length];
+          else if (e.key === "Home") next = ftabs[0];
+          else if (e.key === "End") next = ftabs[ftabs.length - 1];
+          if (next) { e.preventDefault(); selectFileTab(next); next.focus(); }
+        });
+      });
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => renderState(b.dataset.est)));
+      document.getElementById("btn-ejecutar").addEventListener("click", () => renderState("est-fallo"));
+      document.getElementById("btn-comprobar").addEventListener("click", () => {
+        const cur = document.querySelector('.modo-btn[aria-pressed="true"]')?.dataset.est;
+        renderState(cur === "est-falso-verde" ? "est-aprobado" : "est-falso-verde");
+      });
+      document.getElementById("btn-reiniciar").addEventListener("click", () => renderState("est-sin-ejecutar"));
+
+      renderState("est-fallo");
+    })();
+  </script>
+</body>
+</html>
