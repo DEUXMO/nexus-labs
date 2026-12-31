@@ -1,0 +1,242 @@
+{
+  "id": "SEO-6",
+  "nombre": "Datos estructurados",
+  "pasos": [
+    "JSON-LD: dilo con datos",
+    "Cursos con Course",
+    "Solo lo que se ve",
+    "Sin esperar magia"
+  ],
+  "retos": [
+    {
+      "id": "SEO-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Preséntate con datos",
+      "entorno": "web",
+      "explicacion": "Una persona lee «Academia Sol» y entiende que es una academia. Un buscador puede dudar: ¿es un curso, una ciudad, una canción?\n\nLos **datos estructurados** se lo dicen sin rodeos. Se escriben en JSON-LD, dentro de `<script type=\"application/ld+json\">`. Nadie lo ve en la página.\n\n`@context` dice qué vocabulario usas (schema.org) y `@type`, qué cosa es. Una academia es una `Organization`.",
+      "ejemplo": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Organization\",\n  \"name\": \"Panadería La Espiga\",\n  \"url\": \"https://laespiga.example/\"\n}\n</script>",
+      "tarea": "Completa el JSON-LD de la portada: `@type` `Organization`, `name` `Academia Sol` y `url` `https://academiasol.example/`.",
+      "pista": "Cada dato va entre comillas dobles y separado por una coma. El último no lleva coma.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Cursos de programación gratis | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\"\n}\n  </script>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Logo de Academia Sol\">\n  <p>Cursos de programación gratis, desde Medellín.</p>\n  <p>Síguenos en <a href=\"https://github.com/academiasol-ejemplo\">GitHub</a> y <a href=\"https://www.youtube.com/@academiasol-ejemplo\">YouTube</a>.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.1.1",
+        "vista": "datos"
+      },
+      "exito": "¡Bien! Ahora el buscador sabe que Academia Sol es una organización y cuál es su página."
+    },
+    {
+      "id": "SEO-6.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Una coma rompe todo el bloque",
+      "entorno": "web",
+      "explicacion": "JSON es estricto: comillas dobles siempre, y ninguna coma después del último dato. Con un solo error, el buscador ignora el bloque **entero**, sin avisar en la página.\n\nMira la vista JSON-LD, a un lado: te dice si está bien escrito.",
+      "ejemplo": "{\n  \"@type\": \"Organization\",\n  \"name\": \"La Espiga\"\n}",
+      "tarea": "Arregla el JSON-LD: tiene comillas simples y una coma de más.",
+      "pista": "Cambia `'name': 'Academia Sol'` a comillas dobles y borra la coma que está antes de `}`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Cursos de programación gratis | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Organization\",\n  'name': 'Academia Sol',\n  \"url\": \"https://academiasol.example/\",\n}\n  </script>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Logo de Academia Sol\">\n  <p>Cursos de programación gratis, desde Medellín.</p>\n  <p>Síguenos en <a href=\"https://github.com/academiasol-ejemplo\">GitHub</a> y <a href=\"https://www.youtube.com/@academiasol-ejemplo\">YouTube</a>.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.1.2",
+        "vista": "datos"
+      },
+      "exito": "¡Arreglado! Un bloque con errores vale lo mismo que ninguno."
+    },
+    {
+      "id": "SEO-6.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El logo y las redes",
+      "entorno": "web",
+      "explicacion": "Para tu organización, Google recomienda también:\n\n- `logo`: la dirección completa de la imagen, que Google pueda abrir y de al menos 112 × 112 píxeles.\n- `sameAs`: una lista con tus perfiles oficiales. Dice «esa cuenta también soy yo».\n\nUna lista en JSON va entre corchetes: `[\"uno\", \"dos\"]`.",
+      "ejemplo": "{\n  \"@type\": \"Organization\",\n  \"name\": \"La Espiga\",\n  \"logo\": \"https://laespiga.example/logo.png\",\n  \"sameAs\": [\n    \"https://www.instagram.com/laespiga\"\n  ]\n}",
+      "tarea": "Agrega `logo` con `https://academiasol.example/logo.png` y `sameAs` con los dos perfiles que enlaza la página (GitHub y YouTube).",
+      "pista": "Copia las direcciones exactas de los enlaces de la página. No olvides la coma después de `url`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Cursos de programación gratis | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Organization\",\n  \"name\": \"Academia Sol\",\n  \"url\": \"https://academiasol.example/\"\n}\n  </script>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Logo de Academia Sol\">\n  <p>Cursos de programación gratis, desde Medellín.</p>\n  <p>Síguenos en <a href=\"https://github.com/academiasol-ejemplo\">GitHub</a> y <a href=\"https://www.youtube.com/@academiasol-ejemplo\">YouTube</a>.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.1.3",
+        "vista": "datos"
+      },
+      "exito": "¡Muy bien! Tu organización, con su logo y sus cuentas oficiales."
+    },
+    {
+      "id": "SEO-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un curso, dicho con datos",
+      "entorno": "web",
+      "explicacion": "La página del curso también se puede explicar. El tipo es `Course`, y lleva:\n\n- `name`: el nombre del curso.\n- `description`: de qué trata.\n- `provider`: quién lo da. Es otra cosa con su propio tipo, así que va entre llaves.",
+      "ejemplo": "{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Taller de pan\",\n  \"description\": \"Haz tu primera masa madre.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"La Espiga\"\n  }\n}",
+      "tarea": "Completa el JSON-LD con `name`, `description` y `provider`. Usa los mismos textos que se ven en la página.",
+      "pista": "El nombre es `Curso de Python`, y quien lo da es `Academia Sol`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\"\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Lo dicta Academia Sol.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.2.1",
+        "vista": "datos"
+      },
+      "exito": "¡Bien! El buscador sabe qué curso es, de qué trata y quién lo da."
+    },
+    {
+      "id": "SEO-6.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "schema.org habla inglés",
+      "entorno": "web",
+      "explicacion": "Los nombres de los tipos y de los datos son fijos y van en inglés, con sus mayúsculas exactas: `Course`, no `Curso` ni `course`. Si escribes uno que no existe, el buscador no lo entiende.\n\nLos **valores** sí van en el idioma de tu página.",
+      "ejemplo": "// Mal\n{ \"@type\": \"Receta\", \"nombre\": \"Pan de masa madre\" }\n\n// Bien\n{ \"@type\": \"Recipe\", \"name\": \"Pan de masa madre\" }",
+      "tarea": "Cambia los nombres al inglés: `Curso`, `nombre`, `descripcion` y `proveedor`. Deja los textos en español.",
+      "pista": "Son `Course`, `name`, `description` y `provider`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Curso\",\n  \"nombre\": \"Curso de Python\",\n  \"descripcion\": \"Aprende a programar desde cero con retos cortos.\",\n  \"proveedor\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  }\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Lo dicta Academia Sol.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.2.2",
+        "vista": "datos"
+      },
+      "exito": "¡Eso es! Etiquetas en el idioma de schema.org y textos en el de tus alumnos."
+    },
+    {
+      "id": "SEO-6.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Una lista de cursos",
+      "entorno": "web",
+      "explicacion": "Google puede mostrar varios cursos juntos si marcas la página que los lista. Pide **al menos tres**.\n\nLa lista es un `ItemList`. Cada curso es un `ListItem` con su `position` (1, 2, 3…) y su `url` completa. Van en el mismo orden que en la página.",
+      "ejemplo": "\"itemListElement\": [\n  { \"@type\": \"ListItem\", \"position\": 1, \"url\": \"https://laespiga.example/pan\" },\n  { \"@type\": \"ListItem\", \"position\": 2, \"url\": \"https://laespiga.example/tortas\" }\n]",
+      "despues": "Cumplir la forma no garantiza que Google lo muestre: solo lo hace posible.",
+      "tarea": "La página enlaza tres cursos: Python, Linux y Web. Corrige la lista para que tenga los tres, en ese orden y con la dirección completa.",
+      "pista": "El tercero es `{ \"@type\": \"ListItem\", \"position\": 3, \"url\": \"https://academiasol.example/cursos/web\" }`. Revisa también la dirección del segundo.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Nuestros cursos | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"ItemList\",\n  \"itemListElement\": [\n    {\n      \"@type\": \"ListItem\",\n      \"position\": 1,\n      \"url\": \"https://academiasol.example/cursos/python\"\n    },\n    {\n      \"@type\": \"ListItem\",\n      \"position\": 1,\n      \"url\": \"/cursos/linux\"\n    }\n  ]\n}\n  </script>\n</head>\n<body>\n  <h1>Nuestros cursos</h1>\n  <ul>\n    <li><a href=\"/cursos/python\">Python</a></li>\n    <li><a href=\"/cursos/linux\">Linux</a></li>\n    <li><a href=\"/cursos/web\">Web</a></li>\n  </ul>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.2.3",
+        "vista": "datos"
+      },
+      "exito": "¡Bien! Tres cursos, en orden y con su dirección."
+    },
+    {
+      "id": "SEO-6.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Los datos dicen lo mismo que la página",
+      "entorno": "web",
+      "explicacion": "La regla de oro: marca solo lo que la persona **ve** en la página. Si el JSON-LD dice una cosa y la página otra, estás engañando al buscador, aunque sea por descuido.\n\nAquí cambiaron el curso y nadie tocó el JSON-LD.",
+      "ejemplo": "<h1>Taller de pan</h1>\n<!-- \"name\" dice lo mismo que el título -->\n{ \"@type\": \"Course\", \"name\": \"Taller de pan\" }",
+      "tarea": "Corrige `name` y `description` para que digan lo que dice la página. No cambies la página.",
+      "pista": "Copia el texto del `<h1>` y el del primer párrafo.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Curso de Python 2 para expertos\",\n  \"description\": \"Domina Python 2 en un fin de semana.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  }\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Lo dicta Academia Sol.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.3.1",
+        "vista": "datos"
+      },
+      "exito": "¡Exacto! La página y sus datos cuentan la misma historia."
+    },
+    {
+      "id": "SEO-6.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Las estrellas inventadas",
+      "entorno": "web",
+      "explicacion": "Alguien escribió en el JSON-LD «4.9 estrellas, 1.200 opiniones». En la página no hay ni una. Son inventadas.\n\nGoogle lo prohíbe con todas las letras: nada de reseñas falsas ni de datos que no se ven. Si lo detecta, puede quitarte los resultados especiales. Además, le mientes a quien confía en ti.",
+      "ejemplo": "<!-- Solo si las opiniones son reales y se ven en la página -->\n\"aggregateRating\": {\n  \"@type\": \"AggregateRating\",\n  \"ratingValue\": \"4.6\",\n  \"reviewCount\": \"38\"\n}",
+      "tarea": "Quita la calificación inventada del JSON-LD. Deja el resto del curso igual.",
+      "pista": "Borra `aggregateRating` completo, con sus llaves, y revisa que no quede una coma suelta al final.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Curso de Python\",\n  \"description\": \"Aprende a programar desde cero con retos cortos.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  },\n  \"aggregateRating\": {\n    \"@type\": \"AggregateRating\",\n    \"ratingValue\": \"4.9\",\n    \"reviewCount\": \"1200\"\n  }\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Lo dicta Academia Sol.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.3.2",
+        "vista": "datos"
+      },
+      "exito": "¡Bien hecho! Cuando tengas opiniones de verdad, muéstralas en la página y entonces sí, márcalas."
+    },
+    {
+      "id": "SEO-6.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "El precio tiene que ser el mismo",
+      "entorno": "web",
+      "explicacion": "La página dice $50.000 y el JSON-LD dice que es gratis. La persona hace clic esperando no pagar y se encuentra con un precio.\n\nEl precio va en `offers`: `price` es el número, **sin puntos ni símbolos**, y `priceCurrency`, la moneda con sus tres letras (`COP`, `USD`).\n\nTambién nombra a una profesora que la página no menciona.",
+      "ejemplo": "\"offers\": {\n  \"@type\": \"Offer\",\n  \"price\": \"35000\",\n  \"priceCurrency\": \"COP\"\n}",
+      "tarea": "Corrige `price` y `priceCurrency` para que digan 50.000 pesos colombianos, y quita `instructor`.",
+      "pista": "El precio es `\"50000\"` y la moneda `\"COP\"`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Web | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Curso de Web\",\n  \"description\": \"Aprende HTML, CSS y JavaScript.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  },\n  \"offers\": {\n    \"@type\": \"Offer\",\n    \"price\": \"0\",\n    \"priceCurrency\": \"USD\"\n  },\n  \"instructor\": {\n    \"@type\": \"Person\",\n    \"name\": \"Carla Gómez\"\n  }\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Web</h1>\n  <p>Aprende HTML, CSS y JavaScript.</p>\n  <p>Precio: $50.000 pesos colombianos.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.3.3",
+        "vista": "datos"
+      },
+      "exito": "¡Muy bien! El precio que promete Google es el que cobra la página."
+    },
+    {
+      "id": "SEO-6.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Las preguntas frecuentes ya no dan premio",
+      "entorno": "web",
+      "explicacion": "Durante años, marcar las preguntas con `FAQPage` hacía que Google las mostrara desplegadas en sus resultados. Desde mayo de 2026 ya no lo hace para nadie.\n\nTenerlo no hace daño, pero no te da nada en Google y es otra cosa que mantener. Lo que sí vale son las preguntas **en la página**: ayudan a la gente, y a los buscadores a entender qué respondes.",
+      "ejemplo": "<!-- Esto se queda: la gente lo lee -->\n<h2>¿Hacen domicilios?</h2>\n<p>Sí, en toda Cali.</p>",
+      "despues": "Antes de marcar algo, mira la galería de resultados que Google admite hoy. Cambia con el tiempo.",
+      "tarea": "Quita el bloque `FAQPage`. Conserva las preguntas en la página y el JSON-LD del curso.",
+      "pista": "Borra el segundo `<script>` completo, desde la apertura hasta `</script>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Curso de Python\",\n  \"description\": \"Aprende a programar desde cero con retos cortos.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  }\n}\n  </script>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"FAQPage\",\n  \"mainEntity\": [\n    {\n      \"@type\": \"Question\",\n      \"name\": \"¿Necesito saber programar?\",\n      \"acceptedAnswer\": {\n        \"@type\": \"Answer\",\n        \"text\": \"No. El curso empieza desde cero.\"\n      }\n    },\n    {\n      \"@type\": \"Question\",\n      \"name\": \"¿Cuánto cuesta?\",\n      \"acceptedAnswer\": {\n        \"@type\": \"Answer\",\n        \"text\": \"Es gratis.\"\n      }\n    }\n  ]\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <h2>¿Necesito saber programar?</h2>\n  <p>No. El curso empieza desde cero.</p>\n  <h2>¿Cuánto cuesta?</h2>\n  <p>Es gratis.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.4.1",
+        "vista": "datos"
+      },
+      "exito": "¡Bien! Menos código, y las respuestas siguen donde la gente las lee."
+    },
+    {
+      "id": "SEO-6.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Lo que solo dice el JSON-LD no existe",
+      "entorno": "web",
+      "explicacion": "Aquí pasa al revés. El curso lo enseña Ana Ruiz y dura 8 semanas (`P8W`). Es verdad, pero solo está en el JSON-LD: quien abre la página no se entera.\n\nHay dos salidas: quitarlo de los datos o contarlo en la página. Si es útil para la gente, cuéntalo.",
+      "ejemplo": "<p>El taller lo dicta Marta Díaz y dura 3 semanas.</p>",
+      "tarea": "Agrega en la página un párrafo `<p>` que diga quién enseña el curso y cuánto dura. No cambies el JSON-LD.",
+      "pista": "Por ejemplo: `<p>Lo enseña Ana Ruiz y dura 8 semanas.</p>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Curso de Python\",\n  \"description\": \"Aprende a programar desde cero con retos cortos.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  },\n  \"instructor\": {\n    \"@type\": \"Person\",\n    \"name\": \"Ana Ruiz\"\n  },\n  \"timeRequired\": \"P8W\"\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Lo dicta Academia Sol.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.4.2",
+        "vista": "datos"
+      },
+      "exito": "¡Eso es! Primero la persona; los datos solo repiten lo que ella puede leer."
+    },
+    {
+      "id": "SEO-6.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Datos limpios de principio a fin",
+      "entorno": "web",
+      "explicacion": "Esta página junta los errores del nivel: un nombre exagerado, estrellas y una opinión inventadas, y un `FAQPage` con preguntas que no están en ninguna parte.\n\nLimpia el JSON-LD y agrega lo que falta: quién es Academia Sol. Puedes poner dos bloques `<script>`, uno por cosa.",
+      "ejemplo": "<script type=\"application/ld+json\">\n{ \"@context\": \"https://schema.org\", \"@type\": \"Course\", … }\n</script>\n<script type=\"application/ld+json\">\n{ \"@context\": \"https://schema.org\", \"@type\": \"Organization\", … }\n</script>",
+      "tarea": "Deja un `Course` igual a lo que dice la página (`name`, `description`, `provider`) y agrega un `Organization` con `name` y `url`. Quita las reseñas y el `FAQPage`. No cambies el texto de la página.",
+      "pista": "Empieza por borrar. Luego corrige `name` y, al final, agrega el bloque de Academia Sol con su `url` `https://academiasol.example/`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Linux | Academia Sol</title>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"El mejor curso de Linux del mundo\",\n  \"description\": \"Domina la terminal con prácticas guiadas.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  },\n  \"aggregateRating\": {\n    \"@type\": \"AggregateRating\",\n    \"ratingValue\": \"4.9\",\n    \"reviewCount\": \"1200\"\n  },\n  \"review\": {\n    \"@type\": \"Review\",\n    \"author\": {\n      \"@type\": \"Person\",\n      \"name\": \"Juan\"\n    },\n    \"reviewBody\": \"¡Increíble!\"\n  }\n}\n  </script>\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"FAQPage\",\n  \"mainEntity\": [\n    {\n      \"@type\": \"Question\",\n      \"name\": \"¿Es el mejor curso?\",\n      \"acceptedAnswer\": {\n        \"@type\": \"Answer\",\n        \"text\": \"Sí.\"\n      }\n    }\n  ]\n}\n  </script>\n</head>\n<body>\n  <h1>Curso de Linux</h1>\n  <p>Domina la terminal con prácticas guiadas.</p>\n  <p>Es gratis y lo dicta Academia Sol.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-6.4.3",
+        "vista": "datos"
+      },
+      "exito": "¡Nivel completado! Tus datos son válidos, están completos y dicen la verdad."
+    }
+  ]
+}
