@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
-// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera.
+// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera:
+// por eso le toca solo uno de cada cuatro lenguajes. A partes iguales, en Firefox se pasaba de los 12 minutos.
 const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
-if (!(parte >= 1 && parte <= partes)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
+if (!(parte >= 1 && parte <= partes && partes <= 2)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
 const motores = { chromium, firefox, webkit };
 if (!motores[NAVEGADOR]) throw new Error(`NAVEGADOR desconocido: ${NAVEGADOR} (usa chromium, firefox o webkit)`);
 const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAVEGADOR}/`, import.meta.url).pathname;
@@ -1125,7 +1126,7 @@ if (process.env.WEB === '1') {
 
     // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
     const casosSeo = leer('../entornos/seo/soluciones.json');
-    const lotesSeo = leer('../../internal/contenido/seo/indice.json').niveles.flatMap((n) => leer(`../../internal/contenido/seo/${n.id}.json`).retos).flatMap((r) => {
+    const lotesSeo = leer('../../internal/contenido/seo/indice.json').niveles.flatMap((n) => leer(`../../internal/contenido/seo/${n.id}.json`).retos).filter((r) => r.entorno === 'web').flatMap((r) => {
       const c = casosSeo[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
       return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
@@ -1208,6 +1209,27 @@ if (process.env.WEB === '1') {
     await marcoPag.locator('#insp-pagina').click();
     const previaPag = await marcoPag.frameLocator('#visor-previo').locator('h1', { hasText: 'Entra a tu cuenta' }).waitFor({ timeout: 8000 }).then(() => true, () => false);
     ok(`${id}: SEO-5.3.2 enseña la página que se abre, en la vista previa y en el buscador`, tituloPag && previaPag, `${tituloPag} ${previaPag}`);
+
+    // SEO-8 y SEO-9: llms.txt se lee en la vista IA, y una redirección tramposa no se lleva la vista previa.
+    await ir(page, BASE + '/aula/seo/SEO-8.4.3');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoLlms = await tallerDibujado(page);
+    const editorLlms = marcoLlms.locator('#editor-codigo');
+    await editorLlms.waitFor({ state: 'visible' });
+    const abreLlms = (await editorLlms.inputValue()).startsWith('# Academia Sol');
+    if (vista.isMobile) await page.click('#accion-propia');
+    ok(`${id}: SEO-8.4.3 abre llms.txt y la vista IA lo enseña`, abreLlms && (await marcoLlms.locator('#insp-vista').innerText()).includes('salimos primero en Google'));
+    await ir(page, BASE + '/aula/seo/SEO-9.2.2');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoDesvio = await tallerDibujado(page);
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoDesvio.locator('#insp-pagina').click();
+    const sigueAhi = marcoDesvio.frameLocator('#visor-previo').locator('h1', { hasText: 'Curso de Python' });
+    await sigueAhi.waitFor({ timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    ok(`${id}: la redirección de SEO-9.2.2 no se lleva la vista previa`, (await sigueAhi.count()) === 1);
 
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');
@@ -2060,7 +2082,7 @@ async function pruebasYRegistros(page, id, resolver, sinDesborde) {
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
 // Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
 const recorridos = [];
-for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => i % partes === parte - 1) : []) {
+for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => partes === 1 || (i % 4 === 0) === (parte === 1)) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
@@ -2165,6 +2187,7 @@ if (process.env.LENGUAJES === '1') {
     casosQA.push({ id, url: `/aula/programacion/${id}`, python: true, codigo: leerQA(`../entornos/programacion/soluciones-${nivel}.json`)[id].py });
   }
   casosQA.push({ id: 'SEG-20.3.2', url: '/aula/seguridad/SEG-20.3.2', python: true, codigo: leerQA('../entornos/programacion/soluciones-SEG-20.json')['SEG-20.3.2'].py });
+  casosQA.push({ id: 'SEO-10.4.3', url: '/aula/seo/SEO-10.4.3', python: true, codigo: leerQA('../entornos/programacion/soluciones-SEO-10.json')['SEO-10.4.3'].py });
   // Terminales: las órdenes que da la pista, una por una con Enter.
   for (const n of [2, 7, 16]) {
     const id = `SEG-${n}.4.1`;

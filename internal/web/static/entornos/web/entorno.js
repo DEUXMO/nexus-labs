@@ -264,7 +264,8 @@
   }
 
   function construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, codigo) {
-    var html = String(archivos[pagina] || '');
+    // Una redirección de práctica (SEO-9) no se lleva la vista previa a otro sitio.
+    var html = String(archivos[pagina] || '').replace(/http-equiv(\s*=\s*["']?\s*refresh)/gi, 'data-http-equiv$1');
     var csp = "default-src 'none'; script-src data:; style-src data:; img-src data:;";
     return [
       '<!DOCTYPE html>',

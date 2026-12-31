@@ -169,8 +169,8 @@ func TestCargarSeo(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["seo"]
-	if c == nil || len(c.Partes) != 2 || len(c.Niveles) != 6 {
-		t.Fatalf("seo debe tener 2 partes y 6 niveles, tiene %v", c)
+	if c == nil || len(c.Partes) != 4 || len(c.Niveles) != 10 {
+		t.Fatalf("seo debe tener 4 partes y 10 niveles, tiene %v", c)
 	}
 	if c.Entorno != "web" || c.RequiereLenguaje() {
 		t.Errorf("metadatos de seo inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
@@ -181,6 +181,13 @@ func TestCargarSeo(t *testing.T) {
 			t.Fatalf("%s debe tener 4 pasos y 12 retos: %+v", want, n)
 		}
 		for _, r := range n.Retos {
+			// SEO-10 termina con un revisor en Python: sus pasos 3 y 4 van en el editor de Programación.
+			if n.ID == "SEO-10" && r.Paso >= 3 {
+				if c.EntornoDe(r) != "programacion" {
+					t.Errorf("%s: EntornoDe=%q, esperaba programacion", r.ID, c.EntornoDe(r))
+				}
+				continue
+			}
 			if c.EntornoDe(r) != "web" {
 				t.Errorf("%s: EntornoDe=%q, esperaba web", r.ID, c.EntornoDe(r))
 			}

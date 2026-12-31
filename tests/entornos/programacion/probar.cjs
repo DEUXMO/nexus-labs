@@ -64,14 +64,16 @@ const filtro = process.argv[2] || '';
       }
     }
   }
-  // Niveles de Seguridad que se programan aquí (retos con entorno «programacion», solo en Python).
-  const dirSeguridad = path.join(raiz, 'internal', 'contenido', 'seguridad');
-  const deSeguridad = fs.readdirSync(dirSeguridad).filter((f) => /^SEG-\d+\.json$/.test(f) && (!filtro || f === filtro + '.json'))
-    .filter((f) => JSON.parse(fs.readFileSync(path.join(dirSeguridad, f), 'utf8')).retos.some((r) => r.entorno === 'programacion'));
-  for (const archivo of deSeguridad) {
-    const nivel = JSON.parse(fs.readFileSync(path.join(dirSeguridad, archivo), 'utf8'));
-    const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones-' + archivo), 'utf8'));
+  // Niveles de Seguridad y de SEO que se programan aquí (retos con entorno «programacion», solo en Python).
+  const deOtras = ['seguridad', 'seo'].flatMap((ruta) => fs.readdirSync(path.join(raiz, 'internal', 'contenido', ruta)).map((f) => path.join(ruta, f)))
+    .filter((f) => /(SEG|SEO)-\d+\.json$/.test(f) && (!filtro || path.basename(f) === filtro + '.json'))
+    .filter((f) => JSON.parse(fs.readFileSync(path.join(raiz, 'internal', 'contenido', f), 'utf8')).retos.some((r) => r.entorno === 'programacion'));
+  for (const archivo of deOtras) {
+    const nivel = JSON.parse(fs.readFileSync(path.join(raiz, 'internal', 'contenido', archivo), 'utf8'));
+    const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones-' + path.basename(archivo)), 'utf8'));
     for (const reto of nivel.retos) {
+      // SEO-10 empieza en el taller Web y termina en Python: esos primeros los prueba tests/entornos/seo.
+      if (reto.id.startsWith('SEO-10.') && reto.entorno === 'web' && reto.paso < 3) continue;
       if (reto.entorno !== 'programacion') { fallos++; console.error(`✗ ${reto.id} no usa el entorno de Programación`); continue; }
       total++;
       const sol = soluciones[reto.id] && soluciones[reto.id].py;

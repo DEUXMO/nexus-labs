@@ -5,6 +5,7 @@
   // reglas que usa el inspector (SeoInspector.puede, RFC 9309): se mira qué deja pasar, no cómo está escrito.
   var A = root.SeoComprobar.ayudas;
   var falta = A.falta, plano = A.plano, todos = A.todos;
+  function visible(doc) { return A.visible(doc.body); }
 
   // ---- SEO-4: robots.txt y sitemap.xml ----
   var CAMPOS = ['user-agent', 'allow', 'disallow', 'sitemap', 'crawl-delay'];
@@ -90,6 +91,9 @@
     if (!metaRobots(doc, nombre).some(function (x) { return x === 'noindex' || x === 'none'; })) falta('A ' + nombre + ' le falta <meta name="robots" content="noindex"> dentro de <head>. Es la orden que saca una página de Google.');
   }
 
+  // SEO-8 y SEO-10 vuelven a mirar robots.txt.
+  A.robots = robots; A.entra = entra; A.noEntra = noEntra; A.lineaSitemap = lineaSitemap; A.puede = puede;
+
   // ---- SEO-5: páginas repetidas, privadas y enlaces de otros ----
   var NEXUS = 'https://nexuslabs.example';
   function rel(el) { return (el.getAttribute('rel') || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
@@ -121,19 +125,6 @@
   }
 
   // ---- SEO-6: datos estructurados ----
-  // Lo que una persona lee en la página: sin código, sin comentarios y sin lo escondido con hidden o style.
-  function visible(doc) {
-    var out = [];
-    (function andar(n) {
-      [].forEach.call(n.childNodes, function (h) {
-        if (h.nodeType === 3) { out.push(h.data); return; }
-        if (h.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(h.tagName) || h.hasAttribute('hidden')) return;
-        if (/display\s*:\s*none|visibility\s*:\s*hidden/i.test(h.getAttribute('style') || '')) return;
-        out.push(' '); andar(h); out.push(' ');
-      });
-    })(doc.body);
-    return plano(out.join(''));
-  }
   function seVe(doc, texto) { return (' ' + visible(doc) + ' ').indexOf(' ' + plano(texto) + ' ') >= 0; }
 
   // Todas las cosas que declara la página, con su @type. Vale un bloque por cosa, una lista o @graph.
@@ -191,6 +182,7 @@
     return c;
   }
   var PYTHON = ['Curso de Python', 'Aprende a programar desde cero con retos cortos.'];
+  A.cosas = cosas; A.curso = curso; A.sinInventos = sinInventos; A.sinNoindex = sinNoindex; A.mapa = mapaCon;
 
   root.SeoComprobar.agregar({
     'SEO-4.1.1': function (doc, archivos) {

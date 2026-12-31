@@ -13,7 +13,7 @@ const raiz = path.resolve(__dirname, '..', '..', '..');
 const dirContenido = path.join(raiz, 'internal', 'contenido', 'seo');
 const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web');
 
-for (const f of ['seo.js', 'seo-control.js']) vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, f), 'utf8'), { filename: f });
+for (const f of ['seo.js', 'seo-control.js', 'seo-geo.js', 'seo-final.js']) vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, f), 'utf8'), { filename: f });
 assert(global.SeoComprobar, 'SeoComprobar no quedó expuesto');
 
 // Inspector: robots.txt se lee como dice el RFC 9309.
@@ -37,10 +37,19 @@ for (const [robots, agente, ruta, espera] of [
 
 const indice = JSON.parse(fs.readFileSync(path.join(dirContenido, 'indice.json'), 'utf8'));
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
-const retos = indice.niveles.flatMap((n) => JSON.parse(fs.readFileSync(path.join(dirContenido, `${n.id}.json`), 'utf8')).retos);
+const retos = indice.niveles.flatMap((n) => JSON.parse(fs.readFileSync(path.join(dirContenido, `${n.id}.json`), 'utf8')).retos).filter((r) => r.entorno === 'web'); // los de Python (SEO-10) los prueba programacion/probar.cjs
 
 assert.deepStrictEqual(global.SeoComprobar.ids().sort(), retos.map((r) => r.id).sort(), 'los archivos seo*.js deben tener una comprobación por reto, ni más ni menos');
 assert.deepStrictEqual(Object.keys(soluciones).sort(), retos.map((r) => r.id).sort(), 'soluciones.json debe tener un caso por reto');
+
+assert.strictEqual(retos.length, 12 * indice.niveles.length - 6, 'solo la mitad de SEO-10 se hace en Python');
+
+// Al corregir, el navegador bloquea los onclick y similares y llena la consola de avisos: ninguna página los lleva.
+for (const r of retos) {
+  for (const archivos of [r.inicial, soluciones[r.id].files, ...soluciones[r.id].bad, ...(soluciones[r.id].otras || [])]) {
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(archivos['index.html'] || ''), `${r.id} lleva un evento escrito en el HTML (onclick…)`);
+  }
+}
 
 const casos = [];
 for (const reto of retos) {
