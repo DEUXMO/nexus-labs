@@ -116,6 +116,12 @@ var Known = map[string]Flag{
 		Criterio:    "Durante dos semanas, quienes prueban sin cuenta la crean sin perder retos y no hay errores «pasar la prueba a la cuenta» en los registros",
 		Revisar:     "2027-03-31",
 	},
+	"guia": {
+		Descripcion: "Página /guia: las fichas de la guía rápida de todas las rutas, con buscador y botón de copiar",
+		Dueno:       "DEUXMO",
+		Criterio:    "Se busca y se copia en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
+		Revisar:     "2027-03-31",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",

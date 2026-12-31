@@ -2025,6 +2025,45 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   intermedio.closeAllConnections();
 }
 
+// Guía rápida: se busca mientras se escribe, se copia una ficha y nada se desborda.
+if (process.env.GUIA === '1') {
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `guia-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    if (NAVEGADOR === 'chromium') await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await page.request.post(`${BASE}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: BASE }, maxRedirects: 0 });
+    await ir(page, BASE + '/inicio');
+    await page.click(vista.isMobile ? '.pie a[href="/guia"]' : '.cabecera-nav a[href="/guia"]');
+    await esperarURL(page, '**/guia');
+    ok(`${id}: abre con fichas`, (await page.locator('.guia-ficha').count()) > 5);
+    if (vista.isMobile) await page.selectOption('#guia-de', 'sql'); else await page.click('#guia-temas a[href="/guia?de=sql"]');
+    await esperarURL(page, '**/guia?de=sql');
+    ok(`${id}: cambia de tema`, (await page.textContent('#guia-cuenta')).endsWith('de SQL') && (await page.getAttribute('#guia-practicar', 'href')) === '/rutas/datos');
+    await page.fill('#guia-q', 'docker PS');
+    await page.waitForFunction(() => document.getElementById('guia-cuenta').textContent.includes('docker PS'));
+    ok(`${id}: encuentra fichas de otra ruta y sigue el foco en el buscador`, (await page.textContent('.guia-ficha code')).includes('docker ps') && (await foco(page, 'guia-q')));
+    if (NAVEGADOR === 'chromium') {
+      await page.click('.guia-copiar');
+      await page.waitForSelector('.guia-copiar[data-hecho="si"]');
+      ok(`${id}: copia la ficha`, (await page.evaluate(() => navigator.clipboard.readText())) === (await page.textContent('.guia-ficha code')));
+    }
+    await page.fill('#guia-q', 'zzz');
+    await page.waitForSelector('.guia-vacio');
+    await page.click('.guia-sugerencia');
+    await cargada(page);
+    ok(`${id}: sin resultados sugiere una búsqueda que sí los tiene`, (await page.locator('.guia-ficha').count()) > 0);
+    const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+    await page.screenshot({ path: `${OUT}${id}.png` });
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+}
+
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
 if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
   await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {

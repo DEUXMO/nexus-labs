@@ -204,6 +204,11 @@ Guardia además comenta en el PR qué archivos tocó.
 Render → servicio `nexus-labs` → *Deploys* → en el despliegue anterior, **Rollback** → *Rollback to this
 deploy*. Después corrige en una rama nueva y publica con un Pull Request.
 
+## Encender la guía rápida
+
+En Render → **Environment** → `FLAGS`, añade `,guia` al final (deja lo que ya haya) y guarda. En el menú sale «Guía
+rápida»; en el teléfono, el enlace está al pie de la página. Para apagarla, quita `guia`. No guarda ningún dato.
+
 ## Encender la prueba sin cuenta
 
 1. En Render, abre el servicio → **Environment** → `FLAGS` y añade `,prueba-sin-cuenta` al final (deja lo que ya haya).

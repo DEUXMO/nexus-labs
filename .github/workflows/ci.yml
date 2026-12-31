@@ -152,7 +152,7 @@ jobs:
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 ADMIN_EMAILS=admin@academia.local FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-seguridad,recuperar-clave,prueba-sin-cuenta,radar ./bin/server > server.log 2>&1 &
+          PORT=3000 ADMIN_EMAILS=admin@academia.local FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-seguridad,recuperar-clave,prueba-sin-cuenta,radar,guia ./bin/server > server.log 2>&1 &
           ok=0
           for i in $(seq 1 30); do if curl -fs localhost:3000/healthz; then ok=1; break; fi; sleep 1; done
           if [ "$ok" -ne 1 ]; then cat server.log; exit 1; fi
@@ -160,7 +160,7 @@ jobs:
         env:
           PARTE: ${{ matrix.parte }}
         run: |
-          if [ "$PARTE" = 1/2 ]; then export AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 SEGURIDAD=1 RECUPERAR=1 PRUEBA=1; fi
+          if [ "$PARTE" = 1/2 ]; then export AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 SEGURIDAD=1 RECUPERAR=1 PRUEBA=1 GUIA=1; fi
           ADMIN=1 LENGUAJES=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
@@ -228,7 +228,7 @@ jobs:
       - name: Arrancar servidor
         run: |
           go build -o bin/server ./cmd/server
-          PORT=3000 ADMIN_EMAILS=admin@academia.local FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-seguridad,recuperar-clave,prueba-sin-cuenta,radar ./bin/server > server.log 2>&1 &
+          PORT=3000 ADMIN_EMAILS=admin@academia.local FLAGS=aula,entorno-programacion,entorno-docker,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-seguridad,recuperar-clave,prueba-sin-cuenta,radar,guia ./bin/server > server.log 2>&1 &
           ok=0
           for i in $(seq 1 30); do if curl -fs localhost:3000/healthz; then ok=1; break; fi; sleep 1; done
           if [ "$ok" -ne 1 ]; then cat server.log; exit 1; fi
@@ -237,7 +237,7 @@ jobs:
           NAVEGADOR: ${{ matrix.motor }}
           PARTE: ${{ matrix.parte }}
         run: |
-          if [ "$PARTE" = 1/2 ]; then export AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 SEGURIDAD=1 RECUPERAR=1 PRUEBA=1; fi
+          if [ "$PARTE" = 1/2 ]; then export AULA=1 DOCKER=1 WEB=1 DATOS=1 GITLINUX=1 SEGURIDAD=1 RECUPERAR=1 PRUEBA=1 GUIA=1; fi
           ADMIN=1 LENGUAJES=1 BASE_URL=http://localhost:3000 node tests/ui/smoke.mjs
       - name: Guardar capturas
         if: always()
