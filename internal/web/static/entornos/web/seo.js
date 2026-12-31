@@ -172,7 +172,161 @@
     return ' En Google se vería así: «' + t + '»' + (d ? ' · «' + d + '»' : '');
   }
 
+
+  // ---- SEO-3: estructura ----
+  function nivelDe(h) { return Number(h.tagName.charAt(1)); }
+  function titulosEnOrden(doc) {
+    var hs = todos(doc, 'h1, h2, h3, h4, h5, h6');
+    if (!hs.length || hs[0].tagName !== 'H1') falta('La página empieza por su título principal, <h1>. Conserva el <h1> antes de los demás títulos.');
+    for (var i = 1; i < hs.length; i++) {
+      var antes = nivelDe(hs[i - 1]), ahora = nivelDe(hs[i]);
+      if (ahora > antes + 1) falta('Después de <h' + antes + '> viene un <h' + ahora + '> («' + hs[i].textContent.trim() + '»): se saltó un nivel. Usa <h' + (antes + 1) + '>; el tamaño se cambia en styles.css.');
+    }
+    return hs;
+  }
+  function encabezado(doc, nivel, texto) {
+    var buscado = plano(texto);
+    var hs = todos(doc, 'h1, h2, h3, h4, h5, h6').filter(function (h) { return plano(h.textContent) === buscado; });
+    var bien = hs.filter(function (h) { return nivelDe(h) === nivel; })[0];
+    if (bien) return bien;
+    if (hs.length) falta('«' + texto + '» es un <h' + nivelDe(hs[0]) + '>. En esta página va como <h' + nivel + '>.');
+    var otro = todos(doc, 'p, div, span, b, strong').filter(function (el) { return plano(el.textContent) === buscado; })[0];
+    if (otro) falta('«' + texto + '» se ve como título, pero es un <' + otro.tagName.toLowerCase() + '>. Cámbialo por <h' + nivel + '>' + texto + '</h' + nivel + '>.');
+    falta('No encontré el título «' + texto + '». Escríbelo como <h' + nivel + '>' + texto + '</h' + nivel + '>.');
+  }
+  function lista(doc, sel, nombres, que) {
+    var l = todos(doc, sel)[0];
+    if (!l) falta('Falta la lista ' + que + '.');
+    var li = todos(l, 'li');
+    if (li.length !== nombres.length) falta('La lista tiene ' + li.length + ' elemento' + (li.length === 1 ? '' : 's') + ' y debe tener ' + nombres.length + ': un <li> por cada cosa.');
+    li.forEach(function (x, i) {
+      var t = x.textContent.trim();
+      if (/^\s*(\d+[.)]|[•·*-])\s/.test(t)) falta('«' + t + '» lleva el número o la viñeta escritos a mano. Quítalos: los pone la lista.');
+      if (plano(t).indexOf(plano(nombres[i])) < 0) falta('El elemento ' + (i + 1) + ' de la lista dice «' + t + '» y debería decir «' + nombres[i] + '».');
+    });
+    return l;
+  }
+  function conTamano(img) {
+    var w = (img.getAttribute('width') || '').trim(), h = (img.getAttribute('height') || '').trim();
+    if (!w || !h) falta('A la foto le falta ' + (!w && !h ? 'width y height' : (!w ? 'width' : 'height')) + '. Con los dos, el navegador guarda su espacio y la página no salta al cargar.');
+    if (!/^\d+$/.test(w) || !/^\d+$/.test(h) || w === '0' || h === '0') falta('width y height van en números, sin «px»: por ejemplo width="640" height="360".');
+  }
+  function perezosa(img) { return (img.getAttribute('loading') || '').trim().toLowerCase() === 'lazy'; }
+  function sinCssContent(css) {
+    var limpio = String(css || '').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (/content\s*:\s*(["'])\s*[^"'\s][^"']*\1/i.test(limpio)) falta('En styles.css sigue una regla con content: "…". Bórrala: ese texto no es parte de la página y saldría dos veces.');
+  }
+  function unMain(doc) {
+    var m = todos(doc, 'main');
+    if (!m.length) falta('Falta <main>. El contenido principal de la página va dentro de <main>.');
+    if (m.length > 1) falta('Hay ' + m.length + ' <main>. Una página tiene un solo contenido principal: deja uno.');
+    return m[0];
+  }
+
   var RETOS = {
+    'SEO-3.1.1': function (doc) {
+      titulosEnOrden(doc);
+      encabezado(doc, 2, 'Qué vas a aprender');
+      encabezado(doc, 2, 'Cuánto dura');
+      return '¡Bien! Ahora la página tiene partes que cualquiera puede recorrer.';
+    },
+    'SEO-3.1.2': function (doc) {
+      encabezado(doc, 2, 'Temario');
+      encabezado(doc, 2, 'Precio');
+      titulosEnOrden(doc);
+      return '¡Eso es! Los títulos siguen el orden: la página y luego sus partes.';
+    },
+    'SEO-3.1.3': function (doc) {
+      var t = encabezado(doc, 2, 'Temario');
+      var a = encabezado(doc, 3, 'Parte 1: la terminal');
+      var b = encabezado(doc, 3, 'Parte 2: permisos');
+      var p = encabezado(doc, 2, 'Precio');
+      var hs = titulosEnOrden(doc);
+      var i = function (x) { return hs.indexOf(x); };
+      if (!(i(t) < i(a) && i(a) < i(b) && i(b) < i(p))) falta('Las dos partes van dentro del temario: después de «Temario» y antes de «Precio».');
+      return '¡Muy bien! La página quedó ordenada como un índice.';
+    },
+    'SEO-3.2.1': function (doc) {
+      var nav = doc.querySelector('nav');
+      if (!nav) falta('Falta <nav>. Cambia el <div class="menu"> por <nav> y su cierre por </nav>.');
+      ['/', '/cursos', '/contacto'].forEach(function (d) {
+        if (!enlaceA(doc, 'nav a', d)) falta('Los tres enlaces del menú tienen que quedar dentro de <nav>. Falta el que lleva a ' + d + '.');
+      });
+      if (todos(doc, 'div.menu').length) falta('Quedó el <div class="menu">. Cámbialo por el <nav>, no los dejes los dos.');
+      return '¡Bien! El menú ya dice que es un menú.';
+    },
+    'SEO-3.2.2': function (doc, archivos) {
+      var p = doc.querySelector('.precio');
+      if (!p) falta('Conserva el párrafo <p class="precio">.');
+      var t = plano(p.textContent);
+      if (!t) falta('El <p class="precio"> sigue vacío en index.html. El texto que solo pone el CSS no cuenta para Google: escríbelo dentro del párrafo.');
+      if (t.indexOf('gratis') < 0 || t.indexOf('lanzamiento') < 0) falta('El precio dice «' + p.textContent.trim() + '». Escribe el precio completo: «Precio: gratis durante el lanzamiento».');
+      sinCssContent(archivos['styles.css']);
+      return '¡Bien! El precio ya es texto de la página y el buscador lo puede leer.';
+    },
+    'SEO-3.2.3': function (doc) {
+      var m = unMain(doc);
+      if (!m.querySelector('h1')) falta('El <h1> va dentro de <main>.');
+      var arts = todos(m, 'article');
+      if (arts.length < 2) falta('Cada tarjeta de curso va en su propio <article>. Encontré ' + arts.length + ' de 2.');
+      arts.forEach(function (a) { if (!a.querySelector('h2')) falta('Cada <article> lleva el título de su curso, <h2>.'); });
+      var f = doc.querySelector('footer');
+      if (!f || !plano(f.textContent)) falta('El pie de la página va en <footer>. Cambia el <div class="pie"> por <footer>.');
+      if (f.closest('main')) falta('El <footer> va fuera de <main>: es el pie de toda la página.');
+      if (todos(doc, 'div.tarjeta, div.pie, div.contenido').length) falta('Quedó algún <div> que ya tiene su etiqueta. Cámbialo, no lo copies.');
+      return '¡Muy bien! Cada bloque dice qué es: contenido, tarjetas y pie.';
+    },
+    'SEO-3.3.1': function (doc) {
+      lista(doc, 'main ul, main ol', ['HTML', 'CSS', 'JavaScript'], 'de lo que vas a aprender: <ul> con un <li> por cosa');
+      if (todos(doc, 'main p').some(function (p) { return /•/.test(p.textContent); })) falta('Quedó el párrafo con viñetas escritas a mano. Bórralo: la lista ya las tiene.');
+      return '¡Bien! Ahora es una lista de verdad, con sus tres elementos.';
+    },
+    'SEO-3.3.2': function (doc) {
+      if (!doc.querySelector('main ol') && doc.querySelector('main ul')) falta('Usaste <ul>. Para pasos en orden se usa <ol>, la lista numerada.');
+      lista(doc, 'main ol', ['Crea tu cuenta', 'Elige un curso', 'Empieza el primer reto'], 'de pasos: <ol> con un <li> por paso');
+      if (todos(doc, 'main div').some(function (d) { return /^\s*\d+\./.test(d.textContent); })) falta('Quedaron los pasos en <div>. Bórralos: la lista ya los tiene.');
+      return '¡Bien! Son pasos en orden, y los números los pone la lista.';
+    },
+    'SEO-3.3.3': function (doc) {
+      var t = doc.querySelector('main table');
+      if (!t) falta('Falta la tabla. Los precios van en <table>, con una fila <tr> por línea.');
+      var filas = todos(t, 'tr');
+      if (filas.length < 3) falta('La tabla tiene ' + filas.length + ' fila' + (filas.length === 1 ? '' : 's') + '. Son 3: los encabezados, Python y Web.');
+      if (todos(filas[0], 'th').length < 3) falta('La primera fila son los encabezados: Curso, Duración y Precio, cada uno en un <th>.');
+      filas.slice(1).forEach(function (f) { if (todos(f, 'td').length < 3) falta('Cada fila de datos lleva 3 celdas <td>: el curso, la duración y el precio.'); });
+      var celdas = todos(t, 'td').map(function (c) { return plano(c.textContent); });
+      if (celdas.indexOf('8 semanas') < 0 || celdas.indexOf('10 semanas') < 0) falta('Faltan datos en la tabla: conserva la duración de cada curso, cada una en su <td>.');
+      return '¡Muy bien! La lista de precios ya es una tabla de verdad.';
+    },
+    'SEO-3.4.1': function (doc) {
+      var img = doc.querySelector('main img');
+      if (!img) falta('Conserva la foto en index.html.');
+      conTamano(img);
+      return '¡Bien! El navegador ya sabe cuánto espacio guardar para la foto.';
+    },
+    'SEO-3.4.2': function (doc) {
+      var imgs = todos(doc, 'main img');
+      if (imgs.length < 3) falta('Conserva las tres fotos.');
+      if (perezosa(imgs[0])) falta('La foto principal, la que se ve al abrir la página, sigue con loading="lazy". Quítaselo: así carga enseguida.');
+      imgs.slice(1).forEach(function (im) {
+        if (!perezosa(im)) falta('La foto «' + (im.getAttribute('alt') || '') + '» está más abajo: ponle loading="lazy" para que cargue cuando la persona llegue.');
+      });
+      return '¡Bien visto! La foto principal carga enseguida y las de abajo esperan su turno.';
+    },
+    'SEO-3.4.3': function (doc) {
+      unMain(doc);
+      if (todos(doc, 'div.contenido').length) falta('Quedó el <div class="contenido">. Cámbialo por <main>.');
+      encabezado(doc, 2, 'Qué vas a aprender');
+      encabezado(doc, 2, 'Cómo inscribirte');
+      titulosEnOrden(doc);
+      lista(doc, 'main ul', ['HTML', 'CSS', 'JavaScript'], 'de lo que vas a aprender: <ul> con un <li> por cosa');
+      lista(doc, 'main ol', ['Crea tu cuenta', 'Elige el curso de Web'], 'de pasos para inscribirte: <ol> con un <li> por paso');
+      var img = doc.querySelector('main img');
+      if (!img) falta('Conserva la foto.');
+      conTamano(img);
+      if (perezosa(img)) falta('La foto principal sigue con loading="lazy". Quítaselo: es lo primero que se ve.');
+      return '¡Nivel completado! Tu página tiene una estructura que se entiende.';
+    },
     'SEO-2.1.1': function (doc) {
       var t = titulo(doc);
       tituloBueno(t, ['python'], 'el curso de Python');
@@ -350,7 +504,7 @@
   function validar(id, archivos) {
     if (!RETOS[id]) return Promise.resolve({ ok: false, msg: 'No existe validador para el reto ' + id + '.' });
     try {
-      return Promise.resolve({ ok: true, msg: RETOS[id](leer(archivos || {})) });
+      return Promise.resolve({ ok: true, msg: RETOS[id](leer(archivos || {}), archivos || {}) });
     } catch (e) {
       return Promise.resolve({ ok: false, msg: e.falta ? e.message : 'No pude revisar tu página: ' + e.message });
     }
