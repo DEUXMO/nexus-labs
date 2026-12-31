@@ -643,6 +643,16 @@ for (const vista of vistas) {
   const error = await page.textContent('#resultado');
   ok(`${id}: el error dice la línea y lo explica`, error.includes('línea 2') && error.includes('entre comillas'), error);
   await page.screenshot({ path: `${OUT}${id}-error.png` });
+  ok(`${id}: la línea del error queda marcada`, (await page.frameLocator('#entorno').locator('.marca-error').textContent()) === '✕ Línea 2');
+  await page.click('.error-acciones button >> nth=0');
+  await page.waitForTimeout(200);
+  ok(`${id}: «Ir a la línea» lleva a ella`, (await editor.evaluate((t) => t.value.slice(t.selectionStart, t.selectionEnd))) === 'print(Hola)');
+  if (!vista.isMobile) {
+    await escribir(editor, 'if True:\n  print("a")');
+    await page.click('#ordenar-codigo');
+    await page.locator('#aviso-accion', { hasText: '1 línea' }).waitFor();
+    ok(`${id}: «Ordenar sangría» deja 4 espacios`, (await editor.inputValue()) === 'if True:\n    print("a")');
+  }
   // Un reto desde cero completo: ejemplo tapado, aviso al escribir, vaciar y recuperar, paso a paso y revisión.
   await ir(page, BASE + '/aula/programacion/LOG-1.2.1');
   await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -697,6 +707,24 @@ for (const vista of vistas) {
   await page.click('#siguiente');
   await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
+  // Este reto trae plantilla: restaurarla borra lo escrito, así que antes pregunta.
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+  if (vista.isMobile) await page.click('#escribir');
+  const plantilla = await editor.inputValue();
+  await escribir(editor, '// mi trabajo');
+  await page.waitForFunction(() => localStorage.getItem('nexus-codigo:LOG-1.1.2:js') === '// mi trabajo');
+  if (vista.isMobile) await page.click('.tarea-plegable summary');
+  const restaurar = vista.isMobile ? '.tarea-reiniciar' : '#reiniciar';
+  await page.click(restaurar);
+  await page.waitForSelector('#confirmar-reinicio[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#confirmar-reinicio', { state: 'hidden' });
+  ok(`${id}: cancelar no toca lo escrito`, (await editor.inputValue()) === '// mi trabajo');
+  await page.click(restaurar);
+  await page.click('.confirmar-si');
+  await page.waitForFunction(() => localStorage.getItem('nexus-codigo:LOG-1.1.2:js') === null);
+  await page.waitForTimeout(300);
+  ok(`${id}: «Sí, restaurar» devuelve la plantilla`, plantilla !== '' && (await editor.inputValue()) === plantilla);
   // Al salir del aula de Python, Firefox anota que canceló la descarga del editor (NS_BINDING_ABORTED).
   ok(`${id}: consola sin errores en el aula`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
   // Al salir del aula, Firefox anota que canceló la descarga del editor que estaba a medias

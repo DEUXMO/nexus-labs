@@ -32,6 +32,8 @@ Aula (código principal)                      Entorno (caja aislada)
 
 **Teclas de un editor de verdad** (`static/js/editor-teclas.js`, compartido por todos los editores de código): Tab sangra, Mayús + Tab quita sangría, Enter salta de línea conservando la sangría y F5 ejecuta. Escape y después Tab sacan el foco, para quien solo usa el teclado. En Programación, F5 manda `correr` y el aula pulsa su botón «Ejecutar». En un computador no hay barra de teclas: el estudiante lo escribe todo. En el teléfono sí (`barra`), y empieza por Tab y F5, que su teclado no trae. Un editor nuevo solo llama a `NexusTeclas.poner(...)`.
 
+**Acciones del código** (solo Programación): «Ordenar sangría» manda `ordenar` y el entorno contesta `ordenado {cambios}` o `ordenado {linea}` si esa línea de Python no casa con ningún bloque. Python manda además `estado {fase: 'cargando', avance: true, progreso}` mientras baja: con `avance`, la tarjeta enseña el porcentaje y va debajo del código.
+
 **Botón propio en el teléfono:** si el entorno manda `accion {texto}`, el aula enseña ese botón en la barra de abajo (solo en el teléfono) y, al tocarlo, le devuelve `accion`. El entorno esconde entonces el suyo. Puede cambiar el texto cuando quiera (`▶ Vista previa` / `Ver el código`).
 
 **Marco común:** el aula pone la guía rápida, «Reiniciar» (se puede deshacer), «Comprobar» y la barra de estado. Un entorno con `panel_propio` no repite título, pie ni esos botones: lo que tenga que contar va en `barra`.
