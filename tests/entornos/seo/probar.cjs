@@ -29,14 +29,17 @@ for (const reto of retos) {
   assert.strictEqual(reto.comprobar.validador, reto.id, `${reto.id}: el validador lleva el id del reto`);
   const sol = soluciones[reto.id];
   assert(Array.isArray(sol.bad) && sol.bad.length > 0, `${reto.id}: falta al menos una trampa`);
-  const vistos = new Set([reto.inicial['index.html']]);
+  // Cada caso es distinto del código inicial y de los demás casos del reto.
+  const vistos = new Set();
   for (const [archivos, espera] of [[{}, false], [sol.files, true], ...(sol.otras || []).map((a) => [a, true]), ...sol.bad.map((a) => [a, false])]) {
-    for (const [nombre, texto] of Object.entries(archivos)) {
+    for (const nombre of Object.keys(archivos)) {
       assert(['index.html', 'styles.css', 'app.js'].includes(nombre), `${reto.id}: archivo desconocido ${nombre}`);
-      assert(!vistos.has(texto), `${reto.id}: hay un caso repetido o igual al código inicial`);
-      vistos.add(texto);
     }
-    casos.push({ id: reto.id, archivos: { ...reto.inicial, ...archivos }, espera });
+    const completo = { ...reto.inicial, ...archivos };
+    const clave = JSON.stringify(Object.keys(completo).sort().map((k) => [k, completo[k]]));
+    assert(!vistos.has(clave), `${reto.id}: hay un caso repetido o igual al código inicial`);
+    vistos.add(clave);
+    casos.push({ id: reto.id, archivos: completo, espera });
   }
 }
 
