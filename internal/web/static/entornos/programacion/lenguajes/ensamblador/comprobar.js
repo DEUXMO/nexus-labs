@@ -58,6 +58,23 @@
     return '';
   }
 
+  // La fila de un caso en la tabla de pruebas (ver comprobar.js de Programación).
+  function fila(c, r, motivo) {
+    var titulo = cuando(c).replace(/, $/, '');
+    var esperado = [], obtenido = [];
+    Object.keys(c.registros || {}).forEach(function (n) { esperado.push(n + ' = ' + c.registros[n]); obtenido.push(n + ' = ' + r.registros[n]); });
+    Object.keys(c.memoria || {}).forEach(function (n) {
+      esperado.push(n + ' = ' + ver(c.memoria[n]));
+      obtenido.push(n + ' = ' + (r.datos[n] === undefined ? 'no existe' : ver(r.datos[n])));
+    });
+    if (c.texto !== undefined) { esperado.push(ver(c.texto)); obtenido.push(r.texto ? ver(r.texto.replace(/[^\x20-\x7e\n]/g, '·')) : '(nada)'); }
+    var igual = esperado.join() === obtenido.join();
+    if (r.error) obtenido = ['Se detuvo con un error'];
+    else if (motivo && igual) { esperado.push('la pila y los registros s, igual que al entrar'); obtenido.push('cambiaron'); }
+    var e = esperado.join('\n');
+    return { ok: !motivo, caso: titulo ? mayuscula(titulo).replace(/`/g, '') : 'Con los datos del enunciado', esperado: motivo && c.mensaje && motivo.indexOf(e) < 0 ? '' : e, obtenido: obtenido.join('\n') };
+  }
+
   function mayuscula(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   // Lo que se enseña en la terminal: cada línea con su número y cómo quedan los registros.
@@ -87,7 +104,7 @@
     var casos = (spec && spec.casos) || [];
     var primera = casos.length ? casos[0].entradas : null;
     var base = correr(codigo, primera, casos.length ? opciones(casos[0]) : {});
-    var res = { aprobado: false, mensaje: '', linea: null, base: base, pasos: [] };
+    var res = { aprobado: false, mensaje: '', linea: null, base: base, pasos: [], detalle: [] };
     function no(mensaje, linea) { res.mensaje = mayuscula(mensaje); res.linea = linea || null; res.pasos = []; return res; }
     if (base.error) return no(base.error.mensaje, base.error.linea);
     if (!casos.length) return no('Este reto no tiene comprobación.');
@@ -100,10 +117,11 @@
     for (var i = 0; i < casos.length; i++) {
       var c = casos[i];
       var r = i ? correr(codigo, c.entradas, opciones(c)) : base;
-      if (r.error) return no(cuando(c) + (/^El programa no termina/.test(r.error.mensaje) ? 'e' + r.error.mensaje.slice(1) : 'el programa se detiene. ' + r.error.mensaje), r.error.linea);
-      var motivo = revisar(c, r);
-      if (motivo) return no(motivo);
+      var motivo = r.error ? cuando(c) + (/^El programa no termina/.test(r.error.mensaje) ? 'e' + r.error.mensaje.slice(1) : 'el programa se detiene. ' + r.error.mensaje) : revisar(c, r);
+      res.detalle.push(fila(c, r, motivo));
+      if (motivo && !res.mensaje) no(motivo, r.error && r.error.linea); // el aviso es del primero que falla
     }
+    if (res.mensaje) return res;
     var limpio = String(codigo).replace(/#.*/g, '').toLowerCase();
     var falta = (spec.usa || []).filter(function (u) { return limpio.split(u.texto).length - 1 < (u.veces || 1); })[0];
     if (falta) return no(falta.mensaje);
@@ -113,6 +131,11 @@
     res.mensaje = 'Reto superado.';
     res.pasos = base.pasos;
     return res;
+  }
+
+  // Para el panel «Registros»: los que se usaron y siempre la pila.
+  function registros(r) {
+    return r.usados.filter(function (n) { return n !== 'sp'; }).concat('sp').map(function (n) { return { nombre: n, valor: r.registros[n] }; });
   }
 
   // ---------- Lo que usa el trabajador (trabajador.js) ----------
@@ -126,7 +149,8 @@
     return {
       salida: r.error ? SIN_EMPEZAR : informe(r, primero(spec).entradas, raiz.NexusRiscv.hex),
       error: r.error ? { linea: r.error.linea, mensaje: limpiar(r.error.mensaje), original: '' } : null,
-      pasos: r.error ? [] : r.pasos
+      pasos: r.error ? [] : r.pasos,
+      registros: r.error ? [] : registros(r)
     };
   }
 
@@ -134,6 +158,7 @@
     var r = evaluar(spec, codigo, raiz.NexusRiscv.correr);
     r.mensaje = limpiar(r.mensaje);
     r.salida = r.base.error ? SIN_EMPEZAR : informe(r.base, primero(spec).entradas, raiz.NexusRiscv.hex);
+    r.registros = r.base.error ? [] : registros(r.base);
     delete r.base;
     return r;
   }

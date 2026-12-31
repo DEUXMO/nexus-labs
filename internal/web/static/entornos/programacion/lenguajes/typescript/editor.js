@@ -6,6 +6,7 @@
     carpeta: 'typescript',
     sangria: '  ',
     tiempoMaximo: 5000,
+    revisa: true,   // avisa de los tipos mientras se escribe
     preparar: true, // el compilador pesa cerca de 1 MB: se descarga antes de empezar a contar el tiempo
     abre: /[{([]\s*$/,
     // Grupos: 1 nota, 2 texto, 3 número, 4 palabra de TypeScript.

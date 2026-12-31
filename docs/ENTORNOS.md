@@ -12,9 +12,9 @@ El aula y los entornos **no se tocan por dentro**. Solo se hablan con mensajes f
 Aula (código principal)                      Entorno (caja aislada)
   ── cargar {reto, entorno, lenguaje?, codigo?, archivos?, escenario?, comprobar, desdeCero?, tema} ─▶
   ── ejecutar {pasos?} ────────────────────▶
-  ◀──────── salida {texto, error, pasos?} ─
+  ◀──────── salida {texto, error, pasos?, registros?} ─
   ── comprobar ────────────────────────────▶
-  ◀── resultado {aprobado, mensaje, detalle, salida, linea, original} ─
+  ◀── resultado {aprobado, mensaje, detalle, salida, linea, original, registros?} ─
   ◀──────────────── cambio {codigo} ───────   (para guardar el borrador del alumno)
   ◀──────────────── cursor {linea, columna}   (barra de estado del aula)
   ◀──────────────── correr ─────────────────   (F5 dentro del editor: equivale a pulsar «Ejecutar»)
@@ -31,6 +31,8 @@ Aula (código principal)                      Entorno (caja aislada)
 **Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
 
 **Teclas de un editor de verdad** (`static/js/editor-teclas.js`, compartido por todos los editores de código): Tab sangra, Mayús + Tab quita sangría, Enter salta de línea conservando la sangría y F5 ejecuta. Escape y después Tab sacan el foco, para quien solo usa el teclado. En Programación, F5 manda `correr` y el aula pulsa su botón «Ejecutar». En un computador no hay barra de teclas: el estudiante lo escribe todo. En el teléfono sí (`barra`), y empieza por Tab y F5, que su teclado no trae. Un editor nuevo solo llama a `NexusTeclas.poner(...)`.
+
+**Tabla de pruebas** (Programación): `detalle` lleva una fila por prueba, `{ok, caso, esperado, obtenido}`, con `ok` en `null` si quedó sin probar. El aula la pinta si hay dos o más. Tras el primer fallo se siguen probando las demás durante un segundo como máximo. `esperado` va vacío cuando el reto prefiere no decir la respuesta (`ocultar_esperado`, o un `mensaje` propio que no la nombra) y la tabla dice «Mira la tarea». La mandan Python, JavaScript, TypeScript y ensamblador; los demás lenguajes dejan `detalle` vacío. Ensamblador manda además `registros` (`[{nombre, valor}]`), y un lenguaje con `revisa: true` en su `editor.js` (hoy TypeScript) avisa de sus errores mientras se escribe.
 
 **Acciones del código** (solo Programación): «Ordenar sangría» manda `ordenar` y el entorno contesta `ordenado {cambios}` o `ordenado {linea}` si esa línea de Python no casa con ningún bloque. Python manda además `estado {fase: 'cargando', avance: true, progreso}` mientras baja: con `avance`, la tarjeta enseña el porcentaje y va debajo del código.
 

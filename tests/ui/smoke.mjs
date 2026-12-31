@@ -1918,6 +1918,24 @@ const submodulos = [
   { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', mas: ['FTN-2', 'FTN-3', 'FTN-4', 'FTN-5', 'FTN-6', 'FTN-7', 'FTN-8'], archivo: 'main.f90', error: 1 },
   { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', mas: ['TS-2', 'TS-3', 'TS-4', 'TS-5', 'TS-6', 'TS-7', 'TS-8'], archivo: 'main.ts', error: 1 },
 ];
+// La tabla de pruebas y el panel de registros (Etapa 30).
+const estadosDe = async (page) => (await page.locator('.prueba-estado').allInnerTexts()).map((x) => x[0]).join('');
+async function pruebaSinFin(page, id, resolver) {
+  await ir(page, BASE + '/aula/programacion/LOG-3.2.2');
+  await resolver('function dividirCuenta(total, personas) {\n  while (total === 5000) {}\n  return 1;\n}\nlet total = 90000;\nlet personas = 3;\nlet porPersona = dividirCuenta(total, personas);\n');
+  await page.waitForSelector('.pruebas');
+  ok(`${id}: una prueba sin fin queda «Sin probar» y el aviso es el de la que falló`, await estadosDe(page) === '✕○○' && !/no termina/.test(await page.innerText('#resultado')), await estadosDe(page));
+}
+async function pruebasYRegistros(page, id, resolver, sinDesborde) {
+  await ir(page, BASE + '/aula/programacion/ASM-3.2.3');
+  await resolver('li a1, 1\nli t0, 60\nblt a0, t0, fin\nli a1, 2\nfin:\n');
+  await page.waitForSelector('.pruebas');
+  ok(`${id}: la tabla enseña las seis pruebas`, await estadosDe(page) === '✕✕✓✓✓✓' && (await page.innerText('.pruebas caption')) === '4 de 6 pruebas aprobadas', await estadosDe(page));
+  await sinDesborde('la tabla de pruebas');
+  await page.locator('[data-panel=registros]').click();
+  ok(`${id}: los registros salen en hexadecimal y en decimal`, /a0\s+0x5F\s+95/.test(await page.innerText('#registros')));
+}
+
 // Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
 // Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
@@ -1962,6 +1980,7 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) 
     await resolver('console.log("Hola, soy Ana");\n');
     await page.waitForSelector('.aula-resultado-exito', { timeout: 30000 });
     await page.waitForFunction(() => document.getElementById('xp').textContent === '10');
+    if (lenguaje.id === 'asm') await pruebaSinFin(page, id, resolver);
 
     await ir(page, BASE + '/cuenta');
     await sinDesborde('Mi cuenta');
@@ -1974,6 +1993,14 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) 
     ok(`${id}: un error típico se explica`, (await page.innerText('#resultado')).trim().length > 40);
     await sinDesborde('el aula');
     await page.screenshot({ path: `${OUT}${id}-error.png` });
+    if (lenguaje.id === 'asm') await pruebasYRegistros(page, id, resolver, sinDesborde);
+    if (lenguaje.id === 'ts') {
+      const editor = page.frameLocator('#entorno');
+      await escribir(editor.locator('textarea'), "const edad: number = 'x';\nconsole.log(edad);\n");
+      await editor.locator('textarea').blur();
+      const aviso = editor.locator('#aviso-codigo:visible', { hasText: '(number)' });
+      ok(`${id}: avisa del tipo equivocado sin pulsar nada`, await aviso.waitFor({ timeout: 15000 }).then(() => true, () => false));
+    }
     const fallan = [];
     for (const reto of retos) {
       await ir(page, `${BASE}/aula/programacion/${reto.id}`);
