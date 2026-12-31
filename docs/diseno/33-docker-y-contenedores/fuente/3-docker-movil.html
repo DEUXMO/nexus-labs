@@ -298,9 +298,21 @@
     <section class="card" role="tabpanel" id="mpane-arch" hidden>
       <h1>compose.yml</h1>
       <pre class="term-out mono" style="margin:0;">services:
-  web: { image: nginx:alpine, ports: ["8082:80"] }
-  cache: { image: redis:7-alpine }
-  db: { image: postgres:16-alpine }</pre>
+  web:
+    image: nginx:alpine
+    ports: ["8082:80"]
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready"]
+      interval: 10s</pre>
     </section>
 
     <!-- Pane Inspector y capas -->
