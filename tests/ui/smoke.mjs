@@ -2064,6 +2064,40 @@ if (process.env.GUIA === '1') {
   }));
 }
 
+// Catálogo de Bases de datos: se elige un motor, el aula es solo de ese motor y se cambia desde Mi cuenta.
+// Va en un servidor aparte (CATALOGO es su dirección), porque con él /rutas/datos ya no tiene partes.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `catalogo-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await page.request.post(`${OTRO}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await ir(page, OTRO + '/rutas/datos');
+    ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
+    await page.click('.lenguaje-opcion:has(input[value="my"])');
+    ok(`${id}: el botón dice el motor elegido`, (await page.innerText('.lenguaje-form button[type=submit]')).includes('MySQL'));
+    const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+    await page.screenshot({ path: `${OUT}${id}.png`, fullPage: true });
+    await page.click('.lenguaje-form button[type=submit]');
+    await esperarURL(page, '**/aula/datos/SQL-1.1.1');
+    const consola = page.frameLocator('iframe');
+    await consola.locator('#motor-fijo:not([hidden])').waitFor({ state: 'attached' });
+    ok(`${id}: la consola queda en MySQL y no deja cambiarlo`, (await consola.locator('#motor-fijo').textContent()) === 'MySQL' && (await consola.locator('.motores').getAttribute('hidden')) !== null);
+    await ir(page, OTRO + '/cuenta');
+    await page.click('#motor button[value="redis"]');
+    await esperarURL(page, '**/aula/datos/REDIS-1.1.1');
+    await ir(page, OTRO + '/rutas/datos');
+    ok(`${id}: Mi cuenta cambia de motor`, (await page.textContent('.ruta-lenguaje-actual')) === 'Practicas con Redis');
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+}
+
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
 if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
   await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {

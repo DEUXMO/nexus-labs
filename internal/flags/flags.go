@@ -122,6 +122,12 @@ var Known = map[string]Flag{
 		Criterio:    "Se busca y se copia en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
 	},
+	"catalogo-datos": {
+		Descripcion: "Bases de datos se elige por motor (PostgreSQL, MySQL, MongoDB, Redis o Neo4j), como los lenguajes de Programación",
+		Dueno:       "DEUXMO",
+		Criterio:    "Quien ya tenía retos hechos sigue donde iba y se cambia de motor en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
+		Revisar:     "2027-03-31",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",

@@ -33,6 +33,7 @@ type vistaAula struct {
 	Entorno           string              // URL de la página del entorno; "" si está apagado
 	EntornoID         string              // identificador del entorno activo del reto
 	LenguajeID        string              // identificador del lenguaje activo, o "" si es de herramienta única
+	MotorDatos        string              // con qué base de datos se practica: «pg», «my»…; «» sin el catálogo
 	PanelPropio       bool                // true si el entorno trae explorador y terminal propios dentro del iframe
 	NombreTaller      string              // «Editor» o el título del entorno propio
 	DetalleTaller     string              // con entorno propio, qué es: «HTTP · JSON», «SQL en memoria»…
@@ -232,7 +233,11 @@ func (s *Server) cambiarMotor(w http.ResponseWriter, r *http.Request, entornoID 
 
 // admin: quien abre el reto es administrador (ve los prototipos marcados SoloAdmin aunque estén apagados).
 func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool, admin, ligero bool) *vistaAula {
-	langID := ""
+	langID, motorDatos := "", ""
+	if c.Motores && lenguaje != nil {
+		// Un motor no es un lenguaje: el reto, el borrador y la guía son los mismos.
+		motorDatos, lenguaje = lenguaje.ID, nil
+	}
 	if lenguaje != nil {
 		langID = lenguaje.ID
 	}
@@ -243,7 +248,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	// real o la consola SQL con PostgreSQL real, en el navegador). Los retos, la guía y lo guardado por
 	// el alumno no cambian.
 	var motor *motorAula
-	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID, admin); ok {
+	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID, admin); ok && motorDatos != "my" { // el real es PostgreSQL
 		real := s.entornos[otro]
 		motor = &motorAula{Real: !ligero, Previa: !s.flags.On(real.Interruptor), Bandera: real.Interruptor, URLCambio: urlReto(c, reto) + "?motor=ligero", Ficha: real.MotorReal}
 		if ligero {
@@ -265,6 +270,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		Entorno:           entornoURL,
 		EntornoID:         entornoID,
 		LenguajeID:        langID,
+		MotorDatos:        motorDatos,
 		PanelPropio:       panelPropio,
 		NombreTaller:      "Editor",
 		TituloMarco:       "Editor de código",
@@ -385,9 +391,20 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
-	lenguaje, ok := s.lenguajeDelCurso(w, r, c, u.ID)
-	if !ok {
-		return
+	var lenguaje *contenido.Lenguaje
+	if c.Motores {
+		// Un enlace a un reto de otro motor se abre con ese motor, sin cambiar el que escogió.
+		suyo, err := s.lenguajeActivo(r.Context(), u.ID, c)
+		if err != nil {
+			s.errorInterno(w, r, "leer motor", err)
+			return
+		}
+		lenguaje = c.BuscarLenguaje(c.MotorDe(reto, suyo))
+	} else {
+		var ok bool
+		if lenguaje, ok = s.lenguajeDelCurso(w, r, c, u.ID); !ok {
+			return
+		}
 	}
 	if lenguaje != nil {
 		// El reto puede ser de otro lenguaje con niveles propios: se le lleva a los suyos.

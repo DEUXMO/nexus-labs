@@ -413,6 +413,7 @@
       reto: reto,
       entorno: datos.entorno || entornoAttr,
       lenguaje: lenguaje || undefined,
+      motor: aula.getAttribute('data-motor-datos') || undefined,
       codigo: codigo,
       archivos: archivos,
       escenario: datos.escenario || undefined,

@@ -218,14 +218,23 @@
     planEl.appendChild(nodo('p', 'plan-nota', 'Se cuentan filas leídas, no tiempo: estas tablas son pequeñas y un servidor real quizá las leería enteras.'));
   }
 
+  function usarMotor(cual) {
+    motor = cual;
+    tallerEl.setAttribute('data-motor', motor);
+    Array.prototype.forEach.call(document.querySelectorAll('.motor'), function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-motor') === motor ? 'true' : 'false'); });
+  }
   Array.prototype.forEach.call(document.querySelectorAll('.motor'), function (b) {
-    b.addEventListener('click', function () {
-      motor = b.getAttribute('data-motor');
-      tallerEl.setAttribute('data-motor', motor);
-      Array.prototype.forEach.call(document.querySelectorAll('.motor'), function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-      renderBases(bases);
-    });
+    b.addEventListener('click', function () { usarMotor(b.getAttribute('data-motor')); renderBases(bases); });
   });
+  // Con el catálogo de Bases de datos, el motor ya está escogido: se ve cuál es y no se cambia aquí.
+  function fijarMotor(cual) {
+    if (cual !== 'pg' && cual !== 'my') return;
+    usarMotor(cual);
+    document.querySelector('.motores').hidden = true;
+    var fijo = document.getElementById('motor-fijo');
+    fijo.textContent = cual === 'my' ? 'MySQL' : 'PostgreSQL';
+    fijo.hidden = false;
+  }
   document.getElementById('btn-plan').addEventListener('click', function () { elegirVista('plan'); });
 
   function verSalida(mensajes) {
@@ -400,6 +409,7 @@
     }
     switch (m.tipo) {
       case 'cargar':
+        fijarMotor(m.motor);
         cargarReto(m);
         break;
       case 'ejecutar':

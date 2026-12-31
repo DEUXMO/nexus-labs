@@ -64,11 +64,13 @@ type adminFlag struct {
 type adminRuta struct {
 	Route
 	Clave     string
-	Publicada bool // encendida en FLAGS; si no, aquí no se puede abrir
-	Activa    bool // activa en el panel
-	Confirmar bool // se está pidiendo confirmar que se oculte
-	Abierto   bool // se ven sus lenguajes
-	EsModulo  bool // tiene lenguajes dentro
+	Publicada bool   // encendida en FLAGS; si no, aquí no se puede abrir
+	Activa    bool   // activa en el panel
+	Confirmar bool   // se está pidiendo confirmar que se oculte
+	Abierto   bool   // se ven sus lenguajes
+	EsModulo  bool   // tiene lenguajes dentro
+	Cosa      string // qué se elige dentro: «lenguaje» o «motor»
+	Cosas     string
 	Lenguajes []adminLenguaje
 	Activos   int // cuántos lenguajes están activos
 	Propios   int // cuántos tienen niveles propios
@@ -113,6 +115,9 @@ func (s *Server) rutasAdmin(confirmar, abrir string) []adminRuta {
 		f := adminRuta{Route: r, Clave: claveRuta(r.Slug), Publicada: s.rutaPublicada(r.Slug), Activa: rutaActivaEn(e, r.Slug)}
 		f.Confirmar = f.Activa && confirmar == f.Clave
 		if c.RequiereLenguaje() {
+			if f.Cosa, f.Cosas = "lenguaje", "lenguajes"; c.Motores {
+				f.Cosa, f.Cosas = "motor", "motores"
+			}
 			f.EsModulo, f.Base, f.Abierto = true, len(c.Niveles), abrir == r.Slug || strings.HasPrefix(confirmar, claveLenguaje(r.Slug, "")) || f.Confirmar
 			for _, l := range c.Opciones() {
 				if lenguajeActivoEn(e, r.Slug, l.ID) {
@@ -398,11 +403,11 @@ func mensajesAdmin(r *http.Request) (string, string) {
 	case "fuente-cambio":
 		errMsg = "Esa versión ya estaba revisada, o acaba de salir otra. Mira la lista de nuevo."
 	case "no-existe":
-		errMsg = "Esa ruta o ese lenguaje no existe."
+		errMsg = "Eso ya no existe en la academia."
 	case "ultimo-lenguaje":
-		errMsg = "Es el último lenguaje activo. Para ocultar Programación entera, usa el interruptor de Módulo completo."
+		errMsg = "Es el último activo. Para ocultar la ruta entera, usa el interruptor de Módulo completo."
 	case "modulo-pausa":
-		errMsg = "El módulo está desactivado. Actívalo primero para cambiar sus lenguajes."
+		errMsg = "El módulo está desactivado. Actívalo primero para cambiar lo que hay dentro."
 	case "sin-guardar":
 		errMsg = "No se pudo guardar el cambio y todo sigue como estaba. Vuelve a intentarlo en un momento."
 	}
