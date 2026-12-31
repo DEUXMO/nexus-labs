@@ -26,6 +26,7 @@ test-db:        ## Pruebas con PostgreSQL real: TEST_DATABASE_URL=postgres://...
 
 entornos:       ## Cada reto aprueba con su solución y no con el código inicial (Programación, Docker, Web, SEO y GEO, API, SQL, NoSQL, Redis, Neo4j, Git, Linux, Seguridad, COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript)
 	node tests/entornos/programacion/probar.cjs
+	node tests/entornos/programacion/ordenar.cjs
 	node tests/entornos/docker/probar.cjs
 	node tests/entornos/web/probar.cjs
 	node tests/entornos/seo/probar.cjs

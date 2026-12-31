@@ -6,18 +6,48 @@ importScripts(self.BASE + 'comprobar.js', self.BASE + 'correr.js');
 
 var python = null; // promesa con la función de Python ya preparada
 var pyodideListo = null;
+// Bytes que baja Python la primera vez, ya sin comprimir (lo vigila tests/entornos/programacion/ordenar.cjs).
+var PESO_PYTHON = 12143442;
 var ayudas = null; // ayudas de los retos desde cero (correr.js), preparadas la primera vez que se usan
+
+// Mientras baja Python se cuenta lo recibido para que el alumno vea el avance de verdad.
+function contarDescarga() {
+  var pedir = self.fetch;
+  var recibido = 0;
+  var ultimo = -1;
+  self.fetch = function (url, opciones) {
+    return pedir.call(self, url, opciones).then(function (r) {
+      if (!r.ok || !r.body || !/\.(wasm|zip)$/.test(String(url && url.url || url))) return r;
+      var lector = r.body.getReader();
+      return new Response(new ReadableStream({
+        pull: function (c) {
+          return lector.read().then(function (x) {
+            if (x.done) { c.close(); return; }
+            recibido += x.value.length;
+            var p = Math.min(100, Math.floor(recibido * 100 / PESO_PYTHON));
+            if (p !== ultimo) { ultimo = p; self.postMessage({ progreso: p }); }
+            c.enqueue(x.value);
+          });
+        },
+        cancel: function (motivo) { return lector.cancel(motivo); }
+      }), { status: r.status, headers: r.headers });
+    });
+  };
+  return function () { self.fetch = pedir; };
+}
 
 function cargarPython() {
   if (!python) {
+    var dejarDeContar = contarDescarga();
     python = (function () {
       importScripts(self.BASE + 'pyodide-314.0.8/pyodide.js');
       return loadPyodide({ indexURL: self.BASE + 'pyodide-314.0.8/' });
     })().then(function (pyodide) {
+      dejarDeContar();
       pyodideListo = pyodide;
       return NexusCorrer.prepararPython(pyodide);
     });
-    python.catch(function () { python = null; });
+    python.catch(function () { dejarDeContar(); python = null; });
   }
   return python;
 }

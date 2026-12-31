@@ -14,6 +14,7 @@
     ayuda.className = 'solo-lectores';
     ayuda.id = texto.id + '-teclas';
     ayuda.textContent = 'Tab añade sangría y Mayús + Tab la quita.' + (o.correr ? ' F5 ejecuta.' : '') + ' Para salir del editor con el teclado, pulsa Escape y después Tab.';
+    ayuda.style.top = '0'; // sin esto queda bajo el código y alarga el editor
     texto.after(ayuda);
     texto.setAttribute('aria-describedby', ayuda.id);
 

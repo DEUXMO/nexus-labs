@@ -297,7 +297,14 @@
     if (estadoEntornoTitulo) estadoEntornoTitulo.textContent = titulo || 'Preparando el entorno…';
     if (estadoEntornoDesc) estadoEntornoDesc.textContent = desc || 'Mientras termina de prepararse, puedes leer la explicación y pensar tu solución.';
     if (estadoEntornoNota) estadoEntornoNota.textContent = nota || 'Solo la primera vez';
+    ponerAvance(false);
     estadoEntorno.hidden = false;
+  }
+
+  // La tarjeta pequeña lleva una barra que va y viene, o la descarga de verdad si el entorno la cuenta (Python).
+  function ponerAvance(si) {
+    document.getElementById('barra-carga').hidden = si;
+    document.getElementById('carga-avance').hidden = !si;
   }
 
   // Motores reales: la tarjeta ya viene escrita; aquí solo avanza la descarga (sin número: arrancando).
@@ -459,12 +466,38 @@
     return caja;
   }
 
-  function mostrarError(titulo, mensaje, original, comparar) {
+  // Con la línea del error, botones para ir a ella y para abrir la pista del reto.
+  function botonesError(linea) {
+    var fila = nodo('p', 'error-acciones');
+    function boton(texto, hacer) {
+      var b = nodo('button', 'ide-mini', texto);
+      b.type = 'button';
+      b.addEventListener('click', hacer);
+      fila.appendChild(b);
+    }
+    boton('Ir a la línea ' + linea, function () {
+      marco.scrollIntoView({ block: 'nearest' });
+      marco.focus();
+      enviar('enfocar', { linea: linea });
+    });
+    var pista = aula.querySelector('.aula-pista');
+    if (pista) boton('Ver una pista', function () {
+      if (aula.getAttribute('data-explicacion') === 'cerrada') ponerExplicacion(true);
+      if (pestanas.reto.offsetParent) mostrarVista('reto');
+      pista.open = true;
+      pista.querySelector('summary').focus({ preventScroll: true });
+      pista.scrollIntoView({ block: 'center' });
+    });
+    return fila;
+  }
+
+  function mostrarError(titulo, mensaje, original, comparar, linea) {
     limpiarResultado();
     resultado.classList.add('aula-resultado-error');
     resultado.appendChild(nodo('p', 'aula-resultado-titulo', titulo));
     resultado.appendChild(nodo('p', null, mensaje));
     if (comparar) resultado.appendChild(comparacion(comparar));
+    if (linea && !panelPropio) resultado.appendChild(botonesError(linea));
     if (original) {
       var d = nodo('details', 'aula-original');
       var nombreLang = aula.dataset.lenguajeNombre ? ' de ' + aula.dataset.lenguajeNombre : '';
@@ -581,7 +614,8 @@
         } else if (errorMotor && m.fase === 'cargando') {
           ponerProgreso(m.progreso);
         } else if (m.fase === 'cargando') {
-          mostrarCargando(m.mensaje || 'Cargando el motor en tu navegador…', 'Mientras termina de prepararse, ya puedes leer la explicación y pensar tu solución.', 'Solo la primera vez');
+          if (m.mensaje || !m.avance) mostrarCargando(m.mensaje || 'Cargando el motor en tu navegador…', m.detalle || 'Mientras termina de prepararse, ya puedes leer la explicación y pensar tu solución.', 'Solo la primera vez');
+          if (m.avance) { ponerAvance(true); ponerProgreso(m.progreso); }
         } else if (m.fase === 'listo') {
           ocultarCargando();
           ocupado(false);
@@ -620,6 +654,10 @@
         botonPropio.textContent = m.texto.slice(0, 24);
         botonPropio.hidden = false;
         break;
+      case 'ordenado':
+        avisarAccion(m.linea ? 'La sangría de la línea ' + Number(m.linea) + ' no casa con ningún bloque: corrígela y vuelve a ordenar.'
+          : m.cambios === 0 ? 'La sangría ya estaba en orden.' : m.cambios === 1 ? 'Sangría ordenada: 1 línea.' : 'Sangría ordenada: ' + Number(m.cambios) + ' líneas.');
+        break;
       case 'correr': // F5 dentro del editor
         if (!botonEjecutar.hidden) botonEjecutar.click();
         break;
@@ -633,7 +671,7 @@
           trasAprobar.hidden = document.getElementById('paso-a-paso').hidden;
         }
         mostrarSalida(m.texto, m.error && m.error.original);
-        if (m.error) mostrarError(tituloError(m.error.linea), m.error.mensaje, m.error.original);
+        if (m.error) mostrarError(tituloError(m.error.linea), m.error.mensaje, m.error.original, null, m.error.linea);
         else if (avisoComprobar && aula.getAttribute('data-completado') !== 'si') avisoComprobar.hidden = false;
         break;
       case 'resultado':
@@ -641,7 +679,7 @@
         if (avisoComprobar) avisoComprobar.hidden = true;
         mostrarSalida((m.salida || []).join('\n'), m.original);
         if (m.aprobado) alAprobar(m);
-        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar);
+        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar, m.linea);
         break;
       case 'error':
         ocupado(false);
@@ -667,23 +705,60 @@
     enviar('comprobar');
   });
   // «Código inicial» / «Reiniciar» está encima del editor, en el aviso de editor vacío y en la tarea plegada.
+  // Donde no se puede deshacer (el reto trae plantilla), antes pregunta si hay algo escrito que perder.
+  var confirmar = document.getElementById('confirmar-reinicio');
+  if (confirmar) {
+    confirmar.addEventListener('close', function () { if (confirmar.returnValue === 'si') reiniciar(); });
+  }
   Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
-      var antes = vaciado ? leer(claveCodigo(lenguaje)) : null;
-      try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
-      limpiarResultado();
-      if (consola) consola.textContent = '';
-      if (avisoVacio) avisoVacio.hidden = true;
-      cargarEntorno();
-      if (vaciado && antes && antes.trim()) {
-        codigoVaciado = antes;
-        vaciado.hidden = false;
-        vaciado.scrollIntoView({ block: 'nearest' });
-      }
-      enviar('enfocar');
+      if (!confirmar || !codigoActual.trim() || codigoActual === codigoInicial()) { reiniciar(); return; }
+      confirmar.returnValue = ''; // Escape deja el valor de la vez anterior
+      confirmar.showModal();
     });
   });
+  function reiniciar() {
+    var antes = vaciado ? leer(claveCodigo(lenguaje)) : null;
+    try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
+    limpiarResultado();
+    if (consola) consola.textContent = '';
+    if (avisoVacio) avisoVacio.hidden = true;
+    cargarEntorno();
+    if (vaciado && antes && antes.trim()) {
+      codigoVaciado = antes;
+      vaciado.hidden = false;
+      vaciado.scrollIntoView({ block: 'nearest' });
+    }
+    enviar('enfocar');
+  }
+
+  // ---------- Acciones del código: copiar y ordenar la sangría ----------
+
+  var avisoAccion = document.getElementById('aviso-accion');
+  var esperaAccion = null;
+  function avisarAccion(t) {
+    if (!avisoAccion) return;
+    clearTimeout(esperaAccion);
+    avisoAccion.textContent = t;
+    esperaAccion = setTimeout(function () { avisoAccion.textContent = ''; }, 6000);
+  }
+  var botonCopiar = document.getElementById('copiar-codigo');
+  if (botonCopiar && marco && navigator.clipboard) {
+    botonCopiar.hidden = false;
+    botonCopiar.addEventListener('click', function () {
+      // Un instante para que llegue lo último escrito, que el editor manda al perder el foco.
+      setTimeout(function () {
+        navigator.clipboard.writeText(codigoActual).then(function () { avisarAccion('Código copiado.'); },
+          function () { avisarAccion('Tu navegador no dejó copiar. Selecciona el código y cópialo a mano.'); });
+      }, 80);
+    });
+  }
+  var botonOrdenar = document.getElementById('ordenar-codigo');
+  if (botonOrdenar && marco && ['py', 'js', 'ts', 'c'].indexOf(lenguaje) >= 0) { // los de NexusOrdenar.lenguajes
+    botonOrdenar.hidden = false;
+    botonOrdenar.addEventListener('click', function () { if (datos && entornoListo) enviar('ordenar'); });
+  }
 
   // El tema del aula se copia en el editor (la caja aislada no puede leerlo).
   new MutationObserver(function () {
