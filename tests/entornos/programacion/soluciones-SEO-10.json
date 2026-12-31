@@ -1,0 +1,62 @@
+{
+  "SEO-10.3.1": {
+    "py": "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n",
+    "mal": {
+      "py": [
+        "def entre(texto, inicio, fin):\n    return texto.split(inicio, 1)[1].split(fin, 1)[0]\n",
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    return texto.split(inicio, 1)[1].split(fin, 1)[0]\n",
+        "def entre(texto, inicio, fin):\n    return texto.replace(inicio, \"\").replace(fin, \"\")\n"
+      ]
+    }
+  },
+  "SEO-10.3.2": {
+    "py": "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n",
+    "mal": {
+      "py": [
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\")\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n",
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 60:\n        return \"El título es muy largo\"\n    return \"\"\n",
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(html) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n"
+      ]
+    }
+  },
+  "SEO-10.3.3": {
+    "py": "def imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta:\n            total += 1\n    return total\n",
+    "mal": {
+      "py": [
+        "def imagenes_sin_alt(html):\n    return html.count(\"<img\") - html.count(\"alt=\")\n",
+        "def imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        if \"alt=\" not in trozo:\n            total += 1\n    return total\n",
+        "def imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta or 'alt=\"\"' in etiqueta:\n            total += 1\n    return total\n"
+      ]
+    }
+  },
+  "SEO-10.4.1": {
+    "py": "def tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n",
+    "mal": {
+      "py": [
+        "def tiene_noindex(html):\n    return \"noindex\" in html.lower()\n",
+        "def tiene_noindex(html):\n    for trozo in html.split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n",
+        "def tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"noindex\" in etiqueta:\n            return True\n    return False\n"
+      ]
+    }
+  },
+  "SEO-10.4.2": {
+    "py": "def cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea.strip() == \"Disallow: /\":\n            return True\n    return False\n",
+    "mal": {
+      "py": [
+        "def cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea == \"Disallow: /\":\n            return True\n    return False\n",
+        "def cierra_todo(robots):\n    return robots.strip().endswith(\"Disallow: /\")\n",
+        "def cierra_todo(robots):\n    for linea in robots.splitlines():\n        return linea.strip() == \"Disallow: /\"\n    return False\n"
+      ]
+    }
+  },
+  "SEO-10.4.3": {
+    "py": "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n\n\ndef imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta:\n            total += 1\n    return total\n\n\ndef tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n\n\ndef cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea.strip() == \"Disallow: /\":\n            return True\n    return False\n\n\ndef revisar(html, robots):\n    avisos = []\n    titulo = revisar_titulo(html)\n    if titulo:\n        avisos.append(titulo)\n    sin_alt = imagenes_sin_alt(html)\n    if sin_alt > 0:\n        avisos.append(\"Imágenes sin alt: \" + str(sin_alt))\n    if tiene_noindex(html):\n        avisos.append(\"La página pide no salir en Google\")\n    if cierra_todo(robots):\n        avisos.append(\"robots.txt cierra todo el sitio\")\n    return avisos\n",
+    "mal": {
+      "py": [
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n\n\ndef imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta:\n            total += 1\n    return total\n\n\ndef tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n\n\ndef cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea.strip() == \"Disallow: /\":\n            return True\n    return False\n\n\ndef revisar(html, robots):\n    avisos = []\n    titulo = revisar_titulo(html)\n    if titulo:\n        avisos.append(titulo)\n    sin_alt = imagenes_sin_alt(html)\n    avisos.append(\"Imágenes sin alt: \" + str(sin_alt))\n    if tiene_noindex(html):\n        avisos.append(\"La página pide no salir en Google\")\n    if cierra_todo(robots):\n        avisos.append(\"robots.txt cierra todo el sitio\")\n    return avisos\n",
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n\n\ndef imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta:\n            total += 1\n    return total\n\n\ndef tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n\n\ndef cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea.strip() == \"Disallow: /\":\n            return True\n    return False\n\n\ndef revisar(html, robots):\n    avisos = []\n    titulo = revisar_titulo(html)\n    avisos.append(titulo)\n    sin_alt = imagenes_sin_alt(html)\n    if sin_alt > 0:\n        avisos.append(\"Imágenes sin alt: \" + str(sin_alt))\n    if tiene_noindex(html):\n        avisos.append(\"La página pide no salir en Google\")\n    if cierra_todo(robots):\n        avisos.append(\"robots.txt cierra todo el sitio\")\n    return avisos\n",
+        "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n\n\ndef imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta:\n            total += 1\n    return total\n\n\ndef tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n\n\ndef cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea.strip() == \"Disallow: /\":\n            return True\n    return False\n\n\ndef revisar(html, robots):\n    avisos = []\n    titulo = revisar_titulo(html)\n    if titulo:\n        avisos.append(titulo)\n    sin_alt = imagenes_sin_alt(html)\n    if sin_alt > 0:\n        avisos.append(\"Imágenes sin alt: \" + \"1\")\n    if tiene_noindex(html):\n        avisos.append(\"La página pide no salir en Google\")\n    if cierra_todo(robots):\n        avisos.append(\"robots.txt cierra todo el sitio\")\n    return avisos\n"
+      ]
+    }
+  }
+}

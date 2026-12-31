@@ -56,6 +56,57 @@
   }
   var ORIGINAL = palabras('Python es un lenguaje de programación potente y fácil de aprender que tiene estructuras de datos eficientes de alto nivel');
 
+  // ---- SEO-10: auditoría de una página entera ----
+  var SOL = 'https://academiasol.example';
+  function cabecera(doc) {
+    var t = A.titulo(doc);
+    if (!/python/.test(plano(t)) || !/academia sol/.test(plano(t))) falta('El título dice «' + t + '». Que nombre el curso de Python y a Academia Sol.');
+    if (t.length > 70) falta('El título tiene ' + t.length + ' letras y Google lo cortaría. Déjalo en menos de 70.');
+    if (A.repetida(t, 1)) falta('El título repite palabras. Con decirlo una vez basta.');
+    var ds = todos(doc, 'meta').filter(function (m) { return (m.getAttribute('name') || '').toLowerCase() === 'description'; });
+    if (ds.length !== 1 || !ds[0].closest('head')) falta(ds.length > 1 ? 'Hay ' + ds.length + ' descripciones. Deja una.' : 'Falta <meta name="description" content="…"> dentro de <head>.');
+    var d = (ds[0].getAttribute('content') || '').trim();
+    if (d.length < 50 || d.length > 160) falta('La descripción tiene ' + d.length + ' letras. Escribe entre 50 y 160: qué se aprende y cuánto dura.');
+    if (!/python/.test(plano(d)) || A.repetida(d, 2)) falta('La descripción debe hablar del curso de Python en frases normales, sin repetir palabras.');
+    var c = todos(doc, 'link').filter(function (l) { return rel(l).indexOf('canonical') >= 0; });
+    if (c.length !== 1 || !c[0].closest('head')) falta(c.length > 1 ? 'Hay más de un canonical. Deja uno.' : 'Falta el <link rel="canonical"> dentro de <head>.');
+    if ((c[0].getAttribute('href') || '').trim().replace(/\/+$/, '') !== SOL + '/cursos/python') falta('El canonical dice «' + c[0].getAttribute('href') + '». Esta página es ' + SOL + '/cursos/python.');
+  }
+  function puerta(doc, archivos) {
+    A.sinNoindex(doc, 'index.html', 'Quita el noindex: es una de las dos razones por las que no aparece.');
+    A.robots(archivos);
+    A.entra(archivos, 'Googlebot', ['/', '/cursos/python', '/cursos/python/temario']);
+    A.noEntra(archivos, 'Googlebot', ['/admin/']);
+  }
+  function contenido(doc) {
+    var h1 = todos(doc, 'h1');
+    if (h1.length !== 1 || plano(h1[0].textContent) !== 'curso de python') falta(h1.length > 1 ? 'Hay ' + h1.length + ' <h1>. Deja solo el del curso.' : 'El título principal de la página va en <h1>Curso de Python</h1>.');
+    conserva(doc, [CURSO[1]]);
+    var h = todos(doc, 'h2, h3, h4, h5, h6').filter(function (x) { return /\bdura\b/.test(plano(x.textContent)); })[0];
+    if (!h) falta('Conserva la pregunta «¿Cuánto dura?» como título.');
+    if (h.tagName !== 'H2') falta('«' + h.textContent.trim() + '» es un <' + h.tagName.toLowerCase() + '>. Después del <h1> va un <h2>, sin saltos.');
+    var r = h.nextElementSibling;
+    if (!r || !/^(P|UL|OL)$/.test(r.tagName) || !/^([a-z]+ ){0,5}(8|ocho) semanas\b/.test(visible(r)) || /encanta/.test(visible(r).split(' semanas')[0])) falta('Debajo de la pregunta, empieza por la respuesta: «Dura 8 semanas».');
+    var img = doc.querySelector('img');
+    if (!img) falta('Conserva la foto.');
+    if (palabras(img.getAttribute('alt')).length < 3) falta('La foto necesita un alt que cuente qué se ve: una estudiante programando.');
+    var malo = todos(doc, 'a').filter(function (a) { return !/^(\/|https?:)/.test((a.getAttribute('href') || '').trim()); })[0];
+    if (malo) falta('El enlace «' + malo.textContent.trim() + '» no lleva a una dirección que un robot pueda seguir. Escribe href="/cursos/python/temario".');
+    if (!A.enlaceA(doc, 'a', '/cursos/python/temario')) falta('Falta el enlace al temario: /cursos/python/temario.');
+  }
+  function archivosDelSitio(archivos) {
+    A.lineaSitemap(A.robots(archivos));
+    A.noEntra(archivos, 'Googlebot', ['/admin/']);
+    A.entra(archivos, 'Googlebot', ['/', '/cursos/python']);
+    A.mapa(archivos, ['', '/cursos/python'], [['/admin', 'es el panel privado.']]);
+  }
+  function datosHonestos(doc, archivos) {
+    sinRastro(archivos, /python barato/, 'En % sigue el párrafo de palabras clave. Escondido o a la vista, sobra: bórralo.');
+    var l = A.cosas(doc);
+    A.sinInventos(l);
+    A.curso(doc, l, CURSO[0], CURSO[1]);
+  }
+
   root.SeoComprobar.agregar({
     'SEO-9.1.1': function (doc, archivos) {
       var nota = sinOculto(archivos);
@@ -152,6 +203,38 @@
       pregunta(doc);
       conserva(doc, CURSO);
       return '¡Nivel completado! Una página limpia tarda más en subir, pero nadie te la puede tumbar.';
+    },
+
+    'SEO-10.1.1': function (doc) {
+      cabecera(doc);
+      return '¡Bien! Ya se entiende qué hay en la página antes de abrirla.';
+    },
+    'SEO-10.1.2': function (doc, archivos) {
+      puerta(doc, archivos);
+      cabecera(doc);
+      return '¡Encontrado! Seis meses perdidos por dos líneas.';
+    },
+    'SEO-10.1.3': function (doc) {
+      contenido(doc);
+      return '¡Muy bien! La página se entiende con los ojos, con un lector de pantalla y con un robot.';
+    },
+    'SEO-10.2.1': function (doc, archivos) {
+      archivosDelSitio(archivos);
+      return '¡Bien! El sitio enseña lo suyo y guarda lo privado.';
+    },
+    'SEO-10.2.2': function (doc, archivos) {
+      datosHonestos(doc, archivos);
+      return '¡Bien hecho! Menos brillo, y nada que esconder.';
+    },
+    'SEO-10.2.3': function (doc, archivos) {
+      // En el orden de una auditoría: lo que impide salir, lo que engaña, lo que no se entiende y lo que falta.
+      puerta(doc, archivos);
+      sinRastro(archivos, /python barato/, 'En % sigue el párrafo de palabras clave. Escondido o a la vista, sobra: bórralo.');
+      contenido(doc);
+      datosHonestos(doc, archivos);
+      cabecera(doc);
+      archivosDelSitio(archivos);
+      return '¡Página lista! Ahora vas a escribir un programa que haga esta revisión por ti.';
     }
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
