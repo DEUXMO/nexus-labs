@@ -105,7 +105,162 @@
     if (!ps.length) falta('Dentro de <main> falta un párrafo <p> de al menos ' + minimo + ' palabras que cuente qué se aprende. Un texto en un comentario o en el alt no cuenta: tiene que verse en la página.');
   }
 
+
+  // ---- SEO-2: el <title> y la meta descripción ----
+  var TITULO_VAGO = ['inicio', 'home', 'bienvenido', 'bienvenidos', 'bienvenida', 'pagina', 'pagina principal', 'sin titulo', 'untitled', 'documento', 'document', 'index', 'perfil'];
+
+  function repetida(texto, veces) {
+    var cuenta = {};
+    palabras(texto).forEach(function (w) { if (w.length >= 4) cuenta[w] = (cuenta[w] || 0) + 1; });
+    return Object.keys(cuenta).filter(function (w) { return cuenta[w] > veces; })[0];
+  }
+
+  function titulo(doc) {
+    var t = todos(doc, 'title');
+    if (!t.length) falta('Falta el <title>. Va dentro de <head>: <title>…</title>.');
+    if (t.some(function (x) { return !x.closest('head'); })) falta('Un <title> quedó dentro de <body>. El título no se ve en la página: va dentro de <head>.');
+    if (t.length > 1) falta('Hay ' + t.length + ' etiquetas <title>. Una página tiene un solo título: deja una y borra las demás.');
+    var texto = t[0].textContent.trim();
+    if (!plano(texto)) falta('El <title> está vacío. Escribe dentro qué hay en la página.');
+    return texto;
+  }
+  function tituloBueno(texto, debe, nombre) {
+    var p = palabras(texto);
+    if (p.some(function (w) { return ['inicio', 'home', 'bienvenido', 'bienvenidos', 'bienvenida'].indexOf(w) >= 0; }) || TITULO_VAGO.indexOf(plano(texto)) >= 0) {
+      falta('«' + texto + '» no dice qué hay en la página. Entre diez resultados de Google, nadie sabría qué va a encontrar.');
+    }
+    var r = repetida(texto, 1);
+    if (r) falta('El título repite «' + r + '». Eso es relleno de palabras clave: unas pocas palabras que describen la página bastan.');
+    if (texto.length > 70) falta('El título tiene ' + texto.length + ' letras. Google corta los títulos largos en sus resultados: déjalo en menos de 70.');
+    (debe || []).forEach(function (w) {
+      if (plano(texto).indexOf(plano(w)) < 0) falta('El título dice «' + texto + '». Tiene que nombrar ' + (nombre || w) + '.');
+    });
+  }
+  function conMarca(texto) {
+    return /[|:\-–—]\s*academia sol\s*$/i.test(texto) || /^\s*academia sol\s*[|:\-–—]/i.test(texto);
+  }
+  function marca(texto) {
+    if (plano(texto).indexOf('academia sol') < 0) falta('El título no lleva el nombre del sitio. Agrega «Academia Sol» al principio o al final.');
+    if (!conMarca(texto)) falta('«Academia Sol» tiene que ir al principio o al final, separado con |, - o :. Por ejemplo: «Curso de Linux | Academia Sol».');
+  }
+
+  function descripcion(doc) {
+    var d = todos(doc, 'meta').filter(function (m) { return (m.getAttribute('name') || '').trim().toLowerCase() === 'description'; });
+    if (!d.length) falta('Falta la meta descripción. Va en <head>: <meta name="description" content="…">. El name es «description», en inglés.');
+    if (d.some(function (m) { return !m.closest('head'); })) falta('La meta descripción quedó dentro de <body>. Muévela a <head>.');
+    if (d.length > 1) falta('Hay ' + d.length + ' meta descripciones. Una página tiene una sola: deja la que resume la página y borra las demás.');
+    return (d[0].getAttribute('content') || '').trim();
+  }
+  function descripcionBuena(texto, minimo) {
+    var p = palabras(texto);
+    if (!p.length) falta('La meta descripción está vacía. Escribe en content qué hay en la página.');
+    var trozos = texto.split(',').filter(function (x) { return plano(x); });
+    if (trozos.length >= 4 && p.length / trozos.length <= 2.5) falta('La descripción es una lista de palabras separadas por comas. Escríbela como una o dos frases normales que cuenten qué hay en la página.');
+    var r = repetida(texto, 2);
+    if (r) falta('La descripción repite «' + r + '» muchas veces. Eso es relleno: cuenta lo que hay en la página con frases normales.');
+    if (p.length < minimo) falta('La descripción tiene ' + p.length + ' palabras. Cuenta un poco más: al menos ' + minimo + ' palabras sobre lo que hay en la página.');
+  }
+  function sinKeywords(doc) {
+    if (todos(doc, 'meta').some(function (m) { return (m.getAttribute('name') || '').trim().toLowerCase() === 'keywords'; })) {
+      falta('Sigue la etiqueta <meta name="keywords">. Google no la usa: bórrala entera.');
+    }
+  }
+  function vista(doc) {
+    var t = titulo(doc), d = '';
+    try { d = descripcion(doc); } catch (e) { d = ''; }
+    if (d.length > 150) d = d.slice(0, 150).replace(/\s+\S*$/, '') + '…';
+    return ' En Google se vería así: «' + t + '»' + (d ? ' · «' + d + '»' : '');
+  }
+
   var RETOS = {
+    'SEO-2.1.1': function (doc) {
+      var t = titulo(doc);
+      tituloBueno(t, ['python'], 'el curso de Python');
+      if (palabras(t).length < 3) falta('El título «' + t + '» es muy corto. Di qué hay en la página: el curso de Python.');
+      return '¡Bien! La página ya tiene título.' + vista(doc);
+    },
+    'SEO-2.1.2': function (doc) {
+      var t = titulo(doc);
+      tituloBueno(t, ['academia sol'], 'la academia: Academia Sol');
+      if (!palabras(t).some(function (w) { return ['curso', 'cursos', 'programacion', 'programar', 'aprende', 'clases'].indexOf(w) >= 0; })) {
+        falta('El título dice de quién es la página, pero no qué ofrece. Agrega qué hay en ella: cursos de programación.');
+      }
+      return '¡Mucho mejor! Quien vea el resultado ya sabe qué es la página.' + vista(doc);
+    },
+    'SEO-2.1.3': function (doc) {
+      var t = titulo(doc);
+      tituloBueno(t, ['python', 'academia sol'], 'el curso de Python y Academia Sol');
+      return '¡Así está bien! Un título claro dice más que una lista.' + vista(doc);
+    },
+    'SEO-2.2.1': function (doc) {
+      var t = titulo(doc);
+      tituloBueno(t, ['linux'], 'el curso de Linux');
+      marca(t);
+      return '¡Bien! El título dice qué es la página y de quién es.' + vista(doc);
+    },
+    'SEO-2.2.2': function (doc) {
+      var t = titulo(doc);
+      if (palabras(t).indexOf('python') >= 0) falta('El título todavía dice Python, pero la página es del curso de Linux. Que diga lo mismo que el <h1>.');
+      tituloBueno(t, ['linux'], 'el curso de Linux, como el <h1>');
+      marca(t);
+      return '¡Bien visto! El título y la página hablan de lo mismo.' + vista(doc);
+    },
+    'SEO-2.2.3': function (doc) {
+      var t = titulo(doc);
+      if (/2026/.test(t)) falta('El título todavía dice 2026. La página ya es de 2027: cámbialo.');
+      if (!/2027/.test(t)) falta('El título tiene que decir 2027, como el <h1> de la página.');
+      tituloBueno(t, ['inscripciones'], 'las inscripciones');
+      return '¡Listo! El título ya está al día con la página.' + vista(doc);
+    },
+    'SEO-2.3.1': function (doc) {
+      tituloBueno(titulo(doc), ['python'], 'el curso de Python');
+      var d = descripcion(doc);
+      descripcionBuena(d, 10);
+      if (palabras(d).indexOf('python') < 0) falta('La descripción no dice de qué es el curso. Que nombre Python.');
+      return '¡Bien! Ya tienes título y descripción.' + vista(doc);
+    },
+    'SEO-2.3.2': function (doc) {
+      var d = descripcion(doc);
+      descripcionBuena(d, 10);
+      if (palabras(d).indexOf('python') < 0) falta('La descripción no dice de qué es el curso. Que nombre Python.');
+      return '¡Eso es! Una frase clara se entiende mejor.' + vista(doc);
+    },
+    'SEO-2.3.3': function (doc) {
+      var d = descripcion(doc);
+      descripcionBuena(d, 10);
+      var p = palabras(d);
+      if (p.indexOf('linux') < 0) falta('La descripción no dice de qué es la página. Que nombre el curso de Linux.');
+      if (!p.some(function (w) { return ['terminal', 'servidor', 'servidores', 'comandos', 'consola'].indexOf(w) >= 0; })) {
+        falta('La descripción todavía no cuenta qué se aprende. Mira el párrafo de la página: la terminal, el servidor.');
+      }
+      return '¡Muy bien! La descripción cuenta lo que la persona va a encontrar.' + vista(doc);
+    },
+    'SEO-2.4.1': function (doc) {
+      sinKeywords(doc);
+      var d = descripcion(doc);
+      descripcionBuena(d, 10);
+      tituloBueno(titulo(doc), ['web'], 'el curso de Web');
+      return '¡Limpio! El <head> solo tiene lo que de verdad usa Google.' + vista(doc);
+    },
+    'SEO-2.4.2': function (doc) {
+      var t = titulo(doc);
+      var d = descripcion(doc);
+      if (palabras(t).indexOf('python') < 0) falta('Quedó el título que no habla del curso. Deja el que dice «Curso de Python».');
+      if (palabras(d).indexOf('python') < 0) falta('Quedó la descripción que no habla del curso. Deja la que habla de Python.');
+      return '¡Bien! Un título y una descripción, sin dudas.' + vista(doc);
+    },
+    'SEO-2.4.3': function (doc) {
+      var t = titulo(doc);
+      tituloBueno(t, ['web'], 'el curso de Web');
+      marca(t);
+      var d = descripcion(doc);
+      descripcionBuena(d, 10);
+      if (!palabras(d).some(function (w) { return ['web', 'html', 'css', 'javascript', 'pagina', 'paginas'].indexOf(w) >= 0; })) {
+        falta('La descripción no cuenta de qué es la página. Mira el <h1> y el párrafo: HTML, CSS y JavaScript.');
+      }
+      sinKeywords(doc);
+      return '¡Nivel completado! Tu página se presenta bien en Google.' + vista(doc);
+    },
     'SEO-1.1.1': function (doc) {
       h1Con(doc, 'Academia Sol');
       return '¡Bien! Ahora el nombre de la academia es texto que cualquier buscador puede leer.';

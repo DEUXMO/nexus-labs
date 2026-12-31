@@ -1111,7 +1111,7 @@ if (process.env.WEB === '1') {
 
     // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
     const casosSeo = leer('../entornos/seo/soluciones.json');
-    const lotesSeo = leer('../../internal/contenido/seo/SEO-1.json').retos.flatMap((r) => {
+    const lotesSeo = leer('../../internal/contenido/seo/indice.json').niveles.flatMap((n) => leer(`../../internal/contenido/seo/${n.id}.json`).retos).flatMap((r) => {
       const c = casosSeo[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
       return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
