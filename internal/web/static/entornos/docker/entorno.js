@@ -39,6 +39,14 @@
   var tablaBody = document.getElementById('tabla-body');
   var tablaVacia = document.getElementById('tabla-vacia');
 
+  var tablaRecursos = document.getElementById('tabla-recursos');
+  var vistaGrafica = document.getElementById('vista-grafica');
+  var btnVolverImagenes = document.getElementById('btn-volver-imagenes');
+  var cntProblemas = document.getElementById('cnt-problemas');
+  var numerosEl = document.getElementById('numeros');
+  var btnCopiarArchivo = document.getElementById('btn-copiar-archivo');
+  var archivoCopiado = document.getElementById('archivo-copiado');
+
   var btnDockerReal = document.getElementById('btn-docker-real');
   var modalReal = document.getElementById('modal-real');
   var modalComandos = document.getElementById('modal-comandos');
@@ -54,6 +62,7 @@
   var sim = null;
   var comprobacion = null;
   var vistaInspector = 'contenedores';
+  var imagenAbierta = null; // id de la imagen cuyas capas se miran
   var archivoActivo = null;
   var comandosReales = [];
   var comandosEjecutados = [];
@@ -128,9 +137,35 @@
     termSalida.textContent = '';
   }
 
+  function pintarNumeros(malas) {
+    var n = editorArchivo.value.split('\n').length;
+    while (numerosEl.childElementCount > n) numerosEl.lastElementChild.remove();
+    while (numerosEl.childElementCount < n) numerosEl.appendChild(el('span', null, numerosEl.childElementCount + 1));
+    Array.prototype.forEach.call(numerosEl.children, function (s, i) { s.className = malas[i + 1] || ''; });
+    numerosEl.scrollTop = editorArchivo.scrollTop;
+    // El navegador puede recolocar el texto al cambiar el alto (sale la caja de avisos): se iguala después.
+    if (root.requestAnimationFrame) root.requestAnimationFrame(function () { numerosEl.scrollTop = editorArchivo.scrollTop; });
+  }
+
+  function mostrarEditor(si) {
+    editorArchivo.hidden = !si;
+    numerosEl.hidden = !si;
+    btnCopiarArchivo.hidden = !si;
+    sinArchivos.hidden = si;
+  }
+
+  function cuantos(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+
+  function resumenValido(base, res) {
+    if (res.stages) return 'Dockerfile sin avisos · ' + cuantos(res.stages.length, 'etapa', 'etapas');
+    var d = res.data || {};
+    return 'YAML válido · ' + cuantos(Object.keys(d.services || {}).length, 'servicio', 'servicios') + ' · ' + cuantos(Object.keys(d.volumes || {}).length, 'volumen', 'volúmenes');
+  }
+
   function actualizarLint() {
     cajaLint.textContent = '';
-    cajaLint.classList.remove('con-error');
+    cajaLint.classList.remove('con-error', 'con-exito');
+    pintarNumeros({});
     if (!archivoActivo || !sim || !root.DockerSim) {
       cajaLint.hidden = true;
       return;
@@ -150,15 +185,21 @@
     var errs = res.errors || [];
     var warns = res.warnings || [];
     if (errs.length === 0 && warns.length === 0) {
-      cajaLint.hidden = true;
+      cajaLint.classList.add('con-exito');
+      cajaLint.appendChild(el('p', null, resumenValido(base, res)));
+      cajaLint.hidden = false;
       return;
     }
+    var malas = {};
+    warns.forEach(function (w) { if (w.line) malas[w.line] = 'con-aviso'; });
+    errs.forEach(function (e) { if (e.line) malas[e.line] = 'con-error'; });
+    pintarNumeros(malas);
     if (errs.length > 0) cajaLint.classList.add('con-error');
     errs.forEach(function (e) {
       cajaLint.appendChild(el('p', null, 'ERROR' + (e.line ? ' L' + e.line : '') + ': ' + e.msg));
     });
     warns.forEach(function (w) {
-      cajaLint.appendChild(el('p', null, (w.code ? w.code + ': ' : 'AVISO: ') + w.msg));
+      cajaLint.appendChild(el('p', null, (w.code || 'AVISO') + (w.line ? ' L' + w.line : '') + ': ' + w.msg));
     });
     cajaLint.hidden = false;
   }
@@ -169,9 +210,8 @@
     cntArchivos.textContent = String(nombres.length);
     if (nombres.length === 0) {
       archivoActivo = null;
-      editorArchivo.hidden = true;
+      mostrarEditor(false);
       editorArchivo.value = '';
-      sinArchivos.hidden = false;
       cajaLint.hidden = true;
       return;
     }
@@ -193,8 +233,7 @@
       });
       pestanasArchivos.appendChild(b);
     });
-    sinArchivos.hidden = true;
-    editorArchivo.hidden = false;
+    mostrarEditor(true);
     editorArchivo.value = sim.files[archivoActivo] || '';
     actualizarLint();
   }
@@ -219,6 +258,9 @@
     cntImagenes.textContent = String(imgs.length);
     cntVolumenes.textContent = String(vols.length);
     cntRedes.textContent = String(nets.length);
+    var males = root.DockerVistas.problemas(st).length;
+    cntProblemas.textContent = String(males);
+    cntProblemas.classList.toggle('con-error', males > 0);
     estadoActivos.textContent = activos + ' activos · ' + errores + ' errores';
     var puente = nets.find(function (n) { return !n.builtin; }) || nets[0];
     estadoRed.textContent = 'Red: ' + (puente ? puente.name : 'bridge');
@@ -226,6 +268,39 @@
     tablaHead.textContent = '';
     tablaBody.textContent = '';
     tablaVacia.hidden = true;
+    vistaGrafica.textContent = '';
+    vistaGrafica.hidden = true;
+    btnVolverImagenes.hidden = true;
+    tablaRecursos.hidden = false;
+
+    // Dibuja una vista de vistas.js en lugar de la tabla; sin datos, el aviso de siempre.
+    function graficar(n) {
+      tablaRecursos.hidden = true;
+      if (!n) { tablaVacia.hidden = false; return; }
+      vistaGrafica.appendChild(n);
+      vistaGrafica.hidden = false;
+    }
+
+    if (vistaInspector === 'topologia') {
+      tituloInspector.textContent = 'Topología';
+      inspectorResumen.textContent = activos + ' en marcha · ' + ctrs.length + ' total';
+      graficar(root.DockerVistas.topologia(st));
+      return;
+    }
+    if (vistaInspector === 'logs') {
+      tituloInspector.textContent = 'Logs y errores';
+      inspectorResumen.textContent = males ? cuantos(males, 'problema', 'problemas') : 'sin problemas';
+      graficar(root.DockerVistas.logs(st));
+      return;
+    }
+    var abierta = vistaInspector === 'imagenes' && imagenAbierta && imgs.find(function (i) { return i.id === imagenAbierta; });
+    if (abierta) {
+      tituloInspector.textContent = (abierta.repoTags && abierta.repoTags[0]) || abierta.shortId;
+      inspectorResumen.textContent = 'Capas';
+      btnVolverImagenes.hidden = false;
+      graficar(root.DockerVistas.capas(st, abierta));
+      return;
+    }
 
     function ponerCabecera(cols) {
       var tr = document.createElement('tr');
@@ -293,6 +368,8 @@
       tituloInspector.textContent = 'Imágenes';
       inspectorResumen.textContent = imgs.length + ' locales';
       ponerCabecera(['Etiqueta', 'ID', 'Tamaño', 'Acción']);
+      var publicadas = root.DockerVistas.registro(st);
+      if (publicadas) { vistaGrafica.appendChild(publicadas); vistaGrafica.hidden = false; }
       if (imgs.length === 0) { tablaVacia.hidden = false; return; }
       imgs.forEach(function (im) {
         var tag = (im.repoTags && im.repoTags[0]) || im.shortId;
@@ -304,6 +381,11 @@
         tr.appendChild(crearCelda('Tamaño', im.sizeHuman || '—', 'mono'));
         var tdAcc = el('td', 'celda-acciones', null);
         tdAcc.setAttribute('data-etiqueta', 'Acción');
+        var bCapas = el('button', 'btn-accion', 'Capas');
+        bCapas.type = 'button';
+        bCapas.setAttribute('aria-label', 'Ver las capas de ' + tag);
+        bCapas.addEventListener('click', function () { imagenAbierta = im.id; renderTabla(); btnVolverImagenes.focus(); });
+        tdAcc.appendChild(bCapas);
         var bRmi = el('button', 'btn-accion', 'Borrar');
         bRmi.type = 'button';
         bRmi.addEventListener('click', function () { ejecutarComando('docker rmi ' + tag); });
@@ -379,7 +461,8 @@
     var res = sim.exec(cmd);
     if (res && res.clear) limpiarTerm();
     if (res && res.stdout) escribirTerm('term-out', res.stdout.replace(/\n$/, ''));
-    if (res && res.stderr) escribirTerm('term-err', res.stderr.replace(/\n$/, ''));
+    // Docker cuenta el progreso por stderr aunque todo vaya bien: en rojo solo si falló.
+    if (res && res.stderr) escribirTerm(res.exitCode ? 'term-err' : 'term-out', res.stderr.replace(/\n$/, ''));
     historial.push(cmd);
     histPos = historial.length;
     comandosEjecutados.push(cmd);
@@ -441,6 +524,33 @@
     programarBorrador();
   });
 
+  editorArchivo.addEventListener('scroll', function () { numerosEl.scrollTop = editorArchivo.scrollTop; });
+
+  btnVolverImagenes.addEventListener('click', function () {
+    imagenAbierta = null;
+    renderTabla();
+    var b = tablaBody.querySelector('button');
+    if (b) b.focus();
+  });
+
+  // La caja aislada no tiene permiso para el portapapeles moderno: copiar lo seleccionado sí vale siempre.
+  function copiarSeleccion() {
+    try { return document.execCommand('copy'); } catch (e) { return false; }
+  }
+
+  btnCopiarArchivo.addEventListener('click', function () {
+    var ini = editorArchivo.selectionStart;
+    var fin = editorArchivo.selectionEnd;
+    editorArchivo.focus();
+    editorArchivo.select();
+    var ok = copiarSeleccion();
+    if (ok) editorArchivo.setSelectionRange(ini, fin);
+    btnCopiarArchivo.focus();
+    btnCopiarArchivo.textContent = ok ? 'Copiado' : 'Copiar';
+    archivoCopiado.textContent = ok ? 'Archivo copiado' : 'Seleccionado: cópialo con Ctrl + C';
+    setTimeout(function () { btnCopiarArchivo.textContent = 'Copiar'; archivoCopiado.textContent = ''; }, 2000);
+  });
+
   btnNuevoArchivo.addEventListener('click', function () {
     formNuevoArchivo.hidden = !formNuevoArchivo.hidden;
     if (!formNuevoArchivo.hidden) {
@@ -481,17 +591,20 @@
     }
   });
 
-  Array.prototype.forEach.call(navRecursos, function (btn) {
-    btn.addEventListener('click', function () {
-      vistaInspector = btn.getAttribute('data-vista-rec') || 'contenedores';
-      taller.setAttribute('data-pestana-inspector', vistaInspector);
-      Array.prototype.forEach.call(navRecursos, function (b) {
-        var activo = b === btn;
-        b.classList.toggle('activo', activo);
-        b.setAttribute('aria-pressed', activo ? 'true' : 'false');
-      });
-      renderTabla();
+  function elegirRecurso(nombre) {
+    vistaInspector = nombre;
+    imagenAbierta = null;
+    taller.setAttribute('data-pestana-inspector', nombre);
+    Array.prototype.forEach.call(navRecursos, function (b) {
+      var activo = b.getAttribute('data-vista-rec') === nombre;
+      b.classList.toggle('activo', activo);
+      b.setAttribute('aria-pressed', activo ? 'true' : 'false');
     });
+    renderTabla();
+  }
+
+  Array.prototype.forEach.call(navRecursos, function (btn) {
+    btn.addEventListener('click', function () { elegirRecurso(btn.getAttribute('data-vista-rec')); });
   });
 
   function actualizarModalReales() {
@@ -525,16 +638,10 @@
 
   btnCopiarReales.addEventListener('click', function () {
     if (comandosReales.length === 0) return;
-    var texto = modalComandos.textContent || '';
-    if (!texto || !navigator.clipboard || !navigator.clipboard.writeText) {
-      copiadoAviso.textContent = 'Selecciona y copia el bloque con Ctrl/Cmd+C.';
-      return;
-    }
-    navigator.clipboard.writeText(texto).then(function () {
-      copiadoAviso.textContent = '¡Copiados!';
-    }, function () {
-      copiadoAviso.textContent = 'Copia el bloque con Ctrl/Cmd+C.';
-    });
+    getSelection().selectAllChildren(modalComandos);
+    var ok = copiarSeleccion();
+    if (ok) getSelection().removeAllRanges();
+    copiadoAviso.textContent = ok ? '¡Copiados!' : 'Seleccionados: cópialos con Ctrl/Cmd+C.';
   });
 
   function cargarEscenario(m) {
@@ -615,7 +722,9 @@
 
     termEstado.textContent = 'Listo';
     renderArchivos();
-    renderTabla();
+    // Con Compose o varios contenedores, lo primero que ayuda es ver cómo se conectan.
+    var conCompose = Object.keys(sim.files).some(function (f) { return /(^|\/)(docker-)?compose\.ya?ml$/.test(f); });
+    elegirRecurso(conCompose || sim.state().containers.length > 1 ? 'topologia' : 'contenedores');
     elegirVista(esc.pestana === 'files' ? 'archivos' : 'terminal');
     avisar('accion', { texto: 'Limpiar' });
     avisar('listo', { capacidades: CAPACIDADES });

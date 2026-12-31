@@ -28,9 +28,16 @@
       <aside class="barra-lateral" aria-label="Recursos de Docker">
         <p class="lateral-titulo">ENTORNO</p>
         <nav class="lateral-nav" aria-label="Vistas del simulador">
+          <button type="button" class="nav-recurso" data-vista-rec="topologia" aria-pressed="false">
+            <span>Topología</span>
+          </button>
           <button type="button" class="nav-recurso activo" data-vista-rec="contenedores" aria-pressed="true">
             <span>Contenedores</span>
             <span class="nav-cuenta" id="cnt-contenedores">0</span>
+          </button>
+          <button type="button" class="nav-recurso" data-vista-rec="logs" aria-pressed="false">
+            <span>Logs y errores</span>
+            <span class="nav-cuenta" id="cnt-problemas">0</span>
           </button>
           <button type="button" class="nav-recurso" data-vista-rec="imagenes" aria-pressed="false">
             <span>Imágenes</span>
@@ -57,7 +64,11 @@
           <section class="panel-archivos" aria-label="Archivos del proyecto">
             <div class="panel-cab">
               <div class="pestanas-archivos" id="pestanas-archivos" role="tablist" aria-label="Archivos abiertos"></div>
-              <button type="button" class="btn-mini" id="btn-nuevo-archivo">+ Archivo</button>
+              <div class="cab-acciones">
+                <button type="button" class="btn-mini" id="btn-copiar-archivo" hidden>Copiar</button>
+                <button type="button" class="btn-mini" id="btn-nuevo-archivo">+ Archivo</button>
+              </div>
+              <span class="solo-lectores" id="archivo-copiado" role="status"></span>
             </div>
             <div class="barra-nuevo-archivo" id="form-nuevo-archivo" hidden>
               <label for="input-nombre-archivo" class="solo-lectores">Nombre del archivo nuevo</label>
@@ -67,10 +78,13 @@
             </div>
             <div class="editor-envoltura" id="editor-envoltura">
               <label for="editor-archivo" class="solo-lectores">Contenido del archivo seleccionado</label>
-              <textarea id="editor-archivo" class="editor-codigo" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea>
+              <div class="editor-fila">
+                <div class="numeros" id="numeros" aria-hidden="true" hidden></div>
+                <textarea id="editor-archivo" class="editor-codigo" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea>
+              </div>
               <p class="sin-archivos" id="sin-archivos">Este reto se resuelve directo en la terminal. Si quieres crear un archivo (<code>Dockerfile</code>, <code>compose.yml</code>, <code>.env</code>), pulsa «+ Archivo».</p>
             </div>
-            <div class="caja-lint" id="caja-lint" role="status" hidden></div>
+            <div class="caja-lint" id="caja-lint" role="status" tabindex="0" aria-label="Revisión del archivo" hidden></div>
           </section>
 
           <section class="panel-terminal" aria-label="Terminal de Docker">
@@ -92,18 +106,22 @@
           <button type="button" data-escribe="docker ps -a|">docker ps -a</button>
           <button type="button" data-escribe="docker images|">docker images</button>
           <button type="button" data-escribe="docker compose ps|">docker compose ps</button>
-          <button type="button" data-escribe="docker logs|">docker logs</button>
+          <button type="button" data-escribe="docker logs |">docker logs</button>
+          <button type="button" data-escribe="docker network ls|">docker network ls</button>
+          <button type="button" data-escribe="docker build -t | .">docker build</button>
         </div>
           </section>
         </div>
 
         <section class="panel-inspector" aria-labelledby="titulo-inspector">
           <div class="inspector-cab">
+            <button type="button" class="btn-mini" id="btn-volver-imagenes" hidden>← Imágenes</button>
             <h2 id="titulo-inspector">Contenedores</h2>
             <span class="inspector-resumen" id="inspector-resumen">0 registrados</span>
           </div>
           <div class="tabla-marco" tabindex="0" role="region" aria-labelledby="titulo-inspector">
-            <table class="tabla-recursos">
+            <div id="vista-grafica" hidden></div>
+            <table class="tabla-recursos" id="tabla-recursos">
               <thead id="tabla-head"></thead>
               <tbody id="tabla-body"></tbody>
             </table>
@@ -132,6 +150,7 @@
   <script src="docker-sim.js"></script>
   <script src="comprobar.js"></script>
   <script src="../../js/terminal-entorno.js"></script>
+  <script src="vistas.js"></script>
   <script src="entorno.js"></script>
 </body>
 </html>
