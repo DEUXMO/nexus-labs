@@ -35,7 +35,7 @@ func (c *Curso) PorMotores() *Curso {
 
 // deParte es el curso con los niveles de una sola parte, numerados desde 1.
 func (c *Curso) deParte(p *Parte) *Curso {
-	v := &Curso{Slug: c.Slug, Nombre: c.Nombre, Entorno: c.Entorno, Motores: true, retos: map[string]*Reto{}}
+	v := &Curso{Slug: c.Slug, Nombre: c.Nombre, Ficha: c.Ficha, Entorno: c.Entorno, Motores: true, retos: map[string]*Reto{}}
 	for _, id := range p.motores {
 		v.Lenguajes = append(v.Lenguajes, motorPorID(id))
 	}

@@ -152,6 +152,7 @@ type Parte struct {
 type Curso struct {
 	Slug      string
 	Nombre    string
+	Ficha     Ficha
 	Entorno   string
 	Lenguajes []Lenguaje
 	Niveles   []*Nivel
@@ -319,7 +320,8 @@ type nivelIndice struct {
 
 // indice describe el orden y nombre de los niveles; los que aún no tienen retos se muestran bloqueados.
 type indice struct {
-	Nombre    string        `json:"nombre"`
+	Nombre string `json:"nombre"`
+	Ficha
 	Entorno   string        `json:"entorno,omitempty"`
 	Lenguajes *[]string     `json:"lenguajes"`
 	Partes    []parteIndice `json:"partes,omitempty"`
@@ -335,7 +337,11 @@ type indice struct {
 
 // Cargar lee todos los cursos. Falla si un archivo está mal: mejor al arrancar que delante de un alumno.
 func Cargar() (map[string]*Curso, error) {
-	return CargarFS(archivos)
+	cursos, err := CargarFS(archivos)
+	if err != nil {
+		return nil, err
+	}
+	return cursos, revisarFichas(cursos)
 }
 
 // CargarFS lee todos los cursos desde un sistema de archivos arbitrario (subdirectorios con indice.json).
@@ -390,7 +396,7 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 		}
 	}
 
-	c, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Entorno: entorno, Lenguajes: langs}, idx.Niveles, idx.Partes)
+	c, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Ficha: idx.Ficha, Entorno: entorno, Lenguajes: langs}, idx.Niveles, idx.Partes)
 	if err != nil {
 		return nil, err
 	}
@@ -398,7 +404,7 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 		if strings.TrimSpace(vi.Lenguaje) == "" || c.BuscarLenguaje(vi.Lenguaje) != nil {
 			return nil, fmt.Errorf("%s/indice.json: lenguaje inválido o repetido %q", slug, vi.Lenguaje)
 		}
-		v, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Entorno: entorno, Lenguajes: []Lenguaje{lenguajePorID(vi.Lenguaje)}}, vi.Niveles, vi.Partes)
+		v, err := cargarNiveles(fsys, &Curso{Slug: slug, Nombre: idx.Nombre, Ficha: idx.Ficha, Entorno: entorno, Lenguajes: []Lenguaje{lenguajePorID(vi.Lenguaje)}}, vi.Niveles, vi.Partes)
 		if err != nil {
 			return nil, err
 		}
