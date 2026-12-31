@@ -651,6 +651,7 @@
 
   root.SeguridadSim = {
     create: create,
+    cvss: calcCvssSimple,
     MAX_INPUT: MAX_INPUT,
     MAX_CMDS: MAX_CMDS,
     MAX_OUTPUT: MAX_OUTPUT

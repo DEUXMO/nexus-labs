@@ -9,7 +9,9 @@
   var guiaConcepto = document.getElementById('guia-concepto');
   var guiaPorque = document.getElementById('guia-porque');
   var guiaComandos = document.getElementById('guia-comandos');
-  var tabConsola = document.getElementById('tab-consola');
+  var vistasEl = document.getElementById('vistas');
+  var pestanas = Array.prototype.slice.call(vistasEl.querySelectorAll('button'));
+  var tabCvss = document.getElementById('tab-cvss');
   var tabKillchain = document.getElementById('tab-killchain');
   var objetivoEl = document.getElementById('lab-objetivo');
   var ipEl = document.getElementById('lab-ip');
@@ -34,11 +36,14 @@
     parent.postMessage(m, '*');
   }
 
+  // En el teléfono cada panel es una pestaña; en PC, Kill Chain y el mapa están siempre a la vista.
   function setMovilPane(pane) {
-    var target = pane === 'killchain' ? 'killchain' : 'consola';
-    tallerEl.setAttribute('data-movil-pane', target);
-    tabConsola.setAttribute('aria-selected', target === 'consola' ? 'true' : 'false');
-    tabKillchain.setAttribute('aria-selected', target === 'killchain' ? 'true' : 'false');
+    tallerEl.setAttribute('data-movil-pane', pane);
+    pestanas.forEach(function (b) {
+      var activa = b.getAttribute('data-pane') === pane;
+      b.setAttribute('aria-selected', activa ? 'true' : 'false');
+      b.tabIndex = activa ? 0 : -1;
+    });
   }
 
   function renderKillChain(st) {
@@ -108,17 +113,33 @@
       sim.reiniciar();
       var r = texto ? sim.ejecutar(texto) : { ok: true, salida: '', estado: sim.estado() };
       renderKillChain(r.estado);
+      root.SeguridadPaneles.pintar(escenario, r);
       resEstado.textContent = !texto ? 'Lista' : r.ultimoOk ? 'OK' : 'Aviso';
       resEstado.setAttribute('data-nivel', !texto ? 'neutro' : r.ultimoOk ? 'ok' : 'error');
       resMeta.textContent = !texto || r.ultimoOk ? 'Escribe un comando y pulsa Enter.' : (r.errorMsg || 'Revisa tus comandos.');
       return r;
     },
+    alEnviar: function () { setMovilPane('consola'); },
     alCambiar: function (texto) { avisar('cambio', { codigo: texto, generacion: generacionActual }); }
   });
 
   root.NexusTerminal.atajos(document.getElementById('atajos'), editorEl, terminal);
-  tabConsola.addEventListener('click', function () { setMovilPane('consola'); });
-  tabKillchain.addEventListener('click', function () { setMovilPane('killchain'); });
+  vistasEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) setMovilPane(b.getAttribute('data-pane'));
+  });
+  vistasEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var vis = pestanas.filter(function (b) { return b.offsetParent; });
+    var b = vis[(vis.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : -1) + vis.length) % vis.length];
+    setMovilPane(b.getAttribute('data-pane'));
+    b.focus();
+  });
+  document.getElementById('cvss-llevar').addEventListener('click', function () {
+    setMovilPane('consola');
+    editorEl.value = 'cvss ' + root.SeguridadPaneles.vector();
+    editorEl.focus();
+  });
 
   function cargarReto(m) {
     generacionActual = (m && Number.isFinite(m.generacion)) ? m.generacion : 0;
@@ -133,6 +154,8 @@
       inicial = m.archivos['comandos.sh'];
     }
     setMovilPane('consola');
+    tabCvss.hidden = escenario.mision !== 'SEG-16';
+    root.SeguridadPaneles.reiniciar();
     terminal.cargar(inicial);
     avisar('accion', { texto: 'Limpiar' });
     avisar('listo', { capacidades: CAPACIDADES });
