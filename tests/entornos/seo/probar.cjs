@@ -13,7 +13,7 @@ const raiz = path.resolve(__dirname, '..', '..', '..');
 const dirContenido = path.join(raiz, 'internal', 'contenido', 'seo');
 const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web');
 
-vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'seo.js'), 'utf8'), { filename: 'seo.js' });
+for (const f of ['seo.js', 'seo-control.js']) vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, f), 'utf8'), { filename: f });
 assert(global.SeoComprobar, 'SeoComprobar no quedó expuesto');
 
 // Inspector: robots.txt se lee como dice el RFC 9309.
@@ -39,20 +39,22 @@ const indice = JSON.parse(fs.readFileSync(path.join(dirContenido, 'indice.json')
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 const retos = indice.niveles.flatMap((n) => JSON.parse(fs.readFileSync(path.join(dirContenido, `${n.id}.json`), 'utf8')).retos);
 
-assert.deepStrictEqual(global.SeoComprobar.ids().sort(), retos.map((r) => r.id).sort(), 'seo.js debe tener una comprobación por reto, ni más ni menos');
+assert.deepStrictEqual(global.SeoComprobar.ids().sort(), retos.map((r) => r.id).sort(), 'los archivos seo*.js deben tener una comprobación por reto, ni más ni menos');
 assert.deepStrictEqual(Object.keys(soluciones).sort(), retos.map((r) => r.id).sort(), 'soluciones.json debe tener un caso por reto');
 
 const casos = [];
 for (const reto of retos) {
   assert.strictEqual(reto.entorno, 'web', `${reto.id}: se practica en el taller Web`);
   assert.strictEqual(reto.comprobar.validador, reto.id, `${reto.id}: el validador lleva el id del reto`);
+  assert(!reto.comprobar.archivo || reto.comprobar.archivo in reto.inicial, `${reto.id}: abre en un archivo que no trae`);
+  assert(!reto.comprobar.vista || ['pagina', 'buscador', 'ia', 'datos', 'rastreo'].includes(reto.comprobar.vista), `${reto.id}: vista desconocida`);
   const sol = soluciones[reto.id];
   assert(Array.isArray(sol.bad) && sol.bad.length > 0, `${reto.id}: falta al menos una trampa`);
   // Cada caso es distinto del código inicial y de los demás casos del reto.
   const vistos = new Set();
   for (const [archivos, espera] of [[{}, false], [sol.files, true], ...(sol.otras || []).map((a) => [a, true]), ...sol.bad.map((a) => [a, false])]) {
     for (const nombre of Object.keys(archivos)) {
-      assert(['index.html', 'styles.css', 'app.js'].includes(nombre), `${reto.id}: archivo desconocido ${nombre}`);
+      assert(nombre in reto.inicial, `${reto.id}: archivo desconocido ${nombre}`);
     }
     const completo = { ...reto.inicial, ...archivos };
     const clave = JSON.stringify(Object.keys(completo).sort().map((k) => [k, completo[k]]));

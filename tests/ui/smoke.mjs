@@ -1177,6 +1177,26 @@ if (process.env.WEB === '1') {
     await marcoSeo.locator('#insp-pagina').click();
     ok(`${id}: el inspector se usa con el teclado y vuelve a la página`, conTeclado === 'true' && (await marcoSeo.locator('#visor-previo').isVisible()) && !(await inspSeo.isVisible()) && (!vista.isMobile || altosSeo >= 44), `alto=${altosSeo}`);
 
+    // SEO-4: robots.txt y sitemap.xml van en sus propias pestañas, el taller abre en la que toca y Rastreo lee lo que se escribe.
+    await ir(page, BASE + '/aula/seo/SEO-4.4.3');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoRob = await tallerDibujado(page);
+    const editorRob = marcoRob.locator('#editor-codigo');
+    await editorRob.waitFor({ state: 'visible' });
+    const pestRob = marcoRob.locator('#pestanas-archivos button');
+    const nombresRob = (await pestRob.allInnerTexts()).join(' ');
+    ok(`${id}: SEO-4.4.3 abre robots.txt y enseña solo sus archivos`, (await editorRob.inputValue()).includes('User-agent') && /index\.html[\s\S]*robots\.txt[\s\S]*sitemap\.xml/.test(nombresRob) && !/app\.js|styles\.css/.test(nombresRob), nombresRob);
+    await escribir(editorRob, 'User-agent: *\nDisallow: /');
+    await pestRob.filter({ hasText: 'sitemap.xml' }).click();
+    const mapaRob = await editorRob.inputValue();
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoRob.locator('#insp-vista tr', { hasText: '/admin/' }).filter({ hasText: 'No entra' }).waitFor({ timeout: 5000 }).catch(() => {});
+    const vistaRob = await marcoRob.locator('#insp-vista').innerText();
+    const dRob = await marcoRob.locator('html').evaluate((el) => el.scrollWidth - innerWidth);
+    ok(`${id}: Rastreo muestra el robots.txt escrito y el sitemap, sin salirse`, /\/admin\/\s+No entra/.test(vistaRob) && vistaRob.includes('4 direcciones') && mapaRob.includes('<urlset') && dRob <= 0, `${dRob}px ${vistaRob.slice(0, 200)}`);
+    await page.screenshot({ path: `${OUT}${id}-seo-4.png` });
+
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -1267,9 +1287,10 @@ if (process.env.WEB === '1') {
       }
     }
 
-    // Los del bucle y de «roto» los provoca esta misma prueba en la página del alumno.
+    // Los del bucle y de «roto» los provoca esta misma prueba en la página del alumno; «XML Parsing Error» lo escribe
+    // Firefox por su cuenta al leer el sitemap mal escrito de una trampa de SEO-4.
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
-      errores.filter((t) => !/NS_BINDING_ABORTED|un bucle no termina nunca|\broto\b/.test(t)).length === 0, errores.join(' | '));
+      errores.filter((t) => !/NS_BINDING_ABORTED|un bucle no termina nunca|\broto\b|XML Parsing Error/.test(t)).length === 0, errores.join(' | '));
     await ctx.close();
   }
 }

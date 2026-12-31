@@ -6,7 +6,7 @@
 
   var DIRECCION = 'https://tu-sitio.com';
   var AGENTES = [['Googlebot', 'Buscador de Google'], ['Bingbot', 'Buscador de Bing'], ['OAI-SearchBot', 'Búsqueda de ChatGPT'],
-    ['ClaudeBot', 'Claude'], ['PerplexityBot', 'Perplexity'], ['Google-Extended', 'Uso en Gemini']];
+    ['Claude-SearchBot', 'Búsqueda de Claude'], ['PerplexityBot', 'Búsqueda de Perplexity'], ['GPTBot', 'Entrenar a ChatGPT'], ['ClaudeBot', 'Entrenar a Claude'], ['Google-Extended', 'Entrenar a Gemini']];
 
   function limpio(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
 
@@ -76,8 +76,8 @@
     return out;
   }
 
-  function analizar(archivos) {
-    var doc = new DOMParser().parseFromString(String(archivos['index.html'] || ''), 'text/html');
+  function analizar(archivos, pagina) {
+    var doc = new DOMParser().parseFromString(String(archivos[pagina || 'index.html'] || ''), 'text/html');
     var meta = function (sel) { var m = doc.querySelector(sel); return m ? limpio(m.getAttribute('content')) : ''; };
     var canonica = doc.querySelector('link[rel="canonical"]');
     var robots = archivos['robots.txt'];
@@ -97,6 +97,7 @@
       }),
       accesos: typeof robots === 'string' ? AGENTES.map(function (a) { return { nombre: a[0], que: a[1], entra: puede(robots, a[0], '/') }; }) : null,
       mapa: typeof archivos['sitemap.xml'] === 'string' ? (archivos['sitemap.xml'].match(/<loc>/g) || []).length : null,
+      rutas: typeof robots === 'string' && rutas ? rutas.map(function (r) { return { ruta: r, entra: puede(robots, 'Googlebot', r) }; }) : null,
       llms: typeof archivos['llms.txt'] === 'string' ? archivos['llms.txt'] : null
     };
   }
@@ -170,10 +171,12 @@
     },
     rastreo: function (a) {
       var siguen = a.enlaces.filter(function (e) { return e.sigue; }).length;
-      var c = [caja('Enlaces', a.enlaces.length
+      var c = [];
+      if (a.rutas) c.push(caja('Qué puede leer Googlebot', tabla('Rutas del reto', ['Ruta', 'Con tu robots.txt'], a.rutas.map(function (r) { return [r.ruta, pildora(r.entra, r.entra ? 'Entra' : 'No entra')]; }))));
+      c.push(caja('Enlaces', a.enlaces.length
         ? tabla('Enlaces de la página', ['Texto', 'Destino', 'Robot'], a.enlaces.map(function (e) { return [e.texto, e.destino, pildora(e.sigue, e.sigue ? 'Lo sigue' : 'No lo sigue')]; }))
         : nodo('p', 'vacio', 'No hay enlaces <a>: el robot no puede pasar a otra página.'),
-      a.enlaces.length ? nodo('p', 'insp-nota', 'Puede seguir ' + siguen + ' de ' + a.enlaces.length + '.') : null)];
+      a.enlaces.length ? nodo('p', 'insp-nota', 'Puede seguir ' + siguen + ' de ' + a.enlaces.length + '.') : null));
       if (a.accesos) c.push(caja('robots.txt', tabla('Qué robots pueden leer la portada', ['Robot', 'Para qué', 'Portada'], a.accesos.map(function (r) { return [r.nombre, r.que, pildora(r.entra, r.entra ? 'Entra' : 'No entra')]; }))));
       if (a.mapa !== null) c.push(caja('sitemap.xml', nodo('p', null, a.mapa === 1 ? '1 dirección.' : a.mapa + ' direcciones.')));
       return c;
@@ -181,13 +184,13 @@
   };
 
   var ORDEN = ['pagina', 'buscador', 'ia', 'datos', 'rastreo'];
-  var barra = null, vista = null, abierta = 'pagina', leer = null;
+  var barra = null, vista = null, abierta = 'pagina', leer = null, cual = null, rutas = null;
 
   function pintar() {
     if (!barra || barra.hidden || abierta === 'pagina') return;
     var arriba = vista.scrollTop;
     vista.textContent = '';
-    VISTAS[abierta](analizar(leer())).forEach(function (n) { vista.appendChild(n); });
+    VISTAS[abierta](analizar(leer(), cual())).forEach(function (n) { vista.appendChild(n); });
     vista.scrollTop = arriba;
   }
 
@@ -206,9 +209,10 @@
     pintar();
   }
 
-  // leerArchivos devuelve los archivos como están ahora en el editor.
-  function preparar(leerArchivos) {
+  // leerArchivos devuelve los archivos como están ahora en el editor; quePagina, la que se está viendo.
+  function preparar(leerArchivos, quePagina) {
     leer = leerArchivos;
+    cual = quePagina;
     barra = document.getElementById('insp-pestanas');
     vista = document.getElementById('insp-vista');
     ORDEN.forEach(function (n, i) {
@@ -224,9 +228,11 @@
   }
 
   // Solo en los retos de SEO y GEO; en los demás el taller queda como estaba.
-  function mostrar(esSeo) {
+  // Cada reto puede decir con qué vista abre (comprobar.vista) y qué rutas enseña Rastreo (comprobar.rutas).
+  function mostrar(esSeo, vistaInicial, rutasReto) {
+    rutas = Array.isArray(rutasReto) ? rutasReto : null;
     barra.hidden = !esSeo;
-    abrir(esSeo ? 'buscador' : 'pagina');
+    abrir(!esSeo ? 'pagina' : ORDEN.indexOf(vistaInicial) >= 0 ? vistaInicial : 'buscador');
   }
 
   root.SeoInspector = { puede: puede, analizar: analizar, preparar: preparar, mostrar: mostrar, pintar: pintar };
