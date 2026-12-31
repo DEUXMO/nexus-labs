@@ -182,6 +182,7 @@
     return c;
   }
   var PYTHON = ['Curso de Python', 'Aprende a programar desde cero con retos cortos.'];
+  A.cosas = cosas; A.curso = curso; A.sinInventos = sinInventos; A.sinNoindex = sinNoindex; A.mapa = mapaCon;
 
   root.SeoComprobar.agregar({
     'SEO-4.1.1': function (doc, archivos) {

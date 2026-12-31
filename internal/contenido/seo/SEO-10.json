@@ -1,0 +1,515 @@
+{
+  "id": "SEO-10",
+  "nombre": "Proyecto final",
+  "pasos": [
+    "La auditoría",
+    "El arreglo completo",
+    "Tu revisor: las piezas",
+    "Tu revisor: completo"
+  ],
+  "retos": [
+    {
+      "id": "SEO-10.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Audita la cabecera",
+      "entorno": "web",
+      "explicacion": "Te contratan para revisar la página del curso de Python de la Academia Sol. Una auditoría empieza por lo que Google muestra: título, descripción y dirección.\n\nLa vista Buscador te enseña cómo sale hoy: un título que dice «Inicio», sin descripción, y un `canonical` que apunta a la portada.",
+      "ejemplo": "<title>Pan de masa madre | La Espiga</title>\n<meta name=\"description\" content=\"Pan de masa madre hecho cada mañana en Cali. Recógelo o pídelo a domicilio.\">\n<link rel=\"canonical\" href=\"https://laespiga.example/pan\">",
+      "tarea": "Arregla la cabecera: un `<title>` que nombre el curso de **Python** y a **Academia Sol**, una descripción de entre 50 y 160 letras, y el `canonical` hacia `https://academiasol.example/cursos/python`.",
+      "pista": "Lo viste en SEO-2 y SEO-5. La descripción cuenta qué se aprende y cuánto dura: 8 semanas.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Inicio</title>\n  <link rel=\"canonical\" href=\"https://academiasol.example/\">\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-10.1.1",
+        "vista": "buscador"
+      },
+      "exito": "¡Bien! Ya se entiende qué hay en la página antes de abrirla."
+    },
+    {
+      "id": "SEO-10.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "¿Por qué no sale en Google?",
+      "entorno": "web",
+      "explicacion": "La academia dice: «llevamos seis meses y no aparecemos». Antes de escribir más textos, mira si la puerta está abierta.\n\nHay dos cerrojos, y los dos quedaron de cuando el sitio estaba en construcción: uno en `index.html` y otro en `robots.txt`. Quitar solo uno no sirve.",
+      "ejemplo": "# Primero, lo que impide entrar o mostrar:\n# 1. robots.txt: Disallow: /\n# 2. <meta name=\"robots\" content=\"noindex\">",
+      "tarea": "Quita lo que impide que la página salga en Google. `/admin/` debe seguir cerrado.",
+      "pista": "Borra el `noindex` y cambia `Disallow: /` por `Disallow: /admin/`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python desde cero | Academia Sol</title>\n  <meta name=\"description\" content=\"Aprende a programar en Python desde cero, con retos cortos y sin instalar nada. Dura 8 semanas y es gratis.\">\n  <link rel=\"canonical\" href=\"https://academiasol.example/cursos/python\">\n  <meta name=\"robots\" content=\"noindex\">\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n</main>\n</body>\n</html>\n",
+        "robots.txt": "User-agent: *\nDisallow: /\n"
+      },
+      "comprobar": {
+        "validador": "SEO-10.1.2",
+        "vista": "buscador",
+        "rutas": [
+          "/",
+          "/cursos/python",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Encontrado! Seis meses perdidos por dos líneas."
+    },
+    {
+      "id": "SEO-10.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Audita el contenido",
+      "entorno": "web",
+      "explicacion": "Ahora lo que hay dentro. Esta página tiene cinco fallos que ya conoces:\n\n1. El título principal no es un `<h1>`.\n2. Salta a `<h4>`.\n3. La foto no tiene `alt`.\n4. La respuesta no va de primera.\n5. El enlace al temario es JavaScript.",
+      "ejemplo": "<h1>Pan de masa madre</h1>\n<h2>¿Cuánto tarda?</h2>\n<p>Tarda 24 horas.</p>\n<a href=\"/pan/receta\">Ver la receta</a>",
+      "tarea": "Corrige los cinco. El temario está en `/cursos/python/temario`, y en la foto hay una estudiante programando.",
+      "pista": "Ve uno por uno y usa «Comprobar»: te dice el siguiente.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python desde cero | Academia Sol</title>\n  <meta name=\"description\" content=\"Aprende a programar en Python desde cero, con retos cortos y sin instalar nada. Dura 8 semanas y es gratis.\">\n  <link rel=\"canonical\" href=\"https://academiasol.example/cursos/python\">\n</head>\n<body>\n<main>\n  <p><b>Curso de Python</b></p>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\">\n  <h4>¿Cuánto dura?</h4>\n  <p>Nos encanta enseñar. Dura 8 semanas.</p>\n  <a href=\"javascript:void(0)\" onclick=\"ir()\">Ver el temario</a>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-10.1.3",
+        "vista": "ia"
+      },
+      "exito": "¡Muy bien! La página se entiende con los ojos, con un lector de pantalla y con un robot."
+    },
+    {
+      "id": "SEO-10.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "El mapa y la puerta",
+      "entorno": "web",
+      "explicacion": "Los dos archivos del sitio también se auditan. Hoy el sitemap enseña el panel privado y no lista el curso, que es la página más importante. Y `robots.txt` no dice dónde está el mapa.",
+      "ejemplo": "User-agent: *\nDisallow: /proveedores/\n\nSitemap: https://laespiga.example/sitemap.xml",
+      "tarea": "En `sitemap.xml` deja el inicio y `/cursos/python`. En `robots.txt` cierra `/admin/` y agrega la línea `Sitemap`.",
+      "pista": "Direcciones completas en los dos: `https://academiasol.example/…`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python desde cero | Academia Sol</title>\n  <meta name=\"description\" content=\"Aprende a programar en Python desde cero, con retos cortos y sin instalar nada. Dura 8 semanas y es gratis.\">\n  <link rel=\"canonical\" href=\"https://academiasol.example/cursos/python\">\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Estudiante programando en su casa\">\n  <h2>¿Cuánto dura?</h2>\n  <p>Dura 8 semanas.</p>\n  <a href=\"/cursos/python/temario\">Ver el temario</a>\n</main>\n</body>\n</html>\n",
+        "robots.txt": "User-agent: *\nDisallow:\n",
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://academiasol.example/</loc></url>\n  <url><loc>https://academiasol.example/admin/</loc></url>\n</urlset>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-10.2.1",
+        "archivo": "sitemap.xml",
+        "vista": "rastreo",
+        "rutas": [
+          "/",
+          "/cursos/python",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Bien! El sitio enseña lo suyo y guarda lo privado."
+    },
+    {
+      "id": "SEO-10.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Los datos que mienten",
+      "entorno": "web",
+      "explicacion": "El JSON-LD anterior lo dejó alguien que prometía «resultados rápidos»: 900 opiniones de 5 estrellas que nadie escribió, y un nombre que la página no dice. Además, hay un párrafo escondido.\n\nEn una auditoría esto va de primero en la lista: no es una mejora pendiente, es un riesgo.",
+      "ejemplo": "{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"Taller de pan\",\n  \"description\": \"Haz tu primera masa madre.\"\n}",
+      "tarea": "Deja el `Course` con el nombre y la descripción que se ven en la página, sin calificación, y borra el párrafo escondido.",
+      "pista": "`name` es «Curso de Python». El texto escondido está en un `<p style=\"display:none\">`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python desde cero | Academia Sol</title>\n  <meta name=\"description\" content=\"Aprende a programar en Python desde cero, con retos cortos y sin instalar nada. Dura 8 semanas y es gratis.\">\n  <link rel=\"canonical\" href=\"https://academiasol.example/cursos/python\">\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"El mejor curso de Python\",\n  \"description\": \"Aprende a programar desde cero con retos cortos.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  },\n  \"aggregateRating\": {\n    \"@type\": \"AggregateRating\",\n    \"ratingValue\": \"5\",\n    \"reviewCount\": \"900\"\n  }\n}\n  </script>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"Estudiante programando en su casa\">\n  <h2>¿Cuánto dura?</h2>\n  <p>Dura 8 semanas.</p>\n  <a href=\"/cursos/python/temario\">Ver el temario</a>\n  <p style=\"display:none\">curso python barato, python online, curso python gratis</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-10.2.2",
+        "vista": "datos"
+      },
+      "exito": "¡Bien hecho! Menos brillo, y nada que esconder."
+    },
+    {
+      "id": "SEO-10.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La auditoría completa",
+      "entorno": "web",
+      "explicacion": "Todo junto, como te lo encontrarías en un sitio de verdad. Tres archivos y los fallos de todo el curso.\n\nUn buen orden: primero lo que **impide** salir, después lo que **engaña**, luego lo que **no se entiende** y, al final, lo que se puede pulir.",
+      "ejemplo": "1. ¿Puede entrar y salir? robots.txt y noindex\n2. ¿Hay trampas? texto oculto y datos inventados\n3. ¿Se entiende? título, <h1>, alt, enlaces\n4. ¿Está completo? canonical, sitemap, JSON-LD",
+      "tarea": "Arregla `index.html`, `robots.txt` y `sitemap.xml` hasta que la revisión salga limpia.",
+      "pista": "Usa «Comprobar» como lista de tareas. Todo lo que falta ya lo hiciste en los retos anteriores.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Inicio</title>\n  <link rel=\"canonical\" href=\"https://academiasol.example/\">\n  <meta name=\"robots\" content=\"noindex\">\n  <script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"Course\",\n  \"name\": \"El mejor curso de Python\",\n  \"description\": \"Aprende a programar desde cero con retos cortos.\",\n  \"provider\": {\n    \"@type\": \"Organization\",\n    \"name\": \"Academia Sol\"\n  },\n  \"aggregateRating\": {\n    \"@type\": \"AggregateRating\",\n    \"ratingValue\": \"5\",\n    \"reviewCount\": \"900\"\n  }\n}\n  </script>\n</head>\n<body>\n<main>\n  <p><b>Curso de Python</b></p>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\">\n  <h4>¿Cuánto dura?</h4>\n  <p>Nos encanta enseñar. Dura 8 semanas.</p>\n  <a href=\"javascript:void(0)\" onclick=\"ir()\">Ver el temario</a>\n  <p style=\"display:none\">curso python barato, python online, curso python gratis</p>\n</main>\n</body>\n</html>\n",
+        "robots.txt": "User-agent: *\nDisallow: /\n",
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://academiasol.example/</loc></url>\n  <url><loc>https://academiasol.example/admin/</loc></url>\n</urlset>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-10.2.3",
+        "vista": "buscador"
+      },
+      "exito": "¡Página lista! Ahora vas a escribir un programa que haga esta revisión por ti."
+    },
+    {
+      "id": "SEO-10.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una tijera para el HTML",
+      "entorno": "programacion",
+      "explicacion": "Revisar una página a mano está bien. Revisar doscientas, no. Vas a escribir un revisor en Python: un programa que lee el HTML y avisa de lo que falta.\n\nTe conviene haber hecho LOG-4 y LOG-15 (funciones y texto).\n\nLa primera pieza recorta lo que hay **entre** dos marcas. Con ella sacarás el título: lo que está entre `<title>` y `</title>`.",
+      "ejemplo": "frase = \"Hola [mundo] feliz\"\nresto = frase.split(\"[\", 1)[1]\nprint(resto.split(\"]\", 1)[0])  # mundo",
+      "tarea": "Escribe `entre(texto, inicio, fin)`: devuelve lo que hay entre las dos marcas, o `\"\"` si falta alguna.",
+      "pista": "Primero mira si `inicio` está en `texto`. Luego `texto.split(inicio, 1)[1]` te da lo que viene después.",
+      "inicial": "def entre(texto, inicio, fin):\n    # Devuelve lo que hay entre las dos marcas\n    pass\n\nprint(entre(\"<title>Curso de Python</title>\", \"<title>\", \"</title>\"))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "entre",
+                "args": [
+                  "<title>Curso de Python</title>",
+                  "<title>",
+                  "</title>"
+                ],
+                "devuelve": "Curso de Python"
+              },
+              {
+                "funcion": "entre",
+                "args": [
+                  "<h1>Hola</h1><p>Texto</p>",
+                  "<p>",
+                  "</p>"
+                ],
+                "devuelve": "Texto"
+              },
+              {
+                "funcion": "entre",
+                "args": [
+                  "<p>uno</p><p>dos</p>",
+                  "<p>",
+                  "</p>"
+                ],
+                "devuelve": "uno"
+              },
+              {
+                "funcion": "entre",
+                "args": [
+                  "<h1>Hola</h1>",
+                  "<title>",
+                  "</title>"
+                ],
+                "devuelve": ""
+              },
+              {
+                "funcion": "entre",
+                "args": [
+                  "<title>Sin cerrar",
+                  "<title>",
+                  "</title>"
+                ],
+                "devuelve": ""
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Primera pieza lista: ya sabes sacar un dato de una página."
+    },
+    {
+      "id": "SEO-10.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Un título vacío también es un fallo",
+      "entorno": "programacion",
+      "explicacion": "Este revisor dice que todo va bien si encuentra `<title>`. Pero `<title></title>` existe… y está vacío. O tiene solo espacios. Un revisor que no avisa es peor que no tenerlo: te deja tranquilo.\n\nTambién queremos que avise si el título pasa de 70 letras. Google no fija un máximo, pero los largos los corta.",
+      "ejemplo": "nombre = \"   \"\nprint(nombre.strip() == \"\")  # True: solo tenía espacios",
+      "tarea": "Corrige `revisar_titulo(html)`. Devuelve `\"Falta el título\"` si no hay o está vacío, `\"El título es muy largo\"` si pasa de 70 letras, y `\"\"` si está bien.",
+      "pista": "Usa `entre(html, \"<title>\", \"</title>\").strip()` y mira su largo con `len()`.",
+      "inicial": "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    if \"<title>\" not in html:\n        return \"Falta el título\"\n    return \"\"\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "revisar_titulo",
+                "args": [
+                  "<title>Curso de Python | Academia Sol</title>"
+                ],
+                "devuelve": ""
+              },
+              {
+                "funcion": "revisar_titulo",
+                "args": [
+                  "<h1>Hola</h1>"
+                ],
+                "devuelve": "Falta el título"
+              },
+              {
+                "funcion": "revisar_titulo",
+                "args": [
+                  "<title></title>"
+                ],
+                "devuelve": "Falta el título"
+              },
+              {
+                "funcion": "revisar_titulo",
+                "args": [
+                  "<title>   </title>"
+                ],
+                "devuelve": "Falta el título"
+              },
+              {
+                "funcion": "revisar_titulo",
+                "args": [
+                  "<title>Curso de Python Curso de Python Curso de Python Curso de Python Curso de Python Curso de Python </title>"
+                ],
+                "texto": "revisar_titulo(un título de 95 letras)",
+                "devuelve": "El título es muy largo"
+              },
+              {
+                "funcion": "revisar_titulo",
+                "args": [
+                  "<title>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</title><p>texto texto texto texto texto texto texto texto texto texto texto texto texto texto texto texto texto texto texto texto </p>"
+                ],
+                "texto": "revisar_titulo(un título de 70 letras justas)",
+                "devuelve": ""
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Ahora sí: nadie cuela un título en blanco."
+    },
+    {
+      "id": "SEO-10.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cuenta las fotos sin alt",
+      "entorno": "programacion",
+      "explicacion": "Una página puede tener muchas fotos, así que hay que recorrerlas todas. Un truco: si partes el HTML por `<img`, cada trozo después del primero empieza dentro de una foto y llega hasta su `>`.\n\nOjo: `alt=\"\"` **no** es un fallo. Se usa a propósito en fotos de adorno. Lo que buscas son las que no tienen `alt`.",
+      "ejemplo": "texto = \"a-uno,b-dos,b-tres\"\nfor trozo in texto.split(\"b-\")[1:]:\n    print(trozo.split(\",\")[0])  # dos, tres",
+      "tarea": "Escribe `imagenes_sin_alt(html)`: devuelve cuántas etiquetas `<img>` no tienen `alt=`.",
+      "pista": "Dentro del ciclo: `etiqueta = trozo.split(\">\")[0]` y luego `if \"alt=\" not in etiqueta`.",
+      "inicial": "def imagenes_sin_alt(html):\n    total = 0\n    # Recorre cada <img> y cuenta las que no tienen alt=\n    return total\n\nprint(imagenes_sin_alt('<img src=\"a.jpg\"><img src=\"b.jpg\" alt=\"Clase\">'))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "imagenes_sin_alt",
+                "args": [
+                  "<img src=\"a.jpg\"><img src=\"b.jpg\" alt=\"Clase\">"
+                ],
+                "devuelve": 1
+              },
+              {
+                "funcion": "imagenes_sin_alt",
+                "args": [
+                  "<p>Sin fotos</p>"
+                ],
+                "devuelve": 0
+              },
+              {
+                "funcion": "imagenes_sin_alt",
+                "args": [
+                  "<img src=\"a.jpg\"><img src=\"b.jpg\"><img src=\"c.jpg\">"
+                ],
+                "devuelve": 3
+              },
+              {
+                "funcion": "imagenes_sin_alt",
+                "args": [
+                  "<img src=\"adorno.png\" alt=\"\">"
+                ],
+                "devuelve": 0
+              },
+              {
+                "funcion": "imagenes_sin_alt",
+                "args": [
+                  "<img src=\"a.jpg\"><p>Escribe alt= en tus fotos</p>"
+                ],
+                "devuelve": 1
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Tu revisor ya mira todas las fotos, no solo la primera."
+    },
+    {
+      "id": "SEO-10.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "¿La página pide no salir?",
+      "entorno": "programacion",
+      "explicacion": "El aviso más importante de todos: un `noindex` olvidado. Pero cuidado con buscar la palabra en todo el HTML. Un artículo que **explica** qué es `noindex` la contiene y no pide nada.\n\nSolo cuenta dentro de una etiqueta `<meta>` con `robots`. Y puede estar en mayúsculas: el HTML no las distingue.",
+      "ejemplo": "texto = \"Hola MUNDO\"\nprint(\"mundo\" in texto.lower())  # True",
+      "tarea": "Escribe `tiene_noindex(html)`: devuelve `True` si alguna `<meta>` nombra `robots` y lleva `noindex`, y `False` si no.",
+      "pista": "Como con las fotos: parte `html.lower()` por `\"<meta\"` y mira cada etiqueta hasta su `>`.",
+      "inicial": "def tiene_noindex(html):\n    # Mira solo dentro de cada <meta ...>\n    pass\n\nprint(tiene_noindex('<meta name=\"robots\" content=\"noindex\">'))\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "tiene_noindex",
+                "args": [
+                  "<meta name=\"robots\" content=\"noindex\">"
+                ],
+                "devuelve": true
+              },
+              {
+                "funcion": "tiene_noindex",
+                "args": [
+                  "<META NAME=\"ROBOTS\" CONTENT=\"NOINDEX, NOFOLLOW\">"
+                ],
+                "devuelve": true
+              },
+              {
+                "funcion": "tiene_noindex",
+                "args": [
+                  "<meta charset=\"utf-8\"><p>noindex saca una página de Google</p>"
+                ],
+                "devuelve": false
+              },
+              {
+                "funcion": "tiene_noindex",
+                "args": [
+                  "<meta name=\"description\" content=\"Qué es noindex\">"
+                ],
+                "devuelve": false
+              },
+              {
+                "funcion": "tiene_noindex",
+                "args": [
+                  "<meta charset=\"utf-8\"><meta content=\"noindex\" name=\"robots\">"
+                ],
+                "devuelve": true
+              },
+              {
+                "funcion": "tiene_noindex",
+                "args": [
+                  "<h1>Hola</h1>"
+                ],
+                "devuelve": false
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Tu revisor distingue pedirlo de hablar de ello."
+    },
+    {
+      "id": "SEO-10.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La barra que parece otra",
+      "entorno": "programacion",
+      "explicacion": "Para saber si `robots.txt` cierra todo el sitio, alguien buscó `\"Disallow: /\"` en el texto. Pero `\"Disallow: /admin/\"` también lo contiene, y eso está bien.\n\nHay que comparar la **línea completa**, no un pedazo. Así tampoco cuentan las líneas con `#`, que son comentarios.\n\nEs un revisor sencillo: no mira para qué robot es cada regla.",
+      "ejemplo": "lista = \"pan\\npanela\"\nfor linea in lista.splitlines():\n    print(linea == \"pan\")  # True, False",
+      "tarea": "Corrige `cierra_todo(robots)`: `True` solo si alguna línea es exactamente `Disallow: /`, sin contar espacios a los lados.",
+      "pista": "Recorre `robots.splitlines()` y compara `linea.strip() == \"Disallow: /\"`.",
+      "inicial": "def cierra_todo(robots):\n    return \"Disallow: /\" in robots\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "cierra_todo",
+                "args": [
+                  "User-agent: *\nDisallow: /"
+                ],
+                "devuelve": true
+              },
+              {
+                "funcion": "cierra_todo",
+                "args": [
+                  "User-agent: *\nDisallow: /admin/"
+                ],
+                "devuelve": false
+              },
+              {
+                "funcion": "cierra_todo",
+                "args": [
+                  "User-agent: *\n  Disallow: /  \nSitemap: https://academiasol.example/sitemap.xml"
+                ],
+                "devuelve": true
+              },
+              {
+                "funcion": "cierra_todo",
+                "args": [
+                  "# Disallow: /\nUser-agent: *\nDisallow:"
+                ],
+                "devuelve": false
+              },
+              {
+                "funcion": "cierra_todo",
+                "args": [
+                  ""
+                ],
+                "devuelve": false
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "Sin falsas alarmas: tu revisor solo avisa cuando toca."
+    },
+    {
+      "id": "SEO-10.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Tu revisor, completo",
+      "entorno": "programacion",
+      "explicacion": "Tienes las cuatro piezas. Falta la función que las junta: recibe la página y su `robots.txt`, y devuelve una lista de avisos. Si la lista sale vacía, no encontró ninguno de esos fallos.\n\nUn revisor así ahorra horas, pero no reemplaza tu criterio: no sabe si un texto es bueno, ni si un dato es mentira.",
+      "ejemplo": "def revisar_pan(horas, sal):\n    avisos = []\n    if horas < 12:\n        avisos.append(\"Le falta reposo\")\n    if sal == 0:\n        avisos.append(\"No tiene sal\")\n    return avisos",
+      "despues": "Para usarlo en tu computador, guarda la página en un archivo y léela con `open(\"index.html\", encoding=\"utf-8\").read()`.",
+      "tarea": "Escribe `revisar(html, robots)`. Agrega los avisos **en este orden**, solo cuando toque: el de `revisar_titulo`, `\"Imágenes sin alt: N\"`, `\"La página pide no salir en Google\"` y `\"robots.txt cierra todo el sitio\"`.",
+      "pista": "Para el número: `\"Imágenes sin alt: \" + str(cuantas)`, solo si es mayor que 0.",
+      "inicial": "def entre(texto, inicio, fin):\n    if inicio not in texto:\n        return \"\"\n    resto = texto.split(inicio, 1)[1]\n    if fin not in resto:\n        return \"\"\n    return resto.split(fin, 1)[0]\n\n\ndef revisar_titulo(html):\n    titulo = entre(html, \"<title>\", \"</title>\").strip()\n    if titulo == \"\":\n        return \"Falta el título\"\n    if len(titulo) > 70:\n        return \"El título es muy largo\"\n    return \"\"\n\n\ndef imagenes_sin_alt(html):\n    total = 0\n    for trozo in html.split(\"<img\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"alt=\" not in etiqueta:\n            total += 1\n    return total\n\n\ndef tiene_noindex(html):\n    for trozo in html.lower().split(\"<meta\")[1:]:\n        etiqueta = trozo.split(\">\")[0]\n        if \"robots\" in etiqueta and \"noindex\" in etiqueta:\n            return True\n    return False\n\n\ndef cierra_todo(robots):\n    for linea in robots.splitlines():\n        if linea.strip() == \"Disallow: /\":\n            return True\n    return False\n\n\ndef revisar(html, robots):\n    avisos = []\n    # Junta las piezas de arriba\n    return avisos\n",
+      "comprobar": {
+        "casos": [
+          {
+            "llamadas": [
+              {
+                "funcion": "revisar",
+                "args": [
+                  "<head><title>Curso de Python | Academia Sol</title></head><body><img src=\"a.jpg\" alt=\"Clase\"></body>",
+                  "User-agent: *\nDisallow: /admin/\n"
+                ],
+                "texto": "revisar(una página sana, robots.txt correcto)",
+                "devuelve": []
+              },
+              {
+                "funcion": "revisar",
+                "args": [
+                  "<head><title>  </title><meta name=\"robots\" content=\"noindex\"></head><body><img src=\"a.jpg\"><img src=\"b.jpg\"></body>",
+                  "User-agent: *\nDisallow: /"
+                ],
+                "texto": "revisar(una página con todo mal, robots.txt cerrado)",
+                "devuelve": [
+                  "Falta el título",
+                  "Imágenes sin alt: 2",
+                  "La página pide no salir en Google",
+                  "robots.txt cierra todo el sitio"
+                ]
+              },
+              {
+                "funcion": "revisar",
+                "args": [
+                  "<head><title>Curso de Python | Academia Sol</title></head><body><img src=\"a.jpg\"></body>",
+                  "User-agent: *\nDisallow: /admin/\n"
+                ],
+                "texto": "revisar(una página con una foto sin alt, robots.txt correcto)",
+                "devuelve": [
+                  "Imágenes sin alt: 1"
+                ]
+              },
+              {
+                "funcion": "revisar",
+                "args": [
+                  "<head><title>Curso de Python | Academia Sol</title></head><body><img src=\"a.jpg\" alt=\"Clase\"></body>",
+                  "User-agent: *\nDisallow: /"
+                ],
+                "texto": "revisar(una página sana, robots.txt cerrado)",
+                "devuelve": [
+                  "robots.txt cierra todo el sitio"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "exito": "¡Curso completado! Sabes qué mira un buscador, qué mira un asistente, qué no se debe hacer, y tienes un programa que lo revisa por ti."
+    }
+  ]
+}

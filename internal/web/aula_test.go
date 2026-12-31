@@ -972,18 +972,19 @@ func TestParteRedisSegunInterruptor(t *testing.T) {
 }
 
 // SEG-19 y SEG-20 son de Seguridad, pero se hacen en la terminal Linux y en el editor de Python que ya existen.
-func TestSeguridadEquipoAzulUsaOtrosEntornos(t *testing.T) {
-	b := navegadorConFlags(t, "aula,entorno-seguridad,entorno-linux,entorno-programacion")
+// SEO-10 empieza en el taller Web y termina en el editor de Python.
+func TestRetosQueUsanElEntornoDeOtraRuta(t *testing.T) {
+	b := navegadorConFlags(t, "aula,entorno-seguridad,entorno-linux,entorno-programacion,entorno-web")
 	b.entrarComoAna()
-	for reto, quiere := range map[string]string{"SEG-19.1.1": "linux", "SEG-20.1.1": "programacion"} {
-		res, body := b.get("/aula/seguridad/" + reto)
+	for reto, quiere := range map[string]string{"seguridad/SEG-19.1.1": "linux", "seguridad/SEG-20.1.1": "programacion", "seo/SEO-10.2.3": "web", "seo/SEO-10.3.1": "programacion"} {
+		res, body := b.get("/aula/" + reto)
 		if res.StatusCode != http.StatusOK {
-			t.Fatalf("GET /aula/seguridad/%s = %d", reto, res.StatusCode)
+			t.Fatalf("GET /aula/%s = %d", reto, res.StatusCode)
 		}
 		if !strings.Contains(body, `data-entorno="`+quiere+`"`) || !strings.Contains(body, "/static/entornos/"+quiere+"/entorno.html") {
-			t.Errorf("/aula/seguridad/%s debería abrir el entorno %s", reto, quiere)
+			t.Errorf("/aula/%s debería abrir el entorno %s", reto, quiere)
 		}
-		res, body = b.get("/aula/seguridad/" + reto + "/datos")
+		res, body = b.get("/aula/" + reto + "/datos")
 		var d datosReto
 		if res.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &d) != nil || d.Entorno != quiere {
 			t.Errorf("/datos de %s: status=%d entorno=%q, esperaba %s", reto, res.StatusCode, d.Entorno, quiere)
