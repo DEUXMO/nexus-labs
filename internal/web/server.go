@@ -20,6 +20,7 @@ import (
 	"unicode"
 
 	"github.com/DEUXMO/nexus-labs/internal/ajustes"
+	"github.com/DEUXMO/nexus-labs/internal/constancias"
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
@@ -41,21 +42,22 @@ type Pinger interface {
 
 // Server agrupa las dependencias del sitio.
 type Server struct {
-	log        *slog.Logger
-	db         Pinger // puede ser nil si se arranca sin base de datos
-	cuentas    *cuentas.Servicio
-	flags      flags.Set
-	production bool
-	pages      map[string]*template.Template
-	assetVer   string
-	static     fs.FS
-	gzip       cacheGzip
-	progreso   *progreso.Servicio
-	ajustes    *ajustes.Servicio
-	fuentes    *fuentes.Servicio
-	cursos     map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
-	entornos   map[string]fichaEntorno
-	version    string
+	log         *slog.Logger
+	db          Pinger // puede ser nil si se arranca sin base de datos
+	cuentas     *cuentas.Servicio
+	flags       flags.Set
+	production  bool
+	pages       map[string]*template.Template
+	assetVer    string
+	static      fs.FS
+	gzip        cacheGzip
+	progreso    *progreso.Servicio
+	ajustes     *ajustes.Servicio
+	fuentes     *fuentes.Servicio
+	constancias *constancias.Servicio
+	cursos      map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
+	entornos    map[string]fichaEntorno
+	version     string
 
 	correo   correo.Enviador
 	buzon    *correo.Buzon
@@ -64,15 +66,16 @@ type Server struct {
 
 // Options configura New.
 type Options struct {
-	Logger     *slog.Logger
-	DB         Pinger
-	Cuentas    *cuentas.Servicio  // nil: cuentas en memoria (pruebas y local sin base)
-	Progreso   *progreso.Servicio // nil: progreso en memoria
-	Ajustes    *ajustes.Servicio  // nil: lo que se activa en /admin vive en memoria
-	Fuentes    *fuentes.Servicio  // nil: las versiones de las fuentes oficiales viven en memoria
-	Flags      flags.Set
-	Production bool
-	Version    string // commit publicado; /healthz lo muestra en la cabecera X-Version
+	Logger      *slog.Logger
+	DB          Pinger
+	Cuentas     *cuentas.Servicio     // nil: cuentas en memoria (pruebas y local sin base)
+	Progreso    *progreso.Servicio    // nil: progreso en memoria
+	Ajustes     *ajustes.Servicio     // nil: lo que se activa en /admin vive en memoria
+	Fuentes     *fuentes.Servicio     // nil: las versiones de las fuentes oficiales viven en memoria
+	Constancias *constancias.Servicio // nil: las constancias viven en memoria
+	Flags       flags.Set
+	Production  bool
+	Version     string // commit publicado; /healthz lo muestra en la cabecera X-Version
 
 	// Correo envía los correos (Brevo en producción). nil: «¿Olvidaste tu contraseña?» no aparece.
 	Correo correo.Enviador
@@ -102,7 +105,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, fuentes: o.Fuentes, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, fuentes: o.Fuentes, constancias: o.Constancias, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
@@ -114,6 +117,9 @@ func New(o Options) (*Server, error) {
 	}
 	if s.fuentes == nil {
 		s.fuentes = fuentes.NuevoServicio(fuentes.NuevaMemoria())
+	}
+	if s.constancias == nil {
+		s.constancias = constancias.NuevoServicio(constancias.NuevaMemoria())
 	}
 	if s.ajustes == nil {
 		s.ajustes = ajustes.NuevoServicio(ajustes.NuevaMemoria())
@@ -158,7 +164,7 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia"} {
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -184,6 +190,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /cuenta", s.handleCuenta)
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
+	mux.HandleFunc("POST /cuenta/constancias", s.handlePrivacidadConstancias)
+	mux.HandleFunc("GET /constancias/{ruta}", s.handleConstancia)
+	mux.HandleFunc("GET /verificar/{folio}", s.handleVerificar)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
 	mux.HandleFunc("GET /admin/cuentas", s.handleAdminCuentas)
 	mux.HandleFunc("GET /admin/fuentes", s.handleAdminFuentes)

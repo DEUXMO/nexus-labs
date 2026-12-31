@@ -74,6 +74,39 @@
   {{end}}
   {{end}}
 
+  {{with .Constancias}}
+  <section class="cuenta-bloque" id="constancias" aria-labelledby="titulo-constancias">
+    <div class="constancias-cab">
+      <h2 id="titulo-constancias">Mis constancias</h2>
+      {{if .Obtenidas}}<p class="pildora">{{if .Publicas}}Enlace verificable{{else}}Solo para mí{{end}}</p>{{end}}
+    </div>
+    <p class="cuenta-detalle">Al completar todos los niveles de una ruta tienes una constancia para imprimir, con su folio.</p>
+    {{if .Guardado}}<p class="aviso-listo" role="status">{{if .Publicas}}Listo: quien tenga tu enlace puede comprobar tus constancias.{{else}}Listo: tus constancias son solo para ti.{{end}}</p>{{end}}
+    {{if .Obtenidas}}
+    <form class="constancias-privacidad" method="post" action="/cuenta/constancias">
+      <p class="cuenta-detalle">{{if .Publicas}}Quien tenga tu enlace ve tu nombre, la ruta y la fecha. Nunca tu correo.{{else}}Nadie puede comprobarlas desde fuera. Si activas el enlace, quien lo tenga verá tu nombre, la ruta y la fecha. Nunca tu correo.{{end}}</p>
+      <button class="boton boton-secundario" type="submit" name="publicas" value="{{if .Publicas}}no{{else}}si{{end}}">{{if .Publicas}}Cambiar a Solo para mí{{else}}Activar el enlace{{end}}</button>
+    </form>
+    <h3>Obtenidas ({{len .Obtenidas}})</h3>
+    <ul class="constancias-lista">
+      {{range .Obtenidas}}<li>
+        <div><strong>{{.Titulo}}</strong><p class="cuenta-detalle">{{.Niveles}} {{if eq .Niveles 1}}nivel{{else}}niveles{{end}} · {{.Retos}} retos · {{.Fecha}} · Folio <code>{{.Folio}}</code></p></div>
+        <a class="boton boton-secundario" href="{{.URL}}">Ver constancia<span class="solo-lectores"> de {{.Titulo}}</span></a>
+      </li>{{end}}
+    </ul>
+    {{end}}
+    {{with .EnCurso}}
+    <h3>En progreso ({{len .}})</h3>
+    <ul class="constancias-lista">
+      {{range .}}<li>
+        <div><strong>{{.Titulo}}</strong><p class="cuenta-detalle">{{if eq .Faltan 1}}Te falta 1 nivel{{else}}Te faltan {{.Faltan}} niveles{{end}} para tu constancia.</p></div>
+        <div class="constancias-avance"><p>{{.Hechos}} de {{len .Niveles}} niveles · {{.Porcentaje}} %</p><progress class="ruta-progreso" value="{{.Hechos}}" max="{{len .Niveles}}" aria-label="Niveles completados en {{.Titulo}}">{{.Hechos}} de {{len .Niveles}}</progress></div>
+      </li>{{end}}
+    </ul>
+    {{end}}
+  </section>
+  {{end}}
+
   <section class="cuenta-bloque" aria-labelledby="titulo-clave">
     <h2 id="titulo-clave">Cambiar tu contraseña</h2>
     {{if .Guardada}}<p class="aviso-listo" role="status">Guardamos tu contraseña nueva. Se cerró tu sesión en los demás equipos.</p>{{end}}

@@ -16,6 +16,8 @@ type vistaCuenta struct {
 
 	NombreGuardado bool
 	NombreEscrito  string // lo que hay en el campo del nombre
+
+	Constancias *vistaConstancias // nil si están apagadas
 }
 
 // vistaCatalogo es el bloque «Tu lenguaje en Programación» o «Tu motor en Bases de datos».
@@ -69,6 +71,14 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 			return d, err
 		}
 		d.Cuenta.Catalogos = append(d.Cuenta.Catalogos, v)
+	}
+	if s.flags.On("constancias") {
+		v, err := s.misConstancias(r, u)
+		if err != nil {
+			return d, err
+		}
+		v.Guardado = r.URL.Query().Get("constancias") == "guardado"
+		d.Cuenta.Constancias = v
 	}
 	return d, nil
 }

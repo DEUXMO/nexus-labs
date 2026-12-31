@@ -50,6 +50,10 @@ type pageData struct {
 	Guia        *vistaGuia
 	GuiaAbierta bool // la pone render: el enlace de la cabecera y del pie
 
+	// Constancias (/constancias/…, /verificar/…): una de las dos, o ninguna si el folio no se puede confirmar
+	Constancia *vistaConstancia
+	Pendiente  *pistaRuta
+
 	// Página de error 500
 	Fallo *vistaFallo
 

@@ -1,0 +1,67 @@
+{{define "contenido"}}
+{{with .Constancia}}
+<div class="contenedor constancia-pagina">
+  <article class="diploma" aria-labelledby="titulo-constancia">
+    <div class="diploma-borde">
+      <div class="diploma-cab">
+        <div class="diploma-marca">{{template "isotipo"}}<p><strong>NEXUS LABS</strong><span>Academia de programación desde cero</span></p></div>
+        {{if .Publica}}<p class="pildora pildora-ok"><span aria-hidden="true">✓</span> Constancia verificable</p>{{end}}
+      </div>
+      <p class="diploma-tipo">Constancia de ruta completada</p>
+      <h1 id="titulo-constancia">{{.Nombre}}</h1>
+      <p class="diploma-texto">Completó todos los niveles y retos de la ruta <strong>{{.Titulo}}</strong>.</p>
+      <dl class="diploma-datos">
+        <div><dt>Niveles completados</dt><dd>{{.Niveles}} de {{.Niveles}}</dd></div>
+        <div><dt>Retos superados</dt><dd>{{.Retos}}</dd></div>
+        <div><dt>Fecha de emisión</dt><dd>{{.Fecha}}</dd></div>
+        <div><dt>Folio</dt><dd class="diploma-folio">{{.Folio}}</dd></div>
+      </dl>
+      <div class="diploma-pie">
+        {{if .Publica}}<p><span>Enlace para comprobarla</span><code id="constancia-enlace">{{.Enlace}}</code></p>
+        {{else}}<p><span>Solo para ti</span>Nadie puede comprobar este folio desde fuera.</p>{{end}}
+      </div>
+    </div>
+  </article>
+  {{if .Propia}}
+  <div class="constancia-acciones">
+    <a href="/cuenta#constancias"><span aria-hidden="true">‹</span> Volver a Mis constancias</a>
+    <div>
+      {{if .Publica}}<button type="button" class="boton boton-secundario" id="constancia-copiar" hidden>Copiar enlace</button>
+      {{else}}<a class="boton boton-secundario" href="/cuenta#constancias">Activar el enlace</a>{{end}}
+      <button type="button" class="boton boton-principal" id="constancia-imprimir" hidden>Imprimir o guardar PDF</button>
+    </div>
+  </div>
+  <p class="solo-lectores" id="constancia-aviso" role="status"></p>
+  {{else}}
+  <p class="constancia-nota">NEXUS LABS emitió esta constancia. El nombre es el que la persona escribió en su cuenta.</p>
+  {{end}}
+</div>
+{{else}}
+{{with .Pendiente}}
+<div class="contenedor vacio-marco">
+<section class="vacio" aria-labelledby="titulo-pendiente">
+  <p class="vacio-etiqueta">Constancia en camino</p>
+  <h1 id="titulo-pendiente">Tu constancia aún no está lista</h1>
+  <p class="vacio-texto">Cuando completes todos los niveles de <strong>{{.Titulo}}</strong>, aquí estará tu constancia para imprimir o compartir.</p>
+  <div class="candado-avance">
+    <progress class="ruta-progreso" value="{{.Hechos}}" max="{{len .Niveles}}" aria-label="Niveles completados">{{.Hechos}} de {{len .Niveles}}</progress>
+    <p>{{.Hechos}} de {{len .Niveles}} niveles · {{if eq .Faltan 1}}Falta 1 nivel{{else}}Faltan {{.Faltan}} niveles{{end}}</p>
+  </div>
+  <div class="vacio-acciones">
+    <a class="boton boton-principal" href="/rutas/{{.Slug}}">Ir a la ruta <span aria-hidden="true">→</span></a>
+    <a class="vacio-enlace" href="/cuenta#constancias">Ver Mis constancias</a>
+  </div>
+</section>
+</div>
+{{else}}
+<div class="contenedor vacio-marco">
+<section class="vacio" aria-labelledby="titulo-sin-constancia">
+  <p class="vacio-etiqueta">Comprobar una constancia</p>
+  <h1 id="titulo-sin-constancia">No podemos confirmar este folio</h1>
+  <p class="vacio-texto">No hay ninguna constancia con ese folio, o su dueño la mantiene privada. Revisa que el enlace esté completo o pide a esa persona que active el suyo.</p>
+  <div class="vacio-acciones"><a class="boton boton-principal" href="/">Ir a NEXUS LABS</a></div>
+</section>
+</div>
+{{end}}
+{{end}}
+{{end}}

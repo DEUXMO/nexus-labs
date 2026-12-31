@@ -41,6 +41,7 @@
 - Propuesta pendiente de decidir: traer del editor anterior «Traza» (paso a paso) y «Variables» dentro de la caja.
 - Niveles **en orden** con candado (Etapa 27): hechos, con el interruptor `progresion-guiada` apagado. Al añadirlo a `FLAGS` sale
   en `/admin` la sección «Niveles en orden»; mientras no se ponga allí el candado, los niveles siguen **libres**.
+- **Constancias** de ruta (Etapa 28): hechas, con el interruptor `constancias` apagado.
 - Después: **Guía Rápida + Radar**, motor semanal multi-fuente y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura
