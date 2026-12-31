@@ -15,6 +15,7 @@ type Ficha struct {
 	Orden       int        `json:"orden"`                 // orden recomendado; de 10 en 10, para poder meter una en medio
 	Interruptor string     `json:"interruptor,omitempty"` // el suyo, además de «aula»; vacío si no tiene
 	Prefijos    []string   `json:"prefijos"`              // con qué empiezan los IDs de sus niveles (LOG en LOG-1); no se comparten ni cambian
+	Guias       []Guia     `json:"-"`                     // la guía rápida, de su guia.json
 	MotorReal   *MotorReal `json:"motor_real,omitempty"`  // si algunos de sus retos pueden abrirse con el programa de verdad
 }
 
@@ -35,7 +36,7 @@ func EnOrden(cursos map[string]*Curso) []*Curso {
 
 // revisarFichas falla si a una ruta le falta algo en su ficha o choca con otra.
 func revisarFichas(cursos map[string]*Curso) error {
-	ordenes, prefijos := map[int]string{}, map[string]string{}
+	ordenes, prefijos, guias := map[int]string{}, map[string]string{}, map[string]string{}
 	for _, c := range EnOrden(cursos) {
 		mal := func(formato string, args ...any) error {
 			return fmt.Errorf("%s/indice.json: "+formato, append([]any{c.Slug}, args...)...)
@@ -59,6 +60,14 @@ func revisarFichas(cursos map[string]*Curso) error {
 				return mal("el prefijo %q está vacío o ya es de %s", p, otra)
 			}
 			prefijos[p] = c.Slug
+		}
+		for _, g := range f.Guias {
+			if otra := guias[g.ID]; otra != "" {
+				return mal("la guía %q ya es de %s", g.ID, otra)
+			}
+			if guias[g.ID] = c.Slug; g.Tema == "" && c.BuscarLenguaje(g.ID) == nil {
+				return mal("la guía %q no es de un lenguaje suyo: le falta «tema»", g.ID)
+			}
 		}
 		for _, v := range append([]*Curso{c}, c.variantes...) {
 			for _, n := range v.Niveles {

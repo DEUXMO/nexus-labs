@@ -21,7 +21,7 @@ type opcionLenguaje struct {
 	NombrePanel string // su nombre largo en /admin, si es distinto
 	Recomendado bool
 
-	// Lo que cambia en el aula y en la portada. Un lenguaje nuevo se añade aquí, en la guía rápida (guias.go)
+	// Lo que cambia en el aula y en la portada. Un lenguaje nuevo se añade aquí, en la guía rápida (contenido/programacion/guia.json)
 	// y en contenido.go; su botón «Empezar con…» necesita además una línea en app.css.
 	Version  string // barra de estado del aula
 	Orden    string // lo que se escribiría en una terminal de verdad para correr Archivo

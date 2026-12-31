@@ -7,13 +7,13 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 )
 
-// Rutas son las de verdad, leídas de sus fichas: las usan las pruebas que recorren todas.
-var Rutas = func() []Route {
+// Rutas y guiasRapidas son las de verdad, leídas de sus fichas: las usan las pruebas que recorren todas.
+var Rutas, guiasRapidas = func() ([]Route, map[string]contenido.Guia) {
 	cursos, err := contenido.Cargar()
 	if err != nil {
 		panic(err)
 	}
-	return rutasDe(cursos)
+	return rutasDe(cursos), contenido.GuiasPorID(cursos)
 }()
 
 // Una ruta nueva sale en su sitio solo con su ficha: no hay que apuntarla en la parte web.

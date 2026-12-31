@@ -32,8 +32,7 @@ for (const [nombre, codigo] of programas) {
 }
 
 // La guía rápida solo enseña líneas que funcionan.
-const guia = leer('internal', 'web', 'guias.go').split('\t"cob": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
+const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'cob').filas.map((f) => f.escribe);
 assert(lineas.length >= 6, 'guía rápida de COBOL demasiado corta');
 const datos = lineas.filter((l) => l.startsWith('01 '));
 for (const l of lineas.filter((x) => !x.startsWith('01 ')).concat('CONTINUE.')) {

@@ -34,9 +34,7 @@ for (const [nombre, codigo] of programas) {
 const programa = (cuerpo) => `#include <stdio.h>\nint main(void) {\n${cuerpo}\n    return 0;\n}\n`;
 
 // La guía rápida solo enseña líneas que funcionan.
-const guia = leer('internal', 'web', 'guias.go').split('\t"c": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
-assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de C: hay una fila que esta prueba no lee');
+const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'c').filas.map((f) => f.escribe);
 assert(lineas.length >= 6, 'guía rápida de C demasiado corta');
 // Unas van encima de main; las que crean una variable acompañan a las demás.
 const encima = (x) => /^(typedef|\w+ \w+\(.*\{\n)/.test(x);

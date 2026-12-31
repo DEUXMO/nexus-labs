@@ -50,6 +50,8 @@ func TestFichaIncompletaNoCarga(t *testing.T) {
 		`prefijo "A" está vacío o`: func(_, b *Curso) { b.Ficha.Prefijos = []string{"B", "A"} },
 		"no empieza por ninguno":   func(a, _ *Curso) { a.variantes = []*Curso{{Niveles: []*Nivel{{ID: "Z-1"}}}} },
 		"«motor_real» necesita":    func(a, _ *Curso) { a.Ficha.MotorReal.Entorno = "" },
+		`guía "a" ya es de a`:      func(a, b *Curso) { a.Ficha.Guias = []Guia{{ID: "a", Tema: "A"}}; b.Ficha.Guias = a.Ficha.Guias },
+		"le falta «tema»":          func(a, _ *Curso) { a.Ficha.Guias = []Guia{{ID: "zz"}} },
 		`nombra "A-2." y ningún`:   func(a, _ *Curso) { a.Ficha.MotorReal.Retos = []string{"A-2."} },
 	} {
 		c := bueno()

@@ -32,9 +32,7 @@ for (const [nombre, codigo] of programas) {
 }
 
 // La guía rápida solo enseña líneas que funcionan juntas.
-const guia = leer('internal', 'web', 'guias.go').split('\t"ts": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
-assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de TypeScript: hay una fila que esta prueba no lee');
+const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'ts').filas.map((f) => f.escribe);
 assert(lineas.length >= 6, 'guía rápida de TypeScript demasiado corta');
 const conGuia = motor.correr(lineas.join('\n'));
 assert(!conGuia.error, `guía rápida: ${conGuia.error && `«${lineas.join('\n').split('\n')[conGuia.error.linea - 1]}» ${conGuia.error.mensaje}`}`);
