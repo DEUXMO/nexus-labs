@@ -36,7 +36,7 @@ func EnOrden(cursos map[string]*Curso) []*Curso {
 
 // revisarFichas falla si a una ruta le falta algo en su ficha o choca con otra.
 func revisarFichas(cursos map[string]*Curso) error {
-	ordenes, prefijos, guias := map[int]string{}, map[string]string{}, map[string]string{}
+	ordenes, prefijos, guias, motores := map[int]string{}, map[string]string{}, map[string]string{}, map[string]string{}
 	for _, c := range EnOrden(cursos) {
 		mal := func(formato string, args ...any) error {
 			return fmt.Errorf("%s/indice.json: "+formato, append([]any{c.Slug}, args...)...)
@@ -80,8 +80,12 @@ func revisarFichas(cursos map[string]*Curso) error {
 			if m.Sustituye == "" || m.Entorno == "" || len(m.Retos) == 0 {
 				return mal("«motor_real» necesita «sustituye», «entorno» y «retos»")
 			}
+			if otra := motores[m.Sustituye]; otra != "" {
+				return mal("el simulador %q ya lo sustituye %s", m.Sustituye, otra)
+			}
+			motores[m.Sustituye] = c.Slug
 			for _, p := range m.Retos {
-				if !c.tieneRetoCon(p) {
+				if c.PrimeroCon([]string{p}) == nil {
 					return mal("«motor_real» nombra %q y ningún reto empieza así", p)
 				}
 			}
@@ -90,11 +94,16 @@ func revisarFichas(cursos map[string]*Curso) error {
 	return nil
 }
 
-func (c *Curso) tieneRetoCon(comienzo string) bool {
-	for id := range c.retos {
-		if strings.HasPrefix(id, comienzo) {
-			return true
+// PrimeroCon es el primer reto del curso cuyo ID empieza por alguno de esos comienzos.
+func (c *Curso) PrimeroCon(comienzos []string) *Reto {
+	for _, v := range append([]*Curso{c}, c.variantes...) {
+		for _, n := range v.Niveles {
+			for _, r := range n.Retos {
+				if slices.ContainsFunc(comienzos, func(x string) bool { return strings.HasPrefix(r.ID, x) }) {
+					return r
+				}
+			}
 		}
 	}
-	return slices.ContainsFunc(c.variantes, func(v *Curso) bool { return v.tieneRetoCon(comienzo) })
+	return nil
 }
