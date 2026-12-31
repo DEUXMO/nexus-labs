@@ -2357,6 +2357,59 @@ if (process.env.CATALOGO) {
   await jefe.close();
 }
 
+// Constancias: se consigue al completar una ruta, es privada y se comprueba desde fuera solo si el alumno quiere.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const retos = Object.keys(JSON.parse(readFileSync(new URL('../entornos/neo4j/soluciones.json', import.meta.url), 'utf8')));
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `constancia-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const fuera = await browser.newContext(opciones(vista)); // quien recibe el enlace, sin sesión
+    const visita = await fuera.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const cabe = async (p, donde) => {
+      const px = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await p.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    const enviar = (ruta, form) => page.request.post(OTRO + ruta, { form, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await enviar('/crear-cuenta', { nombre: 'Ana Ruiz', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' });
+    await enviar('/rutas/datos/lenguaje', { lenguaje: 'neo' });
+    for (const reto of retos.slice(0, -1)) await enviar(`/aula/datos/${reto}/completado`);
+    await ir(page, OTRO + '/constancias/datos?de=neo');
+    ok(`${id}: a falta de un reto dice cuánto queda`, (await page.innerText('.vacio')).includes('Falta 1 nivel'));
+    await cabe(page, 'pendiente');
+    await enviar(`/aula/datos/${retos.at(-1)}/completado`);
+    await ir(page, OTRO + '/rutas/datos');
+    await page.click('text=Ver tu constancia');
+    await page.waitForSelector('.diploma');
+    const folio = await page.innerText('.diploma-folio');
+    ok(`${id}: al terminar la ruta tiene su constancia`, (await page.innerText('.diploma')).includes('Ana Ruiz') && (await page.innerText('.diploma-texto')).includes('Bases de datos (Neo4j)') && /^NL-/.test(folio), folio);
+    await visita.goto(`${OTRO}/verificar/${folio}`);
+    ok(`${id}: mientras es privada, desde fuera no se ve`, !(await visita.innerText('main')).includes('Ana Ruiz'));
+    await page.click('text=Activar el enlace');
+    await page.click('#constancias button[name=publicas]');
+    await page.waitForSelector('#constancias .aviso-listo');
+    await cabe(page, 'mis constancias');
+    await page.click('#constancias .constancias-lista a');
+    await page.waitForSelector('#constancia-enlace');
+    await cabe(page, 'diploma');
+    await visita.goto(await page.innerText('#constancia-enlace'));
+    ok(`${id}: con el enlace activo, cualquiera la comprueba`, (await visita.innerText('.diploma')).includes('Ana Ruiz') && !(await visita.content()).includes('@ejemplo.com'));
+    await cabe(visita, 'comprobar');
+    await page.evaluate(() => { window.print = () => { window.impreso = true; }; });
+    await page.click('#constancia-imprimir');
+    await page.emulateMedia({ media: 'print' });
+    ok(`${id}: se imprime solo el diploma, sobre blanco`, await page.evaluate(() => window.impreso && !document.querySelector('.cabecera').offsetHeight && !document.querySelector('.constancia-acciones').offsetHeight && getComputedStyle(document.querySelector('.diploma')).backgroundColor === 'rgb(255, 255, 255)'));
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+    await fuera.close();
+  }));
+}
+
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
 if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
   await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {

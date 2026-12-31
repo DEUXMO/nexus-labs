@@ -27,6 +27,8 @@ type vistaRuta struct {
 	RetosTotal       int
 	RequiereLenguaje bool
 
+	Constancia string // con la ruta terminada, el enlace a su constancia
+
 	Siguiente *Route // la ruta que viene después en el orden recomendado
 
 	// Lenguaje (solo con sesión, ruta abierta y curso multi-lenguaje).
@@ -233,6 +235,13 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		for _, n := range v.Niveles {
 			v.RetosHechos += n.Hechos
 			v.RetosTotal += n.Retos
+		}
+		if u != nil && v.Estado == "terminado" && s.flags.On("constancias") {
+			id := ""
+			if v.Lenguaje != nil {
+				id = v.Lenguaje.ID
+			}
+			v.Constancia = urlConstancia(v.Ruta.Slug, s.pistaDe(v.Ruta.Slug, id))
 		}
 		if len(c.Partes) > 0 {
 			v.Partes = calcularPartes(c, v.Niveles, v.NivelActual, v.Estado)

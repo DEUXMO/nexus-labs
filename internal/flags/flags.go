@@ -140,6 +140,12 @@ var Known = map[string]Flag{
 		Criterio:    "Con el candado puesto en una ruta durante dos semanas, ningún alumno pierde el acceso a un nivel que ya había empezado y nadie queda sin un nivel abierto",
 		Revisar:     "2027-06-30",
 	},
+	"constancias": {
+		Descripcion: "Constancia de ruta completada: se imprime y, si el alumno quiere, se comprueba con un enlace (Etapa 28)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Quien termina una ruta ve e imprime su constancia en Chrome, Firefox y Safari (móvil y escritorio), y un folio privado no se puede comprobar desde fuera",
+		Revisar:     "2027-06-30",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",
