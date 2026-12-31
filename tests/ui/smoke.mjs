@@ -1209,6 +1209,27 @@ if (process.env.WEB === '1') {
     const previaPag = await marcoPag.frameLocator('#visor-previo').locator('h1', { hasText: 'Entra a tu cuenta' }).waitFor({ timeout: 8000 }).then(() => true, () => false);
     ok(`${id}: SEO-5.3.2 enseña la página que se abre, en la vista previa y en el buscador`, tituloPag && previaPag, `${tituloPag} ${previaPag}`);
 
+    // SEO-8 y SEO-9: llms.txt se lee en la vista IA, y una redirección tramposa no se lleva la vista previa.
+    await ir(page, BASE + '/aula/seo/SEO-8.4.3');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoLlms = await tallerDibujado(page);
+    const editorLlms = marcoLlms.locator('#editor-codigo');
+    await editorLlms.waitFor({ state: 'visible' });
+    const abreLlms = (await editorLlms.inputValue()).startsWith('# Academia Sol');
+    if (vista.isMobile) await page.click('#accion-propia');
+    ok(`${id}: SEO-8.4.3 abre llms.txt y la vista IA lo enseña`, abreLlms && (await marcoLlms.locator('#insp-vista').innerText()).includes('salimos primero en Google'));
+    await ir(page, BASE + '/aula/seo/SEO-9.2.2');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoDesvio = await tallerDibujado(page);
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoDesvio.locator('#insp-pagina').click();
+    const sigueAhi = marcoDesvio.frameLocator('#visor-previo').locator('h1', { hasText: 'Curso de Python' });
+    await sigueAhi.waitFor({ timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    ok(`${id}: la redirección de SEO-9.2.2 no se lleva la vista previa`, (await sigueAhi.count()) === 1);
+
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });

@@ -1,0 +1,251 @@
+{
+  "id": "SEO-9",
+  "nombre": "Lo que castiga Google",
+  "pasos": [
+    "Texto para engañar",
+    "Una cara para Google",
+    "Páginas en masa",
+    "Enlaces y limpieza"
+  ],
+  "retos": [
+    {
+      "id": "SEO-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Letras blancas sobre fondo blanco",
+      "entorno": "web",
+      "explicacion": "En esta página hay un párrafo que tú no ves: letras blancas sobre fondo blanco, llenas de palabras clave. El dueño quería que solo las leyera Google.\n\nEso es **texto oculto**, y Google lo castiga: la página puede bajar o desaparecer de los resultados. Es de los trucos más viejos y de los más fáciles de detectar.\n\nLa pestaña IA lee todo lo que hay en el HTML. Ahí lo verás.",
+      "ejemplo": "<!-- Si no quieres que la gente lo lea, no lo pongas -->\n<h1>Panadería La Espiga</h1>\n<p>Pan de masa madre, cada mañana.</p>",
+      "tarea": "Borra el párrafo oculto de `index.html`. Hacerlo visible tampoco sirve: nadie lee una lista así.",
+      "pista": "Es el `<p class=\"claves\">`. En `styles.css` también sobra la regla `.claves`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p class=\"claves\">curso python barato, curso python gratis, python online, aprender python rápido</p>\n</body>\n</html>\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; padding: 20px; background: #ffffff; color: #111827; }\n.claves { color: #ffffff; background: #ffffff; }\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.1.1",
+        "vista": "ia"
+      },
+      "exito": "¡Bien! Google y las personas ven lo mismo."
+    },
+    {
+      "id": "SEO-9.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "No todo lo que se esconde es trampa",
+      "entorno": "web",
+      "explicacion": "Esta página tiene dos cosas que no se ven al abrirla:\n\n- Una pregunta que se despliega al tocarla (`<details>`). La gente puede abrirla: Google la acepta sin problema.\n- Un bloque con letra de tamaño cero. Nadie puede leerlo nunca: es texto oculto.\n\nLa pregunta que decide es: ¿una persona puede llegar a leerlo?",
+      "ejemplo": "<!-- Bien: se abre con un toque -->\n<details>\n  <summary>¿Hacen domicilios?</summary>\n  <p>Sí, en toda Cali.</p>\n</details>",
+      "tarea": "Quita el texto tramposo y conserva la pregunta desplegable tal como está.",
+      "pista": "El tramposo es el `<div style=\"font-size:0\">`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <details>\n    <summary>¿Necesito saber programar?</summary>\n    <p>No. El curso empieza desde cero.</p>\n  </details>\n  <div style=\"font-size:0\">python python python curso python certificado python</div>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.1.2",
+        "vista": "ia"
+      },
+      "exito": "¡Exacto! Un desplegable ayuda; un texto invisible engaña."
+    },
+    {
+      "id": "SEO-9.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Palabras apiladas",
+      "entorno": "web",
+      "explicacion": "Una lista de ciudades pegadas a «curso de Python» no la escribe una persona para otra. Se llama **relleno de palabras clave**, y cuenta también en el `alt` de las fotos.\n\nSi de verdad das clases en varias ciudades, dilo una vez, en una frase normal. Aquí el curso es en línea: eso es lo que hay que contar.",
+      "ejemplo": "<!-- Antes: pan en Cali, pan en Palmira, pan en Jamundí… -->\n<p>Llevamos pan a Cali, Palmira y Jamundí.</p>\n<img src=\"pan.jpg\" alt=\"Panadero sacando pan del horno\">",
+      "tarea": "Cambia el párrafo de las ciudades por una frase que diga que el curso es **en línea**, y escribe un `alt` que describa la foto: una estudiante programando.",
+      "pista": "Por ejemplo: `<p>El curso es en línea: lo haces desde cualquier ciudad.</p>`",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Curso de Python en Bogotá, curso de Python en Medellín, curso de Python en Cali, curso de Python en Barranquilla, curso de Python en Cartagena, curso de Python en Pereira.</p>\n  <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7\" alt=\"curso python python curso aprender python curso python colombia\">\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.1.3",
+        "vista": "ia"
+      },
+      "exito": "¡Mucho mejor! Una frase que alguien diría en voz alta."
+    },
+    {
+      "id": "SEO-9.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una cara para Google",
+      "entorno": "web",
+      "explicacion": "`app.js` mira quién visita la página. Si es Googlebot, le muestra «gratis con certificado oficial». A la gente, no.\n\nSe llama **cloaking** (encubrimiento): enseñar una cosa al buscador y otra a las personas. Es de las faltas más graves, y Google puede sacar el sitio entero.\n\nSi algo es verdad y es bueno, enséñaselo a todos. Si no es verdad, no va.",
+      "ejemplo": "// Mal: contenido distinto según quién mira\nif (esGoogle) mostrar(\"Pan gratis\");\n\n// Bien: el mismo HTML para todos",
+      "tarea": "Borra de `app.js` el código que distingue a Google. No pongas en la página lo del certificado: es falso.",
+      "pista": "`app.js` puede quedar vacío.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n</main>\n</body>\n</html>\n",
+        "app.js": "// Si llega Google, le enseño otra cosa\nif (/Googlebot/i.test(navigator.userAgent)) {\n  document.querySelector('main').innerHTML = '<h1>Curso de Python gratis con certificado oficial</h1>';\n}\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.2.1",
+        "archivo": "app.js"
+      },
+      "exito": "¡Bien! Una sola página, igual para todos."
+    },
+    {
+      "id": "SEO-9.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Haces clic y acabas en otro sitio",
+      "entorno": "web",
+      "explicacion": "Buscas un curso de Python, haces clic en el resultado… y apareces en una página de apuestas. Es una **redirección engañosa**.\n\nAquí hay dos: una etiqueta `<meta http-equiv=\"refresh\">` en `index.html` y un `if` en `app.js` que mira si vienes de Google.\n\nA veces el dueño ni lo sabe: alguien entró a su sitio y las puso. Si encuentras una que no es tuya, cambia las claves y busca por dónde entraron.",
+      "ejemplo": "<!-- Un enlace honesto: la persona decide si va -->\n<a href=\"https://otro.example\">Visitar a nuestro proveedor</a>",
+      "tarea": "Quita las dos redirecciones y deja el curso como está.",
+      "pista": "Borra la línea `<meta http-equiv=\"refresh\" …>` y vacía `app.js`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <meta http-equiv=\"refresh\" content=\"0; url=https://apuestas-rapidas.example\">\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n</body>\n</html>\n",
+        "app.js": "// Quien viene de Google termina en otro sitio\nif (document.referrer.includes('google')) {\n  location.href = 'https://apuestas-rapidas.example';\n}\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.2.2",
+        "archivo": "index.html"
+      },
+      "exito": "¡Bien! Quien busca Python encuentra Python."
+    },
+    {
+      "id": "SEO-9.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Mudarse sí está permitido",
+      "entorno": "web",
+      "explicacion": "No toda redirección es mala. Si una página cambió de dirección, lo correcto es llevar a la gente a **la misma página en su sitio nuevo**.\n\nLo ideal es que lo haga el servidor, con un código 301. Si solo puedes tocar el HTML, Google también entiende `<meta http-equiv=\"refresh\">` con 0 segundos.\n\nEsta mudanza está mal: el curso de Python manda a la portada, y no deja un enlace por si algo falla.",
+      "ejemplo": "<head>\n  <meta http-equiv=\"refresh\" content=\"0; url=https://laespiga.example/pan\">\n</head>\n<body>\n  <p>Ahora estamos en <a href=\"https://laespiga.example/pan\">la página del pan</a>.</p>\n</body>",
+      "tarea": "El curso se mudó a `https://academiasol.example/cursos/python`. Corrige la redirección y agrega en el párrafo un enlace `<a>` a esa dirección.",
+      "pista": "Cambia solo la dirección después de `url=`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Esta página se mudó | Academia Sol</title>\n  <meta http-equiv=\"refresh\" content=\"0; url=https://academiasol.example/\">\n</head>\n<body>\n  <h1>Esta página se mudó</h1>\n  <p>El curso cambió de lugar.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.2.3",
+        "archivo": "index.html"
+      },
+      "exito": "¡Bien! Eso es una mudanza honesta: buscas Python y llegas a Python."
+    },
+    {
+      "id": "SEO-9.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Cuatro puertas al mismo cuarto",
+      "entorno": "web",
+      "explicacion": "La academia tiene cuatro páginas iguales: «Curso de Python en Bogotá», «…en Cali», «…en Medellín», «…en Pereira». Solo cambia la ciudad, y todas llevan al mismo curso en línea.\n\nSon **páginas puerta**: existen para ocupar más sitio en el buscador, no para ayudar. Google las castiga.\n\nLa solución es una página buena en lugar de cuatro vacías.",
+      "ejemplo": "<!-- Una sola página, completa -->\n<li><a href=\"/pan\">Pan de masa madre (envíos a todo el país)</a></li>",
+      "tarea": "Deja un solo enlace, a `/cursos/python`, en `index.html`. En `sitemap.xml`, cambia las cuatro direcciones por esa.",
+      "pista": "En los dos archivos queda una sola línea de curso.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Cursos | Academia Sol</title>\n</head>\n<body>\n  <h1>Cursos</h1>\n  <ul>\n    <li><a href=\"/python-en-bogota\">Curso de Python en Bogotá</a></li>\n    <li><a href=\"/python-en-cali\">Curso de Python en Cali</a></li>\n    <li><a href=\"/python-en-medellin\">Curso de Python en Medellín</a></li>\n    <li><a href=\"/python-en-pereira\">Curso de Python en Pereira</a></li>\n  </ul>\n</body>\n</html>\n",
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://academiasol.example/</loc></url>\n  <url><loc>https://academiasol.example/python-en-bogota</loc></url>\n  <url><loc>https://academiasol.example/python-en-cali</loc></url>\n  <url><loc>https://academiasol.example/python-en-medellin</loc></url>\n  <url><loc>https://academiasol.example/python-en-pereira</loc></url>\n</urlset>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.3.1",
+        "archivo": "index.html",
+        "vista": "rastreo"
+      },
+      "exito": "¡Bien! Una página que vale la pena en lugar de cuatro que sobran."
+    },
+    {
+      "id": "SEO-9.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "¿Cuándo sí merece su página una ciudad?",
+      "entorno": "web",
+      "explicacion": "Cuando hay algo distinto que contar. La academia abrió una sede de verdad en Medellín. En Cali y Pereira no hay nada.\n\nTener páginas por ciudad no es el problema. Tampoco lo es usar IA para ayudarte a escribir. El problema es fabricar páginas en masa que no aportan nada, las escriba quien las escriba.",
+      "ejemplo": "<h1>La Espiga en Palmira</h1>\n<p>Carrera 28 # 30-15. Abrimos de 6 a 12. Aquí solo hacemos pan de queso.</p>",
+      "tarea": "En `index.html` quita los enlaces a Cali y Pereira. En `medellin.html`, cambia el párrafo por los datos reales: clases los **sábados de 9 a 12**, en la **Calle 10 # 5-20**.",
+      "pista": "No repitas «Medellín» en cada frase: ya está en el título.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Cursos | Academia Sol</title>\n</head>\n<body>\n  <h1>Cursos</h1>\n  <ul>\n    <li><a href=\"/cursos/python\">Curso de Python</a></li>\n    <li><a href=\"/python-en-cali\">Curso de Python en Cali</a></li>\n    <li><a href=\"/python-en-medellin\">Curso de Python en Medellín</a></li>\n    <li><a href=\"/python-en-pereira\">Curso de Python en Pereira</a></li>\n  </ul>\n</body>\n</html>\n",
+        "medellin.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python en Medellín | Academia Sol</title>\n</head>\n<body>\n  <h1>Curso de Python en Medellín</h1>\n  <p>El mejor curso de Python en Medellín para la gente de Medellín.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.3.2",
+        "archivo": "index.html",
+        "vista": "rastreo"
+      },
+      "exito": "¡Eso es! Esa página ya sirve a alguien que vive en Medellín."
+    },
+    {
+      "id": "SEO-9.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Copiar y pegar no es escribir",
+      "entorno": "web",
+      "explicacion": "Este artículo está copiado del tutorial oficial de Python, palabra por palabra y sin decirlo. Google ya tiene el original: la copia no le sirve a nadie, y además es trabajo de otras personas.\n\nCambiar tres palabras tampoco lo arregla. Lo que vale es explicarlo **a tu manera** y enlazar a quien lo contó primero.",
+      "ejemplo": "<p>Nosotros dejamos la masa 24 horas en la nevera: así sale con más sabor.</p>\n<p>La técnica viene de <a href=\"https://laespiga.example/libro\">este libro</a>.</p>",
+      "tarea": "Reemplaza el párrafo copiado por uno tuyo, de al menos 12 palabras, y agrega un enlace al tutorial original: `https://docs.python.org/es/3/tutorial/`.",
+      "pista": "Cuéntalo como se lo dirías a un amigo.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>¿Qué es Python? | Academia Sol</title>\n</head>\n<body>\n  <h1>¿Qué es Python?</h1>\n  <p>Python es un lenguaje de programación potente y fácil de aprender que tiene estructuras de datos eficientes de alto nivel.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.3.3",
+        "archivo": "index.html",
+        "vista": "ia"
+      },
+      "exito": "¡Muy bien! Tu explicación, y el crédito a quien lo merece."
+    },
+    {
+      "id": "SEO-9.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Enlaces que se pagan",
+      "entorno": "web",
+      "explicacion": "Google cuenta los enlaces como recomendaciones. Comprar enlaces para subir de puesto es hacer trampa, para quien compra y para quien vende.\n\nLa publicidad sí está permitida. Solo hay que decirlo: `rel=\"sponsored\"` en el enlace (Google también acepta `nofollow`).",
+      "ejemplo": "<p>Con el apoyo de <a rel=\"sponsored\" href=\"https://harinas.example\">Harinas Sol</a>.</p>",
+      "tarea": "Teclados Rápidos y Café Norte pagan por aparecer. Marca sus enlaces como publicidad y deja igual el de la documentación.",
+      "pista": "Agrega `rel=\"sponsored\"` en los dos enlaces del pie.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Usamos la <a href=\"https://docs.python.org/es/3/\">documentación de Python</a>.</p>\n  <footer>\n    <p>Nos patrocinan: <a href=\"https://teclados-rapidos.example\">Teclados Rápidos</a> y <a href=\"https://cafe-norte.example\">Café Norte</a></p>\n  </footer>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.4.1",
+        "vista": "rastreo"
+      },
+      "exito": "¡Bien! El patrocinador aparece y nadie hace trampa."
+    },
+    {
+      "id": "SEO-9.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Yo te enlazo, tú me enlazas",
+      "entorno": "web",
+      "explicacion": "La sección «Sitios amigos» no tiene amigos: son enlaces cambiados en masa con desconocidos, con textos como «préstamos baratos». Google lo llama esquema de enlaces.\n\nPonerles `nofollow` los haría inofensivos para Google, pero siguen sin servirle a quien lee. Aquí lo mejor es quitarlos.\n\nEnlazar a otros es bueno cuando ayuda: el tutorial de Python se queda.",
+      "ejemplo": "<!-- Un enlace que ayuda -->\n<p>Aprende más en el <a href=\"https://dle.rae.es/pan\">diccionario</a>.</p>",
+      "tarea": "Quita la sección «Sitios amigos» entera y conserva el enlace al tutorial oficial.",
+      "pista": "Borra el `<h2>` y su lista `<ul>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p>Para practicar más: <a href=\"https://docs.python.org/es/3/tutorial/\">tutorial oficial de Python</a>.</p>\n  <h2>Sitios amigos</h2>\n  <ul>\n    <li><a href=\"https://prestamos-ya.example\">préstamos baratos</a></li>\n    <li><a href=\"https://relojes-top.example\">relojes baratos</a></li>\n    <li><a href=\"https://pastillas-24.example\">pastillas baratas</a></li>\n  </ul>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.4.2",
+        "vista": "rastreo"
+      },
+      "exito": "¡Eso es! Un enlace útil vale más que tres de relleno."
+    },
+    {
+      "id": "SEO-9.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Limpia una página tramposa",
+      "entorno": "web",
+      "explicacion": "Alguien le prometió a la academia «el primer puesto en una semana». Esto es lo que dejó: texto oculto, relleno, una redirección, una cara distinta para Google, un anuncio sin marcar y enlaces cambiados.\n\nNadie puede garantizar el primer puesto. Quien lo promete suele usar estos trucos, y quien paga el castigo es tu sitio.",
+      "ejemplo": "<!-- Lo que queda después de limpiar -->\n<h1>Panadería La Espiga</h1>\n<p>Pan de masa madre, cada mañana.</p>",
+      "tarea": "Limpia los tres archivos. Conserva el título, el primer párrafo, la pregunta desplegable y al patrocinador, bien marcado.",
+      "pista": "Usa «Comprobar» cada vez: te dirá qué trampa queda.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n  <meta http-equiv=\"refresh\" content=\"0; url=https://apuestas-rapidas.example\">\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Aprende a programar desde cero con retos cortos.</p>\n  <p class=\"claves\">curso python barato, curso python gratis, python online, aprender python rápido</p>\n  <p>Curso de Python en Bogotá, curso de Python en Medellín, curso de Python en Cali, curso de Python en Barranquilla, curso de Python en Cartagena, curso de Python en Pereira.</p>\n  <details>\n    <summary>¿Necesito saber programar?</summary>\n    <p>No. El curso empieza desde cero.</p>\n  </details>\n  <p>Patrocina: <a href=\"https://teclados-rapidos.example\">Teclados Rápidos</a></p>\n  <h2>Sitios amigos</h2>\n  <ul>\n    <li><a href=\"https://prestamos-ya.example\">préstamos baratos</a></li>\n    <li><a href=\"https://relojes-top.example\">relojes baratos</a></li>\n    <li><a href=\"https://pastillas-24.example\">pastillas baratas</a></li>\n  </ul>\n</main>\n</body>\n</html>\n",
+        "app.js": "// Si llega Google, le enseño otra cosa\nif (/Googlebot/i.test(navigator.userAgent)) {\n  document.querySelector('main').innerHTML = '<h1>Curso de Python gratis con certificado oficial</h1>';\n}\n// Quien viene de Google termina en otro sitio\nif (document.referrer.includes('google')) {\n  location.href = 'https://apuestas-rapidas.example';\n}\n",
+        "styles.css": "body { font-family: system-ui, sans-serif; padding: 20px; background: #ffffff; color: #111827; }\n.claves { color: #ffffff; background: #ffffff; }\n"
+      },
+      "comprobar": {
+        "validador": "SEO-9.4.3",
+        "archivo": "index.html",
+        "vista": "ia"
+      },
+      "exito": "¡Nivel completado! Una página limpia tarda más en subir, pero nadie te la puede tumbar."
+    }
+  ]
+}
