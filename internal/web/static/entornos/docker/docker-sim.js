@@ -2595,8 +2595,10 @@
         if (pat == null) return { code: 2, out: '', err: 'Usage: grep [OPTION]... PATTERNS [FILE]...\n' };
         let text = input;
         if (rest.length) { const v = readArg(rest[0]); if (v === undefined) return { code: 2, out: '', err: 'grep: ' + rest[0] + ': No such file or directory\n' }; text = v; }
+        // Sin -E, + ? ( ) { } son letras normales y con barra delante son operadores: al revés que en JavaScript.
+        const basica = (p) => p.replace(/\\([\s\S])|[+?(){}]/g, (m, e) => (e === undefined ? '\\' + m : '|+?(){}'.includes(e) ? e : m));
         let re;
-        try { re = new RegExp(flags.includes('E') || flags.includes('P') ? pat : pat.replace(/\\\|/g, '|').replace(/[+?(){}]/g, '\\$&').replace(/\\\\([+?(){}])/g, '$1'), flags.includes('i') ? 'i' : ''); } catch (e) { re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags.includes('i') ? 'i' : ''); }
+        try { re = new RegExp(flags.includes('E') || flags.includes('P') ? pat : basica(pat), flags.includes('i') ? 'i' : ''); } catch (e) { re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags.includes('i') ? 'i' : ''); }
         const ls = lines(text).map((l, i) => [l, i + 1]).filter(([l]) => re.test(l) !== flags.includes('v'));
         if (flags.includes('q')) return { code: ls.length ? 0 : 1, out: '' };
         if (flags.includes('c')) return { code: ls.length ? 0 : 1, out: ls.length + '\n' };
@@ -3945,7 +3947,7 @@
     psItem(c, noTrunc) {
       const cmd = this.commandString(c);
       return {
-        c, ID: noTrunc ? c.id : short(c.id), Image: this.imageDisplay(c), Command: '"' + (noTrunc ? cmd : truncCmd(cmd, 20)).replace(/"/g, '\\"') + '"', CreatedAt: psTime(c.created),
+        c, ID: noTrunc ? c.id : short(c.id), Image: this.imageDisplay(c), Command: '"' + (noTrunc ? cmd : truncCmd(cmd, 20)).replace(/[\\"]/g, '\\$&') + '"', CreatedAt: psTime(c.created),
         RunningFor: humanDuration(this.now - c.created) + ' ago', Ports: this.portsString(c), State: c.state, Status: this.containerStatus(c), Size: '0B (virtual ' + humanSize((this.containerImage(c) || {}).size || 0) + ')',
         Names: c.name, Labels: Object.keys(c.labels).sort().map((k) => k + '=' + c.labels[k]).join(','), Mounts: c.mounts.map((m) => (m.type === 'volume' ? (m.anonymous ? short(m.name).slice(0, 15) + '…' : m.name) : m.source)).join(','), Networks: Object.keys(c.networks).join(',')
       };
