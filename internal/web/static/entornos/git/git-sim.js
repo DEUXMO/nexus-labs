@@ -1108,7 +1108,15 @@
       try { inicializar(e); } catch (x) { if (!x.git) throw x; }
     }
     iniciar(esc);
-    return { ejecutar: ejecutar, reiniciar: function (n) { iniciar(n || esc); }, estado: estado };
+    // El punto de partida completo, con lo que solo está en el servidor: el Git real (entornos/git-vm) lo recrea.
+    function semilla() {
+      return {
+        initialized: st.initialized, head: st.head, commits: st.commits.slice(), branches: clonarMapa(st.branches), tags: clonarMapa(st.tags),
+        remotes: clonarMapa(st.remotes), remoteBranches: clonarMapa(st.remoteBranches), servidor: clonarMapa(st.servidor), sigue: clonarMapa(st.sigue),
+        index: clonarMapa(st.index), working: clonarMapa(st.working), stashes: st.stashes.slice(), fusion: st.fusion
+      };
+    }
+    return { ejecutar: ejecutar, reiniciar: function (n) { iniciar(n || esc); }, estado: estado, semilla: semilla };
   }
 
   var api = { create: crearMotor };

@@ -40,6 +40,28 @@ func TestEntornoSustitutoLinuxVM(t *testing.T) {
 	}
 }
 
+// Git real: todos los retos de Git con su interruptor; apagado, solo las cuentas de administrador.
+func TestEntornoSustitutoGitVM(t *testing.T) {
+	for _, c := range []struct {
+		flags     string
+		admin, vm bool
+	}{
+		{"aula,entorno-git", false, false},
+		{"aula,entorno-git", true, true},
+		{"aula,entorno-git,entorno-git-vm", false, true},
+	} {
+		s, err := New(Options{Flags: flags.Parse(c.flags)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, reto := range []string{"GIT-1.1.1", "GIT-10.4.3"} {
+			if otro, _, ok := s.entornoSustituto("git", reto, c.admin); ok != c.vm || (ok && otro != "git-vm") {
+				t.Errorf("%s con %q (admin=%v): %q %v, quería %v", reto, c.flags, c.admin, otro, ok, c.vm)
+			}
+		}
+	}
+}
+
 // La consola SQL con PostgreSQL real no se abre a los administradores con su interruptor apagado.
 func TestEntornoSustitutoSQLNoEsSoloAdmin(t *testing.T) {
 	s, err := New(Options{Flags: flags.Parse("aula,entorno-sql")})
@@ -100,10 +122,10 @@ func TestMotoresRealesEnElPanel(t *testing.T) {
 		}
 		return out
 	}
-	if got := strings.Join(estados("aula"), ","); got != "entorno-linux-vm=Solo administradores,entorno-sql-pg=Apagado" {
+	if got := strings.Join(estados("aula"), ","); got != "entorno-linux-vm=Solo administradores,entorno-git-vm=Solo administradores,entorno-sql-pg=Apagado" {
 		t.Errorf("apagados: %s", got)
 	}
-	if got := strings.Join(estados("aula,entorno-linux-vm,entorno-sql-pg"), ","); got != "entorno-linux-vm=Lo ven todos,entorno-sql-pg=Lo ven todos" {
+	if got := strings.Join(estados("aula,entorno-linux-vm,entorno-git-vm,entorno-sql-pg"), ","); got != "entorno-linux-vm=Lo ven todos,entorno-git-vm=Lo ven todos,entorno-sql-pg=Lo ven todos" {
 		t.Errorf("encendidos: %s", got)
 	}
 }

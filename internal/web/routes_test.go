@@ -33,7 +33,7 @@ func TestNivelesSeCuentanSolos(t *testing.T) {
 			t.Errorf("la página de %s no dice «%d niveles»", r.Slug, r.Niveles)
 		}
 	}
-	if _, body := get(t, srv.Handler(), "/"); !strings.Contains(body, fmt.Sprintf("%d niveles en ", antes["programacion"]+1)) {
+	if _, body := get(t, srv.Handler(), "/"); !strings.Contains(body, fmt.Sprintf(">%d niveles</p>", antes["programacion"]+1)) {
 		t.Error("la portada no cuenta el nivel nuevo")
 	}
 }

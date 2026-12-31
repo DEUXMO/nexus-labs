@@ -45,7 +45,7 @@ type anilloRadar struct {
 }
 
 // nombresCortos de las rutas que no caben enteras alrededor de la gráfica.
-var nombresCortos = map[string]string{"web": "Web", "datos": "Datos", "seguridad": "Seguridad"}
+var nombresCortos = map[string]string{"web": "Web", "seo": "SEO/GEO", "datos": "Datos", "seguridad": "Seguridad"}
 
 func coma(v float64) string { return fmt.Sprintf("%.1f", v) }
 

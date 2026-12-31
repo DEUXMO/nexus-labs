@@ -1143,10 +1143,39 @@ if (process.env.WEB === '1') {
     const hrefSigWeb = await page.getAttribute('#siguiente', 'href');
     ok(`${id}: WEB-1.1.1 aprobado suma 10 XP y enlaza a WEB-1.2.1`,
       (await page.textContent('#xp')) === '10' && hrefSigWeb === '/aula/web/WEB-1.2.1');
+    ok(`${id}: en Web no sale el inspector de SEO`, !(await marcoWeb.locator('#insp-pestanas').isVisible()));
     const dPadreW = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const dMarcoW = await marcoWeb.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
     ok(`${id}: Taller Web sin scroll horizontal`, dPadreW <= 0 && dMarcoW <= 0, `padre=${dPadreW}px taller=${dMarcoW}px`);
     await page.screenshot({ path: `${OUT}${id}.png` });
+
+    // Inspector de SEO y GEO: cómo ven la página un buscador y un robot de IA. Va al ritmo de lo que se escribe y no ejecuta nada.
+    await ir(page, BASE + '/aula/seo/SEO-2.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoSeo = await tallerDibujado(page);
+    const editorSeo = marcoSeo.locator('#editor-codigo');
+    await editorSeo.waitFor({ state: 'visible' });
+    await escribir(editorSeo, '<!DOCTYPE html>\n<html lang="es">\n<head>\n<title>Curso de Python | Academia Sol</title>\n<meta name="description" content="Retos cortos desde cero.">\n<script type="application/ld+json">{"@type":"Course","name":"<b>Python</b>"}</script>\n<script type="application/ld+json">{mal}</script>\n</head>\n<body>\n<h1>Curso de Python</h1>\n<p>Aprende variables.</p>\n<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7">\n<a href="/cursos">Ver cursos</a>\n<a href="javascript:void(0)">Abrir</a>\n</body>\n</html>');
+    if (vista.isMobile) await page.click('#accion-propia');
+    const inspSeo = marcoSeo.locator('#insp-vista');
+    await inspSeo.locator('.insp-titulo', { hasText: 'Curso de Python | Academia Sol' }).waitFor({ timeout: 5000 });
+    const pasosSeo = [['buscador', 'Retos cortos desde cero.'], ['ia', 'Imagen sin alt'], ['datos', '<b>Python</b>'], ['rastreo', 'Puede seguir 1 de 2.']];
+    const malSeo = [];
+    for (const [nombre, texto] of pasosSeo) {
+      await marcoSeo.locator('#insp-' + nombre).click();
+      if (!(await inspSeo.innerText()).includes(texto)) malSeo.push(nombre + ': falta «' + texto + '»');
+      const sobra = await inspSeo.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, document.documentElement.scrollWidth - innerWidth));
+      if (sobra > 0) malSeo.push(`${nombre}: ${sobra}px de más`);
+      await page.screenshot({ path: `${OUT}${id}-seo-${nombre}.png` });
+    }
+    const datosSeo = await marcoSeo.locator('#insp-datos').click().then(() => inspSeo.innerText());
+    ok(`${id}: el inspector de SEO enseña buscador, IA, JSON-LD y rastreo`, malSeo.length === 0 && datosSeo.includes('JSON con error') && (await inspSeo.locator('td b').count()) === 0, malSeo.join(' | '));
+    await marcoSeo.locator('#insp-datos').press('ArrowRight');
+    const conTeclado = await marcoSeo.locator('#insp-rastreo').getAttribute('aria-selected');
+    const altosSeo = await marcoSeo.locator('#insp-pestanas button').evaluateAll((bs) => Math.min(...bs.map((b) => b.getBoundingClientRect().height)));
+    await marcoSeo.locator('#insp-pagina').click();
+    ok(`${id}: el inspector se usa con el teclado y vuelve a la página`, conTeclado === 'true' && (await marcoSeo.locator('#visor-previo').isVisible()) && !(await inspSeo.isVisible()) && (!vista.isMobile || altosSeo >= 44), `alto=${altosSeo}`);
 
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');
@@ -1883,7 +1912,7 @@ if (process.env.ADMIN === '1') {
     // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
     // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
     await ir(page, BASE + '/admin');
-    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Apagado');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Solo administradores,Apagado');
     const motor = await ctx.newPage();
     const fallos = [];
     motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
@@ -1908,6 +1937,46 @@ if (process.env.ADMIN === '1') {
     ok(`${id}: el reto se aprueba en Linux de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
     await ir(motor, BASE + '/aula/linux/LIN-1.1.1?motor=ligero');
     ok(`${id}: el simulador ligero se recuerda y se puede volver`, !(await motor.getAttribute('#entorno', 'src')).includes('linux-vm') && (await motor.textContent('.aviso-motor a')).includes('Terminal Linux real'));
+    // Git real (Etapa 31): se publica una rama, se mira la propuesta, se une en el servidor y se aprueba el reto.
+    await motor.route(/imagen-git-.*estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(motor, BASE + '/aula/git/GIT-9.1.1');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    await motor.unroute(/imagen-git-.*estado\.zst/);
+    await motor.click('#reintentar-motor');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+    const git = motor.frameLocator('#entorno');
+    const teclear = async (t) => { await git.locator('.xterm-helper-textarea').focus(); await motor.keyboard.type(t + '\n'); };
+    const verServidor = async () => { if (vista.isMobile) await git.locator('#tab-remoto').click(); };
+    for (const t of ['git switch -c feat/api', 'touch api.js', 'git add api.js', 'git commit -m "Agrega ruta"', 'git push -u origin feat/api']) await teclear(t);
+    await git.locator('#srv-resumen', { hasText: '1 rama lista' }).waitFor({ state: 'attached', timeout: 40000 });
+    await verServidor();
+    ok(`${id}: Git real enseña las ramas y avisa de la que está lista`, (await git.locator('#ramas').innerText()).includes('origin/feat/api') && (await git.locator('#lista-commits li').count()) === 3);
+    await motor.screenshot({ path: `${OUT}${id}-git-real.png` });
+    await git.locator('#abrir-propuesta').click();
+    ok(`${id}: la propuesta dice qué cambia y que no hay conflictos`, (await git.locator('#pr-titulo').innerText()) === 'Agrega ruta' && (await git.locator('#pr-estado').innerText()) === 'Abierta' && (await git.locator('.archivo summary').innerText()).includes('api.js'));
+    await git.locator('#pt-archivos').press('ArrowRight');
+    ok(`${id}: las pestañas de la propuesta van con las flechas`, (await git.locator('#p-charla').isVisible()) && (await git.locator('#p-archivos').isHidden()));
+    await git.locator('#unir').click();
+    await motor.screenshot({ path: `${OUT}${id}-git-unir.png` });
+    await git.locator('#dlg-si').click();
+    await git.locator('#pr-aviso', { hasText: 'ya está en main' }).waitFor({ timeout: 40000 });
+    ok(`${id}: se une en el servidor`, (await git.locator('#pr-estado').innerText()) === 'Unida');
+    await motor.click('#comprobar');
+    await motor.waitForSelector('#resultado:not([hidden])', { timeout: 40000 });
+    ok(`${id}: el reto se aprueba con Git de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
+    await ir(motor, BASE + '/aula/git/GIT-10.3.2');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+    await teclear('git push -u origin feat/carrito');
+    await git.locator('#srv-resumen', { hasText: '1 rama lista' }).waitFor({ state: 'attached', timeout: 40000 });
+    await verServidor();
+    await git.locator('#abrir-propuesta').click();
+    ok(`${id}: si choca con main, enseña los dos archivos y no deja unir`, (await git.locator('#pr-estado').innerText()) === 'Con conflictos' && (await git.locator('.archivo').count()) === 2 && (await git.locator('#unir').isHidden()));
+    ok(`${id}: Git real sin scroll horizontal`, await git.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await motor.screenshot({ path: `${OUT}${id}-git-conflicto.png` });
+    await ir(motor, BASE + '/aula/git/GIT-9.1.1?motor=ligero');
+    ok(`${id}: el simulador de Git sigue a un clic`, (await motor.getAttribute('#entorno', 'src')).includes('/entornos/git/'));
     await ir(motor, BASE + '/static/entornos/sql-pg/entorno.html');
     await motor.waitForFunction(() => !document.getElementById('btn-ejecutar').disabled, null, { timeout: 40000 });
     const consulta = async (sql) => { await motor.fill('#editor-sql', sql); await motor.press('#editor-sql', 'Control+Enter'); };
@@ -2209,6 +2278,11 @@ if (process.env.CATALOGO) {
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
     await page.request.post(`${OTRO}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    // Aquí hay rutas cerradas: sus tarjetas en la portada son iguales a las abiertas.
+    await ir(page, OTRO + '/');
+    const tarjetas = await page.locator('.rutas-ocho > .ruta-mini').evaluateAll((ts) => ts.map((t) => ({ fila: Math.round(t.getBoundingClientRect().top), etiqueta: t.querySelector('.ruta-pildora').getBoundingClientRect().height })));
+    const porFila = tarjetas.filter((t) => t.fila === tarjetas[0].fila).length;
+    ok(`${id}: la portada reparte las 8 rutas sin huecos`, tarjetas.length === 8 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
     await ir(page, OTRO + '/rutas/datos');
     ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
     await page.click('.lenguaje-opcion:has(input[value="my"])');

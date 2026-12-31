@@ -45,6 +45,7 @@
 - **Traer el progreso anterior** (Etapa 25): hecho, con el interruptor `migracion-v1` apagado.
 - **Entrar con Google** (Etapa 26): hecho, con el interruptor `oauth-google` apagado y sin credenciales todavía ([cómo ponerlas](DESPLIEGUE.md#entrar-con-google)).
 - **Portafolio público** (Etapa 35): hecho, con el interruptor `portafolio-publico` apagado.
+- **Inspector de SEO y GEO y portada de 8 rutas** (Etapa 36): hechos, con `entorno-web`. Faltan los niveles SEO-4 a SEO-10.
 - Después: **Guía Rápida + Radar**, motor semanal multi-fuente y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura

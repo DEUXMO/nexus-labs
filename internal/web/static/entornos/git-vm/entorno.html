@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git real · NEXUS LABS</title>
+  <link rel="stylesheet" href="../linux-vm/xterm-6.0.0/xterm.css">
+  <link rel="stylesheet" href="../linux-vm/entorno.css">
+  <link rel="stylesheet" href="entorno.css">
+</head>
+<body>
+  <div class="taller-vm" id="taller" data-vista="terminal">
+    <div class="vm-cab">
+      <h2 class="panel-cab">Git 2.47 en Linux</h2>
+      <span class="vm-estado" id="vm-estado" data-nivel="neutro" role="status">Cargando Git…</span>
+      <div class="vistas" role="tablist" aria-label="Qué quieres ver">
+        <button type="button" role="tab" id="tab-terminal" data-vista="terminal" aria-selected="true">Terminal</button>
+        <button type="button" role="tab" id="tab-remoto" data-vista="remoto" aria-selected="false" tabindex="-1">Servidor</button>
+      </div>
+    </div>
+
+    <div class="cuerpo" id="cuerpo">
+      <section class="lado-terminal" aria-label="Terminal">
+        <div class="vm-pantalla" id="pantalla" aria-label="Terminal de Linux con Git. Escribe comandos y pulsa Enter."></div>
+        <div class="vm-atajos" id="atajos" role="group" aria-label="Teclas y comandos frecuentes">
+          <button type="button" class="tecla" data-tecla="tab" aria-label="Tabulador: completa el nombre">Tab</button>
+          <button type="button" class="tecla" data-tecla="ctrlc" aria-label="Control C: corta el programa">Ctrl+C</button>
+          <button type="button" class="tecla" data-tecla="arriba" aria-label="Comando anterior">↑</button>
+          <button type="button" data-comando="git status">git status</button>
+          <button type="button" data-comando="git add .">git add .</button>
+          <button type="button" data-comando="git commit -m &quot;|&quot;">git commit</button>
+          <button type="button" data-comando="git push">git push</button>
+          <button type="button" data-comando="git log --oneline --graph --all">git log</button>
+        </div>
+      </section>
+
+      <aside class="lado-remoto" aria-label="Ramas y servidor">
+        <h3>Ramas</h3>
+        <ul class="ramas" id="ramas"></ul>
+        <h3>Historial</h3>
+        <div class="grafo"><svg id="grafo" aria-hidden="true"></svg><ul id="lista-commits" class="lista-commits"></ul></div>
+        <p class="nota" id="sin-commits">Aquí verás un punto por cada commit.</p>
+        <div class="servidor" id="servidor" hidden>
+          <h3 id="srv-nombre">equipo / tienda</h3>
+          <p class="nota">El servidor vive en esta misma máquina, en <code id="srv-ruta"></code>. No necesitas cuenta ni internet.</p>
+          <p id="srv-resumen" role="status"></p>
+          <button type="button" class="btn" id="abrir-propuesta" hidden>Ver la propuesta de cambio</button>
+        </div>
+      </aside>
+    </div>
+
+    <section class="propuesta" id="propuesta" aria-labelledby="pr-titulo" hidden>
+      <div class="pr-barra">
+        <button type="button" class="btn" id="volver">← Volver a la terminal</button>
+        <div class="pr-ramas" id="pr-ramas" role="group" aria-label="Ramas publicadas"></div>
+      </div>
+      <header class="pr-cab">
+        <h2 id="pr-titulo" tabindex="-1"></h2>
+        <span class="pill" id="pr-estado"></span>
+        <p id="pr-meta"></p>
+      </header>
+      <p class="aviso" id="pr-aviso" role="status" hidden></p>
+      <div class="pr-pestanas" id="pr-pestanas" role="tablist" aria-label="Partes de la propuesta">
+        <button type="button" role="tab" id="pt-archivos" data-panel="p-archivos" aria-selected="true"></button>
+        <button type="button" role="tab" id="pt-charla" data-panel="p-charla" aria-selected="false" tabindex="-1">Conversación</button>
+        <button type="button" role="tab" id="pt-commits" data-panel="p-commits" aria-selected="false" tabindex="-1"></button>
+      </div>
+      <div id="p-archivos" role="tabpanel" aria-labelledby="pt-archivos"></div>
+      <div id="p-charla" role="tabpanel" aria-labelledby="pt-charla" hidden></div>
+      <div id="p-commits" role="tabpanel" aria-labelledby="pt-commits" hidden></div>
+      <div class="pr-unir" id="pr-unir">
+        <p id="pr-unir-texto"></p>
+        <button type="button" class="btn btn-fuerte" id="unir">Unir cambio</button>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="dlg-unir" aria-labelledby="dlg-titulo">
+    <h2 id="dlg-titulo">¿Unir la rama en main?</h2>
+    <p>Se une en el servidor. Tu carpeta no cambia hasta que la traigas con <code>git pull</code>.</p>
+    <fieldset>
+      <legend>Cómo unirla</legend>
+      <label><input type="radio" name="modo" value="unir" checked> <span><strong>Commit de fusión</strong> Conserva todos los commits de la rama (<code>merge --no-ff</code>).</span></label>
+      <label><input type="radio" name="modo" value="juntar"> <span><strong>Juntar en uno</strong> Deja un solo commit en main (<code>squash</code>).</span></label>
+    </fieldset>
+    <div class="dlg-botones">
+      <button type="button" class="btn" id="dlg-no">Cancelar</button>
+      <button type="button" class="btn btn-fuerte" id="dlg-si">Unir en main</button>
+    </div>
+  </dialog>
+
+  <script src="../linux-vm/xterm-6.0.0/xterm.js"></script>
+  <script src="../linux-vm/xterm-6.0.0/addon-fit.js"></script>
+  <script src="../linux-vm/emulador-0.5.530/libv86.js"></script>
+  <script src="../linux-vm/maquina.js"></script>
+  <script src="../git/git-sim.js"></script>
+  <script src="../git/comprobar.js"></script>
+  <script src="../git/grafo.js"></script>
+  <script src="repositorio.js"></script>
+  <script src="entorno.js"></script>
+</body>
+</html>
