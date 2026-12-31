@@ -75,6 +75,7 @@
     var guardarPendiente = null;
     var tInicio = performance.now();
     var tUltima = 0;         // última vez que la consola escribió algo
+    var cola = '';           // lo último que escribió
     var vm = {};
 
     function ponerEstado(texto, nivel) {
@@ -152,18 +153,22 @@
     }
 
     // ---------- Lo que escribe el alumno ----------
-    // La consola terminó de responder cuando lleva un rato sin escribir.
+    // La consola terminó de responder cuando vuelve a mostrar el indicador («$ ») y lleva un rato sin escribir.
+    // Un programa que se queda esperando no lo muestra: a los 8 s se sigue adelante.
     var turno = 0;
+    var esperando = false;
     var ocupada = Promise.resolve();
     function esperarCalma() {
       var mio = ++turno;
       var desde = performance.now();
       tUltima = desde;
+      cola = '';
+      esperando = true;
       ocupada = new Promise(function (ok) {
         (function mirar() {
           if (mio !== turno) { ok(ocupada); return; }
           var ahora = performance.now();
-          if (ahora - tUltima > 400 || ahora - desde > 8000) { ok(); if (op.alCallar) op.alCallar(vm); return; }
+          if ((ahora - tUltima > 400 && /\$ (\x1b\[6n)?$/.test(cola)) || ahora - Math.max(desde, tUltima) > 8000) { esperando = false; ok(); if (op.alCallar) op.alCallar(vm); return; }
           setTimeout(mirar, 100);
         })();
       });
@@ -258,6 +263,8 @@
           emu.add_listener('serial0-output-byte', function (b) {
             porPintar.push(b);
             tUltima = performance.now();
+            cola = (cola + String.fromCharCode(b)).slice(-12);
+            if (b === 10 && !esperando) esperarCalma();
             if (!pintando) { pintando = true; requestAnimationFrame(pintar); }
           });
           emu.add_listener('serial1-output-byte', function (b) {
