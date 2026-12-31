@@ -366,6 +366,18 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
   assert(h2.nodos['modal-comandos'].textContent.includes('docker build -t api-cache:2.0 .'));
 })();
 
+// La barra invertida también se escapa, y en grep dos barras son una barra, no un operador.
+{
+  const sim = DockerSim.create({ files: {} });
+  sim.exec("docker run -d --name barra alpine echo 'a\\b'");
+  const fila = sim.exec('docker ps -a').stdout;
+  assert(fila.includes('a\\\\b'), `docker ps debe enseñar la barra escapada: ${fila}`);
+  sim.exec('docker run -d --name web nginx:alpine');
+  const busca = (p) => sim.exec(`docker exec web sh -c "echo 'uno+dos' | grep '${p}'"`).exitCode;
+  assert.strictEqual(busca('uno+dos'), 0, 'sin -E, + es una letra');
+  assert.strictEqual(busca('uno\\|tres'), 0, 'sin -E, \\| separa opciones');
+}
+
 console.log(
   `Docker OK: ${totalRetos} retos verificados (${totalRetos} iniciales rechazados, ${totalRetos} soluciones aprobadas, ${totalTrampas} trampas rechazadas, ${totalComandosReales} flujos reales de DOCK-6..8 aprobados, v2 y prototipos verificados).`
 );
