@@ -902,10 +902,43 @@ if (process.env.DOCKER) {
     await editorArchivo.waitFor({ state: 'visible' });
     ok(`${id}: DOCK-4.1.1 abre Dockerfile por defecto`,
       (await marco.locator('.pestana-archivo[aria-selected="true"]').textContent()).includes('Dockerfile'));
-    await escribir(editorArchivo, 'FROM python:latest\nCMD python app.py\n');
+    await escribir(editorArchivo, 'FROM python:latest\nRUN pip install flask\nCMD python app.py\n');
     await marco.locator('#caja-lint:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
     ok(`${id}: lintDockerfile avisa en vivo sobre :latest`,
       (await marco.locator('#caja-lint').textContent()).includes('LatestTag'));
+
+    ok(`${id}: los números marcan las líneas con avisos`,
+      (await marco.locator('.numeros .con-aviso').first().textContent()) === '1');
+
+    // Etapa 33: topología, logs con diagnóstico y capas, dibujados con los datos del simulador.
+    const recurso = async (r) => {
+      if (vista.isMobile) await marco.locator('#tab-inspector').click();
+      await marco.locator(`[data-vista-rec="${r}"]`).click();
+    };
+    const orden = async (c) => { await cmdInput.fill(c); await cmdInput.press('Enter'); };
+    await orden('docker network create red-propia');
+    await orden('docker run -d --name web --network red-propia -p 8090:80 -v datos:/datos nginx:alpine');
+    await orden('docker run -d --name base postgres:16-alpine');
+    await recurso('topologia');
+    const topo = await marco.locator('.topo').textContent();
+    ok(`${id}: la topología une puerto, red, contenedor y volumen`,
+      ['localhost:8090', 'Red red-propia', '← web'].every((t) => topo.includes(t)), topo.slice(0, 160));
+    await recurso('logs');
+    ok(`${id}: el diagnóstico señala el contenedor caído y abre sus logs`,
+      (await marco.locator('.diag-aviso').textContent()).includes('base terminó con el código 1') &&
+      (await marco.locator('.diag-logs[open]').first().textContent()).includes('POSTGRES_PASSWORD'));
+    await orden('docker build -t api:1.0 .');
+    await orden('docker build -t api:1.0 .');
+    await recurso('imagenes');
+    await marco.locator('[aria-label="Ver las capas de api:1.0"]').click();
+    ok(`${id}: las capas dicen el peso, la caché y las revisiones`,
+      /salieron de la caché/.test(await marco.locator('.capas-resumen').textContent()) &&
+      (await marco.locator('.capas-revisiones').textContent()).includes('Corre como root'));
+    const desbordeCapas = await marco.locator('html').evaluate((h) => h.scrollWidth - h.ownerDocument.defaultView.innerWidth);
+    ok(`${id}: las capas sin scroll horizontal`, desbordeCapas <= 0, `${desbordeCapas}px`);
+    await page.screenshot({ path: `${OUT}${id}-capas.png` });
+    await marco.locator('#btn-volver-imagenes').click();
+    ok(`${id}: «← Imágenes» vuelve a la tabla`, (await marco.locator('#tabla-body').textContent()).includes('api:1.0'));
 
     ok(`${id}: consola sin errores en Taller Docker`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
