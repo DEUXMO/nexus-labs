@@ -44,6 +44,13 @@ assert.deepStrictEqual(Object.keys(soluciones).sort(), retos.map((r) => r.id).so
 
 assert.strictEqual(retos.length, 12 * indice.niveles.length - 6, 'solo la mitad de SEO-10 se hace en Python');
 
+// Al corregir, el navegador bloquea los onclick y similares y llena la consola de avisos: ninguna página los lleva.
+for (const r of retos) {
+  for (const archivos of [r.inicial, soluciones[r.id].files, ...soluciones[r.id].bad, ...(soluciones[r.id].otras || [])]) {
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(archivos['index.html'] || ''), `${r.id} lleva un evento escrito en el HTML (onclick…)`);
+  }
+}
+
 const casos = [];
 for (const reto of retos) {
   assert.strictEqual(reto.entorno, 'web', `${reto.id}: se practica en el taller Web`);
