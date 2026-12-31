@@ -6,7 +6,7 @@
     <p class="tarjeta-nivel-cab"><span class="tarjeta-nivel-num" aria-hidden="true">{{printf "%02d" .Numero}}</span><span class="tarjeta-nivel-estado">{{if eq .Estado "hecho"}}<span aria-hidden="true">✓</span> Completado{{else if eq .Estado "pronto"}}Próximamente{{else if $aqui}}<span aria-hidden="true">◉</span> {{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}{{else if eq .Estado "en-curso"}}<span aria-hidden="true">◉</span> En curso{{else}}<span aria-hidden="true">○</span> Pendiente{{end}}</span></p>
     <p class="tarjeta-nivel-numero">Nivel {{.Numero}}{{if .EsFinal}} <span class="nivel-final-marca" aria-hidden="true">Proyecto final</span>{{end}}</p>
     <h4>{{.Nombre}}</h4>
-    {{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}
+    {{if not $.SinResumen}}{{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}{{end}}
     {{if .Retos}}
     <dl class="tarjeta-nivel-datos">
       <div><dt>Retos</dt><dd>{{if $.Con}}{{.Hechos}} de {{end}}{{.Retos}}</dd></div>
@@ -142,12 +142,12 @@
           <p class="parte-meta">{{template "rango-niveles" .}}{{if and $con (ne .Estado "pronto")}} · {{.NivelesHechos}} {{if eq .NivelesHechos 1}}completado{{else}}completados{{end}}{{end}}</p>
           {{with .Resumen}}<p class="parte-resumen">{{.}}</p>{{end}}
         </div>
-        {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
+        {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con "SinResumen" (eq $.Ruta.Ruta.Slug "programacion"))}}
       </section>
       {{end}}
     </div>
     {{else}}
-    {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
+    {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con "SinResumen" (eq $.Ruta.Ruta.Slug "programacion"))}}
     {{end}}
   </section>
   {{else}}
