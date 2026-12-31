@@ -4,13 +4,13 @@
 
 ## Qué hay
 
-- Servidor Go con portada (siete rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
+- Servidor Go con portada (ocho rutas en orden recomendado), página 404, `/healthz` y `/readyz`.
 - Sistema visual **v2.5 · Taller Sereno** aplicado al código ([Etapa 7 base](diseno/README.md#7-v25--reestructura-visual-web-escritorio-primero), [Etapa 8](diseno/README.md#8-v25--entornos-estilo-herramienta-real-adaptados-a-tu-paleta) y [Etapa 10](diseno/README.md#10-v25--academia-general-2-roles-lobbies-y-marco-unificado)): tokens de color con contraste medido, borde de control accesible (`--borde-control`), tema claro y oscuro, fuentes propias (Plus Jakarta Sans y JetBrains Mono, licencia OFL) servidas desde el propio sitio y soporte para modo de colores forzados.
 - Requerimientos funcionales, arquitectura, aislamiento de código y hoja de ruta organizados en [docs/requerimientos/](requerimientos/README.md).
 - PostgreSQL: migraciones `0001_base.sql` (usuarios, sesiones, progreso), `0002_intentos_entrada.sql`
   (freno de intentos), `0003_recuperar_clave.sql` (recuperar contraseña), `0004_lenguaje_curso.sql`
   (lenguaje por curso), `0005_roles.sql` (roles `estudiante` y `administrador`) y `0006_mas_lenguajes.sql` (admite lenguajes nuevos), aplicadas solas al arrancar.
-- Cuentas y roles: Crear cuenta, Entrar, Salir, Inicio personal (`/inicio` con progreso real en las 7 rutas y contador de retos) y Panel de Administración (`/admin`, solo para `administrador`, con `ADMIN_EMAILS`). Contraseñas con argon2id, sesión en
+- Cuentas y roles: Crear cuenta, Entrar, Salir, Inicio personal (`/inicio` con progreso real en las 8 rutas y contador de retos) y Panel de Administración (`/admin`, solo para `administrador`, con `ADMIN_EMAILS`). Contraseñas con argon2id, sesión en
   cookie `HttpOnly` (`__Host-` y `Secure` en producción), protección contra formularios de otras webs (CSRF)
   y bloqueo de 15 minutos tras 5 fallos seguidos para un mismo correo.
 - Núcleo multi-entorno y rutas por Partes (`internal/contenido`, `internal/web/entornos_registro.go`, `ruta.go`, `aula.go`): registro declarativo con 3 perfiles CSP mínimos (`estricto`, `worker-wasm`, `preview-web`), soporte para cursos de herramienta única (`lenguajes: []`), paneles propios (`panel_propio`) y protocolo `postMessage` v2 con los 4 estados obligatorios.
@@ -21,6 +21,7 @@
 - Curso y Taller Docker v2.5 (interruptor `entorno-docker`): los 8 niveles completos (`DOCK-1`…`DOCK-8`; 96 retos en 3 Partes `3+2+3`), simulador en RAM (`docker-sim.js` + `js-yaml`), analizador de `Dockerfile` y `compose.yml`, inspector de recursos, modal nativo «Docker real», CSP `estricto` y 96 validadores deterministas verificados sin tocar el DOM ni la red.
 - Cursos Git y Linux v2.5 (interruptores `entorno-git` y `entorno-linux`): 10 niveles de Git (`GIT-1…10`, 48 retos en 4 Partes) y 16 niveles de Linux (`LIN-1…16`, 72 retos en 5 Partes; `LIN-12`, sed y awk, va en la Parte 2 tras `LIN-6`, y la Parte 4 «Automatizar y administrar» trae `LIN-13`, scripts de bash, `LIN-14`, tar y gzip, `LIN-15`, sudo, apt y systemctl, y `LIN-16`, cron y ssh), simuladores puros en memoria con CSP `estricto` y 120 validadores deterministas. La última Parte de cada uno es el proyecto final (`GIT-10` en la 4 y `LIN-11` en la 5, 12 retos en 4 pasos).
 - Curso y Laboratorio de Ciberseguridad v2.5 (interruptor `entorno-seguridad`, **P3 — Ola 5**): 18 niveles (`SEG-1…16` con 64 retos, más `SEG-19` y `SEG-20` del equipo azul con 12 cada uno, en 4 Partes: Fundamentos, Blue Team, Red Team CTF `T17…T27` y Purple Team), diseño Etapa 9 unificado con guía plegable, pestañas móviles Consola/Kill Chain, guardia RoE RFC 5737 (`192.0.2.0/24`), CSP `estricto` y 64 validadores deterministas.
+- Curso SEO y GEO (ruta `seo`, va tras Web y usa el interruptor `entorno-web`): primer nivel `SEO-1` «Cómo te encuentra un buscador» (12 retos en 4 pasos: texto en HTML, enlaces `<a href>`, texto de enlace claro y `alt`), en el Taller Web. `seo.js` corrige leyendo el HTML con `DOMParser`, como un buscador, sin ejecutar el código. Los demás niveles están propuestos (SEO-2…10).
 - Cabeceras de seguridad con CSP estricta (sin código en línea); cada entorno tiene su perfil mínimo aislado.
 - Interruptores de funciones (`FLAGS`).
 - CI: formato, vet, pruebas con PostgreSQL real, govulncheck, prueba de pantalla en Chromium/Firefox/WebKit y construcción de la imagen.

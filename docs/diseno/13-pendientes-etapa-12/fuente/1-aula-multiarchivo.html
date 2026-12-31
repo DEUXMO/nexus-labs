@@ -1009,6 +1009,11 @@ mensaje = saludar(<span class="tok-s">"Ana"</span>)
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
 
+      // Para nombres de archivo que van dentro de atributos y texto del HTML.
+      function escaparNombre(s) {
+        return escapar(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
       function resaltar(codigo, tipo) {
         const lineas = codigo.split("\n");
         return lineas.map((ln) => {
@@ -1033,7 +1038,8 @@ mensaje = saludar(<span class="tok-s">"Ana"</span>)
           let badge = "";
           if (a.principal) badge = '<span class="tag-arch tag-principal">Principal</span>';
           else if (a.soloLectura) badge = '<span class="tag-arch">Solo lectura</span>';
-          return '<button type="button" class="' + cls + '" data-abrir="' + nombre + '"><span class="arch-izq">' + ico + '<span class="arch-nombre">' + nombre + '</span></span>' + badge + "</button>";
+          const n = escaparNombre(nombre);
+          return '<button type="button" class="' + cls + '" data-abrir="' + n + '"><span class="arch-izq">' + ico + '<span class="arch-nombre">' + n + '</span></span>' + badge + "</button>";
         }).join("");
         expArbol.innerHTML = carpetaHtml + items;
         expArbol.querySelectorAll("[data-abrir]").forEach((btn) => {
@@ -1046,8 +1052,9 @@ mensaje = saludar(<span class="tok-s">"Ana"</span>)
           const a = archivos[nombre];
           const cls = "tab-btn" + (nombre === activo ? " activo" : "");
           const ico = a.tipo === "py" ? '<span class="arch-ico ico-py">py</span>' : '<span class="arch-ico ico-txt">tx</span>';
-          const cerrar = a.principal ? "" : '<span class="tab-cerrar" data-cerrar="' + nombre + '" aria-label="Cerrar ' + nombre + '">×</span>';
-          return '<button type="button" class="' + cls + '" role="tab" aria-selected="' + (nombre === activo) + '" data-tab="' + nombre + '">' + ico + "<span>" + nombre + "</span>" + cerrar + "</button>";
+          const n = escaparNombre(nombre);
+          const cerrar = a.principal ? "" : '<span class="tab-cerrar" data-cerrar="' + n + '" aria-label="Cerrar ' + n + '">×</span>';
+          return '<button type="button" class="' + cls + '" role="tab" aria-selected="' + (nombre === activo) + '" data-tab="' + n + '">' + ico + "<span>" + n + "</span>" + cerrar + "</button>";
         }).join("");
         tabsLista.querySelectorAll("[data-tab]").forEach((btn) => {
           btn.addEventListener("click", (e) => {

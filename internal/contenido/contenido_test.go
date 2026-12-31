@@ -163,6 +163,33 @@ func TestCargarWeb(t *testing.T) {
 	}
 }
 
+func TestCargarSeo(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["seo"]
+	if c == nil || len(c.Partes) != 1 || len(c.Niveles) != 1 {
+		t.Fatalf("seo debe tener 1 parte y 1 nivel, tiene %v", c)
+	}
+	if c.Entorno != "web" || c.RequiereLenguaje() {
+		t.Errorf("metadatos de seo inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
+	}
+	// SEO-1: 12 retos (4 pasos de 3) en el taller Web, solo con index.html, styles.css y app.js.
+	n := c.Niveles[0]
+	if n.ID != "SEO-1" || len(n.Pasos) != 4 || len(n.Retos) != 12 {
+		t.Fatalf("SEO-1 debe tener 4 pasos y 12 retos: %+v", n)
+	}
+	for _, r := range n.Retos {
+		if c.EntornoDe(r) != "web" {
+			t.Errorf("%s: EntornoDe=%q, esperaba web", r.ID, c.EntornoDe(r))
+		}
+		if !strings.Contains(strings.Join(strings.Fields(string(r.Comprobar)), ""), `"validador":"`+r.ID+`"`) {
+			t.Errorf("%s: el validador debe llevar el id del reto: %s", r.ID, r.Comprobar)
+		}
+	}
+}
+
 func TestCargarDatos(t *testing.T) {
 	cursos, err := Cargar()
 	if err != nil {

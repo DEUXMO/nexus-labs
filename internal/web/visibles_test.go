@@ -181,7 +181,7 @@ func TestDesactivarElModulo(t *testing.T) {
 	admin.cambiar("lenguaje:programacion/cob", "no", "aviso=visibilidad")
 	admin.debe("/admin?confirmar=ruta:programacion", []string{`admin-modulo" open`, "Desactivar todo el módulo <strong>Programación</strong>"}, nil)
 	admin.cambiar("ruta:programacion", "no", "abrir=programacion&aviso=visibilidad")
-	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "6 guardados activos", fmt.Sprintf("%d en pausa (6 guardados)", totalLenguajes(s)), "1 de 7", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
+	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "6 guardados activos", fmt.Sprintf("%d en pausa (6 guardados)", totalLenguajes(s)), "1 de 8", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
 	admin.cambiar("lenguaje:programacion/js", "no", "error=modulo-pausa")
 
 	visita := &navegador{t: t, h: s.Handler()}
@@ -210,9 +210,9 @@ func TestOcultarUnaRuta(t *testing.T) {
 	admin.debe("/admin?confirmar=ruta:git", []string{"Ocultar <strong>Git</strong> no borra el avance", "Confirmar ocultar", "enciende <code>entorno-web</code> en <code>FLAGS</code>"}, []string{`admin-modulo" open`})
 	admin.cambiar("ruta:git", "no", "aviso=visibilidad#ruta-git")
 	visita.debe("/rutas/git", []string{"en pausa por ahora"}, nil)
-	admin.debe("/admin", []string{"Jefa ocultó <strong>04 Git</strong>.", "En borrador"}, nil)
+	admin.debe("/admin", []string{"Jefa ocultó <strong>05 Git</strong>.", "En borrador"}, nil)
 	admin.cambiar("ruta:git", "si", "aviso=visibilidad")
-	admin.debe("/admin", []string{"Jefa publicó <strong>04 Git</strong>."}, nil)
+	admin.debe("/admin", []string{"Jefa publicó <strong>05 Git</strong>."}, nil)
 	admin.cambiar("ruta:git", "si", "aviso=visibilidad") // ya estaba: no se anota dos veces
 	if h, _ := s.ajustes.Actividad(context.Background(), "", 10); len(h) != 2 {
 		t.Errorf("registro: %+v", h)
@@ -263,7 +263,7 @@ func TestPanelSinBase(t *testing.T) {
 	n := &navegador{t: t, h: s.Handler(), cookie: cookie}
 	n.debe("/admin?abrir=programacion", []string{"PostgreSQL sin respuesta.", "Reintentar conexión", "Interruptores bloqueados"}, nil)
 	_, body := n.get("/admin?abrir=programacion")
-	if hay, bloqueados := strings.Count(body, `class="admin-interruptor"`), strings.Count(body, `disabled></button>`); hay != 7+totalLenguajes(s) || bloqueados != hay {
+	if hay, bloqueados := strings.Count(body, `class="admin-interruptor"`), strings.Count(body, `disabled></button>`); hay != 8+totalLenguajes(s) || bloqueados != hay {
 		t.Errorf("%d interruptores, %d bloqueados", hay, bloqueados)
 	}
 	n.cambiar("ruta:programacion", "no", "error=sin-guardar")
