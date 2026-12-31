@@ -142,6 +142,11 @@
     return '';
   }
 
+  // Un error que salió de otro archivo del programa dice de cuál.
+  function enSuArchivo(e, lang) {
+    return 'En ' + e.archivo + (e.linea ? ', línea ' + e.linea : '') + ': ' + explicarError({ tipo: e.tipo, mensaje: e.mensaje, linea: null, texto: e.texto }, lang);
+  }
+
   // Un valor tal como lo escribiría el alumno en su lenguaje («True», "hola", 3.5).
   function mostrar(v, lang) {
     if (v === undefined) return lang === 'py' ? 'None' : 'undefined';
@@ -164,6 +169,7 @@
 
   // Revisa un caso ya ejecutado. Devuelve '' si está bien o el motivo si falla.
   function revisarCaso(caso, r, lang, spec, lineas) {
+    if (r.error && r.error.archivo) return enSuArchivo(r.error, lang);
     var llamada = r.error ? revisarLlamadas(caso, r, lang, spec, lineas) : '';
     if (llamada) return llamada;
     if (r.error) return faltaCrear(caso, r.error, lang, spec) || explicarError(r.error, lang);
@@ -260,6 +266,8 @@
     if (!partes.length && (caso.llamadas || []).length) {
       return 'Al probar ' + caso.llamadas.map(function (ll) { return describirLlamada(ll, lang, spec); }).join(', ');
     }
+    var otros = Object.keys(enLang(caso.archivos, lang) || {});
+    if (otros.length) partes.push('otro ' + otros.join(' y otro '));
     return partes.length ? 'Con ' + partes.join(', ') : 'Con los datos del enunciado';
   }
 
@@ -289,7 +297,7 @@
 
   function filasDe(caso, r, motivo, lang, spec, lineas) {
     var lls = caso.llamadas || [];
-    var datos = Object.keys(caso.entradas || {}).length ? describirEntradas(caso, lang, spec) : '';
+    var datos = Object.keys(caso.entradas || caso.archivos || {}).length ? describirEntradas(caso, lang, spec) : '';
     var callar = !!motivo && (caso.ocultar_esperado || !!enLang(caso.mensaje, lang));
     var filas = [];
     if (!r.error) {
@@ -321,7 +329,9 @@
   //   ejecutar(codigo, lang, nombresALeer) -> Promise<{ salida: [], vars: {}, tipos: {}, error: null | {...} }>
   // El resultado es el del primer caso que falla. Con «alFallar», que lo recibe en ese momento, los demás se
   // prueban también para la tabla: otro caso puede no terminar nunca, y quien llama pone el límite.
-  function evaluar(spec, codigo, lang, ejecutar, alFallar) {
+  // «archivos» son los demás archivos del programa; un caso puede cambiar alguno con su propio «archivos», para
+  // comprobar que el programa los usa de verdad.
+  function evaluar(spec, codigo, lang, ejecutar, alFallar, archivos) {
     var casos = spec.casos || [];
     var detalle = [];
     var primeraSalida = null; // lo que mostró el programa con los datos del enunciado
@@ -342,10 +352,11 @@
         programa += '\n' + codigoLlamadas(lls, lang, spec);
         leer = leer.concat(['__nexus_paso'], lls.map(function (_, k) { return '__nexus_r' + k; }));
       }
-      return Promise.resolve(ejecutar(programa, lang, leer)).then(function (r) {
+      var suyos = archivos && Object.assign({}, archivos, enLang(caso.archivos, lang) || {});
+      return Promise.resolve(ejecutar(programa, lang, leer, suyos)).then(function (r) {
         if (primeraSalida === null) primeraSalida = r.salida || [];
         // El texto de la línea del error ayuda a explicarlo (por ejemplo, si llama a una función).
-        if (r.error && r.error.linea && r.error.linea <= lineas) r.error.texto = programa.split('\n')[r.error.linea - 1];
+        if (r.error && !r.error.archivo && r.error.linea && r.error.linea <= lineas) r.error.texto = programa.split('\n')[r.error.linea - 1];
         var motivo = revisarCaso(caso, r, lang, spec, lineas);
         var cuando = describirEntradas(caso, lang, spec);
         detalle.push.apply(detalle, filasDe(caso, r, motivo, lang, spec, lineas));
@@ -355,8 +366,9 @@
             aprobado: false, mensaje: motivo, cuando: lls.length && !caso.entradas ? '' : cuando, detalle: detalle, salida: r.salida || [],
             comparar: compararPantallas(caso, r, motivo, lang),
             // Una línea más allá del código del alumno es de las llamadas de prueba: no se señala.
-            linea: r.error && r.error.linea && r.error.linea <= lineas ? r.error.linea : null,
-            original: r.error ? r.error.tipo + ': ' + r.error.mensaje : ''
+            linea: r.error && r.error.linea && (r.error.archivo || r.error.linea <= lineas) ? r.error.linea : null,
+            archivo: r.error && r.error.archivo || undefined,
+            original: r.error && r.error.tipo !== 'Archivo' ? r.error.tipo + ': ' + r.error.mensaje : ''
           };
           fallo.detalle = detalle.concat(sinProbar(casos.slice(i), lang, spec));
           if (r.error || !alFallar || i === casos.length) return fallo;
@@ -407,6 +419,11 @@
     var donde = e.linea ? ' (línea ' + e.linea + ')' : '';
     var msg = e.mensaje || '';
     var m;
+    if (e.tipo === 'Archivo') return msg; // lo escribe correr.js: ya va explicado
+    if ((m = msg.match(/^No module named '([^']+)'/))) return 'No existe el archivo ' + m[1] + '.py' + donde + '. Revisa cómo se llama en el explorador.';
+    if ((m = msg.match(/^cannot import name '([^']+)' from (?:partially initialized module )?'([^']+)'/))) return 'En ' + m[2] + '.py no hay nada llamado ' + m[1] + donde + '. Revisa el nombre.';
+    if (e.tipo === 'FileNotFoundError' && (m = msg.match(/: '([^']+)'/))) return 'No existe el archivo «' + m[1] + '»' + donde + '. Revisa cómo se llama en el explorador.';
+    if (/import statement outside a module|import declarations may only|Unexpected token 'export'|Unexpected identifier.*import/.test(msg)) return 'Revisa cómo está escrita la línea del import: import { nombre } from "./archivo.js";';
     if (e.tipo === 'Tiempo') {
       return 'Tu programa tardó demasiado y se detuvo. Suele pasar con un bucle que nunca termina: revisa que su condición llegue a cumplirse.';
     }
@@ -537,7 +554,7 @@
     return 'Tu programa se detuvo por un error' + donde + ': ' + (e.tipo || 'Error') + (msg ? ' («' + msg + '»)' : '') + '.';
   }
 
-  var api = { sustituir: sustituir, evaluar: evaluar, explicarError: explicarError, explicarAviso: explicarAviso, revisionDe: revisionDe, literal: literal };
+  var api = { sustituir: sustituir, evaluar: evaluar, explicarError: explicarError, enSuArchivo: enSuArchivo, explicarAviso: explicarAviso, revisionDe: revisionDe, literal: literal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.NexusComprobar = api;
 })(typeof self !== 'undefined' ? self : this);

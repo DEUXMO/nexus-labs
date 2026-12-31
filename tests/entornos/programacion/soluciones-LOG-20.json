@@ -1,0 +1,109 @@
+{
+ "LOG-20.1.1": {
+  "py": "from precios import total\n\nsubtotal = 28000\nenvio = 4500\npagar = total(subtotal, envio)\nprint(pagar)\n",
+  "js": "import { total } from \"./precios.js\";\n\nconst subtotal = 28000;\nconst envio = 4500;\nconst pagar = total(subtotal, envio);\nconsole.log(pagar);\n",
+  "mal": {
+   "py": [
+    "subtotal = 28000\nenvio = 4500\npagar = subtotal + envio\nprint(pagar)\n",
+    "subtotal = 28000\nenvio = 4500\npagar = total(subtotal, envio)\nprint(pagar)\n"
+   ],
+   "js": [
+    "const subtotal = 28000;\nconst envio = 4500;\nconst pagar = subtotal + envio;\nconsole.log(pagar);\n",
+    "import total from \"./precios.js\";\nconst subtotal = 28000;\nconst envio = 4500;\nconst pagar = total(subtotal, envio);\nconsole.log(pagar);\n"
+   ]
+  }
+ },
+ "LOG-20.1.2": {
+  "py": "from precios import total\n\nprint(total(7000, 500))\n",
+  "js": {
+   "main": "import { total } from \"./precios.js\";\n\nconsole.log(total(7000, 500));\n",
+   "precios.js": "export function total(subtotal, envio) {\n  return subtotal + envio;\n}\n"
+  },
+  "mal": {
+   "py": [
+    "from precios import suma\n\nprint(suma(7000, 500))\n"
+   ],
+   "js": [
+    "import { total } from \"./precios.js\";\n\nconsole.log(total(7000, 500));\n"
+   ]
+  }
+ },
+ "LOG-20.1.3": {
+  "py": {
+   "main": "from utilidades import con_descuento\n\nprint(con_descuento(20000, 15))\n",
+   "utilidades.py": "def con_descuento(precio, porcentaje):\n    return precio - precio * porcentaje / 100\n"
+  },
+  "js": {
+   "main": "import { conDescuento } from \"./utilidades.js\";\n\nconsole.log(conDescuento(20000, 15));\n",
+   "utilidades.js": "export function conDescuento(precio, porcentaje) {\n  return precio - precio * porcentaje / 100;\n}\n"
+  },
+  "mal": {
+   "py": [
+    "from utilidades import con_descuento\n\nprint(con_descuento(20000, 15))\n",
+    {
+     "main": "from utilidades import con_descuento\n\nprint(con_descuento(20000, 15))\n",
+     "utilidades.py": "def con_descuento(precio, porcentaje):\n    return preci - precio * porcentaje / 100\n"
+    },
+    "print(17000)\n"
+   ],
+   "js": [
+    "import { conDescuento } from \"./utilidades.js\";\n\nconsole.log(conDescuento(20000, 15));\n",
+    {
+     "main": "import { conDescuento } from \"./utilidades.js\";\n\nconsole.log(conDescuento(20000, 15));\n",
+     "utilidades.js": "export function conDescuento(precio, porcentaje) {\n  return preci - precio * porcentaje / 100;\n}\n"
+    },
+    "console.log(17000);\n"
+   ]
+  }
+ },
+ "LOG-20.2.1": {
+  "py": "import json\n\nwith open(\"precios.json\") as archivo:\n    precios = json.load(archivo)\n\nprecio_leche = precios[\"leche\"]\nprint(precio_leche)\n",
+  "js": "import precios from \"./precios.json\" with { type: \"json\" };\n\nconst precioLeche = precios[\"leche\"];\nconsole.log(precioLeche);\n",
+  "mal": {
+   "py": [
+    "precio_leche = 4200\nprint(precio_leche)\n",
+    "import json\nwith open(\"precio.json\") as archivo:\n    precios = json.load(archivo)\nprecio_leche = precios[\"leche\"]\nprint(precio_leche)\n"
+   ],
+   "js": [
+    "const precioLeche = 4200;\nconsole.log(precioLeche);\n",
+    "import { precios } from \"./precios.json\";\nconst precioLeche = precios[\"leche\"];\nconsole.log(precioLeche);\n"
+   ]
+  }
+ },
+ "LOG-20.2.2": {
+  "py": "import json\n\nwith open(\"precios.json\") as archivo:\n    precios = json.load(archivo)\n\ntotal = precios[\"pan\"] + precios[\"leche\"]\nprint(total)\n",
+  "js": "import precios from \"./precios.json\" with { type: \"json\" };\n\nconst total = precios.pan + precios.leche;\nconsole.log(total);\n",
+  "mal": {
+   "py": [
+    "precios = {\"pan\": 3000, \"leche\": 4200}\n\ntotal = precios[\"pan\"] + precios[\"leche\"]\nprint(total)\n"
+   ],
+   "js": [
+    "const precios = { pan: 3000, leche: 4200 };\n\nconst total = precios.pan + precios.leche;\nconsole.log(total);\n"
+   ]
+  }
+ },
+ "LOG-20.2.3": {
+  "py": {
+   "main": "import json\nfrom caja import cobrar\n\nwith open(\"precios.json\") as archivo:\n    precios = json.load(archivo)\n\ncompra = {\"pan\": 2, \"leche\": 1}\nprint(cobrar(precios, compra))\n",
+   "caja.py": "def cobrar(precios, compra):\n    total = 0\n    for producto, unidades in compra.items():\n        total += precios[producto] * unidades\n    return total\n"
+  },
+  "js": {
+   "main": "import { cobrar } from \"./caja.js\";\nimport precios from \"./precios.json\" with { type: \"json\" };\n\nconst compra = { pan: 2, leche: 1 };\nconsole.log(cobrar(precios, compra));\n",
+   "caja.js": "export function cobrar(precios, compra) {\n  let total = 0;\n  for (const [producto, unidades] of Object.entries(compra)) {\n    total += precios[producto] * unidades;\n  }\n  return total;\n}\n"
+  },
+  "mal": {
+   "py": [
+    {
+     "main": "from caja import cobrar\n\nprint(cobrar({\"pan\": 3000, \"leche\": 4200}, {\"pan\": 2, \"leche\": 1}))\n",
+     "caja.py": "def cobrar(precios, compra):\n    total = 0\n    for producto, unidades in compra.items():\n        total += precios[producto] * unidades\n    return total\n"
+    }
+   ],
+   "js": [
+    {
+     "main": "import { cobrar } from \"./caja.js\";\n\nconsole.log(cobrar({ pan: 3000, leche: 4200 }, { pan: 2, leche: 1 }));\n",
+     "caja.js": "export function cobrar(precios, compra) {\n  let total = 0;\n  for (const [producto, unidades] of Object.entries(compra)) {\n    total += precios[producto] * unidades;\n  }\n  return total;\n}\n"
+    }
+   ]
+  }
+ }
+}

@@ -37,6 +37,8 @@ type vistaAdmin struct {
 	Rutas     []adminRuta
 	Actividad []adminActividad
 
+	Candado *adminCandado // nil con «progresion-guiada» apagado
+
 	Fuentes *vistaFuentes // nil si no se pudieron leer
 
 	// Página de cuentas (/admin/cuentas).
@@ -104,7 +106,7 @@ const (
 const claveRolAdmin = "cuenta:" + cuentas.RolAdministrador
 
 // prefijosRegistro son los filtros del registro.
-var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:", "fuentes": prefijoFuente}
+var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:", "fuentes": prefijoFuente, "orden": prefijoCandado}
 
 // rutasAdmin arma las filas del panel. confirmar es la clave que espera confirmación; abrir, el módulo desplegado.
 func (s *Server) rutasAdmin(confirmar, abrir string) []adminRuta {
@@ -178,6 +180,16 @@ func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
 			}
 		} else if strings.HasPrefix(c.Clave, prefijoFuente) {
 			a.Hizo, a.Nombre, a.Tipo = "revisó las novedades de", c.Sobre, "Fuentes"
+		} else if resto, ok := strings.CutPrefix(c.Clave, prefijoCandado); ok {
+			a.Tipo, a.Hizo, a.Nombre = "Orden", "quitó el candado de los niveles en", "toda la academia"
+			if c.Activo {
+				a.Hizo = "puso el candado de los niveles en"
+			}
+			for i, r := range Rutas {
+				if r.Slug == resto {
+					a.Nombre = numeroModulo(i) + " " + r.Name
+				}
+			}
 		} else if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
 			for i, r := range Rutas {
 				if r.Slug != slug {
@@ -213,6 +225,15 @@ func (s *Server) handleAdminVisibilidad(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	clave, activo := r.PostFormValue("clave"), r.PostFormValue("activo") == "si"
+	if slug, ok := s.buscarCandado(clave); ok && (activo || r.PostFormValue("activo") == "no") {
+		q := url.Values{"aviso": {"visibilidad"}}
+		if err := s.ajustes.Cambiar(r.Context(), ajustes.Cambio{QuienID: u.ID, Quien: u.Nombre, Clave: clave, Activo: activo}, permitirCandado(slug, activo)); err != nil {
+			s.log.Error("cambiar candado", "clave", clave, "err", err)
+			q = url.Values{"error": {"sin-guardar"}}
+		}
+		http.Redirect(w, r, "/admin?"+q.Encode()+"#orden", http.StatusSeeOther)
+		return
+	}
 	slug, lenguaje, existe := s.buscarClave(clave)
 	err := errClaveDesconocida
 	if existe && (activo || r.PostFormValue("activo") == "no") {
@@ -352,6 +373,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			BaseActiva:    baseActiva,
 			Flags:         listaFlags,
 			Rutas:         s.rutasAdmin(r.URL.Query().Get("confirmar"), r.URL.Query().Get("abrir")),
+			Candado:       s.candadoAdmin(r.URL.Query().Get("confirmar")),
 			Actividad:     s.actividadAdmin(cambios),
 			Fuentes:       oficiales,
 			SinBase:       s.db != nil && !baseActiva,

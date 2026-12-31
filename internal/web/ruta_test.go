@@ -152,7 +152,7 @@ func TestEnlaceMiCuentaYAvisoComprobar(t *testing.T) {
 }
 
 func TestRutaPartesYResumenes(t *testing.T) {
-	c := cursoProgramacion(t)
+	c := cursoProgramacion(t).SinPartesApagadas(func(string) bool { return false })
 
 	// 1. Sin avance: todos los niveles traen resumen, Parte 1 es Actual y sus totales cuadran (5+3+4+3+2+2=19).
 	niveles, _ := calcularRuta(c, map[string]bool{})
@@ -224,11 +224,15 @@ func TestRutaPartesYResumenes(t *testing.T) {
 		"Parte 4 · Algoritmos",
 		"Parte 5 · Objetos",
 		"Parte 6 · Calidad del código",
-		"Mostrar mensajes en pantalla y guardar datos en cajas con nombre.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("a /rutas/programacion le falta %q", want)
 		}
+	}
+	// Decisión del dueño (2026-12-31): las tarjetas de nivel de Programación van sin descripción,
+	// como en la app anterior; el resumen sigue en los datos.
+	if strings.Contains(body, "tarjeta-nivel-resumen") {
+		t.Error("las tarjetas de /rutas/programacion no deben llevar descripción")
 	}
 
 	if calcularPartes(nil, nil, 0, "") != nil {

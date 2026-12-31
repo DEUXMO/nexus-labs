@@ -54,14 +54,14 @@ function cargarPython() {
 
 function ejecutor() {
   return cargarPython().then(function (correrPython) {
-    return function (codigo, lang, leer) {
-      return lang === 'py' ? NexusCorrer.correrPY(correrPython, codigo, leer) : NexusCorrer.correrJS(codigo, leer);
+    return function (codigo, lang, leer, archivos) {
+      return lang === 'py' ? NexusCorrer.correrPY(correrPython, codigo, leer, archivos) : NexusCorrer.correrJS(codigo, leer, archivos);
     };
   });
 }
 
 function ejecutorJS() {
-  return Promise.resolve(function (codigo, lang, leer) { return NexusCorrer.correrJS(codigo, leer); });
+  return Promise.resolve(function (codigo, lang, leer, archivos) { return NexusCorrer.correrJS(codigo, leer, archivos); });
 }
 
 function pedirAyudas() {
@@ -92,7 +92,7 @@ function motor(lang, carpeta) {
 }
 
 function original(error) {
-  return error ? error.tipo + ': ' + error.mensaje : '';
+  return error && error.tipo !== 'Archivo' ? error.tipo + ': ' + error.mensaje : '';
 }
 
 self.onmessage = function (e) {
@@ -118,9 +118,10 @@ self.onmessage = function (e) {
   var listo = m.lang === 'py' ? ejecutor() : ejecutorJS();
   listo.then(function (ejecutar) {
     if (m.tipo === 'ejecutar') {
-      return Promise.resolve(ejecutar(m.codigo, m.lang, [])).then(function (r) {
+      return Promise.resolve(ejecutar(m.codigo, m.lang, [], m.archivos)).then(function (r) {
         var error = r.error ? {
-          mensaje: NexusComprobar.explicarError(r.error, m.lang),
+          mensaje: r.error.archivo ? NexusComprobar.enSuArchivo(r.error, m.lang) : NexusComprobar.explicarError(r.error, m.lang),
+          archivo: r.error.archivo,
           linea: r.error.linea,
           original: original(r.error)
         } : null;
@@ -138,7 +139,7 @@ self.onmessage = function (e) {
     if (m.tipo === 'comprobar') {
       return NexusComprobar.evaluar(m.comprobar || {}, m.codigo, m.lang, ejecutar, function (r) {
         self.postMessage({ id: m.id, parcial: r });
-      }).then(function (r) { responder(completar(r, m)); });
+      }, m.archivos).then(function (r) { responder(completar(r, m)); });
     }
     fallar('mensaje desconocido');
   }).catch(fallar);

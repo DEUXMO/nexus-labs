@@ -1,0 +1,450 @@
+{
+ "id": "LOG-20",
+ "nombre": "Un programa, varios archivos",
+ "pasos": [
+  "Funciones en otro archivo",
+  "Datos en otro archivo"
+ ],
+ "retos": [
+  {
+   "id": "LOG-20.1.1",
+   "paso": 1,
+   "tipo": "base",
+   "titulo": "Traer una función",
+   "explicacion": {
+    "py": "Cuando un programa crece, conviene guardar las funciones útiles en otro archivo. Así `main.py` queda corto y fácil de leer.\n\nPara usar una función de otro archivo se trae con `from archivo import funcion`. El nombre del archivo va **sin** `.py`.",
+    "js": "Cuando un programa crece, conviene guardar las funciones útiles en otro archivo. Así `main.js` queda corto y fácil de leer.\n\nPara usar una función de otro archivo se trae con `import { funcion } from \"./archivo.js\";`. El `./` significa «en esta misma carpeta»."
+   },
+   "ejemplo": {
+    "py": "# saludos.py\ndef saludar(nombre):\n    return \"Hola, \" + nombre\n\n# main.py\nfrom saludos import saludar\nprint(saludar(\"Ana\"))  # Hola, Ana",
+    "js": "// saludos.js\nexport function saludar(nombre) {\n  return \"Hola, \" + nombre;\n}\n\n// main.js\nimport { saludar } from \"./saludos.js\";\nconsole.log(saludar(\"Ana\")); // Hola, Ana"
+   },
+   "tarea": {
+    "py": "En `precios.py` ya está la función `total(subtotal, envio)`. Desde `main.py`, tráela, guarda en `pagar` lo que devuelve con `subtotal` y `envio`, y muestra `pagar`.",
+    "js": "En `precios.js` ya está la función `total(subtotal, envio)`. Desde `main.js`, tráela, guarda en `pagar` lo que devuelve con `subtotal` y `envio`, y muestra `pagar`."
+   },
+   "pista": {
+    "py": "La primera línea es `from precios import total`. Al final, `pagar = total(subtotal, envio)` y `print(pagar)`.",
+    "js": "La primera línea es `import { total } from \"./precios.js\";`. Al final, `const pagar = total(subtotal, envio);` y `console.log(pagar);`."
+   },
+   "inicial": {
+    "py": "# Trae aquí la función total\n\nsubtotal = 28000\nenvio = 4500\n",
+    "js": "// Trae aquí la función total\n\nconst subtotal = 28000;\nconst envio = 4500;\n"
+   },
+   "archivos": {
+    "py": [
+     {
+      "nombre": "precios.py",
+      "codigo": "def total(subtotal, envio):\n    return subtotal + envio\n",
+      "fijo": true
+     }
+    ],
+    "js": [
+     {
+      "nombre": "precios.js",
+      "codigo": "export function total(subtotal, envio) {\n  return subtotal + envio;\n}\n",
+      "fijo": true
+     }
+    ]
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "pagar": 32500
+      },
+      "muestra": [
+       "32500"
+      ]
+     },
+     {
+      "entradas": {
+       "subtotal": 1000,
+       "envio": 200
+      },
+      "variables": {
+       "pagar": 1200
+      }
+     },
+     {
+      "archivos": {
+       "py": {
+        "precios.py": "def total(subtotal, envio):\n    return subtotal + envio + 1000\n"
+       },
+       "js": {
+        "precios.js": "export function total(subtotal, envio) {\n  return subtotal + envio + 1000;\n}\n"
+       }
+      },
+      "variables": {
+       "pagar": 33500
+      },
+      "mensaje": {
+       "py": "El resultado es correcto, pero la suma está hecha en main.py. Usa la función total de precios.py.",
+       "js": "El resultado es correcto, pero la suma está hecha en main.js. Usa la función total de precios.js."
+      }
+     }
+    ]
+   },
+   "exito": "Tu programa ya usa código de otro archivo. Si mañana cambia el cálculo, se cambia en un solo sitio."
+  },
+  {
+   "id": "LOG-20.1.2",
+   "paso": 1,
+   "tipo": "trampa",
+   "titulo": "No encuentra el archivo",
+   "explicacion": {
+    "py": "El `import` solo funciona si los nombres son **exactos**: el del archivo y el de la función.\n\nSi algo no coincide, el programa se detiene en esa línea y no llega a hacer nada más.",
+    "js": "El `import` solo funciona si todo es **exacto**: el `./` delante del archivo, su nombre y el de la función.\n\nAdemás, una función solo se puede traer si su archivo la comparte, con `export` delante."
+   },
+   "ejemplo": {
+    "py": "# El archivo se llama saludos.py\n\nfrom saludo import saludar   # no existe\nfrom saludos import saludar  # bien",
+    "js": "// saludos.js\nfunction saludar() {}        // solo se usa aquí\nexport function despedir() {} // se puede traer"
+   },
+   "tarea": {
+    "py": "Este programa debería mostrar `7500`, pero se detiene en la primera línea. Mira cómo se llaman el archivo y la función en el explorador, y arregla el `import` de `main.py`.",
+    "js": "Este programa debería mostrar `7500`, pero se detiene en la primera línea. Hay un fallo en el `import` de `main.js` y otro en `precios.js`. Arregla los dos."
+   },
+   "pista": {
+    "py": "El archivo es `precios.py`, así que se escribe `from precios import`. La función se llama `total`, no `suma`.",
+    "js": "En `main.js` falta el `./`: `\"./precios.js\"`. En `precios.js`, escribe `export` delante de `function`."
+   },
+   "inicial": {
+    "py": "from precio import suma\n\nprint(suma(7000, 500))\n",
+    "js": "import { total } from \"precios.js\";\n\nconsole.log(total(7000, 500));\n"
+   },
+   "archivos": {
+    "py": [
+     {
+      "nombre": "precios.py",
+      "codigo": "def total(subtotal, envio):\n    return subtotal + envio\n",
+      "fijo": true
+     }
+    ],
+    "js": [
+     {
+      "nombre": "precios.js",
+      "codigo": "function total(subtotal, envio) {\n  return subtotal + envio;\n}\n"
+     }
+    ]
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "salida": [
+       "7500"
+      ]
+     }
+    ]
+   },
+   "exito": "Los nombres ya coinciden. Cuando un import falle, lo primero es mirar el explorador."
+  },
+  {
+   "id": "LOG-20.1.3",
+   "paso": 1,
+   "tipo": "caso",
+   "titulo": "Escribe tú el otro archivo",
+   "explicacion": "Una tienda aplica descuentos en muchas pantallas. En vez de repetir la cuenta en cada una, la guarda en un archivo de utilidades y todas la traen de ahí.\n\nAhora trabajas en **dos archivos**: cambia de uno a otro con las pestañas que hay encima del código.",
+   "ejemplo": {
+    "py": "# precio   descuento   queda\n# 100      20 %        80\n# 50       10 %        45",
+    "js": "// precio   descuento   queda\n// 100      20 %        80\n// 50       10 %        45"
+   },
+   "tarea": {
+    "py": "En `utilidades.py`, completa `con_descuento(precio, porcentaje)`: devuelve el precio con el descuento ya restado. En `main.py`, tráela y muestra cuánto cuesta algo de `20000` con un `15` % de descuento.",
+    "js": "En `utilidades.js`, completa `conDescuento(precio, porcentaje)`: devuelve el precio con el descuento ya restado. En `main.js`, tráela y muestra cuánto cuesta algo de `20000` con un `15` % de descuento."
+   },
+   "pista": {
+    "py": "En `utilidades.py`: `return precio - precio * porcentaje / 100`. En `main.py`: `from utilidades import con_descuento` y `print(con_descuento(20000, 15))`.",
+    "js": "En `utilidades.js`: `return precio - precio * porcentaje / 100;`. En `main.js`: `import { conDescuento } from \"./utilidades.js\";` y `console.log(conDescuento(20000, 15));`."
+   },
+   "inicial": {
+    "py": "# Trae la función y muestra el precio final\n",
+    "js": "// Trae la función y muestra el precio final\n"
+   },
+   "archivos": {
+    "py": [
+     {
+      "nombre": "utilidades.py",
+      "codigo": "def con_descuento(precio, porcentaje):\n    # Devuelve el precio con el descuento restado\n    pass\n"
+     }
+    ],
+    "js": [
+     {
+      "nombre": "utilidades.js",
+      "codigo": "export function conDescuento(precio, porcentaje) {\n  // Devuelve el precio con el descuento restado\n}\n"
+     }
+    ]
+   },
+   "comprobar": {
+    "nombres": {
+     "con_descuento": "conDescuento"
+    },
+    "casos": [
+     {
+      "muestra": [
+       "17000"
+      ]
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "con_descuento",
+        "args": [
+         100,
+         20
+        ],
+        "devuelve": 80
+       },
+       {
+        "funcion": "con_descuento",
+        "args": [
+         50,
+         10
+        ],
+        "devuelve": 45
+       },
+       {
+        "funcion": "con_descuento",
+        "args": [
+         900,
+         0
+        ],
+        "devuelve": 900
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Dos archivos y un solo programa. Así se organiza el código de verdad: cada archivo, con su tarea."
+  },
+  {
+   "id": "LOG-20.2.1",
+   "paso": 2,
+   "tipo": "base",
+   "titulo": "Leer un archivo de datos",
+   "explicacion": {
+    "py": "Los datos que cambian a menudo, como los precios, no se escriben dentro del programa: van en su propio archivo. Uno muy usado es **JSON**, que se parece a un diccionario.\n\n`open` abre el archivo y `json.load` lo convierte en un diccionario. Con `with`, el archivo se cierra solo al terminar.",
+    "js": "Los datos que cambian a menudo, como los precios, no se escriben dentro del programa: van en su propio archivo. Uno muy usado es **JSON**, que se parece a un objeto.\n\nSe trae entero, sin llaves, y al final se dice que es JSON: `with { type: \"json\" }`."
+   },
+   "ejemplo": {
+    "py": "# edades.json tiene {\"Ana\": 30}\nimport json\n\nwith open(\"edades.json\") as archivo:\n    edades = json.load(archivo)\n\nprint(edades[\"Ana\"])  # 30",
+    "js": "// edades.json tiene {\"Ana\": 30}\nimport edades from \"./edades.json\"\n  with { type: \"json\" };\n\nconsole.log(edades[\"Ana\"]); // 30"
+   },
+   "tarea": {
+    "py": "Lee `precios.json`, guarda en `precio_leche` el precio de `\"leche\"` y muéstralo.",
+    "js": "Trae `precios.json`, guarda en `precioLeche` el precio de `\"leche\"` y muéstralo."
+   },
+   "pista": {
+    "py": "Son las líneas del ejemplo con `precios.json`. Después, `precio_leche = precios[\"leche\"]` y `print(precio_leche)`.",
+    "js": "Empieza con `import precios from \"./precios.json\" with { type: \"json\" };`. Después, `const precioLeche = precios[\"leche\"];` y muéstralo."
+   },
+   "inicial": {
+    "py": "import json\n\n# Abre precios.json y busca el precio de la leche\n",
+    "js": "// Trae precios.json y busca el precio de la leche\n"
+   },
+   "archivos": {
+    "py": [
+     {
+      "nombre": "precios.json",
+      "codigo": "{\n  \"pan\": 3000,\n  \"leche\": 4200\n}\n",
+      "fijo": true
+     }
+    ],
+    "js": [
+     {
+      "nombre": "precios.json",
+      "codigo": "{\n  \"pan\": 3000,\n  \"leche\": 4200\n}\n",
+      "fijo": true
+     }
+    ]
+   },
+   "comprobar": {
+    "nombres": {
+     "precio_leche": "precioLeche"
+    },
+    "casos": [
+     {
+      "variables": {
+       "precio_leche": 4200
+      },
+      "muestra": [
+       "4200"
+      ]
+     },
+     {
+      "archivos": {
+       "py": {
+        "precios.json": "{\"pan\": 1, \"leche\": 5000}"
+       },
+       "js": {
+        "precios.json": "{\"pan\": 1, \"leche\": 5000}"
+       }
+      },
+      "variables": {
+       "precio_leche": 5000
+      },
+      "mensaje": "Cambié el precio en precios.json y tu programa sigue con el de antes. Léelo del archivo."
+     }
+    ]
+   },
+   "exito": "Ahora los precios se cambian sin tocar el programa."
+  },
+  {
+   "id": "LOG-20.2.2",
+   "paso": 2,
+   "tipo": "trampa",
+   "titulo": "Los precios se quedaron viejos",
+   "explicacion": "Copiar los datos dentro del programa parece más rápido, pero crea **dos verdades**: la del archivo y la del código. El día que cambia una, la otra se queda vieja y nadie avisa.\n\nLos datos se guardan en un solo sitio y el programa los lee de ahí.",
+   "ejemplo": {
+    "py": "# Mal: copia de los datos\nedades = {\"Ana\": 29}\n\n# Bien: siempre los del archivo\nwith open(\"edades.json\") as archivo:\n    edades = json.load(archivo)",
+    "js": "// Mal: copia de los datos\nconst edades = { Ana: 29 };\n\n// Bien: siempre los del archivo\nimport edades from \"./edades.json\"\n  with { type: \"json\" };"
+   },
+   "tarea": "Este programa cobra `6700`, pero el pan ya subió en `precios.json`. Quita la copia de los precios y léelos del archivo, para que siempre cobre bien.",
+   "pista": {
+    "py": "Añade `import json` arriba y cambia la línea `precios = {...}` por el `with open(\"precios.json\") as archivo:` del ejemplo.",
+    "js": "Borra la línea `const precios = {...};` y pon arriba `import precios from \"./precios.json\" with { type: \"json\" };`."
+   },
+   "inicial": {
+    "py": "precios = {\"pan\": 2500, \"leche\": 4200}\n\ntotal = precios[\"pan\"] + precios[\"leche\"]\nprint(total)\n",
+    "js": "const precios = { pan: 2500, leche: 4200 };\n\nconst total = precios.pan + precios.leche;\nconsole.log(total);\n"
+   },
+   "archivos": {
+    "py": [
+     {
+      "nombre": "precios.json",
+      "codigo": "{\n  \"pan\": 3000,\n  \"leche\": 4200\n}\n",
+      "fijo": true
+     }
+    ],
+    "js": [
+     {
+      "nombre": "precios.json",
+      "codigo": "{\n  \"pan\": 3000,\n  \"leche\": 4200\n}\n",
+      "fijo": true
+     }
+    ]
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "variables": {
+       "total": 7200
+      },
+      "mensaje": "El total no usa los precios de precios.json."
+     },
+     {
+      "archivos": {
+       "py": {
+        "precios.json": "{\"pan\": 100, \"leche\": 50}"
+       },
+       "js": {
+        "precios.json": "{\"pan\": 100, \"leche\": 50}"
+       }
+      },
+      "variables": {
+       "total": 150
+      },
+      "mensaje": "Cambié los precios del archivo y el total no cambió. Lee precios.json en vez de copiar los números."
+     }
+    ]
+   },
+   "exito": "Una sola verdad: la del archivo. El programa cobra bien aunque los precios cambien cada día."
+  },
+  {
+   "id": "LOG-20.2.3",
+   "paso": 2,
+   "tipo": "caso",
+   "titulo": "La cuenta de la tienda",
+   "explicacion": "Un programa de verdad reparte el trabajo: los **datos** en un archivo, los **cálculos** en otro y un archivo principal que los une.\n\nLa tienda guarda sus precios en `precios.json`. Una compra dice cuántas unidades se lleva el cliente de cada producto.",
+   "ejemplo": {
+    "py": "# precios:  pan 3000, leche 4200\n# compra:   pan 2,    leche 1\n#\n# 2 x 3000 + 1 x 4200 = 10200",
+    "js": "// precios:  pan 3000, leche 4200\n// compra:   pan 2,    leche 1\n//\n// 2 x 3000 + 1 x 4200 = 10200"
+   },
+   "tarea": {
+    "py": "En `caja.py`, completa `cobrar(precios, compra)`: devuelve lo que cuesta toda la compra. En `main.py`, lee `precios.json`, trae `cobrar` y muestra cuánto cuesta la `compra`.",
+    "js": "En `caja.js`, completa `cobrar(precios, compra)`: devuelve lo que cuesta toda la compra. En `main.js`, trae `precios.json` y `cobrar`, y muestra cuánto cuesta la `compra`."
+   },
+   "pista": {
+    "py": "En `caja.py`, recorre `compra.items()` y suma `precios[producto] * unidades`. En `main.py` hacen falta `import json`, `from caja import cobrar` y el `with open(...)`.",
+    "js": "En `caja.js`, recorre `Object.entries(compra)` y suma `precios[producto] * unidades`. En `main.js` hacen falta dos `import`: el de `cobrar`, con llaves, y el de los precios, sin ellas."
+   },
+   "inicial": {
+    "py": "compra = {\"pan\": 2, \"leche\": 1}\n\n# Lee los precios y muestra lo que cuesta la compra\n",
+    "js": "const compra = { pan: 2, leche: 1 };\n\n// Trae los precios y muestra lo que cuesta la compra\n"
+   },
+   "archivos": {
+    "py": [
+     {
+      "nombre": "caja.py",
+      "codigo": "def cobrar(precios, compra):\n    # Suma precio por unidades de cada producto\n    pass\n"
+     },
+     {
+      "nombre": "precios.json",
+      "codigo": "{\n  \"pan\": 3000,\n  \"leche\": 4200\n}\n",
+      "fijo": true
+     }
+    ],
+    "js": [
+     {
+      "nombre": "caja.js",
+      "codigo": "export function cobrar(precios, compra) {\n  // Suma precio por unidades de cada producto\n}\n"
+     },
+     {
+      "nombre": "precios.json",
+      "codigo": "{\n  \"pan\": 3000,\n  \"leche\": 4200\n}\n",
+      "fijo": true
+     }
+    ]
+   },
+   "comprobar": {
+    "casos": [
+     {
+      "muestra": [
+       "10200"
+      ]
+     },
+     {
+      "archivos": {
+       "py": {
+        "precios.json": "{\"pan\": 10, \"leche\": 7}"
+       },
+       "js": {
+        "precios.json": "{\"pan\": 10, \"leche\": 7}"
+       }
+      },
+      "muestra": [
+       "27"
+      ],
+      "mensaje": "Cambié los precios del archivo y el total no cambió. Lee precios.json en main."
+     },
+     {
+      "llamadas": [
+       {
+        "funcion": "cobrar",
+        "args": [
+         {
+          "sal": 5
+         },
+         {
+          "sal": 3
+         }
+        ],
+        "devuelve": 15
+       },
+       {
+        "funcion": "cobrar",
+        "args": [
+         {
+          "sal": 5
+         },
+         {}
+        ],
+        "devuelve": 0
+       }
+      ]
+     }
+    ]
+   },
+   "exito": "Datos, cálculos y programa principal, cada uno en su archivo. Terminaste el nivel."
+  }
+ ]
+}
