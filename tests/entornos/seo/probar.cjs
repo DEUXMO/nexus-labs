@@ -16,6 +16,25 @@ const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web
 vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'seo.js'), 'utf8'), { filename: 'seo.js' });
 assert(global.SeoComprobar, 'SeoComprobar no quedó expuesto');
 
+// Inspector: robots.txt se lee como dice el RFC 9309.
+vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'inspector-seo.js'), 'utf8'), { filename: 'inspector-seo.js' });
+const puede = global.SeoInspector.puede;
+for (const [robots, agente, ruta, espera] of [
+  ['', 'Googlebot', '/', true],
+  ['User-agent: *\nDisallow: /', 'Googlebot', '/', false],
+  ['User-agent: *\nDisallow:', 'Googlebot', '/', true],
+  ['User-agent: *\nDisallow: /admin', 'Googlebot', '/', true],
+  ['User-agent: *\nDisallow: /admin # privado', 'Googlebot', '/admin/x', false],
+  ['User-agent: *\nDisallow: /\nAllow: /cursos', 'Googlebot', '/cursos/1', true],
+  ['User-agent: *\nDisallow: /a\nAllow: /a', 'Googlebot', '/a', true],
+  ['User-agent: *\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /', 'OAI-SearchBot', '/', true],
+  ['User-agent: *\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /', 'ClaudeBot', '/', false],
+  ['User-agent: ClaudeBot\nUser-agent: PerplexityBot\nDisallow: /', 'claudebot', '/', false],
+  ['User-agent: ClaudeBot\nDisallow: /', 'Googlebot', '/', true],
+  ['User-agent: *\nDisallow: /*.pdf$', 'Googlebot', '/a.pdf', false],
+  ['User-agent: *\nDisallow: /*.pdf$', 'Googlebot', '/a.pdf?x', true],
+]) assert.strictEqual(puede(robots, agente, ruta), espera, `robots.txt: ${agente} ${ruta} en ${JSON.stringify(robots)}`);
+
 const indice = JSON.parse(fs.readFileSync(path.join(dirContenido, 'indice.json'), 'utf8'));
 const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
 const retos = indice.niveles.flatMap((n) => JSON.parse(fs.readFileSync(path.join(dirContenido, `${n.id}.json`), 'utf8')).retos);

@@ -325,6 +325,7 @@
     var doc = construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, codigo);
     vaciarBandeja();
     visorPrevio.srcdoc = doc;
+    root.SeoInspector.pintar();
   }
 
   function copiarArchivosPlano() {
@@ -343,6 +344,7 @@
         archivos: copiarArchivosPlano(),
         generacion: gen
       });
+      root.SeoInspector.pintar(); // el inspector va al ritmo de lo que escribe
     }, 250);
   }
 
@@ -378,6 +380,8 @@
     if (matchMedia('(max-width: 720px)').matches) mostrarVistaMovil('vista'); else actualizar();
   }
   NexusTeclas.poner(editorEl, { abre: function () { return /[{([]\s*$/; }, correr: correrTecla, barra: document.getElementById('simbolos') });
+
+  root.SeoInspector.preparar(copiarArchivosPlano);
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);
@@ -417,6 +421,7 @@
 
     pestanaElegida = false;
     abrirBandeja('consola');
+    root.SeoInspector.mostrar(/^SEO-/.test(valId));
     pintarFondo();
     mostrarVistaMovil('codigo', false);
     actualizarVistaPrevia();

@@ -1143,10 +1143,39 @@ if (process.env.WEB === '1') {
     const hrefSigWeb = await page.getAttribute('#siguiente', 'href');
     ok(`${id}: WEB-1.1.1 aprobado suma 10 XP y enlaza a WEB-1.2.1`,
       (await page.textContent('#xp')) === '10' && hrefSigWeb === '/aula/web/WEB-1.2.1');
+    ok(`${id}: en Web no sale el inspector de SEO`, !(await marcoWeb.locator('#insp-pestanas').isVisible()));
     const dPadreW = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const dMarcoW = await marcoWeb.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
     ok(`${id}: Taller Web sin scroll horizontal`, dPadreW <= 0 && dMarcoW <= 0, `padre=${dPadreW}px taller=${dMarcoW}px`);
     await page.screenshot({ path: `${OUT}${id}.png` });
+
+    // Inspector de SEO y GEO: cómo ven la página un buscador y un robot de IA. Va al ritmo de lo que se escribe y no ejecuta nada.
+    await ir(page, BASE + '/aula/seo/SEO-2.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoSeo = await tallerDibujado(page);
+    const editorSeo = marcoSeo.locator('#editor-codigo');
+    await editorSeo.waitFor({ state: 'visible' });
+    await escribir(editorSeo, '<!DOCTYPE html>\n<html lang="es">\n<head>\n<title>Curso de Python | Academia Sol</title>\n<meta name="description" content="Retos cortos desde cero.">\n<script type="application/ld+json">{"@type":"Course","name":"<b>Python</b>"}</script>\n<script type="application/ld+json">{mal}</script>\n</head>\n<body>\n<h1>Curso de Python</h1>\n<p>Aprende variables.</p>\n<img src="x.png">\n<a href="/cursos">Ver cursos</a>\n<a href="javascript:void(0)">Abrir</a>\n</body>\n</html>');
+    if (vista.isMobile) await page.click('#accion-propia');
+    const inspSeo = marcoSeo.locator('#insp-vista');
+    await inspSeo.locator('.insp-titulo', { hasText: 'Curso de Python | Academia Sol' }).waitFor({ timeout: 5000 });
+    const pasosSeo = [['buscador', 'Retos cortos desde cero.'], ['ia', 'Imagen sin alt'], ['datos', '<b>Python</b>'], ['rastreo', 'Puede seguir 1 de 2.']];
+    const malSeo = [];
+    for (const [nombre, texto] of pasosSeo) {
+      await marcoSeo.locator('#insp-' + nombre).click();
+      if (!(await inspSeo.innerText()).includes(texto)) malSeo.push(nombre + ': falta «' + texto + '»');
+      const sobra = await inspSeo.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, document.documentElement.scrollWidth - innerWidth));
+      if (sobra > 0) malSeo.push(`${nombre}: ${sobra}px de más`);
+      await page.screenshot({ path: `${OUT}${id}-seo-${nombre}.png` });
+    }
+    const datosSeo = await marcoSeo.locator('#insp-datos').click().then(() => inspSeo.innerText());
+    ok(`${id}: el inspector de SEO enseña buscador, IA, JSON-LD y rastreo`, malSeo.length === 0 && datosSeo.includes('JSON con error') && (await inspSeo.locator('td b').count()) === 0, malSeo.join(' | '));
+    await marcoSeo.locator('#insp-datos').press('ArrowRight');
+    const conTeclado = await marcoSeo.locator('#insp-rastreo').getAttribute('aria-selected');
+    const altosSeo = await marcoSeo.locator('#insp-pestanas button').evaluateAll((bs) => Math.min(...bs.map((b) => b.getBoundingClientRect().height)));
+    await marcoSeo.locator('#insp-pagina').click();
+    ok(`${id}: el inspector se usa con el teclado y vuelve a la página`, conTeclado === 'true' && (await marcoSeo.locator('#visor-previo').isVisible()) && !(await inspSeo.isVisible()) && (!vista.isMobile || altosSeo >= 44), `alto=${altosSeo}`);
 
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');

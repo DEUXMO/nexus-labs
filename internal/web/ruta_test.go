@@ -107,7 +107,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	n := navegadorConFlags(t, "aula")
 	_, body := n.get("/")
 	if !strings.Contains(body, `<a class="marca" href="/"`) || !strings.Contains(body, `href="/rutas/programacion">Programación</a>`) ||
-		!strings.Contains(body, "Empieza aquí") || strings.Count(body, `class="ruta ruta-mini"`) != 7 || strings.Contains(body, "fase 2") {
+		!strings.Contains(body, "Empieza aquí") || strings.Count(body, `class="ruta ruta-mini"`) != 8 || strings.Contains(body, "fase 2") {
 		t.Error("portada sin sesión: logo a la portada, rutas enlazadas y Programación disponible")
 	}
 	n.entrarComoAna()

@@ -69,35 +69,17 @@
 {{end}}
 
 <section class="portada-bloque contenedor" id="rutas" aria-labelledby="titulo-rutas">
-  <h2 id="titulo-rutas">Siete rutas, en orden recomendado</h2>
+  <h2 id="titulo-rutas">{{len .Rutas}} rutas, en orden recomendado</h2>
   <p class="rutas-ayuda">{{if and .Portada.Abiertas (ne .Primera.Status "abierta")}}Puedes empezar por cualquiera de las que dicen «Disponible».{{else}}Empiezas por {{.Primera.Name}}, la base de todas.{{end}}{{if lt .Portada.Abiertas (len .Rutas)}} Las demás se abren cuando estén listas.{{else}} Cuando termines una ruta puedes continuar con la siguiente.{{end}}</p>
-  {{range $i, $r := .Rutas}}
-  {{if eq $i 0}}
-  <ol class="rutas-portada">
-    <li class="ruta ruta-primera" data-ruta="{{$r.Slug}}">
-      <div>
-        <p class="ruta-orden">Ruta 01 <span class="ruta-pildora{{if ne $r.Status "abierta"}} ruta-pronto{{end}}">{{if eq $r.Status "abierta"}}Empieza aquí{{else}}{{$r.StatusLabel}}{{end}}</span></p>
-        <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
-        <p class="ruta-resumen">{{$r.Niveles}} niveles en {{len $.Portada.Partes}} partes, con 12 retos en cada nivel: variables, decisiones, ciclos, funciones, datos, algoritmos y objetos.</p>
-        <span class="boton boton-secundario" aria-hidden="true">Ver mapa de {{$r.Name}} →</span>
-      </div>
-      <ol class="ruta-partes">
-        {{range $.Portada.Partes}}
-        <li><span>Parte {{.Numero}} · {{template "rango-niveles" .}}</span><strong>{{.Nombre}}</strong></li>
-        {{end}}
-      </ol>
-    </li>
-  </ol>
-  <ol class="rutas-seis" start="2">
-  {{else}}
+  <ol class="rutas-ocho">
+    {{range $i, $r := .Rutas}}
     <li class="ruta ruta-mini" data-ruta="{{$r.Slug}}">
-      <p class="ruta-mini-cab"><span>0{{numeroRuta $i}}</span><span class="ruta-pildora{{if ne $r.Status "abierta"}} ruta-pronto{{end}}">{{$r.StatusLabel}}</span></p>
+      <p class="ruta-mini-cab"><span>0{{numeroRuta $i}}</span><span class="ruta-pildora{{if ne $r.Status "abierta"}} ruta-pronto{{end}}">{{if and (eq $i 0) (eq $r.Status "abierta")}}Empieza aquí{{else}}{{$r.StatusLabel}}{{end}}</span></p>
       <h3><a class="ruta-enlace" href="/rutas/{{$r.Slug}}">{{$r.Name}}</a></h3>
       <p class="ruta-resumen">{{$r.Summary}}</p>
       <p class="ruta-mini-pie">{{$r.Niveles}} niveles</p>
     </li>
-  {{end}}
-  {{end}}
+    {{end}}
   </ol>
 </section>
 
