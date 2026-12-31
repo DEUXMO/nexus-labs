@@ -12,7 +12,7 @@ import (
 type pageData struct {
 	Title       string
 	Description string
-	SEO         vistaSEO // dirección canónica; vacía en lo que no se indexa
+	SEO         vistaSEO // dirección canónica y JSON-LD; vacío en lo que no se indexa
 	Rutas       []Route
 	Primera     Route
 	Portada     *vistaPortada // solo en la portada
@@ -72,7 +72,7 @@ type vistaPortada struct {
 	Propias   []opcionLenguaje // y los que tienen los suyos
 	PyJs      bool             // se ofrecen Python y JavaScript, que comparten niveles
 	Muestra   string           // en cuál está el ejemplo de arriba: py o js
-	Preguntas []pregunta       // preguntas frecuentes (también van en /llms.txt)
+	Preguntas []pregunta       // preguntas frecuentes (también van en el FAQPage)
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -101,7 +101,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	}
 	portada.Preguntas = preguntasPortada(rutas[0], portada.PyJs)
 	s.render(w, http.StatusOK, "home", pageData{
-		SEO:         s.seoPortada(r),
+		SEO:         s.seoPortada(r, portada.Preguntas),
 		Usuario:     u,
 		Prueba:      s.vistaDePrueba(r),
 		Nav:         "entrar",

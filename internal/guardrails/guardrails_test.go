@@ -64,9 +64,12 @@ func walk(t *testing.T, root string, fn func(path string, data []byte)) {
 func TestTemplatesHaveNoInlineCode(t *testing.T) {
 	root := repoRoot(t)
 	inlineScript := regexp.MustCompile(`(?i)<script(?:\s[^>]*)?>\s*[^<\s]`)
+	jsonLD := regexp.MustCompile(`<script type="application/ld\+json">\{\{\.\}\}</script>`)
 	inlineStyle := regexp.MustCompile(`(?i)<style|\sstyle\s*=|\son[a-z]+\s*=|href\s*=\s*["']?\s*javascript:`)
 	revisar := func(p string, b []byte) {
 		s := string(b)
+		// Los bloques de datos JSON-LD no se ejecutan y la CSP no los bloquea; solo pueden llevar {{.}}.
+		s = jsonLD.ReplaceAllString(s, "")
 		if inlineScript.MatchString(s) {
 			t.Errorf("%s: hay un <script> con código dentro. Muévelo a un archivo .js externo", p)
 		}

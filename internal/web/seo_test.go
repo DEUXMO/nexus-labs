@@ -1,11 +1,28 @@
 package web
 
 import (
+	"encoding/json"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-func TestPortadaTieneCanonicalYOpenGraph(t *testing.T) {
+var bloqueLD = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
+
+func jsonLD(t *testing.T, body string) []map[string]any {
+	t.Helper()
+	var out []map[string]any
+	for _, m := range bloqueLD.FindAllStringSubmatch(body, -1) {
+		var v map[string]any
+		if err := json.Unmarshal([]byte(m[1]), &v); err != nil {
+			t.Fatalf("JSON-LD inválido: %v\n%s", err, m[1])
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+func TestPortadaTieneCanonicalOpenGraphYFAQ(t *testing.T) {
 	h := newTestServer(t, nil)
 	res, body := get(t, h, "/")
 	if res.Header.Get("X-Robots-Tag") != "" {
@@ -22,9 +39,23 @@ func TestPortadaTieneCanonicalYOpenGraph(t *testing.T) {
 			t.Errorf("falta %q", want)
 		}
 	}
+	ld := jsonLD(t, body)
+	if len(ld) != 1 {
+		t.Fatalf("esperaba 1 bloque JSON-LD, hay %d", len(ld))
+	}
+	b, _ := json.Marshal(ld[0])
+	for _, want := range []string{`"FAQPage"`, `"EducationalOrganization"`, `"WebSite"`, `¿Cuesta algo?`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("el JSON-LD no tiene %s", want)
+		}
+	}
+	// Cada pregunta del FAQPage se ve en la página.
+	if n := strings.Count(body, "<details><summary>"); n != strings.Count(string(b), `"Question"`) {
+		t.Errorf("la página tiene %d preguntas y el FAQPage otras", n)
+	}
 }
 
-func TestRutaTieneCanonical(t *testing.T) {
+func TestRutaTieneCourse(t *testing.T) {
 	h := newTestServer(t, nil)
 	r := Rutas[0]
 	res, body := get(t, h, "/rutas/"+r.Slug)
@@ -33,6 +64,10 @@ func TestRutaTieneCanonical(t *testing.T) {
 	}
 	if !strings.Contains(body, `<link rel="canonical" href="http://example.com/rutas/`+r.Slug+`">`) {
 		t.Error("falta la dirección canónica de la ruta")
+	}
+	ld := jsonLD(t, body)
+	if len(ld) != 1 || ld[0]["@type"] != "Course" || ld[0]["name"] != r.Name {
+		t.Fatalf("JSON-LD de curso inesperado: %v", ld)
 	}
 }
 

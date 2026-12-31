@@ -7,13 +7,14 @@ import (
 )
 
 // Lo que buscadores y asistentes de IA leen del sitio: robots.txt, sitemap.xml, llms.txt,
-// la dirección canónica y las etiquetas para compartir.
+// la dirección canónica, las etiquetas para compartir y los datos estructurados (JSON-LD).
 
 const nombreSitio = "NEXUS LABS"
 
 // vistaSEO va en pageData. Canonical vacío: la página no se ofrece a los buscadores.
 type vistaSEO struct {
 	Canonical string
+	Datos     []map[string]any // bloques JSON-LD; html/template los escribe como JSON escapado
 }
 
 type pregunta struct {
@@ -21,7 +22,8 @@ type pregunta struct {
 	Respuesta string
 }
 
-// preguntasPortada son las preguntas frecuentes de la portada. Las usan la página y /llms.txt.
+// preguntasPortada son las preguntas frecuentes de la portada. Las usan la página y su FAQPage,
+// así lo que lee Google es exactamente lo que ve el alumno.
 func preguntasPortada(primera Route, pyJs bool) []pregunta {
 	p := []pregunta{
 		{"¿Necesito saber algo antes de empezar?", "No. " + primera.Name + " empieza desde tu primer mensaje en pantalla y explica cada idea sin dar nada por sentado."},
@@ -40,18 +42,65 @@ func (s *Server) baseSitio(r *http.Request) string {
 	return o
 }
 
-func (s *Server) seoPortada(r *http.Request) vistaSEO {
-	if base := s.baseSitio(r); base != "" {
-		return vistaSEO{Canonical: base + "/"}
+func organizacion(base string) map[string]any {
+	return map[string]any{
+		"@type":       "EducationalOrganization",
+		"@id":         base + "/#organizacion",
+		"name":        nombreSitio,
+		"url":         base + "/",
+		"logo":        base + "/static/img/isotipo.svg",
+		"description": "Academia para aprender a programar desde cero, escribiendo tus propios programas en el navegador.",
 	}
-	return vistaSEO{}
+}
+
+func (s *Server) seoPortada(r *http.Request, preguntas []pregunta) vistaSEO {
+	base := s.baseSitio(r)
+	if base == "" {
+		return vistaSEO{}
+	}
+	faq := make([]map[string]any, 0, len(preguntas))
+	for _, p := range preguntas {
+		faq = append(faq, map[string]any{
+			"@type":          "Question",
+			"name":           p.Pregunta,
+			"acceptedAnswer": map[string]any{"@type": "Answer", "text": p.Respuesta},
+		})
+	}
+	return vistaSEO{
+		Canonical: base + "/",
+		Datos: []map[string]any{{
+			"@context": "https://schema.org",
+			"@graph": []map[string]any{
+				organizacion(base),
+				{"@type": "WebSite", "@id": base + "/#sitio", "name": nombreSitio, "url": base + "/", "inLanguage": "es", "publisher": map[string]any{"@id": base + "/#organizacion"}},
+				{"@type": "FAQPage", "@id": base + "/#preguntas", "inLanguage": "es", "mainEntity": faq},
+			},
+		}},
+	}
 }
 
 func (s *Server) seoRuta(r *http.Request, ruta Route) vistaSEO {
-	if base := s.baseSitio(r); base != "" {
-		return vistaSEO{Canonical: base + "/rutas/" + ruta.Slug}
+	base := s.baseSitio(r)
+	if base == "" {
+		return vistaSEO{}
 	}
-	return vistaSEO{}
+	url := base + "/rutas/" + ruta.Slug
+	return vistaSEO{
+		Canonical: url,
+		Datos: []map[string]any{{
+			"@context":            "https://schema.org",
+			"@type":               "Course",
+			"@id":                 url + "#ruta",
+			"name":                ruta.Name,
+			"description":         ruta.Summary,
+			"url":                 url,
+			"inLanguage":          "es",
+			"isAccessibleForFree": true,
+			"provider":            organizacion(base),
+			"offers":              map[string]any{"@type": "Offer", "category": "Free", "price": 0, "priceCurrency": "USD"},
+			"hasCourseInstance":   map[string]any{"@type": "CourseInstance", "courseMode": "Online", "courseWorkload": "PT1H"},
+		}},
+	}
 }
 
 // indexable dice qué direcciones se ofrecen a los buscadores. Las demás (cuenta, panel, aula,
