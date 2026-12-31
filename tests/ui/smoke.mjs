@@ -643,6 +643,16 @@ for (const vista of vistas) {
   const error = await page.textContent('#resultado');
   ok(`${id}: el error dice la línea y lo explica`, error.includes('línea 2') && error.includes('entre comillas'), error);
   await page.screenshot({ path: `${OUT}${id}-error.png` });
+  ok(`${id}: la línea del error queda marcada`, (await page.frameLocator('#entorno').locator('.marca-error').textContent()) === '✕ Línea 2');
+  await page.click('.error-acciones button >> nth=0');
+  await page.waitForTimeout(200);
+  ok(`${id}: «Ir a la línea» lleva a ella`, (await editor.evaluate((t) => t.value.slice(t.selectionStart, t.selectionEnd))) === 'print(Hola)');
+  if (!vista.isMobile) {
+    await escribir(editor, 'if True:\n  print("a")');
+    await page.click('#ordenar-codigo');
+    await page.locator('#aviso-accion', { hasText: '1 línea' }).waitFor();
+    ok(`${id}: «Ordenar sangría» deja 4 espacios`, (await editor.inputValue()) === 'if True:\n    print("a")');
+  }
   // Un reto desde cero completo: ejemplo tapado, aviso al escribir, vaciar y recuperar, paso a paso y revisión.
   await ir(page, BASE + '/aula/programacion/LOG-1.2.1');
   await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -697,6 +707,24 @@ for (const vista of vistas) {
   await page.click('#siguiente');
   await esperarURL(page, '**/LOG-1.1.2');
   ok(`${id}: «Siguiente reto» lleva a LOG-1.1.2`, true);
+  // Este reto trae plantilla: restaurarla borra lo escrito, así que antes pregunta.
+  await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+  if (vista.isMobile) await page.click('#escribir');
+  const plantilla = await editor.inputValue();
+  await escribir(editor, '// mi trabajo');
+  await page.waitForFunction(() => localStorage.getItem('nexus-codigo:LOG-1.1.2:js') === '// mi trabajo');
+  if (vista.isMobile) await page.click('.tarea-plegable summary');
+  const restaurar = vista.isMobile ? '.tarea-reiniciar' : '#reiniciar';
+  await page.click(restaurar);
+  await page.waitForSelector('#confirmar-reinicio[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#confirmar-reinicio', { state: 'hidden' });
+  ok(`${id}: cancelar no toca lo escrito`, (await editor.inputValue()) === '// mi trabajo');
+  await page.click(restaurar);
+  await page.click('.confirmar-si');
+  await page.waitForFunction(() => localStorage.getItem('nexus-codigo:LOG-1.1.2:js') === null);
+  await page.waitForTimeout(300);
+  ok(`${id}: «Sí, restaurar» devuelve la plantilla`, plantilla !== '' && (await editor.inputValue()) === plantilla);
   // Al salir del aula de Python, Firefox anota que canceló la descarga del editor (NS_BINDING_ABORTED).
   ok(`${id}: consola sin errores en el aula`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
   // Al salir del aula, Firefox anota que canceló la descarga del editor que estaba a medias
@@ -1083,7 +1111,7 @@ if (process.env.WEB === '1') {
 
     // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
     const casosSeo = leer('../entornos/seo/soluciones.json');
-    const lotesSeo = leer('../../internal/contenido/seo/SEO-1.json').retos.flatMap((r) => {
+    const lotesSeo = leer('../../internal/contenido/seo/indice.json').niveles.flatMap((n) => leer(`../../internal/contenido/seo/${n.id}.json`).retos).flatMap((r) => {
       const c = casosSeo[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
       return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
@@ -2009,6 +2037,45 @@ if (process.env.LENGUAJES === '1' && process.env.PRUEBA === '1') {
   await ctx.close();
   intermedio.close();
   intermedio.closeAllConnections();
+}
+
+// Guía rápida: se busca mientras se escribe, se copia una ficha y nada se desborda.
+if (process.env.GUIA === '1') {
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `guia-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    if (NAVEGADOR === 'chromium') await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await page.request.post(`${BASE}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: BASE }, maxRedirects: 0 });
+    await ir(page, BASE + '/inicio');
+    await page.click(vista.isMobile ? '.pie a[href="/guia"]' : '.cabecera-nav a[href="/guia"]');
+    await esperarURL(page, '**/guia');
+    ok(`${id}: abre con fichas`, (await page.locator('.guia-ficha').count()) > 5);
+    if (vista.isMobile) await page.selectOption('#guia-de', 'sql'); else await page.click('#guia-temas a[href="/guia?de=sql"]');
+    await esperarURL(page, '**/guia?de=sql');
+    ok(`${id}: cambia de tema`, (await page.textContent('#guia-cuenta')).endsWith('de SQL') && (await page.getAttribute('#guia-practicar', 'href')) === '/rutas/datos');
+    await page.fill('#guia-q', 'docker PS');
+    await page.waitForFunction(() => document.getElementById('guia-cuenta').textContent.includes('docker PS'));
+    ok(`${id}: encuentra fichas de otra ruta y sigue el foco en el buscador`, (await page.textContent('.guia-ficha code')).includes('docker ps') && (await foco(page, 'guia-q')));
+    if (NAVEGADOR === 'chromium') {
+      await page.click('.guia-copiar');
+      await page.waitForSelector('.guia-copiar[data-hecho="si"]');
+      ok(`${id}: copia la ficha`, (await page.evaluate(() => navigator.clipboard.readText())) === (await page.textContent('.guia-ficha code')));
+    }
+    await page.fill('#guia-q', 'zzz');
+    await page.waitForSelector('.guia-vacio');
+    await page.click('.guia-sugerencia');
+    await cargada(page);
+    ok(`${id}: sin resultados sugiere una búsqueda que sí los tiene`, (await page.locator('.guia-ficha').count()) > 0);
+    const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+    await page.screenshot({ path: `${OUT}${id}.png` });
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
 }
 
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.

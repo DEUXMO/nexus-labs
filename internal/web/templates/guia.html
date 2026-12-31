@@ -1,0 +1,62 @@
+{{define "contenido"}}
+{{with .Guia}}
+<div class="contenedor guia">
+  <div class="guia-cab">
+    <div>
+      <h1>Guía rápida</h1>
+      <p>Busca cómo se escribe algo, cópialo y vuelve a tu reto. Lo que escribiste allí sigue guardado.</p>
+    </div>
+    <a class="boton boton-principal" id="guia-practicar" href="/rutas/{{.Practicar.Slug}}">Practicar {{.Practicar.Name}} <span aria-hidden="true">→</span></a>
+  </div>
+
+  <div class="guia-filtros">
+    <form action="/guia" id="guia-buscar" role="search">
+      <div class="guia-campo guia-campo-tema">
+        <label for="guia-de">Ruta o lenguaje</label>
+        <select name="de" id="guia-de">{{range $g := .Grupos}}{{if gt (len .Temas) 1}}<optgroup label="{{.Ruta.Name}}">{{range .Temas}}<option value="{{.ID}}"{{if .Actual}} selected{{end}}>{{.Nombre}}</option>{{end}}</optgroup>{{else}}{{range .Temas}}<option value="{{.ID}}"{{if .Actual}} selected{{end}}>{{$g.Ruta.Name}}</option>{{end}}{{end}}{{end}}</select>
+      </div>
+      <div class="guia-campo">
+        <label for="guia-q">Buscar en toda la guía</label>
+        <input type="search" name="q" id="guia-q" value="{{.Buscado}}" maxlength="60" placeholder="Ejemplo: mostrar, filtrar, rama, docker ps…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <button class="boton boton-secundario" type="submit">Buscar</button>
+    </form>
+    <div id="guia-temas">
+      <nav class="guia-fila" aria-label="Rutas">
+        {{range .Grupos}}<a class="ruta-filtro" href="/guia?de={{(index .Temas 0).ID}}"{{if and .Actual (not $.Guia.Buscado)}} aria-current="true"{{end}}>{{.Ruta.Name}}</a>
+        {{end}}
+      </nav>
+      {{if and .Temas (not .Buscado)}}
+      <nav class="guia-fila" aria-label="Temas de {{.Practicar.Name}}">
+        {{range .Temas}}<a class="ruta-filtro" href="/guia?de={{.ID}}"{{if .Actual}} aria-current="page"{{end}}>{{.Nombre}}</a>
+        {{end}}
+      </nav>
+      {{end}}
+    </div>
+  </div>
+
+  <p class="guia-cuenta" id="guia-cuenta" role="status">{{len .Fichas}} {{if eq (len .Fichas) 1}}ficha{{else}}fichas{{end}} {{if .Buscado}}con «{{.Buscado}}»{{else}}de {{.Actual.Nombre}}{{end}}</p>
+
+  <div id="guia-fichas">
+    {{if .Fichas}}
+    <ul class="guia-fichas">
+      {{range .Fichas}}<li class="guia-ficha"><div><h2>{{.Para}}</h2><p>{{.Tema}}</p></div><pre tabindex="0"><code>{{.Escribe}}</code></pre></li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="vacio guia-vacio">
+      <h2>No hay fichas con «{{.Buscado}}»</h2>
+      <p class="vacio-texto">Prueba con una palabra más corta{{if .Sugerencias}} o con una de estas búsquedas{{end}}.</p>
+      {{if .Sugerencias}}<p class="guia-fila">{{range .Sugerencias}}<a class="ruta-filtro guia-sugerencia" href="/guia?de={{$.Guia.Actual.ID}}&amp;q={{.}}">{{.}}</a>{{end}}</p>{{end}}
+      <a class="boton boton-secundario" href="/guia?de={{.Actual.ID}}">Limpiar la búsqueda</a>
+    </div>
+    {{end}}
+  </div>
+
+  <details class="guia-ayuda">
+    <summary>Cómo abrir esta guía dentro de un reto</summary>
+    <p>En el reto, pulsa «Guía rápida», junto a la explicación. Se abre sobre la práctica con las fichas de ese lenguaje o herramienta, y tu código no se toca.</p>
+  </details>
+</div>
+{{end}}
+{{end}}

@@ -1,7 +1,7 @@
 // Entorno de Programación: editor + ejecución en un trabajador. Corre dentro de un
 // <iframe sandbox="allow-scripts"> y solo habla con el aula por mensajes (docs/ENTORNOS.md):
-//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar {pasos}, comprobar, tema {tema}, enfocar {linea}
-//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, correr (F5), salida {texto, error, pasos}, resultado {...}, error {mensaje}
+//   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar {pasos}, comprobar, tema {tema}, enfocar {linea}, ordenar
+//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, correr (F5), ordenado {cambios} o {linea}, salida {texto, error, pasos}, resultado {...}, error {mensaje}
 (function () {
   'use strict';
 
@@ -89,7 +89,7 @@
     var lineas = codigo.split('\n');
     var html = colorear(codigo).split('\n');
     if (lineaError && html[lineaError - 1] !== undefined) {
-      html[lineaError - 1] = '<span class="linea-error">' + (html[lineaError - 1] || ' ') + '</span>';
+      html[lineaError - 1] = '<span class="linea-error">' + (html[lineaError - 1] || ' ') + '<span class="marca-error">✕ Línea ' + lineaError + '</span></span>';
     }
     // El salto final extra mantiene la última línea vacía con altura, igual que en el textarea.
     colores.innerHTML = html.join('\n') + '\n';
@@ -156,7 +156,13 @@
     var antes = texto.value.slice(0, texto.selectionStart).split('\n');
     avisar('cursor', { linea: antes.length, columna: antes[antes.length - 1].length + 1 });
   });
-  texto.addEventListener('blur', function () { if (avisoCodigo) pintarAviso(); });
+  // Al salir del editor el aula recibe ya lo último escrito: «Copiar código» no puede quedarse atrás.
+  texto.addEventListener('blur', function () {
+    if (avisoCodigo) pintarAviso();
+    if (!esperaCambio) return;
+    clearTimeout(esperaCambio);
+    avisarCambio();
+  });
 
   function revisarPronto() {
     quitarAviso();
@@ -191,7 +197,29 @@
     pintar();
     pintarLateral();
     clearTimeout(esperaCambio);
-    esperaCambio = setTimeout(function () { avisar('cambio', { codigo: texto.value }); }, 300);
+    esperaCambio = setTimeout(avisarCambio, 300);
+  }
+  function avisarCambio() {
+    esperaCambio = null;
+    avisar('cambio', { codigo: texto.value });
+  }
+
+  // Deja el cursor en la misma línea, y Ctrl + Z lo deshace de una vez.
+  function ordenar() {
+    var r = NexusOrdenar.ordenar(texto.value, lenguaje, SANGRIA[lenguaje]);
+    if (r.linea) { enfocar(r.linea); avisar('ordenado', { linea: r.linea }); return; }
+    if (r.cambios) {
+      var linea = texto.value.slice(0, texto.selectionStart).split('\n').length;
+      var caja = document.getElementById('editor');
+      var alto = caja.scrollTop;
+      texto.focus();
+      texto.select();
+      insertar(r.codigo);
+      var antes = r.codigo.split('\n').slice(0, linea).join('\n').length;
+      texto.setSelectionRange(antes, antes);
+      caja.scrollTop = alto; // pegar el texto movía la vista
+    }
+    avisar('ordenado', { cambios: r.cambios });
   }
 
   texto.addEventListener('input', alCambiar);
@@ -228,6 +256,7 @@
   var submoduloListo = {}; // lo mismo, para los submódulos que piden «preparar»
   var pendientes = {};
   var siguienteId = 1;
+  var cargaVisible = false; // tras un bucle infinito, Python vuelve a cargar en silencio
 
   function crearTrabajador() {
     // El trabajador se crea desde un blob porque la caja aislada no tiene origen propio.
@@ -239,6 +268,11 @@
     submoduloListo = {};
     trabajador.onmessage = function (e) {
       var m = e.data || {};
+      if (typeof m.progreso === 'number') {
+        // Al 100 % ya bajó todo y falta arrancar: la barra queda sin número.
+        if (cargaVisible) avisar('estado', { fase: 'cargando', avance: true, progreso: m.progreso < 100 ? m.progreso : undefined });
+        return;
+      }
       var p = pendientes[m.id];
       if (!p) return;
       delete pendientes[m.id];
@@ -279,8 +313,8 @@
 
   function prepararPython() {
     if (!pythonListo) {
-      estado.textContent = 'Preparando Python… La primera vez tarda unos segundos; las siguientes es inmediato.';
-      avisar('estado', { fase: 'cargando', mensaje: 'Cargando el motor de Python en tu navegador…' });
+      cargaVisible = true;
+      avisar('estado', { fase: 'cargando', avance: true, progreso: 0, mensaje: 'Cargando Python…', detalle: 'Es Python 3.14 de verdad. Baja 6,3 MB una sola vez y después queda guardado. Puedes seguir escribiendo.' });
       pythonListo = pedir({ tipo: 'preparar' }).then(function () {
         estado.textContent = '';
         avisar('estado', { fase: 'listo', capacidades: CAPACIDADES });
@@ -298,6 +332,7 @@
   // mientras el alumno lee el mensaje y corrige su código. En un teléfono lento eso ahorra varios segundos
   // al volver a pulsar «Ejecutar». Si falla, prepararPython lo intenta otra vez y avisa como siempre.
   function recargarPython() {
+    cargaVisible = false;
     pythonListo = pedir({ tipo: 'preparar' }).then(function () { /* listo en silencio */ }, function (err) {
       pythonListo = null;
       throw err;
@@ -419,6 +454,7 @@
       case 'ejecutar': ejecutar(m.pasos); break;
       case 'comprobar': comprobar(); break;
       case 'enfocar': enfocar(m.linea); break;
+      case 'ordenar': ordenar(); break;
       // Si el editor cargó antes que la página, su primer «listo» se perdió: aquí lo repite.
       case 'ping': avisar('listo', { lenguaje: lenguaje, capacidades: CAPACIDADES }); break;
     }

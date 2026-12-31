@@ -45,6 +45,10 @@ type pageData struct {
 	// Mi cuenta
 	Cuenta *vistaCuenta
 
+	// Guía rápida (/guia)
+	Guia        *vistaGuia
+	GuiaAbierta bool // la pone render: el enlace de la cabecera y del pie
+
 	// Página de error 500
 	Fallo *vistaFallo
 
