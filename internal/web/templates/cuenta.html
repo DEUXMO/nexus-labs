@@ -107,6 +107,59 @@
   </section>
   {{end}}
 
+  {{with .Portafolio}}
+  <section class="cuenta-bloque" id="portafolio" aria-labelledby="titulo-portafolio">
+    <div class="mi-portafolio-cab">
+      <h2 id="titulo-portafolio">Mi portafolio público</h2>
+      <p class="mi-portafolio-estado{{if .Visible}} mi-portafolio-publico{{end}}">{{if .Oculto}}Ocultado{{else if .Publico}}Público{{else}}Privado{{end}}</p>
+    </div>
+    <p class="cuenta-detalle">Una página con tu avance para tu hoja de vida o tus postulaciones. Quien tenga el enlace ve tu nombre, tu alias y lo que marques aquí. Nunca tu correo, tus intentos ni cuándo entraste.</p>
+    {{with .Aviso}}<p class="aviso-listo" role="status">{{.}}</p>{{end}}
+    {{if .Oculto}}<div class="aviso-error"><span class="aviso-icono" aria-hidden="true">!</span><p>Un administrador ocultó tu portafolio y nadie puede verlo. Revisa que tu nombre, tu alias y tu frase sean adecuados, y pide que lo restauren. Tu avance está intacto.</p></div>{{end}}
+    {{if .Enlace}}
+    <div class="mi-portafolio-enlace">
+      <code>{{.Enlace}}</code>
+      <button type="button" class="boton boton-secundario" data-copiar="{{.Enlace}}" hidden>Copiar enlace</button>
+      <a class="boton boton-secundario" href="/u/{{.Guardados}}">Ver como visitante</a>
+    </div>
+    <p class="solo-lectores" id="portafolio-aviso" role="status"></p>
+    {{end}}
+    <form method="post" action="/cuenta/portafolio" novalidate>
+      <div class="campo">
+        <label for="alias">Alias</label>
+        <div class="alias-caja"><span aria-hidden="true">/u/</span><input id="alias" name="alias" type="text" required minlength="3" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" value="{{.Alias}}" aria-describedby="alias-ayuda"{{if index .Errores "alias"}} aria-invalid="true" autofocus{{end}}></div>
+        {{with index .Errores "alias"}}<p class="campo-ayuda campo-ayuda-error" id="alias-ayuda">{{.}}</p>{{else}}<p class="campo-ayuda" id="alias-ayuda">Entre 3 y 30 letras minúsculas, números o guiones. Si lo cambias, el enlace anterior deja de funcionar.</p>{{end}}
+        {{with .Sugerencias}}<p class="alias-sugeridos">Están libres: {{range .}}<button type="button" class="boton boton-secundario" data-alias="{{.}}"><span class="solo-lectores">Usar </span>{{.}}</button>{{end}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <div class="campo-cab"><label for="titular">Una frase sobre ti (opcional)</label><span class="campo-ayuda" id="titular-cuenta" aria-hidden="true"></span></div>
+        <input id="titular" name="titular" type="text" maxlength="80" autocomplete="off" placeholder="Aprendiendo backend y Linux" value="{{.Titular}}" aria-describedby="titular-ayuda"{{if index .Errores "titular"}} aria-invalid="true"{{end}}>
+        <p class="campo-ayuda{{if index .Errores "titular"}} campo-ayuda-error{{end}}" id="titular-ayuda">{{with index .Errores "titular"}}{{.}}{{else}}Qué practicas o qué buscas. No pongas tu correo ni tu teléfono.{{end}}</p>
+      </div>
+      <fieldset class="mi-portafolio-bloques">
+        <legend>Qué se ve</legend>
+        <label><input type="checkbox" name="radar" value="si"{{if .Radar}} checked{{end}}><span><strong>Avance por ruta</strong><small>La gráfica y los niveles de cada ruta.</small></span></label>
+        <label><input type="checkbox" name="constancias" value="si"{{if .Constancias}} checked{{end}}><span><strong>Constancias</strong><small>{{if .SinEnlaceConstancias}}No se ven todavía: activa su enlace en Mis constancias.{{else}}Las de rutas completadas, con su folio.{{end}}</small></span></label>
+        <label><input type="checkbox" name="proyectos" value="si"{{if .Proyectos}} checked{{end}}><span><strong>Proyectos terminados</strong><small>El proyecto final de cada ruta, cuando lo superas.</small></span></label>
+        <label><input type="checkbox" name="racha" value="si"{{if .Racha}} checked{{end}}><span><strong>Racha y XP</strong><small>Tus días seguidos y tus puntos.</small></span></label>
+      </fieldset>
+      <div class="mi-portafolio-botones">
+        {{if .Publico}}<button class="boton boton-principal" type="submit">Guardar cambios</button>
+        {{else}}<button class="boton boton-principal" type="submit" name="accion" value="publicar">Publicar mi portafolio</button>
+        <button class="boton boton-secundario" type="submit" name="accion" value="guardar">Guardar sin publicar</button>{{end}}
+      </div>
+    </form>
+    {{if .Publico}}
+    <form method="post" action="/cuenta/portafolio/privado" id="form-privado"><button class="boton boton-peligro" type="submit">Volver a privado</button></form>
+    <dialog class="dialogo" id="dialogo-privado" aria-labelledby="titulo-privado">
+      <h2 id="titulo-privado">¿Volver tu portafolio a privado?</h2>
+      <p>El enlace /u/{{.Guardados}} dejará de enseñarlo ahora mismo. Tu avance y tus constancias quedan igual, y puedes publicarlo otra vez cuando quieras.</p>
+      <div class="dialogo-acciones"><button class="boton boton-secundario" type="button" data-cerrar>Cancelar</button><button class="boton boton-peligro" type="submit" form="form-privado">Sí, hacerlo privado</button></div>
+    </dialog>
+    {{end}}
+  </section>
+  {{end}}
+
   {{if .Traslado}}
   <section class="cuenta-bloque" id="traer-progreso" aria-labelledby="titulo-traer">
     <h2 id="titulo-traer">Traer mi progreso anterior</h2>
@@ -137,7 +190,7 @@
       </li>
     </ul>
     {{if and .Vinculada (not $.Cuenta.SinClave)}}
-    <dialog class="dialogo-google" id="dialogo-desvincular" aria-labelledby="titulo-desvincular">
+    <dialog class="dialogo" id="dialogo-desvincular" aria-labelledby="titulo-desvincular">
       <h2 id="titulo-desvincular">¿Desvincular tu cuenta de Google?</h2>
       <p>Seguirás entrando con {{$.Usuario.Correo}} y tu contraseña, sin perder ningún reto, racha ni XP. Puedes volver a conectarla cuando quieras.</p>
       <div class="dialogo-acciones"><button class="boton boton-secundario" type="button" data-cerrar>Cancelar</button><button class="boton boton-peligro" type="submit" form="form-desvincular">Sí, desvincular</button></div>

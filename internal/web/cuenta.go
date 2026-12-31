@@ -17,10 +17,11 @@ type vistaCuenta struct {
 	NombreGuardado bool
 	NombreEscrito  string // lo que hay en el campo del nombre
 
-	Constancias *vistaConstancias // nil si están apagadas
-	Google      *vistaGoogle      // nil si está apagado y la cuenta no lo usa
-	SinClave    bool              // cuenta creada con Google que aún no tiene contraseña
-	Traslado    bool              // se puede traer el avance de la versión anterior
+	Constancias *vistaConstancias  // nil si están apagadas
+	Portafolio  *vistaMiPortafolio // nil con el interruptor «portafolio-publico» apagado
+	Google      *vistaGoogle       // nil si está apagado y la cuenta no lo usa
+	SinClave    bool               // cuenta creada con Google que aún no tiene contraseña
+	Traslado    bool               // se puede traer el avance de la versión anterior
 }
 
 // vistaCatalogo es el bloque «Tu lenguaje en Programación» o «Tu motor en Bases de datos».
@@ -86,6 +87,13 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		}
 		v.Guardado = r.URL.Query().Get("constancias") == "guardado"
 		d.Cuenta.Constancias = v
+	}
+	if s.flags.On("portafolio-publico") {
+		v, err := s.miPortafolio(r, u)
+		if err != nil {
+			return d, err
+		}
+		d.Cuenta.Portafolio = v
 	}
 	return d, nil
 }

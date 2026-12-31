@@ -2538,6 +2538,106 @@ if (process.env.CATALOGO) {
   }));
 }
 
+// Portafolio público: se publica, lo ve cualquiera con el enlace, se vuelve privado y el administrador puede ocultarlo.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const retos = Object.keys(JSON.parse(readFileSync(new URL('../entornos/neo4j/soluciones.json', import.meta.url), 'utf8')));
+  const sello = Date.now().toString(36);
+  const jefe = await browser.newContext(opciones(vistas[0]));
+  const panel = await jefe.newPage();
+  await entrarDeAdmin(jefe, panel, OTRO);
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `portafolio-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const fuera = await browser.newContext(opciones(vista)); // quien recibe el enlace, sin sesión
+    const visita = await fuera.newPage();
+    const errores = [];
+    let enlace = '';
+    const cerrado = (m) => enlace && m.location().url === enlace && m.text().includes('404'); // la página «no disponible» responde 404
+    for (const p of [page, visita]) {
+      p.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text()) && !cerrado(m)) errores.push(m.text()); });
+      p.on('pageerror', (e) => errores.push(e.message));
+    }
+    const cabe = async (p, donde) => {
+      const px = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await p.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    const enviar = (quien, ruta, form) => quien.request.post(OTRO + ruta, { form, headers: { Origin: OTRO }, maxRedirects: 0 });
+    const alias = `${vista.nombre}-${NAVEGADOR}-${sello}`.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(-30).replace(/^-+/, '');
+    const correo = `${id}-${NAVEGADOR}-${sello}@ejemplo.com`;
+    enlace = `${OTRO}/u/${alias}`;
+    await enviar(page, '/crear-cuenta', { nombre: 'Camila Rojas', correo, clave: 'una frase larga' });
+    await ir(page, OTRO + '/cuenta');
+    ok(`${id}: empieza privado`, (await page.innerText('.mi-portafolio-estado')) === 'Privado');
+    await page.fill('#alias', 'admin');
+    await page.click('#portafolio button[value=publicar]');
+    await page.waitForSelector('#alias[aria-invalid]');
+    ok(`${id}: explica por qué no vale un alias`, (await page.innerText('#alias-ayuda')).includes('reservado'));
+    await cabe(page, 'alias con error');
+    await page.fill('#alias', alias);
+    await page.fill('#titular', 'Backend y Linux');
+    ok(`${id}: cuenta las letras de la frase`, (await page.innerText('#titular-cuenta')) === '15 / 80');
+    await page.click('#portafolio button[value=publicar]');
+    await page.waitForSelector('#portafolio .aviso-listo');
+    await cabe(page, 'mi cuenta');
+    await ir(visita, enlace);
+    ok(`${id}: quien tiene el enlace lo ve, sin el correo`, (await visita.innerText('h1')) === 'Camila Rojas' && !(await visita.content()).includes(correo));
+    await cabe(visita, 'empezando');
+
+    await enviar(page, '/rutas/datos/lenguaje', { lenguaje: 'neo' });
+    for (const reto of retos) await enviar(page, `/aula/datos/${reto}/completado`);
+    await enviar(page, '/cuenta/constancias', { publicas: 'si' });
+    await ir(page, OTRO + '/cuenta');
+    await ir(visita, enlace);
+    const lado = await visita.innerText('.portafolio-lado');
+    ok(`${id}: salen su constancia y su proyecto`, lado.includes('Bases de datos (Neo4j)') && lado.includes('Proyecto final'), lado.slice(0, 120));
+    await cabe(visita, 'con avance');
+    await visita.emulateMedia({ media: 'print' });
+    ok(`${id}: en papel no salen los botones`, !(await visita.isVisible('.portafolio-acciones')) && await visita.isVisible('.portafolio-cifras'));
+    await visita.screenshot({ path: `${OUT}${id}-papel.png`, fullPage: true });
+    await visita.emulateMedia({ media: null });
+    await visita.click('.portafolio-lista a');
+    await visita.waitForSelector('.diploma');
+    ok(`${id}: la constancia se comprueba desde ahí`, (await visita.innerText('.diploma')).includes('Camila Rojas'));
+
+    await enviar(panel, `/admin/portafolios/${alias}`, { oculto: 'si' });
+    await ir(visita, enlace);
+    ok(`${id}: ocultado no se ve`, (await visita.innerText('main')).includes('no está disponible') && !(await visita.innerText('main')).includes('Camila'));
+    await cabe(visita, 'no disponible');
+    await ir(page, OTRO + '/cuenta');
+    ok(`${id}: su dueño sabe que lo ocultaron`, (await page.innerText('#portafolio')).includes('Un administrador ocultó'));
+    await enviar(panel, `/admin/portafolios/${alias}`, { oculto: 'no' });
+
+    await ir(page, OTRO + '/cuenta');
+    await page.click('#form-privado button');
+    ok(`${id}: volver a privado pregunta antes`, await page.isVisible('#dialogo-privado'));
+    await page.screenshot({ path: `${OUT}${id}-pregunta.png` });
+    await page.click('#dialogo-privado [data-cerrar]');
+    await ir(visita, enlace);
+    ok(`${id}: cancelar no cambia nada`, (await visita.innerText('h1')) === 'Camila Rojas');
+    await page.click('#form-privado button');
+    await page.click('#dialogo-privado button[type=submit]');
+    await page.waitForURL(/portafolio=privado/);
+    await ir(visita, enlace);
+    ok(`${id}: en privado no se ve`, (await visita.innerText('main')).includes('no está disponible'));
+    await enviar(page, '/cuenta/portafolio', { alias, titular: 'Backend y Linux', radar: 'si', accion: 'publicar' });
+    ok(`${id}: el panel lo lista sin correo`, await (async () => { const x = await (await panel.request.get(OTRO + '/admin/portafolios')).text(); return x.includes('/u/' + alias) && !x.includes(correo); })());
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+    await fuera.close();
+  }));
+  for (const vista of vistas) {
+    await panel.setViewportSize(vista.viewport);
+    await ir(panel, OTRO + '/admin/portafolios');
+    const px = await panel.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`portafolio-panel-${vista.nombre}: sin scroll horizontal`, px <= 0, `${px}px`);
+    await panel.screenshot({ path: `${OUT}portafolio-panel-${vista.nombre}.png`, fullPage: true });
+  }
+  await jefe.close();
+}
+
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
 if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
   await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {

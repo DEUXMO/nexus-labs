@@ -152,6 +152,12 @@ var Known = map[string]Flag{
 		Criterio:    "Un respaldo real de la versión anterior suma sus retos una sola vez y no cambia nada más, en Chrome, Firefox y Safari (móvil y escritorio)",
 		Revisar:     "2027-06-30",
 	},
+	"portafolio-publico": {
+		Descripcion: "Portafolio público: una página /u/alias con el avance del alumno, si él la publica (Etapa 35)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Publicar, compartir, imprimir y volver a privado funcionan en Chrome, Firefox y Safari (móvil y escritorio), y un portafolio privado u oculto no se distingue de uno que no existe",
+		Revisar:     "2027-06-30",
+	},
 	"constancias": {
 		Descripcion: "Constancia de ruta completada: se imprime y, si el alumno quiere, se comprueba con un enlace (Etapa 28)",
 		Dueno:       "DEUXMO",

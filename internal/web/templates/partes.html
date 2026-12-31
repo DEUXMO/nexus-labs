@@ -82,3 +82,14 @@
 
 {{/* Qué falta para abrir un nivel. Recibe un requisito. */}}
 {{define "falta"}}{{if .Cerca}}Completa el Nivel {{.Anterior.Numero}} para abrirlo ({{if eq .Faltan 1}}te falta 1 reto{{else}}te faltan {{.Faltan}} retos{{end}}).{{else}}Se abre al completar el Nivel {{.Anterior.Numero}}.{{end}}{{end}}
+
+{{/* La gráfica del radar (vistaRadar). Quien la usa pone al lado la lista con los mismos datos. */}}
+{{define "radar-dibujo"}}
+<svg class="radar-dibujo" viewBox="-26 24 472 346" aria-hidden="true" focusable="false">
+  {{range .Anillos}}<polygon class="radar-anillo" points="{{.Puntos}}"/>{{end}}
+  {{range .Ejes}}<line class="radar-eje" x1="210" y1="194" x2="{{.BordeX}}" y2="{{.BordeY}}"/>{{end}}
+  <polygon class="radar-forma" points="{{.Forma}}"/>
+  {{range .Anillos}}<text class="radar-escala" x="{{.TextoX}}" y="{{.TextoY}}">{{.Porcentaje}} %</text>{{end}}
+  {{range $i, $e := .Ejes}}<g class="radar-punto radar-punto-{{numeroRuta $i}}" data-ruta="{{.Slug}}"><text class="radar-nombre" x="{{.TextoX}}" y="{{.TextoY}}" text-anchor="{{.Ancla}}">{{.Corto}}</text><text class="radar-cifra" x="{{.TextoX}}" y="{{.PorcientoY}}" text-anchor="{{.Ancla}}">{{.Porcentaje}} %</text><circle class="radar-aro" cx="{{.X}}" cy="{{.Y}}" r="12"/><circle class="radar-centro" cx="{{.X}}" cy="{{.Y}}" r="5.5"/></g>{{end}}
+</svg>
+{{end}}

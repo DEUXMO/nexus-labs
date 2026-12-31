@@ -1,0 +1,52 @@
+{{define "contenido"}}
+{{with .Admin}}
+<div class="contenedor admin-pagina">
+  <header class="admin-cabeza">
+    <div>
+      <p class="admin-etiqueta">Panel de gobierno</p>
+      <h1>Portafolios públicos</h1>
+    </div>
+    <nav class="admin-nav" aria-label="Secciones del panel">
+      <a href="/admin">Resumen y rutas</a>
+      <a href="/admin/fuentes">Fuentes</a>
+      <a href="/admin/cuentas">Cuentas</a>
+      <a href="/admin/portafolios" aria-current="page">Portafolios</a>
+      <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
+    </nav>
+  </header>
+  {{if .Aviso}}<p class="aviso-listo" role="status">{{.Aviso}}</p>{{end}}
+  {{with .Portafolios}}
+  <div class="admin-kpis portafolios-kpis">
+    <div class="admin-kpi"><p class="admin-kpi-etq">Públicos</p><p class="admin-kpi-val">{{.Publicos}}</p><p class="admin-kpi-desc">Se abren con su enlace.</p></div>
+    <div class="admin-kpi"><p class="admin-kpi-etq">Privados</p><p class="admin-kpi-val">{{.Privados}}</p><p class="admin-kpi-desc">Las demás cuentas. Es lo normal.</p></div>
+    <div class="admin-kpi"><p class="admin-kpi-etq">Ocultados</p><p class="admin-kpi-val">{{.Ocultos}}</p><p class="admin-kpi-desc">Por un administrador.</p></div>
+  </div>
+  <section class="admin-bloque" aria-labelledby="titulo-portafolios">
+    <div class="admin-bloque-cab"><h2 id="titulo-portafolios">Portafolios con enlace</h2><p>Oculta uno solo si su nombre, alias o frase no son adecuados. No borra la cuenta ni su avance.</p></div>
+    <nav class="admin-filtros" aria-label="Filtrar">
+      <a class="ruta-filtro" href="/admin/portafolios"{{if eq .Ver ""}} aria-current="true"{{end}}>Todos</a>
+      <a class="ruta-filtro" href="/admin/portafolios?ver=publicos"{{if eq .Ver "publicos"}} aria-current="true"{{end}}>Públicos ({{.Publicos}})</a>
+      <a class="ruta-filtro" href="/admin/portafolios?ver=ocultos"{{if eq .Ver "ocultos"}} aria-current="true"{{end}}>Ocultados ({{.Ocultos}})</a>
+    </nav>
+    <ul class="admin-usuarios-lista">
+      {{range .Filas}}
+      <li class="admin-usuario-fila">
+        <span class="admin-avatar" aria-hidden="true">{{iniciales .Nombre}}</span>
+        <div class="admin-usuario-info">
+          <div class="admin-usuario-nombre"><strong>{{.Nombre}}</strong><span class="admin-pill {{if .Oculto}}admin-pill-pend{{else}}admin-pill-ok{{end}}">{{if .Oculto}}Ocultado{{else}}Público{{end}}</span></div>
+          <p class="admin-usuario-correo">{{if .Oculto}}/u/{{.Alias}}{{else}}<a href="/u/{{.Alias}}">/u/{{.Alias}}</a>{{end}}</p>
+          {{with .Titular}}<p class="admin-tenue">{{.}}</p>{{end}}
+        </div>
+        <form class="admin-rol-form" method="post" action="/admin/portafolios/{{.Alias}}"><button class="boton boton-secundario admin-btn-mini" type="submit" name="oculto" value="{{if .Oculto}}no{{else}}si{{end}}">{{if .Oculto}}Restaurar{{else}}Ocultar enlace{{end}}<span class="solo-lectores"> de {{.Nombre}}</span></button></form>
+      </li>
+      {{else}}
+      <li class="admin-usuario-fila"><p>{{if .Ver}}Ninguno. <a href="/admin/portafolios">Ver todos</a>{{else}}Nadie ha publicado el suyo todavía.{{end}}</p></li>
+      {{end}}
+    </ul>
+    {{if gt .Encontrados (len .Filas)}}<p class="admin-tenue">Se ven {{len .Filas}} de {{.Encontrados}}.</p>{{end}}
+    <p class="admin-tenue">Cada vez que ocultas o restauras uno queda en el <a href="/admin/cuentas?registro=portafolios#actividad">registro de actividad</a>.</p>
+  </section>
+  {{end}}
+</div>
+{{end}}
+{{end}}
