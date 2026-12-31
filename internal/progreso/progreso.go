@@ -38,6 +38,10 @@ type Almacen interface {
 	Lenguaje(ctx context.Context, usuarioID, curso string) (string, error)
 	// GuardarLenguaje anota (o cambia) el lenguaje escogido en el curso.
 	GuardarLenguaje(ctx context.Context, usuarioID, curso, lenguaje string, cuando time.Time) error
+	// Trasladar anota de una vez los retos traídos de la versión anterior; cuenta solo los que no tenía.
+	Trasladar(ctx context.Context, usuarioID string, retos []string, xp int, cuando time.Time) (Traslado, error)
+	UltimoTraslado(ctx context.Context, usuarioID string) (Traslado, error)
+	Traslados(ctx context.Context, n int) (ResumenTraslados, error)
 }
 
 // Servicio aplica las reglas del progreso.

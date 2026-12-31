@@ -5,6 +5,7 @@
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer, request as pedirHTTP } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
@@ -2417,6 +2418,52 @@ if (process.env.CATALOGO) {
     ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
     await ctx.close();
     await fuera.close();
+  }));
+}
+
+// Traer el progreso de la versión anterior, con un archivo descargado de ella: 38 retos.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const respaldo = fileURLToPath(new URL('respaldo-anterior.json', import.meta.url));
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `traer-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const cabe = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    await page.request.post(OTRO + '/crear-cuenta', { form: { nombre: 'Ana Ruiz', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await ir(page, OTRO + '/inicio');
+    await cabe('inicio');
+    await page.click('.inicio-traer a');
+    await page.waitForSelector('#elegir-boton:not([hidden])');
+    ok(`${id}: el botón de elegir archivo está en español`, (await page.innerText('#elegir')).includes('Ningún archivo elegido'));
+    await cabe('formulario');
+    await page.fill('#texto', '{ cortado');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('#traslado-error');
+    ok(`${id}: un archivo cortado se explica y deja corregirlo`, (await page.inputValue('#texto')) === '{ cortado' && await page.evaluate(() => document.activeElement.id === 'texto'));
+    await cabe('error');
+    await page.fill('#texto', '');
+    await page.setInputFiles('#archivo', respaldo);
+    ok(`${id}: dice qué archivo se eligió`, (await page.innerText('#elegir-nombre')) === 'respaldo-anterior.json');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('.traslado-cifras');
+    ok(`${id}: enseña qué se suma antes de guardar`, (await page.innerText('.traslado-cifras')).includes('+38') && (await page.innerText('.traslado-cifras')).includes('+380 XP'));
+    await cabe('previa');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('#titulo-listo');
+    ok(`${id}: suma los retos de cada ruta`, (await page.innerText('main')).includes('24 de Programación y 14 de Docker'));
+    await cabe('listo');
+    await ir(page, OTRO + '/inicio');
+    ok(`${id}: el inicio cuenta el XP y ya no lo ofrece`, (await page.innerText('.marcador-xp')).includes('380') && (await page.locator('.inicio-traer').count()) === 0);
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
   }));
 }
 

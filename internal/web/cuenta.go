@@ -18,6 +18,7 @@ type vistaCuenta struct {
 	NombreEscrito  string // lo que hay en el campo del nombre
 
 	Constancias *vistaConstancias // nil si están apagadas
+	Traslado    bool              // se puede traer el avance de la versión anterior
 }
 
 // vistaCatalogo es el bloque «Tu lenguaje en Programación» o «Tu motor en Bases de datos».
@@ -72,6 +73,7 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 		}
 		d.Cuenta.Catalogos = append(d.Cuenta.Catalogos, v)
 	}
+	d.Cuenta.Traslado = s.flags.On("migracion-v1")
 	if s.flags.On("constancias") {
 		v, err := s.misConstancias(r, u)
 		if err != nil {

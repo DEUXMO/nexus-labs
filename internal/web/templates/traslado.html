@@ -1,0 +1,78 @@
+{{define "contenido"}}
+{{with .Traslado}}
+<div class="contenedor cuenta-pagina">
+  <p><a href="/cuenta">← Volver a Mi cuenta</a></p>
+  <div>
+    <h1>Traer mi progreso anterior</h1>
+    <p class="cuenta-detalle">Si practicaste en la versión anterior (Operación Fortaleza), suma aquí tus retos de <strong>Programación</strong> y <strong>Docker</strong>. No necesitas tu contraseña de allí.</p>
+  </div>
+
+  {{with .Listo}}
+  <section class="cuenta-bloque" aria-labelledby="titulo-listo">
+    <h2 id="titulo-listo" tabindex="-1" autofocus>{{if eq .Retos 1}}1 reto sumado{{else}}{{.Retos}} retos sumados{{end}} (+{{.XP}} XP)</h2>
+    <p class="aviso-listo" role="status">{{with .Programacion}}{{.}} de Programación{{end}}{{if and .Programacion .Docker}} y {{end}}{{with .Docker}}{{.}} de Docker{{end}}. Lo que ya habías hecho aquí sigue igual.</p>
+    <p class="cuenta-detalle">Si más adelante encuentras otro respaldo, puedes traerlo también: los retos repetidos no suman dos veces.</p>
+    <div class="traslado-acciones"><a class="boton boton-secundario" href="/cuenta/traer-progreso">Traer otro respaldo</a><a class="boton boton-principal" href="/inicio">Ir a mi inicio <span aria-hidden="true">→</span></a></div>
+  </section>
+
+  {{else}}{{with .Previa}}
+  <section class="cuenta-bloque" aria-labelledby="titulo-previa">
+    <h2 id="titulo-previa" tabindex="-1" autofocus>{{if .Nuevos}}Revisa antes de sumar{{else}}Ya lo tienes todo{{end}}</h2>
+    <p class="cuenta-detalle">Leímos <strong class="traslado-archivo">{{.Archivo}}</strong>. {{if .Nuevos}}Todavía no hemos guardado nada.{{else}}Todos sus retos ya están completados aquí: no hay nada que sumar.{{end}}</p>
+    <dl class="traslado-cifras">
+      <div class="traslado-nuevos"><dt>Retos nuevos</dt><dd>+{{.Nuevos}}</dd></div>
+      <div><dt>Ya hechos aquí</dt><dd>{{.Hechos}}</dd></div>
+      <div><dt>Experiencia</dt><dd>+{{.XP}} XP</dd></div>
+    </dl>
+    <table class="traslado-tabla">
+      <caption class="solo-lectores">Retos por ruta</caption>
+      <thead><tr><th scope="col">Ruta</th><th scope="col">Niveles</th><th scope="col">Nuevos</th><th scope="col">Ya hechos</th></tr></thead>
+      <tbody>{{range .Rutas}}<tr><th scope="row">{{.Nombre}}</th><td>{{.Rango}}</td><td>+{{.Nuevos}}</td><td>{{.Hechos}}</td></tr>{{end}}</tbody>
+    </table>
+    {{if .Nuevos}}
+    <p class="cuenta-detalle">No cambian tu nombre, tu contraseña, el lenguaje que ya escogiste ni los retos que hiciste aquí.</p>
+    <form method="post" action="/cuenta/traer-progreso" enctype="multipart/form-data">
+      <input type="hidden" name="confirmar" value="si">
+      <input type="hidden" name="texto" value="{{.Datos}}">
+      <div class="traslado-acciones"><a class="boton boton-secundario" href="/cuenta/traer-progreso">Cancelar</a><button class="boton boton-principal" type="submit">Sumar {{if eq .Nuevos 1}}1 reto{{else}}{{.Nuevos}} retos{{end}}</button></div>
+    </form>
+    {{else}}
+    <div class="traslado-acciones"><a class="boton boton-secundario" href="/cuenta/traer-progreso">Traer otro respaldo</a><a class="boton boton-principal" href="/inicio">Ir a mi inicio <span aria-hidden="true">→</span></a></div>
+    {{end}}
+  </section>
+
+  {{else}}
+  <section class="cuenta-bloque" aria-labelledby="titulo-respaldo">
+    <h2 id="titulo-respaldo">Tu archivo de respaldo</h2>
+    <p class="cuenta-detalle">Solo suma retos nuevos: nunca borra ni cambia lo que ya hiciste aquí.</p>
+    <details class="traslado-ayuda">
+      <summary>¿Cómo saco mi archivo de la versión anterior?</summary>
+      <ol>
+        <li>Entra en la versión anterior y abre el menú de herramientas.</li>
+        <li>Pulsa <strong>Respaldo</strong>. Se descarga <code>nexus_labs_progreso_</code> con la fecha.</li>
+        <li>Elige ese archivo aquí abajo, o ábrelo, copia todo y pégalo.</li>
+      </ol>
+      <p>De Programación llegan los niveles que terminaste enteros: la versión anterior no guardaba los retos de un nivel a medias. De Docker llega cada reto.</p>
+    </details>
+    <form method="post" action="/cuenta/traer-progreso" enctype="multipart/form-data">
+      <div class="campo">
+        <label for="archivo">Archivo JSON</label>
+        <div class="traslado-elegir" id="elegir">
+          <input id="archivo" name="archivo" type="file" accept=".json,application/json" aria-describedby="archivo-ayuda{{if .Error}} traslado-error{{end}}"{{if and .Error (not .Texto)}} aria-invalid="true" autofocus{{end}}>
+          <span class="boton boton-secundario" id="elegir-boton" aria-hidden="true" hidden>Elegir archivo</span>
+          <span id="elegir-nombre" role="status" hidden>Ningún archivo elegido</span>
+        </div>
+        <p class="campo-ayuda" id="archivo-ayuda">Hasta 512 KB. Verás qué se va a sumar antes de guardar nada.</p>
+      </div>
+      <div class="campo">
+        <label for="texto">O pega su contenido</label>
+        <textarea id="texto" name="texto" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"{{if .Texto}} aria-invalid="true" aria-describedby="traslado-error" autofocus{{end}}>{{.Texto}}</textarea>
+      </div>
+      {{with .Error}}<p class="campo-ayuda campo-ayuda-error" id="traslado-error" role="alert">{{.}}</p>{{end}}
+      <div class="traslado-acciones"><button class="boton boton-principal" type="submit">Ver qué se suma <span aria-hidden="true">→</span></button></div>
+    </form>
+  </section>
+  {{end}}{{end}}
+</div>
+{{end}}
+{{end}}
