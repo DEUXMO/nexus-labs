@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
-// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera.
+// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera:
+// por eso le toca solo uno de cada cuatro lenguajes. A partes iguales, en Firefox se pasaba de los 12 minutos.
 const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
-if (!(parte >= 1 && parte <= partes)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
+if (!(parte >= 1 && parte <= partes && partes <= 2)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
 const motores = { chromium, firefox, webkit };
 if (!motores[NAVEGADOR]) throw new Error(`NAVEGADOR desconocido: ${NAVEGADOR} (usa chromium, firefox o webkit)`);
 const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAVEGADOR}/`, import.meta.url).pathname;
@@ -2060,7 +2061,7 @@ async function pruebasYRegistros(page, id, resolver, sinDesborde) {
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
 // Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
 const recorridos = [];
-for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => i % partes === parte - 1) : []) {
+for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => partes === 1 || (i % 4 === 0) === (parte === 1)) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
