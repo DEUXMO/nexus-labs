@@ -9,4 +9,6 @@
 
 **Fuentes:** Google Search Central: «Influencing title links», «Control your snippets» y «Meta tags that Google supports» (leídas el 30 y 31 dic 2026). Ojo: Google no usa el atributo `lang` para saber el idioma, así que el nivel no lo enseña como señal de SEO.
 
+**PR:** #220.
+
 **Probado:** `make check` en verde; los 132 casos de SEO con jsdom fuera del repositorio. **Sin probar aquí:** pantallas en navegador, lo corre la CI.
