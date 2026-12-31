@@ -287,13 +287,13 @@ func nombrar(ls []contenido.Lenguaje) string {
 	return strings.Join(n[:len(n)-1], ", ") + " y " + n[len(n)-1]
 }
 
-// cursosConLenguaje son los cursos abiertos (en el orden de Rutas) que piden escoger lenguaje o motor.
+// cursosConLenguaje son los cursos abiertos (en el orden recomendado) que piden escoger lenguaje o motor.
 func (s *Server) cursosConLenguaje() []*contenido.Curso {
 	if !s.flags.On("aula") {
 		return nil
 	}
 	var out []*contenido.Curso
-	for _, r := range Rutas {
+	for _, r := range s.lista {
 		if c := s.curso(r.Slug); s.rutaAbierta(r.Slug) && c.RequiereLenguaje() {
 			out = append(out, c)
 		}

@@ -191,7 +191,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		inicio = calcularInicio(c, hechos)
 	}
 	inicio.Meta = calcularMeta(historial, ritmoElegido(r), s.progreso.Ahora())
-	inicio.ponerActividad(historial, s.cursos, s.progreso.Ahora())
+	inicio.ponerActividad(historial, s.cursos, s.lista, s.progreso.Ahora())
 	inicio.ponerRutas(s.rutas(), cursos, hechos)
 	if s.flags.On("radar") {
 		inicio.Radar = calcularRadar(inicio.Rutas, ruta.Slug)

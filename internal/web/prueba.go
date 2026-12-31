@@ -64,7 +64,7 @@ func (s *Server) nombreCookiePrueba() string {
 
 // cursoPrueba es el curso que se puede probar, o nil si la prueba está apagada.
 func (s *Server) cursoPrueba() *contenido.Curso {
-	slug := Rutas[0].Slug
+	slug := s.lista[0].Slug
 	c := s.curso(slug)
 	if !s.flags.On("prueba-sin-cuenta") || !s.rutaAbierta(slug) || c == nil || !c.RequiereLenguaje() || c.Primero() == nil {
 		return nil

@@ -52,7 +52,7 @@ func (s *Server) rutaPublicada(slug string) bool {
 	if !s.flags.On("aula") || c == nil || c.Primero() == nil {
 		return false
 	}
-	for _, r := range Rutas {
+	for _, r := range s.lista {
 		if r.Slug == slug && r.Flag != "" {
 			return s.flags.On(r.Flag)
 		}

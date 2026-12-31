@@ -44,7 +44,7 @@ func (s *Server) vistaFuentes(r *http.Request) (*vistaFuentes, error) {
 		return nil, err
 	}
 	v := &vistaFuentes{}
-	for i, ruta := range Rutas {
+	for i, ruta := range s.lista {
 		tiene := false
 		for _, f := range s.fuentes.Lista {
 			if f.Ruta != ruta.Slug {

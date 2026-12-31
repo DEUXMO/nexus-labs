@@ -130,13 +130,13 @@ func TestMigrationsAreAppendOnly(t *testing.T) {
 // Los IDs de la app anterior (LOG-n, DOCK-n) se conservan para poder migrar el progreso.
 func TestLegacyPrefixesKept(t *testing.T) {
 	root := repoRoot(t)
-	b, err := os.ReadFile(filepath.Join(root, "internal", "web", "routes.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{`IDPrefix: "LOG"`, `IDPrefix: "DOCK"`} {
+	for ruta, want := range map[string]string{"programacion": `"prefijos": ["LOG"`, "docker": `"prefijos": ["DOCK"`} {
+		b, err := os.ReadFile(filepath.Join(root, "internal", "contenido", ruta, "indice.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !strings.Contains(string(b), want) {
-			t.Errorf("routes.go perdió %s: el progreso de la app anterior usa esos IDs", want)
+			t.Errorf("la ficha de %s perdió %s: el progreso de la app anterior usa esos IDs", ruta, want)
 		}
 	}
 }
