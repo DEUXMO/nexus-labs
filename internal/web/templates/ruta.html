@@ -2,18 +2,20 @@
 <ol class="tarjetas-nivel">
   {{range .Niveles}}
   {{$aqui := and $.Con (eq .Numero $.Ruta.NivelActual) (ne $.Ruta.Estado "terminado")}}
-  <li class="tarjeta-nivel tarjeta-nivel-{{.Estado}}{{if $aqui}} tarjeta-nivel-aqui{{end}}{{if .EsFinal}} tarjeta-nivel-final{{end}}"{{if $aqui}} aria-current="step"{{end}}>
-    <p class="tarjeta-nivel-cab"><span class="tarjeta-nivel-num" aria-hidden="true">{{printf "%02d" .Numero}}</span><span class="tarjeta-nivel-estado">{{if eq .Estado "hecho"}}<span aria-hidden="true">✓</span> Completado{{else if eq .Estado "pronto"}}Próximamente{{else if $aqui}}<span aria-hidden="true">◉</span> {{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}{{else if eq .Estado "en-curso"}}<span aria-hidden="true">◉</span> En curso{{else}}<span aria-hidden="true">○</span> Pendiente{{end}}</span></p>
+  <li class="tarjeta-nivel tarjeta-nivel-{{.Estado}}{{if .Candado}} tarjeta-nivel-cerrado{{end}}{{if $aqui}} tarjeta-nivel-aqui{{end}}{{if .EsFinal}} tarjeta-nivel-final{{end}}"{{if $aqui}} aria-current="step"{{end}}>
+    <p class="tarjeta-nivel-cab"><span class="tarjeta-nivel-num" aria-hidden="true">{{printf "%02d" .Numero}}</span><span class="tarjeta-nivel-estado">{{if .Candado}}{{template "icono-candado"}} {{if .URL}}Bloqueado para alumnos{{else}}Bloqueado{{end}}{{else if eq .Estado "hecho"}}<span aria-hidden="true">✓</span> Completado{{else if eq .Estado "pronto"}}Próximamente{{else if $aqui}}<span aria-hidden="true">◉</span> {{if eq $.Ruta.Estado "nuevo"}}Empieza aquí{{else}}Estás aquí{{end}}{{else if eq .Estado "en-curso"}}<span aria-hidden="true">◉</span> En curso{{else}}<span aria-hidden="true">○</span> Pendiente{{end}}</span></p>
     <p class="tarjeta-nivel-numero">Nivel {{.Numero}}{{if .EsFinal}} <span class="nivel-final-marca" aria-hidden="true">Proyecto final</span>{{end}}</p>
     <h4>{{.Nombre}}</h4>
     {{with .Resumen}}<p class="tarjeta-nivel-resumen">{{.}}</p>{{end}}
+    {{if and .Candado (not .URL)}}<p class="tarjeta-nivel-falta" id="falta-{{.Numero}}">{{template "falta" .Candado}}</p>{{end}}
     {{if .Retos}}
     <dl class="tarjeta-nivel-datos">
       <div><dt>Retos</dt><dd>{{if $.Con}}{{.Hechos}} de {{end}}{{.Retos}}</dd></div>
       <div><dt>Premio</dt><dd>+{{.XP}} XP</dd></div>
     </dl>
     {{end}}
-    {{if and $.Con .URL}}<a class="tarjeta-nivel-enlace" href="{{.URL}}">{{if eq .Estado "hecho"}}Repasar{{else if eq .Estado "en-curso"}}Continuar <span aria-hidden="true">→</span>{{else}}Entrar <span aria-hidden="true">→</span>{{end}}<span class="solo-lectores"> en el nivel {{.Numero}}, {{.Nombre}}</span></a>{{end}}
+    {{if and .Candado (not .URL)}}{{$n := .}}{{with .Candado}}<a class="tarjeta-nivel-enlace" href="{{$n.Ver}}" aria-describedby="falta-{{$n.Numero}}" data-requisito="Nivel {{$n.Numero}} · {{$n.Nombre}} está bloqueado" data-ir="{{.Ir.URL}}" data-ir-nivel="{{.Ir.Numero}}" data-ir-nombre="{{.Ir.Nombre}}" data-ir-hechos="{{.Ir.Hechos}}" data-ir-retos="{{.Ir.Retos}}">Ver requisito<span class="solo-lectores"> del nivel {{$n.Numero}}, {{$n.Nombre}}</span></a>{{end}}
+    {{else if and $.Con .URL}}<a class="tarjeta-nivel-enlace" href="{{.URL}}">{{if .Candado}}Abrir como admin <span aria-hidden="true">→</span>{{else if eq .Estado "hecho"}}Repasar{{else if eq .Estado "en-curso"}}Continuar <span aria-hidden="true">→</span>{{else}}Entrar <span aria-hidden="true">→</span>{{end}}<span class="solo-lectores"> en el nivel {{.Numero}}, {{.Nombre}}</span></a>{{end}}
   </li>
   {{end}}
 </ol>
@@ -118,7 +120,8 @@
   {{if .Abierta}}
   <section class="ruta-niveles-lista" aria-labelledby="titulo-niveles-ruta">
     <h2 id="titulo-niveles-ruta">{{if .Partes}}Partes y niveles{{else}}Niveles{{end}}</h2>
-    <p class="rutas-ayuda">{{if $.Usuario}}Puedes abrir cualquier nivel. {{if .Motores}}Si empiezas desde cero{{else}}Si nunca has programado{{end}}, ve en orden: cada nivel usa lo del anterior.{{else if $.Prueba}}Sin cuenta puedes hacer el nivel {{$.Prueba.Nivel}}. Los demás se abren con tu cuenta.{{else}}Entra en tu cuenta para abrir los niveles.{{if .Motores}} Al entrar eliges con cuál practicar: {{.Todos}}. Estos son los niveles de SQL.{{end}}{{end}}</p>
+    {{if or .ModoAdmin .ComoAlumno}}<p class="orden-admin"><span>{{if .ModoAdmin}}<strong>Modo administrador:</strong> el candado está activo para estudiantes, pero puedes abrir cualquier nivel.{{else}}<strong>Así la ve un estudiante</strong> con tu mismo avance.{{end}}</span> <a class="boton boton-secundario" href="/rutas/{{.Ruta.Slug}}{{if .ModoAdmin}}?como=estudiante{{end}}">{{if .ModoAdmin}}Ver como estudiante{{else}}Volver al modo administrador{{end}}</a></p>{{end}}
+    <p class="rutas-ayuda">{{if .EnOrden}}Avanza en orden: completar cada nivel abre el siguiente. Los que ya empezaste siguen abiertos.{{else if $.Usuario}}Puedes abrir cualquier nivel. {{if .Motores}}Si empiezas desde cero{{else}}Si nunca has programado{{end}}, ve en orden: cada nivel usa lo del anterior.{{else if $.Prueba}}Sin cuenta puedes hacer el nivel {{$.Prueba.Nivel}}. Los demás se abren con tu cuenta.{{else}}Entra en tu cuenta para abrir los niveles.{{if .Motores}} Al entrar eliges con cuál practicar: {{.Todos}}. Estos son los niveles de SQL.{{end}}{{end}}</p>
     {{$con := ne $.Usuario nil}}
     {{if .Partes}}
     {{/* Las tarjetas son opciones (radio): al elegir una, el CSS enseña los niveles de esa parte. Funciona sin JavaScript. */}}
@@ -127,9 +130,9 @@
         <legend>Partes de la ruta · elige una</legend>
         <div class="partes-tarjetas">
           {{range .Partes}}
-          <label class="parte-tarjeta parte-tarjeta-{{.Estado}}">
+          <label class="parte-tarjeta parte-tarjeta-{{.Estado}}{{if .Cerrada}} parte-tarjeta-cerrada{{end}}">
             <input type="radio" name="parte" value="{{.Numero}}" id="ver-parte-{{.Numero}}" autocomplete="off"{{if .Actual}} checked{{end}}>
-            <span class="parte-tarjeta-cab"><span>Parte {{.Numero}}</span> <span class="parte-meta">{{if eq .Estado "pronto"}}Próximamente{{else if .NivelesHechos}}{{.NivelesHechos}} de {{len .Niveles}} niveles{{else}}{{len .Niveles}} {{if eq (len .Niveles) 1}}nivel{{else}}niveles{{end}}{{end}}</span></span>
+            <span class="parte-tarjeta-cab"><span>Parte {{.Numero}}</span> <span class="parte-meta">{{if eq .Estado "pronto"}}Próximamente{{else if .Cerrada}}{{template "icono-candado"}} Desde el nivel {{.Desde}}{{else if .NivelesHechos}}{{.NivelesHechos}} de {{len .Niveles}} niveles{{else}}{{len .Niveles}} {{if eq (len .Niveles) 1}}nivel{{else}}niveles{{end}}{{end}}</span></span>
             <strong>{{.Nombre}}</strong>
           </label>
           {{end}}
@@ -141,6 +144,7 @@
           <h3 id="titulo-parte-{{.Numero}}">Parte {{.Numero}} · {{.Nombre}}</h3>
           <p class="parte-meta">{{template "rango-niveles" .}}{{if and $con (ne .Estado "pronto")}} · {{.NivelesHechos}} {{if eq .NivelesHechos 1}}completado{{else}}completados{{end}}{{end}}</p>
           {{with .Resumen}}<p class="parte-resumen">{{.}}</p>{{end}}
+          {{if and .Cerrada (not $.Ruta.ModoAdmin)}}{{with (index .Niveles 0).Candado}}<p class="parte-cerrada"><span>{{template "icono-candado"}} Esta parte se abre al completar el <strong>Nivel {{.Anterior.Numero}}</strong>. Vas en el <strong>Nivel {{.Ir.Numero}}</strong> ({{.Ir.Hechos}} de {{.Ir.Retos}} retos).</span> <a class="boton boton-secundario" href="{{.Ir.URL}}">Ir al Nivel {{.Ir.Numero}} <span aria-hidden="true">→</span></a></p>{{end}}{{end}}
         </div>
         {{template "tarjetas-nivel" (dict "Niveles" .Niveles "Ruta" $.Ruta "Con" $con)}}
       </section>
@@ -157,6 +161,19 @@
     {{else}}<p>Esta ruta está en preparación: tendrá {{.Ruta.Niveles}} niveles, cada uno con su explicación, ejemplos y práctica. Cuando abra, aparecerá como «Disponible» en la lista de rutas.</p>{{end}}
     <a class="boton boton-secundario" href="{{if $.Usuario}}/inicio#rutas{{else}}/#rutas{{end}}">Ver las demás rutas</a>
   </section>
+  {{end}}
+
+  {{if and .EnOrden (not .ModoAdmin)}}
+  {{/* ruta.js lo rellena con los datos del nivel. Sin JavaScript, «Ver requisito» abre la página que lo explica. */}}
+  <dialog class="requisito" id="requisito" aria-labelledby="requisito-titulo">
+    <h2 id="requisito-titulo"></h2>
+    <p id="requisito-texto"></p>
+    <progress class="ruta-progreso" id="requisito-avance" value="0" max="1" aria-label="Retos completados de ese nivel"></progress>
+    <div class="requisito-botones">
+      <button type="button" class="boton boton-secundario" id="requisito-cerrar">Cerrar</button>
+      <a class="boton boton-principal" id="requisito-ir" href="/rutas/{{.Ruta.Slug}}"></a>
+    </div>
+  </dialog>
   {{end}}
 
   {{with .Siguiente}}

@@ -30,6 +30,7 @@ type vistaAula struct {
 	Completado        bool
 	Siguiente         string              // URL del siguiente reto, "" si es el último publicado
 	SiguienteTexto    string              // lo que dice su botón
+	Abre              *nivelAbierto       // con los niveles en orden: el que se abre al completar este reto
 	Lenguaje          *contenido.Lenguaje // el que escogió el alumno (nil si el curso no requiere lenguaje)
 	Entorno           string              // URL de la página del entorno; "" si está apagado
 	EntornoID         string              // identificador del entorno activo del reto
@@ -419,9 +420,16 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	if s.cambiarMotor(w, r, c.EntornoDe(reto)) {
 		return
 	}
-	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.Nivel.ID+".")
+	enOrden, prefijo := s.candadoPuesto(c.Slug) && !u.EsAdmin(), reto.Nivel.ID+"."
+	if enOrden {
+		prefijo = "" // hace falta el avance de toda la ruta
+	}
+	hechos, err := s.progreso.Completados(r.Context(), u.ID, prefijo)
 	if err != nil {
 		s.errorInterno(w, r, "completados", err)
+		return
+	}
+	if enOrden && s.nivelCerrado(w, u, c, reto, hechos) {
 		return
 	}
 	res, err := s.progreso.Resumen(r.Context(), u.ID)
@@ -431,6 +439,9 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 	}
 
 	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin(), prefiereLigero(r, c.EntornoDe(reto)))
+	if enOrden {
+		v.seguirEnOrden(c, hechos)
+	}
 
 	w.Header().Set("Cache-Control", "private, no-store")
 	d := datosAula(c, reto, v)

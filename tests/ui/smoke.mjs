@@ -1742,8 +1742,32 @@ if (process.env.SEGURIDAD === '1') {
 
 // El panel de administración. Va antes que los lenguajes: los nuevos llegan desactivados y aquí se activan.
 // El servidor necesita ADMIN_EMAILS con este correo; el rol se da al usar el enlace de «¿Olvidaste tu contraseña?».
-if (process.env.ADMIN === '1') {
+async function entrarDeAdmin(ctx, page, base) {
+  // Firefox y WebKit usan el mismo servidor, y una cuenta solo puede pedir tres enlaces por hora: se pide uno la
+  // primera vez, y después el administrador ya entra con su contraseña.
   const correo = process.env.ADMIN_TEST_EMAIL || 'admin@academia.local';
+  const datos = { correo, clave: 'una frase larga para probar' };
+  await ctx.request.post(base + '/crear-cuenta', { form: { nombre: 'Admin', ...datos }, maxRedirects: 0 });
+  await ctx.request.post(base + '/entrar', { form: datos, maxRedirects: 0 });
+  if ((await ctx.request.get(base + '/admin')).status() === 403) {
+    const nueva = await browser.newContext();
+    await nueva.request.post(base + '/recuperar', { form: { correo } });
+    let enlace = '';
+    for (let i = 0; i < 50 && !enlace; i++) {
+      const r = await nueva.request.get(`${base}/pruebas/ultimo-correo?para=${encodeURIComponent(correo)}`);
+      enlace = ((r.ok() ? await r.text() : '').match(/\/nueva-clave\?codigo=([A-Za-z0-9_-]+)/) || [])[1] || '';
+      if (!enlace) await page.waitForTimeout(100);
+    }
+    await nueva.close();
+    await ir(page, `${base}/nueva-clave?codigo=${enlace}`);
+    await page.fill('#clave', datos.clave);
+    await page.fill('#clave-repetida', datos.clave);
+    await page.click('button[type=submit]');
+    await esperarURL(page, '**/inicio**');
+  }
+}
+
+if (process.env.ADMIN === '1') {
   const cambiar = async (page, nombre) => {
     // Se marca la página de antes para esperar a la nueva: la vieja puede tener ya un aviso, y se leería sin el cambio.
     await page.evaluate(() => { window.paginaDeAntes = true; });
@@ -1765,27 +1789,7 @@ if (process.env.ADMIN === '1') {
       await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
     };
 
-    // Firefox y WebKit usan el mismo servidor, y una cuenta solo puede pedir tres enlaces por hora: se pide uno la
-    // primera vez, y después el administrador ya entra con su contraseña.
-    const datos = { correo, clave: 'una frase larga para probar' };
-    await ctx.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Admin', ...datos }, maxRedirects: 0 });
-    await ctx.request.post(BASE + '/entrar', { form: datos, maxRedirects: 0 });
-    if ((await ctx.request.get(BASE + '/admin')).status() === 403) {
-      const nueva = await browser.newContext();
-      await nueva.request.post(BASE + '/recuperar', { form: { correo } });
-      let enlace = '';
-      for (let i = 0; i < 50 && !enlace; i++) {
-        const r = await nueva.request.get(`${BASE}/pruebas/ultimo-correo?para=${encodeURIComponent(correo)}`);
-        enlace = ((r.ok() ? await r.text() : '').match(/\/nueva-clave\?codigo=([A-Za-z0-9_-]+)/) || [])[1] || '';
-        if (!enlace) await page.waitForTimeout(100);
-      }
-      await nueva.close();
-      await ir(page, `${BASE}/nueva-clave?codigo=${enlace}`);
-      await page.fill('#clave', datos.clave);
-      await page.fill('#clave-repetida', datos.clave);
-      await page.click('button[type=submit]');
-      await esperarURL(page, '**/inicio**');
-    }
+    await entrarDeAdmin(ctx, page, BASE);
 
     await ir(page, BASE + '/admin');
     ok(`${id}: /admin carga con el estado de la academia`, (await page.textContent('h1')).includes('Estado general de la academia'));
@@ -1851,7 +1855,7 @@ if (process.env.ADMIN === '1') {
     // Cuentas: buscar, pedir confirmación, cambiar el rol y verlo en el registro.
     const otro = await browser.newContext();
     const suCorreo = `rol-${Date.now()}-${vista.nombre}@ejemplo.com`;
-    await otro.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Leo Paz', correo: suCorreo, clave: datos.clave }, maxRedirects: 0 });
+    await otro.request.post(BASE + '/crear-cuenta', { form: { nombre: 'Leo Paz', correo: suCorreo, clave: 'una frase larga para probar' }, maxRedirects: 0 });
     await otro.close();
     await ir(page, BASE + '/admin/cuentas');
     await pasos('cuentas');
@@ -2097,7 +2101,8 @@ if (process.env.LENGUAJES === '1') {
         const editor = marco.locator(c.python ? 'textarea[aria-label="Tu código en Python"]' : c.editor);
         await escribir(editor, '');
         await editor.pressSequentially(c.codigo); // como en el ejemplo: con sus espacios y un Enter por línea
-        if (c.python && (await editor.inputValue()) !== c.codigo) { fallan.push(`${c.id} (quedó otra sangría)`); continue; }
+        const quedo = await editor.inputValue();
+        if (c.python && quedo !== c.codigo) { fallan.push(`${c.id} (quedó otro texto: ${JSON.stringify(quedo)})`); continue; }
       }
       await page.click('#comprobar');
       const bien = await page.waitForSelector('.aula-resultado-exito', { timeout: c.python ? 90000 : 15000 }).then(() => true, () => false);
@@ -2281,6 +2286,75 @@ if (process.env.CATALOGO) {
     ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }));
+}
+
+// Niveles en orden con candado. El administrador lo pone en el servidor del catálogo y lo quita al terminar.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const jefe = await browser.newContext(opciones(vistas[0]));
+  const panel = await jefe.newPage();
+  await entrarDeAdmin(jefe, panel, OTRO);
+  const candado = async (poner) => {
+    await ir(panel, OTRO + '/admin' + (poner ? '' : '?confirmar=candado:todas'));
+    await panel.click(poner ? '#orden .admin-interruptor' : '#orden .admin-confirmar .boton-principal');
+    await panel.waitForSelector(`#orden .admin-interruptor[aria-checked=${poner}]`);
+  };
+  if ((await (await jefe.request.get(OTRO + '/admin')).text()).includes('Ahora todas las rutas son de acceso libre')) await candado(true);
+  const soluciones = JSON.parse(readFileSync(new URL('../entornos/programacion/soluciones-LOG-1.json', import.meta.url), 'utf8'));
+  const nivel1 = Object.keys(soluciones);
+  const ultimo = nivel1.at(-1);
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `candado-${vista.nombre}`;
+    const telefono = vista.viewport.width < 900;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text()) && !m.text().includes('403')) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const cabe = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    await page.request.post(`${OTRO}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await ir(page, OTRO + '/rutas/programacion');
+    await page.check('.lenguaje-opcion input[value=py]');
+    await page.click('.lenguaje-confirmar .boton');
+    await esperarURL(page, '**/LOG-1.1.1');
+    for (const reto of nivel1.slice(0, -1)) await page.request.post(`${OTRO}/aula/programacion/${reto}/completado`, { headers: { Origin: OTRO } });
+    await ir(page, OTRO + '/rutas/programacion');
+    const requisito = page.locator('#parte-1 [data-requisito]').first();
+    ok(`${id}: el nivel 2 dice qué falta`, (await page.innerText('#falta-2')).includes('te falta 1 reto'), await page.innerText('#falta-2'));
+    await cabe('ruta');
+    await requisito.focus();
+    await page.keyboard.press('Enter');
+    ok(`${id}: «Ver requisito» abre el aviso con el teclado`, (await page.innerText('#requisito-texto')).includes(`${nivel1.length - 1} de ${nivel1.length} retos, falta 1`), await page.innerText('#requisito-texto'));
+    await page.keyboard.press('Escape');
+    ok(`${id}: Escape lo cierra y el foco vuelve`, !(await page.locator('#requisito').isVisible()) && await requisito.evaluate((x) => x === document.activeElement));
+    await page.locator('#ver-parte-2').check({ force: true });
+    ok(`${id}: la parte cerrada dice cuándo se abre`, (await page.innerText('#parte-2 .parte-cerrada')).includes('Vas en el Nivel 1'));
+    const cerrado = await page.goto(OTRO + await requisito.getAttribute('href'));
+    ok(`${id}: el enlace directo explica qué falta`, cerrado.status() === 403 && (await page.innerText('.vacio')).includes('Falta 1 reto'));
+    await cabe('nivel cerrado');
+    await page.click('.vacio .boton-principal');
+    await esperarURL(page, `**/${ultimo}`);
+    if (telefono) await page.click('#escribir');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+    await escribir(page.frameLocator('#entorno').locator('textarea'), soluciones[ultimo].py);
+    await page.click('#comprobar');
+    await page.waitForSelector('.aula-candado', { timeout: 60000 });
+    ok(`${id}: al completar el nivel anuncia el que se abre`, (await page.innerText('.aula-candado')).includes('Candado abierto. Nivel 1 completado'), await page.innerText('.aula-candado'));
+    await cabe('candado abierto');
+    await page.click('#siguiente');
+    await page.waitForSelector('#aula');
+    ok(`${id}: y el nivel 2 se abre`, (await page.title()).includes('Nivel 2'), await page.title());
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+  await ir(panel, OTRO + '/rutas/programacion?como=estudiante');
+  await candado(false);
+  ok('candado: el administrador lo quita desde el panel', (await panel.innerText('#orden')).includes('acceso libre'));
+  await jefe.close();
 }
 
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.

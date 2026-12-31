@@ -652,6 +652,16 @@
         if (x) x.textContent = p.xp;
         if (racha) racha.textContent = p.racha + (p.racha === 1 ? ' día' : ' días');
         if (aula.getAttribute('data-completado') !== 'si') sumarAvance();
+        var abre = aula.getAttribute('data-abre'); // niveles en orden: este reto abrió el nivel que sigue
+        if (abre && p.nuevo) {
+          var candado = nodo('p', 'aula-candado', '');
+          candado.appendChild(nodo('strong', null, 'Candado abierto. '));
+          candado.appendChild(document.createTextNode(abre + ' '));
+          var mapa = nodo('a', null, 'Volver a la ruta');
+          mapa.href = '/rutas/' + aula.getAttribute('data-curso');
+          candado.appendChild(mapa);
+          resultado.appendChild(candado);
+        }
         aula.setAttribute('data-completado', 'si');
         if (Array.isArray(p.comandos_reales) && p.comandos_reales.length > 0) {
           enviar('reales', { comandos: p.comandos_reales });

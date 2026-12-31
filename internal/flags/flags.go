@@ -134,6 +134,12 @@ var Known = map[string]Flag{
 		Criterio:    "Quien ya tenía retos hechos sigue donde iba y se cambia de motor en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
 	},
+	"progresion-guiada": {
+		Descripcion: "Niveles en orden: cada nivel se abre al completar el anterior. Se enciende por rutas en /admin (Etapa 27)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Con el candado puesto en una ruta durante dos semanas, ningún alumno pierde el acceso a un nivel que ya había empezado y nadie queda sin un nivel abierto",
+		Revisar:     "2027-06-30",
+	},
 	"radar": {
 		Descripcion: "Radar de progreso (fase 4)",
 		Dueno:       "DEUXMO",

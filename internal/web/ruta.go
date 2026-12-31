@@ -38,9 +38,14 @@ type vistaRuta struct {
 	PyJs     bool                // se ofrecen Python y JavaScript, que comparten niveles
 	Motores  bool                // lo que se elige es una base de datos, no un lenguaje
 	Todos    string              // sus nombres, para quien aún no tiene cuenta
+
+	// Niveles en orden (candado.go).
+	EnOrden    bool
+	ModoAdmin  bool // un administrador: ve el candado, pero puede abrir todo
+	ComoAlumno bool // un administrador que la mira como la ve un estudiante
 }
 
-// nivelRuta es la tarjeta de un nivel. Los niveles están libres: cualquiera se puede abrir.
+// nivelRuta es la tarjeta de un nivel. Todos se pueden abrir, salvo que la ruta vaya en orden (candado.go).
 type nivelRuta struct {
 	Numero  int
 	Nombre  string
@@ -50,6 +55,9 @@ type nivelRuta struct {
 	Estado  string // "hecho", "en-curso", "nuevo" o "pronto" (aún sin retos)
 	XP      int    // lo que se gana al completar todos sus retos
 	URL     string // primer reto sin hacer del nivel; si está hecho, su primer reto
+
+	Candado *requisito // nil si está abierto
+	Ver     string     // con candado: su primer reto, que explica qué falta para abrirlo
 }
 
 // EsFinal dice si es el proyecto final de la ruta: su nombre siempre empieza así.
@@ -66,6 +74,7 @@ type parteRuta struct {
 	RetosHechos   int
 	RetosTotal    int
 	Estado        string // "hecho", "en-curso", "nuevo" o "pronto"
+	Cerrada       bool   // ninguno de sus niveles está abierto todavía
 	Actual        bool   // la parte del nivel donde sigue: es la que viene elegida
 }
 
@@ -119,6 +128,9 @@ func calcularPartes(c *contenido.Curso, niveles []nivelRuta, nivelActual int, es
 		for _, n := range p.Niveles {
 			nr := porNumero[n.Numero]
 			pr.Niveles = append(pr.Niveles, nr)
+			if nr.Retos > 0 {
+				pr.Cerrada = nr.Candado != nil && (pr.Cerrada || pr.RetosTotal == 0)
+			}
 			if pr.Desde == 0 {
 				pr.Desde = n.Numero
 			}
@@ -211,6 +223,11 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 			v.Ruta.Niveles = len(c.Niveles)
 		}
 		v.Niveles, v.NivelesHechos = calcularRuta(c, hechos)
+		if v.EnOrden = u != nil && s.candadoPuesto(v.Ruta.Slug); v.EnOrden {
+			v.ComoAlumno = u.EsAdmin() && r.URL.Query().Get("como") == "estudiante"
+			v.ModoAdmin = u.EsAdmin() && !v.ComoAlumno
+			ponerCandados(v.Niveles, v.ModoAdmin)
+		}
 		inicio := calcularInicio(c, hechos)
 		v.Estado, v.NivelActual, v.RetoActual = inicio.Estado, inicio.NivelNumero, inicio.RetoNumero
 		for _, n := range v.Niveles {
