@@ -13,6 +13,7 @@ type Route struct {
 	Corto       string // el nombre donde no cabe entero, como en el radar
 	Summary     string // una frase: qué sabrás hacer al terminar
 	Niveles     int    // cuántos niveles tiene su curso (lo cuenta Server.rutas; no se escribe a mano)
+	SinResumen  bool   // sus tarjetas de nivel van sin descripción
 	Flag        string // interruptor opcional propio del curso además de «aula»
 	Status      string // "abierta" si se puede practicar ya; "pronto" si no (lo calcula Server.rutas)
 	StatusLabel string
@@ -49,7 +50,7 @@ func (s *Server) rutas() []Route {
 func rutasDe(cursos map[string]*contenido.Curso) []Route {
 	var out []Route
 	for _, c := range contenido.EnOrden(cursos) {
-		out = append(out, Route{Slug: c.Slug, Name: c.Nombre, Corto: cmp.Or(c.Ficha.Corto, c.Nombre), Summary: c.Ficha.Resumen, Flag: c.Ficha.Interruptor})
+		out = append(out, Route{Slug: c.Slug, Name: c.Nombre, Corto: cmp.Or(c.Ficha.Corto, c.Nombre), Summary: c.Ficha.Resumen, Flag: c.Ficha.Interruptor, SinResumen: c.Ficha.SinResumen})
 	}
 	return out
 }
