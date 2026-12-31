@@ -355,12 +355,29 @@
     programarBorrador();
   });
 
+  // En el teclado del teléfono, estos símbolos están a dos o tres toques.
+  ['<', '>', '/', '{', '}', ';', '=', '"'].forEach(function (c) {
+    var b = nodo('button', null, c);
+    b.type = 'button';
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // el teclado no se cierra
+    b.addEventListener('click', function () {
+      editorEl.focus();
+      editorEl.setRangeText(c, editorEl.selectionStart, editorEl.selectionEnd, 'end');
+      editorEl.dispatchEvent(new Event('input'));
+    });
+    document.getElementById('simbolos').appendChild(b);
+  });
+
   function actualizar() {
     if (esClaveSegura(archivoActivo)) archivos[archivoActivo] = editorEl.value;
     actualizarVistaPrevia();
   }
   btnActualizar.addEventListener('click', actualizar);
-  NexusTeclas.poner(editorEl, { abre: function () { return /[{([]\s*$/; }, correr: actualizar });
+  // En el teléfono la vista previa es otra pantalla: F5 lleva a ella, igual que «▶ Vista previa».
+  function correrTecla() {
+    if (matchMedia('(max-width: 720px)').matches) mostrarVistaMovil('vista'); else actualizar();
+  }
+  NexusTeclas.poner(editorEl, { abre: function () { return /[{([]\s*$/; }, correr: correrTecla, barra: document.getElementById('simbolos') });
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);

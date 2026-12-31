@@ -32,10 +32,22 @@ async function teclasEditor(id, donde, page, editor, sangria, codigo, corrio) {
   const todas = await editor.inputValue();
   ok(`${id}: ${donde}: Tab sangra, Enter salta de línea y Mayús + Tab quita sangría`,
     dos === `${sangria}a\n${sangria}b` && una === `${sangria}a\nb` && todas === `${sangria}${sangria}a\n${sangria}b`, JSON.stringify([dos, una, todas]));
-  ok(`${id}: ${donde}: sin barra de teclas`, (await editor.evaluate((e) => e.ownerDocument.querySelectorAll('.simbolos, .atajo').length)) === 0);
+  // La barra es del teléfono, cuyo teclado no trae Tab ni F5. Si el navegador no imita una pantalla táctil, no sale.
+  const barra = await editor.evaluate((e) => {
+    const b = e.ownerDocument.querySelector('.simbolos, .atajos:not([aria-label="Comandos frecuentes"])');
+    return { hay: !!b, ver: !!b && b.getClientRects().length > 0, tactil: matchMedia('(pointer: coarse)').matches, primeras: b ? [...b.children].slice(0, 2).map((x) => x.textContent).join(' ') : '' };
+  });
+  const usarBarra = barra.hay && barra.tactil;
+  ok(`${id}: ${donde}: la barra de teclas solo sale en el teléfono`, barra.ver === usarBarra && (!barra.hay || barra.primeras === 'Tab F5'), JSON.stringify(barra));
+  const tecla = (n) => page.frameLocator('#entorno').locator('.simbolos button, .atajos button').filter({ hasText: new RegExp(`^${n}$`) });
+  if (usarBarra) {
+    await escribir(editor, '');
+    await tecla('Tab').click();
+    ok(`${id}: ${donde}: el botón Tab sangra`, (await editor.inputValue()) === sangria);
+  }
   await escribir(editor, codigo);
   await page.evaluate(() => { window.__sinRecargar = true; });
-  await editor.press('F5');
+  if (usarBarra) await tecla('F5').click(); else await editor.press('F5');
   await corrio();
   ok(`${id}: ${donde}: F5 ejecuta sin recargar la página`, (await page.evaluate(() => window.__sinRecargar)) === true && (await editor.inputValue()) === codigo);
   await editor.press('Escape');
@@ -1046,7 +1058,10 @@ if (process.env.WEB === '1') {
     await marcoWeb.locator('.ir-linea').click();
     ok(`${id}: tocar la línea del error lleva a ella`, (await editorWeb.evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd))) === 'roto.nada();');
     await escribir(editorWeb, '// sin código\n');
-    await teclasEditor(id, 'Web', page, editorWeb, '  ', 'console.log("con F5");', () => marcoWeb.locator('#mensajes', { hasText: 'con F5' }).waitFor({ state: 'attached', timeout: 8000 }));
+    await teclasEditor(id, 'Web', page, editorWeb, '  ', 'console.log("con F5");', async () => {
+      await marcoWeb.locator('#mensajes', { hasText: 'con F5' }).waitFor({ state: 'attached', timeout: 8000 });
+      if (vista.isMobile) await page.click('#accion-propia'); // F5 llevó a la vista previa
+    });
     await escribir(editorWeb, '// sin código\n');
 
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
@@ -1223,6 +1238,12 @@ if (process.env.DATOS === '1') {
     const tablaSql = await marcoSql.locator('#res-tbody').textContent();
     ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
 
+    const where = marcoSql.locator('.atajo', { hasText: 'WHERE' });
+    if (await where.isVisible()) {
+      await escribir(editorSql, 'SELECT * FROM alumnos');
+      await where.click();
+      ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
+    }
     await teclasEditor(id, 'SQL', page, editorSql, '  ', "SELECT 'con F5' AS prueba;", () => marcoSql.locator('#res-tbody', { hasText: 'con F5' }).waitFor({ timeout: 5000 }));
     await escribir(editorSql, 'SELECT * FROM alumnos;');
 

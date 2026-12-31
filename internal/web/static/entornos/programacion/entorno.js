@@ -16,6 +16,7 @@
   var colores = document.getElementById('colores');
   var numeros = document.getElementById('numeros');
   var estado = document.getElementById('estado');
+  var simbolos = document.querySelectorAll('.simbolos button');
 
   var lenguaje = 'py';
   var comprobacion = null;
@@ -175,6 +176,15 @@
 
   // ---------- Escritura ----------
 
+  function insertar(trozo) {
+    texto.focus();
+    // execCommand conserva el «deshacer» del navegador; si no existe, se inserta a mano.
+    if (!document.execCommand || !document.execCommand('insertText', false, trozo)) {
+      texto.setRangeText(trozo, texto.selectionStart, texto.selectionEnd, 'end');
+      alCambiar();
+    }
+  }
+
   var esperaCambio = null;
   function alCambiar() {
     if (lineaError) { lineaError = null; }
@@ -192,8 +202,24 @@
   NexusTeclas.poner(texto, {
     sangria: function () { return SANGRIA[lenguaje]; },
     abre: function () { return ABRE[lenguaje]; },
-    correr: function () { avisar('correr'); } // lo decide el aula: es lo mismo que pulsar «Ejecutar»
+    correr: function () { avisar('correr'); }, // lo decide el aula: es lo mismo que pulsar «Ejecutar»
+    barra: document.getElementById('simbolos')
   });
+
+  Array.prototype.forEach.call(simbolos, function (b) {
+    // pointerdown evita que el botón le quite el foco al editor (y que se cierre el teclado del móvil).
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () {
+      insertar(b.getAttribute('data-texto'));
+    });
+  });
+
+  function mostrarSimbolos() {
+    Array.prototype.forEach.call(simbolos, function (b) {
+      var solo = b.getAttribute('data-lenguaje');
+      b.hidden = !!solo && solo.split(' ').indexOf(lenguaje) < 0;
+    });
+  }
 
   // ---------- Trabajador ----------
 
@@ -382,6 +408,7 @@
         texto.disabled = false;
         lineaError = null;
         quitarAviso();
+        mostrarSimbolos();
         pintar();
         pintarLateral();
         // Python (~6 MB la primera vez) no se descarga al abrir la página: empieza a prepararse cuando

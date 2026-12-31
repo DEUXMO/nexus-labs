@@ -1,10 +1,11 @@
 // Teclas de un editor de verdad, iguales en todos los editores del curso (docs/ENTORNOS.md):
 // Tab sangra, Mayús + Tab quita sangría, Enter salta de línea conservando la sangría y F5 ejecuta.
 // Escape y después Tab saca el foco del editor: sin eso, quien solo usa el teclado quedaría encerrado.
+// En el teléfono, cuyo teclado no trae Tab ni F5, la barra de debajo del editor los pone primero.
 (function (root) {
   'use strict';
 
-  // o: { sangria() → texto, abre() → RegExp o null (la línea que termina así abre un bloque), correr() }
+  // o: { sangria() → texto, abre() → RegExp o null (la línea que termina así abre un bloque), correr(), barra: elemento }
   function poner(texto, o) {
     var sangria = o.sangria || function () { return '  '; };
     var salir = false;
@@ -51,6 +52,24 @@
       }
     }
 
+    function tab(quitar) {
+      var varias = texto.value.slice(texto.selectionStart, texto.selectionEnd).indexOf('\n') >= 0;
+      if (quitar || varias) lineas(quitar); else insertar(sangria());
+    }
+
+    if (o.barra) {
+      o.barra.addEventListener('mousedown', function (e) { e.preventDefault(); }); // el teclado no se cierra
+      var tecla = function (nombre, explica, hacer) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = nombre;
+        b.setAttribute('aria-label', nombre + ': ' + explica);
+        b.addEventListener('click', function () { texto.focus(); hacer(); });
+        return b;
+      };
+      o.barra.prepend(tecla('Tab', 'añadir sangría', function () { tab(false); }), tecla('F5', 'ejecutar', o.correr));
+    }
+
     texto.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { salir = true; return; }
       if (e.key === 'Shift') return; // Escape y después Mayús + Tab también sale, hacia atrás
@@ -62,8 +81,7 @@
         if (o.correr && !e.repeat) o.correr();
       } else if (e.key === 'Tab' && !sale) {
         e.preventDefault();
-        var varias = texto.value.slice(texto.selectionStart, texto.selectionEnd).indexOf('\n') >= 0;
-        if (e.shiftKey || varias) lineas(e.shiftKey); else insertar(sangria());
+        tab(e.shiftKey);
       } else if (e.key === 'Enter' && !e.shiftKey) {
         var antes = texto.value.slice(0, texto.selectionStart);
         var linea = antes.slice(antes.lastIndexOf('\n') + 1);
