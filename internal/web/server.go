@@ -4,6 +4,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -26,6 +27,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/fuentes"
+	"github.com/DEUXMO/nexus-labs/internal/google"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
@@ -62,6 +64,9 @@ type Server struct {
 	correo   correo.Enviador
 	buzon    *correo.Buzon
 	sitioURL string
+
+	google      google.Proveedor // nil: sin credenciales
+	googleLlave [32]byte         // firma la cookie de vincular; cambia al reiniciar, y entonces se empieza otra vez
 }
 
 // Options configura New.
@@ -84,6 +89,9 @@ type Options struct {
 	Buzon *correo.Buzon
 	// SitioURL arma los enlaces de los correos (ver config.SitioURL).
 	SitioURL string
+	// Google es quien comprueba la identidad en «Continuar con Google». nil: el botón no aparece.
+	// El de prueba se ignora en producción.
+	Google google.Proveedor
 }
 
 // New prepara plantillas y estáticos. Si una plantilla tiene un error, falla al arrancar,
@@ -109,6 +117,10 @@ func New(o Options) (*Server, error) {
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
+	if _, esPrueba := o.Google.(*google.Prueba); !esPrueba || !o.Production {
+		s.google = o.Google
+	}
+	_, _ = rand.Read(s.googleLlave[:])
 	if s.cuentas == nil {
 		s.cuentas = cuentas.NuevoServicio(cuentas.NuevaMemoria())
 	}
@@ -164,7 +176,7 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia", "traslado"} {
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia", "traslado", "vincular-google"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -194,6 +206,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /cuenta/traer-progreso", s.handleTraslado)
 	mux.HandleFunc("POST /cuenta/traer-progreso", s.handleTrasladar)
 	mux.HandleFunc("POST /inicio/ocultar-aviso", s.handleOcultarAviso)
+	mux.HandleFunc("GET /auth/google", s.handleGoogle)
+	mux.HandleFunc("GET /auth/google/callback", s.handleGoogleVuelta)
+	mux.HandleFunc("GET /auth/google/vincular", s.handleGoogleVincularForm)
+	mux.HandleFunc("POST /auth/google/vincular", s.handleGoogleVincular)
+	mux.HandleFunc("POST /cuenta/google/desvincular", s.handleGoogleDesvincular)
+	mux.HandleFunc("GET "+google.RutaPrueba, s.handleGooglePrueba)
 	mux.HandleFunc("GET /constancias/{ruta}", s.handleConstancia)
 	mux.HandleFunc("GET /verificar/{folio}", s.handleVerificar)
 	mux.HandleFunc("GET /admin", s.handleAdmin)

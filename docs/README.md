@@ -43,6 +43,7 @@
   en `/admin` la sección «Niveles en orden»; mientras no se ponga allí el candado, los niveles siguen **libres**.
 - **Constancias** de ruta (Etapa 28): hechas, con el interruptor `constancias` apagado.
 - **Traer el progreso anterior** (Etapa 25): hecho, con el interruptor `migracion-v1` apagado.
+- **Entrar con Google** (Etapa 26): hecho, con el interruptor `oauth-google` apagado y sin credenciales todavía ([cómo ponerlas](DESPLIEGUE.md#entrar-con-google)).
 - Después: **Guía Rápida + Radar**, motor semanal multi-fuente y **P4** (pasada fina móvil) en [docs/requerimientos/hoja-de-ruta.md](requerimientos/hoja-de-ruta.md).
 
 ## Estructura
