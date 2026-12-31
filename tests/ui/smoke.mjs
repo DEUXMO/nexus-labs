@@ -1100,8 +1100,9 @@ if (process.env.WEB === '1') {
       }
     }
 
+    // Los del bucle y de «roto» los provoca esta misma prueba en la página del alumno.
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
-      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+      errores.filter((t) => !/NS_BINDING_ABORTED|un bucle no termina nunca|\broto\b/.test(t)).length === 0, errores.join(' | '));
     await ctx.close();
   }
 }
