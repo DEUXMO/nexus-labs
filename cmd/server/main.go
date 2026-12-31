@@ -19,11 +19,14 @@ import (
 
 	"github.com/DEUXMO/nexus-labs/internal/ajustes"
 	"github.com/DEUXMO/nexus-labs/internal/config"
+	"github.com/DEUXMO/nexus-labs/internal/constancias"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/db"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/fuentes"
+	"github.com/DEUXMO/nexus-labs/internal/google"
+	"github.com/DEUXMO/nexus-labs/internal/portafolio"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 	"github.com/DEUXMO/nexus-labs/internal/web"
 )
@@ -55,6 +58,8 @@ func run() error {
 	var avance *progreso.Servicio
 	var visibles *ajustes.Servicio
 	var oficiales *fuentes.Servicio
+	var emitidas *constancias.Servicio
+	var portafolios *portafolio.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -73,6 +78,8 @@ func run() error {
 		avance = progreso.NuevoServicio(progreso.Postgres{Pool: pool})
 		visibles = ajustes.NuevoServicio(ajustes.Postgres{Pool: pool})
 		oficiales = fuentes.NuevoServicio(fuentes.Postgres{Pool: pool})
+		emitidas = constancias.NuevoServicio(constancias.Postgres{Pool: pool})
+		portafolios = portafolio.NuevoServicio(portafolio.Postgres{Pool: pool})
 		if err := visibles.Cargar(ctx); err != nil {
 			log.Error("no se pudo leer qué rutas y lenguajes están activos; se reintenta en unos segundos", "err", err)
 		}
@@ -105,24 +112,34 @@ func run() error {
 		log.Info("sin BREVO_API_KEY: «¿Olvidaste tu contraseña?» queda oculto")
 	}
 
+	var conGoogle google.Proveedor
+	switch {
+	case cfg.GoogleID != "":
+		conGoogle = google.Cliente{ID: cfg.GoogleID, Secreto: cfg.GoogleSecreto}
+	case !cfg.Production():
+		conGoogle = &google.Prueba{}
+	}
+
 	interruptores := flags.Parse(cfg.Flags)
 	if len(cfg.AdminEmails) > 0 && (enviador == nil || cfg.SitioURL == "" || !interruptores.On("recuperar-clave")) {
 		log.Warn("ADMIN_EMAILS no puede dar el rol administrador: hace falta «¿Olvidaste tu contraseña?» (interruptor recuperar-clave, BREVO_API_KEY y SITIO_URL)")
 	}
 
 	site, err := web.New(web.Options{
-		Logger:     log,
-		DB:         pinger,
-		Cuentas:    servicio,
-		Progreso:   avance,
-		Ajustes:    visibles,
-		Fuentes:    oficiales,
+		Logger:      log,
+		DB:          pinger,
+		Cuentas:     servicio,
+		Progreso:    avance,
+		Ajustes:     visibles,
+		Fuentes:     oficiales,
+		Constancias: emitidas, Portafolios: portafolios,
 		Flags:      interruptores,
 		Production: cfg.Production(),
 		Version:    cfg.Version,
 		Correo:     enviador,
 		Buzon:      buzon,
 		SitioURL:   cfg.SitioURL,
+		Google:     conGoogle,
 	})
 	if err != nil {
 		return err

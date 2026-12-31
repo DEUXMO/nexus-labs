@@ -35,6 +35,9 @@ type Config struct {
 	BrevoClave string
 	// CorreoRemitente es el correo verificado en Brevo desde el que salen los mensajes.
 	CorreoRemitente string
+	// GoogleID y GoogleSecreto son las credenciales de «Continuar con Google» (GOOGLE_CLIENT_ID y
+	// GOOGLE_CLIENT_SECRET, de Google Cloud). Vacías: el botón no aparece en producción.
+	GoogleID, GoogleSecreto string
 	// AdminEmails lista los correos (separados por comas en ADMIN_EMAILS) que pueden ser administradores.
 	// El rol se recibe al usar el enlace de «¿Olvidaste tu contraseña?», que demuestra que el correo es suyo.
 	AdminEmails []string
@@ -57,6 +60,8 @@ func Load() (Config, error) {
 		SitioURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("SITIO_URL")), "/"),
 		BrevoClave:      strings.TrimSpace(os.Getenv("BREVO_API_KEY")),
 		CorreoRemitente: strings.ToLower(strings.TrimSpace(os.Getenv("CORREO_REMITENTE"))),
+		GoogleID:        strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+		GoogleSecreto:   strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
 		AdminEmails:     parseListaCorreos(os.Getenv("ADMIN_EMAILS")),
 	}
 	if c.Env == "" {
@@ -87,6 +92,12 @@ func Load() (Config, error) {
 	}
 	if err := c.leerAdminDirecto(os.Getenv("ADMIN_DIRECTO_CORREO"), os.Getenv("ADMIN_DIRECTO_ANTES_DE")); err != nil {
 		return c, err
+	}
+	if (c.GoogleID == "") != (c.GoogleSecreto == "") {
+		return c, fmt.Errorf("GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET van juntas: falta una de las dos")
+	}
+	if c.GoogleID != "" && c.SitioURL == "" {
+		return c, fmt.Errorf("con GOOGLE_CLIENT_ID hace falta SITIO_URL, por ejemplo https://mi-sitio.onrender.com")
 	}
 	// Brevo necesita las tres cosas a la vez; con una sola a medias el error se ve al arrancar.
 	if c.BrevoClave != "" {

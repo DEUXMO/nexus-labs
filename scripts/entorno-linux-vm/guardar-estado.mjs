@@ -2,7 +2,8 @@
 // Uso: node guardar-estado.mjs CARPETA_V86_NPM CARPETA_BIOS CARPETA_SALIDA (con bzImage e initramfs.cpio.gz dentro)
 import fs from "node:fs";
 import path from "node:path";
-const [v86dir, biosdir, out] = process.argv.slice(2);
+const [v86dir, biosdir, out, indicador = "alumno@nexus-srv:~\\$ "] = process.argv.slice(2);
+const listo = new RegExp(indicador + "(\\x1b\\[6n)?$");
 const { V86 } = await import(path.join(v86dir, "build/libv86.mjs"));
 const t0 = Date.now();
 const emu = new V86({
@@ -23,7 +24,7 @@ emu.add_listener("serial0-output-byte", b => { c0 += String.fromCharCode(b); });
 emu.add_listener("serial1-output-byte", b => { c1 += String.fromCharCode(b); });
 const esperar = (f, ms) => new Promise((ok, mal) => { const t = setInterval(() => { if (f()) { clearInterval(t); ok(); } }, 50); setTimeout(() => { clearInterval(t); mal(new Error("tiempo")); }, ms); });
 try {
-  await esperar(() => /alumno@nexus-srv:~\$ (\x1b\[6n)?$/.test(c0) && c1.includes("@@listo"), 120000);
+  await esperar(() => listo.test(c0) && c1.includes("@@listo"), 120000);
 } catch (e) { console.log("CONSOLA:\n" + c0.slice(-2000)); console.log("AGENTE:\n" + c1); process.exit(1); }
 const tArranque = Date.now() - t0;
 console.log("arranque_ms", tArranque);

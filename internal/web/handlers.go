@@ -50,6 +50,23 @@ type pageData struct {
 	Guia        *vistaGuia
 	GuiaAbierta bool // la pone render: el enlace de la cabecera y del pie
 
+	// Constancias (/constancias/…, /verificar/…): una de las dos, o ninguna si el folio no se puede confirmar
+	Constancia *vistaConstancia
+	Pendiente  *pistaRuta
+
+	// Traer el avance de la versión anterior (/cuenta/traer-progreso); el inicio lo ofrece con AvisoTraslado
+	Traslado      *vistaTraslado
+	AvisoTraslado bool
+
+	// Portafolio público (/u/…): nil si no se puede ver
+	Portafolio       *vistaPortafolio
+	PaginaPortafolio bool
+
+	// Entrar con Google: el botón, el aviso si no se pudo y la pantalla que pide la contraseña para vincular
+	GoogleDisponible bool
+	GoogleFallo      string
+	VincularCorreo   string
+
 	// Página de error 500
 	Fallo *vistaFallo
 

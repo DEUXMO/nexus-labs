@@ -41,12 +41,18 @@ type vistaAdmin struct {
 
 	Fuentes *vistaFuentes // nil si no se pudieron leer
 
+	Google    *adminGoogle    // nil con «oauth-google» apagado y sin ninguna cuenta
+	Traslados *adminTraslados // nil con «migracion-v1» apagado y sin ninguno
+
 	// Página de cuentas (/admin/cuentas).
 	Buscar      string
 	Rol         string
 	Confirmar   string // cuenta que espera confirmación
 	Registro    string // filtro del registro
 	Encontrados int    // cuentas que coinciden, aunque no quepan todas
+
+	Portafolios   *adminPortafolios // /admin/portafolios
+	VePortafolios bool              // el interruptor está encendido: sale su enlace
 
 	SinBase bool // la base no responde: los interruptores de rutas y lenguajes quedan bloqueados
 
@@ -106,7 +112,7 @@ const (
 const claveRolAdmin = "cuenta:" + cuentas.RolAdministrador
 
 // prefijosRegistro son los filtros del registro.
-var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:", "fuentes": prefijoFuente, "orden": prefijoCandado}
+var prefijosRegistro = map[string]string{"rutas": "ruta:", "lenguajes": "lenguaje:", "cuentas": "cuenta:", "fuentes": prefijoFuente, "orden": prefijoCandado, "portafolios": prefijoPortafolio}
 
 // rutasAdmin arma las filas del panel. confirmar es la clave que espera confirmación; abrir, el módulo desplegado.
 func (s *Server) rutasAdmin(confirmar, abrir string) []adminRuta {
@@ -178,6 +184,11 @@ func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
 			if a.Hizo = "quitó el rol de administrador a"; c.Activo {
 				a.Hizo = "hizo administrador a"
 			}
+		} else if strings.HasPrefix(c.Clave, prefijoPortafolio) {
+			a.Nombre, a.Tipo = c.Sobre, "Portafolios"
+			if a.Hizo = "ocultó el portafolio"; c.Activo {
+				a.Hizo = "restauró el portafolio"
+			}
 		} else if strings.HasPrefix(c.Clave, prefijoFuente) {
 			a.Hizo, a.Nombre, a.Tipo = "revisó las novedades de", c.Sobre, "Fuentes"
 		} else if resto, ok := strings.CutPrefix(c.Clave, prefijoCandado); ok {
@@ -185,13 +196,13 @@ func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
 			if c.Activo {
 				a.Hizo = "puso el candado de los niveles en"
 			}
-			for i, r := range Rutas {
+			for i, r := range s.lista {
 				if r.Slug == resto {
 					a.Nombre = numeroModulo(i) + " " + r.Name
 				}
 			}
 		} else if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
-			for i, r := range Rutas {
+			for i, r := range s.lista {
 				if r.Slug != slug {
 					continue
 				}
@@ -359,6 +370,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		Usuario:     u,
 		Rutas:       rutas,
 		Admin: &vistaAdmin{
+			VePortafolios: s.flags.On("portafolio-publico"),
 			Motores:       s.motoresReales(),
 			TotalUsuarios: len(usuarios),
 			TotalEstud:    totalEstud,
@@ -376,6 +388,8 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			Candado:       s.candadoAdmin(r.URL.Query().Get("confirmar")),
 			Actividad:     s.actividadAdmin(cambios),
 			Fuentes:       oficiales,
+			Google:        s.googleAdmin(r),
+			Traslados:     s.trasladosAdmin(r),
 			SinBase:       s.db != nil && !baseActiva,
 			Aviso:         aviso,
 			Error:         errMsg,
@@ -448,7 +462,7 @@ func (s *Server) handleAdminCuentas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	v := &vistaAdmin{TotalUsuarios: len(usuarios), Buscar: strings.TrimSpace(q.Get("buscar")), Confirmar: q.Get("confirmar")}
+	v := &vistaAdmin{VePortafolios: s.flags.On("portafolio-publico"), TotalUsuarios: len(usuarios), Buscar: strings.TrimSpace(q.Get("buscar")), Confirmar: q.Get("confirmar")}
 	v.TotalEstud, v.TotalAdmins, v.Nuevos = contarCuentas(usuarios)
 	v.Aviso, v.Error = mensajesAdmin(r)
 	if rol := q.Get("rol"); rol == cuentas.RolEstudiante || rol == cuentas.RolAdministrador {
@@ -525,14 +539,21 @@ type adminMotor struct {
 
 func (s *Server) motoresReales() []adminMotor {
 	out := []adminMotor{}
-	for _, base := range []string{"linux", "sql"} {
-		p := entornoPrototipo[base]
-		f, ok := s.entornos[p.Otro]
+	for _, r := range slices.Backward(s.lista) { // Linux, Git y SQL: el orden que siempre tuvo el panel
+		c := s.cursos[r.Slug]
+		p := c.Ficha.MotorReal
+		if p == nil {
+			continue
+		}
+		f, ok := s.entornos[p.Entorno]
 		if !ok || f.MotorReal == nil {
 			continue
 		}
 		m := adminMotor{motorReal: *f.MotorReal, Bandera: f.Interruptor, Estado: "Apagado", Clase: "admin-pill-apagado"}
-		reto := map[string]string{"linux": "/aula/linux/LIN-1.1.1", "sql": "/aula/datos/SQL-1.1.1"}[base]
+		reto := ""
+		if x := c.PrimeroCon(p.Retos); x != nil {
+			reto = urlReto(c, x)
+		}
 		switch {
 		case s.flags.On(f.Interruptor):
 			m.Estado, m.Clase, m.URL = "Lo ven todos", "admin-pill-ok", reto

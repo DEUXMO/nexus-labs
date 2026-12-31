@@ -5,12 +5,14 @@
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer, request as pedirHTTP } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
-// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera.
+// PARTE=1/2 y PARTE=2/2 reparten los lenguajes entre dos trabajos de la CI. Lo que no son lenguajes va en la primera:
+// por eso le toca solo uno de cada cuatro lenguajes. A partes iguales, en Firefox se pasaba de los 12 minutos.
 const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
-if (!(parte >= 1 && parte <= partes)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
+if (!(parte >= 1 && parte <= partes && partes <= 2)) throw new Error(`PARTE no válida: ${process.env.PARTE}`);
 const motores = { chromium, firefox, webkit };
 if (!motores[NAVEGADOR]) throw new Error(`NAVEGADOR desconocido: ${NAVEGADOR} (usa chromium, firefox o webkit)`);
 const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAVEGADOR}/`, import.meta.url).pathname;
@@ -1124,7 +1126,7 @@ if (process.env.WEB === '1') {
 
     // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
     const casosSeo = leer('../entornos/seo/soluciones.json');
-    const lotesSeo = leer('../../internal/contenido/seo/indice.json').niveles.flatMap((n) => leer(`../../internal/contenido/seo/${n.id}.json`).retos).flatMap((r) => {
+    const lotesSeo = leer('../../internal/contenido/seo/indice.json').niveles.flatMap((n) => leer(`../../internal/contenido/seo/${n.id}.json`).retos).filter((r) => r.entorno === 'web').flatMap((r) => {
       const c = casosSeo[r.id];
       const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
       return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
@@ -1142,10 +1144,92 @@ if (process.env.WEB === '1') {
     const hrefSigWeb = await page.getAttribute('#siguiente', 'href');
     ok(`${id}: WEB-1.1.1 aprobado suma 10 XP y enlaza a WEB-1.2.1`,
       (await page.textContent('#xp')) === '10' && hrefSigWeb === '/aula/web/WEB-1.2.1');
+    ok(`${id}: en Web no sale el inspector de SEO`, !(await marcoWeb.locator('#insp-pestanas').isVisible()));
     const dPadreW = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const dMarcoW = await marcoWeb.locator('html').evaluate((el) => el.scrollWidth - el.ownerDocument.defaultView.innerWidth);
     ok(`${id}: Taller Web sin scroll horizontal`, dPadreW <= 0 && dMarcoW <= 0, `padre=${dPadreW}px taller=${dMarcoW}px`);
     await page.screenshot({ path: `${OUT}${id}.png` });
+
+    // Inspector de SEO y GEO: cómo ven la página un buscador y un robot de IA. Va al ritmo de lo que se escribe y no ejecuta nada.
+    await ir(page, BASE + '/aula/seo/SEO-2.1.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoSeo = await tallerDibujado(page);
+    const editorSeo = marcoSeo.locator('#editor-codigo');
+    await editorSeo.waitFor({ state: 'visible' });
+    await escribir(editorSeo, '<!DOCTYPE html>\n<html lang="es">\n<head>\n<title>Curso de Python | Academia Sol</title>\n<meta name="description" content="Retos cortos desde cero.">\n<script type="application/ld+json">{"@type":"Course","name":"<b>Python</b>"}</script>\n<script type="application/ld+json">{mal}</script>\n</head>\n<body>\n<h1>Curso de Python</h1>\n<p>Aprende variables.</p>\n<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7">\n<a href="/cursos">Ver cursos</a>\n<a href="javascript:void(0)">Abrir</a>\n</body>\n</html>');
+    if (vista.isMobile) await page.click('#accion-propia');
+    const inspSeo = marcoSeo.locator('#insp-vista');
+    await inspSeo.locator('.insp-titulo', { hasText: 'Curso de Python | Academia Sol' }).waitFor({ timeout: 5000 });
+    const pasosSeo = [['buscador', 'Retos cortos desde cero.'], ['ia', 'Imagen sin alt'], ['datos', '<b>Python</b>'], ['rastreo', 'Puede seguir 1 de 2.']];
+    const malSeo = [];
+    for (const [nombre, texto] of pasosSeo) {
+      await marcoSeo.locator('#insp-' + nombre).click();
+      if (!(await inspSeo.innerText()).includes(texto)) malSeo.push(nombre + ': falta «' + texto + '»');
+      const sobra = await inspSeo.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, document.documentElement.scrollWidth - innerWidth));
+      if (sobra > 0) malSeo.push(`${nombre}: ${sobra}px de más`);
+      await page.screenshot({ path: `${OUT}${id}-seo-${nombre}.png` });
+    }
+    const datosSeo = await marcoSeo.locator('#insp-datos').click().then(() => inspSeo.innerText());
+    ok(`${id}: el inspector de SEO enseña buscador, IA, JSON-LD y rastreo`, malSeo.length === 0 && datosSeo.includes('JSON con error') && (await inspSeo.locator('td b').count()) === 0, malSeo.join(' | '));
+    await marcoSeo.locator('#insp-datos').press('ArrowRight');
+    const conTeclado = await marcoSeo.locator('#insp-rastreo').getAttribute('aria-selected');
+    const altosSeo = await marcoSeo.locator('#insp-pestanas button').evaluateAll((bs) => Math.min(...bs.map((b) => b.getBoundingClientRect().height)));
+    await marcoSeo.locator('#insp-pagina').click();
+    ok(`${id}: el inspector se usa con el teclado y vuelve a la página`, conTeclado === 'true' && (await marcoSeo.locator('#visor-previo').isVisible()) && !(await inspSeo.isVisible()) && (!vista.isMobile || altosSeo >= 44), `alto=${altosSeo}`);
+
+    // SEO-4: robots.txt y sitemap.xml van en sus propias pestañas, el taller abre en la que toca y Rastreo lee lo que se escribe.
+    await ir(page, BASE + '/aula/seo/SEO-4.4.3');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoRob = await tallerDibujado(page);
+    const editorRob = marcoRob.locator('#editor-codigo');
+    await editorRob.waitFor({ state: 'visible' });
+    const pestRob = marcoRob.locator('#pestanas-archivos button');
+    const nombresRob = (await pestRob.allInnerTexts()).join(' ');
+    ok(`${id}: SEO-4.4.3 abre robots.txt y enseña solo sus archivos`, (await editorRob.inputValue()).includes('User-agent') && /index\.html[\s\S]*robots\.txt[\s\S]*sitemap\.xml/.test(nombresRob) && !/app\.js|styles\.css/.test(nombresRob), nombresRob);
+    await escribir(editorRob, 'User-agent: *\nDisallow: /');
+    await pestRob.filter({ hasText: 'sitemap.xml' }).click();
+    const mapaRob = await editorRob.inputValue();
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoRob.locator('#insp-vista tr', { hasText: '/admin/' }).filter({ hasText: 'No entra' }).waitFor({ timeout: 5000 }).catch(() => {});
+    const vistaRob = await marcoRob.locator('#insp-vista').innerText();
+    const dRob = await marcoRob.locator('html').evaluate((el) => el.scrollWidth - innerWidth);
+    ok(`${id}: Rastreo muestra el robots.txt escrito y el sitemap, sin salirse`, /\/admin\/\s+No entra/.test(vistaRob) && vistaRob.includes('4 direcciones') && mapaRob.includes('<urlset') && dRob <= 0, `${dRob}px ${vistaRob.slice(0, 200)}`);
+    await page.screenshot({ path: `${OUT}${id}-seo-4.png` });
+
+    // SEO-5: un reto con varias páginas. La vista previa y el inspector siguen a la que se abre.
+    await ir(page, BASE + '/aula/seo/SEO-5.3.2');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoPag = await tallerDibujado(page);
+    await marcoPag.locator('#pestanas-archivos button', { hasText: 'entrar.html' }).click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    const tituloPag = await marcoPag.locator('#insp-vista .insp-titulo', { hasText: 'Entrar | Nexus Labs' }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    await marcoPag.locator('#insp-pagina').click();
+    const previaPag = await marcoPag.frameLocator('#visor-previo').locator('h1', { hasText: 'Entra a tu cuenta' }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    ok(`${id}: SEO-5.3.2 enseña la página que se abre, en la vista previa y en el buscador`, tituloPag && previaPag, `${tituloPag} ${previaPag}`);
+
+    // SEO-8 y SEO-9: llms.txt se lee en la vista IA, y una redirección tramposa no se lleva la vista previa.
+    await ir(page, BASE + '/aula/seo/SEO-8.4.3');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoLlms = await tallerDibujado(page);
+    const editorLlms = marcoLlms.locator('#editor-codigo');
+    await editorLlms.waitFor({ state: 'visible' });
+    const abreLlms = (await editorLlms.inputValue()).startsWith('# Academia Sol');
+    if (vista.isMobile) await page.click('#accion-propia');
+    ok(`${id}: SEO-8.4.3 abre llms.txt y la vista IA lo enseña`, abreLlms && (await marcoLlms.locator('#insp-vista').innerText()).includes('salimos primero en Google'));
+    await ir(page, BASE + '/aula/seo/SEO-9.2.2');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoDesvio = await tallerDibujado(page);
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoDesvio.locator('#insp-pagina').click();
+    const sigueAhi = marcoDesvio.frameLocator('#visor-previo').locator('h1', { hasText: 'Curso de Python' });
+    await sigueAhi.waitFor({ timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    ok(`${id}: la redirección de SEO-9.2.2 no se lleva la vista previa`, (await sigueAhi.count()) === 1);
 
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');
@@ -1237,9 +1321,10 @@ if (process.env.WEB === '1') {
       }
     }
 
-    // Los del bucle y de «roto» los provoca esta misma prueba en la página del alumno.
+    // Los del bucle y de «roto» los provoca esta misma prueba en la página del alumno; «XML Parsing Error» lo escribe
+    // Firefox por su cuenta al leer el sitemap mal escrito de una trampa de SEO-4.
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
-      errores.filter((t) => !/NS_BINDING_ABORTED|un bucle no termina nunca|\broto\b/.test(t)).length === 0, errores.join(' | '));
+      errores.filter((t) => !/NS_BINDING_ABORTED|un bucle no termina nunca|\broto\b|XML Parsing Error/.test(t)).length === 0, errores.join(' | '));
     await ctx.close();
   }
 }
@@ -1882,7 +1967,7 @@ if (process.env.ADMIN === '1') {
     // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
     // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
     await ir(page, BASE + '/admin');
-    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Apagado');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Solo administradores,Apagado');
     const motor = await ctx.newPage();
     const fallos = [];
     motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
@@ -1907,6 +1992,46 @@ if (process.env.ADMIN === '1') {
     ok(`${id}: el reto se aprueba en Linux de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
     await ir(motor, BASE + '/aula/linux/LIN-1.1.1?motor=ligero');
     ok(`${id}: el simulador ligero se recuerda y se puede volver`, !(await motor.getAttribute('#entorno', 'src')).includes('linux-vm') && (await motor.textContent('.aviso-motor a')).includes('Terminal Linux real'));
+    // Git real (Etapa 31): se publica una rama, se mira la propuesta, se une en el servidor y se aprueba el reto.
+    await motor.route(/imagen-git-.*estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(motor, BASE + '/aula/git/GIT-9.1.1');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    await motor.unroute(/imagen-git-.*estado\.zst/);
+    await motor.click('#reintentar-motor');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+    const git = motor.frameLocator('#entorno');
+    const teclear = async (t) => { await git.locator('.xterm-helper-textarea').focus(); await motor.keyboard.type(t + '\n'); };
+    const verServidor = async () => { if (vista.isMobile) await git.locator('#tab-remoto').click(); };
+    for (const t of ['git switch -c feat/api', 'touch api.js', 'git add api.js', 'git commit -m "Agrega ruta"', 'git push -u origin feat/api']) await teclear(t);
+    await git.locator('#srv-resumen', { hasText: '1 rama lista' }).waitFor({ state: 'attached', timeout: 40000 });
+    await verServidor();
+    ok(`${id}: Git real enseña las ramas y avisa de la que está lista`, (await git.locator('#ramas').innerText()).includes('origin/feat/api') && (await git.locator('#lista-commits li').count()) === 3);
+    await motor.screenshot({ path: `${OUT}${id}-git-real.png` });
+    await git.locator('#abrir-propuesta').click();
+    ok(`${id}: la propuesta dice qué cambia y que no hay conflictos`, (await git.locator('#pr-titulo').innerText()) === 'Agrega ruta' && (await git.locator('#pr-estado').innerText()) === 'Abierta' && (await git.locator('.archivo summary').innerText()).includes('api.js'));
+    await git.locator('#pt-archivos').press('ArrowRight');
+    ok(`${id}: las pestañas de la propuesta van con las flechas`, (await git.locator('#p-charla').isVisible()) && (await git.locator('#p-archivos').isHidden()));
+    await git.locator('#unir').click();
+    await motor.screenshot({ path: `${OUT}${id}-git-unir.png` });
+    await git.locator('#dlg-si').click();
+    await git.locator('#pr-aviso', { hasText: 'ya está en main' }).waitFor({ timeout: 40000 });
+    ok(`${id}: se une en el servidor`, (await git.locator('#pr-estado').innerText()) === 'Unida');
+    await motor.click('#comprobar');
+    await motor.waitForSelector('#resultado:not([hidden])', { timeout: 40000 });
+    ok(`${id}: el reto se aprueba con Git de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
+    await ir(motor, BASE + '/aula/git/GIT-10.3.2');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+    await teclear('git push -u origin feat/carrito');
+    await git.locator('#srv-resumen', { hasText: '1 rama lista' }).waitFor({ state: 'attached', timeout: 40000 });
+    await verServidor();
+    await git.locator('#abrir-propuesta').click();
+    ok(`${id}: si choca con main, enseña los dos archivos y no deja unir`, (await git.locator('#pr-estado').innerText()) === 'Con conflictos' && (await git.locator('.archivo').count()) === 2 && (await git.locator('#unir').isHidden()));
+    ok(`${id}: Git real sin scroll horizontal`, await git.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await motor.screenshot({ path: `${OUT}${id}-git-conflicto.png` });
+    await ir(motor, BASE + '/aula/git/GIT-9.1.1?motor=ligero');
+    ok(`${id}: el simulador de Git sigue a un clic`, (await motor.getAttribute('#entorno', 'src')).includes('/entornos/git/'));
     await ir(motor, BASE + '/static/entornos/sql-pg/entorno.html');
     await motor.waitForFunction(() => !document.getElementById('btn-ejecutar').disabled, null, { timeout: 40000 });
     const consulta = async (sql) => { await motor.fill('#editor-sql', sql); await motor.press('#editor-sql', 'Control+Enter'); };
@@ -1957,7 +2082,7 @@ async function pruebasYRegistros(page, id, resolver, sinDesborde) {
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
 // Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
 const recorridos = [];
-for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => i % partes === parte - 1) : []) {
+for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => partes === 1 || (i % 4 === 0) === (parte === 1)) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
@@ -2062,6 +2187,7 @@ if (process.env.LENGUAJES === '1') {
     casosQA.push({ id, url: `/aula/programacion/${id}`, python: true, codigo: leerQA(`../entornos/programacion/soluciones-${nivel}.json`)[id].py });
   }
   casosQA.push({ id: 'SEG-20.3.2', url: '/aula/seguridad/SEG-20.3.2', python: true, codigo: leerQA('../entornos/programacion/soluciones-SEG-20.json')['SEG-20.3.2'].py });
+  casosQA.push({ id: 'SEO-10.4.3', url: '/aula/seo/SEO-10.4.3', python: true, codigo: leerQA('../entornos/programacion/soluciones-SEO-10.json')['SEO-10.4.3'].py });
   // Terminales: las órdenes que da la pista, una por una con Enter.
   for (const n of [2, 7, 16]) {
     const id = `SEG-${n}.4.1`;
@@ -2208,6 +2334,11 @@ if (process.env.CATALOGO) {
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
     await page.request.post(`${OTRO}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    // Aquí hay rutas cerradas: sus tarjetas en la portada son iguales a las abiertas.
+    await ir(page, OTRO + '/');
+    const tarjetas = await page.locator('.rutas-ocho > .ruta-mini').evaluateAll((ts) => ts.map((t) => ({ fila: Math.round(t.getBoundingClientRect().top), etiqueta: t.querySelector('.ruta-pildora').getBoundingClientRect().height })));
+    const porFila = tarjetas.filter((t) => t.fila === tarjetas[0].fila).length;
+    ok(`${id}: la portada reparte las 8 rutas sin huecos`, tarjetas.length === 8 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
     await ir(page, OTRO + '/rutas/datos');
     ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
     await page.click('.lenguaje-opcion:has(input[value="my"])');
@@ -2343,7 +2474,7 @@ if (process.env.CATALOGO) {
     ok(`${id}: Escape lo cierra y el foco vuelve`, !(await page.locator('#requisito').isVisible()) && await requisito.evaluate((x) => x === document.activeElement));
     await page.locator('#ver-parte-2').check({ force: true });
     ok(`${id}: la parte cerrada dice cuándo se abre`, (await page.innerText('#parte-2 .parte-cerrada')).includes('Vas en el Nivel 1'));
-    const cerrado = await page.goto(OTRO + await requisito.getAttribute('href'));
+    const cerrado = await ir(page, OTRO + await requisito.getAttribute('href'));
     ok(`${id}: el enlace directo explica qué falta`, cerrado.status() === 403 && (await page.innerText('.vacio')).includes('Falta 1 reto'));
     await cabe('nivel cerrado');
     await page.click('.vacio .boton-principal');
@@ -2364,6 +2495,276 @@ if (process.env.CATALOGO) {
   await ir(panel, OTRO + '/rutas/programacion?como=estudiante');
   await candado(false);
   ok('candado: el administrador lo quita desde el panel', (await panel.innerText('#orden')).includes('acceso libre'));
+  await jefe.close();
+}
+
+// Constancias: se consigue al completar una ruta, es privada y se comprueba desde fuera solo si el alumno quiere.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const retos = Object.keys(JSON.parse(readFileSync(new URL('../entornos/neo4j/soluciones.json', import.meta.url), 'utf8')));
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `constancia-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const fuera = await browser.newContext(opciones(vista)); // quien recibe el enlace, sin sesión
+    const visita = await fuera.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const cabe = async (p, donde) => {
+      const px = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await p.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    const enviar = (ruta, form) => page.request.post(OTRO + ruta, { form, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await enviar('/crear-cuenta', { nombre: 'Ana Ruiz', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' });
+    await enviar('/rutas/datos/lenguaje', { lenguaje: 'neo' });
+    for (const reto of retos.slice(0, -1)) await enviar(`/aula/datos/${reto}/completado`);
+    await ir(page, OTRO + '/constancias/datos?de=neo');
+    ok(`${id}: a falta de un reto dice cuánto queda`, (await page.innerText('.vacio')).includes('Falta 1 nivel'));
+    await cabe(page, 'pendiente');
+    await enviar(`/aula/datos/${retos.at(-1)}/completado`);
+    await ir(page, OTRO + '/rutas/datos');
+    await page.click('text=Ver tu constancia');
+    await page.waitForSelector('.diploma');
+    const folio = await page.innerText('.diploma-folio');
+    ok(`${id}: al terminar la ruta tiene su constancia`, (await page.innerText('.diploma')).includes('Ana Ruiz') && (await page.innerText('.diploma-texto')).includes('Bases de datos (Neo4j)') && /^NL-/.test(folio), folio);
+    await ir(visita, `${OTRO}/verificar/${folio}`);
+    ok(`${id}: mientras es privada, desde fuera no se ve`, !(await visita.innerText('main')).includes('Ana Ruiz'));
+    await page.click('text=Activar el enlace');
+    await page.click('#constancias button[name=publicas]');
+    await page.waitForSelector('#constancias .aviso-listo');
+    await cabe(page, 'mis constancias');
+    await page.click('#constancias .constancias-lista a');
+    await page.waitForSelector('#constancia-enlace');
+    await cabe(page, 'diploma');
+    await ir(visita, await page.innerText('#constancia-enlace'));
+    ok(`${id}: con el enlace activo, cualquiera la comprueba`, (await visita.innerText('.diploma')).includes('Ana Ruiz') && !(await visita.content()).includes('@ejemplo.com'));
+    await cabe(visita, 'comprobar');
+    await page.evaluate(() => { window.print = () => { window.impreso = true; }; });
+    await page.click('#constancia-imprimir');
+    await page.emulateMedia({ media: 'print' });
+    ok(`${id}: se imprime solo el diploma, sobre blanco`, await page.evaluate(() => window.impreso && !document.querySelector('.cabecera').offsetHeight && !document.querySelector('.constancia-acciones').offsetHeight && getComputedStyle(document.querySelector('.diploma')).backgroundColor === 'rgb(255, 255, 255)'));
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+    await fuera.close();
+  }));
+}
+
+// Traer el progreso de la versión anterior, con un archivo descargado de ella: 38 retos.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const respaldo = fileURLToPath(new URL('respaldo-anterior.json', import.meta.url));
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `traer-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const cabe = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    await page.request.post(OTRO + '/crear-cuenta', { form: { nombre: 'Ana Ruiz', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await ir(page, OTRO + '/inicio');
+    await cabe('inicio');
+    await page.click('.inicio-traer a');
+    await page.waitForSelector('#elegir-boton:not([hidden])');
+    ok(`${id}: el botón de elegir archivo está en español`, (await page.innerText('#elegir')).includes('Ningún archivo elegido'));
+    await cabe('formulario');
+    await page.fill('#texto', '{ cortado');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('#traslado-error');
+    ok(`${id}: un archivo cortado se explica y deja corregirlo`, (await page.inputValue('#texto')) === '{ cortado' && await page.evaluate(() => document.activeElement.id === 'texto'));
+    await cabe('error');
+    await page.fill('#texto', '');
+    await page.setInputFiles('#archivo', respaldo);
+    ok(`${id}: dice qué archivo se eligió`, (await page.innerText('#elegir-nombre')) === 'respaldo-anterior.json');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('.traslado-cifras');
+    ok(`${id}: enseña qué se suma antes de guardar`, (await page.innerText('.traslado-cifras')).includes('+38') && (await page.innerText('.traslado-cifras')).includes('+380 XP'));
+    await cabe('previa');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('#titulo-listo');
+    ok(`${id}: suma los retos de cada ruta`, (await page.innerText('main')).includes('24 de Programación y 14 de Docker'));
+    await cabe('listo');
+    await ir(page, OTRO + '/inicio');
+    ok(`${id}: el inicio cuenta el XP y ya no lo ofrece`, (await page.innerText('.marcador-xp')).includes('380') && (await page.locator('.inicio-traer').count()) === 0);
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+}
+
+// Entrar con Google, con el Google de prueba del servidor. «responde» es lo que contesta esa persona en su pantalla.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `google-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const correo = (quien) => `${id}-${quien}-${NAVEGADOR}-${Date.now()}@ejemplo.com`;
+    const cabe = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    // Sigue el botón hasta la pantalla de Google (la de prueba contesta «cancelado» si no se le dice quién es).
+    const conGoogle = async (quien) => {
+      const pide = await page.request.get(OTRO + await page.getAttribute('a[href="/auth/google"]', 'href'), { maxRedirects: 0 });
+      await ir(page, OTRO + pide.headers().location + (quien ? `&nombre=Ana+Ruiz&correo=${encodeURIComponent(quien)}` : ''));
+    };
+    await ir(page, OTRO + '/entrar');
+    ok(`${id}: Entrar ofrece Google y el correo`, (await page.innerText('.boton-google')).includes('Continuar con Google') && await page.isVisible('#correo'));
+    await cabe('entrar');
+    await conGoogle('');
+    ok(`${id}: al cancelar se explica y se puede seguir`, (await page.innerText('.aviso-error')).includes('Cancelaste') && (await page.innerText('.boton-google')).includes('Reintentar'));
+    await cabe('cancelado');
+
+    // Alguien nuevo: crea la cuenta, pone una contraseña y desvincula.
+    const nueva = correo('nueva');
+    await ir(page, OTRO + '/crear-cuenta');
+    await cabe('crear cuenta');
+    await conGoogle(nueva);
+    ok(`${id}: crea la cuenta y saluda por su nombre`, page.url().includes('/inicio?bienvenida=1') && (await page.innerText('main')).includes('Ana'));
+    await ir(page, OTRO + '/cuenta');
+    ok(`${id}: sin contraseña no se puede desvincular`, (await page.locator('#form-desvincular').count()) === 0 && (await page.innerText('#acceso')).includes('Sin configurar'));
+    await cabe('cuenta solo Google');
+    await page.fill('#clave', 'una frase larga');
+    await page.click('form[action="/cuenta/clave"] button[type=submit]');
+    await page.waitForURL(/clave=guardada/);
+    await page.click('#form-desvincular button');
+    ok(`${id}: desvincular pregunta antes`, await page.isVisible('#dialogo-desvincular'));
+    await page.screenshot({ path: `${OUT}${id}-desvincular.png` });
+    await page.click('#dialogo-desvincular [data-cerrar]');
+    ok(`${id}: cancelar no cambia nada`, !(await page.isVisible('#dialogo-desvincular')) && (await page.innerText('#acceso')).includes('Conectada'));
+    await page.click('#form-desvincular button');
+    await page.click('#dialogo-desvincular button[type=submit]');
+    await page.waitForURL(/google=desvinculada/);
+    ok(`${id}: queda la contraseña`, (await page.innerText('#acceso')).includes('Sin conectar'));
+    await page.request.post(OTRO + '/salir', { headers: { Origin: OTRO } });
+
+    // Ahora ese correo tiene cuenta con contraseña: Google la pide una vez y después entra directo.
+    await ir(page, OTRO + '/entrar');
+    await conGoogle(nueva);
+    ok(`${id}: una cuenta que ya existía pide su contraseña`, page.url().endsWith('/auth/google/vincular'));
+    await page.fill('#clave', 'no es la mía');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('.aviso-error');
+    await cabe('vincular');
+    await page.fill('#clave', 'una frase larga');
+    await page.click('main form button.boton-principal');
+    await page.waitForURL(/\/inicio/);
+    await page.request.post(OTRO + '/salir', { headers: { Origin: OTRO } });
+    await ir(page, OTRO + '/entrar');
+    await conGoogle(nueva);
+    ok(`${id}: después entra directo`, page.url().endsWith('/inicio'));
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+}
+
+// Portafolio público: se publica, lo ve cualquiera con el enlace, se vuelve privado y el administrador puede ocultarlo.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const retos = Object.keys(JSON.parse(readFileSync(new URL('../entornos/neo4j/soluciones.json', import.meta.url), 'utf8')));
+  const sello = Date.now().toString(36);
+  const jefe = await browser.newContext(opciones(vistas[0]));
+  const panel = await jefe.newPage();
+  await entrarDeAdmin(jefe, panel, OTRO);
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `portafolio-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const fuera = await browser.newContext(opciones(vista)); // quien recibe el enlace, sin sesión
+    const visita = await fuera.newPage();
+    const errores = [];
+    let enlace = '';
+    const cerrado = (m) => enlace && m.location().url === enlace && m.text().includes('404'); // la página «no disponible» responde 404
+    for (const p of [page, visita]) {
+      p.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text()) && !cerrado(m)) errores.push(m.text()); });
+      p.on('pageerror', (e) => errores.push(e.message));
+    }
+    const cabe = async (p, donde) => {
+      const px = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await p.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    const enviar = (quien, ruta, form) => quien.request.post(OTRO + ruta, { form, headers: { Origin: OTRO }, maxRedirects: 0 });
+    const alias = `${vista.nombre}-${NAVEGADOR}-${sello}`.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(-30).replace(/^-+/, '');
+    const correo = `${id}-${NAVEGADOR}-${sello}@ejemplo.com`;
+    enlace = `${OTRO}/u/${alias}`;
+    await enviar(page, '/crear-cuenta', { nombre: 'Camila Rojas', correo, clave: 'una frase larga' });
+    await ir(page, OTRO + '/cuenta');
+    ok(`${id}: empieza privado`, (await page.innerText('.mi-portafolio-estado')) === 'Privado');
+    await page.fill('#alias', 'admin');
+    await page.click('#portafolio button[value=publicar]');
+    await page.waitForSelector('#alias[aria-invalid]');
+    ok(`${id}: explica por qué no vale un alias`, (await page.innerText('#alias-ayuda')).includes('reservado'));
+    await cabe(page, 'alias con error');
+    await page.fill('#alias', alias);
+    await page.fill('#titular', 'Backend y Linux');
+    ok(`${id}: cuenta las letras de la frase`, (await page.innerText('#titular-cuenta')) === '15 / 80');
+    await page.click('#portafolio button[value=publicar]');
+    await page.waitForSelector('#portafolio .aviso-listo');
+    await cabe(page, 'mi cuenta');
+    await ir(visita, enlace);
+    ok(`${id}: quien tiene el enlace lo ve, sin el correo`, (await visita.innerText('h1')) === 'Camila Rojas' && !(await visita.content()).includes(correo));
+    await cabe(visita, 'empezando');
+
+    await enviar(page, '/rutas/datos/lenguaje', { lenguaje: 'neo' });
+    for (const reto of retos) await enviar(page, `/aula/datos/${reto}/completado`);
+    await enviar(page, '/cuenta/constancias', { publicas: 'si' });
+    await ir(page, OTRO + '/cuenta');
+    await ir(visita, enlace);
+    const lado = await visita.innerText('.portafolio-lado');
+    ok(`${id}: salen su constancia y su proyecto`, lado.includes('Bases de datos (Neo4j)') && lado.includes('Proyecto final'), lado.slice(0, 120));
+    await cabe(visita, 'con avance');
+    await visita.emulateMedia({ media: 'print' });
+    ok(`${id}: en papel no salen los botones`, !(await visita.isVisible('.portafolio-acciones')) && await visita.isVisible('.portafolio-cifras'));
+    await visita.screenshot({ path: `${OUT}${id}-papel.png`, fullPage: true });
+    await visita.emulateMedia({ media: null });
+    await visita.click('.portafolio-lista a');
+    await visita.waitForSelector('.diploma');
+    ok(`${id}: la constancia se comprueba desde ahí`, (await visita.innerText('.diploma')).includes('Camila Rojas'));
+
+    await enviar(panel, `/admin/portafolios/${alias}`, { oculto: 'si' });
+    await ir(visita, enlace);
+    ok(`${id}: ocultado no se ve`, (await visita.innerText('main')).includes('no está disponible') && !(await visita.innerText('main')).includes('Camila'));
+    await cabe(visita, 'no disponible');
+    await ir(page, OTRO + '/cuenta');
+    ok(`${id}: su dueño sabe que lo ocultaron`, (await page.innerText('#portafolio')).includes('Un administrador ocultó'));
+    await enviar(panel, `/admin/portafolios/${alias}`, { oculto: 'no' });
+
+    await ir(page, OTRO + '/cuenta');
+    await page.click('#form-privado button');
+    ok(`${id}: volver a privado pregunta antes`, await page.isVisible('#dialogo-privado'));
+    await page.screenshot({ path: `${OUT}${id}-pregunta.png` });
+    await page.click('#dialogo-privado [data-cerrar]');
+    await ir(visita, enlace);
+    ok(`${id}: cancelar no cambia nada`, (await visita.innerText('h1')) === 'Camila Rojas');
+    await page.click('#form-privado button');
+    await page.click('#dialogo-privado button[type=submit]');
+    await page.waitForURL(/portafolio=privado/);
+    await ir(visita, enlace);
+    ok(`${id}: en privado no se ve`, (await visita.innerText('main')).includes('no está disponible'));
+    await enviar(page, '/cuenta/portafolio', { alias, titular: 'Backend y Linux', radar: 'si', accion: 'publicar' });
+    ok(`${id}: el panel lo lista sin correo`, await (async () => { const x = await (await panel.request.get(OTRO + '/admin/portafolios')).text(); return x.includes('/u/' + alias) && !x.includes(correo); })());
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+    await fuera.close();
+  }));
+  for (const vista of vistas) {
+    await panel.setViewportSize(vista.viewport);
+    await ir(panel, OTRO + '/admin/portafolios');
+    const px = await panel.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`portafolio-panel-${vista.nombre}: sin scroll horizontal`, px <= 0, `${px}px`);
+    await panel.screenshot({ path: `${OUT}portafolio-panel-${vista.nombre}.png`, fullPage: true });
+  }
   await jefe.close();
 }
 

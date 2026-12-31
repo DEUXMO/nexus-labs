@@ -45,7 +45,7 @@ type vistaAula struct {
 	TituloMarco       string              // atributo title accesible del iframe
 	EditorVacio       bool                // true si el reto se escribe desde cero (inicial vacío a propósito)
 	EtiquetaReiniciar string              // «Código inicial», «Vaciar editor» o «Reiniciar»
-	Guia              guiaRapida          // lo que abre «Guía rápida»
+	Guia              contenido.Guia      // lo que abre «Guía rápida»
 	Explicacion       string              // explicación resuelta para el lenguaje activo
 	Ejemplo           string              // ejemplo resuelto para el lenguaje activo
 	Despues           string              // texto opcional tras el ejemplo resuelto
@@ -159,34 +159,22 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, urlReto(c, c.PrimeroPendiente(hechos)), http.StatusSeeOther)
 }
 
-// entornoPrototipo: entorno de los retos → entorno de prueba que lo sustituye si su interruptor está
-// encendido, solo en los retos cuyo ID empieza por alguno de los prefijos (los que ese prototipo revisa).
-// SoloAdmin: con el interruptor apagado, las cuentas de administrador también lo ven, para probarlo
-// en producción sin encenderlo para los alumnos.
-var entornoPrototipo = map[string]struct {
-	Otro      string
-	Prefijos  []string
-	SoloAdmin bool
-}{
-	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}, SoloAdmin: true},
-	"sql":   {Otro: "sql-pg", Prefijos: []string{"SQL-"}},
-}
-
-// entornoSustituto devuelve el entorno de prueba que abre este reto, si lo hay y está encendido.
+// entornoSustituto devuelve el entorno de prueba que abre este reto en lugar del suyo, si lo hay y está encendido.
+// Lo dice la ficha de la ruta («motor_real» en su indice.json); el simulador se queda para los demás retos.
 // admin indica si quien abre el reto es administrador.
 func (s *Server) entornoSustituto(entornoID, retoID string, admin bool) (string, string, bool) {
-	p, ok := entornoPrototipo[entornoID]
+	p, ok := s.motores[entornoID]
 	if !ok {
 		return "", "", false
 	}
-	for _, pre := range p.Prefijos {
+	for _, pre := range p.Retos {
 		if strings.HasPrefix(retoID, pre) {
-			if u, encendido := s.entornoURL(p.Otro); encendido {
-				return p.Otro, u, true
+			if u, encendido := s.entornoURL(p.Entorno); encendido {
+				return p.Entorno, u, true
 			}
 			if admin && p.SoloAdmin {
-				if u, existe := s.entornoURLSinInterruptor(p.Otro); existe {
-					return p.Otro, u, true
+				if u, existe := s.entornoURLSinInterruptor(p.Entorno); existe {
+					return p.Entorno, u, true
 				}
 			}
 			return "", "", false
@@ -207,23 +195,23 @@ type motorAula struct {
 // Quien prefiere el simulador ligero (menos datos, menos memoria) lo elige una vez: vale para todos los retos de ese motor.
 func galletaLigero(otro string) string { return "ligero-" + otro }
 
-func prefiereLigero(r *http.Request, entornoID string) bool {
-	p, ok := entornoPrototipo[entornoID]
+func (s *Server) prefiereLigero(r *http.Request, entornoID string) bool {
+	p, ok := s.motores[entornoID]
 	if !ok {
 		return false
 	}
-	c, err := r.Cookie(galletaLigero(p.Otro))
+	c, err := r.Cookie(galletaLigero(p.Entorno))
 	return err == nil && c.Value == "1"
 }
 
 // cambiarMotor atiende «?motor=ligero» y «?motor=real»: lo recuerda en este navegador y vuelve al reto.
 func (s *Server) cambiarMotor(w http.ResponseWriter, r *http.Request, entornoID string) bool {
 	m := r.URL.Query().Get("motor")
-	p, ok := entornoPrototipo[entornoID]
+	p, ok := s.motores[entornoID]
 	if !ok || (m != "ligero" && m != "real") {
 		return false
 	}
-	c := &http.Cookie{Name: galletaLigero(p.Otro), Value: "1", Path: "/aula/", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode}
+	c := &http.Cookie{Name: galletaLigero(p.Entorno), Value: "1", Path: "/aula/", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode}
 	if m == "real" {
 		c.Value, c.MaxAge = "", -1
 	}
@@ -233,7 +221,7 @@ func (s *Server) cambiarMotor(w http.ResponseWriter, r *http.Request, entornoID 
 	return true
 }
 
-// admin: quien abre el reto es administrador (ve los prototipos marcados SoloAdmin aunque estén apagados).
+// admin: quien abre el reto es administrador (ve los prototipos marcados «solo_admin» aunque estén apagados).
 func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool, admin, ligero bool) *vistaAula {
 	langID, motorDatos := "", ""
 	if c.Motores && lenguaje != nil {
@@ -301,8 +289,8 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.EditorVacio = true
 		v.EtiquetaReiniciar = "Vaciar editor"
 	}
-	v.Guia = guiasRapidas[entornoID]
-	if g, ok := guiasRapidas[langID]; ok {
+	v.Guia = s.guias[entornoID]
+	if g, ok := s.guias[langID]; ok {
 		v.Guia = g
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()
@@ -312,6 +300,9 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	if l := fichaLenguaje(langID); l != nil {
 		v.Archivo, v.Version, v.Orden, v.Espacios, v.PasoAPaso = l.Archivo, l.Version, l.Orden, l.Espacios, l.Pasos
 		v.Archivos = reto.Archivos[langID]
+	} else if l := fichaLenguaje("py"); l != nil && entornoID == "programacion" && c.Entorno != entornoID && reto.Inicial[""] != "" {
+		// Retos de otra ruta que se programan (SEG-20, SEO-10): son de Python y no se escoge lenguaje.
+		v.Archivo, v.Version, v.Orden, v.Espacios = l.Archivo, l.Version, l.Orden, l.Espacios
 	} else {
 		if strings.TrimSpace(reto.Inicial[""]) == "" && len(reto.Inicial) > 0 {
 			claves := make([]string, 0, len(reto.Inicial))
@@ -438,7 +429,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin(), prefiereLigero(r, c.EntornoDe(reto)))
+	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin(), s.prefiereLigero(r, c.EntornoDe(reto)))
 	if enOrden {
 		v.seguirEnOrden(c, hechos)
 	}

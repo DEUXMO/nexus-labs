@@ -32,6 +32,7 @@
       {{if .Candado}}<a href="#orden">Orden</a>{{end}}
       <a href="/admin/fuentes">Fuentes{{with .Fuentes}}{{with .Pendientes}} ({{len .}}){{end}}{{end}}</a>
       <a href="/admin/cuentas">Cuentas</a>
+      {{if .VePortafolios}}<a href="/admin/portafolios">Portafolios</a>{{end}}
       <a href="#actividad">Actividad</a>
       <a class="boton boton-secundario" href="/inicio">Ver como estudiante</a>
     </nav>
@@ -233,6 +234,41 @@
           {{end}}
         </ul>
         <p class="admin-flags-nota">Se encienden para todos añadiendo {{range $i, $m := .}}{{if $i}} o {{end}}<code>{{$m.Bandera}}</code>{{end}} a <code>FLAGS</code>, en las variables del servidor.</p>
+      </section>
+      {{end}}
+
+      {{with .Google}}
+      <section class="admin-bloque" id="google" aria-labelledby="titulo-google">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-google">Acceso con Google <span class="admin-pill {{if .Encendido}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Encendido}}Encendido{{else}}Apagado{{end}}</span></h2>
+          <p>{{if eq .Con 1}}1 cuenta entra{{else}}{{.Con}} cuentas entran{{end}} con Google y {{.Sin}} solo con su correo. {{if .Configurado}}Las credenciales están puestas.{{else}}Faltan <code>GOOGLE_CLIENT_ID</code> y <code>GOOGLE_CLIENT_SECRET</code> en Render: sin ellas el botón no sale.{{end}} Se controla con <code>oauth-google</code> en <code>FLAGS</code>; apagarlo quita el botón y no cierra ninguna sesión.</p>
+          {{with .Retorno}}<p>Dirección de retorno para Google Cloud: <code>{{.}}</code></p>{{end}}
+        </div>
+        {{with .Recientes}}
+        <div class="admin-tabla-marco" role="region" aria-labelledby="titulo-google" tabindex="0">
+          <table class="admin-tabla">
+            <thead><tr><th scope="col">Cuenta</th><th scope="col">Fecha</th><th scope="col">Cómo</th><th scope="col">Entra con</th></tr></thead>
+            <tbody>{{range .}}<tr><td>{{iniciales .Nombre}}</td><td>{{.Fecha}}</td><td>{{if .Registro}}Se registró con Google{{else}}La vinculó con su contraseña{{end}}</td><td>{{if .ConClave}}Google y contraseña{{else}}Solo Google{{end}}</td></tr>{{end}}</tbody>
+          </table>
+        </div>
+        {{end}}
+      </section>
+      {{end}}
+
+      {{with .Traslados}}
+      <section class="admin-bloque" id="traslados" aria-labelledby="titulo-traslados">
+        <div class="admin-bloque-cab">
+          <h2 id="titulo-traslados">Progreso de la versión anterior <span class="admin-pill {{if .Encendido}}admin-pill-ok{{else}}admin-pill-apagado{{end}}">{{if .Encendido}}Encendido{{else}}Apagado{{end}}</span></h2>
+          <p>{{if .Cuentas}}{{if eq .Cuentas 1}}1 cuenta trajo{{else}}{{.Cuentas}} cuentas trajeron{{end}} {{if eq .Retos 1}}1 reto{{else}}{{.Retos}} retos{{end}}.{{else}}Nadie ha traído su avance todavía.{{end}} Se controla con <code>migracion-v1</code> en <code>FLAGS</code>.</p>
+        </div>
+        {{with .Recientes}}
+        <div class="admin-tabla-marco" role="region" aria-labelledby="titulo-traslados" tabindex="0">
+          <table class="admin-tabla">
+            <thead><tr><th scope="col">Cuenta</th><th scope="col">Fecha</th><th scope="col">Programación</th><th scope="col">Docker</th></tr></thead>
+            <tbody>{{range .}}<tr><td>{{iniciales .Nombre}}</td><td>{{.Fecha}}</td><td>+{{.Programacion}}</td><td>+{{.Docker}}</td></tr>{{end}}</tbody>
+          </table>
+        </div>
+        {{end}}
       </section>
       {{end}}
 

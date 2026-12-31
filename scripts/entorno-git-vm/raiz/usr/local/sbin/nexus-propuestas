@@ -1,0 +1,39 @@
+#!/bin/sh
+# El servidor remoto: ramas publicadas frente a main, y la unión de una propuesta.
+#   nexus-propuestas REPO              → lista (la lee leerPropuestas() en repositorio.js)
+#   nexus-propuestas REPO unir RAMA    → commit de fusión     ·   … juntar RAMA → un solo commit (squash)
+export HOME=/root GIT_COMMITTER_NAME='Equipo NEXUS' GIT_COMMITTER_EMAIL=equipo@nexus.dev
+GIT_DIR=/srv/remotos/equipo/$1; export GIT_DIR
+g=/usr/bin/git
+[ -d "$GIT_DIR" ] && $g rev-parse -q --verify refs/heads/main >/dev/null || exit 3
+if [ -n "$2" ]; then
+  rama=$3
+  arbol=$($g merge-tree --write-tree main "$rama") || exit 4
+  if [ "$2" = juntar ]; then
+    c=$({ $g log --reverse --format=%s "main..$rama" | head -1; echo; $g log --reverse --format='* %s' "main..$rama"; } | $g commit-tree "$arbol" -p main)
+  else
+    c=$(echo "Une $rama en main" | $g commit-tree "$arbol" -p main -p "$rama")
+  fi
+  [ -n "$c" ] && $g update-ref refs/heads/main "$c" && echo "$rama $($g rev-parse "refs/heads/$rama")" >> "$GIT_DIR/unidas" && chown -R alumno:alumno "$GIT_DIR"
+  exit
+fi
+$g for-each-ref --format='%(refname:short)' refs/heads | while read -r b; do
+  [ "$b" != main ] || continue
+  estado=abierta
+  ! $g merge-base --is-ancestor "$b" main || estado=unida
+  ! grep -qxF "$b $($g rev-parse "refs/heads/$b")" "$GIT_DIR/unidas" 2>/dev/null || estado=unida
+  printf '\036P %s %s\n' "$estado" "$b"
+  [ $estado = abierta ] || continue
+  $g log --format='C %h|%an|%s' "main..$b"
+  m=$($g merge-tree --write-tree --name-only --no-messages main "$b") || {
+    t=${m%%"
+"*}
+    echo "$m" | sed 1d | while read -r f; do
+      [ -z "$f" ] || { echo "X $f"; $g cat-file -p "$t:$f" 2>/dev/null | head -c 20000 | sed 's/^/|/'; echo; }
+    done
+  }
+  echo DIFF
+  $g diff --no-color "main...$b" | head -c 60000
+  echo
+done
+echo; echo FIN

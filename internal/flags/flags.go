@@ -104,6 +104,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 8 retos LIN-1..2 aprueban con su solución y rechazan el estado inicial dentro de la máquina, y la terminal queda lista en menos de 10 s en un Android de gama baja",
 		Revisar:     "2027-03-31",
 	},
+	"entorno-git-vm": {
+		Descripcion: "Los retos GIT-1..10 con Git 2.47 de verdad en una máquina Linux que corre en el navegador, con servidor remoto y propuestas de cambio sin internet. Apagado, lo ven solo las cuentas de administrador",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 48 retos GIT-1..10 aprueban con su solución y rechazan el estado inicial y las trampas dentro de la máquina, y la terminal queda lista en menos de 10 s en un Android de gama baja",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-seguridad": {
 		Descripcion: "Laboratorio de Ciberseguridad Blue/Red/Purple aislado en memoria con retos SEG-1..16 (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
@@ -138,6 +144,30 @@ var Known = map[string]Flag{
 		Descripcion: "Niveles en orden: cada nivel se abre al completar el anterior. Se enciende por rutas en /admin (Etapa 27)",
 		Dueno:       "DEUXMO",
 		Criterio:    "Con el candado puesto en una ruta durante dos semanas, ningún alumno pierde el acceso a un nivel que ya había empezado y nadie queda sin un nivel abierto",
+		Revisar:     "2027-06-30",
+	},
+	"oauth-google": {
+		Descripcion: "Entrar y crear cuenta con Google, además del correo y la contraseña (Etapa 26). Necesita GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET",
+		Dueno:       "DEUXMO",
+		Criterio:    "Con las credenciales reales: crear cuenta, entrar, vincular una cuenta que ya existía, desvincular y cancelar funcionan en computador y en móvil",
+		Revisar:     "2027-06-30",
+	},
+	"migracion-v1": {
+		Descripcion: "Traer a esta academia los retos hechos en la versión anterior, con su archivo de respaldo (Etapa 25)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Un respaldo real de la versión anterior suma sus retos una sola vez y no cambia nada más, en Chrome, Firefox y Safari (móvil y escritorio)",
+		Revisar:     "2027-06-30",
+	},
+	"portafolio-publico": {
+		Descripcion: "Portafolio público: una página /u/alias con el avance del alumno, si él la publica (Etapa 35)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Publicar, compartir, imprimir y volver a privado funcionan en Chrome, Firefox y Safari (móvil y escritorio), y un portafolio privado u oculto no se distingue de uno que no existe",
+		Revisar:     "2027-06-30",
+	},
+	"constancias": {
+		Descripcion: "Constancia de ruta completada: se imprime y, si el alumno quiere, se comprueba con un enlace (Etapa 28)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Quien termina una ruta ve e imprime su constancia en Chrome, Firefox y Safari (móvil y escritorio), y un folio privado no se puede comprobar desde fuera",
 		Revisar:     "2027-06-30",
 	},
 	"radar": {

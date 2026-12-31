@@ -16,6 +16,12 @@ type vistaCuenta struct {
 
 	NombreGuardado bool
 	NombreEscrito  string // lo que hay en el campo del nombre
+
+	Constancias *vistaConstancias  // nil si están apagadas
+	Portafolio  *vistaMiPortafolio // nil con el interruptor «portafolio-publico» apagado
+	Google      *vistaGoogle       // nil si está apagado y la cuenta no lo usa
+	SinClave    bool               // cuenta creada con Google que aún no tiene contraseña
+	Traslado    bool               // se puede traer el avance de la versión anterior
 }
 
 // vistaCatalogo es el bloque «Tu lenguaje en Programación» o «Tu motor en Bases de datos».
@@ -63,12 +69,31 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 			NombreEscrito:  u.Nombre,
 		},
 	}
+	if err := s.ponerMetodos(r, u, d.Cuenta); err != nil {
+		return d, err
+	}
 	for _, c := range s.cursosConLenguaje() {
 		v, err := s.catalogoCuenta(r, u, c)
 		if err != nil {
 			return d, err
 		}
 		d.Cuenta.Catalogos = append(d.Cuenta.Catalogos, v)
+	}
+	d.Cuenta.Traslado = s.flags.On("migracion-v1")
+	if s.flags.On("constancias") {
+		v, err := s.misConstancias(r, u)
+		if err != nil {
+			return d, err
+		}
+		v.Guardado = r.URL.Query().Get("constancias") == "guardado"
+		d.Cuenta.Constancias = v
+	}
+	if s.flags.On("portafolio-publico") {
+		v, err := s.miPortafolio(r, u)
+		if err != nil {
+			return d, err
+		}
+		d.Cuenta.Portafolio = v
 	}
 	return d, nil
 }
@@ -177,7 +202,11 @@ func (s *Server) handleCambiarClave(w http.ResponseWriter, r *http.Request) {
 		s.render(w, http.StatusUnprocessableEntity, "cuenta", d)
 		return
 	}
-	err = s.cuentas.CambiarClave(r.Context(), *u, tok, r.PostFormValue("clave-actual"), nueva)
+	if d.Cuenta.SinClave {
+		err = s.cuentas.CrearClave(r.Context(), *u, tok, nueva)
+	} else {
+		err = s.cuentas.CambiarClave(r.Context(), *u, tok, r.PostFormValue("clave-actual"), nueva)
+	}
 	switch {
 	case err == nil:
 		http.Redirect(w, r, "/cuenta?clave=guardada", http.StatusSeeOther)

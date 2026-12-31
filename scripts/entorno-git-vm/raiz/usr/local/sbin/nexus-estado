@@ -1,0 +1,37 @@
+#!/bin/sh
+# Cuenta cómo está el proyecto para que la página lo revise y lo dibuje. Lo lee leerEstado() en repositorio.js.
+# Una línea por dato; los contenidos llevan delante su tamaño en bytes.
+export HOME=/root
+g=/usr/bin/git
+cd /home/alumno/proyecto || exit 1
+echo ORDENES; cat /var/lib/nexus/ordenes
+echo CARPETA
+find . -path ./.git -prune -o -type f -print | while read -r f; do
+  t=$(stat -c %s "$f"); [ "$t" -le 65536 ] || t=0
+  echo "$t ${f#./}"; [ "$t" = 0 ] || cat "$f"; echo
+done
+if [ -d .git ]; then
+  read -r h < .git/HEAD
+  echo "REPO $h"
+  $g for-each-ref --format='R %(refname) %(objectname) %(*objectname)' refs/heads refs/tags refs/remotes
+  $g config --get-regexp '^(remote\..*\.url|branch\..*\.merge)$' | sed 's/^/K /'
+  [ ! -f .git/logs/refs/stash ] || echo "S $(wc -l < .git/logs/refs/stash)"
+  [ ! -f .git/MERGE_HEAD ] || echo M
+  cabeza=$($g rev-parse -q --verify HEAD)
+  $g log $cabeza --branches --tags --remotes --topo-order --reverse --raw --no-abbrev --no-renames --root \
+    --diff-merges=first-parent --format='%x1eC %H|%P%n%B%x1f' > /tmp/nx.log
+  $g ls-files -s > /tmp/nx.idx
+  echo HISTORIA; cat /tmp/nx.log; echo; echo INDICE; cat /tmp/nx.idx
+  echo OBJETOS
+  { sed -n 's/^:[0-7]* [0-7]* [0-9a-f]* \([0-9a-f]*\) .*/\1/p' /tmp/nx.log; cut -d' ' -f2 /tmp/nx.idx; } | grep -v '^0*$' | sort -u | $g cat-file --batch
+  echo SERVIDOR
+  url=$($g config remote.origin.url); r=/srv/remotos/equipo/${url##*/}; case $r in *.git) ;; *) r=$r.git ;; esac
+  if [ -n "$url" ] && [ -d "$r" ]; then
+    $g --git-dir="$r" for-each-ref --format='V %(refname:short) %(objectname)' refs/heads
+    rama=${h#ref: refs/heads/}; arriba=$($g config "branch.$rama.merge")
+    if [ -n "$arriba" ] && punta=$($g --git-dir="$r" rev-parse -q --verify "$arriba"); then
+      $g merge-base --is-ancestor "$punta" HEAD 2>/dev/null || echo ATRAS
+    fi
+  fi
+fi
+echo FIN

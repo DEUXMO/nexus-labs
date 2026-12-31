@@ -1,0 +1,268 @@
+{
+  "id": "SEO-8",
+  "nombre": "Robots de IA y llms.txt",
+  "pasos": [
+    "Buscar no es entrenar",
+    "Reglas que no se pisan",
+    "El caso de Google",
+    "llms.txt"
+  ],
+  "retos": [
+    {
+      "id": "SEO-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Dos robots de la misma empresa",
+      "entorno": "web",
+      "explicacion": "OpenAI, la empresa de ChatGPT, tiene robots distintos para cosas distintas:\n\n- `OAI-SearchBot` lee tu página para que ChatGPT la **encuentre y la enlace** cuando alguien pregunta.\n- `GPTBot` lee páginas que pueden usarse para **entrenar** sus modelos.\n\nPuedes dejar entrar a uno y cerrarle al otro. No hay una respuesta correcta para todos: es una decisión tuya.",
+      "ejemplo": "# No quiero que entrenen con mis recetas\nUser-agent: GPTBot\nDisallow: /",
+      "despues": "`robots.txt` es un pedido, no un candado. OpenAI y Anthropic dicen que lo respetan; otros robots pueden no hacerlo.",
+      "tarea": "La academia no quiere que entrenen con sus cursos, pero sí salir en la búsqueda de ChatGPT. Cierra todo el sitio solo a `GPTBot`.",
+      "pista": "Deja el grupo de `*` como está y agrega otro: `User-agent: GPTBot` y debajo `Disallow: /`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.1.1",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Bien! ChatGPT puede encontrarte, y pides que no entrenen con tu contenido."
+    },
+    {
+      "id": "SEO-8.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Cerraste la puerta equivocada",
+      "entorno": "web",
+      "explicacion": "La academia quería evitar el entrenamiento y bloqueó… a los que buscan. Resultado: ya no sale en las respuestas de ChatGPT ni en las de Claude, y no pidió nada a los que entrenan.\n\nAnthropic, la empresa de Claude, también separa: `Claude-SearchBot` es para buscar y `ClaudeBot`, para entrenar.",
+      "ejemplo": "# Para buscar: OAI-SearchBot, Claude-SearchBot, PerplexityBot\n# Para entrenar: GPTBot, ClaudeBot",
+      "tarea": "Corrige las reglas: deja entrar a `OAI-SearchBot` y `Claude-SearchBot`, y cierra el sitio a `GPTBot` y `ClaudeBot`.",
+      "pista": "Cambia los dos nombres: el que lleva «Search» busca.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: Claude-SearchBot\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.1.2",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Eso es! Ahora te encuentran los que buscan y no entran los que entrenan."
+    },
+    {
+      "id": "SEO-8.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Una regla para varios robots",
+      "entorno": "web",
+      "explicacion": "Si varios robots llevan la misma regla, no la repitas: pon sus nombres seguidos, uno por línea, y las reglas debajo. Todos forman un solo grupo.\n\nEl tercer nombre es `Google-Extended`. Con él dices si Google puede usar tus páginas para entrenar y dar contexto a Gemini.",
+      "ejemplo": "User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /recetas/",
+      "tarea": "En un solo grupo, cierra todo el sitio a `GPTBot`, `ClaudeBot` y `Google-Extended`. Los buscadores siguen entrando.",
+      "pista": "Tres líneas `User-agent:` seguidas y una sola `Disallow: /`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.1.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Muy bien! Tres nombres, una regla."
+    },
+    {
+      "id": "SEO-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "No tiene que ser todo o nada",
+      "entorno": "web",
+      "explicacion": "También puedes abrir una parte. La academia quiere que sus artículos del `/blog/` lleguen a cuanta más gente mejor, también por el entrenamiento. Sus cursos, no.\n\nCierra solo `/cursos/` a los robots que entrenan. Lo que no nombres queda abierto.",
+      "ejemplo": "User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /recetas/\n# /blog/ queda abierto",
+      "tarea": "Para `GPTBot` y `ClaudeBot`, cierra `/cursos/` y `/admin/`, y deja abierto `/blog/`. Los demás robots, como estaban.",
+      "pista": "Un robot con grupo propio no mira el de `*`: por eso repites `Disallow: /admin/`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.2.1",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Bien! Los cursos quedan aparte y el blog, abierto a todos."
+    },
+    {
+      "id": "SEO-8.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "«Fuera la IA» y adiós a Google",
+      "entorno": "web",
+      "explicacion": "Alguien quiso cerrarle la puerta a la IA y escribió `User-agent: *` con `Disallow: /`. Ese asterisco incluye a **todos**: Googlebot, Bingbot y cualquier buscador.\n\nPara cerrar solo a algunos, hay que nombrarlos.",
+      "ejemplo": "# Mal: cierra a todo el mundo\nUser-agent: *\nDisallow: /\n\n# Bien: solo a quien nombras\nUser-agent: GPTBot\nDisallow: /",
+      "tarea": "Deja el sitio abierto a los buscadores, con solo `/admin/` cerrado, y cierra todo a `GPTBot` y `ClaudeBot`.",
+      "pista": "En el grupo de `*` cambia `/` por `/admin/`. Luego agrega el otro grupo.",
+      "inicial": {
+        "robots.txt": "# Fuera la IA\nUser-agent: *\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.2.2",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Salvado! Google vuelve a entrar, y las reglas dicen exactamente a quién le hablas."
+    },
+    {
+      "id": "SEO-8.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El permiso que abrió el panel",
+      "entorno": "web",
+      "explicacion": "Para que los asistentes la encontraran, la academia les dio un grupo propio con `Allow: /`. Parece inofensivo.\n\nPero recuerda: un robot obedece solo el grupo con su nombre. Ese grupo no dice nada de `/admin/`, así que para ellos quedó abierto.\n\nMuchas veces ese grupo ni hace falta: si no nombras a un robot, usa las reglas de `*`.",
+      "ejemplo": "User-agent: *\nDisallow: /proveedores/\n\nUser-agent: PerplexityBot\nDisallow: /proveedores/",
+      "tarea": "`OAI-SearchBot`, `Claude-SearchBot` y `PerplexityBot` deben poder leer el sitio, menos `/admin/`. `GPTBot` sigue sin poder entrar.",
+      "pista": "Borra el grupo de los tres, o cambia `Allow: /` por `Disallow: /admin/`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n\nUser-agent: OAI-SearchBot\nUser-agent: Claude-SearchBot\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.2.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Bien visto! Los buscadores de IA leen lo mismo que los demás."
+    },
+    {
+      "id": "SEO-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Google-Extended no te saca de Google",
+      "entorno": "web",
+      "explicacion": "Hay quien no se atreve a cerrar `Google-Extended` por miedo a desaparecer del buscador. No pasa: Google dice que no afecta a si sales en la búsqueda ni a tu puesto.\n\nEl que lee tus páginas para el buscador es `Googlebot`. `Google-Extended` es solo una señal para Gemini.\n\nOjo con lo contrario: tampoco te saca de los resúmenes con IA **del buscador**, que usan lo que lee `Googlebot`.",
+      "ejemplo": "# Sigue saliendo en Google\nUser-agent: Google-Extended\nDisallow: /",
+      "tarea": "Cierra el sitio a `Google-Extended` sin tocar a `Googlebot`.",
+      "pista": "Un grupo nuevo, con ese nombre y `Disallow: /`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.3.1",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Exacto! Fuera del entrenamiento de Gemini y dentro del buscador."
+    },
+    {
+      "id": "SEO-8.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Un trozo que no quieres en el resumen",
+      "entorno": "web",
+      "explicacion": "La academia no quería que Google mostrara las respuestas del repaso en sus resúmenes con IA. Bloqueó a `Googlebot`… y perdió todas las visitas de Google.\n\nHay algo más fino: `data-nosnippet`. Va en un `<div>`, `<span>` o `<section>`, y le pide a Google que no use **ese trozo** en los fragmentos ni en los resúmenes con IA. El resto de la página sigue igual.",
+      "ejemplo": "<p>Nuestro pan de la semana es de centeno.</p>\n<div data-nosnippet>\n  <p>La receta completa: …</p>\n</div>",
+      "tarea": "Quita el bloqueo de `Googlebot` en `robots.txt`. En `index.html`, mete el párrafo de las respuestas dentro de un `<div data-nosnippet>`.",
+      "pista": "`data-nosnippet` va solo, sin valor. No sirve en un `<p>`: envuélvelo en un `<div>`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n\nUser-agent: Googlebot\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Repaso de Python | Academia Sol</title>\n</head>\n<body>\n  <h1>Repaso de Python</h1>\n  <p>Diez preguntas para repasar antes del examen.</p>\n  <p>Respuestas: 1b, 2a, 3c, 4d.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.3.2",
+        "archivo": "robots.txt",
+        "vista": "buscador"
+      },
+      "exito": "¡Muy bien! La página vuelve a Google y las respuestas se quedan en ella."
+    },
+    {
+      "id": "SEO-8.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Escribe la política de la academia",
+      "entorno": "web",
+      "explicacion": "Junta lo que sabes. La academia decidió esto:\n\n1. Buscadores y asistentes que buscan: pueden entrar.\n2. Robots que entrenan (`GPTBot`, `ClaudeBot`, `Google-Extended`): no.\n3. `/admin/` y `/materiales/`: cerrados para todos.\n4. El mapa del sitio, a la vista.\n\nUna decisión clara cabe en diez líneas.",
+      "ejemplo": "User-agent: *\nDisallow: /proveedores/\n\nUser-agent: GPTBot\nDisallow: /\n\nSitemap: https://laespiga.example/sitemap.xml",
+      "tarea": "Escribe el `robots.txt` completo con esas cuatro decisiones.",
+      "pista": "Dos grupos (`*` y los tres que entrenan) y, al final, `Sitemap: https://academiasol.example/sitemap.xml`.",
+      "inicial": {
+        "robots.txt": "# Política de Academia Sol\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.3.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo"
+      },
+      "exito": "¡Muy bien! Cualquiera que lea ese archivo entiende qué decidiste."
+    },
+    {
+      "id": "SEO-8.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "llms.txt: una carta de presentación",
+      "entorno": "web",
+      "explicacion": "`llms.txt` es una propuesta de 2024: un archivo en la raíz que le resume tu sitio a un asistente y le señala las páginas importantes.\n\nSe escribe en Markdown: el nombre del sitio con `#`, un resumen con `>` y una lista de enlaces por tema, con `##`.\n\nEs opcional y nadie está obligado a leerlo. Google dice que **no lo usa** y que tenerlo no sube ni baja tu puesto.",
+      "ejemplo": "# La Espiga\n\n> Panadería artesanal en Cali.\n\n## Productos\n\n- [Pan de masa madre](https://laespiga.example/pan): cómo lo hacemos",
+      "tarea": "Escribe `llms.txt`: título `# Academia Sol`, un resumen con `>` y una sección `##` con un enlace a `https://academiasol.example/cursos/python`.",
+      "pista": "El enlace va así: `- [Curso de Python](https://academiasol.example/cursos/python): programar desde cero`.",
+      "inicial": {
+        "llms.txt": "",
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.4.1",
+        "archivo": "llms.txt",
+        "vista": "ia"
+      },
+      "exito": "¡Bien! Corto, claro y fácil de leer para una persona o una máquina."
+    },
+    {
+      "id": "SEO-8.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "llms.txt no cierra puertas",
+      "entorno": "web",
+      "explicacion": "La academia puso sus prohibiciones en `llms.txt`. Ningún robot las mira ahí: ese archivo **presenta**, no prohíbe. Las reglas de quién entra van en `robots.txt`, y solo ahí.\n\nCada archivo tiene su trabajo: `robots.txt` dice qué no leer, `sitemap.xml` lista tus páginas y `llms.txt` te presenta.",
+      "ejemplo": "# robots.txt\nUser-agent: GPTBot\nDisallow: /\n\n# llms.txt\n# La Espiga\n> Panadería artesanal en Cali.",
+      "tarea": "Pasa la regla de `GPTBot` a `robots.txt` y bórrala de `llms.txt`. Deja en `llms.txt` la presentación.",
+      "pista": "En `robots.txt` va como un grupo nuevo, debajo del de `*`.",
+      "inicial": {
+        "llms.txt": "# Academia Sol\n\n> Cursos de programación gratis, en español, con retos cortos.\n\n## Cursos\n\n- [Curso de Python](https://academiasol.example/cursos/python): programar desde cero\n\nUser-agent: GPTBot\nDisallow: /\n",
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.4.2",
+        "archivo": "llms.txt",
+        "vista": "ia"
+      },
+      "exito": "¡Eso es! La regla está donde los robots la buscan."
+    },
+    {
+      "id": "SEO-8.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Todo en su sitio",
+      "entorno": "web",
+      "explicacion": "Este `llms.txt` enlaza el panel privado y una dirección incompleta, y promete «salir primero en Google», cosa que ningún archivo puede hacer.\n\nEl `robots.txt` tampoco refleja lo que decidió la academia: que la encuentren, pero que no entrenen con sus cursos.\n\nDéjalos bien los dos.",
+      "ejemplo": "# La Espiga\n\n> Panadería artesanal en Cali.\n\n## Productos\n\n- [Pan](https://laespiga.example/pan): horneado cada mañana\n- [Tortas](https://laespiga.example/tortas): por encargo",
+      "tarea": "En `llms.txt`: enlaces completos a `/cursos/python`, `/cursos/linux` y `/cursos/web`, sin el panel ni la promesa. En `robots.txt`: cierra el sitio a `GPTBot` y `ClaudeBot`, y `/admin/` a todos.",
+      "pista": "Tres líneas `- [Nombre](https://academiasol.example/…): nota`.",
+      "inicial": {
+        "llms.txt": "# Academia Sol\n\n> Con este archivo salimos primero en Google.\n\n## Cursos\n\n- [Curso de Python](https://academiasol.example/cursos/python)\n- [Curso de Linux](cursos/linux)\n- [Panel de administración](https://academiasol.example/admin/)\n",
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n\nUser-agent: OAI-SearchBot\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-8.4.3",
+        "archivo": "llms.txt",
+        "vista": "ia"
+      },
+      "exito": "¡Nivel completado! Decides quién entra, para qué, y te presentas sin prometer magia."
+    }
+  ]
+}

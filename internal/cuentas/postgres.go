@@ -21,11 +21,16 @@ func (p Postgres) CrearUsuario(ctx context.Context, correo, nombre, hash, rol st
 	err := p.Pool.QueryRow(ctx,
 		`INSERT INTO users (email, display_name, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id::text, role, created_at`,
 		correo, nombre, hash, rol).Scan(&u.ID, &u.Rol, &u.CreadoEn)
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" { // violación de UNIQUE
+	if repetido(err) {
 		return Usuario{}, ErrCorreoUsado
 	}
 	return u, err
+}
+
+// repetido: violación de UNIQUE.
+func repetido(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (p Postgres) UsuarioPorCorreo(ctx context.Context, correo string) (Usuario, string, error) {
@@ -245,4 +250,92 @@ func (p Postgres) CambiarClave(ctx context.Context, usuarioID, hash string, cons
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+func (p Postgres) UsuarioPorID(ctx context.Context, usuarioID string) (Usuario, error) {
+	var u Usuario
+	err := p.Pool.QueryRow(ctx,
+		`SELECT id::text, email, display_name, role, created_at FROM users WHERE id = $1::uuid`, usuarioID).
+		Scan(&u.ID, &u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Usuario{}, ErrUsuarioNoExiste
+	}
+	return u, err
+}
+
+func (p Postgres) UsuarioPorGoogle(ctx context.Context, sujeto string) (Usuario, error) {
+	var u Usuario
+	err := p.Pool.QueryRow(ctx,
+		`SELECT u.id::text, u.email, u.display_name, u.role, u.created_at
+		   FROM google_accounts g JOIN users u ON u.id = g.user_id WHERE g.subject = $1`, sujeto).
+		Scan(&u.ID, &u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Usuario{}, ErrUsuarioNoExiste
+	}
+	return u, err
+}
+
+// CrearUsuarioGoogle: la cuenta y su vínculo en una sola orden, así no queda una a medias.
+func (p Postgres) CrearUsuarioGoogle(ctx context.Context, nombre string, g CuentaGoogle) (Usuario, error) {
+	u := Usuario{Correo: g.Correo, Nombre: nombre}
+	err := p.Pool.QueryRow(ctx,
+		`WITH nueva AS (INSERT INTO users (email, display_name, password_hash, role) VALUES ($1, $2, '', $3) RETURNING id, role, created_at),
+		      vinculo AS (INSERT INTO google_accounts (user_id, subject, email, registered, linked_at) SELECT id, $4, $1, $5, $6 FROM nueva)
+		 SELECT id::text, role, created_at FROM nueva`,
+		g.Correo, nombre, RolEstudiante, g.Sujeto, g.Registro, g.VinculadaEn).Scan(&u.ID, &u.Rol, &u.CreadoEn)
+	if repetido(err) {
+		return Usuario{}, ErrCorreoUsado
+	}
+	return u, err
+}
+
+func (p Postgres) VincularGoogle(ctx context.Context, usuarioID string, g CuentaGoogle) error {
+	_, err := p.Pool.Exec(ctx,
+		`INSERT INTO google_accounts (user_id, subject, email, registered, linked_at) VALUES ($1::uuid, $2, $3, $4, $5)`,
+		usuarioID, g.Sujeto, g.Correo, g.Registro, g.VinculadaEn)
+	if repetido(err) {
+		return ErrGoogleUsado
+	}
+	return err
+}
+
+func (p Postgres) GoogleDe(ctx context.Context, usuarioID string) (*CuentaGoogle, error) {
+	var g CuentaGoogle
+	err := p.Pool.QueryRow(ctx,
+		`SELECT subject, email, registered, linked_at FROM google_accounts WHERE user_id = $1::uuid`, usuarioID).
+		Scan(&g.Sujeto, &g.Correo, &g.Registro, &g.VinculadaEn)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &g, err
+}
+
+// DesvincularGoogle mira la contraseña en la misma orden que borra.
+func (p Postgres) DesvincularGoogle(ctx context.Context, usuarioID string) error {
+	var conClave bool
+	err := p.Pool.QueryRow(ctx,
+		`WITH u AS (SELECT id, password_hash <> '' AS con_clave FROM users WHERE id = $1::uuid),
+		      b AS (DELETE FROM google_accounts g USING u WHERE g.user_id = u.id AND u.con_clave)
+		 SELECT con_clave FROM u`, usuarioID).Scan(&conClave)
+	if err == nil && !conClave {
+		return ErrSinClave
+	}
+	return err
+}
+
+func (p Postgres) ResumenGoogle(ctx context.Context, recientes int) (ResumenGoogle, error) {
+	var r ResumenGoogle
+	if err := p.Pool.QueryRow(ctx,
+		`SELECT count(g.user_id), count(*) - count(g.user_id) FROM users u LEFT JOIN google_accounts g ON g.user_id = u.id`).
+		Scan(&r.Con, &r.Sin); err != nil {
+		return r, err
+	}
+	filas, err := p.Pool.Query(ctx,
+		`SELECT u.display_name, g.registered, u.password_hash <> '', g.linked_at
+		   FROM google_accounts g JOIN users u ON u.id = g.user_id ORDER BY g.linked_at DESC LIMIT $1`, recientes)
+	if err != nil {
+		return r, err
+	}
+	r.Recientes, err = pgx.CollectRows(filas, pgx.RowToStructByPos[VinculoReciente])
+	return r, err
 }

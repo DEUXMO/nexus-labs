@@ -294,11 +294,11 @@ func calcularMeta(historial []progreso.Hecho, meta int, ahora time.Time) metaSem
 }
 
 // ponerActividad muestra los dos últimos retos completados que siguen publicados.
-func (v *vistaInicio) ponerActividad(historial []progreso.Hecho, cursos map[string]*contenido.Curso, ahora time.Time) {
+func (v *vistaInicio) ponerActividad(historial []progreso.Hecho, cursos map[string]*contenido.Curso, rutas []Route, ahora time.Time) {
 	hoy := ahora.UTC().Format(time.DateOnly)
 	ayer := ahora.UTC().AddDate(0, 0, -1).Format(time.DateOnly)
 	for _, h := range historial {
-		for _, r := range Rutas {
+		for _, r := range rutas {
 			c := cursos[r.Slug]
 			if c == nil || c.BuscarReto(h.Reto) == nil {
 				continue

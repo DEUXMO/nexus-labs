@@ -1,0 +1,242 @@
+{
+  "id": "SEO-5",
+  "nombre": "Duplicados y páginas privadas",
+  "pasos": [
+    "canonical: la dirección buena",
+    "canonical con cuidado",
+    "noindex: fuera de Google",
+    "Enlaces de otras personas"
+  ],
+  "retos": [
+    {
+      "id": "SEO-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "La misma página con dos direcciones",
+      "entorno": "web",
+      "explicacion": "La ruta de Python de Nexus Labs se abre con varias direcciones: `/rutas/python`, `/rutas/python?ref=boletin`, `/rutas/python?ref=redes`… El contenido es el mismo, pero para un buscador cada dirección es una página distinta.\n\nCon `rel=\"canonical\"` le dices cuál es la buena, para que junte ahí todo lo que vale la página. Va en `<head>`, con la dirección completa.",
+      "ejemplo": "<head>\n  <title>Pan de masa madre | La Espiga</title>\n  <link rel=\"canonical\" href=\"https://laespiga.example/pan/masa-madre\">\n</head>",
+      "despues": "Es una señal fuerte, no una orden: Google puede elegir otra si ve algo distinto en el sitio.",
+      "tarea": "`index.html` es la ruta de Python. Dile a Google que su dirección buena es `https://nexuslabs.example/rutas/python`.",
+      "pista": "Es una etiqueta `<link>` dentro de `<head>`, sin cierre: `<link rel=\"canonical\" href=\"…\">`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n  <a href=\"/rutas/python/1\">Empezar el primer nivel</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.1.1"
+      },
+      "exito": "¡Bien! Todas las direcciones con ?ref= cuentan ahora para una sola página."
+    },
+    {
+      "id": "SEO-5.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "Todas apuntan a la portada",
+      "entorno": "web",
+      "explicacion": "Alguien copió el `<head>` de la portada en todas las páginas, con su `canonical` y todo. Ahora la ruta de Python le dice a Google: «yo soy una copia de la portada».\n\nEl riesgo es serio: Google puede dejar de mostrar la ruta. Cada página lleva **su propia** dirección, no la del inicio.",
+      "ejemplo": "<!-- En /contacto, mal: -->\n<link rel=\"canonical\" href=\"https://laespiga.example/\">\n\n<!-- En /contacto, bien: -->\n<link rel=\"canonical\" href=\"https://laespiga.example/contacto\">",
+      "tarea": "Corrige el `canonical` de la ruta de Python: su dirección es `https://nexuslabs.example/rutas/python`.",
+      "pista": "Solo cambia el final de `href`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/\">\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n  <a href=\"/rutas/python/1\">Empezar el primer nivel</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.1.2"
+      },
+      "exito": "¡Eso es! La ruta de Python vuelve a ser ella misma."
+    },
+    {
+      "id": "SEO-5.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "La versión para imprimir",
+      "entorno": "web",
+      "explicacion": "Nexus Labs tiene la ruta de Python y otra versión para imprimir, en `/rutas/python/imprimir`. El texto es el mismo. Quieres que Google muestre la normal.\n\nLa copia apunta a la original. Y la original también lleva `canonical`, hacia sí misma: así no quedan dudas.",
+      "ejemplo": "<!-- pan.html -->\n<link rel=\"canonical\" href=\"https://laespiga.example/pan\">\n\n<!-- pan-imprimir.html: apunta a la misma -->\n<link rel=\"canonical\" href=\"https://laespiga.example/pan\">",
+      "tarea": "Pon en las dos páginas, `index.html` e `imprimir.html`, el `canonical` hacia `https://nexuslabs.example/rutas/python`.",
+      "pista": "Es la misma línea en los dos archivos.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n  <a href=\"/rutas/python/1\">Empezar el primer nivel</a>\n</body>\n</html>\n",
+        "imprimir.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python para imprimir | Nexus Labs</title>\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.1.3"
+      },
+      "exito": "¡Muy bien! Dos versiones, una sola página para Google."
+    },
+    {
+      "id": "SEO-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una sola, y en su sitio",
+      "entorno": "web",
+      "explicacion": "El `canonical` solo vale dentro de `<head>`. Si aparece en `<body>`, Google no lo tiene en cuenta. Y si hay dos distintos, se contradicen y puede ignorar los dos.\n\nEsta página tiene ambos problemas: uno viejo en `<head>` y el bueno, perdido en `<body>`.",
+      "ejemplo": "<head>\n  <title>Contacto | La Espiga</title>\n  <link rel=\"canonical\" href=\"https://laespiga.example/contacto\">\n</head>\n<body>\n  <h1>Contacto</h1>\n</body>",
+      "tarea": "Deja un solo `canonical`, el de `https://nexuslabs.example/rutas/python`, dentro de `<head>`.",
+      "pista": "Borra el que dice `/python-viejo` y mueve el otro a `<head>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/python-viejo\">\n</head>\n<body>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/rutas/python\">\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n  <a href=\"/rutas/python/1\">Empezar el primer nivel</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.2.1"
+      },
+      "exito": "¡Bien! Una sola respuesta, y donde Google la busca."
+    },
+    {
+      "id": "SEO-5.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "noindex no sirve para juntar copias",
+      "entorno": "web",
+      "explicacion": "La versión para imprimir lleva dos órdenes a la vez: «mi original es la otra» (`canonical`) y «no me muestres» (`noindex`). Son dos mensajes distintos.\n\nPara juntar páginas repetidas basta el `canonical`. Google pide no usar `noindex` para eso: saca la página de los resultados del todo, en vez de sumar lo que vale a la original.",
+      "ejemplo": "<!-- pan-imprimir.html -->\n<head>\n  <title>Pan para imprimir | La Espiga</title>\n  <link rel=\"canonical\" href=\"https://laespiga.example/pan\">\n</head>",
+      "tarea": "`index.html` es la versión para imprimir. Quita el `noindex` y deja el `canonical` hacia la ruta de Python.",
+      "pista": "Borra solo la línea `<meta name=\"robots\" …>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python para imprimir | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/rutas/python\">\n  <meta name=\"robots\" content=\"noindex\">\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.2.2"
+      },
+      "exito": "¡Exacto! Para copias, canonical. noindex queda para lo que no debe salir nunca."
+    },
+    {
+      "id": "SEO-5.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Parecidas no es lo mismo que repetidas",
+      "entorno": "web",
+      "explicacion": "La ruta de Java y la de Python tienen la misma forma, pero enseñan cosas distintas: **no** son copias. Aquí la de Java dice que su original es la de Python, y Google puede dejar de mostrarla.\n\nEl sitemap debe decir lo mismo que los `canonical`: solo las direcciones buenas, sin variantes con `?ref=`.",
+      "ejemplo": "<!-- java y python son dos páginas: cada una, la suya -->\n<url><loc>https://laespiga.example/pan</loc></url>\n<url><loc>https://laespiga.example/tortas</loc></url>",
+      "tarea": "`index.html` es la ruta de Python y `java.html`, la de Java (`/rutas/java`). Corrige el `canonical` de Java y deja en `sitemap.xml` esas dos direcciones, sin `?ref=`.",
+      "pista": "En Java: `https://nexuslabs.example/rutas/java`. En el sitemap, cambia la dirección con `?ref=boletin` por la de Java.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/rutas/python\">\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Aprende Python con retos cortos, desde cero.</p>\n  <a href=\"/rutas/python/1\">Empezar el primer nivel</a>\n</body>\n</html>\n",
+        "java.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Java | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/rutas/python\">\n</head>\n<body>\n  <h1>Ruta de Java</h1>\n  <p>Aprende Java con retos cortos, desde cero.</p>\n  <a href=\"/rutas/java/1\">Empezar el primer nivel</a>\n</body>\n</html>\n",
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://nexuslabs.example/rutas/python</loc></url>\n  <url><loc>https://nexuslabs.example/rutas/python?ref=boletin</loc></url>\n</urlset>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.2.3",
+        "archivo": "java.html"
+      },
+      "exito": "¡Bien visto! Dos páginas distintas, cada una con su dirección, y el mapa dice lo mismo."
+    },
+    {
+      "id": "SEO-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "La página de entrar no se busca",
+      "entorno": "web",
+      "explicacion": "Nadie busca «entrar a tu cuenta» para aprender Python. Esa página no aporta nada en Google y puede salir en lugar de una que sí enseña.\n\nPara que no salga, lleva `noindex` en `<head>`. La página sigue funcionando igual: solo deja de aparecer en los resultados.",
+      "ejemplo": "<head>\n  <title>Tu pedido | La Espiga</title>\n  <meta name=\"robots\" content=\"noindex\">\n</head>",
+      "tarea": "`index.html` es la página `/entrar` de Nexus Labs. Sácala de Google.",
+      "pista": "Dentro de `<head>`: `<meta name=\"robots\" content=\"noindex\">`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Entrar | Nexus Labs</title>\n</head>\n<body>\n  <h1>Entra a tu cuenta</h1>\n  <label>Correo <input type=\"email\"></label>\n  <button>Entrar</button>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.3.1"
+      },
+      "exito": "¡Bien! Se puede entrar igual, pero ya no ocupa un puesto en Google."
+    },
+    {
+      "id": "SEO-5.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "El noindex que se quedó en la portada",
+      "entorno": "web",
+      "explicacion": "Para sacar `/entrar`, alguien puso el `noindex` en la plantilla que usan **todas** las páginas. La portada también lo tiene: Nexus Labs entero va a desaparecer de Google.\n\nEs un error silencioso: el sitio se ve perfecto. Solo se nota semanas después, cuando dejan de llegar visitas.",
+      "ejemplo": "<!-- Portada: sin noindex -->\n<head>\n  <title>La Espiga, panadería en Cali</title>\n</head>",
+      "tarea": "Quita el `noindex` de la portada (`index.html`) y consérvalo en `entrar.html`.",
+      "pista": "En `index.html`, borra la línea `<meta name=\"robots\" …>`. No toques `entrar.html`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Aprende a programar gratis | Nexus Labs</title>\n  <meta name=\"robots\" content=\"noindex\">\n</head>\n<body>\n  <h1>Nexus Labs</h1>\n  <p>Retos cortos para aprender a programar desde cero.</p>\n  <a href=\"/rutas\">Ver las rutas</a>\n</body>\n</html>\n",
+        "entrar.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Entrar | Nexus Labs</title>\n  <meta name=\"robots\" content=\"noindex\">\n</head>\n<body>\n  <h1>Entra a tu cuenta</h1>\n  <label>Correo <input type=\"email\"></label>\n  <button>Entrar</button>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.3.2"
+      },
+      "exito": "¡Salvada! La portada vuelve a Google y la de entrar sigue fuera."
+    },
+    {
+      "id": "SEO-5.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Cuenta y administración",
+      "entorno": "web",
+      "explicacion": "`/cuenta` y `/admin` son privadas. Quieres dos cosas diferentes:\n\n- Que nadie entre sin permiso. Eso lo hace el servidor, pidiendo usuario y clave. `noindex` **no** protege nada.\n- Que no salgan en Google. Eso lo hace `noindex`, y Google tiene que poder abrir la página para leerlo.\n\nHoy `robots.txt` las bloquea, así que Google nunca vería el `noindex`.",
+      "ejemplo": "# Para que lea el noindex de /pedidos, no lo bloquees\nUser-agent: *\nDisallow: /buscar",
+      "tarea": "Pon `noindex` en `index.html` (la página `/cuenta`) y en `admin.html`. En `robots.txt`, quita los bloqueos de `/cuenta` y `/admin`, y conserva el de `/buscar`.",
+      "pista": "La misma línea `<meta name=\"robots\" content=\"noindex\">` va en las dos páginas.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Tu cuenta | Nexus Labs</title>\n</head>\n<body>\n  <h1>Tu cuenta</h1>\n  <p>Aquí cambias tu nombre y tu clave.</p>\n</body>\n</html>\n",
+        "admin.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Administración | Nexus Labs</title>\n</head>\n<body>\n  <h1>Administración</h1>\n  <p>Alumnos y ajustes del sitio.</p>\n</body>\n</html>\n",
+        "robots.txt": "User-agent: *\nDisallow: /buscar\nDisallow: /cuenta\nDisallow: /admin\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.3.3",
+        "rutas": [
+          "/cuenta",
+          "/admin",
+          "/buscar"
+        ]
+      },
+      "exito": "¡Muy bien! Google puede leer la orden y las deja fuera. De la entrada se encarga el servidor."
+    },
+    {
+      "id": "SEO-5.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Los enlaces de los comentarios",
+      "entorno": "web",
+      "explicacion": "Un enlace es como una recomendación. Si en tus comentarios cualquiera deja el suyo, parece que tú recomiendas esa página.\n\nPara eso existe `rel=\"ugc\"` (contenido creado por usuarios): le dice a Google «esto lo escribió un visitante, no yo». El enlace sigue funcionando para la gente.",
+      "ejemplo": "<p>Marta: hice esta receta en <a rel=\"ugc\" href=\"https://marta.example\">mi blog</a>.</p>",
+      "tarea": "Marca el enlace del comentario de Andrés como escrito por un usuario.",
+      "pista": "Agrega `rel=\"ugc\"` dentro de la etiqueta `<a>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/rutas/python\">\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <section>\n    <h2>Comentarios</h2>\n    <p>Laura: el nivel 2 me encantó.</p>\n    <p>Andrés: hice mis apuntes en <a href=\"https://apuntes-andres.example\">mi página</a>.</p>\n  </section>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.4.1"
+      },
+      "exito": "¡Bien! El enlace funciona igual, pero ya no cuenta como recomendación tuya."
+    },
+    {
+      "id": "SEO-5.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "No desconfíes de tus propias páginas",
+      "entorno": "web",
+      "explicacion": "Hay quien pone `rel=\"nofollow\"` en los enlaces de su propio menú «para guardar fuerza». No funciona así: solo le dices a Google que no confías en tus páginas y le quitas pistas para encontrarlas.\n\n`nofollow` es para un enlace **hacia fuera** que no quieres respaldar. Los de tu sitio van limpios.",
+      "ejemplo": "<nav>\n  <a href=\"/pan\">Pan</a>\n</nav>\n<p>Luis: <a rel=\"ugc nofollow\" href=\"https://luis.example\">mi página</a></p>",
+      "tarea": "Quita el `nofollow` de los dos enlaces del menú. En el comentario de Pedro agrega `ugc` y deja el `nofollow`.",
+      "pista": "Los valores de `rel` van separados por un espacio: `rel=\"ugc nofollow\"`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Rutas | Nexus Labs</title>\n  <link rel=\"canonical\" href=\"https://nexuslabs.example/rutas\">\n</head>\n<body>\n  <nav>\n    <a rel=\"nofollow\" href=\"/rutas/python\">Python</a>\n    <a rel=\"nofollow\" href=\"/rutas/web\">Web</a>\n  </nav>\n  <h1>Rutas</h1>\n  <section>\n    <h2>Comentarios</h2>\n    <p>Pedro: miren <a rel=\"nofollow\" href=\"https://ofertas-pedro.example\">mis ofertas</a>.</p>\n  </section>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.4.2"
+      },
+      "exito": "¡Eso es! El menú guía a Google y el comentario queda marcado."
+    },
+    {
+      "id": "SEO-5.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Cada enlace con su etiqueta",
+      "entorno": "web",
+      "explicacion": "La página de Python tiene tres enlaces hacia fuera y ninguno es igual:\n\n- La documentación oficial: la recomiendas de verdad. Va **sin** `rel`.\n- Un anuncio pagado: `rel=\"sponsored\"`. Google lo pide para la publicidad.\n- El blog de una alumna, en un comentario: `rel=\"ugc\"`.\n\nY falta lo que aprendiste antes: el `canonical` de la página y sacar `/entrar` de Google.",
+      "ejemplo": "<a href=\"https://www.who.int/es\">Organización Mundial de la Salud</a>\n<a rel=\"sponsored\" href=\"https://harinas.example\">Harinas Sol</a>\n<a rel=\"ugc\" href=\"https://marta.example\">mi blog</a>",
+      "tarea": "En `index.html`: marca el anuncio y el comentario, deja limpia la documentación oficial y pon el `canonical` hacia `/rutas/python`. En `entrar.html`: `noindex`.",
+      "pista": "Quita el `nofollow` de la documentación. El `canonical` lleva la dirección completa.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Ruta de Python | Nexus Labs</title>\n</head>\n<body>\n  <h1>Ruta de Python</h1>\n  <p>Los ejemplos siguen la <a rel=\"nofollow\" href=\"https://docs.python.org/es/3/\">documentación oficial de Python</a>.</p>\n  <p>Publicidad: <a href=\"https://teclados-rapidos.example\">Teclados Rápidos</a></p>\n  <h2>Comentarios</h2>\n  <p>Sofía: mi proyecto está en <a href=\"https://sofia.example\">mi blog</a>.</p>\n</body>\n</html>\n",
+        "entrar.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Entrar | Nexus Labs</title>\n</head>\n<body>\n  <h1>Entra a tu cuenta</h1>\n  <label>Correo <input type=\"email\"></label>\n  <button>Entrar</button>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-5.4.3"
+      },
+      "exito": "¡Nivel completado! Nexus Labs muestra lo que quiere mostrar, una sola vez, y no recomienda a quien no conoce."
+    }
+  ]
+}

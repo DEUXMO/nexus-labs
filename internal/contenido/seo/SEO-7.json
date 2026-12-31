@@ -1,0 +1,243 @@
+{
+  "id": "SEO-7",
+  "nombre": "GEO: que la IA te cite",
+  "pasos": [
+    "Responde primero",
+    "Datos con fuente",
+    "Quién y cuándo",
+    "Contenido propio"
+  ],
+  "retos": [
+    {
+      "id": "SEO-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Contesta en la primera frase",
+      "entorno": "web",
+      "explicacion": "Cuando alguien le pregunta algo a ChatGPT, a Claude o al modo IA de Google, el asistente busca páginas, saca un trozo de texto y, a veces, cita de dónde salió. Preparar tu página para eso se llama **GEO**.\n\nLo primero: que la respuesta esté justo debajo de la pregunta, en una frase que se entienda sola. Los adornos, después.\n\nLa pestaña IA te muestra lo que lee un robot.",
+      "ejemplo": "<h2>¿A qué hora abren?</h2>\n<p>Abrimos a las 6 de la mañana, todos los días.</p>\n<p>Llevamos 20 años madrugando contigo.</p>",
+      "despues": "Google lo dice claro: para salir en sus respuestas con IA no hay ningún truco especial. Vale lo mismo que para su buscador: páginas que se puedan leer y que ayuden.",
+      "tarea": "La respuesta está escondida al final. Haz que el primer párrafo después de la pregunta empiece por cuánto dura el curso.",
+      "pista": "Por ejemplo: `<p>El curso dura 8 semanas.</p>`, y lo demás en otro párrafo o fuera.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <h2>¿Cuánto dura el curso?</h2>\n  <p>En Academia Sol nos apasiona enseñar. Cada persona aprende a su ritmo y eso es lo bonito de programar. El curso dura 8 semanas.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.1.1",
+        "vista": "ia"
+      },
+      "exito": "¡Bien! Quien pregunta recibe la respuesta en la primera línea."
+    },
+    {
+      "id": "SEO-7.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La respuesta que solo existe con JavaScript",
+      "entorno": "web",
+      "explicacion": "En la pantalla se lee «El curso es gratis». Pero ese texto lo pone `app.js` al abrir la página. En el HTML, el párrafo está vacío.\n\nGoogle suele ejecutar JavaScript. Muchos robots de IA, no: para ellos tu pregunta no tiene respuesta. Compara la vista Página con la vista IA.",
+      "ejemplo": "<!-- El texto importante va en el HTML -->\n<p id=\"horario\">Abrimos a las 6 de la mañana.</p>",
+      "tarea": "Escribe la respuesta en `index.html`, dentro del párrafo, y quita de `app.js` la línea que la ponía.",
+      "pista": "`<p id=\"precio\">El curso es gratis.</p>`",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <h2>¿Cuánto cuesta el curso?</h2>\n  <p id=\"precio\"></p>\n</main>\n</body>\n</html>\n",
+        "app.js": "document.getElementById('precio').textContent = 'El curso es gratis.';\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.1.2",
+        "vista": "ia"
+      },
+      "exito": "¡Eso es! Ahora la respuesta la lee cualquiera, con o sin JavaScript."
+    },
+    {
+      "id": "SEO-7.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Un título que sea la pregunta",
+      "entorno": "web",
+      "explicacion": "«Información» no dice nada. Un título con la pregunta que haría la gente («¿Cuánto dura el curso?») ayuda a la persona a encontrarla y al asistente a emparejarla con su respuesta.\n\nUsa las preguntas de verdad: las que te llegan por correo o en clase. No inventes veinte para llenar.",
+      "ejemplo": "<h2>¿Hacen domicilios?</h2>\n<p>Sí, en toda Cali.</p>\n<h2>¿Se puede pagar con tarjeta?</h2>\n<p>Sí, desde $10.000.</p>",
+      "tarea": "Cambia la sección «Información» por tres `<h2>` con pregunta: cuánto **dura**, cuánto **cuesta** y si hay que **saber programar**. Debajo de cada uno, su respuesta en un `<p>`.",
+      "pista": "Todo lo que necesitas está en el párrafo de ahora. Empieza por `<h2>¿Cuánto dura el curso?</h2>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <h2>Información</h2>\n  <p>El curso dura 8 semanas y es gratis. No necesitas saber programar: empieza desde cero.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.1.3",
+        "vista": "ia"
+      },
+      "exito": "¡Muy bien! Tres preguntas claras y tres respuestas cortas."
+    },
+    {
+      "id": "SEO-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un número dice más que un adjetivo",
+      "entorno": "web",
+      "explicacion": "«Muchísimos alumnos terminan» no se puede comprobar ni citar. «312 de 400» sí.\n\nUn estudio de 2023 sobre GEO probó varias formas de reescribir páginas. Añadir datos, citas y fuentes ayudó a que los asistentes las usaran más; repetir palabras clave, no. El resultado cambia según el tema: es una pista, no una garantía.",
+      "ejemplo": "<!-- Antes -->\n<p>Vendemos muchísimo pan.</p>\n<!-- Después -->\n<p>En 2026 vendimos 41.000 panes.</p>",
+      "tarea": "Tu academia sabe esto: en 2026 empezaron 400 alumnos y terminaron 312. Cambia el párrafo para que dé esos dos números y el año.",
+      "pista": "Por ejemplo: `De los 400 alumnos que empezaron en 2026, terminaron 312.`",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <h2>¿Cuántos alumnos terminan?</h2>\n  <p>¡Muchísimos alumnos terminan nuestro curso!</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.2.1",
+        "vista": "ia"
+      },
+      "exito": "¡Bien! Eso se puede citar, y cualquiera puede preguntarte de dónde salió."
+    },
+    {
+      "id": "SEO-7.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La estadística que nadie midió",
+      "entorno": "web",
+      "explicacion": "Como los números convencen, es fácil caer en inventarlos: «el 97 % de los expertos dice…». ¿Qué expertos? ¿Quién contó?\n\nUn dato falso puede acabar repetido por un asistente, con tu nombre al lado. Y la gente toma decisiones con eso. Si no tienes la fuente, el dato no va.",
+      "ejemplo": "<!-- Fuera: nadie sabe de dónde sale -->\n<p>El 95 % de los médicos recomienda este pan.</p>\n<!-- Dentro: lo mediste tú y lo cuentas -->\n<p>Preguntamos a 120 clientes: 87 prefieren masa madre.</p>",
+      "tarea": "Borra el dato inventado. Conserva el que midió la academia.",
+      "pista": "El primer párrafo no dice quién lo midió: quítalo entero.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <h2>¿Sirve estudiar con retos?</h2>\n  <p>El 97 % de los expertos dice que es el mejor método del mundo.</p>\n  <p>En nuestro curso, quienes hicieron los retos cada semana sacaron 4,2 sobre 5; los demás, 3,1.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.2.2",
+        "vista": "ia"
+      },
+      "exito": "¡Bien hecho! Un dato propio y honesto vale más que diez inventados."
+    },
+    {
+      "id": "SEO-7.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Di de dónde salió",
+      "entorno": "web",
+      "explicacion": "Cuando un dato no es tuyo, enlaza la fuente **en la misma frase**. Así la persona puede comprobarlo, y el asistente también.\n\nLa mejor fuente es la original: la documentación oficial, la ley, el estudio. No la página que copió a la que copió.\n\nEl texto del enlace dice qué es: «documentación oficial de Python», no «aquí».",
+      "ejemplo": "<p>El pan es una masa de harina, levadura y agua cocida en un horno,\n  según el <a href=\"https://dle.rae.es/pan\">Diccionario de la lengua española</a>.</p>",
+      "tarea": "Enlaza la fuente en el párrafo que dice quién creó Python: `https://docs.python.org/es/3/license.html`, con un texto que diga que es la documentación de Python.",
+      "pista": "`…, según la <a href=\"https://docs.python.org/es/3/license.html\">documentación oficial de Python</a>.`",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>¿Qué es Python?</h1>\n  <p>Es un lenguaje de programación fácil de leer.</p>\n  <h2>¿Quién creó Python?</h2>\n  <p>Lo creó Guido van Rossum a principios de los años 90.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.2.3",
+        "vista": "ia"
+      },
+      "exito": "¡Bien! Ya no es «porque lo digo yo»: se puede comprobar."
+    },
+    {
+      "id": "SEO-7.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "¿Quién lo escribió?",
+      "entorno": "web",
+      "explicacion": "Google invita a preguntarse tres cosas de cada página: **quién** la hizo, **cómo** y **para qué**. «Quién» es lo más fácil de arreglar: pon el nombre.\n\nQue se vea, y que enlace a una página donde diga por qué esa persona sabe del tema.",
+      "ejemplo": "<h1>Cómo hacer masa madre</h1>\n<p>Por <a href=\"/equipo/marta\">Marta Díaz</a>, panadera desde 2004.</p>",
+      "tarea": "Debajo del `<h1>` agrega una línea que diga que lo escribió **Ana Ruiz**, con un enlace a `/equipo/ana-ruiz`.",
+      "pista": "`<p>Por <a href=\"/equipo/ana-ruiz\">Ana Ruiz</a>, profesora de Python.</p>`",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Cómo instalar Python</h1>\n  <p>Descarga Python desde python.org y marca la casilla «Add to PATH».</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.3.1",
+        "vista": "ia"
+      },
+      "exito": "¡Bien! Detrás de la página hay una persona con nombre."
+    },
+    {
+      "id": "SEO-7.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "«Actualizado hoy», todos los días",
+      "entorno": "web",
+      "explicacion": "Esta página dice que se actualizó hoy. Mañana dirá lo mismo: `app.js` escribe siempre la fecha del día. El texto lleva meses igual.\n\nGoogle avisa de esto: cambiar la fecha para parecer nuevo, sin cambiar el contenido, no ayuda. Y a quien lee lo engaña.\n\nLa fecha buena es la del último cambio **de verdad**. Va en `<time>`, con `datetime` en formato año-mes-día.",
+      "ejemplo": "<p>Actualizado el\n  <time datetime=\"2026-03-05\">5 de marzo de 2026</time></p>",
+      "tarea": "El último cambio real fue el 20 de noviembre de 2026. Escríbelo con `<time datetime=\"2026-11-20\">` y quita el código de `app.js`.",
+      "pista": "Reemplaza el `<span>` por `<time datetime=\"2026-11-20\">20 de noviembre de 2026</time>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Cómo instalar Python</h1>\n  <p>Por <a href=\"/equipo/ana-ruiz\">Ana Ruiz</a>, profesora de Python.</p>\n  <p>Actualizado el <span id=\"fecha\"></span></p>\n  <p>Descarga Python desde python.org y marca la casilla «Add to PATH».</p>\n</main>\n</body>\n</html>\n",
+        "app.js": "// Siempre parece recién escrito\ndocument.getElementById('fecha').textContent = new Date().toLocaleDateString('es');\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.3.2",
+        "vista": "ia"
+      },
+      "exito": "¡Eso es! Una fecha que dice la verdad."
+    },
+    {
+      "id": "SEO-7.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Las palabras de alguien, con su nombre",
+      "entorno": "web",
+      "explicacion": "Una cita textual de una persona con nombre aporta algo que no está en ninguna otra página. Se escribe en `<blockquote>`, tal como la dijo, y al lado va **quién** lo dijo.\n\nSolo valen citas reales, y con permiso. «Un alumno feliz» no es nadie.",
+      "ejemplo": "<blockquote>«Este pan sabe al de mi abuela».</blockquote>\n<p>Carlos Rojas, cliente desde 2019</p>",
+      "tarea": "La alumna Laura Méndez dijo: «Hice mi primer programa útil en la tercera semana». Pon la frase en `<blockquote>` y debajo su nombre.",
+      "pista": "Copia la frase exacta y agrega `<p>Laura Méndez, alumna del curso de 2026</p>`.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>¿Vale la pena aprender Python?</h1>\n  <p>Sí, si quieres automatizar tareas o analizar datos.</p>\n  <p>Una alumna dijo que le fue muy bien.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.3.3",
+        "vista": "ia"
+      },
+      "exito": "¡Muy bien! Una voz real, con nombre y con sus propias palabras."
+    },
+    {
+      "id": "SEO-7.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Cuenta lo que solo tú sabes",
+      "entorno": "web",
+      "explicacion": "«Python es popular y al empezar se cometen errores» está en miles de páginas. Un asistente no necesita la tuya para decirlo.\n\nLo que nadie más tiene es lo que ves cada día: tus clases, tus pruebas, tus fotos, tus errores. Eso es contenido propio, y es la mejor razón para que te citen.",
+      "ejemplo": "<h2>Lo que vemos en el horno</h2>\n<ul>\n  <li>Con lluvia, la masa tarda una hora más en subir.</li>\n  <li>Si el agua está muy caliente, el pan queda plano.</li>\n</ul>",
+      "tarea": "Agrega una sección con `<h2>` y una lista `<ul>` con estos tres errores que ven en clase: olvidar los **dos puntos** del `if`, mezclar **espacios y tabuladores**, y comparar con **un solo signo igual**.",
+      "pista": "Un `<li>` por error, escrito como frase completa.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Errores comunes en Python</h1>\n  <p>Python es un lenguaje muy popular. Al empezar es normal cometer errores.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.4.1",
+        "vista": "ia"
+      },
+      "exito": "¡Eso es! Esa lista solo la podía escribir alguien que da clases."
+    },
+    {
+      "id": "SEO-7.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Repetir no convence a nadie",
+      "entorno": "web",
+      "explicacion": "«Curso de Python» aparece seis veces en dos frases. Es un truco viejo de los buscadores, y Google lo trata como spam. Con los asistentes tampoco funciona: en el estudio sobre GEO, repetir palabras clave no ayudó.\n\nLéelo en voz alta. Si nadie habla así, reescríbelo.",
+      "ejemplo": "<!-- Antes: pan artesanal, el mejor pan artesanal de pan artesanal -->\n<p>Horneamos pan artesanal cada mañana en Cali.</p>",
+      "tarea": "Reescribe el primer párrafo: di «curso de Python» **una sola vez** fuera del título y cuenta algo útil. Quita «el mejor» y conserva la duración.",
+      "pista": "Por ejemplo: `<p>Con este curso de Python aprendes a programar desde cero, con retos cortos.</p>`",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>El mejor curso de Python es nuestro curso de Python. Si buscas un curso de Python, este curso de Python es el curso de Python que necesitas.</p>\n  <p>Dura 8 semanas.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.4.2",
+        "vista": "ia"
+      },
+      "exito": "¡Mucho mejor! Así habla una persona."
+    },
+    {
+      "id": "SEO-7.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Reescribe una página floja",
+      "entorno": "web",
+      "explicacion": "Esta página promete mucho y no responde nada: frases infladas, un dato inventado, títulos vacíos, sin autor, sin fecha y sin fuentes.\n\nLo que sabes de verdad: el curso dura 8 semanas, con 4 horas por semana. En 2026 terminaron 312 de 400 alumnos. La página la escribió Ana Ruiz y la cambió el 20 de noviembre de 2026.",
+      "ejemplo": "<h1>Pan de masa madre</h1>\n<p>Por <a href=\"/equipo/marta\">Marta Díaz</a>. Actualizado el <time datetime=\"2026-03-05\">5 de marzo de 2026</time>.</p>\n<h2>¿Cuánto tarda?</h2>\n<p>Unas 24 horas. …</p>",
+      "tarea": "Reescríbela: autora con enlace a `/equipo/ana-ruiz`, fecha en `<time>`, un `<h2>` que pregunte cuánto **dura** con su respuesta directa, otro que pregunte quién **creó** Python con enlace a `https://docs.python.org/es/3/license.html`, y los datos reales de alumnos. Quita lo inventado y lo exagerado.",
+      "pista": "Ve por partes y usa «Comprobar» cada vez: te dirá qué falta.",
+      "inicial": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Curso de Python | Academia Sol</title>\n</head>\n<body>\n<main>\n  <h1>Curso de Python</h1>\n  <p>Bienvenido al curso número 1 del mundo. Según estudios, el 99 % de la gente consigue trabajo.</p>\n  <h2>Información</h2>\n  <p>Somos una academia con mucha experiencia y nos encanta enseñar. El curso dura 8 semanas, con 4 horas por semana.</p>\n  <h2>Más información</h2>\n  <p>A Python lo creó Guido van Rossum. Muchísimos alumnos terminan.</p>\n</main>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-7.4.3",
+        "vista": "ia"
+      },
+      "exito": "¡Nivel completado! Una página que responde, demuestra lo que dice y tiene a alguien detrás."
+    }
+  ]
+}

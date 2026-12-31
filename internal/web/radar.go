@@ -26,7 +26,6 @@ type vistaRadar struct {
 
 type ejeRadar struct {
 	rutaInicio
-	Corto          string // nombre que cabe en la gráfica
 	Porcentaje     int
 	X, Y           string // punto del alumno
 	BordeX, BordeY string // final del eje
@@ -43,9 +42,6 @@ type anilloRadar struct {
 	Porcentaje     int
 	TextoX, TextoY string
 }
-
-// nombresCortos de las rutas que no caben enteras alrededor de la gráfica.
-var nombresCortos = map[string]string{"web": "Web", "datos": "Datos", "seguridad": "Seguridad"}
 
 func coma(v float64) string { return fmt.Sprintf("%.1f", v) }
 
@@ -75,10 +71,7 @@ func calcularRadar(rutas []rutaInicio, sigue string) *vistaRadar {
 		return radarRadio * float64(rutas[i].NivelesHechos) / float64(rutas[i].TotalNiveles)
 	}
 	for i, r := range rutas {
-		e := ejeRadar{rutaInicio: r, Corto: nombresCortos[r.Slug], Elegido: r.Slug == sigue, Ancla: "middle", SiguienteNivel: r.siguienteNivel, SiguienteURL: r.siguienteURL}
-		if e.Corto == "" {
-			e.Corto = r.Name
-		}
+		e := ejeRadar{rutaInicio: r, Elegido: r.Slug == sigue, Ancla: "middle", SiguienteNivel: r.siguienteNivel, SiguienteURL: r.siguienteURL}
 		if r.TotalNiveles > 0 {
 			e.Porcentaje = r.NivelesHechos * 100 / r.TotalNiveles
 		}

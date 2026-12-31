@@ -26,7 +26,7 @@ Aula (código principal)                      Entorno (caja aislada)
 
 `capacidades` (por ejemplo `{ejecutar, comprobar, consola}`) permite que cada entorno muestre u oculte controles del aula, y `estado` (`cargando`, `listo`, `error`) alimenta los avisos de carga y recuperación sin saltos visuales ni perder el código escrito. Los cursos de herramienta única (`lenguajes: []`) no obligan a escoger lenguaje y pueden incluir `escenario` y múltiples `archivos` en `inicial`.
 
-**Motores reales** (`linux-vm` y `sql-pg`, el programa de verdad en lugar del simulador): su `ficha.json` lleva `motor_real` (descarga, memoria, arranque, alcance y límites), que se enseña mientras carga y en `/admin`. Mandan `estado {fase: 'cargando', progreso}` (de 0 a 100; sin número, está arrancando), `estado {fase: 'error', mensaje}` si no arrancan y `listo {preparado: true}` cuando ya responden: hasta entonces la tarjeta de carga sigue puesta. El alumno cambia al simulador ligero con `?motor=ligero` y vuelve con `?motor=real`; la elección se recuerda en ese navegador, por motor.
+**Motores reales** (`linux-vm`, `git-vm` y `sql-pg`, el programa de verdad en lugar del simulador): su `ficha.json` lleva `motor_real` (descarga, memoria, arranque, alcance y límites), que se enseña mientras carga y en `/admin`. Mandan `estado {fase: 'cargando', progreso}` (de 0 a 100; sin número, está arrancando), `estado {fase: 'error', mensaje}` si no arrancan y `listo {preparado: true}` cuando ya responden: hasta entonces la tarjeta de carga sigue puesta. El alumno cambia al simulador ligero con `?motor=ligero` y vuelve con `?motor=real`; la elección se recuerda en ese navegador, por motor.
 
 **Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
 
@@ -40,7 +40,7 @@ Aula (código principal)                      Entorno (caja aislada)
 
 **Marco común:** el aula pone la guía rápida, «Reiniciar» (se puede deshacer), «Comprobar» y la barra de estado. Un entorno con `panel_propio` no repite título, pie ni esos botones: lo que tenga que contar va en `barra`.
 
-**Terminal de una línea** (`static/js/terminal-entorno.js` y `static/css/terminal-entorno.css`, compartidos por Git, Linux y Seguridad): Enter ejecuta y las flechas recuperan lo escrito. El borrador es la lista de comandos y se repite entera sobre el estado inicial, con 40 comandos como máximo. `tests/entornos/marco.cjs` comprueba que una errata no impide aprobar y que la guía rápida (`internal/web/guias.go`) solo enseña órdenes que funcionan.
+**Terminal de una línea** (`static/js/terminal-entorno.js` y `static/css/terminal-entorno.css`, compartidos por Git, Linux y Seguridad): Enter ejecuta y las flechas recuperan lo escrito. El borrador es la lista de comandos y se repite entera sobre el estado inicial, con 40 comandos como máximo. `tests/entornos/marco.cjs` comprueba que una errata no impide aprobar y que la guía rápida (el `guia.json` de cada ruta, en `internal/contenido/`) solo enseña órdenes que funcionan.
 
 ## Requisitos de cada entorno
 
@@ -53,7 +53,7 @@ Aula (código principal)                      Entorno (caja aislada)
    - `preview-web`: permite mostrar la vista previa del alumno en una segunda caja `blob:` (`frame-src blob:`, `child-src blob:`) sin `unsafe-eval`, sin `unsafe-inline` y sin `connect-src`.
 4. **Su interruptor:** `entorno-<nombre>` en `internal/flags`, con dueño, criterio y fecha. Apagado, el aula
    muestra «Este entorno está en mantenimiento» y el resto de la app sigue igual.
-5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial (`make entornos`).
+5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial (`make entornos`; los de máquina real, con `make maquinas`).
 6. **Se descarga solo al usarlo.** Nada del entorno se carga en la portada ni en otras rutas.
 7. **Código del alumno en un trabajador (Web Worker) o simulador puro en RAM:** si tarda demasiado (bucle infinito), se corta
    sin congelar la pestaña; si es simulador puro (como Docker), evalúa localmente en memoria sin red ni `eval`.
@@ -79,6 +79,7 @@ Aula (código principal)                      Entorno (caja aislada)
 | Consola Redis (`redis-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (Redis) | Etapa 23 · `entorno-redis` (24 retos `REDIS-1…6`, `tests/entornos/redis/probar.cjs`) |
 | Explorador de grafos (`neo4j-sim.js` + `grafo.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (Neo4j) | Etapa 23 · `entorno-neo4j` (24 retos `NEO-1…6`, `tests/entornos/neo4j/probar.cjs`) |
 | Repositorio de Git (`git-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Git | P3 Ola 4 · `entorno-git` (48 retos `GIT-1…10`; `GIT-10` es el proyecto final, `tests/entornos/git/probar.cjs`) |
+| Git real (`git-vm/`: Git 2.47 en la máquina de `linux-vm`, CSP `worker-wasm`; mismos escenarios y validadores que el simulador) | Git | Etapa 31 · `entorno-git-vm`, apagado: solo administradores (48 retos, `tests/entornos/git-vm/probar.mjs`; receta en `scripts/entorno-git-vm/`) |
 | Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (72 retos `LIN-1…16`; `LIN-12`, sed y awk, se aprende tras `LIN-6`, y `LIN-13` a `LIN-16`, scripts, respaldos, administración, cron y ssh, tras `LIN-10`; `LIN-11` es el proyecto final, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`; `SEG-19` usa la terminal Linux y `SEG-20` el editor de Python) |
 
@@ -90,7 +91,7 @@ Todos los lenguajes de Programación comparten el entorno `programacion`: la mis
 
 1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores, sangría y, si hace falta, la columna `lateral` junto a cada línea), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos); sus funciones pueden devolver una promesa, como en Lua. Si el motor pesa, `preparar: true` en `editor.js` lo descarga antes de contar el tiempo del programa, como en TypeScript. Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
 2. **Niveles:** `internal/contenido/programacion/<PREFIJO>-1.json` y su entrada en `variantes` de `indice.json`.
-3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `guias.go` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo. No lo añadas a `lenguajesDeSiempre` (`visibles.go`).
+3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `internal/contenido/programacion/guia.json` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo. No lo añadas a `lenguajesDeSiempre` (`visibles.go`).
 4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador; gcc y clang con vigilancia de memoria en C; lua5.4 en Lua; SWI-Prolog en Prolog; gforth en Forth; gfortran en Fortran; el TypeScript de npm en TypeScript) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
 
 No hace falta otra migración. El avance de cada lenguaje va aparte: el lenguaje activo se guarda en `course_languages` con la clave `programacion:ahora`, y la elección entre Python y JavaScript queda intacta en `programacion`.

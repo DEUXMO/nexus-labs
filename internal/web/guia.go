@@ -4,9 +4,11 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
 )
 
-// La página /guia reúne las fichas de guias.go de todo lo que el alumno puede practicar ahora. La búsqueda se
+// La página /guia reúne las guías de cada ruta (su guia.json) de todo lo que el alumno puede practicar ahora. La búsqueda se
 // hace aquí y la página funciona sin JavaScript; guia.js solo la hace instantánea y añade «Copiar».
 
 type vistaGuia struct {
@@ -27,27 +29,19 @@ type grupoGuia struct {
 }
 
 type temaGuia struct {
-	ID, Nombre string // ID es la clave de guiasRapidas
+	ID, Nombre string
+	Filas      []contenido.FilaGuia
 	Ruta       string
 	Actual     bool
 }
 
 type fichaGuia struct {
-	filaGuia
+	contenido.FilaGuia
 	Tema string
 }
 
-// herramientasGuia son los temas de las rutas que no se eligen por lenguaje. Cada uno va con el interruptor
+// gruposGuia son los temas que se pueden practicar ahora. Los que no son un lenguaje van con el interruptor
 // «entorno-<id>»: si su entorno está apagado, su guía tampoco se ve.
-var herramientasGuia = map[string][]temaGuia{
-	"web":       {{ID: "web", Nombre: "HTML, CSS y JavaScript"}, {ID: "api", Nombre: "API"}},
-	"datos":     {{ID: "sql", Nombre: "SQL"}, {ID: "nosql", Nombre: "NoSQL"}, {ID: "redis", Nombre: "Redis"}, {ID: "neo4j", Nombre: "Neo4j"}},
-	"git":       {{ID: "git", Nombre: "Git"}},
-	"linux":     {{ID: "linux", Nombre: "Linux"}},
-	"docker":    {{ID: "docker", Nombre: "Docker"}},
-	"seguridad": {{ID: "seguridad", Nombre: "Laboratorio de Seguridad"}},
-}
-
 func (s *Server) gruposGuia() []grupoGuia {
 	var grupos []grupoGuia
 	for _, r := range s.rutas() {
@@ -55,15 +49,15 @@ func (s *Server) gruposGuia() []grupoGuia {
 			continue
 		}
 		g := grupoGuia{Ruta: r}
-		for _, t := range herramientasGuia[r.Slug] {
-			if s.flags.On("entorno-" + t.ID) {
-				g.Temas = append(g.Temas, t)
+		for _, t := range s.cursos[r.Slug].Ficha.Guias {
+			if t.Tema != "" && s.flags.On("entorno-"+t.ID) {
+				g.Temas = append(g.Temas, temaGuia{ID: t.ID, Nombre: t.Tema, Filas: t.Filas})
 			}
 		}
-		if c := s.curso(r.Slug); c.RequiereLenguaje() && !c.Motores { // los motores ya están en herramientasGuia
+		if c := s.curso(r.Slug); c.RequiereLenguaje() && !c.Motores { // los motores ya son temas de su guía
 			for _, l := range c.Opciones() {
-				if _, ok := guiasRapidas[l.ID]; ok {
-					g.Temas = append(g.Temas, temaGuia{ID: l.ID, Nombre: l.Nombre})
+				if t, ok := s.guias[l.ID]; ok {
+					g.Temas = append(g.Temas, temaGuia{ID: l.ID, Nombre: l.Nombre, Filas: t.Filas})
 				}
 			}
 		}
@@ -166,7 +160,7 @@ func buscarFichas(grupos []grupoGuia, primero temaGuia, buscado string) []fichaG
 // fichasDe devuelve las fichas de un tema que tienen todas las palabras (ya sin tildes ni mayúsculas).
 func fichasDe(t temaGuia, palabras []string) []fichaGuia {
 	var out []fichaGuia
-	for _, f := range guiasRapidas[t.ID].Filas {
+	for _, f := range t.Filas {
 		texto := sinTildes(f.Para + " " + f.Escribe + " " + t.Nombre)
 		if !slices.ContainsFunc(palabras, func(p string) bool { return !strings.Contains(texto, p) }) {
 			out = append(out, fichaGuia{f, t.Nombre})

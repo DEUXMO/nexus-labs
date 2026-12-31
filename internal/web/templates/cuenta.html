@@ -74,12 +74,137 @@
   {{end}}
   {{end}}
 
+  {{with .Constancias}}
+  <section class="cuenta-bloque" id="constancias" aria-labelledby="titulo-constancias">
+    <div class="constancias-cab">
+      <h2 id="titulo-constancias">Mis constancias</h2>
+      {{if .Obtenidas}}<p class="pildora">{{if .Publicas}}Enlace verificable{{else}}Solo para mí{{end}}</p>{{end}}
+    </div>
+    <p class="cuenta-detalle">Al completar todos los niveles de una ruta tienes una constancia para imprimir, con su folio.</p>
+    {{if .Guardado}}<p class="aviso-listo" role="status">{{if .Publicas}}Listo: quien tenga tu enlace puede comprobar tus constancias.{{else}}Listo: tus constancias son solo para ti.{{end}}</p>{{end}}
+    {{if .Obtenidas}}
+    <form class="constancias-privacidad" method="post" action="/cuenta/constancias">
+      <p class="cuenta-detalle">{{if .Publicas}}Quien tenga tu enlace ve tu nombre, la ruta y la fecha. Nunca tu correo.{{else}}Nadie puede comprobarlas desde fuera. Si activas el enlace, quien lo tenga verá tu nombre, la ruta y la fecha. Nunca tu correo.{{end}}</p>
+      <button class="boton boton-secundario" type="submit" name="publicas" value="{{if .Publicas}}no{{else}}si{{end}}">{{if .Publicas}}Cambiar a Solo para mí{{else}}Activar el enlace{{end}}</button>
+    </form>
+    <h3>Obtenidas ({{len .Obtenidas}})</h3>
+    <ul class="constancias-lista">
+      {{range .Obtenidas}}<li>
+        <div><strong>{{.Titulo}}</strong><p class="cuenta-detalle">{{.Niveles}} {{if eq .Niveles 1}}nivel{{else}}niveles{{end}} · {{.Retos}} retos · {{.Fecha}} · Folio <code>{{.Folio}}</code></p></div>
+        <a class="boton boton-secundario" href="{{.URL}}">Ver constancia<span class="solo-lectores"> de {{.Titulo}}</span></a>
+      </li>{{end}}
+    </ul>
+    {{end}}
+    {{with .EnCurso}}
+    <h3>En progreso ({{len .}})</h3>
+    <ul class="constancias-lista">
+      {{range .}}<li>
+        <div><strong>{{.Titulo}}</strong><p class="cuenta-detalle">{{if eq .Faltan 1}}Te falta 1 nivel{{else}}Te faltan {{.Faltan}} niveles{{end}} para tu constancia.</p></div>
+        <div class="constancias-avance"><p>{{.Hechos}} de {{len .Niveles}} niveles · {{.Porcentaje}} %</p><progress class="ruta-progreso" value="{{.Hechos}}" max="{{len .Niveles}}" aria-label="Niveles completados en {{.Titulo}}">{{.Hechos}} de {{len .Niveles}}</progress></div>
+      </li>{{end}}
+    </ul>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{with .Portafolio}}
+  <section class="cuenta-bloque" id="portafolio" aria-labelledby="titulo-portafolio">
+    <div class="mi-portafolio-cab">
+      <h2 id="titulo-portafolio">Mi portafolio público</h2>
+      <p class="mi-portafolio-estado{{if .Visible}} mi-portafolio-publico{{end}}">{{if .Oculto}}Ocultado{{else if .Publico}}Público{{else}}Privado{{end}}</p>
+    </div>
+    <p class="cuenta-detalle">Una página con tu avance para tu hoja de vida o tus postulaciones. Quien tenga el enlace ve tu nombre, tu alias y lo que marques aquí. Nunca tu correo, tus intentos ni cuándo entraste.</p>
+    {{with .Aviso}}<p class="aviso-listo" role="status">{{.}}</p>{{end}}
+    {{if .Oculto}}<div class="aviso-error"><span class="aviso-icono" aria-hidden="true">!</span><p>Un administrador ocultó tu portafolio y nadie puede verlo. Revisa que tu nombre, tu alias y tu frase sean adecuados, y pide que lo restauren. Tu avance está intacto.</p></div>{{end}}
+    {{if .Enlace}}
+    <div class="mi-portafolio-enlace">
+      <code>{{.Enlace}}</code>
+      <button type="button" class="boton boton-secundario" data-copiar="{{.Enlace}}" hidden>Copiar enlace</button>
+      <a class="boton boton-secundario" href="/u/{{.Guardados}}">Ver como visitante</a>
+    </div>
+    <p class="solo-lectores" id="portafolio-aviso" role="status"></p>
+    {{end}}
+    <form method="post" action="/cuenta/portafolio" novalidate>
+      <div class="campo">
+        <label for="alias">Alias</label>
+        <div class="alias-caja"><span aria-hidden="true">/u/</span><input id="alias" name="alias" type="text" required minlength="3" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" value="{{.Alias}}" aria-describedby="alias-ayuda"{{if index .Errores "alias"}} aria-invalid="true" autofocus{{end}}></div>
+        {{with index .Errores "alias"}}<p class="campo-ayuda campo-ayuda-error" id="alias-ayuda">{{.}}</p>{{else}}<p class="campo-ayuda" id="alias-ayuda">Entre 3 y 30 letras minúsculas, números o guiones. Si lo cambias, el enlace anterior deja de funcionar.</p>{{end}}
+        {{with .Sugerencias}}<p class="alias-sugeridos">Están libres: {{range .}}<button type="button" class="boton boton-secundario" data-alias="{{.}}"><span class="solo-lectores">Usar </span>{{.}}</button>{{end}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <div class="campo-cab"><label for="titular">Una frase sobre ti (opcional)</label><span class="campo-ayuda" id="titular-cuenta" aria-hidden="true"></span></div>
+        <input id="titular" name="titular" type="text" maxlength="80" autocomplete="off" placeholder="Aprendiendo backend y Linux" value="{{.Titular}}" aria-describedby="titular-ayuda"{{if index .Errores "titular"}} aria-invalid="true"{{end}}>
+        <p class="campo-ayuda{{if index .Errores "titular"}} campo-ayuda-error{{end}}" id="titular-ayuda">{{with index .Errores "titular"}}{{.}}{{else}}Qué practicas o qué buscas. No pongas tu correo ni tu teléfono.{{end}}</p>
+      </div>
+      <fieldset class="mi-portafolio-bloques">
+        <legend>Qué se ve</legend>
+        <label><input type="checkbox" name="radar" value="si"{{if .Radar}} checked{{end}}><span><strong>Avance por ruta</strong><small>La gráfica y los niveles de cada ruta.</small></span></label>
+        <label><input type="checkbox" name="constancias" value="si"{{if .Constancias}} checked{{end}}><span><strong>Constancias</strong><small>{{if .SinEnlaceConstancias}}No se ven todavía: activa su enlace en Mis constancias.{{else}}Las de rutas completadas, con su folio.{{end}}</small></span></label>
+        <label><input type="checkbox" name="proyectos" value="si"{{if .Proyectos}} checked{{end}}><span><strong>Proyectos terminados</strong><small>El proyecto final de cada ruta, cuando lo superas.</small></span></label>
+        <label><input type="checkbox" name="racha" value="si"{{if .Racha}} checked{{end}}><span><strong>Racha y XP</strong><small>Tus días seguidos y tus puntos.</small></span></label>
+      </fieldset>
+      <div class="mi-portafolio-botones">
+        {{if .Publico}}<button class="boton boton-principal" type="submit">Guardar cambios</button>
+        {{else}}<button class="boton boton-principal" type="submit" name="accion" value="publicar">Publicar mi portafolio</button>
+        <button class="boton boton-secundario" type="submit" name="accion" value="guardar">Guardar sin publicar</button>{{end}}
+      </div>
+    </form>
+    {{if .Publico}}
+    <form method="post" action="/cuenta/portafolio/privado" id="form-privado"><button class="boton boton-peligro" type="submit">Volver a privado</button></form>
+    <dialog class="dialogo" id="dialogo-privado" aria-labelledby="titulo-privado">
+      <h2 id="titulo-privado">¿Volver tu portafolio a privado?</h2>
+      <p>El enlace /u/{{.Guardados}} dejará de enseñarlo ahora mismo. Tu avance y tus constancias quedan igual, y puedes publicarlo otra vez cuando quieras.</p>
+      <div class="dialogo-acciones"><button class="boton boton-secundario" type="button" data-cerrar>Cancelar</button><button class="boton boton-peligro" type="submit" form="form-privado">Sí, hacerlo privado</button></div>
+    </dialog>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if .Traslado}}
+  <section class="cuenta-bloque" id="traer-progreso" aria-labelledby="titulo-traer">
+    <h2 id="titulo-traer">Traer mi progreso anterior</h2>
+    <p class="cuenta-detalle">¿Practicaste en la versión anterior? Suma aquí tus retos de Programación y Docker con tu archivo de respaldo.</p>
+    <p><a class="boton boton-secundario" href="/cuenta/traer-progreso">Traer mi avance</a></p>
+  </section>
+  {{end}}
+
+  {{with .Google}}
+  <section class="cuenta-bloque" id="acceso" aria-labelledby="titulo-acceso">
+    <h2 id="titulo-acceso">Métodos de acceso</h2>
+    {{with .Listo}}<p class="aviso-listo" role="status">{{.}}</p>{{end}}
+    {{with .Fallo}}<div class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><p>{{.}}</p></div>{{end}}
+    <ul class="metodos">
+      <li>
+        <span class="metodo-icono">{{template "logo-google"}}</span>
+        <div class="metodo-texto"><h3>Cuenta de Google</h3><p class="cuenta-detalle">{{with .Vinculada}}{{.Correo}} · Conectada el {{$.Cuenta.Google.Fecha}}{{else}}Entra con un clic. Tiene que ser la de tu correo, {{$.Usuario.Correo}}.{{end}}</p></div>
+        <strong class="metodo-estado{{if .Vinculada}} metodo-activo{{end}}">{{if .Vinculada}}Conectada{{else}}Sin conectar{{end}}</strong>
+        {{if .Vinculada}}{{if not $.Cuenta.SinClave}}
+        <form method="post" action="/cuenta/google/desvincular" id="form-desvincular"><button class="boton boton-peligro" type="submit">Desvincular Google</button></form>
+        {{end}}{{else}}<a class="boton boton-secundario" href="/auth/google">Conectar Google</a>{{end}}
+      </li>
+      <li>
+        <span class="metodo-icono" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <div class="metodo-texto"><h3>Contraseña</h3><p class="cuenta-detalle">{{if $.Cuenta.SinClave}}Crea una para poder entrar también con tu correo. Hasta entonces no puedes desvincular Google.{{else}}Entras con tu correo y tu contraseña.{{end}}</p></div>
+        <strong class="metodo-estado{{if not $.Cuenta.SinClave}} metodo-activo{{end}}">{{if $.Cuenta.SinClave}}Sin configurar{{else}}Activa{{end}}</strong>
+        <a class="boton boton-secundario" href="#titulo-clave">{{if $.Cuenta.SinClave}}Crear contraseña{{else}}Cambiar contraseña{{end}}</a>
+      </li>
+    </ul>
+    {{if and .Vinculada (not $.Cuenta.SinClave)}}
+    <dialog class="dialogo" id="dialogo-desvincular" aria-labelledby="titulo-desvincular">
+      <h2 id="titulo-desvincular">¿Desvincular tu cuenta de Google?</h2>
+      <p>Seguirás entrando con {{$.Usuario.Correo}} y tu contraseña, sin perder ningún reto, racha ni XP. Puedes volver a conectarla cuando quieras.</p>
+      <div class="dialogo-acciones"><button class="boton boton-secundario" type="button" data-cerrar>Cancelar</button><button class="boton boton-peligro" type="submit" form="form-desvincular">Sí, desvincular</button></div>
+    </dialog>
+    {{end}}
+  </section>
+  {{end}}
+
   <section class="cuenta-bloque" aria-labelledby="titulo-clave">
-    <h2 id="titulo-clave">Cambiar tu contraseña</h2>
+    <h2 id="titulo-clave">{{if .SinClave}}Crear tu contraseña{{else}}Cambiar tu contraseña{{end}}</h2>
     {{if .Guardada}}<p class="aviso-listo" role="status">Guardamos tu contraseña nueva. Se cerró tu sesión en los demás equipos.</p>{{end}}
     {{template "aviso" $}}
     <form method="post" action="/cuenta/clave" novalidate>
-      <div class="campo">
+      {{if not .SinClave}}<div class="campo">
         <label for="clave-actual">Contraseña actual</label>
         <div class="campo-clave">
           <input id="clave-actual" name="clave-actual" type="password" required autocomplete="current-password" maxlength="200"
@@ -87,7 +212,7 @@
           <button class="mostrar-clave" type="button" aria-controls="clave-actual" aria-pressed="false" hidden>Mostrar</button>
         </div>
         {{with index $.Errores "clave-actual"}}<p class="campo-ayuda campo-ayuda-error" id="clave-actual-ayuda">{{.}}</p>{{end}}
-      </div>
+      </div>{{end}}
       {{template "campo-clave" (dict "Etiqueta" "Contraseña nueva" "Autocompletar" "new-password" "Minimo" true "Regla" true "Ayuda" (index $.Errores "clave") "Invalido" (ne (index $.Errores "clave") "") "Foco" (ne (index $.Errores "clave") ""))}}
       <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
       <button class="boton boton-principal" type="submit"{{if $.Bloqueado}} disabled{{end}}>Guardar contraseña</button>

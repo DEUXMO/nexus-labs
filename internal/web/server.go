@@ -4,6 +4,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -20,11 +21,14 @@ import (
 	"unicode"
 
 	"github.com/DEUXMO/nexus-labs/internal/ajustes"
+	"github.com/DEUXMO/nexus-labs/internal/constancias"
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/fuentes"
+	"github.com/DEUXMO/nexus-labs/internal/google"
+	"github.com/DEUXMO/nexus-labs/internal/portafolio"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 )
 
@@ -41,38 +45,48 @@ type Pinger interface {
 
 // Server agrupa las dependencias del sitio.
 type Server struct {
-	log        *slog.Logger
-	db         Pinger // puede ser nil si se arranca sin base de datos
-	cuentas    *cuentas.Servicio
-	flags      flags.Set
-	production bool
-	pages      map[string]*template.Template
-	assetVer   string
-	static     fs.FS
-	gzip       cacheGzip
-	progreso   *progreso.Servicio
-	ajustes    *ajustes.Servicio
-	fuentes    *fuentes.Servicio
-	cursos     map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
-	entornos   map[string]fichaEntorno
-	version    string
+	log         *slog.Logger
+	db          Pinger // puede ser nil si se arranca sin base de datos
+	cuentas     *cuentas.Servicio
+	flags       flags.Set
+	production  bool
+	pages       map[string]*template.Template
+	assetVer    string
+	static      fs.FS
+	gzip        cacheGzip
+	progreso    *progreso.Servicio
+	ajustes     *ajustes.Servicio
+	fuentes     *fuentes.Servicio
+	constancias *constancias.Servicio
+	portafolios *portafolio.Servicio
+	cursos      map[string]*contenido.Curso    // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
+	motores     map[string]contenido.MotorReal // entorno del simulador → el programa de verdad que lo sustituye
+	guias       map[string]contenido.Guia      // la guía rápida de cada lenguaje o entorno
+	lista       []Route                        // las rutas en orden, según sus fichas; con su estado, Server.rutas
+	entornos    map[string]fichaEntorno
+	version     string
 
 	correo   correo.Enviador
 	buzon    *correo.Buzon
 	sitioURL string
+
+	google      google.Proveedor // nil: sin credenciales
+	googleLlave [32]byte         // firma la cookie de vincular; cambia al reiniciar, y entonces se empieza otra vez
 }
 
 // Options configura New.
 type Options struct {
-	Logger     *slog.Logger
-	DB         Pinger
-	Cuentas    *cuentas.Servicio  // nil: cuentas en memoria (pruebas y local sin base)
-	Progreso   *progreso.Servicio // nil: progreso en memoria
-	Ajustes    *ajustes.Servicio  // nil: lo que se activa en /admin vive en memoria
-	Fuentes    *fuentes.Servicio  // nil: las versiones de las fuentes oficiales viven en memoria
-	Flags      flags.Set
-	Production bool
-	Version    string // commit publicado; /healthz lo muestra en la cabecera X-Version
+	Logger      *slog.Logger
+	DB          Pinger
+	Cuentas     *cuentas.Servicio     // nil: cuentas en memoria (pruebas y local sin base)
+	Progreso    *progreso.Servicio    // nil: progreso en memoria
+	Ajustes     *ajustes.Servicio     // nil: lo que se activa en /admin vive en memoria
+	Fuentes     *fuentes.Servicio     // nil: las versiones de las fuentes oficiales viven en memoria
+	Constancias *constancias.Servicio // nil: las constancias viven en memoria
+	Portafolios *portafolio.Servicio  // nil: los portafolios viven en memoria
+	Flags       flags.Set
+	Production  bool
+	Version     string // commit publicado; /healthz lo muestra en la cabecera X-Version
 
 	// Correo envía los correos (Brevo en producción). nil: «¿Olvidaste tu contraseña?» no aparece.
 	Correo correo.Enviador
@@ -81,6 +95,9 @@ type Options struct {
 	Buzon *correo.Buzon
 	// SitioURL arma los enlaces de los correos (ver config.SitioURL).
 	SitioURL string
+	// Google es quien comprueba la identidad en «Continuar con Google». nil: el botón no aparece.
+	// El de prueba se ignora en producción.
+	Google google.Proveedor
 }
 
 // New prepara plantillas y estáticos. Si una plantilla tiene un error, falla al arrancar,
@@ -102,10 +119,14 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, fuentes: o.Fuentes, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
+	s := &Server{log: o.Logger, db: o.DB, cuentas: o.Cuentas, progreso: o.Progreso, ajustes: o.Ajustes, fuentes: o.Fuentes, constancias: o.Constancias, portafolios: o.Portafolios, cursos: cursos, entornos: entornos, flags: o.Flags, production: o.Production, assetVer: ver, static: static, version: o.Version, correo: o.Correo, sitioURL: o.SitioURL}
 	if !o.Production {
 		s.buzon = o.Buzon
 	}
+	if _, esPrueba := o.Google.(*google.Prueba); !esPrueba || !o.Production {
+		s.google = o.Google
+	}
+	_, _ = rand.Read(s.googleLlave[:])
 	if s.cuentas == nil {
 		s.cuentas = cuentas.NuevoServicio(cuentas.NuevaMemoria())
 	}
@@ -114,6 +135,12 @@ func New(o Options) (*Server, error) {
 	}
 	if s.fuentes == nil {
 		s.fuentes = fuentes.NuevoServicio(fuentes.NuevaMemoria())
+	}
+	if s.portafolios == nil {
+		s.portafolios = portafolio.NuevoServicio(portafolio.NuevaMemoria())
+	}
+	if s.constancias == nil {
+		s.constancias = constancias.NuevoServicio(constancias.NuevaMemoria())
 	}
 	if s.ajustes == nil {
 		s.ajustes = ajustes.NuevoServicio(ajustes.NuevaMemoria())
@@ -131,6 +158,14 @@ func New(o Options) (*Server, error) {
 		}
 		s.cursos[slug] = c
 	}
+	s.motores = map[string]contenido.MotorReal{}
+	for _, c := range s.cursos {
+		if m := c.Ficha.MotorReal; m != nil {
+			s.motores[m.Sustituye] = *m
+		}
+	}
+	s.guias = contenido.GuiasPorID(s.cursos)
+	s.lista = rutasDe(s.cursos)
 	funcs := template.FuncMap{
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el
 		// navegador descarga la versión nueva sin tener que subir números a mano.
@@ -158,7 +193,7 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia"} {
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia", "traslado", "vincular-google", "portafolio", "admin-portafolios"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -184,6 +219,23 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /cuenta", s.handleCuenta)
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
+	mux.HandleFunc("POST /cuenta/constancias", s.handlePrivacidadConstancias)
+	mux.HandleFunc("POST /cuenta/portafolio", s.handleGuardarPortafolio)
+	mux.HandleFunc("POST /cuenta/portafolio/privado", s.handlePortafolioPrivado)
+	mux.HandleFunc("GET /u/{alias}", s.handlePortafolio)
+	mux.HandleFunc("GET /admin/portafolios", s.handleAdminPortafolios)
+	mux.HandleFunc("POST /admin/portafolios/{alias}", s.handleAdminOcultarPortafolio)
+	mux.HandleFunc("GET /cuenta/traer-progreso", s.handleTraslado)
+	mux.HandleFunc("POST /cuenta/traer-progreso", s.handleTrasladar)
+	mux.HandleFunc("POST /inicio/ocultar-aviso", s.handleOcultarAviso)
+	mux.HandleFunc("GET /auth/google", s.handleGoogle)
+	mux.HandleFunc("GET /auth/google/callback", s.handleGoogleVuelta)
+	mux.HandleFunc("GET /auth/google/vincular", s.handleGoogleVincularForm)
+	mux.HandleFunc("POST /auth/google/vincular", s.handleGoogleVincular)
+	mux.HandleFunc("POST /cuenta/google/desvincular", s.handleGoogleDesvincular)
+	mux.HandleFunc("GET "+google.RutaPrueba, s.handleGooglePrueba)
+	mux.HandleFunc("GET /constancias/{ruta}", s.handleConstancia)
+	mux.HandleFunc("GET /verificar/{folio}", s.handleVerificar)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
 	mux.HandleFunc("GET /admin/cuentas", s.handleAdminCuentas)
 	mux.HandleFunc("GET /admin/fuentes", s.handleAdminFuentes)

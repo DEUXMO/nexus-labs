@@ -1,0 +1,81 @@
+{{define "contenido"}}
+{{with .Portafolio}}
+<div class="contenedor portafolio">
+  <header class="portafolio-cab">
+    <span class="portafolio-avatar" aria-hidden="true">{{iniciales .Nombre}}</span>
+    <div class="portafolio-quien">
+      <h1>{{.Nombre}}</h1>
+      <p class="portafolio-alias">@{{.Alias}}</p>
+      {{with .Titular}}<p class="portafolio-titular">{{.}}</p>{{end}}
+      <p class="portafolio-tenue">En NEXUS LABS desde {{.Desde}}</p>
+    </div>
+    <div class="portafolio-acciones">
+      <button type="button" class="boton boton-secundario" data-copiar="{{.Enlace}}" hidden>Copiar enlace</button>
+      <button type="button" class="boton boton-principal" data-imprimir hidden>Imprimir o guardar PDF</button>
+    </div>
+  </header>
+  <p class="solo-lectores" id="portafolio-aviso" role="status"></p>
+
+  <dl class="portafolio-cifras">
+    <div><dt>Niveles completados</dt><dd>{{.Niveles}} / {{.TotalNiveles}}</dd><dd class="portafolio-tenue">{{.Porcentaje}} % de la academia</dd></div>
+    {{if .VeRacha}}
+    <div><dt>Racha actual</dt><dd>{{.Racha}} {{if eq .Racha 1}}día{{else}}días{{end}}</dd><dd class="portafolio-tenue">Días seguidos practicando</dd></div>
+    <div><dt>Experiencia</dt><dd>{{.XP}} XP</dd><dd class="portafolio-tenue">Por retos superados</dd></div>
+    {{end}}
+    {{if .VeConst}}<div><dt>Constancias</dt><dd>{{len .Constancias}}</dd><dd class="portafolio-tenue">Rutas completadas</dd></div>{{end}}
+  </dl>
+
+  {{if not .Niveles}}<p class="portafolio-inicio">{{.Nombre}} está empezando. Aquí aparecerá lo que vaya completando.</p>{{end}}
+
+  <div class="portafolio-cuerpo">
+    {{with .Radar}}
+    <section class="portafolio-bloque" aria-labelledby="titulo-avance">
+      <h2 id="titulo-avance">Avance por ruta</h2>
+      <figure class="radar-figura">{{template "radar-dibujo" .}}</figure>
+      <ul class="portafolio-rutas">
+        {{range .Ejes}}<li data-ruta="{{.Slug}}"><span class="portafolio-ruta">{{.Name}}</span><progress class="ruta-progreso" value="{{.NivelesHechos}}" max="{{.TotalNiveles}}" aria-hidden="true"></progress><span class="portafolio-cuenta">{{.NivelesHechos}} / {{.TotalNiveles}}<span class="solo-lectores"> niveles</span></span></li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+    {{if or .VeConst .VeProyectos}}
+    <div class="portafolio-lado">
+      {{if .VeConst}}
+      <section class="portafolio-bloque" aria-labelledby="titulo-const">
+        <h2 id="titulo-const">Constancias verificables</h2>
+        {{with .Constancias}}
+        <ul class="portafolio-lista">
+          {{range .}}<li data-ruta="{{.Curso}}"><h3>{{.Titulo}}</h3><p class="portafolio-tenue">{{.Fecha}} · {{.Niveles}} {{if eq .Niveles 1}}nivel{{else}}niveles{{end}}</p><p class="portafolio-folio">{{.Folio}}</p><a class="boton boton-secundario" href="/verificar/{{.Folio}}">Ver constancia<span class="solo-lectores"> de {{.Titulo}}</span></a></li>{{end}}
+        </ul>
+        {{else}}<p class="portafolio-tenue">Todavía no hay ninguna. Se consigue al completar una ruta entera.</p>{{end}}
+      </section>
+      {{end}}
+      {{if .VeProyectos}}
+      <section class="portafolio-bloque" aria-labelledby="titulo-proy">
+        <h2 id="titulo-proy">Proyectos terminados</h2>
+        {{with .Proyectos}}
+        <ul class="portafolio-lista">
+          {{range .}}<li data-ruta="{{.Ruta}}"><h3>{{.Nombre}}</h3><p>{{.Resumen}}</p><p class="portafolio-tenue">{{.Titulo}} · {{.Retos}} retos superados</p></li>{{end}}
+        </ul>
+        {{else}}<p class="portafolio-tenue">Todavía no hay ninguno. Cada ruta termina con un proyecto.</p>{{end}}
+      </section>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+
+  <footer class="portafolio-pie">
+    <p><span>Enlace</span> <code>{{.Enlace}}</code></p>
+    <p class="portafolio-tenue">{{if .Propio}}Así lo ve quien tenga tu enlace. <a href="/cuenta#portafolio">Cambiar qué enseñas</a>{{else}}El nombre y la frase son los que la persona escribió. El avance lo cuenta NEXUS LABS.{{end}}</p>
+  </footer>
+</div>
+{{else}}
+<div class="contenedor vacio-marco">
+<section class="vacio" aria-labelledby="titulo-sin-portafolio">
+  <span class="vacio-icono" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+  <h1 id="titulo-sin-portafolio">Este portafolio no está disponible</h1>
+  <p class="vacio-texto">El enlace no existe o su dueño lo tiene en privado. Revisa que esté completo.</p>
+  <div class="vacio-acciones"><a class="boton boton-principal" href="/">Ir a NEXUS LABS</a></div>
+</section>
+</div>
+{{end}}
+{{end}}

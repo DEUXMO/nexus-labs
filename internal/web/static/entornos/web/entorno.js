@@ -2,7 +2,7 @@
   'use strict';
 
   var CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
-  var ORDEN_ARCHIVOS = ['index.html', 'styles.css', 'servidor.js', 'app.js'];
+  var ORDEN_ARCHIVOS = ['index.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'styles.css', 'servidor.js', 'app.js'];
 
   var taller = document.getElementById('taller');
   var btnActualizar = document.getElementById('btn-actualizar');
@@ -15,6 +15,7 @@
 
   var archivos = Object.create(null);
   var archivoActivo = 'index.html';
+  var pagina = 'index.html'; // la que se ve en la vista previa: la última .html que se abrió
   var comprobacion = null;
   var generacionActual = 0;
   var esperaBorrador = null;
@@ -75,6 +76,7 @@
       pestanasEl.appendChild(b);
     });
     pestanasEl.setAttribute('data-cuantos', nombres.length);
+    if (/\.html$/.test(archivoActivo) && pagina !== archivoActivo) { pagina = archivoActivo; actualizarVistaPrevia(); }
     editorEl.value = Object.prototype.hasOwnProperty.call(archivos, archivoActivo) ? archivos[archivoActivo] : '';
     pintarNumeros();
   }
@@ -262,7 +264,8 @@
   }
 
   function construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, codigo) {
-    var html = String(archivos['index.html'] || '');
+    // Una redirección de práctica (SEO-9) no se lleva la vista previa a otro sitio.
+    var html = String(archivos[pagina] || '').replace(/http-equiv(\s*=\s*["']?\s*refresh)/gi, 'data-http-equiv$1');
     var csp = "default-src 'none'; script-src data:; style-src data:; img-src data:;";
     return [
       '<!DOCTYPE html>',
@@ -325,6 +328,7 @@
     var doc = construirDocumentoPrevio(cssDataUrl, ayudasDataUrl, codigo);
     vaciarBandeja();
     visorPrevio.srcdoc = doc;
+    root.SeoInspector.pintar();
   }
 
   function copiarArchivosPlano() {
@@ -343,6 +347,7 @@
         archivos: copiarArchivosPlano(),
         generacion: gen
       });
+      root.SeoInspector.pintar(); // el inspector va al ritmo de lo que escribe
     }, 250);
   }
 
@@ -379,6 +384,8 @@
   }
   NexusTeclas.poner(editorEl, { abre: function () { return /[{([]\s*$/; }, correr: correrTecla, barra: document.getElementById('simbolos') });
 
+  root.SeoInspector.preparar(copiarArchivosPlano, function () { return pagina; });
+
   function cargarReto(m) {
     clearTimeout(esperaBorrador);
     esperaBorrador = null;
@@ -407,16 +414,19 @@
     }
 
     if (!Object.prototype.hasOwnProperty.call(archivos, 'index.html')) archivos['index.html'] = '';
-    if (!Object.prototype.hasOwnProperty.call(archivos, 'styles.css')) archivos['styles.css'] = '';
-    if (!Object.prototype.hasOwnProperty.call(archivos, 'app.js')) archivos['app.js'] = '';
 
     var valId = comprobacion && comprobacion.validador ? String(comprobacion.validador) : '';
-    if (/^WEB-1\.(?:2|3|4)\./.test(valId)) archivoActivo = 'styles.css';
+    // Los retos de SEO enseñan solo sus archivos; los demás llevan siempre los tres de una página.
+    if (!/^SEO-/.test(valId)) ['styles.css', 'app.js'].forEach(function (n) { if (!Object.prototype.hasOwnProperty.call(archivos, n)) archivos[n] = ''; });
+    if (comprobacion && esClaveSegura(comprobacion.archivo) && Object.prototype.hasOwnProperty.call(archivos, comprobacion.archivo)) archivoActivo = comprobacion.archivo;
+    else if (/^WEB-1\.(?:2|3|4)\./.test(valId)) archivoActivo = 'styles.css';
     else if (/^WEB-(?:2|3|9)\./.test(valId)) archivoActivo = 'app.js';
     else archivoActivo = 'index.html';
 
     pestanaElegida = false;
     abrirBandeja('consola');
+    pagina = /\.html$/.test(archivoActivo) ? archivoActivo : 'index.html';
+    root.SeoInspector.mostrar(/^SEO-/.test(valId), comprobacion && comprobacion.vista, comprobacion && comprobacion.rutas);
     pintarFondo();
     mostrarVistaMovil('codigo', false);
     actualizarVistaPrevia();

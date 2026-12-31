@@ -90,11 +90,7 @@ func (s *Server) handleCrearCuenta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.ponerSesion(w, tok)
-	destino := "/inicio?bienvenida=1"
-	if p := s.pasarPrueba(w, r, u.ID); p != "" {
-		destino += "&prueba=" + p
-	}
-	http.Redirect(w, r, destino, http.StatusSeeOther)
+	s.irTrasCrear(w, r, u)
 }
 
 func (s *Server) handleEntrarForm(w http.ResponseWriter, r *http.Request) {
@@ -118,15 +114,7 @@ func (s *Server) handleEntrar(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		s.ponerSesion(w, tok)
-		// El administrador entra a su panel; «Ver como estudiante» lo lleva al inicio de alumno.
-		destino := "/inicio"
-		if u.EsAdmin() {
-			destino = "/admin"
-		}
-		if p := s.pasarPrueba(w, r, u.ID); p != "" {
-			destino = "/inicio?prueba=" + p
-		}
-		http.Redirect(w, r, destino, http.StatusSeeOther)
+		s.irTrasEntrar(w, r, u)
 	case errors.Is(err, cuentas.ErrDemasiados):
 		d.Bloqueado = true
 		d.Aviso = "Has probado muchas veces. Por seguridad, espera 15 minutos antes de volver a intentarlo."
@@ -139,6 +127,27 @@ func (s *Server) handleEntrar(w http.ResponseWriter, r *http.Request) {
 	default:
 		s.errorInterno(w, r, "entrar", err)
 	}
+}
+
+// irTrasEntrar: el administrador entra a su panel; «Ver como estudiante» lo lleva al inicio de alumno.
+func (s *Server) irTrasEntrar(w http.ResponseWriter, r *http.Request, u cuentas.Usuario) {
+	destino := "/inicio"
+	if u.EsAdmin() {
+		destino = "/admin"
+	}
+	if p := s.pasarPrueba(w, r, u.ID); p != "" {
+		destino = "/inicio?prueba=" + p
+	}
+	http.Redirect(w, r, destino, http.StatusSeeOther)
+}
+
+// irTrasCrear lleva al inicio de una cuenta recién creada.
+func (s *Server) irTrasCrear(w http.ResponseWriter, r *http.Request, u cuentas.Usuario) {
+	destino := "/inicio?bienvenida=1"
+	if p := s.pasarPrueba(w, r, u.ID); p != "" {
+		destino += "&prueba=" + p
+	}
+	http.Redirect(w, r, destino, http.StatusSeeOther)
 }
 
 func (s *Server) handleSalir(w http.ResponseWriter, r *http.Request) {
@@ -182,7 +191,7 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		inicio = calcularInicio(c, hechos)
 	}
 	inicio.Meta = calcularMeta(historial, ritmoElegido(r), s.progreso.Ahora())
-	inicio.ponerActividad(historial, s.cursos, s.progreso.Ahora())
+	inicio.ponerActividad(historial, s.cursos, s.lista, s.progreso.Ahora())
 	inicio.ponerRutas(s.rutas(), cursos, hechos)
 	if s.flags.On("radar") {
 		inicio.Radar = calcularRadar(inicio.Rutas, ruta.Slug)
@@ -199,6 +208,8 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		Inicio:       inicio,
 		Primera:      ruta,
 		AulaAbierta:  ruta.Status == "abierta",
+
+		AvisoTraslado: s.avisoTraslado(r, u.ID),
 	})
 }
 
@@ -210,6 +221,9 @@ func (s *Server) datosCuenta(r *http.Request, titulo string) pageData {
 		Pagina:      r.URL.Path,
 		Rutas:       s.rutas(),
 		Errores:     cuentas.ErroresCampo{},
+
+		GoogleDisponible: s.googleDisponible(),
+		GoogleFallo:      googleFallos[r.URL.Query().Get("google")],
 
 		RecuperarDisponible: s.recuperarDisponible(),
 		Prueba:              s.vistaDePrueba(r),

@@ -16,7 +16,8 @@ type Memoria struct {
 	usuarios map[string]memUsuario // por correo
 	sesiones map[string]memSesion  // por hash del token
 	fallos   map[string][]time.Time
-	enlaces  map[string]*memEnlace // recuperar contraseña, por hash del código
+	enlaces  map[string]*memEnlace   // recuperar contraseña, por hash del código
+	google   map[string]CuentaGoogle // por id del usuario
 }
 
 type memEnlace struct {
@@ -43,12 +44,17 @@ func NuevaMemoria() *Memoria {
 		sesiones: map[string]memSesion{},
 		fallos:   map[string][]time.Time{},
 		enlaces:  map[string]*memEnlace{},
+		google:   map[string]CuentaGoogle{},
 	}
 }
 
 func (m *Memoria) CrearUsuario(_ context.Context, correo, nombre, hash, rol string) (Usuario, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.crearUsuario(correo, nombre, hash, rol)
+}
+
+func (m *Memoria) crearUsuario(correo, nombre, hash, rol string) (Usuario, error) {
 	if _, ok := m.usuarios[correo]; ok {
 		return Usuario{}, ErrCorreoUsado
 	}
@@ -263,4 +269,95 @@ func (m *Memoria) CambiarClave(_ context.Context, usuarioID, hash string, conser
 		return nil
 	}
 	return errUsuarioNoExiste
+}
+
+func (m *Memoria) UsuarioPorID(_ context.Context, usuarioID string) (Usuario, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, u := range m.usuarios {
+		if u.ID == usuarioID {
+			return u.Usuario, nil
+		}
+	}
+	return Usuario{}, ErrUsuarioNoExiste
+}
+
+func (m *Memoria) porID(id string) (memUsuario, bool) {
+	for _, u := range m.usuarios {
+		if u.ID == id {
+			return u, true
+		}
+	}
+	return memUsuario{}, false
+}
+
+func (m *Memoria) duenoGoogle(sujeto string) string {
+	for id, g := range m.google {
+		if g.Sujeto == sujeto {
+			return id
+		}
+	}
+	return ""
+}
+
+func (m *Memoria) UsuarioPorGoogle(_ context.Context, sujeto string) (Usuario, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.porID(m.duenoGoogle(sujeto))
+	if !ok {
+		return Usuario{}, ErrUsuarioNoExiste
+	}
+	return u.Usuario, nil
+}
+
+func (m *Memoria) CrearUsuarioGoogle(_ context.Context, nombre string, g CuentaGoogle) (Usuario, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, err := m.crearUsuario(g.Correo, nombre, "", RolEstudiante)
+	if err == nil {
+		m.google[u.ID] = g
+	}
+	return u, err
+}
+
+func (m *Memoria) VincularGoogle(_ context.Context, usuarioID string, g CuentaGoogle) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.google[usuarioID]; ok || m.duenoGoogle(g.Sujeto) != "" {
+		return ErrGoogleUsado
+	}
+	m.google[usuarioID] = g
+	return nil
+}
+
+func (m *Memoria) GoogleDe(_ context.Context, usuarioID string) (*CuentaGoogle, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if g, ok := m.google[usuarioID]; ok {
+		return &g, nil
+	}
+	return nil, nil
+}
+
+func (m *Memoria) DesvincularGoogle(_ context.Context, usuarioID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if u, _ := m.porID(usuarioID); u.hash == "" {
+		return ErrSinClave
+	}
+	delete(m.google, usuarioID)
+	return nil
+}
+
+func (m *Memoria) ResumenGoogle(_ context.Context, recientes int) (ResumenGoogle, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r := ResumenGoogle{Con: len(m.google), Sin: len(m.usuarios) - len(m.google)}
+	for id, g := range m.google {
+		u, _ := m.porID(id)
+		r.Recientes = append(r.Recientes, VinculoReciente{Nombre: u.Nombre, Registro: g.Registro, ConClave: u.hash != "", Cuando: g.VinculadaEn})
+	}
+	sort.Slice(r.Recientes, func(i, j int) bool { return r.Recientes[i].Cuando.After(r.Recientes[j].Cuando) })
+	r.Recientes = r.Recientes[:min(recientes, len(r.Recientes))]
+	return r, nil
 }

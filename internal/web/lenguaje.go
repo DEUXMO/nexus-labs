@@ -21,7 +21,7 @@ type opcionLenguaje struct {
 	NombrePanel string // su nombre largo en /admin, si es distinto
 	Recomendado bool
 
-	// Lo que cambia en el aula y en la portada. Un lenguaje nuevo se añade aquí, en la guía rápida (guias.go)
+	// Lo que cambia en el aula y en la portada. Un lenguaje nuevo se añade aquí, en la guía rápida (contenido/programacion/guia.json)
 	// y en contenido.go; su botón «Empezar con…» necesita además una línea en app.css.
 	Version  string // barra de estado del aula
 	Orden    string // lo que se escribiría en una terminal de verdad para correr Archivo
@@ -287,13 +287,13 @@ func nombrar(ls []contenido.Lenguaje) string {
 	return strings.Join(n[:len(n)-1], ", ") + " y " + n[len(n)-1]
 }
 
-// cursosConLenguaje son los cursos abiertos (en el orden de Rutas) que piden escoger lenguaje o motor.
+// cursosConLenguaje son los cursos abiertos (en el orden recomendado) que piden escoger lenguaje o motor.
 func (s *Server) cursosConLenguaje() []*contenido.Curso {
 	if !s.flags.On("aula") {
 		return nil
 	}
 	var out []*contenido.Curso
-	for _, r := range Rutas {
+	for _, r := range s.lista {
 		if c := s.curso(r.Slug); s.rutaAbierta(r.Slug) && c.RequiereLenguaje() {
 			out = append(out, c)
 		}

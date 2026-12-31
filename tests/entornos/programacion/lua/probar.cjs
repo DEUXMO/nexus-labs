@@ -31,9 +31,7 @@ const { correr, evaluar, leer, niveles, programas, simular, soluciones, texto } 
   for (const [nombre, codigo] of programas) assert.deepStrictEqual(await simular(codigo), referencia[nombre], `${nombre}: no coincide con Lua`);
 
   // La guía rápida solo enseña líneas que funcionan.
-  const guia = leer('internal', 'web', 'guias.go').split('\t"lua": {')[1].split('\n\t}},')[0];
-  const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
-  assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de Lua: hay una fila que esta prueba no lee');
+  const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'lua').filas.map((f) => f.escribe);
   const crea = (x) => /^(local|function) /.test(x);
   assert(lineas.length >= 6, 'guía rápida de Lua demasiado corta');
   for (const l of lineas) {

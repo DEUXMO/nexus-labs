@@ -87,6 +87,8 @@ type Almacen interface {
 
 	// CambiarNombre (desde «Mi cuenta»). ErrUsuarioNoExiste si no hay cuenta con ese id.
 	CambiarNombre(ctx context.Context, usuarioID, nombre string) error
+	// UsuarioPorID devuelve ErrUsuarioNoExiste si no existe.
+	UsuarioPorID(ctx context.Context, usuarioID string) (Usuario, error)
 
 	// Recuperar la contraseña (recuperar.go).
 	CrearRecuperacion(ctx context.Context, tokenHash []byte, usuarioID string, creada, vence time.Time) error
@@ -99,6 +101,15 @@ type Almacen interface {
 	// CambiarClave (desde «Mi cuenta»), todo a la vez: guarda el hash nuevo, cierra las demás
 	// sesiones del alumno (conserva la de conservar) y anula sus enlaces de recuperación pendientes.
 	CambiarClave(ctx context.Context, usuarioID, hash string, conservar []byte, ahora time.Time) error
+
+	// Entrar con Google (google.go). Una cuenta sin contraseña tiene el hash vacío.
+	UsuarioPorGoogle(ctx context.Context, sujeto string) (Usuario, error) // ErrUsuarioNoExiste
+	// CrearUsuarioGoogle crea la cuenta sin contraseña y la vincula, todo o nada. ErrCorreoUsado si ya existe.
+	CrearUsuarioGoogle(ctx context.Context, nombre string, g CuentaGoogle) (Usuario, error)
+	VincularGoogle(ctx context.Context, usuarioID string, g CuentaGoogle) error // ErrGoogleUsado
+	GoogleDe(ctx context.Context, usuarioID string) (*CuentaGoogle, error)      // nil si no tiene
+	DesvincularGoogle(ctx context.Context, usuarioID string) error              // ErrSinClave si no tiene contraseña
+	ResumenGoogle(ctx context.Context, recientes int) (ResumenGoogle, error)
 }
 
 // Servicio aplica las reglas de las cuentas sobre un Almacen.
@@ -226,44 +237,50 @@ func (s *Servicio) Registrar(ctx context.Context, r Registro) (Usuario, string, 
 
 // Entrar comprueba correo y contraseña con freno de intentos.
 func (s *Servicio) Entrar(ctx context.Context, correo, clave string) (Usuario, string, error) {
-	correo = NormalizarCorreo(correo)
-	ahora := s.Ahora()
-	fallos, err := s.A.ContarFallos(ctx, correo, ahora.Add(-VentanaFallos))
+	u, err := s.comprobarClave(ctx, NormalizarCorreo(correo), clave)
 	if err != nil {
 		return Usuario{}, "", err
 	}
+	tok, err := s.abrirSesion(ctx, u.ID)
+	return u, tok, err
+}
+
+// comprobarClave es la única puerta para usar una contraseña: ErrDemasiados al quinto fallo en 15
+// minutos y ErrCredenciales si no coincide, no hay cuenta o la cuenta no tiene contraseña.
+func (s *Servicio) comprobarClave(ctx context.Context, correo, clave string) (Usuario, error) {
+	ahora := s.Ahora()
+	fallos, err := s.A.ContarFallos(ctx, correo, ahora.Add(-VentanaFallos))
+	if err != nil {
+		return Usuario{}, err
+	}
 	if fallos >= MaxFallos {
-		return Usuario{}, "", ErrDemasiados
+		return Usuario{}, ErrDemasiados
 	}
 	if utf8.RuneCountInString(clave) > claveMaxima {
 		clave = ""
 	}
 	u, hash, err := s.A.UsuarioPorCorreo(ctx, correo)
-	existe := err == nil
 	if err != nil && !errors.Is(err, ErrUsuarioNoExiste) {
-		return Usuario{}, "", err
+		return Usuario{}, err
 	}
-	if !existe {
-		hash = hashFalso
+	tiene := err == nil && hash != ""
+	if !tiene {
+		hash = hashFalso // tarda lo mismo haya cuenta o no
 	}
 	coincide, err := Comprobar(clave, hash)
 	if err != nil {
-		return Usuario{}, "", err
+		return Usuario{}, err
 	}
-	if !existe || !coincide {
+	if !tiene || !coincide {
 		if err := s.A.AnotarFallo(ctx, correo, ahora); err != nil {
-			return Usuario{}, "", err
+			return Usuario{}, err
 		}
 		if fallos+1 >= MaxFallos {
-			return Usuario{}, "", ErrDemasiados
+			return Usuario{}, ErrDemasiados
 		}
-		return Usuario{}, "", ErrCredenciales
+		return Usuario{}, ErrCredenciales
 	}
-	if err := s.A.BorrarFallos(ctx, correo); err != nil {
-		return Usuario{}, "", err
-	}
-	tok, err := s.abrirSesion(ctx, u.ID)
-	return u, tok, err
+	return u, s.A.BorrarFallos(ctx, correo)
 }
 
 // ListarUsuarios devuelve las cuentas ordenadas sin hashes de contraseña.
@@ -312,33 +329,8 @@ func (s *Servicio) CambiarNombre(ctx context.Context, usuarioID, nombre string) 
 // freno de intentos que Entrar, para que una sesión olvidada abierta no sirva para adivinarla) y
 // cierra las sesiones de los demás dispositivos; la de este sigue abierta.
 func (s *Servicio) CambiarClave(ctx context.Context, u Usuario, tokenSesion, actual, nueva string) error {
-	ahora := s.Ahora()
-	fallos, err := s.A.ContarFallos(ctx, u.Correo, ahora.Add(-VentanaFallos))
-	if err != nil {
+	if _, err := s.comprobarClave(ctx, u.Correo, actual); err != nil {
 		return err
-	}
-	if fallos >= MaxFallos {
-		return ErrDemasiados
-	}
-	if utf8.RuneCountInString(actual) > claveMaxima {
-		actual = ""
-	}
-	_, hash, err := s.A.UsuarioPorCorreo(ctx, u.Correo)
-	if err != nil {
-		return err
-	}
-	coincide, err := Comprobar(actual, hash)
-	if err != nil {
-		return err
-	}
-	if !coincide {
-		if err := s.A.AnotarFallo(ctx, u.Correo, ahora); err != nil {
-			return err
-		}
-		if fallos+1 >= MaxFallos {
-			return ErrDemasiados
-		}
-		return ErrCredenciales
 	}
 	h, ok := hashToken(tokenSesion)
 	if !ok {
@@ -348,10 +340,7 @@ func (s *Servicio) CambiarClave(ctx context.Context, u Usuario, tokenSesion, act
 	if err != nil {
 		return err
 	}
-	if err := s.A.CambiarClave(ctx, u.ID, nuevoHash, h, ahora); err != nil {
-		return err
-	}
-	return s.A.BorrarFallos(ctx, u.Correo)
+	return s.A.CambiarClave(ctx, u.ID, nuevoHash, h, s.Ahora())
 }
 
 // Sesion devuelve el alumno dueño del token de la cookie.
@@ -403,4 +392,9 @@ func hashToken(tok string) ([]byte, bool) {
 	}
 	h := sha256.Sum256([]byte(tok))
 	return h[:], true
+}
+
+// UsuarioPorID busca una cuenta por su identificador; ErrUsuarioNoExiste si no existe.
+func (s *Servicio) UsuarioPorID(ctx context.Context, usuarioID string) (Usuario, error) {
+	return s.A.UsuarioPorID(ctx, usuarioID)
 }

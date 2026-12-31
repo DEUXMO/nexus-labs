@@ -478,6 +478,7 @@ func TestServicioEnMemoria(t *testing.T) {
 	probarAlmacen(t, NuevaMemoria())
 	probarRoles(t, NuevaMemoria())
 	probarAdminDirecto(t, NuevaMemoria())
+	probarGoogle(t, NuevaMemoria())
 }
 
 func TestServicioEnPostgres(t *testing.T) {
@@ -501,12 +502,14 @@ func TestServicioEnPostgres(t *testing.T) {
 	probarRoles(t, Postgres{Pool: pool})
 	limpiar(t, pool)
 	probarAdminDirecto(t, Postgres{Pool: pool})
+	limpiar(t, pool)
+	probarGoogle(t, Postgres{Pool: pool})
 }
 
 func limpiar(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(),
-		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com', 'estudiante-rol@correo.com', 'admin-rol@correo.com', 'otro-rol@correo.com', 'directo@correo.com')`); err != nil {
+		`DELETE FROM login_failures; DELETE FROM users WHERE email IN ('ana@correo.com', 'nadie@correo.com', 'estudiante-rol@correo.com', 'admin-rol@correo.com', 'otro-rol@correo.com', 'directo@correo.com', 'google-ana@correo.com', 'google-luis@correo.com')`); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -35,8 +35,7 @@ for (const [nombre, codigo, entradas, opciones] of programas) {
 }
 
 // La guía rápida solo enseña órdenes que funcionan, y los números de la derecha van línea a línea.
-const guia = leer('internal', 'web', 'guias.go').split('\t"asm": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
+const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'asm').filas.map((f) => f.escribe);
 assert(lineas.length >= 18, 'guía rápida de ensamblador demasiado corta');
 for (const l of lineas) assert(!riscv.correr(l).error, `guía rápida: «${l}» no funciona`);
 assert.deepStrictEqual(riscv.codigos('li a0, 5\n\n# nota\nli a0\nli a1, 70000'), ['00500513', '', '', '', '000115b7 17058593']);
