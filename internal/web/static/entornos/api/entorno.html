@@ -9,6 +9,7 @@
 <body>
   <div class="taller" id="taller">
     <section class="barra-peticion" aria-label="Constructor de petición HTTP">
+      <button type="button" class="btn-rutas" id="btn-rutas" aria-expanded="true">Rutas</button>
       <label class="solo-lectores" for="api-metodo">Método HTTP</label>
       <select id="api-metodo" class="campo-metodo">
         <option value="GET">GET</option>
@@ -21,18 +22,24 @@
       <button type="button" class="btn-enviar" id="btn-enviar">Enviar</button>
     </section>
 
-    <div class="cuerpo">
+    <div class="cuerpo" id="cuerpo">
+      <nav class="coleccion" id="coleccion" aria-label="Colección de rutas"></nav>
       <section class="panel-entrada" aria-label="Datos de la petición">
         <div class="pestanas" role="tablist" aria-label="Secciones de la petición">
-          <button type="button" class="pestana" id="tab-auth" role="tab" aria-selected="true" aria-controls="vista-auth"><span class="solo-ancho">Cabecera Authorization</span><span class="solo-movil">Auth</span></button>
-          <button type="button" class="pestana" id="tab-body" role="tab" aria-selected="false" aria-controls="vista-body" tabindex="-1">Cuerpo JSON</button>
-          <button type="button" class="pestana" id="tab-hist" role="tab" aria-selected="false" aria-controls="vista-hist" tabindex="-1">Historial</button>
+          <button type="button" class="pestana" id="tab-auth" role="tab" aria-selected="true">Autorización</button>
+          <button type="button" class="pestana" id="tab-body" role="tab" aria-selected="false" tabindex="-1">Cuerpo JSON</button>
+          <button type="button" class="pestana" id="tab-hist" role="tab" aria-selected="false" tabindex="-1">Historial</button>
         </div>
 
         <div id="vista-auth" class="vista-tab" role="tabpanel" aria-labelledby="tab-auth">
-          <label class="etiqueta" for="api-auth">Authorization</label>
+          <div class="accesos" id="accesos" role="group" aria-label="Accesos rápidos">
+            <button type="button" data-auth="">Sin token</button>
+            <button type="button" data-auth="Bearer token-user-2026">Usuario</button>
+            <button type="button" data-auth="Bearer token-admin-2026">Admin</button>
+          </div>
+          <label class="etiqueta" for="api-auth">Cabecera Authorization</label>
           <input id="api-auth" class="campo-texto" type="text" spellcheck="false" autocomplete="off" placeholder="Bearer token-admin-2026">
-          <p class="ayuda">Deja el campo vacío para probar un rechazo 401 o usa <code>Bearer token-user-2026</code> / <code>Bearer token-admin-2026</code>.</p>
+          <p class="ayuda">El token le dice al servidor quién eres. Cambia de acceso y compara las respuestas.</p>
         </div>
 
         <div id="vista-body" class="vista-tab" role="tabpanel" aria-labelledby="tab-body" hidden>
@@ -48,12 +55,30 @@
 
       <section class="panel-respuesta" aria-label="Respuesta del servidor">
         <div class="resp-cab">
-          <span class="resp-estado" id="resp-estado" data-nivel="neutro">Sin enviar</span>
-          <span class="resp-meta" id="resp-tiempo">—</span>
+          <span class="resp-estado" id="resp-estado" data-nivel="neutro" role="status">Sin enviar</span>
+          <span class="resp-meta" id="resp-peso"></span>
           <span class="resp-meta" id="resp-limite">Cupo: 5/5</span>
           <button type="button" class="btn-secundario" id="btn-reset-limite">Reiniciar ventana</button>
         </div>
-        <pre id="resp-cuerpo" class="resp-cuerpo" tabindex="0">Pulsa «Enviar» para ejecutar tu primera petición HTTP contra el servidor simulado.</pre>
+        <p class="explica" id="explica" hidden></p>
+        <div class="pestanas resp-pestanas">
+          <div class="pestanas-grupo" role="tablist" aria-label="Partes de la respuesta">
+          <button type="button" class="pestana" id="tab-json" role="tab" aria-selected="true">JSON</button>
+          <button type="button" class="pestana" id="tab-cabeceras" role="tab" aria-selected="false" tabindex="-1">Cabeceras</button>
+          <button type="button" class="pestana" id="tab-curl" role="tab" aria-selected="false" tabindex="-1">cURL</button>
+          </div>
+          <button type="button" class="btn-secundario" id="btn-copiar">Copiar</button>
+          <span class="solo-lectores" id="copiado" role="status"></span>
+        </div>
+        <pre id="resp-cuerpo" role="tabpanel" aria-labelledby="tab-json" class="resp-cuerpo" tabindex="0">Pulsa «Enviar» para ejecutar tu primera petición HTTP contra el servidor simulado.</pre>
+        <div id="resp-cabeceras" class="resp-tabla" role="tabpanel" aria-labelledby="tab-cabeceras" tabindex="0" hidden>
+          <table>
+            <caption class="solo-lectores">Cabeceras de la respuesta</caption>
+            <thead><tr><th scope="col">Cabecera</th><th scope="col">Valor</th></tr></thead>
+            <tbody id="cabeceras-filas"></tbody>
+          </table>
+        </div>
+        <pre id="resp-curl" class="resp-cuerpo" role="tabpanel" aria-labelledby="tab-curl" tabindex="0" hidden></pre>
       </section>
     </div>
 
