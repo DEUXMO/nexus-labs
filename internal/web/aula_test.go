@@ -505,7 +505,7 @@ func TestAulaCursoSinLenguajeYDatos(t *testing.T) {
 	if !ok || lang != nil {
 		t.Fatalf("lenguajeDelCurso sin lenguajes: (%+v, %v)", lang, ok)
 	}
-	v := s.construirVistaAula(cDocker, rDocker, lang, map[string]bool{}, false)
+	v := s.construirVistaAula(cDocker, rDocker, lang, map[string]bool{}, false, false)
 	if v.LenguajeID != "" || v.EntornoID != "programacion" || v.Entorno == "" ||
 		v.Archivo == "" || v.Version != "Docker" ||
 		v.Explicacion != "Usa `docker ps`." || v.Ejemplo != "docker ps -a" || v.Despues != "Muestra todos." ||
@@ -801,7 +801,7 @@ func TestConstruirVistaAulaArchivosYFallbacks(t *testing.T) {
 	cProg := s.cursos["programacion"]
 	rProg := cProg.Primero()
 	js := cProg.BuscarLenguaje("js")
-	vJS := s.construirVistaAula(cProg, rProg, js, map[string]bool{}, false)
+	vJS := s.construirVistaAula(cProg, rProg, js, map[string]bool{}, false, false)
 	if vJS.Archivo != "main.js" || vJS.Version != "JavaScript" {
 		t.Errorf("con js esperaba main.js / JavaScript, obtuve (%q, %q)", vJS.Archivo, vJS.Version)
 	}
@@ -812,7 +812,7 @@ func TestConstruirVistaAulaArchivosYFallbacks(t *testing.T) {
 		r := &contenido.Reto{ID: "X-1.1.1", Paso: pasoReto, Tipo: "base", Titulo: "R", Inicial: inicial, Nivel: n}
 		n.Retos = []*contenido.Reto{r}
 		c := &contenido.Curso{Slug: "x", Nombre: nombreCurso, Entorno: entornoID, Niveles: []*contenido.Nivel{n}}
-		return s.construirVistaAula(c, r, nil, map[string]bool{}, false)
+		return s.construirVistaAula(c, r, nil, map[string]bool{}, false, false)
 	}
 
 	if v := construirCaso("Web", "programacion", contenido.PorLenguaje{"styles.css": "body{}", "index.html": "<h1></h1>"}, 1); v.Archivo != "index.html" || v.Version != "Web" {

@@ -18,12 +18,14 @@ Aula (código principal)                      Entorno (caja aislada)
   ◀──────────────── cambio {codigo} ───────   (para guardar el borrador del alumno)
   ◀──────────────── cursor {linea, columna}   (barra de estado del aula)
   ◀──────────────── barra {texto} ─────────   (barra de estado: rama, tablas, archivo activo…; 120 letras como máximo)
-  ◀──────────────── listo {lenguaje?, capacidades?} / estado {fase, mensaje} / error ─
+  ◀──────────────── listo {lenguaje?, capacidades?, preparado?} / estado {fase, mensaje, progreso?} / error ─
   ── tema {tema} ──────────────────────────▶   (claro u oscuro: la caja no puede leer el del aula)
   ── enfocar {linea?} ─────────────────────▶   (pasa el foco al editor y, si hay línea, la selecciona)
 ```
 
 `capacidades` (por ejemplo `{ejecutar, comprobar, consola}`) permite que cada entorno muestre u oculte controles del aula, y `estado` (`cargando`, `listo`, `error`) alimenta los avisos de carga y recuperación sin saltos visuales ni perder el código escrito. Los cursos de herramienta única (`lenguajes: []`) no obligan a escoger lenguaje y pueden incluir `escenario` y múltiples `archivos` en `inicial`.
+
+**Motores reales** (`linux-vm` y `sql-pg`, el programa de verdad en lugar del simulador): su `ficha.json` lleva `motor_real` (descarga, memoria, arranque, alcance y límites), que se enseña mientras carga y en `/admin`. Mandan `estado {fase: 'cargando', progreso}` (de 0 a 100; sin número, está arrancando), `estado {fase: 'error', mensaje}` si no arrancan y `listo {preparado: true}` cuando ya responden: hasta entonces la tarjeta de carga sigue puesta. El alumno cambia al simulador ligero con `?motor=ligero` y vuelve con `?motor=real`; la elección se recuerda en ese navegador, por motor.
 
 **Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
 

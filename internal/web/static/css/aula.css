@@ -332,6 +332,35 @@
 }
 .carga-desc { margin: 0; font-size: 0.8125rem; color: var(--secundario); }
 
+/* Motores reales (Linux, PostgreSQL): la tarjeta tapa el entorno. Espera un momento: desde la caché no llega a verse. */
+.carga-real { inset: 0; padding: clamp(0.75rem, 3vw, 1.75rem); overflow: auto; background: var(--superficie); pointer-events: auto; animation: carga-aparece 1ms 300ms both; }
+@keyframes carga-aparece { from { visibility: hidden; } to { visibility: visible; } }
+.carga-real .carga-tarjeta { max-width: 44rem; gap: 0.875rem; padding: 1.25rem; background: var(--fondo-codigo); box-shadow: none; }
+.carga-real strong { font-size: 1.125rem; }
+.carga-real p { margin: 0; }
+.carga-real .carga-desc { font-size: 0.9375rem; line-height: 1.55; }
+.carga-real .carga-desc strong { font-size: inherit; color: var(--texto); }
+.carga-real .carga-cab { flex-wrap: wrap; }
+.carga-avance { display: flex; align-items: center; gap: 0.75rem; font-family: var(--mono); font-size: 0.875rem; }
+.carga-avance progress { flex: 1; min-width: 0; height: 0.625rem; accent-color: var(--senal); }
+.carga-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.625rem; margin: 0; }
+.carga-datos > div { padding: 0.625rem 0.75rem; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); }
+.carga-datos dt { color: var(--secundario); font-size: 0.8125rem; }
+.carga-datos dd { margin: 0.125rem 0 0; font-weight: 600; font-size: 0.9375rem; }
+.carga-real a.ide-boton { display: inline-flex; align-items: center; text-decoration: none; }
+.error-motor { animation: none; }
+.error-motor .carga-tarjeta { border-color: var(--error-texto); background: var(--error-fondo); }
+.error-motor .carga-tarjeta > strong { color: var(--error-texto); }
+.error-causas summary { min-height: 2.75rem; display: list-item; align-content: center; cursor: pointer; font-weight: 600; }
+.error-causas ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+.error-causas code { overflow-wrap: anywhere; }
+.error-botones { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.error-reintentar { border-color: var(--senal); background: var(--senal); color: var(--tinta-senal); }
+.aviso-motor { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; flex-wrap: wrap; margin: 0; padding: 0.5rem 0.875rem; border-bottom: 1px solid var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); font-size: 0.8125rem; }
+.aviso-motor a { color: inherit; font-weight: 700; white-space: nowrap; }
+.motor-cambiar, .motor-en-tarea { display: inline-flex; align-items: center; text-decoration: none; }
+.motor-cambiar { align-self: center; margin-left: 0.75rem; }
+
 /* Estado 2: Vacío (overlay inferior centrado con recuperación en 1 clic) */
 .aviso-vacio {
   position: absolute;
@@ -728,4 +757,10 @@
   .pagina-taller #accion-propia:not([hidden]) { display: inline-flex; }
   /* 20rem: cabecera, franja, pestañas, tarea plegada, título del entorno y barra de abajo. */
   .pagina-taller .aula-con-js[data-vista="codigo"] .marco-editor { flex: none; min-height: 22rem; height: calc(100vh - 20rem); height: calc(100dvh - 20rem - env(safe-area-inset-bottom)); }
+  /* Cambiar de motor está en «Tu tarea»; la vista previa del administrador, en una línea que descuenta su alto. */
+  .motor-cambiar, .aviso-motor-mas { display: none; }
+  .motor-en-tarea { min-height: 2.75rem; }
+  .aviso-motor { min-height: 2.75rem; padding: 0 0.75rem; flex-wrap: nowrap; font-size: 0.75rem; }
+  .aviso-motor a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .pagina-taller .aula-con-js[data-vista="codigo"] .aviso-motor ~ .marco-editor { height: calc(100vh - 22.75rem); height: calc(100dvh - 22.75rem - env(safe-area-inset-bottom)); }
 }

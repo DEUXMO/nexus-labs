@@ -48,6 +48,7 @@ type vistaAula struct {
 	Despues           string              // texto opcional tras el ejemplo resuelto
 	Tarea             string              // tarea resuelta para el lenguaje activo
 	Pista             string              // pista resuelta para el lenguaje activo
+	Motor             *motorAula          // nil si el reto tiene un solo motor
 }
 
 // pasoAula es un grupo de puntos: el nombre del paso (para lectores de pantalla) y un punto por reto.
@@ -191,8 +192,46 @@ func (s *Server) entornoSustituto(entornoID, retoID string, admin bool) (string,
 	return "", "", false
 }
 
+// motorAula dice con qué motor se abre un reto que tiene dos: el simulador ligero o el programa de verdad.
+type motorAula struct {
+	Real      bool   // se abrió el real
+	Previa    bool   // solo se ve por ser administrador: su interruptor está apagado
+	Bandera   string // interruptor del real
+	URLCambio string // la misma página con el otro motor
+	Ficha     *motorReal
+}
+
+// Quien prefiere el simulador ligero (menos datos, menos memoria) lo elige una vez: vale para todos los retos de ese motor.
+func galletaLigero(otro string) string { return "ligero-" + otro }
+
+func prefiereLigero(r *http.Request, entornoID string) bool {
+	p, ok := entornoPrototipo[entornoID]
+	if !ok {
+		return false
+	}
+	c, err := r.Cookie(galletaLigero(p.Otro))
+	return err == nil && c.Value == "1"
+}
+
+// cambiarMotor atiende «?motor=ligero» y «?motor=real»: lo recuerda en este navegador y vuelve al reto.
+func (s *Server) cambiarMotor(w http.ResponseWriter, r *http.Request, entornoID string) bool {
+	m := r.URL.Query().Get("motor")
+	p, ok := entornoPrototipo[entornoID]
+	if !ok || (m != "ligero" && m != "real") {
+		return false
+	}
+	c := &http.Cookie{Name: galletaLigero(p.Otro), Value: "1", Path: "/aula/", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode}
+	if m == "real" {
+		c.Value, c.MaxAge = "", -1
+	}
+	http.SetCookie(w, c)
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.Redirect(w, r, r.URL.Path, http.StatusSeeOther)
+	return true
+}
+
 // admin: quien abre el reto es administrador (ve los prototipos marcados SoloAdmin aunque estén apagados).
-func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool, admin bool) *vistaAula {
+func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool, admin, ligero bool) *vistaAula {
 	langID := ""
 	if lenguaje != nil {
 		langID = lenguaje.ID
@@ -203,9 +242,15 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	// Prototipo: con su interruptor encendido, el mismo reto se abre en otro entorno (la terminal Linux
 	// real o la consola SQL con PostgreSQL real, en el navegador). Los retos, la guía y lo guardado por
 	// el alumno no cambian.
+	var motor *motorAula
 	if otro, u, ok := s.entornoSustituto(entornoID, reto.ID, admin); ok {
-		entornoURL = u
-		ficha, tieneFicha = s.entornos[otro]
+		real := s.entornos[otro]
+		motor = &motorAula{Real: !ligero, Previa: !s.flags.On(real.Interruptor), Bandera: real.Interruptor, URLCambio: urlReto(c, reto) + "?motor=ligero", Ficha: real.MotorReal}
+		if ligero {
+			motor.URLCambio = urlReto(c, reto) + "?motor=real"
+		} else {
+			entornoURL, ficha, tieneFicha = u, real, true
+		}
 	}
 	panelPropio := tieneFicha && ficha.PanelPropio
 
@@ -229,6 +274,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		Despues:           reto.Despues.Texto(langID),
 		Tarea:             reto.Tarea.Texto(langID),
 		Pista:             reto.Pista.Texto(langID),
+		Motor:             motor,
 	}
 	if panelPropio {
 		v.NombreTaller = ficha.Titulo
@@ -239,6 +285,9 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.EtiquetaReiniciar = "Reiniciar"
 		v.Version = "Simulador"
 		v.DetalleTaller = ficha.Version
+		if motor != nil && motor.Real {
+			v.Version = "En tu navegador"
+		}
 	}
 	if !panelPropio && reto.Inicial.Vacio(langID) {
 		v.EditorVacio = true
@@ -348,6 +397,9 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if s.cambiarMotor(w, r, c.EntornoDe(reto)) {
+		return
+	}
 	hechos, err := s.progreso.Completados(r.Context(), u.ID, reto.Nivel.ID+".")
 	if err != nil {
 		s.errorInterno(w, r, "completados", err)
@@ -359,7 +411,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin())
+	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin(), prefiereLigero(r, c.EntornoDe(reto)))
 
 	w.Header().Set("Cache-Control", "private, no-store")
 	d := datosAula(c, reto, v)
