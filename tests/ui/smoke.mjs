@@ -154,9 +154,9 @@ for (const vista of vistas) {
     const principales = await page.locator('.portada .boton-principal:visible').count();
     ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
-    ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
+    ok(`${id}: 8 rutas`, rutas === 8, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
-    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 8, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -294,14 +294,14 @@ for (const vista of vistas) {
     const ficha = async () => (await page.locator('.radar-ficha:visible h3').allTextContents()).join();
     ok(`${id}: el radar abre en la ruta donde sigues`, (await ficha()) === 'Programación', await ficha());
     // La posición la da la página: en WebKit, boundingBox() de Playwright sitúa mal los textos de un SVG.
-    const punto = await page.locator('.radar-punto-4 .radar-nombre').evaluate((e) => {
+    const punto = await page.locator('.radar-punto-5 .radar-nombre').evaluate((e) => {
       e.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = e.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.click(punto.x, punto.y);
     ok(`${id}: tocar el radar elige esa ruta`, (await ficha()) === 'Git', await ficha());
-    await page.locator('#eje-4').press('ArrowUp');
+    await page.locator('#eje-5').press('ArrowUp');
     ok(`${id}: la lista del radar se maneja con el teclado`, (await ficha()) === 'Bases de datos', await ficha());
     const fuera = await page.locator('.radar').evaluate((r) => [...r.querySelectorAll('.radar-lado *')].filter((e) => e.offsetParent && !e.closest('.solo-lectores') && e.getBoundingClientRect().right > r.getBoundingClientRect().right).length);
     ok(`${id}: nada se sale de la tarjeta del radar`, fuera === 0, String(fuera));
@@ -327,7 +327,7 @@ for (const vista of vistas) {
     await otra.close();
   }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 7);
+  ok(`${id}: inicio con 5 niveles y 8 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 8);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -746,7 +746,7 @@ for (const vista of vistas) {
     const datosAbierta = (await page.locator('#titulo-pronto').count()) === 0;
     await ir(page, BASE + '/rutas/seguridad');
     const segAbierta = (await page.locator('#titulo-pronto').count()) === 0;
-    ok(`${id}: las 7 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
+    ok(`${id}: las 8 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
@@ -1080,6 +1080,20 @@ if (process.env.WEB === '1') {
       return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
     }, lotesWeb);
     ok(`${id}: ${lotesWeb.length} respuestas de Web se corrigen bien usando la página de verdad`, malosWeb.length === 0, malosWeb.join(' | '));
+
+    // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
+    const casosSeo = leer('../entornos/seo/soluciones.json');
+    const lotesSeo = leer('../../internal/contenido/seo/SEO-1.json').retos.flatMap((r) => {
+      const c = casosSeo[r.id];
+      const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
+      return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
+    });
+    const malosSeo = await marcoWeb.locator('html').evaluate(async (_, lotes) => {
+      const res = [];
+      for (const l of lotes) res.push(await globalThis.WebComprobar.validar(l.id, l.archivos));
+      return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
+    }, lotesSeo);
+    ok(`${id}: ${lotesSeo.length} respuestas de SEO y GEO se corrigen bien`, malosSeo.length === 0, malosSeo.join(' | '));
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
