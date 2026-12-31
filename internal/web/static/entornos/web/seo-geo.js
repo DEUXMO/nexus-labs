@@ -58,6 +58,109 @@
   }
   var SEMANAS = /\b(8|ocho) semanas\b/, GRATIS = /\bgratis\b|\bgratuito\b|\bno cuesta\b/;
 
+  // ---- SEO-8: robots de IA y llms.txt ----
+  var SITIO = ['/', '/cursos', '/cursos/python', '/blog/', '/blog/hola'];
+  var BUSCAN = ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'];
+  // Los que buscan leen el sitio y no el panel; a los que entrenan se les cierra entero.
+  function politica(archivos, entrenan) {
+    var r = A.robots(archivos);
+    BUSCAN.concat('cualquiera').forEach(function (a) { A.entra(archivos, a, SITIO); A.noEntra(archivos, a, ['/admin/']); });
+    entrenan.forEach(function (a) { A.noEntra(archivos, a, SITIO); });
+    return r;
+  }
+  // llms.txt en el formato de la propuesta: # nombre, > resumen y listas de enlaces bajo ##. Devuelve los enlaces.
+  function llms(archivos) {
+    var t = String(archivos['llms.txt'] || '').trim();
+    if (!t) falta('llms.txt está vacío. Empieza por «# Academia Sol».');
+    if (/^<(!doctype|html)/i.test(t)) falta('llms.txt no es una página HTML. Es texto en Markdown: # para el nombre, > para el resumen y - para cada enlace.');
+    var l = t.split(/\r?\n/).map(function (x) { return x.trim(); });
+    if (l.some(function (x) { return /^(user-agent|disallow|allow)\s*:/i.test(x); })) falta('llms.txt todavía lleva reglas para robots, y ahí nadie las obedece. Van en robots.txt.');
+    if (!/^# \S/.test(l[0]) || plano(l[0]) !== 'academia sol') falta('La primera línea de llms.txt es el nombre del sitio: «# Academia Sol».');
+    if (!l.some(function (x) { return /^> ?\S/.test(x) && palabras(x).length >= 4; })) falta('Falta el resumen: una línea que empieza por «> » y cuenta en una frase qué es Academia Sol.');
+    var seccion = false, enlaces = [];
+    l.forEach(function (x) {
+      if (/^## \S/.test(x)) seccion = true;
+      if (!/^[-*] /.test(x)) return;
+      var m = /^[-*] \[([^\]]+)\]\(([^)\s]+)\)(:\s*\S.*)?$/.exec(x);
+      if (!m) falta('«' + x + '» no es un enlace. Va así: - [Curso de Python](https://academiasol.example/cursos/python): una nota.');
+      if (!seccion) falta('Los enlaces van debajo de un título de sección, como «## Cursos».');
+      if (m[2].indexOf('https://academiasol.example/') !== 0) falta('«' + m[2] + '» no es una dirección completa del sitio. Empieza por https://academiasol.example/.');
+      enlaces.push(m[2].slice('https://academiasol.example'.length).replace(/\/+$/, ''));
+    });
+    return enlaces;
+  }
+  function conEnlaces(enlaces, rutas) {
+    rutas.forEach(function (r) { if (enlaces.indexOf(r) < 0) falta('En llms.txt falta el enlace a https://academiasol.example' + r + '.'); });
+  }
+
+  root.SeoComprobar.agregar({
+    'SEO-8.1.1': function (doc, archivos) {
+      politica(archivos, ['GPTBot']);
+      return '¡Bien! ChatGPT puede encontrarte, y pides que no entrenen con tu contenido.';
+    },
+    'SEO-8.1.2': function (doc, archivos) {
+      politica(archivos, ['GPTBot', 'ClaudeBot']);
+      return '¡Eso es! Ahora te encuentran los que buscan y no entran los que entrenan.';
+    },
+    'SEO-8.1.3': function (doc, archivos) {
+      var r = politica(archivos, ['GPTBot', 'ClaudeBot', 'Google-Extended']);
+      if (r.filter(function (x) { return x.campo === 'disallow' && x.valor === '/'; }).length > 1) falta('Funciona, pero repites la misma regla. Pon los tres User-agent seguidos y un solo «Disallow: /» debajo.');
+      return '¡Muy bien! Tres nombres, una regla.';
+    },
+    'SEO-8.2.1': function (doc, archivos) {
+      politica(archivos, []);
+      ['GPTBot', 'ClaudeBot'].forEach(function (a) {
+        A.noEntra(archivos, a, ['/cursos/', '/cursos/python', '/admin/']);
+        A.entra(archivos, a, ['/blog/', '/blog/hola']);
+      });
+      return '¡Bien! Los cursos quedan aparte y el blog, abierto a todos.';
+    },
+    'SEO-8.2.2': function (doc, archivos) {
+      politica(archivos, ['GPTBot', 'ClaudeBot']);
+      return '¡Salvado! Google vuelve a entrar, y las reglas dicen exactamente a quién le hablas.';
+    },
+    'SEO-8.2.3': function (doc, archivos) {
+      politica(archivos, ['GPTBot']);
+      return '¡Bien visto! Los buscadores de IA leen lo mismo que los demás.';
+    },
+    'SEO-8.3.1': function (doc, archivos) {
+      politica(archivos, ['Google-Extended']);
+      return '¡Exacto! Fuera del entrenamiento de Gemini y dentro del buscador.';
+    },
+    'SEO-8.3.2': function (doc, archivos) {
+      politica(archivos, []);
+      var r = todos(doc, 'p, li, div').filter(function (x) { return /\b1b 2a 3c 4d\b/.test(texto(x)); }).pop();
+      if (!r) falta('Las respuestas deben seguir en la página: el alumno las necesita.');
+      var caja = r.closest('div[data-nosnippet], span[data-nosnippet], section[data-nosnippet]');
+      if (!caja) falta(r.closest('[data-nosnippet]') ? 'data-nosnippet solo vale en <div>, <span> o <section>. Envuelve el párrafo en un <div data-nosnippet>.' : 'Las respuestas todavía pueden salir en el resumen. Envuélvelas en un <div data-nosnippet>.');
+      if (/diez preguntas/.test(texto(caja))) falta('El <div data-nosnippet> tapa también la presentación, que sí quieres mostrar. Envuelve solo las respuestas.');
+      return '¡Muy bien! La página vuelve a Google y las respuestas se quedan en ella.';
+    },
+    'SEO-8.3.3': function (doc, archivos) {
+      var r = politica(archivos, ['GPTBot', 'ClaudeBot', 'Google-Extended']);
+      BUSCAN.concat('cualquiera').forEach(function (a) { A.noEntra(archivos, a, ['/materiales/', '/materiales/semana-1.pdf']); });
+      A.lineaSitemap(r);
+      return '¡Muy bien! Cualquiera que lea ese archivo entiende qué decidiste.';
+    },
+    'SEO-8.4.1': function (doc, archivos) {
+      conEnlaces(llms(archivos), ['/cursos/python']);
+      return '¡Bien! Corto, claro y fácil de leer para una persona o una máquina.';
+    },
+    'SEO-8.4.2': function (doc, archivos) {
+      conEnlaces(llms(archivos), ['/cursos/python']);
+      politica(archivos, ['GPTBot']);
+      return '¡Eso es! La regla está donde los robots la buscan.';
+    },
+    'SEO-8.4.3': function (doc, archivos) {
+      var e = llms(archivos);
+      if (e.some(function (x) { return x.indexOf('/admin') === 0; })) falta('llms.txt enlaza el panel privado. Ahí solo van páginas públicas.');
+      conEnlaces(e, ['/cursos/python', '/cursos/linux', '/cursos/web']);
+      if (/\bprimer(o|os|a|as)?\b|\bgoogle\b/.test(plano(archivos['llms.txt']))) falta('El resumen promete un puesto en Google, y Google ni siquiera lee este archivo. Cuenta qué es Academia Sol.');
+      politica(archivos, ['GPTBot', 'ClaudeBot']);
+      return '¡Nivel completado! Decides quién entra, para qué, y te presentas sin prometer magia.';
+    }
+  });
+
   root.SeoComprobar.agregar({
     'SEO-7.1.1': function (doc) {
       responde(pregunta(doc, /\bdura\b|semanas|duracion/, '¿Cuánto dura el curso?'), SEMANAS, 'cuánto dura: 8 semanas');

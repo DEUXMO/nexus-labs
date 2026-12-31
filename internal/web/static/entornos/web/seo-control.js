@@ -91,6 +91,9 @@
     if (!metaRobots(doc, nombre).some(function (x) { return x === 'noindex' || x === 'none'; })) falta('A ' + nombre + ' le falta <meta name="robots" content="noindex"> dentro de <head>. Es la orden que saca una página de Google.');
   }
 
+  // SEO-8 y SEO-10 vuelven a mirar robots.txt.
+  A.robots = robots; A.entra = entra; A.noEntra = noEntra; A.lineaSitemap = lineaSitemap; A.puede = puede;
+
   // ---- SEO-5: páginas repetidas, privadas y enlaces de otros ----
   var NEXUS = 'https://nexuslabs.example';
   function rel(el) { return (el.getAttribute('rel') || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
