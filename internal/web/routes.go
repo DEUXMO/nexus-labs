@@ -1,11 +1,16 @@
 package web
 
-import "github.com/DEUXMO/nexus-labs/internal/contenido"
+import (
+	"cmp"
+
+	"github.com/DEUXMO/nexus-labs/internal/contenido"
+)
 
 // Route es una ruta de aprendizaje (un curso), tal como la enseña la parte web. Sus datos salen de la ficha del curso.
 type Route struct {
 	Slug        string
 	Name        string
+	Corto       string // el nombre donde no cabe entero, como en el radar
 	Summary     string // una frase: qué sabrás hacer al terminar
 	Niveles     int    // cuántos niveles tiene su curso (lo cuenta Server.rutas; no se escribe a mano)
 	Flag        string // interruptor opcional propio del curso además de «aula»
@@ -44,7 +49,7 @@ func (s *Server) rutas() []Route {
 func rutasDe(cursos map[string]*contenido.Curso) []Route {
 	var out []Route
 	for _, c := range contenido.EnOrden(cursos) {
-		out = append(out, Route{Slug: c.Slug, Name: c.Nombre, Summary: c.Ficha.Resumen, Flag: c.Ficha.Interruptor})
+		out = append(out, Route{Slug: c.Slug, Name: c.Nombre, Corto: cmp.Or(c.Ficha.Corto, c.Nombre), Summary: c.Ficha.Resumen, Flag: c.Ficha.Interruptor})
 	}
 	return out
 }

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -11,9 +12,11 @@ import (
 // Ficha es lo que la parte web necesita saber de una ruta, además de sus niveles. Va al principio de su
 // indice.json, para que una ruta nueva o un cambio en una se quede en su carpeta.
 type Ficha struct {
+	Corto       string     `json:"corto,omitempty"`       // el nombre donde no cabe entero, como en el radar; vacío si cabe
 	Resumen     string     `json:"resumen"`               // una frase: qué sabrás hacer al terminar
 	Orden       int        `json:"orden"`                 // orden recomendado; de 10 en 10, para poder meter una en medio
 	Interruptor string     `json:"interruptor,omitempty"` // el suyo, además de «aula»; vacío si no tiene
+	Sigla       string     `json:"sigla"`                 // de 2 a 5 letras; identifica la ruta en el folio de sus constancias
 	Prefijos    []string   `json:"prefijos"`              // con qué empiezan los IDs de sus niveles (LOG en LOG-1); no se comparten ni cambian
 	Guias       []Guia     `json:"-"`                     // la guía rápida, de su guia.json
 	MotorReal   *MotorReal `json:"motor_real,omitempty"`  // si algunos de sus retos pueden abrirse con el programa de verdad
@@ -34,9 +37,12 @@ func EnOrden(cursos map[string]*Curso) []*Curso {
 	})
 }
 
+// sigla es la forma que admite el folio (certificates_folio_check en la base de datos).
+var sigla = regexp.MustCompile(`^[A-Z]{2,5}$`)
+
 // revisarFichas falla si a una ruta le falta algo en su ficha o choca con otra.
 func revisarFichas(cursos map[string]*Curso) error {
-	ordenes, prefijos, guias, motores := map[int]string{}, map[string]string{}, map[string]string{}, map[string]string{}
+	ordenes, siglas, prefijos, guias, motores := map[int]string{}, map[string]string{}, map[string]string{}, map[string]string{}, map[string]string{}
 	for _, c := range EnOrden(cursos) {
 		mal := func(formato string, args ...any) error {
 			return fmt.Errorf("%s/indice.json: "+formato, append([]any{c.Slug}, args...)...)
@@ -51,10 +57,14 @@ func revisarFichas(cursos map[string]*Curso) error {
 			return mal("falta «orden»")
 		case ordenes[f.Orden] != "":
 			return mal("el orden %d ya es de %s", f.Orden, ordenes[f.Orden])
+		case !sigla.MatchString(f.Sigla):
+			return mal("«sigla» debe tener de 2 a 5 letras mayúsculas, no %q", f.Sigla)
+		case siglas[f.Sigla] != "":
+			return mal("la sigla %s ya es de %s", f.Sigla, siglas[f.Sigla])
 		case len(f.Prefijos) == 0:
 			return mal("falta «prefijos»")
 		}
-		ordenes[f.Orden] = c.Slug
+		ordenes[f.Orden], siglas[f.Sigla] = c.Slug, c.Slug
 		for _, p := range f.Prefijos {
 			if otra, repetido := prefijos[p]; repetido || p == "" {
 				return mal("el prefijo %q está vacío o ya es de %s", p, otra)
