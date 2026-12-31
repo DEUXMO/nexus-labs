@@ -118,7 +118,7 @@ for (const vista of vistas) {
     const rutas = await page.locator('#rutas li.ruta').count();
     ok(`${id}: 8 rutas`, rutas === 8, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
-    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 8, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -256,14 +256,14 @@ for (const vista of vistas) {
     const ficha = async () => (await page.locator('.radar-ficha:visible h3').allTextContents()).join();
     ok(`${id}: el radar abre en la ruta donde sigues`, (await ficha()) === 'Programación', await ficha());
     // La posición la da la página: en WebKit, boundingBox() de Playwright sitúa mal los textos de un SVG.
-    const punto = await page.locator('.radar-punto-4 .radar-nombre').evaluate((e) => {
+    const punto = await page.locator('.radar-punto-5 .radar-nombre').evaluate((e) => {
       e.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = e.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.click(punto.x, punto.y);
     ok(`${id}: tocar el radar elige esa ruta`, (await ficha()) === 'Git', await ficha());
-    await page.locator('#eje-4').press('ArrowUp');
+    await page.locator('#eje-5').press('ArrowUp');
     ok(`${id}: la lista del radar se maneja con el teclado`, (await ficha()) === 'Bases de datos', await ficha());
     const fuera = await page.locator('.radar').evaluate((r) => [...r.querySelectorAll('.radar-lado *')].filter((e) => e.offsetParent && !e.closest('.solo-lectores') && e.getBoundingClientRect().right > r.getBoundingClientRect().right).length);
     ok(`${id}: nada se sale de la tarjeta del radar`, fuera === 0, String(fuera));
