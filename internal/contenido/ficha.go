@@ -12,14 +12,15 @@ import (
 // Ficha es lo que la parte web necesita saber de una ruta, además de sus niveles. Va al principio de su
 // indice.json, para que una ruta nueva o un cambio en una se quede en su carpeta.
 type Ficha struct {
-	Corto       string     `json:"corto,omitempty"`       // el nombre donde no cabe entero, como en el radar; vacío si cabe
-	Resumen     string     `json:"resumen"`               // una frase: qué sabrás hacer al terminar
-	Orden       int        `json:"orden"`                 // orden recomendado; de 10 en 10, para poder meter una en medio
-	Interruptor string     `json:"interruptor,omitempty"` // el suyo, además de «aula»; vacío si no tiene
-	Sigla       string     `json:"sigla"`                 // de 2 a 5 letras; identifica la ruta en el folio de sus constancias
-	Prefijos    []string   `json:"prefijos"`              // con qué empiezan los IDs de sus niveles (LOG en LOG-1); no se comparten ni cambian
-	Guias       []Guia     `json:"-"`                     // la guía rápida, de su guia.json
-	MotorReal   *MotorReal `json:"motor_real,omitempty"`  // si algunos de sus retos pueden abrirse con el programa de verdad
+	Corto       string     `json:"corto,omitempty"`               // el nombre donde no cabe entero, como en el radar; vacío si cabe
+	Resumen     string     `json:"resumen"`                       // una frase: qué sabrás hacer al terminar
+	Orden       int        `json:"orden"`                         // orden recomendado; de 10 en 10, para poder meter una en medio
+	Interruptor string     `json:"interruptor,omitempty"`         // el suyo, además de «aula»; vacío si no tiene
+	Sigla       string     `json:"sigla"`                         // de 2 a 5 letras; identifica la ruta en el folio de sus constancias
+	Prefijos    []string   `json:"prefijos"`                      // con qué empiezan los IDs de sus niveles (LOG en LOG-1); no se comparten ni cambian
+	Guias       []Guia     `json:"-"`                             // la guía rápida, de su guia.json
+	SinResumen  bool       `json:"niveles_sin_resumen,omitempty"` // sus tarjetas de nivel van sin la frase de descripción
+	MotorReal   *MotorReal `json:"motor_real,omitempty"`          // si algunos de sus retos pueden abrirse con el programa de verdad
 }
 
 // MotorReal dice qué entorno abre el programa de verdad en lugar del simulador, y en qué retos.
