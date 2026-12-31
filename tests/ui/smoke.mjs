@@ -2467,6 +2467,77 @@ if (process.env.CATALOGO) {
   }));
 }
 
+// Entrar con Google, con el Google de prueba del servidor. «responde» es lo que contesta esa persona en su pantalla.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `google-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const correo = (quien) => `${id}-${quien}-${NAVEGADOR}-${Date.now()}@ejemplo.com`;
+    const cabe = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    // Sigue el botón hasta la pantalla de Google (la de prueba contesta «cancelado» si no se le dice quién es).
+    const conGoogle = async (quien) => {
+      const pide = await page.request.get(OTRO + await page.getAttribute('a[href="/auth/google"]', 'href'), { maxRedirects: 0 });
+      await ir(page, OTRO + pide.headers().location + (quien ? `&nombre=Ana+Ruiz&correo=${encodeURIComponent(quien)}` : ''));
+    };
+    await ir(page, OTRO + '/entrar');
+    ok(`${id}: Entrar ofrece Google y el correo`, (await page.innerText('.boton-google')).includes('Continuar con Google') && await page.isVisible('#correo'));
+    await cabe('entrar');
+    await conGoogle('');
+    ok(`${id}: al cancelar se explica y se puede seguir`, (await page.innerText('.aviso-error')).includes('Cancelaste') && (await page.innerText('.boton-google')).includes('Reintentar'));
+    await cabe('cancelado');
+
+    // Alguien nuevo: crea la cuenta, pone una contraseña y desvincula.
+    const nueva = correo('nueva');
+    await ir(page, OTRO + '/crear-cuenta');
+    await cabe('crear cuenta');
+    await conGoogle(nueva);
+    ok(`${id}: crea la cuenta y saluda por su nombre`, page.url().includes('/inicio?bienvenida=1') && (await page.innerText('main')).includes('Ana'));
+    await ir(page, OTRO + '/cuenta');
+    ok(`${id}: sin contraseña no se puede desvincular`, (await page.locator('#form-desvincular').count()) === 0 && (await page.innerText('#acceso')).includes('Sin configurar'));
+    await cabe('cuenta solo Google');
+    await page.fill('#clave', 'una frase larga');
+    await page.click('form[action="/cuenta/clave"] button[type=submit]');
+    await page.waitForURL(/clave=guardada/);
+    await page.click('#form-desvincular button');
+    ok(`${id}: desvincular pregunta antes`, await page.isVisible('#dialogo-desvincular'));
+    await page.screenshot({ path: `${OUT}${id}-desvincular.png` });
+    await page.click('#dialogo-desvincular [data-cerrar]');
+    ok(`${id}: cancelar no cambia nada`, !(await page.isVisible('#dialogo-desvincular')) && (await page.innerText('#acceso')).includes('Conectada'));
+    await page.click('#form-desvincular button');
+    await page.click('#dialogo-desvincular button[type=submit]');
+    await page.waitForURL(/google=desvinculada/);
+    ok(`${id}: queda la contraseña`, (await page.innerText('#acceso')).includes('Sin conectar'));
+    await page.request.post(OTRO + '/salir', { headers: { Origin: OTRO } });
+
+    // Ahora ese correo tiene cuenta con contraseña: Google la pide una vez y después entra directo.
+    await ir(page, OTRO + '/entrar');
+    await conGoogle(nueva);
+    ok(`${id}: una cuenta que ya existía pide su contraseña`, page.url().endsWith('/auth/google/vincular'));
+    await page.fill('#clave', 'no es la mía');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('.aviso-error');
+    await cabe('vincular');
+    await page.fill('#clave', 'una frase larga');
+    await page.click('main form button.boton-principal');
+    await page.waitForURL(/\/inicio/);
+    await page.request.post(OTRO + '/salir', { headers: { Origin: OTRO } });
+    await ir(page, OTRO + '/entrar');
+    await conGoogle(nueva);
+    ok(`${id}: después entra directo`, page.url().endsWith('/inicio'));
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+}
+
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
 if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
   await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {

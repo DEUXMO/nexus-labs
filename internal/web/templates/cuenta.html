@@ -115,12 +115,43 @@
   </section>
   {{end}}
 
+  {{with .Google}}
+  <section class="cuenta-bloque" id="acceso" aria-labelledby="titulo-acceso">
+    <h2 id="titulo-acceso">Métodos de acceso</h2>
+    {{with .Listo}}<p class="aviso-listo" role="status">{{.}}</p>{{end}}
+    {{with .Fallo}}<div class="aviso-error" role="alert"><span class="aviso-icono" aria-hidden="true">!</span><p>{{.}}</p></div>{{end}}
+    <ul class="metodos">
+      <li>
+        <span class="metodo-icono">{{template "logo-google"}}</span>
+        <div class="metodo-texto"><h3>Cuenta de Google</h3><p class="cuenta-detalle">{{with .Vinculada}}{{.Correo}} · Conectada el {{$.Cuenta.Google.Fecha}}{{else}}Entra con un clic. Tiene que ser la de tu correo, {{$.Usuario.Correo}}.{{end}}</p></div>
+        <strong class="metodo-estado{{if .Vinculada}} metodo-activo{{end}}">{{if .Vinculada}}Conectada{{else}}Sin conectar{{end}}</strong>
+        {{if .Vinculada}}{{if not $.Cuenta.SinClave}}
+        <form method="post" action="/cuenta/google/desvincular" id="form-desvincular"><button class="boton boton-peligro" type="submit">Desvincular Google</button></form>
+        {{end}}{{else}}<a class="boton boton-secundario" href="/auth/google">Conectar Google</a>{{end}}
+      </li>
+      <li>
+        <span class="metodo-icono" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <div class="metodo-texto"><h3>Contraseña</h3><p class="cuenta-detalle">{{if $.Cuenta.SinClave}}Crea una para poder entrar también con tu correo. Hasta entonces no puedes desvincular Google.{{else}}Entras con tu correo y tu contraseña.{{end}}</p></div>
+        <strong class="metodo-estado{{if not $.Cuenta.SinClave}} metodo-activo{{end}}">{{if $.Cuenta.SinClave}}Sin configurar{{else}}Activa{{end}}</strong>
+        <a class="boton boton-secundario" href="#titulo-clave">{{if $.Cuenta.SinClave}}Crear contraseña{{else}}Cambiar contraseña{{end}}</a>
+      </li>
+    </ul>
+    {{if and .Vinculada (not $.Cuenta.SinClave)}}
+    <dialog class="dialogo-google" id="dialogo-desvincular" aria-labelledby="titulo-desvincular">
+      <h2 id="titulo-desvincular">¿Desvincular tu cuenta de Google?</h2>
+      <p>Seguirás entrando con {{$.Usuario.Correo}} y tu contraseña, sin perder ningún reto, racha ni XP. Puedes volver a conectarla cuando quieras.</p>
+      <div class="dialogo-acciones"><button class="boton boton-secundario" type="button" data-cerrar>Cancelar</button><button class="boton boton-peligro" type="submit" form="form-desvincular">Sí, desvincular</button></div>
+    </dialog>
+    {{end}}
+  </section>
+  {{end}}
+
   <section class="cuenta-bloque" aria-labelledby="titulo-clave">
-    <h2 id="titulo-clave">Cambiar tu contraseña</h2>
+    <h2 id="titulo-clave">{{if .SinClave}}Crear tu contraseña{{else}}Cambiar tu contraseña{{end}}</h2>
     {{if .Guardada}}<p class="aviso-listo" role="status">Guardamos tu contraseña nueva. Se cerró tu sesión en los demás equipos.</p>{{end}}
     {{template "aviso" $}}
     <form method="post" action="/cuenta/clave" novalidate>
-      <div class="campo">
+      {{if not .SinClave}}<div class="campo">
         <label for="clave-actual">Contraseña actual</label>
         <div class="campo-clave">
           <input id="clave-actual" name="clave-actual" type="password" required autocomplete="current-password" maxlength="200"
@@ -128,7 +159,7 @@
           <button class="mostrar-clave" type="button" aria-controls="clave-actual" aria-pressed="false" hidden>Mostrar</button>
         </div>
         {{with index $.Errores "clave-actual"}}<p class="campo-ayuda campo-ayuda-error" id="clave-actual-ayuda">{{.}}</p>{{end}}
-      </div>
+      </div>{{end}}
       {{template "campo-clave" (dict "Etiqueta" "Contraseña nueva" "Autocompletar" "new-password" "Minimo" true "Regla" true "Ayuda" (index $.Errores "clave") "Invalido" (ne (index $.Errores "clave") "") "Foco" (ne (index $.Errores "clave") ""))}}
       <p class="cuenta-detalle">Al guardarla se cierra tu sesión en los demás equipos.</p>
       <button class="boton boton-principal" type="submit"{{if $.Bloqueado}} disabled{{end}}>Guardar contraseña</button>

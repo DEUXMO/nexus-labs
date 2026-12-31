@@ -25,6 +25,7 @@ import (
 	"github.com/DEUXMO/nexus-labs/internal/db"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 	"github.com/DEUXMO/nexus-labs/internal/fuentes"
+	"github.com/DEUXMO/nexus-labs/internal/google"
 	"github.com/DEUXMO/nexus-labs/internal/progreso"
 	"github.com/DEUXMO/nexus-labs/internal/web"
 )
@@ -108,6 +109,14 @@ func run() error {
 		log.Info("sin BREVO_API_KEY: «¿Olvidaste tu contraseña?» queda oculto")
 	}
 
+	var conGoogle google.Proveedor
+	switch {
+	case cfg.GoogleID != "":
+		conGoogle = google.Cliente{ID: cfg.GoogleID, Secreto: cfg.GoogleSecreto}
+	case !cfg.Production():
+		conGoogle = &google.Prueba{}
+	}
+
 	interruptores := flags.Parse(cfg.Flags)
 	if len(cfg.AdminEmails) > 0 && (enviador == nil || cfg.SitioURL == "" || !interruptores.On("recuperar-clave")) {
 		log.Warn("ADMIN_EMAILS no puede dar el rol administrador: hace falta «¿Olvidaste tu contraseña?» (interruptor recuperar-clave, BREVO_API_KEY y SITIO_URL)")
@@ -127,6 +136,7 @@ func run() error {
 		Correo:      enviador,
 		Buzon:       buzon,
 		SitioURL:    cfg.SitioURL,
+		Google:      conGoogle,
 	})
 	if err != nil {
 		return err

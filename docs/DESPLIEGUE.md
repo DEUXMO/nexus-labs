@@ -93,6 +93,24 @@ Brevo (gratis: 300 correos al día). Sin estas variables, el enlace «¿Olvidast
 Sin dominio propio, algunos correos pueden llegar a «correo no deseado»; la pantalla ya avisa de revisarlo.
 Para apagarlo, quita `recuperar-clave` de `FLAGS`.
 
+## Entrar con Google
+
+Gratis y opcional: el correo y la contraseña siguen funcionando siempre. Sin las dos claves, el botón no aparece.
+
+1. Entra en console.cloud.google.com con tu cuenta y crea un proyecto (por ejemplo «nexus-labs»).
+2. Menú → *APIs & Services* → *OAuth consent screen* (pantalla de consentimiento): pon el nombre «NEXUS LABS», tu
+   correo de contacto y público *External* (externo). No añadas permisos: bastan nombre y correo.
+3. En *Audience* (público) pulsa *Publish app* (publicar). Si se queda en pruebas, solo entran los correos que apuntes.
+4. *Clients* → *Create client* → tipo *Web application*. En *Authorized redirect URIs* (direcciones de retorno) pon
+   la del servicio seguida de `/auth/google/callback`, por ejemplo
+   `https://nexus-labs-xxxx.onrender.com/auth/google/callback`. Tiene que ser idéntica; el panel `/admin` la enseña.
+5. En Render: servicio `nexus-labs` → *Environment* → añade `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` con lo que
+   te dio Google (el segundo es **secreto**; nunca en chats ni en el repositorio). `SITIO_URL` ya debe estar.
+6. En `FLAGS` añade `oauth-google` → *Save, rebuild, and deploy*.
+
+Para apagarlo, quita `oauth-google` de `FLAGS`: desaparece el botón y nadie pierde su sesión. Quien creó su cuenta
+con Google y no puso contraseña vuelve a entrar con «¿Olvidaste tu contraseña?», así que deja ese interruptor puesto.
+
 ### Ser administrador de la academia
 
 1. Deja funcionando «¿Olvidaste tu contraseña?» (pasos de arriba).

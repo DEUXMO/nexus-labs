@@ -1,0 +1,28 @@
+{{define "contenido"}}
+<div class="contenedor entrar">
+  <p class="cuenta-volver"><a href="/entrar"><span aria-hidden="true">‹</span> Volver a Entrar</a></p>
+  <div class="entrar-cabeza">
+    <p class="cuenta-antetitulo">Solo esta vez</p>
+    <h1 id="titulo-cuenta">Conecta tu cuenta de Google</h1>
+    <p>Ya tienes una cuenta en NEXUS LABS con ese correo. Confirma que es tuya y después entras de cualquiera de las dos formas.</p>
+  </div>
+  <div class="entrar-avance">
+    <section class="entrar-primera" aria-labelledby="titulo-motivo">
+      <h2 id="titulo-motivo">Por qué pedimos este paso</h2>
+      <p>Así nadie más puede unir su Google a tu cuenta. Tu avance, tu racha y tus XP siguen igual.</p>
+    </section>
+  </div>
+  <section class="cuenta-tarjeta" aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos">Confirma tu contraseña</h2>
+    <p class="cuenta-detalle vincular-correo"><strong>{{.VincularCorreo}}</strong> · Correo verificado por Google</p>
+    {{if .Bloqueado}}<div class="aviso-espera" role="alert" id="aviso">{{.Aviso}}</div>{{else}}{{template "aviso" .}}{{end}}
+    <form method="post" action="/auth/google/vincular" novalidate>
+      <input type="hidden" name="correo" value="{{.VincularCorreo}}" autocomplete="username">
+      {{template "campo-clave" (dict "Etiqueta" "Contraseña de NEXUS LABS" "Autocompletar" "current-password" "Minimo" false "Ayuda" "" "Marcador" "Tu contraseña" "Olvido" .RecuperarDisponible "Invalido" (ne (index .Errores "clave") "") "Foco" (ne (index .Errores "clave") ""))}}
+      <button class="boton boton-principal boton-ancho" type="submit"{{if .Bloqueado}} disabled{{end}}>{{if .Bloqueado}}Espera 15 minutos{{else}}Confirmar y conectar <span aria-hidden="true">→</span>{{end}}</button>
+      <a class="boton boton-secundario boton-ancho" href="{{if .Usuario}}/cuenta{{else}}/entrar{{end}}">Cancelar</a>
+    </form>
+    <div class="cuenta-pie"><small>Por tu seguridad, tras 5 intentos fallidos hay que esperar 15 minutos.</small></div>
+  </section>
+</div>
+{{end}}

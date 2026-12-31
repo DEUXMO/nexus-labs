@@ -140,6 +140,12 @@ var Known = map[string]Flag{
 		Criterio:    "Con el candado puesto en una ruta durante dos semanas, ningún alumno pierde el acceso a un nivel que ya había empezado y nadie queda sin un nivel abierto",
 		Revisar:     "2027-06-30",
 	},
+	"oauth-google": {
+		Descripcion: "Entrar y crear cuenta con Google, además del correo y la contraseña (Etapa 26). Necesita GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET",
+		Dueno:       "DEUXMO",
+		Criterio:    "Con las credenciales reales: crear cuenta, entrar, vincular una cuenta que ya existía, desvincular y cancelar funcionan en computador y en móvil",
+		Revisar:     "2027-06-30",
+	},
 	"migracion-v1": {
 		Descripcion: "Traer a esta academia los retos hechos en la versión anterior, con su archivo de respaldo (Etapa 25)",
 		Dueno:       "DEUXMO",

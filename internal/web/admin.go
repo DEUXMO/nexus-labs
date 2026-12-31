@@ -41,6 +41,7 @@ type vistaAdmin struct {
 
 	Fuentes *vistaFuentes // nil si no se pudieron leer
 
+	Google    *adminGoogle    // nil con «oauth-google» apagado y sin ninguna cuenta
 	Traslados *adminTraslados // nil con «migracion-v1» apagado y sin ninguno
 
 	// Página de cuentas (/admin/cuentas).
@@ -378,6 +379,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			Candado:       s.candadoAdmin(r.URL.Query().Get("confirmar")),
 			Actividad:     s.actividadAdmin(cambios),
 			Fuentes:       oficiales,
+			Google:        s.googleAdmin(r),
 			Traslados:     s.trasladosAdmin(r),
 			SinBase:       s.db != nil && !baseActiva,
 			Aviso:         aviso,
