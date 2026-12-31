@@ -464,5 +464,41 @@
       "journalctl -u nexus\nchmod 600 config/app.conf\nsudo systemctl start nexus",
       "chmod 600 config/app.conf\nsudo systemctl start nexus\nsudo systemctl enable nexus"
     ]
+  },
+  "LIN-16.1.1": {
+    "inicial": "whoami\n",
+    "solucion": "crontab -l",
+    "trampas": [
+      "crontab",
+      "cat tareas.cron",
+      "crontab -e"
+    ]
+  },
+  "LIN-16.2.1": {
+    "inicial": "crontab -l\n",
+    "solucion": "crontab -l > tareas.cron\necho '0 3 * * * bash scripts/backup.sh' >> tareas.cron\ncrontab tareas.cron",
+    "trampas": [
+      "echo '0 3 * * * bash scripts/backup.sh' > tareas.cron\ncrontab tareas.cron",
+      "crontab -l > tareas.cron\necho '3 0 * * * bash scripts/backup.sh' >> tareas.cron\ncrontab tareas.cron",
+      "crontab -l > tareas.cron\necho '0 3 * * * bash scripts/backup.sh' >> tareas.cron"
+    ]
+  },
+  "LIN-16.3.1": {
+    "inicial": "ls -la\n",
+    "solucion": "ssh-keygen -t ed25519\ncat ~/.ssh/id_ed25519.pub",
+    "trampas": [
+      "ssh-keygen -t ed25519",
+      "ssh-keygen -t ed25519\ncat ~/.ssh/id_ed25519",
+      "cat ~/.ssh/id_ed25519.pub"
+    ]
+  },
+  "LIN-16.4.1": {
+    "inicial": "ssh-keygen -t ed25519\n",
+    "solucion": "ssh-keygen -t ed25519\nssh-copy-id alumno@respaldo\nscp config/app.conf alumno@respaldo:respaldos/\nssh alumno@respaldo ls respaldos",
+    "trampas": [
+      "ssh-keygen -t ed25519\nscp config/app.conf alumno@respaldo:respaldos/\nssh alumno@respaldo ls respaldos",
+      "ssh-keygen -t ed25519\nssh-copy-id alumno@respaldo\nssh alumno@respaldo ls respaldos",
+      "ssh-keygen -t ed25519\nssh-copy-id alumno@respaldo\nscp config/app.conf alumno@respaldo:respaldos/"
+    ]
   }
 }

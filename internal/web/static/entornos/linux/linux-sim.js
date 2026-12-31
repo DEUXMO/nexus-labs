@@ -205,6 +205,9 @@
       paquetes: Object.create(null),
       aptListo: false,
       pidSig: 801,
+      crontab: null,
+      sesion: null,
+      maquinas: null,
       servicios: {
         nexus: { desc: 'Aplicación NEXUS Labs', activo: true, habilitado: true, fallo: false, pid: 320, proc: 'nexus-server', desde: 'lun 2026-12-21 09:00:01 -05', veces: 0, reinicios: 0 },
         nginx: { desc: 'A high performance web server', activo: true, habilitado: true, fallo: false, pid: 101, proc: 'nginx', desde: 'lun 2026-12-21 08:59:58 -05', veces: 0, reinicios: 0 },
@@ -442,6 +445,234 @@
       if (/\)[+*?{]/.test(src) || (src.replace(/\\./g, '').match(/[+*{]/g) || []).length > 4) throw fallo('grep: ese patrón es demasiado complicado para esta práctica.');
       if (op.w) src = '(?<!\\w)(?:' + src + ')(?!\\w)';
       try { return new RegExp(src, op.i ? 'i' : ''); } catch (x) { throw fallo('grep: el patrón «' + p + '» no es válido.'); }
+    }
+
+    // ---------- cron, ssh y scp (LIN-16) ----------
+    // crontab guarda las tareas y dice cuándo toca la próxima (la práctica no espera de verdad).
+    // ssh y scp llegan a un segundo equipo de práctica, «respaldo», que vive dentro del mismo simulador.
+    var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+    var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    var CAMPOS = [['minuto', 0, 59], ['hora', 0, 23], ['día del mes', 1, 31], ['mes', 1, 12], ['día de la semana', 0, 7]];
+
+    function campoCron(txt, c) {
+      var nombre = c[0], min = c[1], max = c[2];
+      var vale = Object.create(null);
+      txt.split(',').forEach(function (parte) {
+        var m = /^(\*|(\d+)(?:-(\d+))?)(?:\/(\d+))?$/.exec(parte);
+        if (!m) throw fallo('crontab: «' + txt + '» no es un ' + nombre + ' válido. Usa un número, *, */5 o 1-5.');
+        var a = m[1] === '*' ? min : Number(m[2]);
+        var b = m[1] === '*' ? max : m[3] !== undefined ? Number(m[3]) : a;
+        var paso = m[4] !== undefined ? Number(m[4]) : 1;
+        if (m[4] !== undefined && m[1] !== '*' && m[3] === undefined) b = max;
+        if (a < min || b > max || a > b || paso < 1) throw fallo('crontab: en el ' + nombre + ' van números del ' + min + ' al ' + max + ', no «' + parte + '».');
+        for (var v = a; v <= b; v += paso) vale[c[0] === 'día de la semana' && v === 7 ? 0 : v] = true;
+      });
+      return { todo: txt === '*', vale: vale };
+    }
+
+    function leerCrontab(texto) {
+      var tareas = [];
+      aLineas(texto).forEach(function (l, i) {
+        var t = l.trim();
+        if (!t || t[0] === '#') return;
+        if (/^[A-Za-z_]\w*=/.test(t)) return;
+        var p = t.split(/\s+/);
+        if (p[0][0] === '@') throw fallo('crontab: en esta práctica se escriben los 5 campos, por ejemplo 0 3 * * * en lugar de ' + p[0] + '.');
+        if (p.length < 6) throw fallo('crontab: la línea ' + (i + 1) + ' necesita 5 campos de tiempo y luego la orden, por ejemplo 0 3 * * * bash scripts/backup.sh.');
+        tareas.push({ campos: p.slice(0, 5).map(function (x, k) { return campoCron(x, CAMPOS[k]); }), orden: p.slice(5).join(' '), linea: t });
+        if (tareas.length > 20) throw fallo('crontab: demasiadas tareas para esta práctica.');
+      });
+      return tareas;
+    }
+
+    // La próxima vez que toca, contando desde la hora de la práctica (lun 21 dic 2026, 09:05).
+    function proxima(t) {
+      var f = t.campos;
+      var d = new Date(Date.UTC(2026, 11, 21, 9, 6));
+      for (var i = 0; i < 60 * 24 * 400; i++) {
+        var dia = f[2].todo || f[4].todo ? (f[2].vale[d.getUTCDate()] && f[4].vale[d.getUTCDay()]) : (f[2].vale[d.getUTCDate()] || f[4].vale[d.getUTCDay()]);
+        if (!f[3].vale[d.getUTCMonth() + 1] || !dia) { d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0)); i += 1439; continue; }
+        if (f[1].vale[d.getUTCHours()] && f[0].vale[d.getUTCMinutes()]) {
+          return DIAS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MESES[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+        }
+        d = new Date(d.getTime() + 60000);
+      }
+      return 'nunca (esa fecha no existe)';
+    }
+
+    function crontabCmd(args, entrada, pantalla, e) {
+      if (st.sesion) throw fallo('crontab: en esta práctica las tareas se programan en nexus-srv. Sal con exit.');
+      if (args[0] === '-e') throw fallo('crontab: -e abre un editor y aquí no hay. Escribe las líneas en un archivo con echo y luego crontab archivo.');
+      if (args[0] === '-l') {
+        if (args.length > 1) throw fallo('crontab: -l va solo.');
+        if (st.crontab === null) { e.codigo = 1; e.push('no crontab for alumno'); return ''; }
+        return st.crontab;
+      }
+      if (args[0] === '-r') { st.crontab = null; return ''; }
+      if (args.length !== 1 || args[0][0] === '-') throw fallo('crontab: usa crontab -l para ver, crontab archivo para instalar o crontab -r para borrar.');
+      var texto = args[0] === '-' ? entrada || '' : leerPara('crontab', args[0]);
+      var tareas = leerCrontab(texto);
+      st.crontab = texto && !/\n$/.test(texto) ? texto + '\n' : texto;
+      if (!tareas.length) return 'crontab: instalada sin tareas.\n';
+      return 'crontab: ' + tareas.length + (tareas.length === 1 ? ' tarea instalada.' : ' tareas instaladas.') + ' Próximas veces (solo en esta práctica):\n' +
+        tareas.map(function (t) { return '  ' + proxima(t) + '  →  ' + t.orden + '\n'; }).join('');
+    }
+
+    function crearRespaldo() {
+      var raiz = crearDir('755');
+      var home = crearDir('755');
+      var alumno = crearDir('755');
+      alumno.hijos['LEEME.txt'] = crearArchivo('Servidor de respaldos. Guarda las copias en respaldos/.\n', '644');
+      alumno.hijos['respaldos'] = crearDir('755');
+      alumno.hijos['respaldos'].hijos['app-2026-12-20.conf'] = crearArchivo('APP_NAME=nexus-labs\nPORT=3000\n', '600');
+      home.hijos['alumno'] = alumno;
+      raiz.hijos['home'] = home;
+      return { raiz: raiz, hostname: 'respaldo' };
+    }
+
+    function hostDe(cmd, destino) {
+      var m = /^(?:([A-Za-z_][\w.-]*)@)?([\w.-]+)$/.exec(destino || '');
+      if (!m) throw fallo(cmd + ': escribe el equipo así: alumno@respaldo.');
+      var host = m[2] === '10.0.0.20' ? 'respaldo' : m[2];
+      if (host !== 'respaldo') throw fallo(cmd + ': Could not resolve hostname ' + m[2] + ': Nombre o servicio desconocido. En esta práctica el otro equipo es respaldo.');
+      if (m[1] && m[1] !== 'alumno') throw fallo(cmd + ': ' + m[1] + '@respaldo: Permission denied (publickey). En respaldo solo existe el usuario alumno.');
+      return host;
+    }
+
+    function llavePublica() {
+      var n = nodoEn('/home/alumno/.ssh/id_ed25519.pub') || nodoEn('/home/alumno/.ssh/id_rsa.pub');
+      return n && n.tipo === 'file' ? n.contenido.trim() : null;
+    }
+
+    // Cambia la terminal al otro equipo, o la devuelve.
+    // Como en ssh de verdad, cada entrada empieza en la carpeta de casa del otro equipo.
+    function entrar(host) {
+      var m = st.maquinas[host];
+      st.sesion = { host: host, local: { raiz: st.raiz, cwd: st.cwd, anterior: st.anterior, hostname: st.hostname } };
+      st.raiz = m.raiz; st.cwd = '/home/alumno'; st.anterior = null; st.hostname = m.hostname;
+    }
+    function salir() {
+      var l = st.sesion.local;
+      st.raiz = l.raiz; st.cwd = l.cwd; st.anterior = l.anterior; st.hostname = l.hostname;
+      st.sesion = null;
+    }
+    function autorizado(host) {
+      var pub = llavePublica();
+      var auth = st.maquinas[host].raiz.hijos.home.hijos.alumno;
+      var ssh = auth.hijos['.ssh'];
+      var ak = ssh && ssh.tipo === 'dir' ? ssh.hijos.authorized_keys : null;
+      return !!pub && !!ak && ak.tipo === 'file' && ak.contenido.split('\n').indexOf(pub) >= 0;
+    }
+    function negado(cmd, host) {
+      return fallo(cmd + ': alumno@' + host + ': Permission denied (publickey).' + (llavePublica() ? ' Copia tu llave con ssh-copy-id alumno@' + host + '.' : ' Primero crea tu llave con ssh-keygen -t ed25519.'));
+    }
+
+    function sshKeygenCmd(args) {
+      if (st.sesion) throw fallo('ssh-keygen: crea tu llave en nexus-srv. Sal con exit.');
+      var a = opciones('ssh-keygen', args, 'q', 'tfNC');
+      var tipo = a.op.t || 'ed25519';
+      if (tipo !== 'ed25519' && tipo !== 'rsa') throw fallo('ssh-keygen: usa -t ed25519 (o -t rsa).');
+      var priv = '/home/alumno/.ssh/id_' + tipo;
+      if (a.op.f !== undefined && normalizar(a.op.f) !== priv) throw fallo('ssh-keygen: en esta práctica la llave se guarda en ~/.ssh/id_' + tipo + '.');
+      if (nodoEn(priv)) throw fallo('ssh-keygen: ' + priv + ' ya existe. No la pises: si la borras, pierdes el acceso donde la usabas.');
+      var casa = nodoEn('/home/alumno');
+      if (!casa.hijos['.ssh']) casa.hijos['.ssh'] = crearDir('700');
+      var carpeta = casa.hijos['.ssh'];
+      var huella = tipo === 'rsa' ? 'AAAAB3NzaC1yc2EAAAADAQABAAABgQDNexusPracticaRSA' : 'AAAAC3NzaC1lZDI1NTE5AAAAIGNleHVzLXByYWN0aWNhLWxsYXZlLWRlLWFsdW1ubw';
+      carpeta.hijos['id_' + tipo] = crearArchivo('LLAVE PRIVADA DE PRÁCTICA (no es una llave real). La de verdad nunca se comparte ni se muestra.\n', '600');
+      carpeta.hijos['id_' + tipo + '.pub'] = crearArchivo('ssh-' + tipo + ' ' + huella + ' ' + (a.op.C || 'alumno@nexus-srv') + '\n', '644');
+      return 'Generating public/private ' + tipo + ' key pair.\n' +
+        'Your identification has been saved in ' + priv + '\n' +
+        'Your public key has been saved in ' + priv + '.pub\n' +
+        '(En esta práctica la llave no lleva contraseña: en un servidor real te la pediría.)\n';
+    }
+
+    function sshCopyIdCmd(args) {
+      if (st.sesion) throw fallo('ssh-copy-id: hazlo desde nexus-srv. Sal con exit.');
+      var a = opciones('ssh-copy-id', args, '', 'i');
+      pedir('ssh-copy-id', a.pos, 1, 'el equipo, por ejemplo alumno@respaldo');
+      var host = hostDe('ssh-copy-id', a.pos[0]);
+      var pub = llavePublica();
+      if (!pub) throw fallo('ssh-copy-id: no tienes llave todavía. Créala con ssh-keygen -t ed25519.');
+      if (autorizado(host)) return '/usr/bin/ssh-copy-id: WARNING: All keys were skipped because they already exist on the remote system.\n';
+      var casa = st.maquinas[host].raiz.hijos.home.hijos.alumno;
+      if (!casa.hijos['.ssh']) casa.hijos['.ssh'] = crearDir('700');
+      var ak = casa.hijos['.ssh'].hijos.authorized_keys;
+      if (!ak) ak = casa.hijos['.ssh'].hijos.authorized_keys = crearArchivo('', '600');
+      ak.contenido += pub + '\n';
+      return '(En esta práctica la contraseña de respaldo ya va puesta.)\nNumber of key(s) added: 1\n\nNow try logging into the machine, with: "ssh alumno@' + host + '"\n';
+    }
+
+    function sshCmd(args, entrada, pantalla, e) {
+      if (st.sesion) throw fallo('ssh: ya estás dentro de ' + st.hostname + '. Sal con exit antes de ir a otro equipo.');
+      // Las opciones van antes del equipo; lo que va después es la orden para el otro lado.
+      var a = { op: Object.create(null), pos: [] };
+      var k = 0;
+      for (; k < args.length && args[k][0] === '-'; k++) {
+        if (args[k] !== '-p' && args[k] !== '-i') throw fallo('ssh: la opción «' + args[k] + '» no está en esta práctica.');
+        if (args[k + 1] === undefined) throw fallo('ssh: la opción ' + args[k] + ' necesita un valor.');
+        a.op[args[k][1]] = args[++k];
+      }
+      a.pos = args.slice(k);
+      pedir('ssh', a.pos, 1, 'el equipo, por ejemplo ssh alumno@respaldo');
+      if (a.op.p !== undefined && a.op.p !== '22') throw fallo('ssh: connect to host respaldo port ' + a.op.p + ': Conexión rehusada. respaldo escucha en el puerto 22.');
+      var host = hostDe('ssh', a.pos[0]);
+      if (!autorizado(host)) throw negado('ssh', host);
+      var orden = a.pos.slice(1).join(' ');
+      if (!orden) {
+        entrar(host);
+        return 'Linux respaldo 6.1.0 x86_64\nEstás en respaldo. Para volver a nexus-srv escribe exit.\n';
+      }
+      // ssh equipo orden: corre una sola orden allá y vuelve.
+      if (st.dentro >= 3) throw fallo('ssh: demasiadas órdenes dentro de otras.');
+      entrar(host);
+      st.dentro = (st.dentro || 0) + 1;
+      try {
+        var r = ejecutarLinea(orden);
+        e.codigo = st.codigo;
+        return r.out;
+      } finally {
+        st.dentro--;
+        salir();
+      }
+    }
+
+    function scpCmd(args, entrada, pantalla, e) {
+      if (st.sesion) throw fallo('scp: en esta práctica se usa desde nexus-srv. Sal con exit.');
+      var a = opciones('scp', args, 'r', 'P');
+      if (a.pos.length !== 2) throw fallo('scp: escribe de dónde y a dónde, por ejemplo scp config/app.conf alumno@respaldo:respaldos/.');
+      var remoto = a.pos.map(function (x) { return /^[^/]*:/.test(x); });
+      if (remoto[0] === remoto[1]) throw fallo('scp: uno de los dos lados tiene que ser el otro equipo, con dos puntos: alumno@respaldo:respaldos/.');
+      var lado = a.pos[remoto[0] ? 0 : 1];
+      var corte = lado.indexOf(':');
+      var host = hostDe('scp', lado.slice(0, corte));
+      var rutaRemota = lado.slice(corte + 1) || '.';
+      if (!autorizado(host)) throw negado('scp', host);
+      var origen = remoto[0] ? rutaRemota : a.pos[0];
+      var destino = remoto[0] ? a.pos[1] : rutaRemota;
+      // Lee en un equipo y escribe en el otro, con los permisos de cada uno.
+      if (remoto[0]) entrar(host);
+      var n, copia;
+      try {
+        n = buscar(origen);
+        if (!n) throw fallo('scp: ' + origen + ': No existe el archivo o el directorio');
+        if (n.tipo === 'dir' && !a.op.r) throw fallo('scp: ' + origen + ': es una carpeta: usa scp -r.');
+        if (n.tipo === 'file' && !puede(n, 4)) throw fallo('scp: ' + origen + ': Permiso denegado');
+        copia = clonar(n);
+      } finally { if (remoto[0]) salir(); }
+      if (remoto[1]) entrar(host);
+      try {
+        var d = buscar(destino);
+        var nombre = origen.replace(/\/+$/, '').split('/').pop();
+        var ruta = d && d.tipo === 'dir' ? destino.replace(/\/+$/, '') + '/' + nombre : destino;
+        var lugar = padreDe(ruta);
+        if (!lugar || /\/$/.test(ruta)) throw fallo('scp: ' + destino + ': No existe el archivo o el directorio');
+        var ya = lugar.padre.hijos[lugar.nombre];
+        if (ya && ya.tipo !== copia.tipo) throw fallo('scp: ' + ruta + ': uno es carpeta y el otro archivo');
+        if (ya) delete lugar.padre.hijos[lugar.nombre];
+        colocar('scp', lugar, copia);
+      } finally { if (remoto[1]) salir(); }
+      return nombre + '                                   100%  ' + bytes(textoDe(copia.tipo === 'file' ? copia : crearArchivo(''))) + '     1.0KB/s   00:00\n';
     }
 
     // ---------- sudo, apt, systemctl y journalctl (LIN-15) ----------
@@ -1358,6 +1589,11 @@
       },
 
       sed: sedCmd,
+      crontab: crontabCmd,
+      ssh: sshCmd,
+      scp: scpCmd,
+      'ssh-keygen': sshKeygenCmd,
+      'ssh-copy-id': sshCopyIdCmd,
       apt: aptCmd,
       'apt-get': aptCmd,
       systemctl: systemctlCmd,
@@ -1507,6 +1743,7 @@
       exit: function (args) {
         var n = args.length ? args[0] : String(st.codigo);
         if (!/^\d{1,3}$/.test(n)) throw fallo('exit: «' + n + '» no es un número. Usa exit 0 o exit 1.');
+        if (!st.dentro && st.sesion) { var desde = st.sesion.host; salir(); return 'logout\nConnection to ' + desde + ' closed.\n'; }
         if (!st.dentro) throw fallo('exit: aquí cerraría la terminal. Úsalo dentro de un script para terminarlo.');
         throw { salir: true, codigo: Number(n) % 256 };
       },
@@ -1896,7 +2133,9 @@
     }
 
     function aplicarEscenario() {
+      st.maquinas = { respaldo: crearRespaldo() };
       if (!esc) return;
+      if (typeof esc.crontab === 'string' && esc.crontab.length < 4096) st.crontab = esc.crontab;
       var archivos = esc.archivos && typeof esc.archivos === 'object' ? esc.archivos : {};
       Object.keys(archivos).slice(0, 40).forEach(function (rel) {
         var v = archivos[rel];
@@ -1945,6 +2184,9 @@
       // Lo que guarda un paquete de tar (rutas) o un .gz (su texto), para los retos.
       paquete: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.paquete ? (n.paquete.entradas ? n.paquete.entradas.map(function (x) { return x.ruta + (x.tipo === 'dir' ? '/' : ''); }) : n.paquete.gz) : null; },
       servicio: function (nombre) { var s = Object.prototype.hasOwnProperty.call(st.servicios, nombre) ? st.servicios[nombre] : null; return s ? { activo: s.activo, habilitado: s.habilitado, fallo: s.fallo, reinicios: s.reinicios, veces: s.veces } : null; },
+      crontab: function () { return st.crontab; },
+      // Un archivo del equipo respaldo (ruta dentro de su /home/alumno), para los retos.
+      remoto: function (ruta) { var dentro = !!st.sesion; if (!dentro) entrar('respaldo'); try { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'file' ? n.contenido : n ? 'dir' : null; } finally { if (!dentro) salir(); } },
       instalado: function (p) { return !!st.paquetes[p]; },
       listar: function (ruta) { var n = nodoEn(normalizar(ruta)); return n && n.tipo === 'dir' ? Object.keys(n.hijos).sort() : null; }
     };
