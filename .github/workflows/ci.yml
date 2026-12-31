@@ -172,20 +172,38 @@ jobs:
           path: tests/ui/capturas/
           retention-days: 3
 
-  # Un solo resultado para las dos mitades. No cambies su nombre: lo exigen la protección de main y unir-solo.sh.
+  # Los retos de Linux y Git en la máquina de verdad. Aparte y a la vez: junto a la primera mitad de Chrome
+  # no cabían en 10 minutos.
+  maquinas:
+    name: Retos en la máquina Linux
+    needs: [go]
+    if: needs.go.outputs.ui == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: make maquinas
+
+  # Un solo resultado para las dos mitades y la máquina. No cambies su nombre: lo exigen la protección de main y unir-solo.sh.
   ui:
     name: Pantallas (escritorio y móvil)
-    needs: [go, chrome]
+    needs: [go, chrome, maquinas]
     if: always() && needs.go.outputs.ui == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Las dos mitades pasaron
+      - name: Las dos mitades y la máquina pasaron
         env:
           RESULTADO: ${{ needs.chrome.result }}
+          MAQUINAS: ${{ needs.maquinas.result }}
         run: |
-          echo "Chrome: $RESULTADO"
-          [ "$RESULTADO" = success ]
+          echo "Chrome: $RESULTADO · máquina Linux: $MAQUINAS"
+          [ "$RESULTADO" = success ] && [ "$MAQUINAS" = success ]
 
   # La misma prueba de pantalla en los motores de Firefox y de Safari (WebKit): así un fallo que
   # solo ocurre en iPhone o Mac se ve antes de publicar cuando cambia la interfaz.

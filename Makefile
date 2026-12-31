@@ -2,7 +2,7 @@
 PORT ?= 3000
 BASE_URL ?= http://localhost:$(PORT)
 
-.PHONY: run build fmt vet test test-db entornos ui metricas credenciales check
+.PHONY: run build fmt vet test test-db entornos maquinas ui metricas credenciales check
 
 run:            ## Arranca el servidor (sin DATABASE_URL solo muestra pantallas)
 	go run ./cmd/server
@@ -38,9 +38,6 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/neo4j/probar.cjs
 	node tests/entornos/git/probar.cjs
 	node tests/entornos/linux/probar.cjs
-	node tests/entornos/linux-vm/probar.mjs
-	# Teclea los 48 retos en la máquina; en tres partes a la vez tarda un tercio.
-	printf '%s\n' 1/3 2/3 3/3 | xargs -P 3 -I{} env PARTE={} node tests/entornos/git-vm/probar.mjs
 	node tests/entornos/seguridad/probar.cjs
 	node tests/entornos/programacion/cobol/probar.cjs
 	node tests/entornos/programacion/ensamblador/probar.cjs
@@ -52,6 +49,11 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/programacion/typescript/probar.cjs
 	node tests/entornos/marco.cjs
 
+maquinas:       ## Los retos de Linux y Git, tecleados en la máquina Linux de verdad (unos 3 minutos)
+	node tests/entornos/linux-vm/probar.mjs
+	# Teclea los 48 retos en la máquina; en tres partes a la vez tarda un tercio.
+	printf '%s\n' 1/3 2/3 3/3 | xargs -P 3 -I{} env PARTE={} node tests/entornos/git-vm/probar.mjs
+
 ui:             ## Prueba de pantalla con Playwright contra un servidor ya arrancado
 	BASE_URL=$(BASE_URL) node tests/ui/smoke.mjs
 
@@ -61,4 +63,4 @@ metricas:       ## Mide la experiencia real contra tests/metricas/presupuesto.js
 credenciales:   ## Busca claves en todos los commits de la rama (Linux x64; descarga gitleaks la primera vez)
 	.github/credenciales/revisar.sh
 
-check: vet test entornos ## Verificación mínima antes de subir una rama
+check: vet test entornos maquinas ## Verificación mínima antes de subir una rama

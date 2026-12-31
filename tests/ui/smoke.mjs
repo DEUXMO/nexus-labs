@@ -2383,7 +2383,7 @@ if (process.env.CATALOGO) {
     ok(`${id}: Escape lo cierra y el foco vuelve`, !(await page.locator('#requisito').isVisible()) && await requisito.evaluate((x) => x === document.activeElement));
     await page.locator('#ver-parte-2').check({ force: true });
     ok(`${id}: la parte cerrada dice cuándo se abre`, (await page.innerText('#parte-2 .parte-cerrada')).includes('Vas en el Nivel 1'));
-    const cerrado = await page.goto(OTRO + await requisito.getAttribute('href'));
+    const cerrado = await ir(page, OTRO + await requisito.getAttribute('href'));
     ok(`${id}: el enlace directo explica qué falta`, cerrado.status() === 403 && (await page.innerText('.vacio')).includes('Falta 1 reto'));
     await cabe('nivel cerrado');
     await page.click('.vacio .boton-principal');
@@ -2438,7 +2438,7 @@ if (process.env.CATALOGO) {
     await page.waitForSelector('.diploma');
     const folio = await page.innerText('.diploma-folio');
     ok(`${id}: al terminar la ruta tiene su constancia`, (await page.innerText('.diploma')).includes('Ana Ruiz') && (await page.innerText('.diploma-texto')).includes('Bases de datos (Neo4j)') && /^NL-/.test(folio), folio);
-    await visita.goto(`${OTRO}/verificar/${folio}`);
+    await ir(visita, `${OTRO}/verificar/${folio}`);
     ok(`${id}: mientras es privada, desde fuera no se ve`, !(await visita.innerText('main')).includes('Ana Ruiz'));
     await page.click('text=Activar el enlace');
     await page.click('#constancias button[name=publicas]');
@@ -2447,7 +2447,7 @@ if (process.env.CATALOGO) {
     await page.click('#constancias .constancias-lista a');
     await page.waitForSelector('#constancia-enlace');
     await cabe(page, 'diploma');
-    await visita.goto(await page.innerText('#constancia-enlace'));
+    await ir(visita, await page.innerText('#constancia-enlace'));
     ok(`${id}: con el enlace activo, cualquiera la comprueba`, (await visita.innerText('.diploma')).includes('Ana Ruiz') && !(await visita.content()).includes('@ejemplo.com'));
     await cabe(visita, 'comprobar');
     await page.evaluate(() => { window.print = () => { window.impreso = true; }; });

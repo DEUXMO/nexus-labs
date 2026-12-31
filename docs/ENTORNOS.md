@@ -53,7 +53,7 @@ Aula (código principal)                      Entorno (caja aislada)
    - `preview-web`: permite mostrar la vista previa del alumno en una segunda caja `blob:` (`frame-src blob:`, `child-src blob:`) sin `unsafe-eval`, sin `unsafe-inline` y sin `connect-src`.
 4. **Su interruptor:** `entorno-<nombre>` en `internal/flags`, con dueño, criterio y fecha. Apagado, el aula
    muestra «Este entorno está en mantenimiento» y el resto de la app sigue igual.
-5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial (`make entornos`).
+5. **Sus pruebas:** cada reto aprueba con su solución de referencia y no aprueba con el código inicial (`make entornos`; los de máquina real, con `make maquinas`).
 6. **Se descarga solo al usarlo.** Nada del entorno se carga en la portada ni en otras rutas.
 7. **Código del alumno en un trabajador (Web Worker) o simulador puro en RAM:** si tarda demasiado (bucle infinito), se corta
    sin congelar la pestaña; si es simulador puro (como Docker), evalúa localmente en memoria sin red ni `eval`.
