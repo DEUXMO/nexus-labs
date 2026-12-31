@@ -246,3 +246,14 @@ func (p Postgres) CambiarClave(ctx context.Context, usuarioID, hash string, cons
 	}
 	return tx.Commit(ctx)
 }
+
+func (p Postgres) UsuarioPorID(ctx context.Context, usuarioID string) (Usuario, error) {
+	var u Usuario
+	err := p.Pool.QueryRow(ctx,
+		`SELECT id::text, email, display_name, role, created_at FROM users WHERE id = $1::uuid`, usuarioID).
+		Scan(&u.ID, &u.Correo, &u.Nombre, &u.Rol, &u.CreadoEn)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Usuario{}, ErrUsuarioNoExiste
+	}
+	return u, err
+}

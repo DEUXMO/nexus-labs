@@ -19,6 +19,7 @@ import (
 
 	"github.com/DEUXMO/nexus-labs/internal/ajustes"
 	"github.com/DEUXMO/nexus-labs/internal/config"
+	"github.com/DEUXMO/nexus-labs/internal/constancias"
 	"github.com/DEUXMO/nexus-labs/internal/correo"
 	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/db"
@@ -55,6 +56,7 @@ func run() error {
 	var avance *progreso.Servicio
 	var visibles *ajustes.Servicio
 	var oficiales *fuentes.Servicio
+	var emitidas *constancias.Servicio
 	if cfg.DatabaseURL != "" {
 		pool, err := db.Open(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -73,6 +75,7 @@ func run() error {
 		avance = progreso.NuevoServicio(progreso.Postgres{Pool: pool})
 		visibles = ajustes.NuevoServicio(ajustes.Postgres{Pool: pool})
 		oficiales = fuentes.NuevoServicio(fuentes.Postgres{Pool: pool})
+		emitidas = constancias.NuevoServicio(constancias.Postgres{Pool: pool})
 		if err := visibles.Cargar(ctx); err != nil {
 			log.Error("no se pudo leer qué rutas y lenguajes están activos; se reintenta en unos segundos", "err", err)
 		}
@@ -111,18 +114,19 @@ func run() error {
 	}
 
 	site, err := web.New(web.Options{
-		Logger:     log,
-		DB:         pinger,
-		Cuentas:    servicio,
-		Progreso:   avance,
-		Ajustes:    visibles,
-		Fuentes:    oficiales,
-		Flags:      interruptores,
-		Production: cfg.Production(),
-		Version:    cfg.Version,
-		Correo:     enviador,
-		Buzon:      buzon,
-		SitioURL:   cfg.SitioURL,
+		Logger:      log,
+		DB:          pinger,
+		Cuentas:     servicio,
+		Progreso:    avance,
+		Ajustes:     visibles,
+		Fuentes:     oficiales,
+		Constancias: emitidas,
+		Flags:       interruptores,
+		Production:  cfg.Production(),
+		Version:     cfg.Version,
+		Correo:      enviador,
+		Buzon:       buzon,
+		SitioURL:    cfg.SitioURL,
 	})
 	if err != nil {
 		return err

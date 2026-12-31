@@ -87,6 +87,8 @@ type Almacen interface {
 
 	// CambiarNombre (desde «Mi cuenta»). ErrUsuarioNoExiste si no hay cuenta con ese id.
 	CambiarNombre(ctx context.Context, usuarioID, nombre string) error
+	// UsuarioPorID devuelve ErrUsuarioNoExiste si no existe.
+	UsuarioPorID(ctx context.Context, usuarioID string) (Usuario, error)
 
 	// Recuperar la contraseña (recuperar.go).
 	CrearRecuperacion(ctx context.Context, tokenHash []byte, usuarioID string, creada, vence time.Time) error
@@ -403,4 +405,9 @@ func hashToken(tok string) ([]byte, bool) {
 	}
 	h := sha256.Sum256([]byte(tok))
 	return h[:], true
+}
+
+// UsuarioPorID busca una cuenta por su identificador; ErrUsuarioNoExiste si no existe.
+func (s *Servicio) UsuarioPorID(ctx context.Context, usuarioID string) (Usuario, error) {
+	return s.A.UsuarioPorID(ctx, usuarioID)
 }

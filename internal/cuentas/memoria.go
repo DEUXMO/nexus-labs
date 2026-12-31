@@ -264,3 +264,14 @@ func (m *Memoria) CambiarClave(_ context.Context, usuarioID, hash string, conser
 	}
 	return errUsuarioNoExiste
 }
+
+func (m *Memoria) UsuarioPorID(_ context.Context, usuarioID string) (Usuario, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, u := range m.usuarios {
+		if u.ID == usuarioID {
+			return u.Usuario, nil
+		}
+	}
+	return Usuario{}, ErrUsuarioNoExiste
+}
