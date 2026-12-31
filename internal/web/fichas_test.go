@@ -1,37 +1,35 @@
 package web
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
 )
 
-// Mientras la parte web tenga sus propias listas, las fichas de las rutas dicen exactamente lo mismo.
-func TestFichasIgualQueLasListas(t *testing.T) {
+// Rutas son las de verdad, leídas de sus fichas: las usan las pruebas que recorren todas.
+var Rutas = func() []Route {
 	cursos, err := contenido.Cargar()
 	if err != nil {
-		t.Fatal(err)
+		panic(err)
 	}
-	enOrden := contenido.EnOrden(cursos)
-	if len(enOrden) != len(Rutas) {
-		t.Fatalf("hay %d fichas y %d rutas", len(enOrden), len(Rutas))
+	return rutasDe(cursos)
+}()
+
+// Una ruta nueva sale en su sitio solo con su ficha: no hay que apuntarla en la parte web.
+func TestRutaNuevaSaleDeSuFicha(t *testing.T) {
+	srv, _ := nuevoServidorConAdmin(t)
+	antes := len(srv.lista)
+	srv.cursos["redes"] = &contenido.Curso{Slug: "redes", Nombre: "Redes", Ficha: contenido.Ficha{Resumen: "Conecta equipos.", Orden: 65, Interruptor: "entorno-redes"}}
+	srv.lista = rutasDe(srv.cursos)
+	if len(srv.lista) != antes+1 || srv.lista[5].Slug != "linux" || srv.lista[7].Slug != "docker" {
+		t.Fatalf("la ruta nueva no quedó entre Linux y Docker: %+v", srv.lista)
 	}
-	reales := 0
-	for i, r := range Rutas {
-		c := enOrden[i]
-		if c.Slug != r.Slug || c.Nombre != r.Name || c.Ficha.Resumen != r.Summary || c.Ficha.Interruptor != r.Flag || (r.IDPrefix != "" && c.Ficha.Prefijos[0] != r.IDPrefix) {
-			t.Errorf("la ficha de %s no coincide con la lista: %+v / %+v", r.Slug, c.Ficha, r)
-		}
-		m := c.Ficha.MotorReal
-		if m == nil {
-			continue
-		}
-		reales++
-		if p := entornoPrototipo[m.Sustituye]; p.Otro != m.Entorno || p.SoloAdmin != m.SoloAdmin || len(p.Prefijos) != len(m.Retos) || p.Prefijos[0] != m.Retos[0] {
-			t.Errorf("el motor real de %s no coincide: %+v / %+v", r.Slug, m, p)
-		}
+	if r := srv.rutas()[6]; r != (Route{Slug: "redes", Name: "Redes", Summary: "Conecta equipos.", Flag: "entorno-redes", Status: "pronto", StatusLabel: "Próximamente"}) {
+		t.Errorf("la ruta nueva no dice lo de su ficha: %+v", r)
 	}
-	if reales != len(entornoPrototipo) {
-		t.Errorf("hay %d motores reales en las fichas y %d en la lista", reales, len(entornoPrototipo))
+	_, body := get(t, srv.Handler(), "/")
+	if !strings.Contains(body, `data-ruta="redes"`) || !strings.Contains(body, "Conecta equipos.") {
+		t.Error("la portada no enseña la ruta nueva")
 	}
 }

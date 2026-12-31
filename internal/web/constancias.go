@@ -68,14 +68,14 @@ func (s *Server) pistaDe(slug, lenguaje string) string {
 }
 
 // tituloPista nombra una ruta con lo que se practicó en ella.
-func tituloPista(slug, pista, lenguaje string) string {
+func (s *Server) tituloPista(slug, pista, lenguaje string) string {
 	con := ""
 	if pista == pistaSQL {
 		con = " (SQL)"
 	} else if f := fichaLenguaje(lenguaje); f != nil {
 		con = " (" + f.Nombre + ")"
 	}
-	for i, r := range Rutas {
+	for i, r := range s.lista {
 		if r.Slug == slug {
 			return fmt.Sprintf("%02d · %s%s", i+1, r.Name, con)
 		}
@@ -91,7 +91,7 @@ func (s *Server) pistas(ctx context.Context, usuarioID string) ([]pistaRuta, err
 	}
 	var out []pistaRuta
 	poner := func(c *contenido.Curso, id, lenguaje string) {
-		p := pistaRuta{Slug: c.Slug, ID: id, Lenguaje: lenguaje, Titulo: tituloPista(c.Slug, id, lenguaje)}
+		p := pistaRuta{Slug: c.Slug, ID: id, Lenguaje: lenguaje, Titulo: s.tituloPista(c.Slug, id, lenguaje)}
 		p.Niveles, p.Hechos = calcularRuta(c, hechos)
 		for _, n := range p.Niveles {
 			p.Retos += n.Retos
@@ -99,7 +99,7 @@ func (s *Server) pistas(ctx context.Context, usuarioID string) ([]pistaRuta, err
 		}
 		out = append(out, p)
 	}
-	for _, r := range Rutas {
+	for _, r := range s.lista {
 		if !s.rutaAbierta(r.Slug) {
 			continue
 		}
@@ -142,7 +142,7 @@ func fechaCorta(t time.Time) string {
 
 func (s *Server) verConstancia(r *http.Request, c constancias.Constancia, nombre string, publica bool) vistaConstancia {
 	origen, _ := s.origenPropio(r)
-	return vistaConstancia{Constancia: c, Nombre: nombre, Titulo: tituloPista(c.Curso, c.Pista, c.Lenguaje),
+	return vistaConstancia{Constancia: c, Nombre: nombre, Titulo: s.tituloPista(c.Curso, c.Pista, c.Lenguaje),
 		Publica: publica, Enlace: origen + "/verificar/" + c.Folio}
 }
 

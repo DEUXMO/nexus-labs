@@ -254,13 +254,14 @@ func TestConstanciasConLaBaseCaida(t *testing.T) {
 
 // Un lenguaje o una ruta que ya no existen no rompen una constancia vieja.
 func TestTituloDeConstancia(t *testing.T) {
+	srv, _ := nuevoServidorConAdmin(t)
 	for _, c := range []struct{ slug, pista, lenguaje, quiero string }{
 		{"datos", pistaSQL, "", "04 · Bases de datos (SQL)"},
 		{"programacion", pistaBase, "py", "01 · Programación (Python)"},
 		{"git", pistaBase, "", "05 · Git"},
 		{"retirada", pistaBase, "", "retirada"},
 	} {
-		if got := tituloPista(c.slug, c.pista, c.lenguaje); got != c.quiero {
+		if got := srv.tituloPista(c.slug, c.pista, c.lenguaje); got != c.quiero {
 			t.Errorf("%s/%s: %q, quería %q", c.slug, c.pista, got, c.quiero)
 		}
 	}

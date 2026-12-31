@@ -120,8 +120,8 @@ func (s *Server) cursosAnteriores() []*contenido.Curso {
 
 func (s *Server) prepararTraslado(archivo string, retos []string, lenguaje string, hechos map[string]bool) *previaTraslado {
 	p := &previaTraslado{Archivo: archivo, Rutas: []rutaTraslado{
-		{Slug: "programacion", Nombre: tituloPista("programacion", "", ""), Rango: "LOG-1 a LOG-18"},
-		{Slug: "docker", Nombre: tituloPista("docker", "", ""), Rango: "DOCK-1 a DOCK-8"},
+		{Slug: "programacion", Nombre: s.tituloPista("programacion", "", ""), Rango: "LOG-1 a LOG-18"},
+		{Slug: "docker", Nombre: s.tituloPista("docker", "", ""), Rango: "DOCK-1 a DOCK-8"},
 	}}
 	var nuevos []string
 	for _, id := range retos {

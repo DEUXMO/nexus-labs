@@ -196,13 +196,13 @@ func (s *Server) actividadAdmin(cambios []ajustes.Cambio) []adminActividad {
 			if c.Activo {
 				a.Hizo = "puso el candado de los niveles en"
 			}
-			for i, r := range Rutas {
+			for i, r := range s.lista {
 				if r.Slug == resto {
 					a.Nombre = numeroModulo(i) + " " + r.Name
 				}
 			}
 		} else if slug, lenguaje, ok := s.buscarClave(c.Clave); ok {
-			for i, r := range Rutas {
+			for i, r := range s.lista {
 				if r.Slug != slug {
 					continue
 				}
