@@ -33,40 +33,45 @@
     {{if $.Usuario.EsAdmin}}<p><a href="/admin">Abrir el panel de administración</a></p>{{end}}
   </section>
 
+  {{range $v := .Catalogos}}
+  {{$que := .Ancla}}
   {{with .Curso}}
-  <section class="cuenta-bloque" id="lenguaje" aria-labelledby="titulo-lenguaje">
-    <h2 id="titulo-lenguaje">Tu lenguaje en {{.Nombre}}</h2>
-    {{with $.Cuenta.EnPausa}}<p class="cuenta-pausa"><strong>{{.Nombre}} no está disponible por ahora.</strong> {{.Nombre}} está en pausa{{if $.Cuenta.Lenguaje}}. Cuando vuelva, seguirás en él donde ibas.{{else}} y tu avance está guardado. Escoge otro lenguaje mientras tanto.{{end}}</p>{{end}}
+  <section class="cuenta-bloque" id="{{$que}}" aria-labelledby="titulo-{{$que}}">
+    <h2 id="titulo-{{$que}}">Tu {{$que}} en {{.Nombre}}</h2>
+    {{with $v.EnPausa}}<p class="cuenta-pausa"><strong>{{.Nombre}} no está disponible por ahora.</strong> {{.Nombre}} está en pausa{{if $v.Lenguaje}}. Cuando vuelva, seguirás en él donde ibas.{{else}} y tu avance está guardado. Escoge otro {{$que}} mientras tanto.{{end}}</p>{{end}}
     <div class="cuenta-actual">
-      {{with $.Cuenta.Ficha}}<span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{end}}
+      {{with $v.Ficha}}<span class="lenguaje-codigo" aria-hidden="true">{{.Codigo}}</span>{{end}}
       <div>
-        <p>{{with $.Cuenta.Lenguaje}}Aprendes con <strong>{{.Nombre}}</strong>{{else}}{{with $.Cuenta.EnPausa}}Tu último lenguaje fue <strong>{{.Nombre}}</strong>{{else}}Aún no has escogido con qué lenguaje aprender {{$.Cuenta.Curso.Nombre}}{{end}}{{end}}.</p>
-        {{with $.Cuenta.Ficha}}<p class="cuenta-detalle">{{.Detalle}}</p>{{end}}
+        <p>{{with $v.Lenguaje}}{{if $v.Curso.Motores}}Practicas{{else}}Aprendes{{end}} con <strong>{{.Nombre}}</strong>{{else}}{{with $v.EnPausa}}Tu último {{$que}} fue <strong>{{.Nombre}}</strong>{{else}}Aún no has escogido con qué {{$que}} {{if $v.Curso.Motores}}practicar{{else}}aprender{{end}} {{$v.Curso.Nombre}}{{end}}{{end}}.</p>
+        {{with $v.Ficha}}<p class="cuenta-detalle">{{.Detalle}}</p>{{end}}
       </div>
       <a href="/rutas/{{.Slug}}">Ir a la ruta de {{.Nombre}}</a>
     </div>
-    {{if $.Cuenta.Lenguaje}}
-      {{if $.Cuenta.Propios}}
-    <p class="cuenta-detalle">{{$.Cuenta.Propios.Nombres}} {{$.Cuenta.Propios.Tienen}} sus propios niveles: puedes ir y volver, y el avance de cada lenguaje se guarda aparte.{{if $.Cuenta.PyJs}}{{if $.Cuenta.PuedeCambiar}} Entre Python y JavaScript eliges antes del primer reto.{{else}} Entre Python y JavaScript ya elegiste al hacer tu primer reto.{{end}}{{end}}</p>
-      {{else if $.Cuenta.PuedeCambiar}}
+    {{if $v.Lenguaje}}
+      {{if .Motores}}
+    <p class="cuenta-detalle">Cambia cuando quieras: tu avance se guarda. PostgreSQL y MySQL comparten los mismos niveles; los demás tienen los suyos.</p>
+      {{else if $v.Propios}}
+    <p class="cuenta-detalle">{{$v.Propios.Nombres}} {{$v.Propios.Tienen}} sus propios niveles: puedes ir y volver, y el avance de cada lenguaje se guarda aparte.{{if $v.PyJs}}{{if $v.PuedeCambiar}} Entre Python y JavaScript eliges antes del primer reto.{{else}} Entre Python y JavaScript ya elegiste al hacer tu primer reto.{{end}}{{end}}</p>
+      {{else if $v.PuedeCambiar}}
     <p class="cuenta-detalle">Puedes cambiarlo mientras no hayas hecho ningún reto. Después queda fijo.</p>
       {{else}}
     <p class="cuenta-detalle">Ya hiciste retos con este lenguaje, así que sigues con él en toda la ruta. Solo se puede cambiar antes del primer reto.</p>
       {{end}}
     {{end}}
-    {{if or $.Cuenta.Base $.Cuenta.Propias}}
+    {{if or $v.Base $v.Propias}}
     <form class="cuenta-lenguajes" method="post" action="/rutas/{{.Slug}}/lenguaje">
-      {{with $.Cuenta.Base}}
-      <p class="lenguaje-grupo" id="grupo-base">Base compartida · {{len $.Cuenta.Curso.Niveles}} niveles</p>
-      <ul class="cuenta-tarjetas" aria-labelledby="grupo-base">{{range .}}{{template "tarjeta-lenguaje" .}}{{end}}</ul>
+      {{with $v.Base}}
+      <p class="lenguaje-grupo" id="grupo-base-{{$que}}">{{if $v.Curso.Motores}}Relacionales · SQL{{else}}Base compartida{{end}} · {{len $v.Curso.Niveles}} niveles</p>
+      <ul class="cuenta-tarjetas" aria-labelledby="grupo-base-{{$que}}">{{range .}}{{template "tarjeta-lenguaje" .}}{{end}}</ul>
       {{end}}
-      {{with $.Cuenta.Propias}}
-      <p class="lenguaje-grupo" id="grupo-propios">Con sus propios niveles · avance aparte</p>
-      <ul class="cuenta-tarjetas cuenta-propias" aria-labelledby="grupo-propios">{{range .}}{{template "tarjeta-lenguaje" .}}{{end}}</ul>
+      {{with $v.Propias}}
+      <p class="lenguaje-grupo" id="grupo-propios-{{$que}}">{{if $v.Curso.Motores}}No relacionales · NoSQL{{else}}Con sus propios niveles{{end}} · avance aparte</p>
+      <ul class="cuenta-tarjetas cuenta-propias" aria-labelledby="grupo-propios-{{$que}}">{{range .}}{{template "tarjeta-lenguaje" .}}{{end}}</ul>
       {{end}}
     </form>
     {{end}}
   </section>
+  {{end}}
   {{end}}
 
   <section class="cuenta-bloque" aria-labelledby="titulo-clave">

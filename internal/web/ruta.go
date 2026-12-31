@@ -36,6 +36,8 @@ type vistaRuta struct {
 	HayOtros bool                // con sesión: puede cambiar de lenguaje en Mi cuenta
 	EnPausa  *contenido.Lenguaje // el que escogió, si el administrador lo desactivó y aún no tiene otro
 	PyJs     bool                // se ofrecen Python y JavaScript, que comparten niveles
+	Motores  bool                // lo que se elige es una base de datos, no un lenguaje
+	Todos    string              // sus nombres, para quien aún no tiene cuenta
 }
 
 // nivelRuta es la tarjeta de un nivel. Los niveles están libres: cualquiera se puede abrir.
@@ -181,6 +183,9 @@ func (s *Server) handleRuta(w http.ResponseWriter, r *http.Request) {
 		}
 		c := s.curso(v.Ruta.Slug)
 		v.RequiereLenguaje, v.Propios = c.RequiereLenguaje(), propiosDe(c)
+		if v.Motores = c != nil && c.Motores; v.Motores {
+			v.Todos = nombrar(c.Opciones())
+		}
 		v.PyJs = c.BuscarLenguaje("py") != nil && c.BuscarLenguaje("js") != nil
 		if p := s.enPrueba(r, c); u == nil && p != nil {
 			vp, hechos = s.vistaDePrueba(r), p.Hechos

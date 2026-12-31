@@ -71,6 +71,8 @@
 
   function ponerPanel(nombre) {
     if (panelPropio) return;
+    var salida = aula.querySelector('.ide-salida');
+    if (salida && aula.getAttribute('data-panel') !== nombre) salida.scrollTop = 0;
     aula.setAttribute('data-panel', nombre);
     Array.prototype.forEach.call(aula.querySelectorAll('.salida-pestanas button'), function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-panel') === nombre ? 'true' : 'false');
@@ -413,6 +415,7 @@
       reto: reto,
       entorno: datos.entorno || entornoAttr,
       lenguaje: lenguaje || undefined,
+      motor: aula.getAttribute('data-motor-datos') || undefined,
       codigo: codigo,
       archivos: archivos,
       escenario: datos.escenario || undefined,
@@ -466,6 +469,54 @@
     return caja;
   }
 
+  // Todas las pruebas del reto, con lo esperado y lo que dio el programa. Con una sola, el aviso ya lo dice todo.
+  function tablaPruebas(filas) {
+    var bien = filas.filter(function (f) { return f.ok; }).length;
+    var caja = nodo('div', 'pruebas');
+    var tabla = nodo('table');
+    tabla.setAttribute('role', 'table'); // en el teléfono las filas son tarjetas, y así sigue siendo una tabla
+    tabla.appendChild(nodo('caption', null, bien + ' de ' + filas.length + ' pruebas aprobadas'));
+    function fila(padre, celdas, etiqueta) {
+      var tr = padre.insertRow();
+      tr.setAttribute('role', 'row');
+      return celdas.map(function (texto, i) {
+        var c = nodo(etiqueta, null, texto);
+        c.setAttribute('role', etiqueta === 'th' ? 'columnheader' : 'cell');
+        if (etiqueta === 'td') c.setAttribute('data-titulo', TITULOS_PRUEBA[i]);
+        tr.appendChild(c);
+        return c;
+      });
+    }
+    fila(tabla.createTHead(), TITULOS_PRUEBA, 'th');
+    var cuerpo = tabla.createTBody();
+    filas.slice(0, 40).forEach(function (f) {
+      var celdas = fila(cuerpo, [f.caso, f.esperado || (f.ok === null ? '–' : 'Mira la tarea'), f.obtenido || '–', ''], 'td');
+      celdas[3].appendChild(nodo('span', 'prueba-estado', f.ok ? '✓ Bien' : f.ok === null ? '○ Sin probar' : '✕ Falla'));
+      celdas[3].firstChild.setAttribute('data-ok', f.ok ? 'si' : f.ok === null ? 'nada' : 'no');
+    });
+    caja.appendChild(tabla);
+    return caja;
+  }
+  var TITULOS_PRUEBA = ['Prueba', 'Se esperaba', 'Tu programa', 'Estado'];
+
+  // Los registros que dejó el programa en ensamblador, en hexadecimal y en decimal.
+  function pintarRegistros(lista) {
+    var caja = document.getElementById('registros');
+    if (!caja) return;
+    caja.hidden = !lista || !lista.length;
+    if (caja.hidden) return;
+    var cuerpo = nodo('tbody');
+    lista.forEach(function (r) {
+      var tr = cuerpo.insertRow();
+      var th = nodo('th', null, r.nombre);
+      th.scope = 'row';
+      tr.appendChild(th);
+      tr.appendChild(nodo('td', null, '0x' + (r.valor >>> 0).toString(16).toUpperCase()));
+      tr.appendChild(nodo('td', null, String(r.valor)));
+    });
+    caja.querySelector('tbody').replaceWith(cuerpo);
+  }
+
   // Con la línea del error, botones para ir a ella y para abrir la pista del reto.
   function botonesError(linea) {
     var fila = nodo('p', 'error-acciones');
@@ -491,13 +542,14 @@
     return fila;
   }
 
-  function mostrarError(titulo, mensaje, original, comparar, linea) {
+  function mostrarError(titulo, mensaje, original, comparar, linea, pruebas) {
     limpiarResultado();
     resultado.classList.add('aula-resultado-error');
     resultado.appendChild(nodo('p', 'aula-resultado-titulo', titulo));
     resultado.appendChild(nodo('p', null, mensaje));
     if (comparar) resultado.appendChild(comparacion(comparar));
     if (linea && !panelPropio) resultado.appendChild(botonesError(linea));
+    ponerPruebas(pruebas);
     if (original) {
       var d = nodo('details', 'aula-original');
       var nombreLang = aula.dataset.lenguajeNombre ? ' de ' + aula.dataset.lenguajeNombre : '';
@@ -509,6 +561,10 @@
     ponerPanel('resultado');
     resultado.scrollIntoView({ block: 'nearest' });
     resultado.firstChild.scrollIntoView({ block: 'nearest' }); // si no cabe todo, que se vea el principio
+  }
+
+  function ponerPruebas(filas) {
+    if (!panelPropio && Array.isArray(filas) && filas.length > 1) resultado.appendChild(tablaPruebas(filas));
   }
 
   function tituloError(linea) {
@@ -571,6 +627,7 @@
     resultado.appendChild(titulo);
     var exito = (datos && datos.exito) ? datos.exito.replace(/\*\*|`/g, '') : r.mensaje;
     resultado.appendChild(nodo('p', null, exito));
+    ponerPruebas(r.detalle);
     resultado.hidden = false;
     resultado.scrollIntoView({ block: 'nearest' });
     if (botonSiguiente) {
@@ -670,6 +727,7 @@
           pintarRevision([]);
           trasAprobar.hidden = document.getElementById('paso-a-paso').hidden;
         }
+        pintarRegistros(m.registros);
         mostrarSalida(m.texto, m.error && m.error.original);
         if (m.error) mostrarError(tituloError(m.error.linea), m.error.mensaje, m.error.original, null, m.error.linea);
         else if (avisoComprobar && aula.getAttribute('data-completado') !== 'si') avisoComprobar.hidden = false;
@@ -677,9 +735,10 @@
       case 'resultado':
         ocupado(false);
         if (avisoComprobar) avisoComprobar.hidden = true;
+        pintarRegistros(m.registros);
         mostrarSalida((m.salida || []).join('\n'), m.original);
         if (m.aprobado) alAprobar(m);
-        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar, m.linea);
+        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar, m.linea, m.detalle);
         break;
       case 'error':
         ocupado(false);

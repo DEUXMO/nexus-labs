@@ -10,6 +10,10 @@
   var SANGRIA = { py: '    ', js: '  ' };
   // Tras una línea que termina así, la siguiente lleva una sangría más.
   var ABRE = { py: /:\s*(#.*)?$/, js: /[{(\[]\s*$/ };
+  // Una línea así vuelve a la altura de su bloque al escribir sus dos puntos.
+  var CIERRA = { py: /^\s*(else|elif\b.*|except\b.*|finally)\s*:\s*$/ };
+  // Después de una línea así, la siguiente va un nivel menos: el bloque ya terminó.
+  var BAJA = { py: /^\s*(return|break|continue|pass|raise)\b/ };
   var BASE = new URL('.', location.href).href;
 
   var texto = document.getElementById('codigo');
@@ -100,7 +104,7 @@
     numeros.innerHTML = n;
   }
 
-  // ---------- Avisos mientras se escribe (retos desde cero, en Python) ----------
+  // ---------- Avisos mientras se escribe (Python en los retos desde cero, y los tipos de TypeScript) ----------
 
   var marcas = document.getElementById('marcas');
   var globo = document.getElementById('aviso-codigo');
@@ -166,12 +170,15 @@
 
   function revisarPronto() {
     quitarAviso();
-    if (!desdeCero || lenguaje !== 'py' || !texto.value.trim()) return;
+    var lang = lenguaje;
+    var submodulo = SUBMODULOS[lang];
+    var tipos = !!submodulo && submodulo.revisa === true; // TypeScript mira los tipos en todos sus retos
+    if (!tipos && (!desdeCero || lang !== 'py') || !texto.value.trim()) return;
     var pedida = version;
     esperaRevision = setTimeout(function () {
-      prepararPython().then(function () {
+      (tipos ? prepararSubmodulo(lang) : prepararPython()).then(function () {
         if (pedida !== version) return null;
-        return pedir({ tipo: 'revisar', lang: 'py', codigo: texto.value });
+        return pedir({ tipo: 'revisar', lang: lang, carpeta: tipos ? submodulo.carpeta : undefined, codigo: texto.value });
       }).then(function (a) {
         if (pedida !== version || !a || !a.linea) return;
         avisoCodigo = a;
@@ -230,6 +237,8 @@
   NexusTeclas.poner(texto, {
     sangria: function () { return SANGRIA[lenguaje]; },
     abre: function () { return ABRE[lenguaje]; },
+    cierra: function () { return CIERRA[lenguaje] || null; },
+    baja: function () { return BAJA[lenguaje] || null; },
     correr: function () { avisar('correr'); }, // lo decide el aula: es lo mismo que pulsar «Ejecutar»
     barra: document.getElementById('simbolos')
   });
@@ -275,6 +284,12 @@
       }
       var p = pendientes[m.id];
       if (!p) return;
+      if (m.parcial) { // ya falló un caso: los demás tienen un segundo para completar la tabla
+        p.parcial = m.parcial;
+        clearTimeout(p.reloj);
+        p.reloj = setTimeout(p.parar, 1000);
+        return;
+      }
       delete pendientes[m.id];
       clearTimeout(p.reloj);
       if (m.fallo) p.mal(new Error(m.fallo)); else p.bien(m.resultado);
@@ -295,14 +310,15 @@
     return new Promise(function (bien, mal) {
       var p = { bien: bien, mal: mal, reloj: null };
       if (tiempo) {
-        p.reloj = setTimeout(function () {
+        p.parar = function () {
           // Bucle infinito o programa demasiado lento: se para el trabajador y se crea otro.
           delete pendientes[id];
           trabajador.terminate();
           crearTrabajador();
           if (mensaje.lang === 'py') recargarPython();
-          bien({ tiempoAgotado: true });
-        }, tiempo);
+          bien(p.parcial || { tiempoAgotado: true });
+        };
+        p.reloj = setTimeout(p.parar, tiempo);
       }
       pendientes[id] = p;
       trabajador.postMessage(mensaje);
@@ -395,7 +411,7 @@
         return;
       }
       marcarLinea(r.error ? r.error.linea : null);
-      avisar('salida', { texto: r.salida.join('\n'), error: r.error, pasos: r.pasos });
+      avisar('salida', { texto: r.salida.join('\n'), error: r.error, pasos: r.pasos, registros: r.registros });
     }, function (err) {
       avisar('error', { mensaje: 'No se pudo ejecutar tu código: ' + err.message });
     });

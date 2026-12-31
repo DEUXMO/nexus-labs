@@ -211,6 +211,27 @@ const filtro = process.argv[2] || '';
     else console.log(`✓ comparación ${JSON.stringify(caso)}`);
   }
 
+  // La tabla de pruebas: una fila por caso, y sin regalar lo que el reto prefiere no decir.
+  const doble = { llamadas: [{ funcion: 'doble', args: [2], devuelve: 4 }, { funcion: 'doble', args: [5], devuelve: 10 }] };
+  const mitad = (r) => r.map((f) => [f.ok, f.esperado, f.obtenido]);
+  const conEntradas = { casos: [{ muestra: ['1'] }, { entradas: { x: 2 }, muestra: ['2'] }, { entradas: { x: 3 }, muestra: ['3'] }] };
+  const tablas = [
+    [{ casos: [doble] }, 'def doble(n):\n    return 4\n', 'py', [[true, '4', '4'], [false, '10', '4']]],
+    [{ casos: [doble] }, 'function doble(n) { return n * 2; }', 'js', [[true, '4', '4'], [true, '10', '10']]],
+    [conEntradas, 'x = 1\nprint(1)\n', 'py', [[true, '1', '1'], [false, '2', '1'], [false, '3', '1']]],
+    [conEntradas, 'x = 1\nprint(y)\n', 'py', [[false, '1', 'Se detuvo con un error'], [null, '', ''], [null, '', '']]],
+    [{ casos: [{ salida: ['42'], ocultar_esperado: true }] }, 'print(41)\n', 'py', [[false, '', '41']]],
+    [{ casos: [{ muestra: ['42'], mensaje: 'Revisa la cuenta.' }] }, 'print(41)\n', 'py', [[false, '', '41']]],
+  ];
+  for (const [spec, codigo, lang, espera] of tablas) {
+    total++;
+    let avisos = 0;
+    const r = await evaluar(spec, codigo, lang, ejecutar, (p) => { avisos++; if (p.detalle.length !== spec.casos.length) fallos++; });
+    const igual = JSON.stringify(mitad(r.detalle)) === JSON.stringify(espera) && avisos <= 1;
+    if (!igual) { fallos++; console.error(`✗ tabla ${JSON.stringify(codigo)} → ${JSON.stringify(r.detalle)}`); }
+    else console.log(`✓ tabla ${JSON.stringify(codigo)}`);
+  }
+
   console.log(`\n${total - fallos}/${total} comprobaciones de retos bien.`);
   process.exit(fallos ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

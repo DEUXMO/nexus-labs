@@ -130,7 +130,8 @@ type Parte struct {
 	Resumen string
 	Niveles []*Nivel
 
-	interruptor string // si no está vacío, la parte solo existe con ese interruptor encendido (ver SinPartesApagadas)
+	interruptor string   // si no está vacío, la parte solo existe con ese interruptor encendido (ver SinPartesApagadas)
+	motores     []string // con qué motores se practica (ver PorMotores)
 }
 
 // Curso es una ruta con sus niveles en el orden en que se recorren.
@@ -145,6 +146,9 @@ type Curso struct {
 
 	// variantes son los lenguajes con niveles propios: misma ruta y misma dirección, otros niveles y otros retos.
 	variantes []*Curso
+
+	// Motores: lo que se escoge es un motor de base de datos, no un lenguaje, y se cambia cuando se quiera.
+	Motores bool
 
 	// elige: el curso ofrece varios lenguajes, aunque ahora mismo solo se vea uno (ver Solo).
 	elige bool
@@ -289,7 +293,8 @@ type parteIndice struct {
 	Resumen string   `json:"resumen,omitempty"`
 	Niveles []string `json:"niveles"`
 
-	Interruptor string `json:"interruptor,omitempty"` // la parte se oculta entera mientras esté apagado
+	Interruptor string   `json:"interruptor,omitempty"` // la parte se oculta entera mientras esté apagado
+	Motores     []string `json:"motores,omitempty"`     // los del catálogo de Bases de datos
 }
 
 type nivelIndice struct {
@@ -447,7 +452,12 @@ func cargarNiveles(fsys fs.FS, c *Curso, niveles []nivelIndice, partes []parteIn
 			if len(p.Niveles) == 0 {
 				return nil, fmt.Errorf("%s/indice.json: la parte %d no tiene niveles", slug, p.Numero)
 			}
-			parte := &Parte{Numero: p.Numero, Nombre: p.Nombre, Resumen: p.Resumen, interruptor: p.Interruptor}
+			parte := &Parte{Numero: p.Numero, Nombre: p.Nombre, Resumen: p.Resumen, interruptor: p.Interruptor, motores: p.Motores}
+			for _, id := range p.Motores {
+				if !esMotor(id) {
+					return nil, fmt.Errorf("%s/indice.json: la parte %d nombra el motor %q, que no existe", slug, p.Numero, id)
+				}
+			}
 			for _, id := range p.Niveles {
 				n := porID[id]
 				if n == nil {

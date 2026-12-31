@@ -78,6 +78,25 @@
     return '';
   }
 
+  // Las filas de un caso en la tabla de pruebas (ver comprobar.js de Programación).
+  function fila(caso, r, prueba, motivo) {
+    var esperado = [], obtenido = [], titulo = [];
+    var datos = cuando(caso.entradas).replace(/, $/, '');
+    if (caso.salida) { esperado.push(caso.salida.join('\n')); obtenido.push(lineas(r.texto).join('\n') || '(nada)'); }
+    if (caso.llama) {
+      titulo.push(caso.dice || caso.llama);
+      esperado.push(mostrar(caso.da));
+      obtenido.push(!prueba ? '' : prueba.error ? 'Se detuvo con un error' : mostrar(prueba.valor));
+    }
+    if (caso.tipos) { titulo.push('Tipos de ' + Object.keys(caso.tipos).join(' y ')); esperado.push(Object.keys(caso.tipos).map(function (n) { return n + ': ' + caso.tipos[n]; }).join('\n')); obtenido.push(motivo ? 'no coinciden' : 'coinciden'); }
+    if (caso.rechaza) { titulo.push(caso.rechaza); esperado.push('TypeScript avisa'); obtenido.push(motivo ? 'lo deja pasar' : 'avisa'); }
+    if (caso.acepta) { titulo.push(caso.acepta); esperado.push('TypeScript lo acepta'); obtenido.push(motivo ? 'avisa' : 'lo acepta'); }
+    if (!esperado.length) titulo.push('Cómo está escrito');
+    var e = esperado.join('\n');
+    if (r.error) obtenido = ['Se detuvo con un error'];
+    return { ok: !motivo, caso: limpio([datos].concat(titulo).filter(Boolean).join(': ') || 'Con los datos del enunciado'), esperado: motivo && caso.mensaje && !caso.rechaza && !caso.acepta && motivo.indexOf(e) < 0 ? '' : e, obtenido: obtenido.join('\n') };
+  }
+
   // motor es lo que devuelve fabrica() en motor.js.
   function evaluar(spec, codigo, motor) {
     var casos = (spec && spec.casos) || [];
@@ -95,10 +114,15 @@
     if (/(:|<|\bas) ?any\b/.test(soloCodigo(codigo).replace(/\s+/g, ' '))) { res.mensaje = 'Con `any`, TypeScript deja de revisar ese dato. Pon su tipo de verdad.'; return res; }
     var k = 0;
     for (var i = 0; i < casos.length; i++) {
+      // Tras un fallo solo se siguen probando los casos que no vuelven a ejecutar el programa.
+      if (res.mensaje && casos[i].entradas) { if (casos[i].llama) k++; res.detalle.push({ ok: null, caso: cuando(casos[i].entradas).replace(/, $/, ''), esperado: '', obtenido: '' }); continue; }
       var r = casos[i].entradas ? motor.correr(codigo, casos[i].entradas) : base;
-      var motivo = r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r, codigo, casos[i].llama ? base.pruebas[k++] : null, motor);
-      if (motivo) { res.mensaje = mayuscula(motivo.mensaje || motivo); res.comparar = motivo.comparar || null; return res; }
+      var prueba = casos[i].llama ? base.pruebas[k++] : null;
+      var motivo = r.error ? cuando(casos[i].entradas) + 'el programa se detiene. ' + r.error.mensaje : revisar(casos[i], r, codigo, prueba, motor);
+      res.detalle.push(fila(casos[i], r, prueba, motivo && (motivo.mensaje || motivo)));
+      if (motivo && !res.mensaje) { res.mensaje = mayuscula(motivo.mensaje || motivo); res.comparar = motivo.comparar || null; }
     }
+    if (res.mensaje) return res;
     res.aprobado = true;
     res.mensaje = 'Reto superado.';
     return res;
@@ -123,6 +147,12 @@
     return r;
   }
 
+  // El primer aviso de tipos mientras se escribe, o null.
+  function revisarTipos(codigo) {
+    var a = raiz.NexusTypeScript.revisar(codigo);
+    return a ? { linea: a.linea, mensaje: limpio(a.mensaje) } : null;
+  }
+
   if (typeof module === 'object' && module.exports) module.exports = { evaluar: evaluar, conFormato: function (f) { ver = f; } };
-  else (raiz.NexusMotores = raiz.NexusMotores || {}).ts = { ejecutar: ejecutar, comprobar: comprobar };
+  else (raiz.NexusMotores = raiz.NexusMotores || {}).ts = { ejecutar: ejecutar, comprobar: comprobar, revisar: revisarTipos };
 })(typeof self !== 'undefined' ? self : this);

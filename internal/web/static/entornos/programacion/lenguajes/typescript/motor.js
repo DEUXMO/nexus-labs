@@ -416,7 +416,14 @@
       var c = compilar(codigo + '\n' + linea + '\n');
       return c.avisos.length ? enEspanol(c, c.avisos[0], codigo + '\n' + linea) : null;
     }
-    return { correr: correr, tipoDe: tipoDe, alAnadir: alAnadir };
+    // Solo mira los tipos, sin ejecutar: el primer aviso, o null.
+    function revisar(codigo) {
+      codigo = String(codigo).replace(/\r\n?/g, '\n');
+      if (codigo.length > MAX_CODIGO) return null;
+      var c = compilar(codigo);
+      return c.avisos.length ? enEspanol(c, c.avisos[0], codigo) : null;
+    }
+    return { correr: correr, tipoDe: tipoDe, alAnadir: alAnadir, revisar: revisar };
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { fabrica: fabrica, formatear: formatear };

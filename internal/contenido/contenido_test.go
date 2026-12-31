@@ -169,8 +169,8 @@ func TestCargarSeo(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["seo"]
-	if c == nil || len(c.Partes) != 1 || len(c.Niveles) != 2 {
-		t.Fatalf("seo debe tener 1 parte y 2 niveles, tiene %v", c)
+	if c == nil || len(c.Partes) != 1 || len(c.Niveles) != 3 {
+		t.Fatalf("seo debe tener 1 parte y 3 niveles, tiene %v", c)
 	}
 	if c.Entorno != "web" || c.RequiereLenguaje() {
 		t.Errorf("metadatos de seo inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())

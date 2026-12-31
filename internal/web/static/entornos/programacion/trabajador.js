@@ -109,7 +109,8 @@ self.onmessage = function (e) {
       if (m.tipo === 'preparar') { responder(true); return; }
       var hecho = m.tipo === 'comprobar' ? suyo.comprobar(m.comprobar || {}, m.codigo)
         : m.tipo === 'lateral' ? suyo.lateral(m.codigo)
-          : suyo.ejecutar(m.codigo, m.comprobar || {});
+          : m.tipo === 'revisar' ? suyo.revisar(m.codigo)
+            : suyo.ejecutar(m.codigo, m.comprobar || {});
       Promise.resolve(hecho).then(responder).catch(fallar); // el de Lua contesta con una promesa
     } catch (err) { fallar(err); }
     return;
@@ -135,7 +136,9 @@ self.onmessage = function (e) {
       return;
     }
     if (m.tipo === 'comprobar') {
-      return NexusComprobar.evaluar(m.comprobar || {}, m.codigo, m.lang, ejecutar).then(function (r) { responder(completar(r, m)); });
+      return NexusComprobar.evaluar(m.comprobar || {}, m.codigo, m.lang, ejecutar, function (r) {
+        self.postMessage({ id: m.id, parcial: r });
+      }).then(function (r) { responder(completar(r, m)); });
     }
     fallar('mensaje desconocido');
   }).catch(fallar);

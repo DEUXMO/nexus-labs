@@ -11,7 +11,17 @@ import (
 
 // vistaCuenta es lo que muestra «Mi cuenta» (/cuenta).
 type vistaCuenta struct {
-	Curso        *contenido.Curso    // primer curso abierto con elección de lenguaje; nil si no hay ninguno
+	Catalogos []vistaCatalogo // un bloque por ruta abierta en la que se elige lenguaje o motor
+	Guardada  bool            // se acaba de cambiar la contraseña
+
+	NombreGuardado bool
+	NombreEscrito  string // lo que hay en el campo del nombre
+}
+
+// vistaCatalogo es el bloque «Tu lenguaje en Programación» o «Tu motor en Bases de datos».
+type vistaCatalogo struct {
+	Curso        *contenido.Curso
+	Ancla        string              // «lenguaje» o «motor»
 	Lenguaje     *contenido.Lenguaje // el escogido; nil si aún no escogió
 	Ficha        *opcionLenguaje     // la tarjeta del escogido
 	Base         []tarjetaLenguaje   // los que comparten niveles
@@ -20,10 +30,6 @@ type vistaCuenta struct {
 	PuedeCambiar bool                // aún no hizo retos de los niveles que comparten Python y JavaScript
 	PyJs         bool                // se ofrecen los dos: se explica cómo se elige entre ellos
 	EnPausa      *contenido.Lenguaje // el que escogió, si el administrador lo desactivó
-	Guardada     bool                // se acaba de cambiar la contraseña
-
-	NombreGuardado bool
-	NombreEscrito  string // lo que hay en el campo del nombre
 }
 
 // tarjetaLenguaje es un lenguaje de la lista de «Mi cuenta».
@@ -44,7 +50,7 @@ func tarjetasLenguaje(opciones []opcionLenguaje, activo, compartido string, libr
 	return out
 }
 
-// datosMiCuenta arma la página con el lenguaje del alumno en el primer curso que permite elegirlo.
+// datosMiCuenta arma la página, con lo que el alumno eligió en cada ruta que lo permite.
 func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, error) {
 	d := pageData{
 		Title:       "Mi cuenta | NEXUS LABS",
@@ -57,35 +63,44 @@ func (s *Server) datosMiCuenta(r *http.Request, u *cuentas.Usuario) (pageData, e
 			NombreEscrito:  u.Nombre,
 		},
 	}
-	c := s.cursoConLenguaje()
-	if c == nil {
-		return d, nil
-	}
-	d.Cuenta.Curso, d.Cuenta.Propios = c, propiosDe(c)
-	d.Cuenta.PyJs = c.BuscarLenguaje("py") != nil && c.BuscarLenguaje("js") != nil
-	id, pausa, err := s.lenguajeDe(r.Context(), u.ID, c)
-	if err != nil {
-		return d, err
-	}
-	d.Cuenta.EnPausa = pausa
-	if d.Cuenta.Lenguaje = c.BuscarLenguaje(id); d.Cuenta.Lenguaje != nil || pausa != nil {
-		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
+	for _, c := range s.cursosConLenguaje() {
+		v, err := s.catalogoCuenta(r, u, c)
 		if err != nil {
 			return d, err
+		}
+		d.Cuenta.Catalogos = append(d.Cuenta.Catalogos, v)
+	}
+	return d, nil
+}
+
+func (s *Server) catalogoCuenta(r *http.Request, u *cuentas.Usuario, c *contenido.Curso) (vistaCatalogo, error) {
+	v := vistaCatalogo{Curso: c, Ancla: "lenguaje", Propios: propiosDe(c), PyJs: c.BuscarLenguaje("py") != nil && c.BuscarLenguaje("js") != nil}
+	if c.Motores {
+		v.Ancla = "motor"
+	}
+	id, pausa, err := s.lenguajeDe(r.Context(), u.ID, c)
+	if err != nil {
+		return v, err
+	}
+	v.EnPausa = pausa
+	if v.Lenguaje = c.BuscarLenguaje(id); v.Lenguaje != nil || pausa != nil {
+		hechos, err := s.progreso.Completados(r.Context(), u.ID, "")
+		if err != nil {
+			return v, err
 		}
 		compartido, err := s.progreso.Lenguaje(r.Context(), u.ID, c.Slug)
 		if err != nil {
-			return d, err
+			return v, err
 		}
 		libres := lenguajesParaCambiar(c, id, compartido, hechos)
 		base, propias := repartir(opcionesParaCurso(c))
-		d.Cuenta.Base, d.Cuenta.Propias = tarjetasLenguaje(base, id, compartido, libres), tarjetasLenguaje(propias, id, compartido, libres)
-		d.Cuenta.PuedeCambiar = puedeCambiarLenguaje(c, hechos)
-		if d.Cuenta.Ficha = fichaLenguaje(id); d.Cuenta.Lenguaje == nil {
-			d.Cuenta.Ficha = fichaLenguaje(pausa.ID)
+		v.Base, v.Propias = tarjetasLenguaje(base, id, compartido, libres), tarjetasLenguaje(propias, id, compartido, libres)
+		v.PuedeCambiar = puedeCambiarLenguaje(c, hechos)
+		if v.Ficha = fichaLenguaje(id); v.Lenguaje == nil {
+			v.Ficha = fichaLenguaje(pausa.ID)
 		}
 	}
-	return d, nil
+	return v, nil
 }
 
 // GET /cuenta: «Mi cuenta». Se llega pulsando el nombre en la cabecera.

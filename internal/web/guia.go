@@ -60,7 +60,7 @@ func (s *Server) gruposGuia() []grupoGuia {
 				g.Temas = append(g.Temas, t)
 			}
 		}
-		if c := s.curso(r.Slug); c.RequiereLenguaje() {
+		if c := s.curso(r.Slug); c.RequiereLenguaje() && !c.Motores { // los motores ya están en herramientasGuia
 			for _, l := range c.Opciones() {
 				if _, ok := guiasRapidas[l.ID]; ok {
 					g.Temas = append(g.Temas, temaGuia{ID: l.ID, Nombre: l.Nombre})

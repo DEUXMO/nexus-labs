@@ -28,6 +28,11 @@ func (s *Server) rutas() []Route {
 		}
 		if c != nil {
 			r.Niveles = len(c.Niveles)
+			if c.Motores { // la ruta es la suma de sus motores
+				for _, v := range c.Variantes() {
+					r.Niveles += len(v.Niveles)
+				}
+			}
 		}
 		out[i] = r
 	}
