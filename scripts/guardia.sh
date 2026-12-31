@@ -108,5 +108,3 @@ else
   gh api "repos/$REPO/issues/$N/comments" -f body="$MARCA
 $TEXTO" >/dev/null
 fi
-
-# simulacro del Guardia: este cambio no se une
