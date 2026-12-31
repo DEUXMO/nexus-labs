@@ -1,0 +1,91 @@
+package contenido
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+)
+
+// Ficha es lo que la parte web necesita saber de una ruta, además de sus niveles. Va al principio de su
+// indice.json, para que una ruta nueva o un cambio en una se quede en su carpeta.
+type Ficha struct {
+	Resumen     string     `json:"resumen"`               // una frase: qué sabrás hacer al terminar
+	Orden       int        `json:"orden"`                 // orden recomendado; de 10 en 10, para poder meter una en medio
+	Interruptor string     `json:"interruptor,omitempty"` // el suyo, además de «aula»; vacío si no tiene
+	Prefijos    []string   `json:"prefijos"`              // con qué empiezan los IDs de sus niveles (LOG en LOG-1); no se comparten ni cambian
+	MotorReal   *MotorReal `json:"motor_real,omitempty"`  // si algunos de sus retos pueden abrirse con el programa de verdad
+}
+
+// MotorReal dice qué entorno abre el programa de verdad en lugar del simulador, y en qué retos.
+type MotorReal struct {
+	Sustituye string   `json:"sustituye"`            // el entorno del simulador
+	Entorno   string   `json:"entorno"`              // el del programa de verdad
+	Retos     []string `json:"retos"`                // comienzos de ID de los retos que sabe revisar
+	SoloAdmin bool     `json:"solo_admin,omitempty"` // con su interruptor apagado, los administradores lo ven igual
+}
+
+// EnOrden devuelve los cursos en el orden recomendado para alguien que empieza de cero.
+func EnOrden(cursos map[string]*Curso) []*Curso {
+	return slices.SortedFunc(maps.Values(cursos), func(a, b *Curso) int {
+		return cmp.Or(cmp.Compare(a.Ficha.Orden, b.Ficha.Orden), cmp.Compare(a.Slug, b.Slug))
+	})
+}
+
+// revisarFichas falla si a una ruta le falta algo en su ficha o choca con otra.
+func revisarFichas(cursos map[string]*Curso) error {
+	ordenes, prefijos := map[int]string{}, map[string]string{}
+	for _, c := range EnOrden(cursos) {
+		mal := func(formato string, args ...any) error {
+			return fmt.Errorf("%s/indice.json: "+formato, append([]any{c.Slug}, args...)...)
+		}
+		f := c.Ficha
+		switch {
+		case strings.TrimSpace(c.Nombre) == "":
+			return mal("falta «nombre»")
+		case strings.TrimSpace(f.Resumen) == "":
+			return mal("falta «resumen»")
+		case f.Orden < 1:
+			return mal("falta «orden»")
+		case ordenes[f.Orden] != "":
+			return mal("el orden %d ya es de %s", f.Orden, ordenes[f.Orden])
+		case len(f.Prefijos) == 0:
+			return mal("falta «prefijos»")
+		}
+		ordenes[f.Orden] = c.Slug
+		for _, p := range f.Prefijos {
+			if otra, repetido := prefijos[p]; repetido || p == "" {
+				return mal("el prefijo %q está vacío o ya es de %s", p, otra)
+			}
+			prefijos[p] = c.Slug
+		}
+		for _, v := range append([]*Curso{c}, c.variantes...) {
+			for _, n := range v.Niveles {
+				if p, _, _ := strings.Cut(n.ID, "-"); !slices.Contains(f.Prefijos, p) {
+					return mal("el nivel %s no empieza por ninguno de sus prefijos", n.ID)
+				}
+			}
+		}
+		if m := f.MotorReal; m != nil {
+			if m.Sustituye == "" || m.Entorno == "" || len(m.Retos) == 0 {
+				return mal("«motor_real» necesita «sustituye», «entorno» y «retos»")
+			}
+			for _, p := range m.Retos {
+				if !c.tieneRetoCon(p) {
+					return mal("«motor_real» nombra %q y ningún reto empieza así", p)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (c *Curso) tieneRetoCon(comienzo string) bool {
+	for id := range c.retos {
+		if strings.HasPrefix(id, comienzo) {
+			return true
+		}
+	}
+	return slices.ContainsFunc(c.variantes, func(v *Curso) bool { return v.tieneRetoCon(comienzo) })
+}
