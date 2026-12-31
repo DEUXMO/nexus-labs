@@ -1528,6 +1528,41 @@ if (process.env.SEGURIDAD === '1') {
       await page.screenshot({ path: `${OUT}seguridad-movil-killchain.png` });
     }
 
+    // Etapa 34: mapa, evidencias y calculadora. Enseñan lo que ya pasó en la consola.
+    const ordenSeg = async (c) => { await marcoSeg.locator('#tab-consola').click(); await editorSeg.fill(c); await editorSeg.press('Enter'); };
+    const verMapa = async () => { if (vista.isMobile) await marcoSeg.locator('#tab-killchain').click(); };
+    await ir(page, BASE + '/aula/seguridad/SEG-3.2.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    await marcoSeg.locator('#tab-evidencias').click();
+    ok(`${id}: un archivo sin abrir no se puede leer en Evidencias`,
+      await marcoSeg.locator('.evid-archivo', { hasText: 'auth.log' }).isDisabled() && (await marcoSeg.locator('.linea').count()) === 0);
+    ok(`${id}: la calculadora CVSS solo sale en su nivel`, !(await marcoSeg.locator('#tab-cvss').isVisible()));
+    await ordenSeg('nmap 8.8.8.8');
+    await verMapa();
+    ok(`${id}: el mapa enseña el destino bloqueado y no adelanta el puerto 8080`,
+      (await marcoSeg.locator('#mapa-fuera').textContent()).includes('Bloqueado: 8.8.8.8') && !(await marcoSeg.locator('#mapa-puerto').isVisible()));
+    await ordenSeg('grep Failed auth.log');
+    await marcoSeg.locator('#tab-evidencias').click();
+    await marcoSeg.locator('.evid-archivo', { hasText: 'auth.log' }).click();
+    ok(`${id}: Evidencias marca los intentos fallidos`, (await marcoSeg.locator('.linea.mal').count()) === 5);
+    await ordenSeg('ufw deny 8080/tcp');
+    await verMapa();
+    ok(`${id}: el mapa cierra el 8080 al aplicar la regla`, (await marcoSeg.locator('#mapa-puerto').textContent()) === '8080 cerrado');
+    await ir(page, BASE + '/aula/seguridad/SEG-16.2.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    await marcoSeg.locator('#tab-cvss').click();
+    await marcoSeg.locator('#cvss-C').selectOption('H');
+    await marcoSeg.locator('#cvss-I').selectOption('L');
+    const puntos = await marcoSeg.locator('#cvss-puntos').textContent();
+    const dCvss = await marcoSeg.locator('html').evaluate((h) => h.scrollWidth - h.ownerDocument.defaultView.innerWidth);
+    await page.screenshot({ path: `${OUT}${id}-cvss.png` });
+    await marcoSeg.locator('#cvss-llevar').click();
+    await editorSeg.press('Enter');
+    ok(`${id}: la calculadora y el comando cvss dan lo mismo`,
+      puntos === '8.2' && (await marcoSeg.locator('#res-salida').textContent()).includes('Base Score: 8.2 (Alta)') && dCvss <= 0, `${puntos}, ${dCvss}px`);
+
     ok(`${id}: consola sin errores en Laboratorio de Seguridad`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
     await ctx.close();

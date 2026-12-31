@@ -37,12 +37,22 @@
       </div>
     </details>
 
-    <div class="vistas" role="tablist" aria-label="Paneles del laboratorio">
-      <button type="button" role="tab" id="tab-consola" aria-selected="true" aria-controls="panel-consola">Consola</button>
-      <button type="button" role="tab" id="tab-killchain" aria-selected="false" aria-controls="panel-killchain">Kill Chain (0/4)</button>
+    <div class="vistas" id="vistas" role="tablist" aria-label="Paneles del laboratorio">
+      <button type="button" role="tab" id="tab-consola" data-pane="consola" aria-selected="true">Consola</button>
+      <button type="button" role="tab" id="tab-killchain" data-pane="killchain" aria-selected="false" tabindex="-1">Kill Chain (0/4)</button>
+      <button type="button" role="tab" id="tab-evidencias" data-pane="evidencias" aria-selected="false" tabindex="-1">Evidencias (0/0)</button>
+      <button type="button" role="tab" id="tab-cvss" data-pane="cvss" aria-selected="false" tabindex="-1" hidden>CVSS</button>
     </div>
 
     <div class="cuerpo">
+      <section class="mapa" id="mapa" aria-label="Mapa de la red del laboratorio">
+        <div class="mapa-nodo"><strong>Tu consola</strong><span>operador</span></div>
+        <span class="mapa-union" aria-hidden="true"></span>
+        <div class="mapa-nodo mapa-dmz"><strong id="mapa-objetivo">fortaleza.local</strong><span class="mono" id="mapa-ip">192.0.2.15</span><span class="mapa-puerto" id="mapa-puerto" hidden></span></div>
+        <span class="mapa-union" id="mapa-frontera" aria-hidden="true"></span>
+        <div class="mapa-nodo mapa-fuera" id="mapa-fuera" role="status"><strong id="mapa-fuera-titulo">Fuera del alcance</strong><span id="mapa-fuera-texto">No se toca</span></div>
+      </section>
+
       <aside class="panel-izq" id="panel-killchain" role="tabpanel" tabindex="0" aria-labelledby="tab-killchain">
         <div class="izq-bloque">
           <div class="bloque-etq rosa">Objetivo de Laboratorio</div>
@@ -93,8 +103,26 @@
           <button type="button" data-anterior aria-label="Comando anterior">↑</button>
           <button type="button" data-escribe="ls|">ls</button>
           <button type="button" data-escribe="cat scope.txt|">cat scope.txt</button>
+          <button type="button" data-escribe="grep | ">grep</button>
+          <button type="button" data-escribe="ss -tuln|">ss -tuln</button>
           <button type="button" data-escribe="help|">help</button>
         </div>
+      </div>
+
+      <div class="panel-extra panel-evidencias" id="panel-evidencias" role="tabpanel" tabindex="0" aria-labelledby="tab-evidencias">
+        <p class="extra-nota">Aquí queda lo que abres con <code>cat</code> o filtras con <code>grep</code>, para releerlo sin perder la consola.</p>
+        <div class="evid-lista" id="evid-lista" role="group" aria-label="Archivos del laboratorio"></div>
+        <div class="evid-cab"><strong class="mono" id="evid-nombre"></strong><button type="button" class="boton" id="evid-copiar">Copiar</button><span class="solo-lectores" id="copiado" role="status"></span></div>
+        <div class="evid-texto mono" id="evid-texto" tabindex="0" role="region" aria-labelledby="evid-nombre"></div>
+      </div>
+
+      <div class="panel-extra panel-cvss" id="panel-cvss" role="tabpanel" tabindex="0" aria-labelledby="tab-cvss">
+        <p class="extra-nota">Prueba cómo cambia la severidad. El resultado que cuenta es el del comando <code>cvss</code> en la consola.</p>
+        <div class="cvss-nota" role="status"><strong id="cvss-puntos">0.0</strong><span class="cvss-sev" id="cvss-sev">Ninguna</span></div>
+        <progress id="cvss-barra" max="10" value="0" aria-label="Puntuación de 0 a 10"></progress>
+        <div class="cvss-campos" id="cvss-campos"></div>
+        <p class="mono cvss-vector" id="cvss-vector"></p>
+        <button type="button" class="boton" id="cvss-llevar">Escribirlo en la consola</button>
       </div>
     </div>
 
@@ -103,6 +131,7 @@
   <script src="seguridad-sim.js"></script>
   <script src="comprobar.js"></script>
   <script src="../../js/terminal-entorno.js"></script>
+  <script src="paneles.js"></script>
   <script src="entorno.js"></script>
 </body>
 </html>
