@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Etapa 35 · 2/3 · Configuración en Mi cuenta y panel Admin (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      color-scheme: light;
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono, code, pre {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, input, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, .table-wrapper:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 2px;
+    }
+    input[type="checkbox"][switch]:focus-visible {
+      outline: 3px solid var(--senal);
+      outline-offset: 4px;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important; clip-path: inset(50%) !important;
+      overflow: hidden !important; width: 1px !important; height: 1px !important;
+      margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important;
+    }
+
+    /* Barra de maqueta */
+    .maqueta-bar {
+      min-height: 36px; padding: 6px 24px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .maqueta-modos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .modo-btn {
+      min-height: 26px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11.5px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    /* Cabecera */
+    .cab {
+      min-height: 60px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center;
+    }
+    .cont { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 24px; }
+    .cab-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .marca {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .iso { width: 28px; height: 28px; flex-shrink: 0; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 600; color: var(--secundario); }
+    .nav-links a[aria-current="page"] { color: var(--texto); font-weight: 800; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-ok { background: var(--exito-fondo); border: 1px solid var(--exito); color: var(--exito-texto); }
+    .pill-info { background: var(--superficie-elevada); border: 1px solid var(--borde-control); color: var(--texto); }
+    .pill-warn { background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-err { background: var(--error-fondo); border: 1px solid var(--error-borde); color: var(--error); }
+
+    .btn-sec, .btn-pri, .btn-peligro {
+      min-height: 36px; padding: 0 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-sec { border: 1px solid var(--borde-control); background: var(--superficie); color: var(--texto); }
+    .btn-sec:hover { background: var(--superficie-elevada); }
+    .btn-pri { border: 1px solid transparent; background: var(--senal); color: var(--tinta-senal); font-weight: 800; }
+    .btn-pri:hover { filter: brightness(1.06); }
+    .btn-peligro { border: 1px solid var(--error-borde); background: var(--error-fondo); color: var(--error); }
+    .btn-peligro:hover { filter: brightness(1.08); }
+    .btn-mini {
+      min-height: 32px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      font-size: 12px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center;
+    }
+
+    main { padding: 26px 0 40px; }
+    .page-head { margin-bottom: 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .kicker { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--secundario); text-transform: uppercase; letter-spacing: 0.06em; }
+    .page-head h1 { margin: 0 0 4px; font-size: 27px; letter-spacing: -0.025em; }
+    .page-sub { margin: 0; color: var(--secundario); font-size: 14px; }
+
+    /* Grid Mi cuenta */
+    .cuenta-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 18px; align-items: start; }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px;
+      padding: 22px 24px; min-width: 0;
+    }
+    .panel h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -0.015em; }
+    .panel-desc { margin: 0 0 16px; font-size: 13px; color: var(--secundario); }
+    .panel + .panel { margin-top: 16px; }
+
+    /* Interruptor nativo con fallback visual nítido en Chromium */
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 13px 15px; border-radius: 12px;
+      background: var(--fondo); border: 1px solid var(--linea); cursor: pointer;
+    }
+    .switch-row + .switch-row { margin-top: 10px; }
+    .switch-txt strong { display: block; font-size: 14px; color: var(--texto); }
+    .switch-txt > span { display: block; font-size: 12.5px; color: var(--secundario); }
+    input[type="checkbox"][switch] {
+      accent-color: var(--senal); margin: 0; cursor: pointer; flex-shrink: 0;
+    }
+    .no-native-switch input[type="checkbox"][switch] {
+      appearance: none; width: 46px; height: 26px; border-radius: 999px;
+      background: var(--superficie-elevada); border: 1.5px solid var(--borde-control);
+      position: relative; transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .no-native-switch input[type="checkbox"][switch]::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 17px; height: 17px; border-radius: 50%;
+      background: var(--texto); transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .no-native-switch input[type="checkbox"][switch]:checked {
+      background: var(--senal); border-color: var(--senal);
+    }
+    .no-native-switch input[type="checkbox"][switch]:checked::after {
+      transform: translateX(20px); background: var(--tinta-senal);
+    }
+
+    /* Campos y validación accesible */
+    .field { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 700; color: var(--texto); }
+    .alias-group {
+      display: flex; align-items: stretch; border-radius: 10px;
+      border: 1.5px solid var(--borde-control); background: var(--fondo-codigo); overflow: hidden;
+    }
+    .alias-group.is-invalid { border-color: var(--error-borde); }
+    .alias-prefix {
+      display: inline-flex; align-items: center; padding: 0 12px;
+      background: var(--superficie-elevada); border-right: 1px solid var(--linea);
+      font-size: 13px; color: var(--secundario); white-space: nowrap;
+    }
+    .alias-input, .text-input {
+      width: 100%; min-height: 40px; padding: 0 12px; border: 0;
+      background: transparent; color: var(--texto); font-size: 13.5px;
+    }
+    .text-input {
+      border-radius: 10px; border: 1.5px solid var(--borde-control); background: var(--fondo-codigo);
+    }
+    .field-help { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--secundario); }
+    .error-msg {
+      display: none; font-size: 12.5px; font-weight: 700; color: var(--error);
+      background: var(--error-fondo); border: 1px solid var(--error-borde);
+      padding: 9px 12px; border-radius: 9px;
+    }
+    .error-msg.visible { display: flex; flex-direction: column; gap: 8px; }
+    .sugerencias { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sug-btn {
+      min-height: 28px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700;
+    }
+
+    /* Botón copiar (MWG) */
+    .copy { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+    .copy-btn[data-copied] { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .copy-tip {
+      font-size: 12px; font-weight: 700; color: var(--exito-texto);
+      background: var(--exito-fondo); border: 1px solid var(--exito);
+      padding: 3px 9px; border-radius: 999px; opacity: 0; transition: opacity 0.15s ease; white-space: nowrap;
+    }
+    .copy-tip:empty { position: absolute; width: 1px; height: 1px; padding: 0; border-width: 0; overflow: hidden; }
+    .copy-btn[data-copied] + .copy-tip { opacity: 1; }
+
+    /* Panel lateral enlace */
+    .url-box {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 11px;
+      padding: 12px 14px; font-size: 12.5px; color: var(--texto); word-break: break-all; margin-bottom: 12px;
+    }
+    .side-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .separador { height: 1px; background: var(--linea); margin: 16px 0; }
+    .priv-nota { font-size: 12.5px; color: var(--secundario); margin: 0 0 12px; }
+    .const-ref {
+      background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px;
+      padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    /* Vista Admin */
+    .kpis-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .kpi span { display: block; font-size: 12px; font-weight: 700; color: var(--secundario); margin-bottom: 4px; }
+    .kpi strong { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .kpi small { display: block; font-size: 12px; color: var(--secundario); margin-top: 2px; }
+
+    .filtros-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .filtro-grp { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filtro-btn {
+      min-height: 32px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--secundario); font-size: 12.5px; font-weight: 700;
+    }
+    .filtro-btn[aria-pressed="true"] {
+      border-color: var(--senal);
+      background: color-mix(in srgb, var(--senal) 16%, var(--superficie));
+      color: var(--texto);
+    }
+
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%; container-type: inline-size;
+      border: 1px solid var(--linea); border-radius: 13px; background: var(--fondo);
+    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+    caption {
+      text-align: left; padding: 11px 16px; font-size: 12.5px; font-weight: 700;
+      color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    thead th {
+      text-align: left; padding: 10px 16px; font-size: 11.5px; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--secundario); background: var(--superficie-elevada);
+      border-bottom: 1px solid var(--linea); white-space: nowrap;
+    }
+    tbody th, tbody td { padding: 12px 16px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    tbody th { font-weight: 700; text-align: left; color: var(--texto); }
+    tbody td { color: var(--secundario); font-variant-numeric: tabular-nums; }
+    .admin-status {
+      margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      font-size: 12.5px; color: var(--secundario);
+    }
+
+    /* Diálogo modal nativo (MWG: sin role=dialog ni aria-modal) */
+    dialog {
+      width: min(460px, calc(100vw - 32px)); padding: 0;
+      border-radius: 16px; border: 1px solid var(--borde-control);
+      background: var(--superficie); color: var(--texto);
+      box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgb(4 10 22 / 0.68);
+      overflow: hidden; overscroll-behavior: contain;
+    }
+    dialog[open] { display: block; }
+    .dlg-body { padding: 22px 24px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .dlg-body h1 { margin: 0; font-size: 19px; letter-spacing: -0.015em; }
+    .dlg-body p { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .dlg-foot {
+      padding: 14px 24px; border-top: 1px solid var(--linea);
+      display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+    }
+
+    @media (max-width: 980px) {
+      .cuenta-grid { grid-template-columns: 1fr; }
+      .kpis-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estado de la maqueta">
+    <div><strong>Etapa 35 · Maqueta 2/3</strong> · Mi cuenta y Panel administrador (PC 1440 px) · Propuesta local</div>
+    <div class="maqueta-modos">
+      <button type="button" class="modo-btn" data-est="est-cuenta-portafolio" aria-pressed="true">1 · Mi portafolio (/cuenta)</button>
+      <button type="button" class="modo-btn" data-est="est-cuenta-error-dialogo" aria-pressed="false">2 · Alias ocupado + Diálogo</button>
+      <button type="button" class="modo-btn" data-est="est-admin-portafolios" aria-pressed="false">3 · Admin (/admin/portafolios)</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cont cab-in">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio">
+          <svg class="iso" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="22" fill="var(--superficie-elevada)" stroke="var(--linea)" stroke-width="4"/>
+            <path d="M28 74V26L72 74V26" fill="none" stroke="var(--texto)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8" fill="var(--fondo)" stroke="var(--texto)" stroke-width="6"/>
+            <circle cx="72" cy="26" r="11" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <nav class="nav-links" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#rutas">Rutas</a>
+          <a href="#cuenta" id="nav-cuenta" aria-current="page">Mi cuenta</a>
+          <a href="#admin" id="nav-admin" hidden>Panel admin</a>
+        </nav>
+      </div>
+      <div class="cab-der">
+        <span class="pill pill-info" id="rol-pill">Estudiante</span>
+        <button type="button" class="btn-sec" id="btn-tema-cab">Tema claro</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="cont">
+    <!-- Estados 1 y 2: /cuenta -->
+    <section id="vista-cuenta" aria-labelledby="tit-cuenta">
+      <div class="page-head">
+        <div>
+          <p class="kicker">Mi cuenta · Privacidad y visibilidad</p>
+          <h1 id="tit-cuenta">Mi portafolio público</h1>
+          <p class="page-sub">Decide si quieres compartir tu avance verificado. Tu correo electrónico nunca aparece en la página pública.</p>
+        </div>
+        <span class="pill pill-ok" id="estado-pub-pill">Enlace público activo</span>
+      </div>
+
+      <div class="cuenta-grid">
+        <div>
+          <section class="panel" aria-labelledby="tit-conf">
+            <h2 id="tit-conf">Control de publicación</h2>
+            <p class="panel-desc">Privado por defecto. Puedes apagarlo o cambiar tu alias en cualquier momento sin perder progreso.</p>
+
+            <label class="switch-row">
+              <span class="switch-txt">
+                <strong>Enlace público activo</strong>
+                <span>Permite abrir tu portafolio desde <code>/u/<span id="lbl-alias-inline">camila-r</span></code> sin iniciar sesión.</span>
+              </span>
+              <input id="sw-publico" type="checkbox" switch checked>
+            </label>
+
+            <div class="field">
+              <label for="alias-in">Alias público</label>
+              <div class="alias-group" id="alias-group">
+                <span class="alias-prefix mono">/u/</span>
+                <input id="alias-in" class="alias-input mono" type="text" value="camila-r" required pattern="[a-z0-9-]{3,30}" data-error="alias-err" aria-invalid="false">
+              </div>
+              <div class="field-help">
+                <span>Entre 3 y 30 caracteres: minúsculas, números y guiones.</span>
+                <span id="alias-estado" class="mono" style="color:var(--exito-texto);font-weight:700;">Disponible</span>
+              </div>
+              <div id="alias-err" class="error-msg">
+                <span>Ese alias ya está en uso. Prueba con una de estas opciones libres:</span>
+                <div class="sugerencias">
+                  <button type="button" class="sug-btn mono" data-sug="camila-dev">camila-dev</button>
+                  <button type="button" class="sug-btn mono" data-sug="camila-2026">camila-2026</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="titular-in">Titular breve (opcional)</label>
+              <input id="titular-in" class="text-input" type="text" maxlength="80" value="Desarrolladora en formación · Backend y Linux">
+              <div class="field-help">
+                <span>Frase corta sobre qué estás practicando. No incluyas datos de contacto.</span>
+                <span id="titular-cnt" class="mono">45 / 80</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="tit-bloques">
+            <h2 id="tit-bloques">Bloques visibles</h2>
+            <p class="panel-desc">Elige qué información se enseña a quienes abran tu enlace público.</p>
+
+            <label class="switch-row">
+              <span class="switch-txt">
+                <strong>Radar de las 7 rutas</strong>
+                <span>Gráfica heptagonal y porcentaje de niveles completados por ruta.</span>
+              </span>
+              <input type="checkbox" switch checked>
+            </label>
+            <label class="switch-row">
+              <span class="switch-txt">
+                <strong>Constancias verificables</strong>
+                <span>Solo las constancias emitidas con enlace verificable activo (Etapa 28).</span>
+              </span>
+              <input type="checkbox" switch checked>
+            </label>
+            <label class="switch-row">
+              <span class="switch-txt">
+                <strong>Evidencias destacadas</strong>
+                <span>Proyectos finales verificados en cada ruta (sin mostrar tu correo).</span>
+              </span>
+              <input type="checkbox" switch checked>
+            </label>
+            <label class="switch-row">
+              <span class="switch-txt">
+                <strong>Racha y XP acumulada</strong>
+                <span>Muestra los días de práctica seguida y los puntos obtenidos.</span>
+              </span>
+              <input type="checkbox" switch checked>
+            </label>
+          </section>
+        </div>
+
+        <div>
+          <section class="panel" aria-labelledby="tit-enlace">
+            <h2 id="tit-enlace">Tu enlace para compartir</h2>
+            <p class="panel-desc">Listo para currículum, LinkedIn o postulaciones.</p>
+            <div class="url-box mono" id="cuenta-url-val">https://nexuslabs.app/u/camila-r</div>
+            <div class="side-actions">
+              <span class="copy">
+                <button type="button" class="btn-pri copy-btn" id="btn-copy-cuenta" command="--copy" commandfor="cuenta-url-val">Copiar enlace</button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+              <a class="btn-sec" href="#vista-visitante">Ver como visitante</a>
+            </div>
+            <div class="separador"></div>
+            <p class="priv-nota"><strong>Privacidad garantizada:</strong> tu correo, contraseña, intentos fallidos y fecha exacta de último acceso nunca se exponen en el portafolio público.</p>
+            <button type="button" class="btn-peligro" id="btn-abrir-priv" command="show-modal" commandfor="dlg-privado">Volver a privado</button>
+          </section>
+
+          <section class="panel" aria-labelledby="tit-ref-const">
+            <h2 id="tit-ref-const">Relación con Mis constancias</h2>
+            <p class="panel-desc">Reutiliza las constancias de la Etapa 28 sin duplicar folios.</p>
+            <div class="const-ref">
+              <div>
+                <strong style="display:block;font-size:13.5px;">3 constancias verificables</strong>
+                <span style="font-size:12px;color:var(--secundario);">Folios activos en modo enlace público</span>
+              </div>
+              <a class="btn-mini" href="#mis-constancias">Gestionar</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estado 3: /admin/portafolios -->
+    <section id="vista-admin" hidden aria-labelledby="tit-admin">
+      <div class="page-head">
+        <div>
+          <p class="kicker">Panel administrador · Moderación y bandera</p>
+          <h1 id="tit-admin">Portafolios públicos</h1>
+          <p class="page-sub">Supervisa enlaces compartidos y oculta un perfil solo si incumple las normas. Nunca borra cuentas ni progreso.</p>
+        </div>
+        <span class="pill pill-info mono">FLAGS=portafolio-publico · Moderación</span>
+      </div>
+
+      <section class="kpis-3" aria-label="Resumen de portafolios">
+        <article class="kpi">
+          <span>Portafolios públicos</span>
+          <strong id="adm-pub">42</strong>
+          <small>Visibles con alias único</small>
+        </article>
+        <article class="kpi">
+          <span>Portafolios privados</span>
+          <strong>186</strong>
+          <small>Privados por defecto</small>
+        </article>
+        <article class="kpi">
+          <span>Ocultados por moderación</span>
+          <strong id="adm-ocu">1</strong>
+          <small>Registrados en admin_activity</small>
+        </article>
+      </section>
+
+      <section class="panel" aria-label="Listado de portafolios">
+        <div class="filtros-bar">
+          <div class="filtro-grp" role="group" aria-label="Filtrar por estado">
+            <button type="button" class="filtro-btn" data-filtro="todos" aria-pressed="true">Todos</button>
+            <button type="button" class="filtro-btn" data-filtro="publico" aria-pressed="false">Públicos</button>
+            <button type="button" class="filtro-btn" data-filtro="oculto" aria-pressed="false">Ocultados</button>
+          </div>
+          <span class="panel-desc" style="margin:0;">Sin exposición de correos en esta tabla</span>
+        </div>
+
+        <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="adm-cap">
+          <table>
+            <caption id="adm-cap">Portafolios con enlace activado (sin datos de correo)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Alias</th>
+                <th scope="col">Estudiante</th>
+                <th scope="col">Constancias</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="adm-tbody"></tbody>
+          </table>
+        </div>
+        <div class="admin-status" id="adm-status" role="status" aria-live="polite">Registro listo. Cada acción queda anotada en <code>admin_activity</code>.</div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Diálogo modal nativo (MWG: sin role=dialog ni aria-modal) -->
+  <dialog id="dlg-privado" aria-labelledby="dlg-priv-tit">
+    <div class="dlg-body">
+      <h1 id="dlg-priv-tit">¿Volver tu portafolio a privado?</h1>
+      <p>Tu enlace público <code id="dlg-url">/u/camila-r</code> dejará de estar visible de inmediato. Tu progreso, racha y constancias se conservan intactos y podrás reactivarlo cuando quieras.</p>
+    </div>
+    <form method="dialog">
+      <div class="dlg-foot">
+        <button type="submit" value="cancelar" class="btn-sec" autofocus>Cancelar</button>
+        <button type="submit" value="confirmar" class="btn-peligro">Sí, hacerlo privado</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (function () {
+      if (!('switch' in HTMLInputElement.prototype)) {
+        document.documentElement.classList.add('no-native-switch');
+      }
+
+      const ALIAS_OCUPADOS = new Set(['camila', 'admin', 'soporte']);
+      const ADMIN_ROWS = [
+        { alias: 'camila-r', nombre: 'Camila Rojas', constancias: 3, estado: 'publico' },
+        { alias: 'diego-m', nombre: 'Diego Martínez', constancias: 0, estado: 'publico' },
+        { alias: 'valeria-p', nombre: 'Valeria Paredes', constancias: 5, estado: 'publico' },
+        { alias: 'alias-demo-x', nombre: 'Cuenta en revisión', constancias: 1, estado: 'oculto' }
+      ];
+      let curFiltro = 'todos';
+
+      const announcer = document.createElement('div');
+      announcer.setAttribute('aria-live', 'polite');
+      announcer.className = 'visually-hidden';
+      document.body.append(announcer);
+
+      function linkError(el, shown) {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      }
+
+      function setAliasFeedback(val, announceMsg) {
+        const inp = document.getElementById('alias-in');
+        const grp = document.getElementById('alias-group');
+        const err = document.getElementById('alias-err');
+        const est = document.getElementById('alias-estado');
+        const v = val.trim().toLowerCase();
+        const ocupado = ALIAS_OCUPADOS.has(v);
+        const valido = /^[a-z0-9-]{3,30}$/.test(v) && !ocupado;
+
+        if (!valido) {
+          inp.setAttribute('aria-invalid', 'true');
+          grp.classList.add('is-invalid');
+          err.classList.add('visible');
+          linkError(inp, true);
+          est.textContent = ocupado ? 'Ocupado' : 'Formato inválido';
+          est.style.color = 'var(--error)';
+          if (announceMsg) announcer.textContent = 'Alias ocupado. Elige una sugerencia disponible.';
+        } else {
+          inp.setAttribute('aria-invalid', 'false');
+          grp.classList.remove('is-invalid');
+          err.classList.remove('visible');
+          linkError(inp, false);
+          est.textContent = 'Disponible';
+          est.style.color = 'var(--exito-texto)';
+          document.getElementById('cuenta-url-val').textContent = `https://nexuslabs.app/u/${v}`;
+          document.getElementById('lbl-alias-inline').textContent = v;
+          document.getElementById('dlg-url').textContent = `/u/${v}`;
+          if (announceMsg) announcer.textContent = `Alias ${v} disponible.`;
+        }
+      }
+
+      function renderAdmin() {
+        const visibles = ADMIN_ROWS.filter(r => curFiltro === 'todos' || r.estado === curFiltro);
+        document.getElementById('adm-tbody').innerHTML = visibles.map(r => {
+          const isPub = r.estado === 'publico';
+          const pill = isPub ? '<span class="pill pill-ok">Público</span>' : '<span class="pill pill-warn">Ocultado</span>';
+          const btnTxt = isPub ? 'Ocultar enlace' : 'Restaurar';
+          const btnCls = isPub ? 'btn-peligro' : 'btn-sec';
+          return `<tr>
+            <th scope="row" class="mono">/u/${r.alias}</th>
+            <td>${r.nombre}</td>
+            <td class="mono">${r.constancias}</td>
+            <td>${pill}</td>
+            <td><button type="button" class="${btnCls}" data-toggle-alias="${r.alias}" style="min-height:32px;padding:0 11px;font-size:12px;">${btnTxt}</button></td>
+          </tr>`;
+        }).join('');
+        const ocultos = ADMIN_ROWS.filter(r => r.estado === 'oculto').length;
+        document.getElementById('adm-ocu').textContent = String(ocultos);
+        document.getElementById('adm-pub').textContent = String(42 + (1 - ocultos));
+        document.querySelectorAll('[data-toggle-alias]').forEach(b => {
+          b.addEventListener('click', () => {
+            const row = ADMIN_ROWS.find(x => x.alias === b.dataset.toggleAlias);
+            if (!row) return;
+            row.estado = row.estado === 'publico' ? 'oculto' : 'publico';
+            renderAdmin();
+            document.getElementById('adm-status').textContent =
+              row.estado === 'oculto'
+                ? `Enlace /u/${row.alias} ocultado y registrado en admin_activity. La cuenta y el progreso no se borraron.`
+                : `Enlace /u/${row.alias} restaurado y registrado en admin_activity.`;
+          });
+        });
+      }
+
+      const dlg = document.getElementById('dlg-privado');
+      if (!('CommandEvent' in window)) {
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[command="show-modal"]');
+          if (btn && btn.getAttribute('commandfor') === 'dlg-privado' && !dlg.open) dlg.showModal();
+        });
+      }
+      dlg.addEventListener('close', () => {
+        if (dlg.returnValue === 'confirmar') {
+          document.getElementById('sw-publico').checked = false;
+          const p = document.getElementById('estado-pub-pill');
+          p.className = 'pill pill-info';
+          p.textContent = 'Portafolio privado';
+          announcer.textContent = 'Tu portafolio volvió a modo privado.';
+        }
+        dlg.returnValue = '';
+      });
+
+      function setEstado(est) {
+        if (dlg.open) dlg.close();
+        document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === est)));
+        const vCuenta = document.getElementById('vista-cuenta');
+        const vAdmin = document.getElementById('vista-admin');
+        const isAdmin = est === 'est-admin-portafolios';
+        vCuenta.hidden = isAdmin;
+        vAdmin.hidden = !isAdmin;
+        document.getElementById('nav-cuenta').toggleAttribute('aria-current', !isAdmin);
+        if (!isAdmin) document.getElementById('nav-cuenta').setAttribute('aria-current', 'page');
+        document.getElementById('nav-admin').hidden = !isAdmin;
+        if (isAdmin) {
+          document.getElementById('nav-admin').setAttribute('aria-current', 'page');
+          document.getElementById('rol-pill').textContent = 'Administrador';
+          renderAdmin();
+        } else {
+          document.getElementById('nav-admin').removeAttribute('aria-current');
+          document.getElementById('rol-pill').textContent = 'Estudiante';
+          const inp = document.getElementById('alias-in');
+          if (est === 'est-cuenta-error-dialogo') {
+            inp.value = 'camila';
+            setAliasFeedback('camila', false);
+            dlg.showModal();
+          } else {
+            inp.value = 'camila-r';
+            setAliasFeedback('camila-r', false);
+            document.getElementById('sw-publico').checked = true;
+            const p = document.getElementById('estado-pub-pill');
+            p.className = 'pill pill-ok';
+            p.textContent = 'Enlace público activo';
+          }
+        }
+      }
+
+      function toggleTema() {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'oscuro' ? 'claro' : 'oscuro';
+        html.setAttribute('data-theme', next);
+        const lbl = next === 'oscuro' ? 'Tema claro' : 'Tema oscuro';
+        document.getElementById('btn-tema').textContent = lbl;
+        document.getElementById('btn-tema-cab').textContent = lbl;
+      }
+
+      // Copy button MWG
+      const timers = new WeakMap();
+      let lastMessage = '';
+      function reportCopy(button, ok) {
+        const tip = button.nextElementSibling;
+        clearTimeout(timers.get(button));
+        button.removeAttribute('data-copied');
+        let message = ok ? 'Copiado' : 'No se pudo copiar';
+        if (message === lastMessage) message += '\u00A0';
+        lastMessage = message;
+        tip.textContent = '';
+        void button.offsetWidth;
+        button.setAttribute('data-copied', '');
+        requestAnimationFrame(() => { tip.textContent = message; });
+        timers.set(button, setTimeout(() => {
+          button.removeAttribute('data-copied');
+          tip.textContent = '';
+        }, 2200));
+      }
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = Object.assign(document.createElement('textarea'), { value: text });
+        field.setAttribute('readonly', '');
+        field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+        document.body.append(field);
+        field.select();
+        try { return document.execCommand('copy'); }
+        finally {
+          field.remove();
+          previousFocus?.focus({ preventScroll: true });
+        }
+      }
+      async function runCopy(button, target) {
+        const text = (target.innerText || target.textContent || '').trim();
+        if (!text) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else if (!legacyCopy(text)) {
+            throw new Error('Copy failed');
+          }
+          reportCopy(button, true);
+        } catch {
+          if (legacyCopy(text)) reportCopy(button, true);
+          else reportCopy(button, false);
+        }
+      }
+      if ('CommandEvent' in window) {
+        document.addEventListener('command', (e) => {
+          if (e.command === '--copy') runCopy(e.source, e.target);
+        }, true);
+      } else {
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          const target = document.getElementById(btn.getAttribute('commandfor'));
+          if (target) runCopy(btn, target);
+        });
+      }
+
+      document.querySelectorAll('.modo-btn[data-est]').forEach(b => b.addEventListener('click', () => setEstado(b.dataset.est)));
+      document.getElementById('btn-tema').addEventListener('click', toggleTema);
+      document.getElementById('btn-tema-cab').addEventListener('click', toggleTema);
+      document.getElementById('alias-in').addEventListener('input', (e) => setAliasFeedback(e.target.value, false));
+      document.getElementById('titular-in').addEventListener('input', (e) => {
+        document.getElementById('titular-cnt').textContent = `${e.target.value.length} / 80`;
+      });
+      document.querySelectorAll('[data-sug]').forEach(b => {
+        b.addEventListener('click', () => {
+          const inp = document.getElementById('alias-in');
+          inp.value = b.dataset.sug;
+          setAliasFeedback(b.dataset.sug, true);
+          inp.focus();
+        });
+      });
+      document.getElementById('sw-publico').addEventListener('change', (e) => {
+        const p = document.getElementById('estado-pub-pill');
+        p.className = e.target.checked ? 'pill pill-ok' : 'pill pill-info';
+        p.textContent = e.target.checked ? 'Enlace público activo' : 'Portafolio privado';
+      });
+      document.querySelectorAll('[data-filtro]').forEach(b => {
+        b.addEventListener('click', () => {
+          curFiltro = b.dataset.filtro;
+          document.querySelectorAll('[data-filtro]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+          renderAdmin();
+        });
+      });
+
+      setEstado('est-cuenta-portafolio');
+    })();
+  </script>
+</body>
+</html>
