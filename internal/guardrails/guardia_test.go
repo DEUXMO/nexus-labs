@@ -141,3 +141,21 @@ func TestGuardiaCorreDesdeMain(t *testing.T) {
 		}
 	}
 }
+
+// guardia.yml corre al subir el commit. El PR de publicación se abre después, así que quien lo abre tiene que pasarla.
+func TestPublicarPasaLaGuardia(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(repoRoot(t), ".github", "workflows", "promover-develop.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	abre, pasa := strings.Index(s, "gh pr create"), strings.Index(s, "run: scripts/guardia.sh")
+	if abre < 0 || pasa < abre {
+		t.Error("promover-develop.yml debe ejecutar scripts/guardia.sh después de abrir el PR")
+	}
+	for _, falta := range []string{"ref: main", "statuses: write"} {
+		if !strings.Contains(s, falta) {
+			t.Errorf("promover-develop.yml debe tener %q", falta)
+		}
+	}
+}
