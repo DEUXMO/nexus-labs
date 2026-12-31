@@ -1,0 +1,23 @@
+{{define "contenido"}}
+{{with .Candado}}
+{{$n := .Nivel}}
+<div class="contenedor vacio-marco">
+<section class="vacio" aria-labelledby="titulo-candado">
+  <span class="vacio-icono">{{template "icono-candado"}}</span>
+  <p class="vacio-etiqueta">Nivel bloqueado todavía</p>
+  <h1 id="titulo-candado">Nivel {{$n.Numero}} · {{$n.Nombre}} aún no está abierto</h1>
+  {{with $n.Candado}}
+  <p class="vacio-texto">{{if .Cerca}}Primero termina el <strong>Nivel {{.Ir.Numero}} · {{.Ir.Nombre}}</strong>: al completarlo se abre este.{{else}}Se abre al completar el <strong>Nivel {{.Anterior.Numero}}</strong>. Ahora vas en el <strong>Nivel {{.Ir.Numero}} · {{.Ir.Nombre}}</strong>.{{end}}</p>
+  <div class="candado-avance">
+    <progress class="ruta-progreso" value="{{.Ir.Hechos}}" max="{{.Ir.Retos}}" aria-label="Retos completados del nivel {{.Ir.Numero}}">{{.Ir.Hechos}} de {{.Ir.Retos}}</progress>
+    <p>{{.Ir.Hechos}} de {{.Ir.Retos}} retos · {{if eq .Faltan 1}}Falta 1 reto{{else}}Faltan {{.Faltan}} retos{{end}}</p>
+  </div>
+  <div class="vacio-acciones">
+    <a class="boton boton-principal" href="{{.Ir.URL}}">Ir al Nivel {{.Ir.Numero}} <span aria-hidden="true">→</span></a>
+    <a class="vacio-enlace" href="/rutas/{{$.Candado.Slug}}">Ver la ruta de {{$.Candado.Ruta}}</a>
+  </div>
+  {{end}}
+</section>
+</div>
+{{end}}
+{{end}}

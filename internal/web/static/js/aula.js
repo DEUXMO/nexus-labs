@@ -67,7 +67,43 @@
   var ejecutarLateral = document.getElementById('ejecutar-lateral');
   var cursor = document.getElementById('cursor');
   var barraEntorno = document.getElementById('barra-entorno');
-  var codigoActual = '';
+  var codigoActual = '';   // el del archivo abierto
+
+  // ---------- Retos de varios archivos ----------
+
+  var abierto = '';        // '' es el principal
+  var codigos = {};        // lo último de cada archivo, por nombre
+  function otrosArchivos() { return (datos && datos.archivos && datos.archivos[lenguaje]) || null; }
+  function claveArchivo(nombre) { return claveCodigo(lenguaje) + (nombre ? ':' + nombre : ''); }
+
+  function marcarAbierto() {
+    Array.prototype.forEach.call(aula.querySelectorAll('[data-archivo]'), function (b) {
+      var es = b.getAttribute('data-archivo') === abierto;
+      b.setAttribute('aria-pressed', es ? 'true' : 'false');
+      if (!b.classList.contains('ide-pestana')) { b.classList.toggle('archivo-actual', es); return; }
+      if (!es) return;
+      var fijo = b.hasAttribute('data-fijo');
+      document.getElementById('ruta-archivo').textContent = b.textContent;
+      document.getElementById('archivo-fijo').textContent = fijo ? 'Solo lectura' : '';
+      document.getElementById('buscar-codigo').placeholder = 'Buscar en ' + b.textContent;
+      document.querySelector('label[for="buscar-codigo"]').textContent = 'Buscar en ' + b.textContent;
+      if (botonOrdenar) botonOrdenar.hidden = fijo;
+      // Solo se mueve la fila de pestañas: scrollIntoView movería también la página.
+      var fila = b.parentNode;
+      fila.scrollLeft = Math.min(b.offsetLeft - fila.offsetLeft, Math.max(fila.scrollLeft, b.offsetLeft - fila.offsetLeft + b.offsetWidth - fila.clientWidth));
+    });
+  }
+  function abrirArchivo(nombre) {
+    if (!otrosArchivos() || !entornoListo || nombre === abierto) return;
+    abierto = nombre;
+    codigoActual = codigos[nombre] || '';
+    marcarAbierto();
+    enviar('abrir', { archivo: nombre });
+    buscarEnCodigo();
+  }
+  Array.prototype.forEach.call(aula.querySelectorAll('[data-archivo]'), function (b) {
+    b.addEventListener('click', function () { abrirArchivo(b.getAttribute('data-archivo')); });
+  });
 
   function ponerPanel(nombre) {
     if (panelPropio) return;
@@ -411,6 +447,15 @@
     var archivos = (!lenguaje && datos.inicial && typeof datos.inicial === 'object' && typeof datos.inicial[''] !== 'string')
       ? datos.inicial
       : undefined;
+    codigos = {};
+    var otros = otrosArchivos();
+    if (otros) {
+      archivos = otros.map(function (a) {
+        var suyo = a.fijo ? null : leer(claveArchivo(a.nombre));
+        codigos[a.nombre] = suyo === null ? a.codigo : suyo;
+        return { nombre: a.nombre, codigo: codigos[a.nombre], fijo: a.fijo === true };
+      });
+    }
     enviar('cargar', {
       reto: reto,
       entorno: datos.entorno || entornoAttr,
@@ -418,13 +463,16 @@
       motor: aula.getAttribute('data-motor-datos') || undefined,
       codigo: codigo,
       archivos: archivos,
+      abierto: abierto || undefined,
       escenario: datos.escenario || undefined,
       comprobar: datos.comprobar,
       desdeCero: desdeCero || undefined,
       tema: raiz.getAttribute('data-theme'),
       generacion: generacionCarga
     });
-    codigoActual = codigo;
+    codigos[''] = codigo;
+    codigoActual = codigos[abierto] || '';
+    if (otros) marcarAbierto();
     buscarEnCodigo();
     actualizarVacio(codigo, archivos);
     taparEjemplo(codigo);
@@ -518,7 +566,7 @@
   }
 
   // Con la línea del error, botones para ir a ella y para abrir la pista del reto.
-  function botonesError(linea) {
+  function botonesError(linea, archivo) {
     var fila = nodo('p', 'error-acciones');
     function boton(texto, hacer) {
       var b = nodo('button', 'ide-mini', texto);
@@ -526,7 +574,8 @@
       b.addEventListener('click', hacer);
       fila.appendChild(b);
     }
-    boton('Ir a la línea ' + linea, function () {
+    boton('Ir a la línea ' + linea + (archivo ? ' de ' + archivo : ''), function () {
+      abrirArchivo(archivo || '');
       marco.scrollIntoView({ block: 'nearest' });
       marco.focus();
       enviar('enfocar', { linea: linea });
@@ -542,13 +591,13 @@
     return fila;
   }
 
-  function mostrarError(titulo, mensaje, original, comparar, linea, pruebas) {
+  function mostrarError(titulo, mensaje, original, comparar, linea, pruebas, archivo) {
     limpiarResultado();
     resultado.classList.add('aula-resultado-error');
     resultado.appendChild(nodo('p', 'aula-resultado-titulo', titulo));
     resultado.appendChild(nodo('p', null, mensaje));
     if (comparar) resultado.appendChild(comparacion(comparar));
-    if (linea && !panelPropio) resultado.appendChild(botonesError(linea));
+    if (linea && !panelPropio) resultado.appendChild(botonesError(linea, archivo));
     ponerPruebas(pruebas);
     if (original) {
       var d = nodo('details', 'aula-original');
@@ -567,8 +616,8 @@
     if (!panelPropio && Array.isArray(filas) && filas.length > 1) resultado.appendChild(tablaPruebas(filas));
   }
 
-  function tituloError(linea) {
-    return linea ? 'Todavía no: el programa se detuvo en la línea ' + linea : 'Todavía no';
+  function tituloError(linea, archivo) {
+    return linea ? 'Todavía no: el programa se detuvo en la línea ' + linea + (archivo ? ' de ' + archivo : '') : 'Todavía no';
   }
 
   function mostrarSalida(texto, original) {
@@ -603,6 +652,16 @@
         if (x) x.textContent = p.xp;
         if (racha) racha.textContent = p.racha + (p.racha === 1 ? ' día' : ' días');
         if (aula.getAttribute('data-completado') !== 'si') sumarAvance();
+        var abre = aula.getAttribute('data-abre'); // niveles en orden: este reto abrió el nivel que sigue
+        if (abre && p.nuevo) {
+          var candado = nodo('p', 'aula-candado', '');
+          candado.appendChild(nodo('strong', null, 'Candado abierto. '));
+          candado.appendChild(document.createTextNode(abre + ' '));
+          var mapa = nodo('a', null, 'Volver a la ruta');
+          mapa.href = '/rutas/' + aula.getAttribute('data-curso');
+          candado.appendChild(mapa);
+          resultado.appendChild(candado);
+        }
         aula.setAttribute('data-completado', 'si');
         if (Array.isArray(p.comandos_reales) && p.comandos_reales.length > 0) {
           enviar('reales', { comandos: p.comandos_reales });
@@ -686,13 +745,17 @@
       case 'cambio':
         if (typeof m.generacion === 'number' && m.generacion !== generacionCarga) break;
         if (typeof m.codigo === 'string') {
-          var okGuardado = guardar(claveCodigo(lenguaje), m.codigo);
+          var deCual = otrosArchivos() && typeof m.archivo === 'string' ? m.archivo : '';
+          if (deCual && !Object.prototype.hasOwnProperty.call(codigos, deCual)) break;
+          var okGuardado = guardar(claveArchivo(deCual), m.codigo);
+          codigos[deCual] = m.codigo;
           if (estadoGuardado) {
             estadoGuardado.textContent = okGuardado ? '✓ Guardado en este equipo' : 'Solo en esta pestaña';
             estadoGuardado.classList.toggle('guardado-ok', okGuardado);
           }
-          codigoActual = m.codigo;
+          if (deCual === abierto) codigoActual = m.codigo;
           buscarEnCodigo();
+          if (deCual) break;
           actualizarVacio(m.codigo, m.archivos);
           taparEjemplo(m.codigo);
           if (m.codigo) ocultarVaciado();
@@ -729,7 +792,7 @@
         }
         pintarRegistros(m.registros);
         mostrarSalida(m.texto, m.error && m.error.original);
-        if (m.error) mostrarError(tituloError(m.error.linea), m.error.mensaje, m.error.original, null, m.error.linea);
+        if (m.error) mostrarError(tituloError(m.error.linea, m.error.archivo), m.error.mensaje, m.error.original, null, m.error.linea, null, m.error.archivo);
         else if (avisoComprobar && aula.getAttribute('data-completado') !== 'si') avisoComprobar.hidden = false;
         break;
       case 'resultado':
@@ -738,7 +801,7 @@
         pintarRegistros(m.registros);
         mostrarSalida((m.salida || []).join('\n'), m.original);
         if (m.aprobado) alAprobar(m);
-        else mostrarError(tituloError(m.linea), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar, m.linea, m.detalle);
+        else mostrarError(tituloError(m.linea, m.archivo), (m.cuando && !m.original ? m.cuando + ': ' : '') + m.mensaje, m.original, m.comparar, m.linea, m.detalle, m.archivo);
         break;
       case 'error':
         ocupado(false);
@@ -772,12 +835,19 @@
   Array.prototype.forEach.call(aula.querySelectorAll('[data-reiniciar]'), function (botonReiniciar) {
     botonReiniciar.addEventListener('click', function () {
       if (!datos) return;
-      if (!confirmar || !codigoActual.trim() || codigoActual === codigoInicial()) { reiniciar(); return; }
+      if (!confirmar || sinCambios()) { reiniciar(); return; }
       confirmar.returnValue = ''; // Escape deja el valor de la vez anterior
       confirmar.showModal();
     });
   });
+  function sinCambios() {
+    if (!otrosArchivos()) return !codigoActual.trim() || codigoActual === codigoInicial();
+    return codigos[''] === codigoInicial() && otrosArchivos().every(function (a) { return codigos[a.nombre] === a.codigo; });
+  }
   function reiniciar() {
+    (otrosArchivos() || []).forEach(function (a) {
+      try { localStorage.removeItem(claveArchivo(a.nombre)); } catch (e) { /* nada */ }
+    });
     var antes = vaciado ? leer(claveCodigo(lenguaje)) : null;
     try { localStorage.removeItem(claveCodigo(lenguaje)); } catch (e) { /* nada */ }
     limpiarResultado();

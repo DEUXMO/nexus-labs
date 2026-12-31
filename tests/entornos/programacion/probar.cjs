@@ -26,8 +26,17 @@ const filtro = process.argv[2] || '';
   require(path.join(entorno, 'pyodide-314.0.8', 'pyodide.js'));
   const pyodide = await globalThis.loadPyodide({ indexURL: path.join(entorno, 'pyodide-314.0.8') + path.sep });
   const correrPython = prepararPython(pyodide);
-  const ejecutar = (codigo, lang, leer) =>
-    lang === 'py' ? correrPY(correrPython, codigo, leer) : correrJS(codigo, leer);
+  const ejecutar = (codigo, lang, leer, archivos) =>
+    lang === 'py' ? correrPY(correrPython, codigo, leer, archivos) : correrJS(codigo, leer, archivos);
+  // En los retos de varios archivos una respuesta es { main, 'otro.py': … }, o solo el texto del principal.
+  const probar = (reto, lang, respuesta) => {
+    const suyos = (reto.archivos || {})[lang];
+    if (!suyos) return evaluar(reto.comprobar, respuesta, lang, ejecutar);
+    const { main, ...otros } = typeof respuesta === 'string' ? { main: respuesta } : respuesta;
+    const archivos = Object.fromEntries(suyos.map((a) => [a.nombre, a.codigo]));
+    for (const n of Object.keys(otros)) if (!suyos.some((a) => a.nombre === n && !a.fijo)) throw new Error(`${reto.id}: ${n} no se puede cambiar`);
+    return evaluar(reto.comprobar, main, lang, ejecutar, null, { ...archivos, ...otros });
+  };
 
   const niveles = fs.readdirSync(contenido).filter((f) => /^LOG-\d+\.json$/.test(f) && (!filtro || f === filtro + '.json'));
   let fallos = 0;
@@ -40,16 +49,16 @@ const filtro = process.argv[2] || '';
         total++;
         const sol = soluciones[reto.id] && soluciones[reto.id][lang];
         if (!sol) { fallos++; console.error(`✗ ${reto.id} [${lang}] no tiene solución de referencia`); continue; }
-        const bien = await evaluar(reto.comprobar, sol, lang, ejecutar);
-        const mal = await evaluar(reto.comprobar, reto.inicial[lang], lang, ejecutar);
+        const bien = await probar(reto, lang, sol);
+        const mal = await probar(reto, lang, reto.inicial[lang]);
         if (!bien.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] la solución no aprueba: ${bien.mensaje}`); }
         if (mal.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] el código inicial ya aprueba`); }
         if (bien.aprobado && !mal.aprobado) console.log(`✓ ${reto.id} [${lang}] — inicial: ${mal.mensaje}`);
         // Respuestas con un error típico: tampoco deben aprobar.
         for (const codigo of ((soluciones[reto.id].mal || {})[lang] || [])) {
           total++;
-          const r = await evaluar(reto.comprobar, codigo, lang, ejecutar);
-          if (r.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] aprueba una respuesta con error típico:\n${codigo}`); }
+          const r = await probar(reto, lang, codigo);
+          if (r.aprobado) { fallos++; console.error(`✗ ${reto.id} [${lang}] aprueba una respuesta con error típico:\n${JSON.stringify(codigo)}`); }
           else console.log(`✓ ${reto.id} [${lang}] — error típico: ${r.mensaje}`);
         }
       }

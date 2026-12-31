@@ -114,6 +114,16 @@ func TestPostgres(t *testing.T) {
 	a := Postgres{Pool: pool}
 	probarAlmacen(t, a, id)
 
+	// La tabla admite el candado de los niveles (migración 0010) y sigue rechazando lo que no conoce.
+	for clave, vale := range map[string]bool{"candado:todas": true, "candado:web": true, "candado:": false, "candado:web/py": false, "otra:web": false} {
+		if _, err := pool.Exec(ctx, `INSERT INTO site_visibility (key, enabled) VALUES ($1, true)`, clave); (err == nil) != vale {
+			t.Errorf("clave %q: %v", clave, err)
+		}
+		if _, err := pool.Exec(ctx, `DELETE FROM site_visibility WHERE key = $1`, clave); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// Dos administradores apagan a la vez las dos últimas cosas encendidas: solo uno puede.
 	s := NuevoServicio(a)
 	ultima := errors.New("es la última")

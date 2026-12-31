@@ -12,7 +12,7 @@ func TestCargarProgramacion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := cursos["programacion"]
+	c := cursos["programacion"].SinPartesApagadas(func(string) bool { return false })
 	if c == nil || len(c.Niveles) != 19 {
 		t.Fatalf("programación debe tener 19 niveles")
 	}
@@ -710,6 +710,41 @@ func TestNivel1PythonDesdeCero(t *testing.T) {
 			if r.Inicial.Vacio("js") {
 				t.Errorf("%s: JavaScript no cambia todavía", r.ID)
 			}
+		}
+	}
+}
+
+// Los retos de varios archivos traen, en cada lenguaje, los archivos que acompañan al principal.
+func TestVariosArchivos(t *testing.T) {
+	cursos, err := Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cursos["programacion"]
+	n := c.Reto("LOG-20.1.1").Nivel
+	if n.Parte != 7 || len(n.Retos) != 6 {
+		t.Fatalf("LOG-20 va en la parte 7 con 6 retos, no en la %d con %d", n.Parte, len(n.Retos))
+	}
+	for _, r := range n.Retos {
+		for _, l := range []string{"py", "js"} {
+			if len(r.Archivos[l]) == 0 {
+				t.Errorf("%s: faltan los otros archivos en %s", r.ID, l)
+			}
+			for _, a := range r.Archivos[l] {
+				if a.Tipo() != l && a.Tipo() != "json" {
+					t.Errorf("%s: %s no es de %s", r.ID, a.Nombre, l)
+				}
+			}
+		}
+	}
+	if v := c.SinPartesApagadas(func(string) bool { return false }); len(v.Niveles) != 19 || v.Reto("LOG-20.1.1") != nil {
+		t.Error("con programacion-archivos apagado, el curso sigue con sus 19 niveles")
+	}
+	for nombre, vale := range map[string]bool{"precios.py": true, "main.py": false, "../x.py": false, "Precios.py": false, "a.txt": false} {
+		r := *n.Retos[0]
+		r.Archivos = map[string][]Archivo{"py": {{Nombre: nombre, Codigo: "x = 1"}}}
+		if err := validar(c, n, &r); (err == nil) != vale {
+			t.Errorf("archivo %q: vale=%v, error=%v", nombre, vale, err)
 		}
 	}
 }

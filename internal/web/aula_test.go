@@ -919,6 +919,34 @@ func TestEntornoSeguridad(t *testing.T) {
 	}
 }
 
+// La parte de varios archivos no existe con su interruptor apagado; encendida, el aula trae una pestaña por archivo.
+func TestVariosArchivosSegunInterruptor(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula,entorno-programacion")
+	apagado.entrarComoAna()
+	apagado.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"py"}})
+	if _, body := apagado.get("/rutas/programacion"); strings.Contains(body, "LOG-20") || strings.Contains(body, "varios archivos") {
+		t.Error("apagado, la ruta no debe nombrar los varios archivos")
+	}
+	if res, _ := apagado.get("/aula/programacion/LOG-20.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("apagado, el reto debe dar 404, dio %d", res.StatusCode)
+	}
+	encendido := navegadorConFlags(t, "aula,entorno-programacion,programacion-archivos")
+	encendido.entrarComoAna()
+	encendido.post("/rutas/programacion/lenguaje", url.Values{"lenguaje": {"py"}})
+	_, body := encendido.get("/aula/programacion/LOG-20.2.3")
+	for _, x := range []string{`data-archivo="caja.py"`, `data-archivo="precios.json" data-fijo`, "todos los archivos"} {
+		if !strings.Contains(body, x) {
+			t.Errorf("al aula le falta %q", x)
+		}
+	}
+	if _, body = encendido.get("/aula/programacion/LOG-1.1.1"); strings.Contains(body, "data-archivo") {
+		t.Error("un reto de un solo archivo no lleva pestañas")
+	}
+	if _, body = encendido.get("/aula/programacion/LOG-20.2.3/datos"); !strings.Contains(body, `"nombre":"caja.py"`) {
+		t.Error("/datos debe traer los archivos")
+	}
+}
+
 // Redis llega con su interruptor apagado: la parte no se ve, no cuenta para el avance y sus retos no se abren.
 func TestParteRedisSegunInterruptor(t *testing.T) {
 	apagado := navegadorConFlags(t, "aula,entorno-sql,entorno-nosql")

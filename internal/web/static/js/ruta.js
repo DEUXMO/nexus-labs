@@ -12,3 +12,28 @@ document.addEventListener('DOMContentLoaded', function () {
   fila.addEventListener('change', centrar);
   centrar();
 });
+
+// Niveles en orden: «Ver requisito» dice en un aviso qué falta para abrir el nivel. Sin JavaScript, o si el
+// navegador no tiene <dialog>, el enlace abre la página que explica lo mismo.
+document.addEventListener('DOMContentLoaded', function () {
+  var aviso = document.getElementById('requisito');
+  if (!aviso || !aviso.showModal) return;
+  var id = function (x) { return document.getElementById('requisito-' + x); };
+  document.addEventListener('click', function (e) {
+    var enlace = e.target.closest && e.target.closest('[data-requisito]');
+    if (!enlace || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    var d = enlace.dataset, faltan = d.irRetos - d.irHechos;
+    var texto = document.getElementById(enlace.getAttribute('aria-describedby')).textContent;
+    id('titulo').textContent = d.requisito;
+    id('texto').textContent = texto + ' Vas en el Nivel ' + d.irNivel + ' · ' + d.irNombre + ': ' + d.irHechos + ' de ' + d.irRetos +
+      ' retos, ' + (faltan === 1 ? 'falta 1.' : 'faltan ' + faltan + '.');
+    id('avance').max = d.irRetos;
+    id('avance').value = d.irHechos;
+    id('ir').textContent = 'Ir al Nivel ' + d.irNivel + ' →';
+    id('ir').href = d.ir;
+    aviso.showModal();
+  });
+  id('cerrar').addEventListener('click', function () { aviso.close(); });
+  aviso.addEventListener('click', function (e) { if (e.target === aviso) aviso.close(); });
+});
