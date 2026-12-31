@@ -199,6 +199,8 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 		Inicio:       inicio,
 		Primera:      ruta,
 		AulaAbierta:  ruta.Status == "abierta",
+
+		AvisoTraslado: s.avisoTraslado(r, u.ID),
 	})
 }
 

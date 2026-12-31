@@ -164,7 +164,7 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia"} {
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "bloqueado", "guia", "constancia", "traslado"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -191,6 +191,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /cuenta/clave", s.handleCambiarClave)
 	mux.HandleFunc("POST /cuenta/nombre", s.handleCambiarNombre)
 	mux.HandleFunc("POST /cuenta/constancias", s.handlePrivacidadConstancias)
+	mux.HandleFunc("GET /cuenta/traer-progreso", s.handleTraslado)
+	mux.HandleFunc("POST /cuenta/traer-progreso", s.handleTrasladar)
+	mux.HandleFunc("POST /inicio/ocultar-aviso", s.handleOcultarAviso)
 	mux.HandleFunc("GET /constancias/{ruta}", s.handleConstancia)
 	mux.HandleFunc("GET /verificar/{folio}", s.handleVerificar)
 	mux.HandleFunc("GET /admin", s.handleAdmin)

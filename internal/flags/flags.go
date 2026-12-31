@@ -140,6 +140,12 @@ var Known = map[string]Flag{
 		Criterio:    "Con el candado puesto en una ruta durante dos semanas, ningún alumno pierde el acceso a un nivel que ya había empezado y nadie queda sin un nivel abierto",
 		Revisar:     "2027-06-30",
 	},
+	"migracion-v1": {
+		Descripcion: "Traer a esta academia los retos hechos en la versión anterior, con su archivo de respaldo (Etapa 25)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Un respaldo real de la versión anterior suma sus retos una sola vez y no cambia nada más, en Chrome, Firefox y Safari (móvil y escritorio)",
+		Revisar:     "2027-06-30",
+	},
 	"constancias": {
 		Descripcion: "Constancia de ruta completada: se imprime y, si el alumno quiere, se comprueba con un enlace (Etapa 28)",
 		Dueno:       "DEUXMO",

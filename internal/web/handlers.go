@@ -54,6 +54,10 @@ type pageData struct {
 	Constancia *vistaConstancia
 	Pendiente  *pistaRuta
 
+	// Traer el avance de la versión anterior (/cuenta/traer-progreso); el inicio lo ofrece con AvisoTraslado
+	Traslado      *vistaTraslado
+	AvisoTraslado bool
+
 	// Página de error 500
 	Fallo *vistaFallo
 

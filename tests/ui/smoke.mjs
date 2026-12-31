@@ -5,6 +5,7 @@
 import { chromium, firefox, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer, request as pedirHTTP } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const NAVEGADOR = process.env.NAVEGADOR || 'chromium';
@@ -2343,7 +2344,7 @@ if (process.env.CATALOGO) {
     ok(`${id}: Escape lo cierra y el foco vuelve`, !(await page.locator('#requisito').isVisible()) && await requisito.evaluate((x) => x === document.activeElement));
     await page.locator('#ver-parte-2').check({ force: true });
     ok(`${id}: la parte cerrada dice cuándo se abre`, (await page.innerText('#parte-2 .parte-cerrada')).includes('Vas en el Nivel 1'));
-    const cerrado = await page.goto(OTRO + await requisito.getAttribute('href'));
+    const cerrado = await ir(page, OTRO + await requisito.getAttribute('href'));
     ok(`${id}: el enlace directo explica qué falta`, cerrado.status() === 403 && (await page.innerText('.vacio')).includes('Falta 1 reto'));
     await cabe('nivel cerrado');
     await page.click('.vacio .boton-principal');
@@ -2398,7 +2399,7 @@ if (process.env.CATALOGO) {
     await page.waitForSelector('.diploma');
     const folio = await page.innerText('.diploma-folio');
     ok(`${id}: al terminar la ruta tiene su constancia`, (await page.innerText('.diploma')).includes('Ana Ruiz') && (await page.innerText('.diploma-texto')).includes('Bases de datos (Neo4j)') && /^NL-/.test(folio), folio);
-    await visita.goto(`${OTRO}/verificar/${folio}`);
+    await ir(visita, `${OTRO}/verificar/${folio}`);
     ok(`${id}: mientras es privada, desde fuera no se ve`, !(await visita.innerText('main')).includes('Ana Ruiz'));
     await page.click('text=Activar el enlace');
     await page.click('#constancias button[name=publicas]');
@@ -2407,7 +2408,7 @@ if (process.env.CATALOGO) {
     await page.click('#constancias .constancias-lista a');
     await page.waitForSelector('#constancia-enlace');
     await cabe(page, 'diploma');
-    await visita.goto(await page.innerText('#constancia-enlace'));
+    await ir(visita, await page.innerText('#constancia-enlace'));
     ok(`${id}: con el enlace activo, cualquiera la comprueba`, (await visita.innerText('.diploma')).includes('Ana Ruiz') && !(await visita.content()).includes('@ejemplo.com'));
     await cabe(visita, 'comprobar');
     await page.evaluate(() => { window.print = () => { window.impreso = true; }; });
@@ -2417,6 +2418,52 @@ if (process.env.CATALOGO) {
     ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
     await ctx.close();
     await fuera.close();
+  }));
+}
+
+// Traer el progreso de la versión anterior, con un archivo descargado de ella: 38 retos.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const respaldo = fileURLToPath(new URL('respaldo-anterior.json', import.meta.url));
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `traer-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const cabe = async (donde) => {
+      const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(`${id}: ${donde} sin scroll horizontal`, px <= 0, `${px}px`);
+      await page.screenshot({ path: `${OUT}${id}-${donde.replaceAll(' ', '-')}.png`, fullPage: true });
+    };
+    await page.request.post(OTRO + '/crear-cuenta', { form: { nombre: 'Ana Ruiz', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await ir(page, OTRO + '/inicio');
+    await cabe('inicio');
+    await page.click('.inicio-traer a');
+    await page.waitForSelector('#elegir-boton:not([hidden])');
+    ok(`${id}: el botón de elegir archivo está en español`, (await page.innerText('#elegir')).includes('Ningún archivo elegido'));
+    await cabe('formulario');
+    await page.fill('#texto', '{ cortado');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('#traslado-error');
+    ok(`${id}: un archivo cortado se explica y deja corregirlo`, (await page.inputValue('#texto')) === '{ cortado' && await page.evaluate(() => document.activeElement.id === 'texto'));
+    await cabe('error');
+    await page.fill('#texto', '');
+    await page.setInputFiles('#archivo', respaldo);
+    ok(`${id}: dice qué archivo se eligió`, (await page.innerText('#elegir-nombre')) === 'respaldo-anterior.json');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('.traslado-cifras');
+    ok(`${id}: enseña qué se suma antes de guardar`, (await page.innerText('.traslado-cifras')).includes('+38') && (await page.innerText('.traslado-cifras')).includes('+380 XP'));
+    await cabe('previa');
+    await page.click('main form button[type=submit]');
+    await page.waitForSelector('#titulo-listo');
+    ok(`${id}: suma los retos de cada ruta`, (await page.innerText('main')).includes('24 de Programación y 14 de Docker'));
+    await cabe('listo');
+    await ir(page, OTRO + '/inicio');
+    ok(`${id}: el inicio cuenta el XP y ya no lo ofrece`, (await page.innerText('.marcador-xp')).includes('380') && (await page.locator('.inicio-traer').count()) === 0);
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
   }));
 }
 

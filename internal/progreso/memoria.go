@@ -12,6 +12,7 @@ type Memoria struct {
 	mu        sync.Mutex
 	retos     map[string]map[string]memReto // usuario -> reto
 	lenguajes map[string]string             // usuario + "/" + curso -> lenguaje
+	traslados []Traslado
 }
 
 type memReto struct {

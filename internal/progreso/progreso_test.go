@@ -95,7 +95,59 @@ func probarAlmacen(t *testing.T, a Almacen, usuario string) {
 	}
 }
 
-func TestMemoria(t *testing.T) { probarAlmacen(t, NuevaMemoria(), "u1") }
+// probarTraslados: lo traído de la versión anterior suma una sola vez y queda anotado.
+func probarTraslados(t *testing.T, a Almacen, usuario string) {
+	ctx := context.Background()
+	s := &Servicio{A: a, Ahora: func() time.Time { return time.Date(2027, 1, 5, 9, 0, 0, 0, time.UTC) }}
+	antes, err := s.Resumen(ctx, usuario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	global, err := s.Traslados(ctx, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, err := s.UltimoTraslado(ctx, usuario); err != nil || u.Retos() != 0 {
+		t.Errorf("sin traer nada: %+v %v", u, err)
+	}
+	// LOG-1.1.1 ya estaba hecho, y DOCK-1.1.1 viene repetido.
+	retos := []string{"LOG-1.1.1", "LOG-2.1.1", "DOCK-1.1.1", "DOCK-1.1.1", "DOCK-1.1.2"}
+	tr, err := s.Trasladar(ctx, usuario, retos)
+	if err != nil || tr.Programacion != 1 || tr.Docker != 2 || tr.XP() != 3*XPPorReto {
+		t.Fatalf("traslado: %+v %v", tr, err)
+	}
+	if otra, err := s.Trasladar(ctx, usuario, retos); err != nil || otra.Retos() != 0 {
+		t.Errorf("repetirlo no suma: %+v %v", otra, err)
+	}
+	if u, err := s.UltimoTraslado(ctx, usuario); err != nil || u.Retos() != 3 || !u.Cuando.Equal(s.Ahora()) {
+		t.Errorf("último: %+v %v", u, err)
+	}
+	if r, _ := s.Resumen(ctx, usuario); r.XP != antes.XP+3*XPPorReto {
+		t.Errorf("XP: %d, antes %d", r.XP, antes.XP)
+	}
+	h, err := s.Historial(ctx, usuario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range h {
+		if x.Reto == "LOG-1.1.1" && x.Cuando.Year() != 2026 {
+			t.Error("lo ya hecho conserva su fecha")
+		}
+	}
+	r, err := s.Traslados(ctx, 1)
+	if err != nil || r.Cuentas != global.Cuentas+1 || r.Retos != global.Retos+3 || len(r.Recientes) != 1 || r.Recientes[0].UsuarioID != usuario {
+		t.Errorf("resumen de la academia: %+v %v", r, err)
+	}
+	if u, _ := s.UltimoTraslado(ctx, "00000000-0000-0000-0000-000000000000"); u.Retos() != 0 {
+		t.Errorf("otro alumno no lo ve: %+v", u)
+	}
+}
+
+func TestMemoria(t *testing.T) {
+	m := NuevaMemoria()
+	probarAlmacen(t, m, "u1")
+	probarTraslados(t, m, "u1")
+}
 
 func TestPostgres(t *testing.T) {
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -122,4 +174,5 @@ func TestPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	probarAlmacen(t, Postgres{Pool: pool}, id)
+	probarTraslados(t, Postgres{Pool: pool}, id)
 }
