@@ -1,0 +1,120 @@
+/* Encima de linux-vm/entorno.css: la terminal, el servidor remoto y la propuesta de cambio. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root, [data-theme="oscuro"] {
+  --rama: #fb923c;
+  --mas-fondo: #10291c;
+  --menos-fondo: #33161b;
+  --tramo-fondo: #182438;
+  --sobre-senal: #06131f;
+}
+[data-theme="claro"] {
+  --rama: #c2410c;
+  --mas-fondo: #dcfce7;
+  --menos-fondo: #fee2e2;
+  --tramo-fondo: #eef2f7;
+  --sobre-senal: #ffffff;
+}
+
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; overflow-wrap: anywhere; }
+.vm-cab { flex-wrap: wrap; }
+.vm-cab .panel-cab { margin-right: auto; }
+
+.cuerpo { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) minmax(230px, 290px); min-height: 0; }
+.lado-terminal { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.lado-remoto { padding: 12px; border-left: 1px solid var(--linea); background: var(--superficie); overflow: auto; }
+.lado-remoto h3 { margin: 14px 0 6px; font-size: 0.84rem; }
+.lado-remoto h3:first-child { margin-top: 0; }
+.nota { margin: 0 0 8px; color: var(--secundario); font-size: 0.8rem; line-height: 1.45; }
+.servidor { margin-top: 14px; padding: 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie-elevada); }
+.servidor h3 { margin: 0 0 6px; }
+#srv-resumen { margin: 0 0 8px; font-size: 0.84rem; }
+
+.ramas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ramas li, .commit-rama { padding: 2px 8px; border: 1px solid var(--borde-control); border-radius: 999px; font: 0.74rem "JetBrains Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.ramas li[data-activa="si"], .commit-rama { border-color: var(--rama); }
+
+.grafo { position: relative; }
+.grafo svg { position: absolute; top: 0; left: 0; display: block; }
+.grafo line { stroke: var(--borde-control); stroke-width: 2; }
+.grafo circle { fill: var(--superficie); stroke: var(--rama); stroke-width: 2; }
+.grafo .commit-actual { fill: var(--rama); }
+.lista-commits { margin: 0; padding: 0; list-style: none; font: 0.76rem "JetBrains Mono", ui-monospace, monospace; }
+.lista-commits li { display: flex; align-items: center; gap: 6px; height: 28px; }
+.commit-id { color: var(--secundario); }
+.commit-msg { min-width: 40px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.commit-rama { flex: none; max-width: 45%; padding: 0 6px; overflow: hidden; font-size: 0.68rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--borde-control); border-radius: 10px; background: var(--superficie-elevada); color: var(--texto); font: 600 0.88rem "Plus Jakarta Sans", system-ui, sans-serif; cursor: pointer; }
+.btn-fuerte { border-color: var(--senal); background: var(--senal); color: var(--sobre-senal); }
+.btn[aria-pressed="true"] { border-color: var(--rama); }
+.btn:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, .tabla:focus-visible, .lado-remoto:focus-visible, h2:focus-visible, input:focus-visible { outline: 2px solid var(--senal); outline-offset: 2px; }
+
+[role="tab"] { min-height: 44px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--secundario); font: 600 0.88rem "Plus Jakarta Sans", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+[role="tab"][aria-selected="true"] { border-bottom-color: var(--rama); color: var(--texto); }
+.vistas { display: none; }
+
+/* ---------- Propuesta de cambio ---------- */
+.propuesta { flex: 1; min-height: 0; padding: 14px; overflow: auto; font-size: 0.9rem; line-height: 1.5; }
+.pr-barra, .pr-ramas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pr-ramas .btn { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; }
+.pr-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 14px 0 6px; }
+.pr-cab h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.pr-cab p { flex-basis: 100%; margin: 0; color: var(--secundario); }
+.pill { padding: 2px 10px; border: 1px solid var(--exito-texto); border-radius: 999px; color: var(--exito-texto); font-size: 0.8rem; font-weight: 600; }
+.pill[data-nivel="error"] { border-color: var(--error-texto); color: var(--error-texto); }
+.pr-pestanas { display: flex; margin: 8px 0 12px; border-bottom: 1px solid var(--linea); overflow-x: auto; }
+.aviso { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--exito-texto); border-radius: 10px; }
+.aviso[data-nivel="error"] { border-color: var(--error-texto); }
+
+.archivo { margin-bottom: 10px; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.archivo summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; background: var(--superficie-elevada); font: 600 0.84rem "JetBrains Mono", ui-monospace, monospace; cursor: pointer; overflow-wrap: anywhere; }
+.archivo summary::before { content: "▸"; }
+.archivo[open] summary::before { content: "▾"; }
+.archivo summary span { margin-left: auto; white-space: nowrap; }
+.suma { color: var(--exito-texto); font-weight: 600; }
+.resta { color: var(--error-texto); font-weight: 600; }
+.tabla { overflow-x: auto; background: var(--superficie); }
+.tabla table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.tabla caption { padding: 8px 12px; color: var(--secundario); font-size: 0.8rem; text-align: left; }
+.tabla th { padding: 4px 10px; color: var(--secundario); font-weight: 600; text-align: left; }
+.tabla td { padding: 2px 10px; vertical-align: top; }
+.tabla td code { overflow-wrap: normal; white-space: pre; }
+.tabla .num { width: 3ch; color: var(--secundario); font-family: "JetBrains Mono", ui-monospace, monospace; text-align: right; }
+.tabla tr[data-tipo="mas"] { background: var(--mas-fondo); }
+.tabla tr[data-tipo="menos"] { background: var(--menos-fondo); }
+.tabla tr[data-tipo="tramo"] { background: var(--tramo-fondo); }
+
+.charla { margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); }
+.charla p, .charla ul { margin: 4px 0 0; }
+.pr-unir { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); }
+.pr-unir p { flex: 1 1 220px; margin: 0; }
+.pasos { display: block; margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: #090f1b; color: #e6edf6; font: 0.8rem/1.6 "JetBrains Mono", ui-monospace, monospace; overflow-x: auto; overflow-wrap: normal; white-space: pre; }
+
+dialog { max-width: min(440px, calc(100vw - 24px)); box-sizing: border-box; padding: 18px; border: 1px solid var(--borde-control); border-radius: 14px; background: var(--superficie); color: var(--texto); line-height: 1.5; overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(4 9 18 / 0.7); }
+dialog h2 { margin: 0 0 6px; font-size: 1.1rem; }
+dialog fieldset { margin: 12px 0; padding: 0; border: 0; }
+dialog legend { margin-bottom: 4px; font-weight: 600; }
+dialog label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; cursor: pointer; }
+dialog label strong { display: block; }
+dialog input { flex: none; width: 20px; height: 20px; accent-color: var(--senal); }
+.dlg-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* Con teclado físico sobran Tab, Ctrl+C y ↑, pero los comandos siguen siendo útiles. */
+@media (pointer: fine) { .vm-atajos { display: flex; } .vm-atajos .tecla { display: none; } }
+
+@media (max-width: 719px) {
+  .vistas { display: flex; flex: 0 0 calc(100% + 24px); margin: 0 -12px -8px; border-top: 1px solid var(--linea); }
+  .vistas button { flex: 1; }
+  .cuerpo { display: flex; flex-direction: column; }
+  .lado-terminal, .lado-remoto { flex: 1; border: 0; }
+  [data-vista="terminal"] .lado-remoto, [data-vista="remoto"] .lado-terminal { display: none; }
+}

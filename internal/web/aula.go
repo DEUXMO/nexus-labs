@@ -169,6 +169,7 @@ var entornoPrototipo = map[string]struct {
 	SoloAdmin bool
 }{
 	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}, SoloAdmin: true},
+	"git":   {Otro: "git-vm", Prefijos: []string{"GIT-"}, SoloAdmin: true},
 	"sql":   {Otro: "sql-pg", Prefijos: []string{"SQL-"}},
 }
 

@@ -22,6 +22,6 @@ echo 'alumno:!:20000:0:99999:7:::' >> "$raiz/etc/shadow"
 chown -R 1000:1000 "$raiz/home/alumno"
 chmod 755 "$raiz/home/alumno"
 # git no guarda permisos de lectura: config/app.conf es solo del dueño, como en el simulador.
-chmod 600 "$raiz/home/alumno/config/app.conf"
+[ ! -f "$raiz/home/alumno/config/app.conf" ] || chmod 600 "$raiz/home/alumno/config/app.conf"
 ( cd "$raiz" && find . | LC_ALL=C sort | cpio -o -H newc --quiet --reproducible ) | gzip -9 -n > "$salida"
 echo "Carpeta temporal: $raiz"

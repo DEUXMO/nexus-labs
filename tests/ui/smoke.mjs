@@ -1912,7 +1912,7 @@ if (process.env.ADMIN === '1') {
     // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
     // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
     await ir(page, BASE + '/admin');
-    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Apagado');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Solo administradores,Apagado');
     const motor = await ctx.newPage();
     const fallos = [];
     motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
@@ -1937,6 +1937,46 @@ if (process.env.ADMIN === '1') {
     ok(`${id}: el reto se aprueba en Linux de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
     await ir(motor, BASE + '/aula/linux/LIN-1.1.1?motor=ligero');
     ok(`${id}: el simulador ligero se recuerda y se puede volver`, !(await motor.getAttribute('#entorno', 'src')).includes('linux-vm') && (await motor.textContent('.aviso-motor a')).includes('Terminal Linux real'));
+    // Git real (Etapa 31): se publica una rama, se mira la propuesta, se une en el servidor y se aprueba el reto.
+    await motor.route(/imagen-git-.*estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(motor, BASE + '/aula/git/GIT-9.1.1');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    await motor.unroute(/imagen-git-.*estado\.zst/);
+    await motor.click('#reintentar-motor');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+    const git = motor.frameLocator('#entorno');
+    const teclear = async (t) => { await git.locator('.xterm-helper-textarea').focus(); await motor.keyboard.type(t + '\n'); };
+    const verServidor = async () => { if (vista.isMobile) await git.locator('#tab-remoto').click(); };
+    for (const t of ['git switch -c feat/api', 'touch api.js', 'git add api.js', 'git commit -m "Agrega ruta"', 'git push -u origin feat/api']) await teclear(t);
+    await git.locator('#srv-resumen', { hasText: '1 rama lista' }).waitFor({ state: 'attached', timeout: 40000 });
+    await verServidor();
+    ok(`${id}: Git real enseña las ramas y avisa de la que está lista`, (await git.locator('#ramas').innerText()).includes('origin/feat/api') && (await git.locator('#lista-commits li').count()) === 3);
+    await motor.screenshot({ path: `${OUT}${id}-git-real.png` });
+    await git.locator('#abrir-propuesta').click();
+    ok(`${id}: la propuesta dice qué cambia y que no hay conflictos`, (await git.locator('#pr-titulo').innerText()) === 'Agrega ruta' && (await git.locator('#pr-estado').innerText()) === 'Abierta' && (await git.locator('.archivo summary').innerText()).includes('api.js'));
+    await git.locator('#pt-archivos').press('ArrowRight');
+    ok(`${id}: las pestañas de la propuesta van con las flechas`, (await git.locator('#p-charla').isVisible()) && (await git.locator('#p-archivos').isHidden()));
+    await git.locator('#unir').click();
+    await motor.screenshot({ path: `${OUT}${id}-git-unir.png` });
+    await git.locator('#dlg-si').click();
+    await git.locator('#pr-aviso', { hasText: 'ya está en main' }).waitFor({ timeout: 40000 });
+    ok(`${id}: se une en el servidor`, (await git.locator('#pr-estado').innerText()) === 'Unida');
+    await motor.click('#comprobar');
+    await motor.waitForSelector('#resultado:not([hidden])', { timeout: 40000 });
+    ok(`${id}: el reto se aprueba con Git de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
+    await ir(motor, BASE + '/aula/git/GIT-10.3.2');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 60000 });
+    await teclear('git push -u origin feat/carrito');
+    await git.locator('#srv-resumen', { hasText: '1 rama lista' }).waitFor({ state: 'attached', timeout: 40000 });
+    await verServidor();
+    await git.locator('#abrir-propuesta').click();
+    ok(`${id}: si choca con main, enseña los dos archivos y no deja unir`, (await git.locator('#pr-estado').innerText()) === 'Con conflictos' && (await git.locator('.archivo').count()) === 2 && (await git.locator('#unir').isHidden()));
+    ok(`${id}: Git real sin scroll horizontal`, await git.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await motor.screenshot({ path: `${OUT}${id}-git-conflicto.png` });
+    await ir(motor, BASE + '/aula/git/GIT-9.1.1?motor=ligero');
+    ok(`${id}: el simulador de Git sigue a un clic`, (await motor.getAttribute('#entorno', 'src')).includes('/entornos/git/'));
     await ir(motor, BASE + '/static/entornos/sql-pg/entorno.html');
     await motor.waitForFunction(() => !document.getElementById('btn-ejecutar').disabled, null, { timeout: 40000 });
     const consulta = async (sql) => { await motor.fill('#editor-sql', sql); await motor.press('#editor-sql', 'Control+Enter'); };
