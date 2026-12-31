@@ -38,9 +38,7 @@ for (const [nombre, codigo, caso] of programas) {
 const programa = (cuerpo) => `program prueba\nimplicit none\ninteger :: i, n = 3\nreal :: x = 2.5, v(3) = [1.0, 2.0, 3.0]\n${cuerpo}\nend program prueba\n`;
 
 // La guía rápida solo enseña líneas que funcionan.
-const guia = leer('internal', 'web', 'guias.go').split('\t"ftn": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
-assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de Fortran: hay una fila que esta prueba no lee');
+const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'ftn').filas.map((f) => f.escribe);
 const modulos = lineas.filter((l) => /^module/.test(l));
 const piezas = lineas.filter((l) => /^(real function|subroutine)/.test(l));
 const crean = lineas.filter((l) => /::/.test(l) && !modulos.includes(l) && !piezas.includes(l));

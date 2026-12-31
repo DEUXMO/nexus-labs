@@ -60,6 +60,7 @@ type Server struct {
 	constancias *constancias.Servicio
 	portafolios *portafolio.Servicio
 	cursos      map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
+	guias       map[string]contenido.Guia   // la guía rápida de cada lenguaje o entorno
 	lista       []Route                     // las rutas en orden, según sus fichas; con su estado, Server.rutas
 	entornos    map[string]fichaEntorno
 	version     string
@@ -156,6 +157,7 @@ func New(o Options) (*Server, error) {
 		}
 		s.cursos[slug] = c
 	}
+	s.guias = contenido.GuiasPorID(s.cursos)
 	s.lista = rutasDe(s.cursos)
 	funcs := template.FuncMap{
 		// asset añade la huella del contenido: al cambiar un CSS/JS cambia la URL y el

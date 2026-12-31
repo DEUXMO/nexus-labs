@@ -378,6 +378,9 @@ func cargarCurso(fsys fs.FS, slug string) (*Curso, error) {
 	if err := json.Unmarshal(b, &idx); err != nil {
 		return nil, fmt.Errorf("%s/indice.json: %w", slug, err)
 	}
+	if idx.Guias, err = cargarGuias(fsys, slug); err != nil {
+		return nil, err
+	}
 	entorno := strings.TrimSpace(idx.Entorno)
 	if entorno == "" {
 		entorno = slug

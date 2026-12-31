@@ -11,8 +11,8 @@ import (
 func TestGuiaBuscaEnTodoYSinTildes(t *testing.T) {
 	grupos := func() []grupoGuia {
 		return []grupoGuia{
-			{Ruta: Route{Slug: "programacion", Name: "Programación"}, Temas: []temaGuia{{ID: "py", Nombre: "Python", Ruta: "programacion"}, {ID: "js", Nombre: "JavaScript", Ruta: "programacion"}}},
-			{Ruta: Route{Slug: "git", Name: "Git"}, Temas: []temaGuia{{ID: "git", Nombre: "Git", Ruta: "git"}}},
+			{Ruta: Route{Slug: "programacion", Name: "Programación"}, Temas: []temaGuia{{ID: "py", Nombre: "Python", Filas: guiasRapidas["py"].Filas, Ruta: "programacion"}, {ID: "js", Nombre: "JavaScript", Filas: guiasRapidas["js"].Filas, Ruta: "programacion"}}},
+			{Ruta: Route{Slug: "git", Name: "Git"}, Temas: []temaGuia{{ID: "git", Nombre: "Git", Filas: guiasRapidas["git"].Filas, Ruta: "git"}}},
 		}
 	}
 	v := armarGuia(grupos(), "", "")
@@ -35,7 +35,7 @@ func TestGuiaBuscaEnTodoYSinTildes(t *testing.T) {
 	}
 }
 
-// Cada guía de guias.go tiene que poder encontrarse en /guia, y ninguna de un entorno apagado.
+// Cada guía de una ruta tiene que poder encontrarse en /guia, y ninguna de un entorno apagado.
 func TestGuiaEnsenaLoQueSePuedePracticar(t *testing.T) {
 	todas := "aula,guia,entorno-programacion,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-docker,entorno-seguridad"
 	s, err := New(Options{Flags: flags.Parse(todas)})

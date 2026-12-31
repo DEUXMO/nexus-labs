@@ -40,7 +40,7 @@ Aula (código principal)                      Entorno (caja aislada)
 
 **Marco común:** el aula pone la guía rápida, «Reiniciar» (se puede deshacer), «Comprobar» y la barra de estado. Un entorno con `panel_propio` no repite título, pie ni esos botones: lo que tenga que contar va en `barra`.
 
-**Terminal de una línea** (`static/js/terminal-entorno.js` y `static/css/terminal-entorno.css`, compartidos por Git, Linux y Seguridad): Enter ejecuta y las flechas recuperan lo escrito. El borrador es la lista de comandos y se repite entera sobre el estado inicial, con 40 comandos como máximo. `tests/entornos/marco.cjs` comprueba que una errata no impide aprobar y que la guía rápida (`internal/web/guias.go`) solo enseña órdenes que funcionan.
+**Terminal de una línea** (`static/js/terminal-entorno.js` y `static/css/terminal-entorno.css`, compartidos por Git, Linux y Seguridad): Enter ejecuta y las flechas recuperan lo escrito. El borrador es la lista de comandos y se repite entera sobre el estado inicial, con 40 comandos como máximo. `tests/entornos/marco.cjs` comprueba que una errata no impide aprobar y que la guía rápida (el `guia.json` de cada ruta, en `internal/contenido/`) solo enseña órdenes que funcionan.
 
 ## Requisitos de cada entorno
 
@@ -91,7 +91,7 @@ Todos los lenguajes de Programación comparten el entorno `programacion`: la mis
 
 1. **Submódulo:** `static/entornos/programacion/lenguajes/<nombre>/`, con `editor.js` (nombre, colores, sangría y, si hace falta, la columna `lateral` junto a cada línea), `motor.js` (ejecuta el código) y `comprobar.js` (revisa los retos); sus funciones pueden devolver una promesa, como en Lua. Si el motor pesa, `preparar: true` en `editor.js` lo descarga antes de contar el tiempo del programa, como en TypeScript. Se añade `editor.js` a `entorno.html`. El motor lo carga el trabajador solo cuando alguien lo usa, así que un fallo suyo no toca a los demás.
 2. **Niveles:** `internal/contenido/programacion/<PREFIJO>-1.json` y su entrada en `variantes` de `indice.json`.
-3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `guias.go` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo. No lo añadas a `lenguajesDeSiempre` (`visibles.go`).
+3. **Nombre y pantallas:** una línea en `lenguajesConNiveles` (`internal/contenido/contenido.go`), su ficha en `opcionesLenguaje` (`internal/web/lenguaje.go`), su guía rápida en `internal/contenido/programacion/guia.json` y la línea del botón «Empezar con…» en `app.css`. `TestCadaLenguajeTieneTodoLoSuyo` avisa si falta algo. No lo añadas a `lenguajesDeSiempre` (`visibles.go`).
 4. **Pruebas:** `tests/entornos/programacion/<nombre>/`. `comparar.cjs` contrasta el motor con la herramienta de verdad (GnuCOBOL en COBOL; GNU as y qemu en ensamblador; gcc y clang con vigilancia de memoria en C; lua5.4 en Lua; SWI-Prolog en Prolog; gforth en Forth; gfortran en Fortran; el TypeScript de npm en TypeScript) y guarda `referencia.json`, que `probar.cjs` usa en la CI.
 
 No hace falta otra migración. El avance de cada lenguaje va aparte: el lenguaje activo se guarda en `course_languages` con la clave `programacion:ahora`, y la elección entre Python y JavaScript queda intacta en `programacion`.

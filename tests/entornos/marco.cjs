@@ -1,7 +1,7 @@
 'use strict';
 
 // Lo que comparten los entornos en el marco del aula:
-// 1) La «Guía rápida» (internal/web/guias.go) solo enseña órdenes que los simuladores aceptan.
+// 1) La «Guía rápida» (guia.json de cada ruta) solo enseña órdenes que los simuladores aceptan.
 // 2) En las terminales los comandos se acumulan: los iniciales y una errata no impiden aprobar el reto.
 
 const assert = require('assert');
@@ -24,11 +24,10 @@ cargar('linux', 'linux-sim.js', 'comprobar.js');
 cargar('seguridad', 'seguridad-sim.js', 'comprobar.js');
 DockerSim.setYaml(jsyaml);
 
-const guias = leer('internal', 'web', 'guias.go');
-function filas(nombre) {
-  const bloque = guias.split(`\t"${nombre}": {`)[1].split('\n\t}},')[0];
-  return [...bloque.matchAll(/\{"[^"]*", `([^`]*)`\}/g)].map((m) => m[1]);
-}
+const contenido = path.join(raiz, 'internal', 'contenido');
+const guias = fs.readdirSync(contenido).map((ruta) => path.join(contenido, ruta, 'guia.json')).filter((a) => fs.existsSync(a))
+  .flatMap((a) => JSON.parse(fs.readFileSync(a, 'utf8')));
+const filas = (id) => guias.find((g) => g.id === id).filas.map((f) => f.escribe);
 const git = GitSim.create({ working: { 'index.html': '<h1>Hola</h1>' } });
 const linux = LinuxSim.create();
 const docker = DockerSim.create({ files: {} });

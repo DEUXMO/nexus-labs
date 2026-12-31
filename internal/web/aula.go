@@ -45,7 +45,7 @@ type vistaAula struct {
 	TituloMarco       string              // atributo title accesible del iframe
 	EditorVacio       bool                // true si el reto se escribe desde cero (inicial vacío a propósito)
 	EtiquetaReiniciar string              // «Código inicial», «Vaciar editor» o «Reiniciar»
-	Guia              guiaRapida          // lo que abre «Guía rápida»
+	Guia              contenido.Guia      // lo que abre «Guía rápida»
 	Explicacion       string              // explicación resuelta para el lenguaje activo
 	Ejemplo           string              // ejemplo resuelto para el lenguaje activo
 	Despues           string              // texto opcional tras el ejemplo resuelto
@@ -302,8 +302,8 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.EditorVacio = true
 		v.EtiquetaReiniciar = "Vaciar editor"
 	}
-	v.Guia = guiasRapidas[entornoID]
-	if g, ok := guiasRapidas[langID]; ok {
+	v.Guia = s.guias[entornoID]
+	if g, ok := s.guias[langID]; ok {
 		v.Guia = g
 	}
 	v.RetoEnPaso, v.RetosPaso = reto.NumeroEnPaso()

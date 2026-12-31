@@ -36,9 +36,7 @@ for (const [nombre, codigo] of programas) {
 }
 
 // La guía rápida solo enseña líneas que funcionan.
-const guia = leer('internal', 'web', 'guias.go').split('\t"pro": {')[1].split('\n\t}},')[0];
-const lineas = [...guia.matchAll(/\{"[^"]*", (?:`([^`]*)`|("(?:[^"\\]|\\.)*"))\}/g)].map((m) => m[1] || JSON.parse(m[2]));
-assert.strictEqual(lineas.length, guia.split('\n').filter((l) => l.trim().startsWith('{"')).length, 'guía rápida de Prolog: hay una fila que esta prueba no lee');
+const lineas = JSON.parse(leer('internal', 'contenido', 'programacion', 'guia.json')).find((g) => g.id === 'pro').filas.map((f) => f.escribe);
 assert(lineas.length >= 6, 'guía rápida de Prolog demasiado corta');
 const renglones = lineas.flatMap((l) => l.split('\n'));
 const hechos = renglones.filter((l) => !/^[?%]/.test(l));
