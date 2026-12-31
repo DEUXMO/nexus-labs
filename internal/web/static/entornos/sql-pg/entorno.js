@@ -100,6 +100,7 @@ function programarBorrador() {
   }, 250);
 }
 editorEl.addEventListener('input', programarBorrador);
+NexusTeclas.poner(editorEl, { correr: ejecutarYVer, barra: document.getElementById('atajos') });
 editorEl.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault();

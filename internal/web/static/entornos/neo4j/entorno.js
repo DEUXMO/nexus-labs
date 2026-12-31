@@ -37,6 +37,7 @@
   }
 
   editorEl.addEventListener('input', programarBorrador);
+  NexusTeclas.poner(editorEl, { correr: ejecutar, barra: document.getElementById('atajos') });
   editorEl.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();

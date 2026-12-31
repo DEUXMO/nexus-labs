@@ -210,6 +210,7 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
         addEventListener(t, fn) { (this.listeners[t] || (this.listeners[t] = [])).push(fn); },
         emit(t, ev) { (this.listeners[t] || []).forEach((fn) => fn(ev || { preventDefault() {} })); },
         appendChild(ch) { this.children.push(ch); return ch; },
+        after() {},
         querySelectorAll() { return []; },
         focus() {},
         showModal() { this.open = true; },
@@ -241,7 +242,7 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
     });
     ctx.window = ctx;
     // Los mismos guiones y en el mismo orden que entorno.html.
-    for (const ruta of [path.join(dirEntorno, '../../js/terminal-entorno.js'), path.join(dirEntorno, 'vistas.js'), path.join(dirEntorno, 'entorno.js')]) {
+    for (const ruta of [path.join(dirEntorno, '../../js/terminal-entorno.js'), path.join(dirEntorno, '../../js/editor-teclas.js'), path.join(dirEntorno, 'vistas.js'), path.join(dirEntorno, 'entorno.js')]) {
       vm.runInContext(fs.readFileSync(ruta, 'utf8'), ctx, { filename: ruta });
     }
     return {

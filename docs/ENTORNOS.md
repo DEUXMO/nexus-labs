@@ -17,6 +17,7 @@ Aula (código principal)                      Entorno (caja aislada)
   ◀── resultado {aprobado, mensaje, detalle, salida, linea, original} ─
   ◀──────────────── cambio {codigo} ───────   (para guardar el borrador del alumno)
   ◀──────────────── cursor {linea, columna}   (barra de estado del aula)
+  ◀──────────────── correr ─────────────────   (F5 dentro del editor: equivale a pulsar «Ejecutar»)
   ◀──────────────── barra {texto} ─────────   (barra de estado: rama, tablas, archivo activo…; 120 letras como máximo)
   ◀──────────────── listo {lenguaje?, capacidades?, preparado?} / estado {fase, mensaje, progreso?} / error ─
   ── tema {tema} ──────────────────────────▶   (claro u oscuro: la caja no puede leer el del aula)
@@ -28,6 +29,8 @@ Aula (código principal)                      Entorno (caja aislada)
 **Motores reales** (`linux-vm` y `sql-pg`, el programa de verdad en lugar del simulador): su `ficha.json` lleva `motor_real` (descarga, memoria, arranque, alcance y límites), que se enseña mientras carga y en `/admin`. Mandan `estado {fase: 'cargando', progreso}` (de 0 a 100; sin número, está arrancando), `estado {fase: 'error', mensaje}` si no arrancan y `listo {preparado: true}` cuando ya responden: hasta entonces la tarjeta de carga sigue puesta. El alumno cambia al simulador ligero con `?motor=ligero` y vuelve con `?motor=real`; la elección se recuerda en ese navegador, por motor.
 
 **Retos que se escriben desde cero:** si `inicial` de un lenguaje es exactamente `""`, el editor abre vacío y el aula envía `desdeCero`. Que falte la clave sigue siendo un error al arrancar. En esos retos el botón dice «Vaciar editor» (con «Recuperar mi código»), el ejemplo se tapa al empezar a escribir y se vuelve a ver con un clic. En Python, el entorno subraya nombres que no existen y errores de escritura, y al aprobar añade a `resultado` los campos `pasos` (variables después de cada línea, 200 como máximo) y `revision` (reglas fijas; no cambian la nota). Hoy lo usan los retos Base y Caso de `LOG-1` en Python. El enunciado debe nombrar todas las variables que usa la comprobación.
+
+**Teclas de un editor de verdad** (`static/js/editor-teclas.js`, compartido por todos los editores de código): Tab sangra, Mayús + Tab quita sangría, Enter salta de línea conservando la sangría y F5 ejecuta. Escape y después Tab sacan el foco, para quien solo usa el teclado. En Programación, F5 manda `correr` y el aula pulsa su botón «Ejecutar». En un computador no hay barra de teclas: el estudiante lo escribe todo. En el teléfono sí (`barra`), y empieza por Tab y F5, que su teclado no trae. Un editor nuevo solo llama a `NexusTeclas.poner(...)`.
 
 **Botón propio en el teléfono:** si el entorno manda `accion {texto}`, el aula enseña ese botón en la barra de abajo (solo en el teléfono) y, al tocarlo, le devuelve `accion`. El entorno esconde entonces el suyo. Puede cambiar el texto cuando quiera (`▶ Vista previa` / `Ver el código`).
 
@@ -65,7 +68,7 @@ Aula (código principal)                      Entorno (caja aislada)
 |---|---|---|
 | Editor (Python, JavaScript y los submódulos de `lenguajes/`: COBOL, ensamblador, C, Lua, Prolog, Forth, Fortran y TypeScript) | Programación | Fase 2 · `entorno-programacion` (228 retos `LOG`, 96 `COB`, 72 `ASM`, 96 `C`, 96 `LUA`, 96 `PRO`, 96 `FOR`, 96 `FTN` y 96 `TS`) |
 | Taller Docker (`docker-sim.js` + `js-yaml` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Docker | P3 Ola 1 · `entorno-docker` (96 retos `DOCK-1…8`, `tests/entornos/docker/probar.cjs`) |
-| Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend, `WEB-9` primer servidor y `WEB-10` proyecto final con `servidor.js`) | P3 Ola 2 · `entorno-web` (28 retos `WEB-1…3`, `WEB-9` y `WEB-10`, `tests/entornos/web/probar.cjs`) |
+| Taller Web (HTML/CSS/JS en doble caja `srcdoc` + `data:`, CSP `preview-web`, `panel_propio: true`) | Web (frontend, `WEB-9` primer servidor y `WEB-10` proyecto final con `servidor.js`) | P3 Ola 2 · `entorno-web` (28 retos `WEB-1…3`, `WEB-9` y `WEB-10`, `tests/entornos/web/probar.cjs`). También el módulo SEO y GEO: 12 retos `SEO-1`, que `seo.js` corrige leyendo el HTML con `DOMParser`, sin ejecutarlo (`tests/entornos/seo/probar.cjs`) |
 | Cliente de API (`api-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Web (backend) | P3 Ola 2 · `entorno-api` (20 retos `WEB-4…8`, `tests/entornos/api/probar.cjs`) |
 | Consola SQL, con varias bases y `EXPLAIN` (`sql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (SQL) | P3 Ola 3 · `entorno-sql` (32 retos `SQL-1…8`, `tests/entornos/sql/probar.cjs`) |
 | Explorador NoSQL, con varias bases de MongoDB (`nosql-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Bases de datos (NoSQL) | P3 Ola 3 · `entorno-nosql` (32 retos `NOSQL-1…8`, `tests/entornos/nosql/probar.cjs`) |

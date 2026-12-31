@@ -516,6 +516,8 @@
     cmdInput.focus();
   });
 
+  // Un archivo no se ejecuta solo: F5 no hace nada aquí, pero tampoco recarga la página.
+  NexusTeclas.poner(editorArchivo, { abre: function () { return /:\s*$/; } });
   editorArchivo.addEventListener('input', function () {
     if (!sim || !archivoActivo) return;
     sim.writeFile(archivoActivo, editorArchivo.value);

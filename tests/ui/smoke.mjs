@@ -17,6 +17,44 @@ const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAV
 mkdirSync(OUT, { recursive: true });
 
 let fallos = 0;
+// Las teclas de un editor de verdad: Tab, Mayús + Tab, Enter y F5. Sin barra de símbolos.
+async function teclasEditor(id, donde, page, editor, sangria, codigo, corrio) {
+  await escribir(editor, '');
+  await editor.press('Tab');
+  await editor.pressSequentially('a');
+  await editor.press('Enter');
+  await editor.pressSequentially('b');
+  const dos = await editor.inputValue();
+  await editor.press('Shift+Tab');
+  const una = await editor.inputValue();
+  await editor.press('ControlOrMeta+a');
+  await editor.press('Tab');
+  const todas = await editor.inputValue();
+  ok(`${id}: ${donde}: Tab sangra, Enter salta de línea y Mayús + Tab quita sangría`,
+    dos === `${sangria}a\n${sangria}b` && una === `${sangria}a\nb` && todas === `${sangria}${sangria}a\n${sangria}b`, JSON.stringify([dos, una, todas]));
+  // La barra es del teléfono, cuyo teclado no trae Tab ni F5. Si el navegador no imita una pantalla táctil, no sale.
+  const barra = await editor.evaluate((e) => {
+    const b = e.ownerDocument.querySelector('.simbolos, .atajos:not([aria-label="Comandos frecuentes"])');
+    return { hay: !!b, ver: !!b && b.getClientRects().length > 0, tactil: matchMedia('(pointer: coarse)').matches, primeras: b ? [...b.children].slice(0, 2).map((x) => x.textContent).join(' ') : '' };
+  });
+  const usarBarra = barra.hay && barra.tactil;
+  ok(`${id}: ${donde}: la barra de teclas solo sale en el teléfono`, barra.ver === usarBarra && (!barra.hay || barra.primeras === 'Tab F5'), JSON.stringify(barra));
+  const tecla = (n) => page.frameLocator('#entorno').locator('.simbolos button, .atajos button').filter({ hasText: new RegExp(`^${n}$`) });
+  if (usarBarra) {
+    await escribir(editor, '');
+    await tecla('Tab').click();
+    ok(`${id}: ${donde}: el botón Tab sangra`, (await editor.inputValue()) === sangria);
+  }
+  await escribir(editor, codigo);
+  await page.evaluate(() => { window.__sinRecargar = true; });
+  if (usarBarra) await tecla('F5').click(); else await editor.press('F5');
+  await corrio();
+  ok(`${id}: ${donde}: F5 ejecuta sin recargar la página`, (await page.evaluate(() => window.__sinRecargar)) === true && (await editor.inputValue()) === codigo);
+  await editor.press('Escape');
+  await editor.press('Tab');
+  ok(`${id}: ${donde}: Escape y Tab sacan el foco del editor`, !(await editor.evaluate((e) => e === e.ownerDocument.activeElement)));
+}
+
 function ok(nombre, pasa, detalle = '') {
   console.log(`${pasa ? 'OK  ' : 'FALLA'} ${nombre}${detalle ? ` (${detalle})` : ''}`);
   if (!pasa) fallos++;
@@ -116,9 +154,9 @@ for (const vista of vistas) {
     const principales = await page.locator('.portada .boton-principal:visible').count();
     ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
-    ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
+    ok(`${id}: 8 rutas`, rutas === 8, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
-    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 8, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -256,14 +294,14 @@ for (const vista of vistas) {
     const ficha = async () => (await page.locator('.radar-ficha:visible h3').allTextContents()).join();
     ok(`${id}: el radar abre en la ruta donde sigues`, (await ficha()) === 'Programación', await ficha());
     // La posición la da la página: en WebKit, boundingBox() de Playwright sitúa mal los textos de un SVG.
-    const punto = await page.locator('.radar-punto-4 .radar-nombre').evaluate((e) => {
+    const punto = await page.locator('.radar-punto-5 .radar-nombre').evaluate((e) => {
       e.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = e.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.click(punto.x, punto.y);
     ok(`${id}: tocar el radar elige esa ruta`, (await ficha()) === 'Git', await ficha());
-    await page.locator('#eje-4').press('ArrowUp');
+    await page.locator('#eje-5').press('ArrowUp');
     ok(`${id}: la lista del radar se maneja con el teclado`, (await ficha()) === 'Bases de datos', await ficha());
     const fuera = await page.locator('.radar').evaluate((r) => [...r.querySelectorAll('.radar-lado *')].filter((e) => e.offsetParent && !e.closest('.solo-lectores') && e.getBoundingClientRect().right > r.getBoundingClientRect().right).length);
     ok(`${id}: nada se sale de la tarjeta del radar`, fuera === 0, String(fuera));
@@ -289,7 +327,7 @@ for (const vista of vistas) {
     await otra.close();
   }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 7);
+  ok(`${id}: inicio con 5 niveles y 8 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 8);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -594,6 +632,11 @@ for (const vista of vistas) {
   await page.click('#ejecutar');
   const aviso = await page.waitForSelector('#aviso-comprobar:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
   ok(`${id}: tras «Ejecutar» recuerda pulsar «Comprobar»`, aviso && (await page.textContent('#xp')) === '0');
+  await teclasEditor(id, 'Python', page, editor, '    ', 'print("con F5")', () => page.locator('#consola', { hasText: 'con F5' }).waitFor({ timeout: 90000 }));
+  await escribir(editor, 'if True:');
+  await editor.press('End');
+  await editor.press('Enter');
+  ok(`${id}: tras «:» la línea nueva lleva sangría`, (await editor.inputValue()) === 'if True:\n    ', JSON.stringify(await editor.inputValue()));
   await escribir(editor, '# Escribe aquí tu saludo:\nprint(Hola)\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 90000 });
@@ -703,7 +746,7 @@ for (const vista of vistas) {
     const datosAbierta = (await page.locator('#titulo-pronto').count()) === 0;
     await ir(page, BASE + '/rutas/seguridad');
     const segAbierta = (await page.locator('#titulo-pronto').count()) === 0;
-    ok(`${id}: las 7 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
+    ok(`${id}: las 8 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
@@ -902,6 +945,7 @@ if (process.env.DOCKER) {
     await editorArchivo.waitFor({ state: 'visible' });
     ok(`${id}: DOCK-4.1.1 abre Dockerfile por defecto`,
       (await marco.locator('.pestana-archivo[aria-selected="true"]').textContent()).includes('Dockerfile'));
+    await teclasEditor(id, 'Dockerfile', page, editorArchivo, '  ', 'FROM alpine\n', async () => {});
     await escribir(editorArchivo, 'FROM python:latest\nRUN pip install flask\nCMD python app.py\n');
     await marco.locator('#caja-lint:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
     ok(`${id}: lintDockerfile avisa en vivo sobre :latest`,
@@ -980,7 +1024,7 @@ if (process.env.WEB === '1') {
     const editorWeb = marcoWeb.locator('#editor-codigo');
     await editorWeb.waitFor({ state: 'visible' });
     await escribir(editorWeb, '<main class="card">\n  <h1>Panel Nexus</h1>\n  <button type="button">Abrir</button>\n</main>\n');
-    if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
+    if (vista.isMobile) await page.click('#accion-propia');
     await marcoWeb.locator('#btn-actualizar').click();
     const srcdocPrevio = await marcoWeb.locator('#visor-previo').getAttribute('srcdoc');
     const sandboxPrevio = await marcoWeb.locator('#visor-previo').getAttribute('sandbox');
@@ -990,12 +1034,34 @@ if (process.env.WEB === '1') {
     // Un bucle sin fin en app.js no bloquea la pestaña: se corta y la vista previa lo explica.
     await marcoWeb.locator('.pestana', { hasText: 'app.js' }).click();
     await escribir(editorWeb, 'while (true) { document.body.append("x"); }');
-    if (vista.isMobile) await marcoWeb.locator('#tab-vista').click();
+    if (vista.isMobile) await page.click('#accion-propia');
     await marcoWeb.locator('#btn-actualizar').click();
-    const avisoBucle = marcoWeb.frameLocator('#visor-previo').locator('.nexus-preview-error');
+    const avisoBucle = marcoWeb.locator('.mensaje-error');
     await avisoBucle.waitFor({ timeout: 8000 }).catch(() => {});
-    ok(`${id}: un bucle sin fin se corta y la vista previa lo explica`, ((await avisoBucle.first().textContent({ timeout: 1000 }).catch(() => '')) || '').includes('un bucle no termina nunca'));
+    ok(`${id}: un bucle sin fin se corta y la consola lo explica`, ((await avisoBucle.first().textContent({ timeout: 1000 }).catch(() => '')) || '').includes('un bucle no termina nunca'));
+    // El error dice su línea, y al tocarla se abre el archivo justo ahí.
     if (vista.isMobile) await page.click('#accion-propia'); // en la vista previa dice «Ver el código»
+    await escribir(editorWeb, 'console.log("hola", [1]);\nfetch("/api/v1/productos");\nroto.nada();\n');
+    if (vista.isMobile) await page.click('#accion-propia');
+    await marcoWeb.locator('#btn-actualizar').click();
+    await marcoWeb.locator('.ir-linea').waitFor({ timeout: 8000 }).catch(() => {});
+    const mensajesWeb = await marcoWeb.locator('#mensajes').textContent();
+    ok(`${id}: la consola muestra console.log y el error con su línea`, mensajesWeb.includes('hola [1]') && mensajesWeb.includes('app.js:3') && (await marcoWeb.locator('#previo-estado').textContent()) === '1 error', mensajesWeb);
+    ok(`${id}: la bandeja Red anota cada fetch`, (await marcoWeb.locator('#red-filas').textContent()).startsWith('GET/api/v1/productos200'));
+    if (!vista.isMobile) {
+      await marcoWeb.locator('#ancho-movil').click();
+      const anchoPrevio = await marcoWeb.frameLocator('#visor-previo').locator('html').evaluate(() => innerWidth);
+      ok(`${id}: «Móvil» da a la página 390 px de verdad`, anchoPrevio === 390, `${anchoPrevio}px`);
+      await marcoWeb.locator('#ancho-escritorio').click();
+    }
+    await page.screenshot({ path: `${OUT}${id}-consola.png` });
+    await marcoWeb.locator('.ir-linea').click();
+    ok(`${id}: tocar la línea del error lleva a ella`, (await editorWeb.evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd))) === 'roto.nada();');
+    await escribir(editorWeb, '// sin código\n');
+    await teclasEditor(id, 'Web', page, editorWeb, '  ', 'console.log("con F5");', async () => {
+      await marcoWeb.locator('#mensajes', { hasText: 'con F5' }).waitFor({ state: 'attached', timeout: 8000 });
+      if (vista.isMobile) await page.click('#accion-propia'); // F5 llevó a la vista previa
+    });
     await escribir(editorWeb, '// sin código\n');
 
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
@@ -1014,6 +1080,20 @@ if (process.env.WEB === '1') {
       return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
     }, lotesWeb);
     ok(`${id}: ${lotesWeb.length} respuestas de Web se corrigen bien usando la página de verdad`, malosWeb.length === 0, malosWeb.join(' | '));
+
+    // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
+    const casosSeo = leer('../entornos/seo/soluciones.json');
+    const lotesSeo = leer('../../internal/contenido/seo/SEO-1.json').retos.flatMap((r) => {
+      const c = casosSeo[r.id];
+      const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
+      return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
+    });
+    const malosSeo = await marcoWeb.locator('html').evaluate(async (_, lotes) => {
+      const res = [];
+      for (const l of lotes) res.push(await globalThis.WebComprobar.validar(l.id, l.archivos));
+      return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
+    }, lotesSeo);
+    ok(`${id}: ${lotesSeo.length} respuestas de SEO y GEO se corrigen bien`, malosSeo.length === 0, malosSeo.join(' | '));
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });
@@ -1035,7 +1115,7 @@ if (process.env.WEB === '1') {
     await editorSrv.waitFor({ state: 'visible' });
     ok(`${id}: WEB-9.1.1 abre en app.js`, (await editorSrv.inputValue()).includes('function responder(peticion)'));
     await escribir(editorSrv, casosWeb['WEB-9.1.1'].files['app.js']);
-    if (vista.isMobile) await marcoSrv.locator('#tab-vista').click();
+    if (vista.isMobile) await page.click('#accion-propia');
     await marcoSrv.locator('#btn-actualizar').click();
     const salidaSrv = marcoSrv.frameLocator('#visor-previo').locator('#out', { hasText: 'Teclado' });
     await salidaSrv.waitFor({ timeout: 8000 }).catch(() => {});
@@ -1058,6 +1138,20 @@ if (process.env.WEB === '1') {
     await marcoApi.locator('#resp-estado', { hasText: '200 OK' }).waitFor({ timeout: 5000 });
     const cuerpoApi = await marcoApi.locator('#resp-cuerpo').textContent();
     ok(`${id}: GET /api/v1/productos responde 200 OK con catálogo`, cuerpoApi.includes('Teclado Mecánico'));
+    ok(`${id}: explica el código y no inventa tiempos`, (await marcoApi.locator('#explica').isVisible()) && /^\d+ B · Motor local$/.test(await marcoApi.locator('#resp-peso').textContent()));
+    await marcoApi.locator('#tab-cabeceras').click();
+    ok(`${id}: enseña las cabeceras`, (await marcoApi.locator('#cabeceras-filas').textContent()).includes('RateLimit-Remaining4'));
+    await marcoApi.locator('#accesos button', { hasText: 'Sin token' }).click();
+    if (vista.isMobile) await marcoApi.locator('#btn-rutas').click();
+    await marcoApi.locator('#coleccion button', { hasText: '/admin/audit' }).click();
+    await marcoApi.locator('#tab-curl').click();
+    ok(`${id}: ruta y acceso se eligen con un toque y salen en el cURL`, (await marcoApi.locator('#resp-curl').textContent()) === "curl -X GET 'https://api.nexus.dev/api/v1/admin/audit'");
+    await marcoApi.locator('#accesos button', { hasText: 'Admin' }).click();
+    if (vista.isMobile) await marcoApi.locator('#btn-rutas').click();
+    await marcoApi.locator('#coleccion button[data-metodo=GET]').first().click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    else await marcoApi.locator('#btn-enviar').click();
+    await marcoApi.locator('#tab-json').click();
     const altoResp = await marcoApi.locator('#resp-cuerpo').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: respuesta JSON visible con altura cómoda`, altoResp >= 120, `${Math.round(altoResp)}px`);
 
@@ -1102,8 +1196,9 @@ if (process.env.WEB === '1') {
       }
     }
 
+    // Los del bucle y de «roto» los provoca esta misma prueba en la página del alumno.
     ok(`${id}: consola sin errores en Taller Web y Cliente de API`,
-      errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+      errores.filter((t) => !/NS_BINDING_ABORTED|un bucle no termina nunca|\broto\b/.test(t)).length === 0, errores.join(' | '));
     await ctx.close();
   }
 }
@@ -1148,18 +1243,23 @@ if (process.env.DATOS === '1') {
     const altoSql = await marcoSql.locator('#res-envoltura').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: tabla SQL visible con altura cómoda`, altoSql >= 120, `${Math.round(altoSql)}px`);
     if (vista.isMobile) {
-      // Etapa 22: las tablas tienen su pestaña, con sus columnas, y los atajos escriben donde está el cursor.
+      // Etapa 22: las tablas tienen su pestaña, con sus columnas.
       await marcoSql.locator('#tab-bases').click();
       await marcoSql.locator('.tabla summary', { hasText: 'alumnos' }).click();
       ok(`${id}: en «Bases» se ven las columnas de una tabla`, (await marcoSql.locator('.tabla[open] .columnas').textContent()).includes('nombre'));
       await marcoSql.locator('#tab-consulta').click();
-      await escribir(editorSql, 'SELECT * FROM alumnos');
-      await marcoSql.locator('.atajo', { hasText: 'WHERE' }).click();
-      ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
-      await escribir(editorSql, 'SELECT * FROM alumnos;');
     }
     const tablaSql = await marcoSql.locator('#res-tbody').textContent();
     ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
+
+    const where = marcoSql.locator('.atajo', { hasText: 'WHERE' });
+    if (await where.isVisible()) {
+      await escribir(editorSql, 'SELECT * FROM alumnos');
+      await where.click();
+      ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
+    }
+    await teclasEditor(id, 'SQL', page, editorSql, '  ', "SELECT 'con F5' AS prueba;", () => marcoSql.locator('#res-tbody', { hasText: 'con F5' }).waitFor({ timeout: 5000 }));
+    await escribir(editorSql, 'SELECT * FROM alumnos;');
 
     // Etapa 23: una base nueva escribe su SQL en la consulta, y el plan cambia al crear un índice.
     const ejecutarSql = () => (vista.isMobile ? page.click('#accion-propia') : marcoSql.locator('#btn-ejecutar').click());
@@ -1560,6 +1660,41 @@ if (process.env.SEGURIDAD === '1') {
       ok(`${id}: «Limpiar» vuelve a la consola vacía`, await editorSeg.isVisible());
       await page.screenshot({ path: `${OUT}seguridad-movil-killchain.png` });
     }
+
+    // Etapa 34: mapa, evidencias y calculadora. Enseñan lo que ya pasó en la consola.
+    const ordenSeg = async (c) => { await marcoSeg.locator('#tab-consola').click(); await editorSeg.fill(c); await editorSeg.press('Enter'); };
+    const verMapa = async () => { if (vista.isMobile) await marcoSeg.locator('#tab-killchain').click(); };
+    await ir(page, BASE + '/aula/seguridad/SEG-3.2.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    await marcoSeg.locator('#tab-evidencias').click();
+    ok(`${id}: un archivo sin abrir no se puede leer en Evidencias`,
+      await marcoSeg.locator('.evid-archivo', { hasText: 'auth.log' }).isDisabled() && (await marcoSeg.locator('.linea').count()) === 0);
+    ok(`${id}: la calculadora CVSS solo sale en su nivel`, !(await marcoSeg.locator('#tab-cvss').isVisible()));
+    await ordenSeg('nmap 8.8.8.8');
+    await verMapa();
+    ok(`${id}: el mapa enseña el destino bloqueado y no adelanta el puerto 8080`,
+      (await marcoSeg.locator('#mapa-fuera').textContent()).includes('Bloqueado: 8.8.8.8') && !(await marcoSeg.locator('#mapa-puerto').isVisible()));
+    await ordenSeg('grep Failed auth.log');
+    await marcoSeg.locator('#tab-evidencias').click();
+    await marcoSeg.locator('.evid-archivo', { hasText: 'auth.log' }).click();
+    ok(`${id}: Evidencias marca los intentos fallidos`, (await marcoSeg.locator('.linea.mal').count()) === 5);
+    await ordenSeg('ufw deny 8080/tcp');
+    await verMapa();
+    ok(`${id}: el mapa cierra el 8080 al aplicar la regla`, (await marcoSeg.locator('#mapa-puerto').textContent()) === '8080 cerrado');
+    await ir(page, BASE + '/aula/seguridad/SEG-16.2.1');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    await marcoSeg.locator('#tab-cvss').click();
+    await marcoSeg.locator('#cvss-C').selectOption('H');
+    await marcoSeg.locator('#cvss-I').selectOption('L');
+    const puntos = await marcoSeg.locator('#cvss-puntos').textContent();
+    const dCvss = await marcoSeg.locator('html').evaluate((h) => h.scrollWidth - h.ownerDocument.defaultView.innerWidth);
+    await page.screenshot({ path: `${OUT}${id}-cvss.png` });
+    await marcoSeg.locator('#cvss-llevar').click();
+    await editorSeg.press('Enter');
+    ok(`${id}: la calculadora y el comando cvss dan lo mismo`,
+      puntos === '8.2' && (await marcoSeg.locator('#res-salida').textContent()).includes('Base Score: 8.2 (Alta)') && dCvss <= 0, `${puntos}, ${dCvss}px`);
 
     ok(`${id}: consola sin errores en Laboratorio de Seguridad`,
       errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
