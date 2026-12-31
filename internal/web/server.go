@@ -154,7 +154,7 @@ func New(o Options) (*Server, error) {
 		"iniciales":    iniciales,
 	}
 	s.pages = map[string]*template.Template{}
-	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido"} {
+	for _, page := range []string{"home", "notfound", "fallo", "crear-cuenta", "entrar", "inicio", "aula", "ruta", "recuperar", "nueva-clave", "cuenta", "admin", "admin-cuentas", "admin-fuentes", "prohibido", "guia"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFiles, "templates/layout.html", "templates/brand.html", "templates/partes.html", "templates/admin-partes.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -196,6 +196,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /inicio/ritmo", s.handleRitmo)
 	mux.HandleFunc("GET /rutas/{ruta}", s.handleRuta)
 	mux.HandleFunc("POST /rutas/{ruta}/lenguaje", s.handleElegirLenguaje)
+	mux.HandleFunc("GET /guia", s.handleGuia)
 	mux.HandleFunc("GET /aula/{curso}", s.handleAulaCurso)
 	mux.HandleFunc("GET /aula/{curso}/{reto}", s.handleAulaReto)
 	mux.HandleFunc("GET /aula/{curso}/{reto}/datos", s.handleAulaDatos)
@@ -233,6 +234,10 @@ func (s *Server) staticHandler() http.Handler {
 // render pinta una página completa. Se escribe primero en memoria para que un error
 // de plantilla dé un 500 limpio y no media página.
 func (s *Server) render(w http.ResponseWriter, status int, page string, data any) {
+	if d, ok := data.(pageData); ok {
+		d.GuiaAbierta = s.flags.On("guia")
+		data = d
+	}
 	var buf bytes.Buffer
 	if err := s.pages[page].Execute(&buf, data); err != nil {
 		s.log.Error("plantilla", "page", page, "err", err)

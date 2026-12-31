@@ -28,6 +28,7 @@ const PAGINAS = [
   { nombre: 'ruta-git', ruta: '/rutas/git', sesion: true },
   { nombre: 'ruta-linux', ruta: '/rutas/linux', sesion: true },
   { nombre: 'ruta-seguridad', ruta: '/rutas/seguridad', sesion: true },
+  { nombre: 'guia', ruta: '/guia', sesion: true },
   { nombre: 'aula', ruta: '/aula/programacion/LOG-1.1.1', sesion: true },
 ];
 
