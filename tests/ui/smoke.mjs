@@ -1197,6 +1197,18 @@ if (process.env.WEB === '1') {
     ok(`${id}: Rastreo muestra el robots.txt escrito y el sitemap, sin salirse`, /\/admin\/\s+No entra/.test(vistaRob) && vistaRob.includes('4 direcciones') && mapaRob.includes('<urlset') && dRob <= 0, `${dRob}px ${vistaRob.slice(0, 200)}`);
     await page.screenshot({ path: `${OUT}${id}-seo-4.png` });
 
+    // SEO-5: un reto con varias páginas. La vista previa y el inspector siguen a la que se abre.
+    await ir(page, BASE + '/aula/seo/SEO-5.3.2');
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    const marcoPag = await tallerDibujado(page);
+    await marcoPag.locator('#pestanas-archivos button', { hasText: 'entrar.html' }).click();
+    if (vista.isMobile) await page.click('#accion-propia');
+    const tituloPag = await marcoPag.locator('#insp-vista .insp-titulo', { hasText: 'Entrar | Nexus Labs' }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    await marcoPag.locator('#insp-pagina').click();
+    const previaPag = await marcoPag.frameLocator('#visor-previo').locator('h1', { hasText: 'Entra a tu cuenta' }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    ok(`${id}: SEO-5.3.2 enseña la página que se abre, en la vista previa y en el buscador`, tituloPag && previaPag, `${tituloPag} ${previaPag}`);
+
     // Tu primer servidor (WEB-9): abre app.js y la vista previa muestra lo que responde el servidor del alumno.
     await ir(page, BASE + '/aula/web/WEB-9.1.1');
     await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });

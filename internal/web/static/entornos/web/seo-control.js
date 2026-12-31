@@ -87,7 +87,37 @@
     return ms.map(function (m) { return (m.getAttribute('content') || '').toLowerCase(); }).join(',').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
   }
   function conNoindex(doc, nombre) {
-    if (metaRobots(doc, nombre).indexOf('noindex') < 0) falta('A ' + nombre + ' le falta <meta name="robots" content="noindex"> dentro de <head>. Es la orden que saca una página de Google.');
+    if (!metaRobots(doc, nombre).some(function (x) { return x === 'noindex' || x === 'none'; })) falta('A ' + nombre + ' le falta <meta name="robots" content="noindex"> dentro de <head>. Es la orden que saca una página de Google.');
+  }
+
+  // ---- SEO-5: páginas repetidas, privadas y enlaces de otros ----
+  var NEXUS = 'https://nexuslabs.example';
+  function rel(el) { return (el.getAttribute('rel') || '').toLowerCase().split(/[\s,]+/).filter(Boolean); }
+  function canonica(doc, nombre, ruta) {
+    var c = todos(doc, 'link').filter(function (l) { return rel(l).indexOf('canonical') >= 0; });
+    if (!c.length) falta('A ' + nombre + ' le falta <link rel="canonical" href="…"> dentro de <head>.');
+    if (c.some(function (l) { return !l.closest('head'); })) falta('En ' + nombre + ' hay un canonical dentro de <body>, y ahí Google no lo tiene en cuenta. Va dentro de <head>.');
+    if (c.length > 1) falta('En ' + nombre + ' hay ' + c.length + ' canonical. Deja uno solo: si se contradicen, Google puede ignorarlos todos.');
+    var h = (c[0].getAttribute('href') || '').trim();
+    if (h.charAt(0) === '/') falta('El canonical de ' + nombre + ' dice «' + h + '». Escribe la dirección completa, con https:// y el nombre del sitio.');
+    if (/^http:/i.test(h)) falta('El canonical de ' + nombre + ' empieza por http://. El sitio usa https://.');
+    if (h.indexOf('?') >= 0) falta('El canonical de ' + nombre + ' lleva «' + h.slice(h.indexOf('?')) + '». La dirección buena es la limpia, sin eso.');
+    if (h.replace(/\/+$/, '') !== NEXUS + ruta) falta('El canonical de ' + nombre + ' dice «' + h + '». Su dirección buena es ' + NEXUS + ruta + '.');
+  }
+  function sinNoindex(doc, nombre, porque) {
+    var m = metaRobots(doc, nombre);
+    if (m.indexOf('noindex') >= 0 || m.indexOf('none') >= 0) falta(nombre + ' pide no salir en Google. ' + porque);
+  }
+  function conservaH1(doc, nombre, texto) {
+    if (!todos(doc, 'h1').some(function (h) { return plano(h.textContent) === plano(texto); })) falta('Conserva en ' + nombre + ' el título «' + texto + '».');
+  }
+  function enlaceFuera(doc, dir, quien) {
+    var a = todos(doc, 'a').filter(function (x) { return (x.getAttribute('href') || '').replace(/\/+$/, '') === dir; })[0];
+    if (!a) falta('Conserva el enlace de ' + quien + ', con su href. Solo le cambias el rel.');
+    return a;
+  }
+  function pideRel(a, valor, quien, porque) {
+    if (rel(a).indexOf(valor) < 0) falta('Al enlace de ' + quien + ' le falta rel="' + valor + '": ' + porque);
   }
 
   root.SeoComprobar.agregar({
@@ -169,6 +199,86 @@
       lineaSitemap(r);
       mapaCon(archivos, ['', '/cursos', '/cursos/python', '/contacto'], [['/admin', 'es el panel privado.'], ['/gracias', 'esa página lleva noindex. Pedirle a Google que la lea y que no la muestre es contradecirse.']]);
       return '¡Nivel completado! robots.txt cierra lo que sobra y el sitemap enseña lo que importa.';
+    },
+
+    'SEO-5.1.1': function (doc) {
+      canonica(doc, 'index.html', '/rutas/python');
+      conservaH1(doc, 'index.html', 'Ruta de Python');
+      return '¡Bien! Todas las direcciones con ?ref= cuentan ahora para una sola página.';
+    },
+    'SEO-5.1.2': function (doc) {
+      canonica(doc, 'index.html', '/rutas/python');
+      return '¡Eso es! La ruta de Python vuelve a ser ella misma.';
+    },
+    'SEO-5.1.3': function (doc, archivos) {
+      var imp = leerPagina(archivos, 'imprimir.html');
+      canonica(doc, 'index.html', '/rutas/python');
+      canonica(imp, 'imprimir.html', '/rutas/python');
+      sinNoindex(imp, 'imprimir.html', 'Para una copia basta el canonical: quita el noindex.');
+      return '¡Muy bien! Dos versiones, una sola página para Google.';
+    },
+    'SEO-5.2.1': function (doc) {
+      canonica(doc, 'index.html', '/rutas/python');
+      return '¡Bien! Una sola respuesta, y donde Google la busca.';
+    },
+    'SEO-5.2.2': function (doc) {
+      sinNoindex(doc, 'index.html', 'Para juntarla con la original basta el canonical: quita el noindex.');
+      canonica(doc, 'index.html', '/rutas/python');
+      return '¡Exacto! Para copias, canonical. noindex queda para lo que no debe salir nunca.';
+    },
+    'SEO-5.2.3': function (doc, archivos) {
+      canonica(doc, 'index.html', '/rutas/python');
+      canonica(leerPagina(archivos, 'java.html'), 'java.html', '/rutas/java');
+      var d = mapa(archivos);
+      d.forEach(function (x) { if (x.indexOf('?') >= 0) falta('En el sitemap sobra «' + x + '»: solo van las direcciones buenas, las mismas del canonical.'); });
+      ['/rutas/python', '/rutas/java'].forEach(function (r) { if (d.indexOf(NEXUS + r) < 0) falta('Al sitemap le falta ' + NEXUS + r + '.'); });
+      if (d.length !== 2) falta('En el sitemap van dos direcciones y hay ' + d.length + '.');
+      return '¡Bien visto! Dos páginas distintas, cada una con su dirección, y el mapa dice lo mismo.';
+    },
+    'SEO-5.3.1': function (doc) {
+      conNoindex(doc, 'index.html');
+      conservaH1(doc, 'index.html', 'Entra a tu cuenta');
+      return '¡Bien! Se puede entrar igual, pero ya no ocupa un puesto en Google.';
+    },
+    'SEO-5.3.2': function (doc, archivos) {
+      sinNoindex(doc, 'index.html', 'Es la portada: quita esa línea o el sitio desaparece de los resultados.');
+      conservaH1(doc, 'index.html', 'Nexus Labs');
+      conNoindex(leerPagina(archivos, 'entrar.html'), 'entrar.html');
+      return '¡Salvada! La portada vuelve a Google y la de entrar sigue fuera.';
+    },
+    'SEO-5.3.3': function (doc, archivos) {
+      conNoindex(doc, 'index.html');
+      conNoindex(leerPagina(archivos, 'admin.html'), 'admin.html');
+      robots(archivos);
+      ['/cuenta', '/admin'].forEach(function (r) { if (!puede(archivos, 'Googlebot', r)) falta('robots.txt todavía bloquea ' + r + ': así Google no puede leer su noindex. Quita esa regla.'); });
+      noEntra(archivos, 'Googlebot', ['/buscar']);
+      entra(archivos, 'Googlebot', ['/', '/rutas/python']);
+      return '¡Muy bien! Google puede leer la orden y las deja fuera. De la entrada se encarga el servidor.';
+    },
+    'SEO-5.4.1': function (doc) {
+      pideRel(enlaceFuera(doc, 'https://apuntes-andres.example', 'Andrés'), 'ugc', 'Andrés', 'lo escribió un visitante, no tú.');
+      return '¡Bien! El enlace funciona igual, pero ya no cuenta como recomendación tuya.';
+    },
+    'SEO-5.4.2': function (doc) {
+      ['/rutas/python', '/rutas/web'].forEach(function (r) {
+        var a = A.enlaceA(doc, 'nav a', r);
+        if (!a) falta('Conserva en el menú el enlace a ' + r + '.');
+        if (rel(a).some(function (x) { return x === 'nofollow' || x === 'ugc' || x === 'sponsored'; })) falta('El enlace del menú a ' + r + ' todavía lleva rel="' + a.getAttribute('rel') + '". Es una página tuya: quítalo.');
+      });
+      var p = enlaceFuera(doc, 'https://ofertas-pedro.example', 'Pedro');
+      pideRel(p, 'ugc', 'Pedro', 'es un comentario de un visitante.');
+      pideRel(p, 'nofollow', 'Pedro', 'no quieres respaldar esa página. Puedes poner los dos valores: rel="ugc nofollow".');
+      return '¡Eso es! El menú guía a Google y el comentario queda marcado.';
+    },
+    'SEO-5.4.3': function (doc, archivos) {
+      var oficial = enlaceFuera(doc, 'https://docs.python.org/es/3', 'la documentación oficial');
+      if (rel(oficial).some(function (x) { return x === 'nofollow' || x === 'ugc' || x === 'sponsored'; })) falta('La documentación oficial la recomiendas tú: quítale rel="' + oficial.getAttribute('rel') + '".');
+      pideRel(enlaceFuera(doc, 'https://teclados-rapidos.example', 'Teclados Rápidos'), 'sponsored', 'Teclados Rápidos', 'es publicidad pagada.');
+      pideRel(enlaceFuera(doc, 'https://sofia.example', 'Sofía'), 'ugc', 'Sofía', 'es un comentario de una alumna.');
+      canonica(doc, 'index.html', '/rutas/python');
+      sinNoindex(doc, 'index.html', 'La ruta de Python sí debe salir. El noindex va solo en entrar.html.');
+      conNoindex(leerPagina(archivos, 'entrar.html'), 'entrar.html');
+      return '¡Nivel completado! Nexus Labs muestra lo que quiere mostrar, una sola vez, y no recomienda a quien no conoce.';
     }
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
