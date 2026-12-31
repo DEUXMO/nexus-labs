@@ -188,6 +188,7 @@
       if (e.key === 'F5' && !e.shiftKey) {
         e.preventDefault(); // en el navegador recargaría la página
         if (o.correr && !e.repeat) o.correr();
+      } else if (texto.readOnly) { // en un archivo de solo lectura Tab sale del editor, como en cualquier texto
       } else if (e.key === 'Tab' && !sale) {
         e.preventDefault();
         tab(e.shiftKey);

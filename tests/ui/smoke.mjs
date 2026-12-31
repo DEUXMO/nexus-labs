@@ -2215,6 +2215,66 @@ if (process.env.CATALOGO) {
   }));
 }
 
+// Retos de varios archivos: el servidor del catálogo es también el que los tiene encendidos.
+if (process.env.CATALOGO) {
+  const OTRO = process.env.CATALOGO;
+  const soluciones = JSON.parse(readFileSync(new URL('../entornos/programacion/soluciones-LOG-20.json', import.meta.url), 'utf8'))['LOG-20.2.3'];
+  await Promise.all(vistas.map(async (vista, i) => {
+    const lang = i % 2 ? 'js' : 'py';
+    const id = `archivos-${lang}-${vista.nombre}`;
+    const telefono = vista.viewport.width < 900;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    await page.request.post(`${OTRO}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    await ir(page, OTRO + '/rutas/programacion');
+    await page.check(`.lenguaje-opcion input[value=${lang}]`);
+    await page.click('.lenguaje-confirmar .boton');
+    await esperarURL(page, '**/LOG-1.1.1');
+    const editor = page.frameLocator('#entorno').locator('textarea');
+    const caja = `caja.${lang}`;
+    const abrirReto = async () => {
+      await ir(page, OTRO + '/aula/programacion/LOG-20.2.3');
+      if (telefono) await page.click('#escribir');
+      await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+    };
+    // Al cambiar de pestaña el editor recibe un mensaje: se espera a que enseñe ese archivo.
+    const pestana = async (nombre, tiene) => {
+      await page.click(`.ide-pestana[data-archivo="${nombre}"]`);
+      for (let n = 0; n < 50 && !(await editor.inputValue()).includes(tiene); n++) await page.waitForTimeout(100);
+      return (await editor.inputValue()).includes(tiene);
+    };
+    await abrirReto();
+    ok(`${id}: tres pestañas`, (await page.locator('.ide-pestana').count()) === 3);
+    await escribir(editor, soluciones[lang].main);
+    ok(`${id}: abre el otro archivo`, await pestana(caja, 'Suma precio'));
+    await escribir(editor, 'x = preci\n');
+    await page.click('#comprobar');
+    await page.waitForSelector('.aula-resultado-error', { timeout: 60000 });
+    ok(`${id}: el error dice de qué archivo es`, (await page.innerText('.aula-resultado-titulo')).includes(`línea 1 de ${caja}`), await page.innerText('.aula-resultado-titulo'));
+    ok(`${id}: los datos son de solo lectura`, await pestana('precios.json', '"pan"') && !(await editor.isEditable()));
+    const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(`${id}: sin scroll horizontal`, desborde <= 0, `${desborde}px`);
+    await page.locator('.error-acciones button').first().click();
+    ok(`${id}: «Ir a la línea» abre ese archivo`, (await page.innerText('.ide-pestana[aria-pressed=true]')).includes(caja) && await pestana(caja, 'preci'));
+    await escribir(editor, soluciones[lang][caja]);
+    await page.click('#comprobar');
+    await page.waitForSelector('.aula-resultado-exito', { timeout: 60000 });
+    ok(`${id}: aprueba con el programa repartido en archivos`, true);
+    await abrirReto();
+    ok(`${id}: al volver, cada archivo sigue como estaba`, (await editor.inputValue()) === soluciones[lang].main && await pestana(caja, 'unidades'));
+    if (telefono) await page.click('.tarea-plegable summary');
+    await page.locator('[data-reiniciar]:visible').first().click();
+    await page.click('.confirmar-si');
+    await page.waitForFunction(() => !Object.keys(localStorage).some((k) => k.includes('LOG-20')));
+    ok(`${id}: restaurar devuelve todos los archivos`, await pestana('', 'compra') && !(await editor.inputValue()).includes('cobrar(') && await pestana(caja, 'Suma precio'));
+    ok(`${id}: sin errores en la consola`, errores.length === 0, errores.join(' | '));
+    await ctx.close();
+  }));
+}
+
 // Si una petición se queda colgada (ni llega ni falla), el aula la repite sola y el alumno puede seguir.
 if (process.env.AULA === '1' && process.env.PRUEBA === '1') {
   await Promise.all([['los datos del reto', /\/datos$/], ['el editor', /entorno\.html/]].map(async ([que, cual]) => {

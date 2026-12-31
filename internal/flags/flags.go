@@ -32,6 +32,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los retos publicados se ejecutan y comprueban en Chrome, Firefox y Safari (móvil y escritorio) sin errores durante una semana",
 		Revisar:     "2027-03-31",
 	},
+	"programacion-archivos": {
+		Descripcion: "Programación: la parte 7, con programas de varios archivos (nivel LOG-20). Apagado, la parte no se ve ni cuenta para el avance",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 6 retos LOG-20 aprueban con su solución en Python y JavaScript, rechazan el código inicial y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-docker": {
 		Descripcion: "Taller Docker simulado en navegador con retos DOCK-1..8 (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
