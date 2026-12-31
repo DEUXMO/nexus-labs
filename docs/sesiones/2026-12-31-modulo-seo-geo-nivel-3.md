@@ -9,4 +9,6 @@
 
 **Fuentes:** Google Search Central («Guía de SEO para desarrolladores web»: HTML semántico y texto de `content` en CSS; «Guía de inicio de SEO»: títulos), web.dev («Optimize CLS» y «The performance effects of too much lazy loading»). Leídas el 30 y 31 dic 2026. Google no pide un solo `<h1>`: el nivel no lo enseña como regla.
 
+**PR:** #224.
+
 **Probado:** `make check` en verde; los 199 casos de SEO con jsdom fuera del repositorio. **Sin probar aquí:** pantallas en navegador, lo corre la CI.
