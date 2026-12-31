@@ -159,35 +159,22 @@ func (s *Server) handleAulaCurso(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, urlReto(c, c.PrimeroPendiente(hechos)), http.StatusSeeOther)
 }
 
-// entornoPrototipo: entorno de los retos → entorno de prueba que lo sustituye si su interruptor está
-// encendido, solo en los retos cuyo ID empieza por alguno de los prefijos (los que ese prototipo revisa).
-// SoloAdmin: con el interruptor apagado, las cuentas de administrador también lo ven, para probarlo
-// en producción sin encenderlo para los alumnos.
-var entornoPrototipo = map[string]struct {
-	Otro      string
-	Prefijos  []string
-	SoloAdmin bool
-}{
-	"linux": {Otro: "linux-vm", Prefijos: []string{"LIN-1.", "LIN-2."}, SoloAdmin: true},
-	"git":   {Otro: "git-vm", Prefijos: []string{"GIT-"}, SoloAdmin: true},
-	"sql":   {Otro: "sql-pg", Prefijos: []string{"SQL-"}},
-}
-
-// entornoSustituto devuelve el entorno de prueba que abre este reto, si lo hay y está encendido.
+// entornoSustituto devuelve el entorno de prueba que abre este reto en lugar del suyo, si lo hay y está encendido.
+// Lo dice la ficha de la ruta («motor_real» en su indice.json); el simulador se queda para los demás retos.
 // admin indica si quien abre el reto es administrador.
 func (s *Server) entornoSustituto(entornoID, retoID string, admin bool) (string, string, bool) {
-	p, ok := entornoPrototipo[entornoID]
+	p, ok := s.motores[entornoID]
 	if !ok {
 		return "", "", false
 	}
-	for _, pre := range p.Prefijos {
+	for _, pre := range p.Retos {
 		if strings.HasPrefix(retoID, pre) {
-			if u, encendido := s.entornoURL(p.Otro); encendido {
-				return p.Otro, u, true
+			if u, encendido := s.entornoURL(p.Entorno); encendido {
+				return p.Entorno, u, true
 			}
 			if admin && p.SoloAdmin {
-				if u, existe := s.entornoURLSinInterruptor(p.Otro); existe {
-					return p.Otro, u, true
+				if u, existe := s.entornoURLSinInterruptor(p.Entorno); existe {
+					return p.Entorno, u, true
 				}
 			}
 			return "", "", false
@@ -208,23 +195,23 @@ type motorAula struct {
 // Quien prefiere el simulador ligero (menos datos, menos memoria) lo elige una vez: vale para todos los retos de ese motor.
 func galletaLigero(otro string) string { return "ligero-" + otro }
 
-func prefiereLigero(r *http.Request, entornoID string) bool {
-	p, ok := entornoPrototipo[entornoID]
+func (s *Server) prefiereLigero(r *http.Request, entornoID string) bool {
+	p, ok := s.motores[entornoID]
 	if !ok {
 		return false
 	}
-	c, err := r.Cookie(galletaLigero(p.Otro))
+	c, err := r.Cookie(galletaLigero(p.Entorno))
 	return err == nil && c.Value == "1"
 }
 
 // cambiarMotor atiende «?motor=ligero» y «?motor=real»: lo recuerda en este navegador y vuelve al reto.
 func (s *Server) cambiarMotor(w http.ResponseWriter, r *http.Request, entornoID string) bool {
 	m := r.URL.Query().Get("motor")
-	p, ok := entornoPrototipo[entornoID]
+	p, ok := s.motores[entornoID]
 	if !ok || (m != "ligero" && m != "real") {
 		return false
 	}
-	c := &http.Cookie{Name: galletaLigero(p.Otro), Value: "1", Path: "/aula/", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode}
+	c := &http.Cookie{Name: galletaLigero(p.Entorno), Value: "1", Path: "/aula/", MaxAge: 365 * 24 * 3600, HttpOnly: true, Secure: s.production, SameSite: http.SameSiteLaxMode}
 	if m == "real" {
 		c.Value, c.MaxAge = "", -1
 	}
@@ -234,7 +221,7 @@ func (s *Server) cambiarMotor(w http.ResponseWriter, r *http.Request, entornoID 
 	return true
 }
 
-// admin: quien abre el reto es administrador (ve los prototipos marcados SoloAdmin aunque estén apagados).
+// admin: quien abre el reto es administrador (ve los prototipos marcados «solo_admin» aunque estén apagados).
 func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, lenguaje *contenido.Lenguaje, hechos map[string]bool, admin, ligero bool) *vistaAula {
 	langID, motorDatos := "", ""
 	if c.Motores && lenguaje != nil {
@@ -439,7 +426,7 @@ func (s *Server) handleAulaReto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin(), prefiereLigero(r, c.EntornoDe(reto)))
+	v := s.construirVistaAula(c, reto, lenguaje, hechos, u.EsAdmin(), s.prefiereLigero(r, c.EntornoDe(reto)))
 	if enOrden {
 		v.seguirEnOrden(c, hechos)
 	}

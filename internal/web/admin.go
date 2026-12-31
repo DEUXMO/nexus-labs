@@ -539,14 +539,21 @@ type adminMotor struct {
 
 func (s *Server) motoresReales() []adminMotor {
 	out := []adminMotor{}
-	for _, base := range []string{"linux", "git", "sql"} {
-		p := entornoPrototipo[base]
-		f, ok := s.entornos[p.Otro]
+	for _, r := range slices.Backward(s.lista) { // Linux, Git y SQL: el orden que siempre tuvo el panel
+		c := s.cursos[r.Slug]
+		p := c.Ficha.MotorReal
+		if p == nil {
+			continue
+		}
+		f, ok := s.entornos[p.Entorno]
 		if !ok || f.MotorReal == nil {
 			continue
 		}
 		m := adminMotor{motorReal: *f.MotorReal, Bandera: f.Interruptor, Estado: "Apagado", Clase: "admin-pill-apagado"}
-		reto := map[string]string{"linux": "/aula/linux/LIN-1.1.1", "git": "/aula/git/GIT-1.1.1", "sql": "/aula/datos/SQL-1.1.1"}[base]
+		reto := ""
+		if x := c.PrimeroCon(p.Retos); x != nil {
+			reto = urlReto(c, x)
+		}
 		switch {
 		case s.flags.On(f.Interruptor):
 			m.Estado, m.Clase, m.URL = "Lo ven todos", "admin-pill-ok", reto

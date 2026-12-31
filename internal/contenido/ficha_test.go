@@ -32,9 +32,8 @@ func TestFichasCompletas(t *testing.T) {
 
 func TestFichaIncompletaNoCarga(t *testing.T) {
 	bueno := func() map[string]*Curso {
-		r := map[string]*Reto{"A-1.1.1": {ID: "A-1.1.1"}}
 		return map[string]*Curso{
-			"a": {Slug: "a", Nombre: "A", retos: r, Niveles: []*Nivel{{ID: "A-1"}}, Ficha: Ficha{Resumen: "r", Orden: 10, Prefijos: []string{"A"}, MotorReal: &MotorReal{Sustituye: "x", Entorno: "y", Retos: []string{"A-1."}}}},
+			"a": {Slug: "a", Nombre: "A", Niveles: []*Nivel{{ID: "A-1", Retos: []*Reto{{ID: "A-1.1.1"}}}}, Ficha: Ficha{Resumen: "r", Orden: 10, Prefijos: []string{"A"}, MotorReal: &MotorReal{Sustituye: "x", Entorno: "y", Retos: []string{"A-1."}}}},
 			"b": {Slug: "b", Nombre: "B", Niveles: []*Nivel{{ID: "B-1"}}, Ficha: Ficha{Resumen: "r", Orden: 20, Prefijos: []string{"B"}}},
 		}
 	}
@@ -50,6 +49,7 @@ func TestFichaIncompletaNoCarga(t *testing.T) {
 		`prefijo "A" está vacío o`: func(_, b *Curso) { b.Ficha.Prefijos = []string{"B", "A"} },
 		"no empieza por ninguno":   func(a, _ *Curso) { a.variantes = []*Curso{{Niveles: []*Nivel{{ID: "Z-1"}}}} },
 		"«motor_real» necesita":    func(a, _ *Curso) { a.Ficha.MotorReal.Entorno = "" },
+		"ya lo sustituye a":        func(a, b *Curso) { b.Ficha.MotorReal = a.Ficha.MotorReal },
 		`guía "a" ya es de a`:      func(a, b *Curso) { a.Ficha.Guias = []Guia{{ID: "a", Tema: "A"}}; b.Ficha.Guias = a.Ficha.Guias },
 		"le falta «tema»":          func(a, _ *Curso) { a.Ficha.Guias = []Guia{{ID: "zz"}} },
 		`nombra "A-2." y ningún`:   func(a, _ *Curso) { a.Ficha.MotorReal.Retos = []string{"A-2."} },

@@ -59,9 +59,10 @@ type Server struct {
 	fuentes     *fuentes.Servicio
 	constancias *constancias.Servicio
 	portafolios *portafolio.Servicio
-	cursos      map[string]*contenido.Curso // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
-	guias       map[string]contenido.Guia   // la guía rápida de cada lenguaje o entorno
-	lista       []Route                     // las rutas en orden, según sus fichas; con su estado, Server.rutas
+	cursos      map[string]*contenido.Curso    // todos; lo que se ofrece al alumno sale de s.curso (visibles.go)
+	motores     map[string]contenido.MotorReal // entorno del simulador → el programa de verdad que lo sustituye
+	guias       map[string]contenido.Guia      // la guía rápida de cada lenguaje o entorno
+	lista       []Route                        // las rutas en orden, según sus fichas; con su estado, Server.rutas
 	entornos    map[string]fichaEntorno
 	version     string
 
@@ -156,6 +157,12 @@ func New(o Options) (*Server, error) {
 			c = c.PorMotores()
 		}
 		s.cursos[slug] = c
+	}
+	s.motores = map[string]contenido.MotorReal{}
+	for _, c := range s.cursos {
+		if m := c.Ficha.MotorReal; m != nil {
+			s.motores[m.Sustituye] = *m
+		}
 	}
 	s.guias = contenido.GuiasPorID(s.cursos)
 	s.lista = rutasDe(s.cursos)
