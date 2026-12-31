@@ -1,0 +1,320 @@
+{
+  "id": "SEO-4",
+  "nombre": "robots.txt y sitemap.xml",
+  "pasos": [
+    "robots.txt: la puerta",
+    "Reglas con cuidado",
+    "Bloquear no es esconder",
+    "sitemap.xml: el mapa"
+  ],
+  "retos": [
+    {
+      "id": "SEO-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una puerta para los robots",
+      "entorno": "web",
+      "explicacion": "Antes de leer un sitio, un buscador pide un archivo: `robots.txt`, en la raíz (`academiasol.example/robots.txt`). Ahí le dices qué rutas **no** debe leer.\n\nTiene dos líneas básicas. `User-agent` dice para qué robot es la regla; `*` significa «todos». `Disallow` dice qué ruta no debe abrir.\n\nEl panel `/admin/` no le sirve a nadie que busque en Google. Los robots no necesitan gastar tiempo ahí.",
+      "ejemplo": "# Panadería La Espiga\nUser-agent: *\nDisallow: /proveedores/",
+      "tarea": "Escribe en `robots.txt` una regla para todos los robots que cierre `/admin/`. Lo demás debe seguir abierto.",
+      "pista": "Son dos líneas: `User-agent: *` y debajo `Disallow: /admin/`.",
+      "inicial": {
+        "robots.txt": "# Escribe aquí tus reglas\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.1.1",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/",
+          "/cursos",
+          "/contacto",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Bien! Los robots ya no pierden tiempo en /admin/ y siguen leyendo lo demás."
+    },
+    {
+      "id": "SEO-4.1.2",
+      "paso": 1,
+      "tipo": "trampa",
+      "titulo": "La barra que cierra todo",
+      "entorno": "web",
+      "explicacion": "La Academia Sol desapareció de Google después de un cambio. El culpable es un solo carácter.\n\n`Disallow: /` cierra **todo** el sitio, porque todas las direcciones empiezan por `/`. Es un error común: se pone mientras el sitio está en construcción y se olvida quitarlo al publicar.\n\nEn cambio, `Disallow:` sin nada después no cierra ninguna ruta.",
+      "ejemplo": "# Cierra todo el sitio\nUser-agent: *\nDisallow: /\n\n# No cierra nada\nUser-agent: *\nDisallow:",
+      "tarea": "Corrige `robots.txt`: el sitio debe quedar abierto y solo `/admin/` cerrado.",
+      "pista": "Cambia `/` por `/admin/`.",
+      "inicial": {
+        "robots.txt": "# Sitio en construcción\nUser-agent: *\nDisallow: /\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.1.2",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/",
+          "/cursos",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Salvado! Una sola barra tenía cerrado el sitio entero."
+    },
+    {
+      "id": "SEO-4.1.3",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Una regla demasiado corta",
+      "entorno": "web",
+      "explicacion": "Una regla vale para todo lo que **empieza** igual. `Disallow: /c` cierra `/carrito/`, pero también `/cursos` y `/contacto`.\n\nPor eso conviene escribir la ruta completa. La barra final también cuenta: `/carrito/` cierra lo que hay dentro de esa carpeta y no toca `/carritos-usados`.\n\nEl carrito y los resultados de la búsqueda interna (`/buscar?q=…`) no aportan nada en Google: son páginas casi vacías o repetidas.",
+      "ejemplo": "User-agent: *\n# Cierra /pan, /panes y /panaderia\nDisallow: /pan\n# Cierra solo lo que está dentro de /pan/\nDisallow: /pan/",
+      "tarea": "Arregla las reglas: cierra `/carrito/` y `/buscar`, y deja abiertos `/cursos`, `/contacto` y `/blog`.",
+      "pista": "Cambia `/c` por `/carrito/` y `/b` por `/buscar`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /c\nDisallow: /b\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.1.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/cursos",
+          "/contacto",
+          "/blog",
+          "/carrito/",
+          "/buscar"
+        ]
+      },
+      "exito": "¡Eso es! Cada regla cierra solo lo que querías cerrar."
+    },
+    {
+      "id": "SEO-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una excepción con Allow",
+      "entorno": "web",
+      "explicacion": "A veces quieres cerrar una carpeta menos un archivo. Para eso está `Allow`: abre una ruta dentro de lo que cerraste.\n\nSi dos reglas valen para la misma dirección, gana la **más larga**, sin importar cuál está primero. `/materiales/muestra.pdf` es más larga que `/materiales/`, así que gana.",
+      "ejemplo": "User-agent: *\nDisallow: /recetas/\nAllow: /recetas/pan-gratis.html",
+      "tarea": "La carpeta `/materiales/` sigue cerrada, pero `/materiales/muestra.pdf` es la muestra gratis: ábrela.",
+      "pista": "Agrega la línea `Allow: /materiales/muestra.pdf`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /materiales/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.2.1",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/cursos",
+          "/materiales/semana-1.pdf",
+          "/materiales/muestra.pdf"
+        ]
+      },
+      "exito": "¡Bien! La carpeta sigue cerrada y la muestra gratis queda abierta."
+    },
+    {
+      "id": "SEO-4.2.2",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Googlebot no suma los grupos",
+      "entorno": "web",
+      "explicacion": "Puedes escribir reglas para un robot concreto, con su nombre. Pero cuidado: un robot obedece **un solo grupo**, el que lleva su nombre. Si existe, no mira el de `*`.\n\nAquí alguien agregó un grupo para Googlebot y, sin querer, le abrió `/admin/`: esa regla quedó solo en el grupo de todos.",
+      "ejemplo": "User-agent: *\nDisallow: /proveedores/\n\n# Repite lo que también vale para Bingbot\nUser-agent: Bingbot\nDisallow: /proveedores/\nDisallow: /videos/",
+      "tarea": "Googlebot no debe leer `/admin/` ni `/fotos-pesadas/`. Los demás robots, solo tienen cerrado `/admin/`.",
+      "pista": "Repite `Disallow: /admin/` dentro del grupo de Googlebot.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n\nUser-agent: Googlebot\nDisallow: /fotos-pesadas/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.2.2",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/cursos",
+          "/admin/",
+          "/fotos-pesadas/"
+        ]
+      },
+      "exito": "¡Bien visto! Googlebot solo obedece su grupo, y ahora ese grupo está completo."
+    },
+    {
+      "id": "SEO-4.2.3",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Google necesita ver tu diseño",
+      "entorno": "web",
+      "explicacion": "Google abre la página con un navegador, como una persona. Si le cierras los archivos CSS y JavaScript, la ve rota y puede entenderla mal.\n\nEste `robots.txt` cierra toda la carpeta `/static/`, donde están los estilos y el código de la página. Lo único que había que esconder del rastreo eran los borradores.",
+      "ejemplo": "# Mal: la página se ve sin estilos\nUser-agent: *\nDisallow: /recursos/\n\n# Bien: solo lo que sobra\nUser-agent: *\nDisallow: /recursos/pruebas/",
+      "tarea": "Deja que Google lea `/static/estilos.css` y `/static/app.js`. Mantén cerrados `/static/borradores/` y `/admin/`.",
+      "pista": "Cambia `/static/` por `/static/borradores/`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\nDisallow: /static/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.2.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/static/estilos.css",
+          "/static/app.js",
+          "/static/borradores/",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Muy bien! Google ya puede ver la página con su diseño, como la ve la gente."
+    },
+    {
+      "id": "SEO-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Disallow no saca una página de Google",
+      "entorno": "web",
+      "explicacion": "Esta es la trampa más conocida. `Disallow` prohíbe **leer** una página, no **mostrarla**. Si otro sitio la enlaza, Google puede enseñar la dirección igual, sin descripción.\n\nPara sacarla de los resultados se usa `noindex`, dentro de la página. Y aquí está el detalle: Google tiene que poder abrirla para leer esa orden. Con las dos cosas a la vez, nunca la ve.\n\n`index.html` es la página `/gracias`, que sale después de escribir un mensaje.",
+      "ejemplo": "<head>\n  <title>Pedido recibido | La Espiga</title>\n  <meta name=\"robots\" content=\"noindex\">\n</head>",
+      "tarea": "Saca `/gracias` de los resultados de Google: agrega el `noindex` en `index.html` y quita su bloqueo de `robots.txt`. `/admin/` sigue cerrado.",
+      "pista": "En `index.html`, dentro de `<head>`: `<meta name=\"robots\" content=\"noindex\">`. En `robots.txt`, borra `Disallow: /gracias`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\nDisallow: /gracias\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Gracias por escribir | Academia Sol</title>\n</head>\n<body>\n  <h1>Gracias por escribir</h1>\n  <p>Te respondemos en un día.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.3.1",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/gracias",
+          "/cursos",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Exacto! Google entra, lee noindex y la saca de los resultados."
+    },
+    {
+      "id": "SEO-4.3.2",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Una regla que Google no conoce",
+      "entorno": "web",
+      "explicacion": "En muchos tutoriales viejos aparece la línea `Noindex:` dentro de `robots.txt`. Google dejó de hacerle caso en 2019: hoy la ignora sin avisar.\n\nEl dueño del sitio cree que la encuesta está fuera de Google, pero no lo está. La orden va en la página, no en `robots.txt`.\n\n`index.html` es la página `/encuesta`.",
+      "ejemplo": "# robots.txt no entiende esto:\nNoindex: /promocion-vieja\n\n<!-- En la página, sí: -->\n<meta name=\"robots\" content=\"noindex\">",
+      "tarea": "Quita la línea `Noindex` de `robots.txt` y pon la orden donde Google la lee: en `index.html`.",
+      "pista": "La etiqueta es `<meta name=\"robots\" content=\"noindex\">` y va dentro de `<head>`.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\nNoindex: /encuesta\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Encuesta | Academia Sol</title>\n</head>\n<body>\n  <h1>Encuesta para alumnos</h1>\n  <p>Cuéntanos cómo te fue.</p>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.3.2",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/encuesta",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Bien! La orden está donde Google la lee: en la página."
+    },
+    {
+      "id": "SEO-4.3.3",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "robots.txt lo puede leer cualquiera",
+      "entorno": "web",
+      "explicacion": "`robots.txt` es público: cualquiera lo abre escribiendo la dirección. Poner ahí «la carpeta secreta» es como dejar un cartel que dice dónde está la llave.\n\nAdemás, obedecerlo es voluntario. Los buscadores serios lo respetan; un curioso o un robot malo, no.\n\nLo privado se protege pidiendo usuario y clave en el servidor. Eso no se hace en este archivo; aquí te toca dejar de anunciarlo.",
+      "ejemplo": "# Mal: le cuenta a todo el mundo dónde mirar\nUser-agent: *\nDisallow: /nomina-secreta-2026/",
+      "despues": "`/admin/` sí puede quedar: su dirección la conoce todo el mundo y ya pide usuario y clave.",
+      "tarea": "Quita todo rastro de `/examenes-con-respuestas/`: en `robots.txt` y el enlace de `index.html`. Conserva la regla de `/admin/` y el enlace a los cursos.",
+      "pista": "Borra la línea completa en cada archivo, no la dejes como comentario.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /admin/\nDisallow: /examenes-con-respuestas/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n  <a href=\"/examenes-con-respuestas/\">Solo profesores</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.3.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/cursos",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Bien! Lo secreto ya no se anuncia. Lo que lo protege es pedir usuario y clave."
+    },
+    {
+      "id": "SEO-4.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "El mapa del sitio",
+      "entorno": "web",
+      "explicacion": "`sitemap.xml` es una lista de las páginas que quieres que Google conozca. Ayuda a encontrarlas, sobre todo si el sitio es nuevo o muy grande. Es una sugerencia: no obliga a Google a mostrarlas.\n\nCada página va en una `<url>` con su dirección en `<loc>`. La dirección va **completa**, con `https://` y el nombre del sitio.",
+      "ejemplo": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://laespiga.example/</loc></url>\n  <url><loc>https://laespiga.example/pan</loc></url>\n</urlset>",
+      "tarea": "Agrega al sitemap las páginas `/cursos` y `/contacto`, con la dirección completa.",
+      "pista": "Copia la línea `<url>` del inicio dos veces y cambia el final: `https://academiasol.example/cursos`.",
+      "inicial": {
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://academiasol.example/</loc></url>\n</urlset>\n",
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.4.1",
+        "archivo": "sitemap.xml",
+        "vista": "rastreo"
+      },
+      "exito": "¡Bien! Tu sitio ya tiene un mapa con sus tres páginas."
+    },
+    {
+      "id": "SEO-4.4.2",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Un mapa con caminos falsos",
+      "entorno": "web",
+      "explicacion": "En el sitemap van solo páginas **públicas**, que **existen** y que quieres ver en Google. Este tiene de todo: el panel privado, una página que ya no existe (responde 404), una dirección con `http://` y una repetida.\n\nOtro consejo: Google no usa `<priority>` ni `<changefreq>`, y solo hace caso a `<lastmod>` si la fecha es la real. No pierdas tiempo inventándolos.",
+      "ejemplo": "<url>\n  <loc>https://laespiga.example/pan</loc>\n  <lastmod>2026-11-20</lastmod>\n</url>",
+      "tarea": "Limpia el sitemap: deben quedar solo el inicio, `/cursos` y `/cursos/python`, con `https://` y sin repetir.",
+      "pista": "Borra las `<url>` de `/admin/`, `/cursos-viejos` y la repetida. En la de Python cambia `http` por `https`.",
+      "inicial": {
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://academiasol.example/</loc><priority>1.0</priority></url>\n  <url><loc>https://academiasol.example/cursos</loc></url>\n  <url><loc>https://academiasol.example/cursos</loc></url>\n  <url><loc>http://academiasol.example/cursos/python</loc></url>\n  <url><loc>https://academiasol.example/admin/</loc></url>\n  <url><loc>https://academiasol.example/cursos-viejos</loc></url>\n</urlset>\n",
+        "robots.txt": "User-agent: *\nDisallow: /admin/\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.4.2",
+        "archivo": "sitemap.xml",
+        "vista": "rastreo"
+      },
+      "exito": "¡Eso es! Solo páginas públicas que existen, con su dirección completa."
+    },
+    {
+      "id": "SEO-4.4.3",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Los dos archivos juntos",
+      "entorno": "web",
+      "explicacion": "Los dos archivos se completan: `robots.txt` dice qué no leer y `sitemap.xml` dice qué sí mirar. Para unirlos, `robots.txt` lleva una línea `Sitemap:` con la dirección completa del mapa.\n\nNo se deben contradecir. `/gracias` lleva `noindex`: no va en el sitemap (no quieres mostrarla) y tampoco se bloquea en `robots.txt` (Google tiene que poder leer el `noindex`).",
+      "ejemplo": "User-agent: *\nDisallow: /proveedores/\n\nSitemap: https://laespiga.example/sitemap.xml",
+      "tarea": "En `robots.txt`: cierra `/admin/`, deja abierta `/gracias` y agrega la línea `Sitemap`. En `sitemap.xml`: deja el inicio, `/cursos`, `/cursos/python` y `/contacto`.",
+      "pista": "La línea es `Sitemap: https://academiasol.example/sitemap.xml`. En el mapa, cambia `/gracias` y `/admin/` por las páginas que faltan.",
+      "inicial": {
+        "robots.txt": "User-agent: *\nDisallow: /gracias\n",
+        "sitemap.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://academiasol.example/</loc></url>\n  <url><loc>https://academiasol.example/cursos</loc></url>\n  <url><loc>https://academiasol.example/gracias</loc></url>\n  <url><loc>https://academiasol.example/admin/</loc></url>\n</urlset>\n",
+        "index.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <title>Academia Sol: cursos de programación gratis</title>\n</head>\n<body>\n  <h1>Academia Sol</h1>\n  <p>Cursos de programación con retos cortos.</p>\n  <a href=\"/cursos\">Ver todos los cursos</a>\n</body>\n</html>\n"
+      },
+      "comprobar": {
+        "validador": "SEO-4.4.3",
+        "archivo": "robots.txt",
+        "vista": "rastreo",
+        "rutas": [
+          "/cursos",
+          "/gracias",
+          "/admin/"
+        ]
+      },
+      "exito": "¡Nivel completado! robots.txt cierra lo que sobra y el sitemap enseña lo que importa."
+    }
+  ]
+}

@@ -512,6 +512,10 @@
 
   root.SeoComprobar = {
     validar: validar,
-    ids: function () { return Object.keys(RETOS); }
+    ids: function () { return Object.keys(RETOS); },
+    // SEO-4 en adelante viven en otros archivos (seo-control.js…): suman sus retos y usan estas ayudas.
+    agregar: function (retos) { Object.keys(retos).forEach(function (id) { RETOS[id] = retos[id]; }); },
+    ayudas: { falta: falta, plano: plano, palabras: palabras, todos: todos, destino: destino, enlaceA: enlaceA, titulo: titulo, descripcion: descripcion,
+      descripcionBuena: descripcionBuena, encabezado: encabezado, unMain: unMain, titulosEnOrden: titulosEnOrden, repetida: repetida }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
