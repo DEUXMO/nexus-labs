@@ -33,8 +33,8 @@ func TestFichasCompletas(t *testing.T) {
 func TestFichaIncompletaNoCarga(t *testing.T) {
 	bueno := func() map[string]*Curso {
 		return map[string]*Curso{
-			"a": {Slug: "a", Nombre: "A", Niveles: []*Nivel{{ID: "A-1", Retos: []*Reto{{ID: "A-1.1.1"}}}}, Ficha: Ficha{Resumen: "r", Orden: 10, Prefijos: []string{"A"}, MotorReal: &MotorReal{Sustituye: "x", Entorno: "y", Retos: []string{"A-1."}}}},
-			"b": {Slug: "b", Nombre: "B", Niveles: []*Nivel{{ID: "B-1"}}, Ficha: Ficha{Resumen: "r", Orden: 20, Prefijos: []string{"B"}}},
+			"a": {Slug: "a", Nombre: "A", Niveles: []*Nivel{{ID: "A-1", Retos: []*Reto{{ID: "A-1.1.1"}}}}, Ficha: Ficha{Resumen: "r", Orden: 10, Sigla: "AA", Prefijos: []string{"A"}, MotorReal: &MotorReal{Sustituye: "x", Entorno: "y", Retos: []string{"A-1."}}}},
+			"b": {Slug: "b", Nombre: "B", Niveles: []*Nivel{{ID: "B-1"}}, Ficha: Ficha{Resumen: "r", Orden: 20, Sigla: "BB", Prefijos: []string{"B"}}},
 		}
 	}
 	if err := revisarFichas(bueno()); err != nil {
@@ -45,6 +45,8 @@ func TestFichaIncompletaNoCarga(t *testing.T) {
 		"falta «resumen»":          func(a, _ *Curso) { a.Ficha.Resumen = "" },
 		"falta «orden»":            func(a, _ *Curso) { a.Ficha.Orden = 0 },
 		"ya es de a":               func(_, b *Curso) { b.Ficha.Orden = 10 },
+		"de 2 a 5 letras":          func(a, _ *Curso) { a.Ficha.Sigla = "ABCDEF" },
+		"la sigla AA ya es de a":   func(_, b *Curso) { b.Ficha.Sigla = "AA" },
 		"falta «prefijos»":         func(a, _ *Curso) { a.Ficha.Prefijos = nil },
 		`prefijo "A" está vacío o`: func(_, b *Curso) { b.Ficha.Prefijos = []string{"B", "A"} },
 		"no empieza por ninguno":   func(a, _ *Curso) { a.variantes = []*Curso{{Niveles: []*Nivel{{ID: "Z-1"}}}} },

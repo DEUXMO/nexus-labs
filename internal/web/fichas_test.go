@@ -25,7 +25,7 @@ func TestRutaNuevaSaleDeSuFicha(t *testing.T) {
 	if len(srv.lista) != antes+1 || srv.lista[5].Slug != "linux" || srv.lista[7].Slug != "docker" {
 		t.Fatalf("la ruta nueva no quedó entre Linux y Docker: %+v", srv.lista)
 	}
-	if r := srv.rutas()[6]; r != (Route{Slug: "redes", Name: "Redes", Summary: "Conecta equipos.", Flag: "entorno-redes", Status: "pronto", StatusLabel: "Próximamente"}) {
+	if r := srv.rutas()[6]; r != (Route{Slug: "redes", Name: "Redes", Corto: "Redes", Summary: "Conecta equipos.", Flag: "entorno-redes", Status: "pronto", StatusLabel: "Próximamente"}) {
 		t.Errorf("la ruta nueva no dice lo de su ficha: %+v", r)
 	}
 	_, body := get(t, srv.Handler(), "/")

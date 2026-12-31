@@ -21,12 +21,6 @@ const (
 	pistaSQL  = "sql"  // los que comparten los motores SQL cuando Bases de datos se elige por motor
 )
 
-// siglasFolio identifica la ruta dentro del folio.
-var siglasFolio = map[string]string{
-	"programacion": "PROG", "web": "WEB", "seo": "SEO", "datos": "DATOS",
-	"git": "GIT", "linux": "LINUX", "docker": "DOCK", "seguridad": "SEG",
-}
-
 // pistaRuta es lo que hay que completar para una constancia, con el avance del alumno.
 type pistaRuta struct {
 	Slug     string
@@ -177,7 +171,7 @@ func (s *Server) misConstancias(r *http.Request, u *cuentas.Usuario) (*vistaCons
 		switch {
 		case tiene[p.Slug+"/"+p.ID]:
 		case p.Completa():
-			if err := s.constancias.Emitir(ctx, constancias.Constancia{UsuarioID: u.ID, Curso: p.Slug, Pista: p.ID, Lenguaje: p.Lenguaje, Niveles: len(p.Niveles), Retos: p.Retos}, siglasFolio[p.Slug]); err != nil {
+			if err := s.constancias.Emitir(ctx, constancias.Constancia{UsuarioID: u.ID, Curso: p.Slug, Pista: p.ID, Lenguaje: p.Lenguaje, Niveles: len(p.Niveles), Retos: p.Retos}, s.cursos[p.Slug].Ficha.Sigla); err != nil {
 				return nil, err
 			}
 			emitidas = true
@@ -206,7 +200,7 @@ func (s *Server) misConstancias(r *http.Request, u *cuentas.Usuario) (*vistaCons
 // GET /constancias/{ruta}?de={pista}: la constancia del alumno o, si aún no la tiene, lo que le falta.
 func (s *Server) handleConstancia(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("ruta")
-	if !s.flags.On("constancias") || siglasFolio[slug] == "" {
+	if !s.flags.On("constancias") || s.cursos[slug] == nil {
 		s.handleNotFound(w, r)
 		return
 	}

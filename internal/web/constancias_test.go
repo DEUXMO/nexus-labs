@@ -153,9 +153,13 @@ func TestConstanciasApagadas(t *testing.T) {
 
 // Cada ruta tiene sus siglas, y con ellas sale un folio que la base acepta.
 func TestSiglasDeFolio(t *testing.T) {
+	cursos, err := contenido.Cargar()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, r := range Rutas {
-		if !regexp.MustCompile(`^[A-Z]{2,5}$`).MatchString(siglasFolio[r.Slug]) {
-			t.Errorf("la ruta %s necesita siglas de 2 a 5 letras: %q", r.Slug, siglasFolio[r.Slug])
+		if !regexp.MustCompile(`^[A-Z]{2,5}$`).MatchString(cursos[r.Slug].Ficha.Sigla) {
+			t.Errorf("la ruta %s necesita siglas de 2 a 5 letras: %q", r.Slug, cursos[r.Slug].Ficha.Sigla)
 		}
 	}
 }
