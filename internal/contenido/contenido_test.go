@@ -169,24 +169,28 @@ func TestCargarSeo(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cursos["seo"]
-	if c == nil || len(c.Partes) != 1 || len(c.Niveles) != 1 {
-		t.Fatalf("seo debe tener 1 parte y 1 nivel, tiene %v", c)
+	if c == nil || len(c.Partes) != 1 || len(c.Niveles) != 2 {
+		t.Fatalf("seo debe tener 1 parte y 2 niveles, tiene %v", c)
 	}
 	if c.Entorno != "web" || c.RequiereLenguaje() {
 		t.Errorf("metadatos de seo inesperados: entorno=%q requiereLenguaje=%v", c.Entorno, c.RequiereLenguaje())
 	}
-	// SEO-1: 12 retos (4 pasos de 3) en el taller Web, solo con index.html, styles.css y app.js.
-	n := c.Niveles[0]
-	if n.ID != "SEO-1" || len(n.Pasos) != 4 || len(n.Retos) != 12 {
-		t.Fatalf("SEO-1 debe tener 4 pasos y 12 retos: %+v", n)
+	// Cada nivel: 12 retos (4 pasos de 3) en el taller Web, solo con index.html, styles.css y app.js.
+	for i, n := range c.Niveles {
+		if want := "SEO-" + strconv.Itoa(i+1); n.ID != want || len(n.Pasos) != 4 || len(n.Retos) != 12 {
+			t.Fatalf("%s debe tener 4 pasos y 12 retos: %+v", want, n)
+		}
+		for _, r := range n.Retos {
+			if c.EntornoDe(r) != "web" {
+				t.Errorf("%s: EntornoDe=%q, esperaba web", r.ID, c.EntornoDe(r))
+			}
+			if !strings.Contains(strings.Join(strings.Fields(string(r.Comprobar)), ""), `"validador":"`+r.ID+`"`) {
+				t.Errorf("%s: el validador debe llevar el id del reto: %s", r.ID, r.Comprobar)
+			}
+		}
 	}
-	for _, r := range n.Retos {
-		if c.EntornoDe(r) != "web" {
-			t.Errorf("%s: EntornoDe=%q, esperaba web", r.ID, c.EntornoDe(r))
-		}
-		if !strings.Contains(strings.Join(strings.Fields(string(r.Comprobar)), ""), `"validador":"`+r.ID+`"`) {
-			t.Errorf("%s: el validador debe llevar el id del reto: %s", r.ID, r.Comprobar)
-		}
+	if s := c.Siguiente(c.Reto("SEO-1.4.3")); s == nil || s.ID != "SEO-2.1.1" {
+		t.Errorf("después de SEO-1.4.3 va SEO-2.1.1, no %v", s)
 	}
 }
 
