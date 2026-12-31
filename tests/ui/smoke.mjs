@@ -32,6 +32,16 @@ async function teclasEditor(id, donde, page, editor, sangria, codigo, corrio) {
   const todas = await editor.inputValue();
   ok(`${id}: ${donde}: Tab sangra, Enter salta de línea y Mayús + Tab quita sangría`,
     dos === `${sangria}a\n${sangria}b` && una === `${sangria}a\nb` && todas === `${sangria}${sangria}a\n${sangria}b`, JSON.stringify([dos, una, todas]));
+  // Quien copia un ejemplo escribe él mismo los espacios: los suyos reemplazan a los que puso Enter, sin doblarlos.
+  await escribir(editor, '');
+  await editor.press('Tab');
+  await editor.pressSequentially('a');
+  await editor.press('Enter');
+  await editor.pressSequentially(`${sangria}b`);
+  await editor.press('Enter');
+  await editor.pressSequentially('c');
+  const copiada = await editor.inputValue();
+  ok(`${id}: ${donde}: copiar un ejemplo con sus espacios no dobla la sangría`, copiada === `${sangria}a\n${sangria}b\nc`, JSON.stringify(copiada));
   // La barra es del teléfono, cuyo teclado no trae Tab ni F5. Si el navegador no imita una pantalla táctil, no sale.
   const barra = await editor.evaluate((e) => {
     const b = e.ownerDocument.querySelector('.simbolos, .atajos:not([aria-label="Comandos frecuentes"])');
