@@ -10,6 +10,10 @@
   var SANGRIA = { py: '    ', js: '  ' };
   // Tras una línea que termina así, la siguiente lleva una sangría más.
   var ABRE = { py: /:\s*(#.*)?$/, js: /[{(\[]\s*$/ };
+  // Una línea así vuelve a la altura de su bloque al escribir sus dos puntos.
+  var CIERRA = { py: /^\s*(else|elif\b.*|except\b.*|finally)\s*:\s*$/ };
+  // Después de una línea así, la siguiente va un nivel menos: el bloque ya terminó.
+  var BAJA = { py: /^\s*(return|break|continue|pass|raise)\b/ };
   var BASE = new URL('.', location.href).href;
 
   var texto = document.getElementById('codigo');
@@ -233,6 +237,8 @@
   NexusTeclas.poner(texto, {
     sangria: function () { return SANGRIA[lenguaje]; },
     abre: function () { return ABRE[lenguaje]; },
+    cierra: function () { return CIERRA[lenguaje] || null; },
+    baja: function () { return BAJA[lenguaje] || null; },
     correr: function () { avisar('correr'); }, // lo decide el aula: es lo mismo que pulsar «Ejecutar»
     barra: document.getElementById('simbolos')
   });

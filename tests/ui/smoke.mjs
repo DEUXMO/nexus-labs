@@ -32,6 +32,16 @@ async function teclasEditor(id, donde, page, editor, sangria, codigo, corrio) {
   const todas = await editor.inputValue();
   ok(`${id}: ${donde}: Tab sangra, Enter salta de línea y Mayús + Tab quita sangría`,
     dos === `${sangria}a\n${sangria}b` && una === `${sangria}a\nb` && todas === `${sangria}${sangria}a\n${sangria}b`, JSON.stringify([dos, una, todas]));
+  // Quien copia un ejemplo escribe él mismo los espacios: los suyos reemplazan a los que puso Enter, sin doblarlos.
+  await escribir(editor, '');
+  await editor.press('Tab');
+  await editor.pressSequentially('a');
+  await editor.press('Enter');
+  await editor.pressSequentially(`${sangria}b`);
+  await editor.press('Enter');
+  await editor.pressSequentially('c');
+  const copiada = await editor.inputValue();
+  ok(`${id}: ${donde}: copiar un ejemplo con sus espacios no dobla la sangría`, copiada === `${sangria}a\n${sangria}b\nc`, JSON.stringify(copiada));
   // La barra es del teléfono, cuyo teclado no trae Tab ni F5. Si el navegador no imita una pantalla táctil, no sale.
   const barra = await editor.evaluate((e) => {
     const b = e.ownerDocument.querySelector('.simbolos, .atajos:not([aria-label="Comandos frecuentes"])');
@@ -2028,6 +2038,72 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) 
     await ir(page, BASE + '/rutas/programacion');
     ok(`${id}: su avance en JavaScript sigue igual`, (await page.innerText('main')).includes('1 de 228 retos') && (await page.locator('.tarjeta-nivel').count()) === 19);
     ok(`${id}: consola sin errores`, errores.filter((t) => !t.includes('NS_BINDING_ABORTED')).length === 0, errores.join(' | '));
+    await ctx.close();
+  });
+}
+// Como un estudiante: se teclea la respuesta de la guía, tecla a tecla (Enter y espacios incluidos), en el aula
+// de verdad, en escritorio y en el teléfono. Son los retos que fallaban al copiar la guía tal cual (PR 219).
+if (process.env.LENGUAJES === '1') {
+  const leerQA = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
+  const retoQA = (archivo, id) => leerQA(archivo).retos.find((r) => r.id === id);
+  const enComillas = (pista) => [...pista.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const casosQA = [];
+  // Python: un reto por nivel de los que tenían bloques que vuelven atrás (if/else, funciones, ciclos).
+  for (const id of ['LOG-1.4.2', 'LOG-2.3.3', 'LOG-3.3.2', 'LOG-4.3.2', 'LOG-5.3.1', 'LOG-6.3.1', 'LOG-7.3.1', 'LOG-8.3.1', 'LOG-9.3.1',
+    'LOG-10.3.1', 'LOG-13.3.1', 'LOG-14.3.3', 'LOG-15.2.3', 'LOG-16.3.1', 'LOG-17.3.1', 'LOG-18.3.1', 'LOG-19.3.2']) {
+    const nivel = id.split('.')[0];
+    casosQA.push({ id, url: `/aula/programacion/${id}`, python: true, codigo: leerQA(`../entornos/programacion/soluciones-${nivel}.json`)[id].py });
+  }
+  casosQA.push({ id: 'SEG-20.3.2', url: '/aula/seguridad/SEG-20.3.2', python: true, codigo: leerQA('../entornos/programacion/soluciones-SEG-20.json')['SEG-20.3.2'].py });
+  // Terminales: las órdenes que da la pista, una por una con Enter.
+  for (const n of [2, 7, 16]) {
+    const id = `SEG-${n}.4.1`;
+    casosQA.push({ id, url: `/aula/seguridad/${id}`, terminal: '#editor-seguridad', ordenes: enComillas(retoQA(`../../internal/contenido/seguridad/SEG-${n}.json`, id).pista) });
+  }
+  casosQA.push({ id: 'LIN-15.4.1', url: '/aula/linux/LIN-15.4.1', terminal: '#editor-linux',
+    ordenes: ['journalctl -u nexus', 'chmod 600 config/app.conf', 'sudo systemctl start nexus', 'sudo systemctl enable nexus'] });
+  casosQA.push({ id: 'GIT-10.3.2', url: '/aula/git/GIT-10.3.2', terminal: '#editor-git',
+    ordenes: ['git merge main', 'echo "# Proyecto NEXUS" > README.md', 'echo "Envío desde 7" >> README.md', 'echo "const envio = 7;" > precios.js',
+      'echo "const iva = 0.19;" >> precios.js', 'git add .', 'git commit -m "Une main en el carrito"'] });
+  // SQL y NoSQL: se borra la consulta que trae el editor y se escribe la de la pista.
+  for (const [archivo, id, editor] of [['SQL-4', 'SQL-4.2.1', '#editor-sql'], ['SQL-8', 'SQL-8.3.1', '#editor-sql'], ['NOSQL-3', 'NOSQL-3.2.1', '#editor-nosql']]) {
+    casosQA.push({ id, url: `/aula/datos/${id}`, editor, codigo: enComillas(retoQA(`../../internal/contenido/datos/${archivo}.json`, id).pista)[0] });
+  }
+  for (const vista of vistas) recorridos.push(async () => {
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const nombre = `guias-${vista.nombre}`;
+    await ir(page, BASE + '/crear-cuenta');
+    await page.fill('#nombre', 'Ana');
+    await page.fill('#correo', `${nombre}-${parte}-${Date.now()}@correo.com`);
+    await page.fill('#clave', 'una frase larga');
+    await page.click('button[type=submit]');
+    await esperarURL(page, '**/inicio**');
+    await ir(page, BASE + '/rutas/programacion');
+    await page.check('.lenguaje-opcion input[value=py]');
+    await page.click('.lenguaje-confirmar .boton');
+    await esperarURL(page, '**/LOG-1.1.1');
+    const fallan = [];
+    for (const [i, c] of casosQA.entries()) {
+      if (i % partes !== parte - 1) continue;
+      await ir(page, BASE + c.url);
+      if (vista.viewport.width < 900) await page.click('#escribir');
+      await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 30000 });
+      const marco = page.frameLocator('#entorno');
+      if (c.terminal) {
+        const entrada = marco.locator(c.terminal);
+        for (const orden of c.ordenes) { await entrada.pressSequentially(orden); await entrada.press('Enter'); }
+      } else {
+        const editor = marco.locator(c.python ? 'textarea[aria-label="Tu código en Python"]' : c.editor);
+        await escribir(editor, '');
+        await editor.pressSequentially(c.codigo); // como en el ejemplo: con sus espacios y un Enter por línea
+        if (c.python && (await editor.inputValue()) !== c.codigo) { fallan.push(`${c.id} (quedó otra sangría)`); continue; }
+      }
+      await page.click('#comprobar');
+      const bien = await page.waitForSelector('.aula-resultado-exito', { timeout: c.python ? 90000 : 15000 }).then(() => true, () => false);
+      if (!bien) fallan.push(`${c.id}: ${(await page.innerText('#resultado').catch(() => '')).trim().slice(0, 120)}`);
+    }
+    ok(`${nombre}: los retos que fallaban aprueban tecleando la guía tal cual`, fallan.length === 0, fallan.join(' | '));
     await ctx.close();
   });
 }

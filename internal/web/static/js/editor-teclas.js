@@ -5,7 +5,9 @@
 (function (root) {
   'use strict';
 
-  // o: { sangria() → texto, abre() → RegExp o null (la línea que termina así abre un bloque), correr(), barra: elemento }
+  // o: { sangria() → texto, abre() → RegExp o null (la línea que termina así abre un bloque),
+  //      cierra() → RegExp o null (else, elif…: vuelve a la altura de su bloque), baja() → RegExp o null
+  //      (tras return, break…: la siguiente va un nivel menos), correr(), barra: elemento }
   function poner(texto, o) {
     var sangria = o.sangria || function () { return '  '; };
     var salir = false;
@@ -22,7 +24,9 @@
       // execCommand conserva el «deshacer» del navegador; si no existe, se inserta a mano.
       if (trozo ? document.execCommand('insertText', false, trozo) : document.execCommand('delete')) return;
       texto.setRangeText(trozo, texto.selectionStart, texto.selectionEnd, 'end');
-      texto.dispatchEvent(new Event('input', { bubbles: true }));
+      var aviso = new Event('input', { bubbles: true });
+      aviso.nexusTeclas = true; // lo escribió este archivo: no es un cambio de fuera
+      texto.dispatchEvent(aviso);
     }
 
     // Cambia la sangría de todas las líneas elegidas y las deja elegidas.
@@ -53,9 +57,113 @@
       }
     }
 
+    // Enter pone la sangría que toca, pero es solo una sugerencia. Quien copia el ejemplo de la guía
+    // escribe él mismo los espacios de cada línea: en cuanto lo hace en una línea nueva, sus espacios
+    // reemplazan a los del editor y, desde ahí, Enter ya no sangra solo. Sin esto quedaba el doble de
+    // sangría o una línea de más dentro del bloque, y Python (o un compose.yml) fallaba aunque se copiara bien.
+    var sugerida = null; // { inicio, largo }: la sangría que puso el último Enter, mientras siga intacta
+    var copia = false; // el estudiante sangra a mano: Enter solo salta de línea
+
+    function enSugerida() {
+      if (!sugerida || texto.selectionStart !== texto.selectionEnd) return false;
+      var fin = sugerida.inicio + sugerida.largo;
+      return texto.selectionStart === fin && /^[ \t]*$/.test(texto.value.slice(sugerida.inicio, fin));
+    }
+
+    // Quita la sangría sugerida y deja el cursor al principio de la línea, más «despues» letras.
+    function quitarSugerida(despues) {
+      var inicio = sugerida.inicio;
+      var largo = sugerida.largo;
+      sugerida = null;
+      copia = true;
+      texto.setSelectionRange(inicio, inicio + largo);
+      insertar('');
+      texto.setSelectionRange(inicio + despues, inicio + despues);
+    }
+
     function tab(quitar) {
       var varias = texto.value.slice(texto.selectionStart, texto.selectionEnd).indexOf('\n') >= 0;
+      if (!quitar && !varias && enSugerida()) quitarSugerida(0);
+      sugerida = null;
       if (quitar || varias) lineas(quitar); else insertar(sangria());
+    }
+
+    // Sangría de la línea más cercana hacia arriba con menos sangría que «propia» (la que abre el bloque).
+    function sangriaDelBloque(v, desde, propia) {
+      var previas = v.slice(0, Math.max(0, desde - 1)).split('\n').reverse();
+      for (var i = 0; i < previas.length; i++) {
+        var l = previas[i];
+        if (!l.trim()) continue;
+        var suya = l.match(/^[ \t]*/)[0];
+        if (suya.length < propia.length) return suya;
+      }
+      return '';
+    }
+
+    // else, elif, except y finally vuelven a la altura de su if o su try al escribir los dos puntos.
+    function alinearCierre() {
+      var cierra = o.cierra && o.cierra();
+      if (!cierra || texto.selectionStart !== texto.selectionEnd) return;
+      var v = texto.value;
+      var pos = texto.selectionStart;
+      var desde = v.lastIndexOf('\n', pos - 1) + 1;
+      var finLinea = v.indexOf('\n', pos);
+      if (pos !== (finLinea < 0 ? v.length : finLinea)) return;
+      var linea = v.slice(desde, pos);
+      if (!cierra.test(linea)) return;
+      var previa = v.slice(0, Math.max(0, desde - 1)).split('\n').reverse().filter(function (l) { return l.trim(); })[0];
+      if (previa === undefined) return;
+      var propia = linea.match(/^[ \t]*/)[0];
+      var abre = o.abre && o.abre();
+      // Solo si quedó a la altura de la línea de antes, que es lo que deja Enter dentro del bloque.
+      if (!propia || propia !== previa.match(/^[ \t]*/)[0] || (abre && abre.test(previa))) return;
+      var nueva = sangriaDelBloque(v, desde, propia);
+      texto.setSelectionRange(desde, desde + propia.length);
+      insertar(nueva);
+      var fin = pos - propia.length + nueva.length;
+      texto.setSelectionRange(fin, fin);
+    }
+
+    // Empezar de nuevo (editor vacío o todo el texto reemplazado de una vez) vuelve a la sangría automática.
+    texto.addEventListener('beforeinput', function () {
+      var v = texto.value;
+      if (!v || (texto.selectionStart === 0 && texto.selectionEnd === v.length)) { copia = false; sugerida = null; }
+    });
+
+    texto.addEventListener('input', function (e) {
+      // Un cambio que no llega del teclado (otro reto, «Reiniciar», un robot de pruebas) también.
+      var deFuera = !e.inputType && !e.nexusTeclas;
+      if (deFuera || !texto.value || (e.inputType === 'insertText' && e.data && e.data.length > 1 && texto.value === e.data)) { copia = false; sugerida = null; }
+      var espacio = e.inputType === 'insertText' && /^[ \t]+$/.test(e.data || '');
+      if (sugerida && espacio) {
+        // El espacio ya se escribió después de la sangría sugerida: se queda el del estudiante.
+        var fin = sugerida.inicio + sugerida.largo;
+        if (texto.selectionStart === texto.selectionEnd && texto.selectionStart === fin + e.data.length &&
+            /^[ \t]*$/.test(texto.value.slice(sugerida.inicio, fin)) && texto.value.slice(fin, texto.selectionStart) === e.data) {
+          quitarSugerida(e.data.length);
+          return;
+        }
+      }
+      if (!espacio) sugerida = null;
+      if (e.inputType === 'insertText' && e.data === ':') alinearCierre();
+    });
+    texto.addEventListener('mousedown', function () { sugerida = null; });
+    texto.addEventListener('blur', function () { sugerida = null; });
+
+    // Retroceso dentro de la sangría: quita un nivel entero, no un espacio (en el teléfono son cuatro toques menos).
+    function retroceder() {
+      if (texto.selectionStart !== texto.selectionEnd) return false;
+      var pos = texto.selectionStart;
+      var desde = texto.value.lastIndexOf('\n', pos - 1) + 1;
+      var antes = texto.value.slice(desde, pos);
+      var s = sangria();
+      if (!antes || !/^ +$/.test(antes) || s.indexOf('\t') >= 0) return false;
+      var quitar = antes.length % s.length || s.length;
+      if (quitar <= 1) return false;
+      sugerida = null;
+      texto.setSelectionRange(pos - quitar, pos);
+      insertar('');
+      return true;
     }
 
     if (o.barra) {
@@ -87,8 +195,21 @@
         var antes = texto.value.slice(0, texto.selectionStart);
         var linea = antes.slice(antes.lastIndexOf('\n') + 1);
         var abre = o.abre && o.abre();
+        var baja = o.baja && o.baja();
         e.preventDefault();
-        insertar('\n' + linea.match(/^[ \t]*/)[0] + (abre && abre.test(linea) ? sangria() : ''));
+        var puesta = '';
+        if (!copia) {
+          puesta = linea.match(/^[ \t]*/)[0];
+          if (abre && abre.test(linea)) puesta += sangria();
+          else if (baja && baja.test(linea)) puesta = puesta.slice(0, Math.max(0, puesta.length - sangria().length));
+        }
+        sugerida = null;
+        insertar('\n' + puesta);
+        if (puesta) sugerida = { inicio: texto.selectionStart - puesta.length, largo: puesta.length };
+      } else if (e.key === 'Backspace' && !e.shiftKey) {
+        if (retroceder()) e.preventDefault();
+      } else if (/^(Arrow|Home|End|Page|Delete)/.test(e.key)) {
+        sugerida = null;
       }
     });
   }
