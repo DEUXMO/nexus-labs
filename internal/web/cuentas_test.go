@@ -14,7 +14,8 @@ type navegador struct {
 	t      *testing.T
 	h      http.Handler
 	cookie *http.Cookie
-	prueba string // cookie del modo prueba, sin cuenta
+	prueba string            // cookie del modo prueba, sin cuenta
+	otras  map[string]string // las demás (por ejemplo, el motor que prefiere)
 }
 
 func (n *navegador) hacer(req *http.Request) (*http.Response, string) {
@@ -25,10 +26,21 @@ func (n *navegador) hacer(req *http.Request) (*http.Response, string) {
 	if n.prueba != "" {
 		req.AddCookie(&http.Cookie{Name: "prueba", Value: n.prueba})
 	}
+	for nombre, valor := range n.otras {
+		req.AddCookie(&http.Cookie{Name: nombre, Value: valor})
+	}
 	rec := httptest.NewRecorder()
 	n.h.ServeHTTP(rec, req)
 	res := rec.Result()
 	for _, c := range res.Cookies() {
+		if c.Name != "prueba" && c.Name != "sesion" {
+			if n.otras == nil {
+				n.otras = map[string]string{}
+			}
+			if n.otras[c.Name] = c.Value; c.MaxAge < 0 {
+				delete(n.otras, c.Name)
+			}
+		}
 		if c.Name == "prueba" {
 			n.prueba = c.Value
 		}

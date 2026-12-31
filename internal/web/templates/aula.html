@@ -95,6 +95,7 @@
             <div class="aula-pista-texto"><h3>Pista</h3>{{texto .Pista}}</div>
           </details>
           {{if .Entorno}}<button type="button" class="ide-boton tarea-reiniciar" data-reiniciar><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
+          {{with .Motor}}<a class="ide-boton motor-en-tarea" href="{{.URLCambio}}">{{if .Real}}Usar el simulador ligero{{else}}Usar {{.Ficha.Nombre}}{{end}}</a>{{end}}
           {{if .PanelPropio}}<button type="button" class="ide-boton" data-guia aria-haspopup="dialog" hidden>Abrir la guía rápida</button>{{end}}
         </div>
       </details>
@@ -127,15 +128,37 @@
             <div class="ide-principal">
               <div class="ide-pestanas">
                 <span class="ide-pestana"{{if and $l (not .PanelPropio)}} data-tipo="{{$l}}"{{end}}>{{if .PanelPropio}}{{.NombreTaller}}{{else}}{{.Archivo}}{{end}}</span>
-                {{if .PanelPropio}}{{with .DetalleTaller}}<span class="taller-detalle">{{.}}</span>{{end}}<button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
+                {{if .PanelPropio}}{{with .DetalleTaller}}<span class="taller-detalle">{{.}}</span>{{end}}{{with .Motor}}{{if not .Previa}}<a class="ide-mini motor-cambiar" href="{{.URLCambio}}">{{if .Real}}Usar el simulador ligero{{else}}Usar {{.Ficha.Nombre}}{{end}}</a>{{end}}{{end}}<button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button>{{end}}
               </div>
               {{if not .PanelPropio}}
               <div class="ide-camino"><p>nivel-{{.Nivel.Numero}} › {{.Archivo}}</p><button type="button" class="ide-mini" id="reiniciar" data-reiniciar{{if not .Entorno}} hidden{{end}}><span aria-hidden="true">↺ </span>{{.EtiquetaReiniciar}}</button></div>
               {{end}}
 
+              {{with .Motor}}{{if .Previa}}
+              <p class="aviso-motor"><span><strong>Solo lo ves tú, como administrador.</strong> <span class="aviso-motor-mas">{{if .Real}}Los estudiantes siguen en el simulador ligero mientras <code>{{.Bandera}}</code> esté apagado.{{else}}Estás en el simulador ligero, igual que los estudiantes.{{end}}</span></span> <a href="{{.URLCambio}}">{{if .Real}}Ver el simulador ligero{{else}}Ver {{.Ficha.Nombre}}{{end}}</a></p>
+              {{end}}{{end}}
               {{if .Entorno}}
               <div class="marco-editor">
                 <iframe id="entorno" class="entorno" sandbox="allow-scripts" title="{{.TituloMarco}}" src="{{.Entorno}}"></iframe>
+                {{if and .Motor .Motor.Real}}{{with .Motor}}
+                <div class="estado-entorno carga-real" id="estado-entorno" hidden>
+                  <div class="carga-tarjeta">
+                    <div class="carga-cab"><strong id="estado-entorno-titulo" role="status">Preparando {{.Ficha.Nombre}}…</strong><span class="carga-nota">Se guarda para la próxima vez</span></div>
+                    <p class="carga-desc">Es {{.Ficha.Motor}}, funcionando de verdad en tu navegador. Mientras termina, puedes ir leyendo la explicación.</p>
+                    <div class="carga-avance"><progress id="carga-progreso" max="100" aria-label="Descarga de {{.Ficha.Nombre}}"></progress><span id="carga-porcentaje" aria-hidden="true"></span></div>
+                    <dl class="carga-datos"><div><dt>Descarga</dt><dd>{{.Ficha.Descarga}}</dd></div><div><dt>Memoria</dt><dd>{{.Ficha.Memoria}}</dd></div><div><dt>Arranque</dt><dd>{{.Ficha.Arranque}}</dd></div></dl>
+                    <p><a class="ide-boton" href="{{.URLCambio}}">Usar el simulador ligero</a></p>
+                  </div>
+                </div>
+                <div class="estado-entorno carga-real error-motor" id="error-motor" role="alert" tabindex="-1" hidden>
+                  <div class="carga-tarjeta">
+                    <strong>No pudimos arrancar {{.Ficha.Nombre}}</strong>
+                    <p class="carga-desc">La descarga se cortó o a tu navegador no le alcanzó la memoria. <strong>Lo que habías escrito no se perdió.</strong></p>
+                    <details class="error-causas"><summary>Ver causas y qué hacer</summary><ul><li>Revisa tu conexión: descarga {{.Ficha.Descarga}}.</li><li>Cierra otras pestañas: necesita {{.Ficha.Memoria}} de memoria.</li><li>Si sigue fallando, usa el simulador ligero: los retos son los mismos.</li></ul><p>Detalle: <code id="error-motor-detalle"></code></p></details>
+                    <p class="error-botones"><button type="button" class="ide-boton error-reintentar" id="reintentar-motor">Reintentar</button> <a class="ide-boton" href="{{.URLCambio}}">Usar el simulador ligero</a></p>
+                  </div>
+                </div>
+                {{end}}{{else}}
                 <div class="estado-entorno" id="estado-entorno" role="status" aria-live="polite" hidden>
                   <div class="carga-tarjeta">
                     <div class="carga-cab">
@@ -146,6 +169,7 @@
                     <p class="carga-desc" id="estado-entorno-desc">Mientras termina de prepararse, puedes leer la explicación y pensar tu solución.</p>
                   </div>
                 </div>
+                {{end}}
                 {{if not (or .PanelPropio .EditorVacio)}}
                 <div class="aviso-vacio" id="aviso-vacio" role="status" hidden>
                   <div class="vacio-caja">

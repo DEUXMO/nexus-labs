@@ -18,6 +18,9 @@ export const SEMILLA = [
   "INSERT INTO pedidos VALUES (1, 'Ana', 130, 'pagado', '2026-12-01'), (2, 'Bruno', 280, 'pendiente', '2026-12-03'), (3, 'Carla', 95, 'pagado', '2026-12-04'), (4, 'Diego', 180, 'enviado', '2026-12-06'), (5, 'Elena', 70, 'pagado', '2026-12-09');"
 ].join('\n');
 
+// Lo que descarga entorno.js y cuánto pesa sin comprimir. Si se cambia de versión, probar.mjs avisa.
+export const PIEZAS = { 'pglite.wasm': 9468638, 'pglite.data': 6339387, 'initdb.wasm': 300672 };
+
 const MAX_INPUT = 65536;
 const MAX_FILAS = 2000; // lo que se pinta; PostgreSQL puede devolver más
 
@@ -39,6 +42,16 @@ const TRADUCCIONES = [
   [/^current transaction is aborted/, () => 'La transacción falló antes y quedó anulada: termínala con ROLLBACK.'],
   [/^cannot drop schema public/, () => 'No se puede borrar el esquema public.']
 ];
+
+// Lo mismo por separado: la explicación en español, si la hay, y lo que dijo PostgreSQL.
+export function explicar(error) {
+  const original = String((error && error.message) || error || 'Error desconocido');
+  for (const [re, f] of TRADUCCIONES) {
+    const m = original.match(re);
+    if (m) return { explicacion: f(m), original };
+  }
+  return { explicacion: 'PostgreSQL encontró un error en la consulta. Su mensaje está en inglés.', original };
+}
 
 export function traducir(error) {
   const original = String((error && error.message) || error || 'Error desconocido');
@@ -106,7 +119,7 @@ export async function crearMotor(PGlite, opciones = {}) {
       resultados = await exec(texto);
     } catch (e) {
       const error = traducir(e);
-      return { ok: false, error, mensajes: [{ ok: false, texto: error }] };
+      return Object.assign({ ok: false, error, mensajes: [{ ok: false, texto: error }] }, explicar(e));
     }
     const ms = Math.round(performance.now() - t);
     // Se enseña el último resultado que tiene columnas (el último SELECT); si no hay, el último mensaje.

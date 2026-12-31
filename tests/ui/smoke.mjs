@@ -1666,6 +1666,45 @@ if (process.env.ADMIN === '1') {
     await page.click('.admin-confirmar button');
     await page.waitForSelector('.aviso-listo');
     ok(`${id}: quitar el rol también`, (await page.textContent('.admin-actividad li')).includes('quitó el rol de administrador a Leo Paz'));
+    // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
+    // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
+    await ir(page, BASE + '/admin');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Apagado');
+    const motor = await ctx.newPage();
+    const fallos = [];
+    motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
+    motor.on('pageerror', (e) => fallos.push(e.message));
+    await motor.route(/estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(motor, BASE + '/aula/linux/LIN-1.1.1');
+    if (vista.isMobile) await motor.click('#pestana-codigo');
+    await motor.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    ok(`${id}: si Linux no arranca, se explica y ofrece reintentar o el simulador`, (await motor.isDisabled('#comprobar')) && (await motor.locator('#error-motor a, #error-motor button').count()) === 2);
+    await motor.screenshot({ path: `${OUT}${id}-motor-error.png` });
+    // Se deja de interceptar del todo: en WebKit, Playwright no deja crear trabajadores blob: mientras hay una ruta.
+    await motor.unroute(/estado\.zst/);
+    await motor.click('#reintentar-motor');
+    await motor.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 40000 });
+    ok(`${id}: «Reintentar» arranca Linux y avisa de que es una vista previa`, (await motor.isHidden('#error-motor')) && (await motor.isHidden('#estado-entorno')) && (await motor.isVisible('.aviso-motor')) && (await motor.isVisible('#entorno')));
+    await motor.frameLocator('#entorno').locator('.xterm-helper-textarea').focus();
+    await motor.keyboard.type('pwd\n');
+    await motor.waitForTimeout(800);
+    await motor.click('#comprobar');
+    await motor.waitForSelector('#resultado:not([hidden])', { timeout: 20000 });
+    await motor.screenshot({ path: `${OUT}${id}-motor-linux.png` });
+    ok(`${id}: el reto se aprueba en Linux de verdad`, (await motor.locator('#resultado.aula-resultado-exito').count()) === 1, (await motor.textContent('#resultado')).slice(0, 200));
+    await ir(motor, BASE + '/aula/linux/LIN-1.1.1?motor=ligero');
+    ok(`${id}: el simulador ligero se recuerda y se puede volver`, !(await motor.getAttribute('#entorno', 'src')).includes('linux-vm') && (await motor.textContent('.aviso-motor a')).includes('Terminal Linux real'));
+    await ir(motor, BASE + '/static/entornos/sql-pg/entorno.html');
+    await motor.waitForFunction(() => !document.getElementById('btn-ejecutar').disabled, null, { timeout: 40000 });
+    const consulta = async (sql) => { await motor.fill('#editor-sql', sql); await motor.press('#editor-sql', 'Control+Enter'); };
+    await consulta('SELECT nombre, edad FROM alumnos;');
+    await motor.waitForSelector('#res-tabla:not([hidden]) tbody tr');
+    ok(`${id}: PostgreSQL real responde con una tabla accesible`, (await motor.locator('#res-tabla thead th[scope=col]').count()) === 2 && (await motor.textContent('#res-titulo')).includes('6 filas'));
+    await consulta('SELECT * FROM nada;');
+    await motor.waitForSelector('.error-tecnico');
+    ok(`${id}: el error sale en español y guarda el original`, (await motor.textContent('#res-vacio')).startsWith('La tabla «nada» no existe.') && (await motor.textContent('.error-tecnico code')).includes('does not exist'));
+    ok(`${id}: consola sin errores en los motores reales`, fallos.filter((t) => !/503/.test(t)).length === 0, fallos.join(' | '));
+    await motor.close();
     ok(`${id}: consola sin errores en /admin`, errores.length === 0, errores.join(' | '));
     await ctx.close();
   }

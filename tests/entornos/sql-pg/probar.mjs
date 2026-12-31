@@ -9,7 +9,13 @@ import { fileURLToPath } from 'node:url';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const dir = path.join(raiz, 'internal', 'web', 'static', 'entornos');
 const { PGlite } = await import(path.join(dir, 'sql-pg', 'pglite-0.6.4', 'index.js'));
-const { crearMotor } = await import(path.join(dir, 'sql-pg', 'motor-pg.js'));
+const { crearMotor, explicar, PIEZAS } = await import(path.join(dir, 'sql-pg', 'motor-pg.js'));
+for (const [nombre, bytes] of Object.entries(PIEZAS)) {
+  const real = fs.statSync(path.join(dir, 'sql-pg', 'pglite-0.6.4', nombre)).size;
+  if (real !== bytes) throw new Error(`PIEZAS dice que ${nombre} pesa ${bytes} y pesa ${real}: la barra de carga mentiría`);
+}
+const e = explicar(new Error('relation "nada" does not exist'));
+if (e.explicacion !== 'La tabla «nada» no existe.' || e.original !== 'relation "nada" does not exist') throw new Error('explicar() no separa la explicación del original');
 const { validar } = await import(path.join(dir, 'sql-pg', 'comprobar-pg.js'));
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'sql', 'comprobar.js'), 'utf8'), { filename: 'comprobar.js' });
 const datos = globalThis.SqlComprobar;

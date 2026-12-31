@@ -1,7 +1,7 @@
 // Consola SQL con PostgreSQL real (PGlite) dentro de la caja aislada del aula. Habla con el aula con el mismo
 // protocolo que entornos/sql (cargar, ejecutar, comprobar, accion, enfocar, ping), así que el aula no cambia.
 import { PGlite } from './pglite-0.6.4/index.js';
-import { crearMotor } from './motor-pg.js';
+import { crearMotor, PIEZAS } from './motor-pg.js';
 import { validar } from './comprobar-pg.js';
 
 const CAPACIDADES = { ejecutar: false, comprobar: true, consola: false };
@@ -42,9 +42,35 @@ function nodo(etiqueta, clase, texto) {
 
 // ---------- Arranque: se descarga y se pone en marcha PostgreSQL una sola vez ----------
 
+// Se descarga aquí, y no dentro de PGlite, para enseñar cuánto falta.
+async function descargar() {
+  const total = Object.values(PIEZAS).reduce((a, b) => a + b, 0);
+  let llevo = 0;
+  let ultimo = -1;
+  const partes = await Promise.all(Object.keys(PIEZAS).map(async (nombre) => {
+    const r = await fetch(new URL('./pglite-0.6.4/' + nombre, import.meta.url));
+    if (!r.ok) throw new Error('no se pudo descargar ' + nombre + ' (' + r.status + ')');
+    if (!r.body) return r.arrayBuffer();
+    const trozos = [];
+    for (const lector = r.body.getReader(); ;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      trozos.push(value);
+      llevo += value.length;
+      const pc = Math.min(99, Math.floor(llevo * 100 / total));
+      if (pc !== ultimo) { ultimo = pc; avisar('estado', { fase: 'cargando', progreso: pc }); }
+    }
+    return new Blob(trozos).arrayBuffer();
+  }));
+  avisar('estado', { fase: 'cargando' });
+  const [pgliteWasmModule, initdbWasmModule] = await Promise.all([WebAssembly.compile(partes[0]), WebAssembly.compile(partes[2])]);
+  return { pgliteWasmModule, initdbWasmModule, fsBundle: new Blob([partes[1]]) };
+}
+
 const t0 = performance.now();
+avisar('estado', { fase: 'cargando', progreso: 0 });
 const listo = (async () => {
-  motor = await crearMotor(PGlite);
+  motor = await crearMotor(PGlite, await descargar());
   await motor.reiniciar();
   const s = ((performance.now() - t0) / 1000).toFixed(1);
   $('conexion').textContent = 'PostgreSQL 17 · academia_db · listo en ' + s + ' s';
@@ -56,6 +82,7 @@ const listo = (async () => {
   await pintarTablas();
 })();
 listo.catch((e) => {
+  avisar('estado', { fase: 'error', mensaje: String((e && e.message) || e) });
   $('conexion').textContent = 'PostgreSQL no pudo arrancar';
   resEstadoEl.textContent = 'Error';
   resEstadoEl.setAttribute('data-nivel', 'error');
@@ -182,10 +209,16 @@ function renderResultado(res) {
   if (!res.ok) {
     resEstadoEl.textContent = 'Error';
     resEstadoEl.setAttribute('data-nivel', 'error');
-    resMensajeEl.textContent = res.error;
+    resMensajeEl.textContent = 'PostgreSQL no pudo ejecutarla.';
     resTablaEl.hidden = true;
     resVacioEl.hidden = false;
-    resVacioEl.textContent = res.error;
+    resVacioEl.textContent = res.explicacion || res.error;
+    if (res.original) {
+      const d = nodo('details', 'error-tecnico');
+      d.appendChild(nodo('summary', null, 'Ver el mensaje original de PostgreSQL'));
+      d.appendChild(nodo('code', null, res.original));
+      resVacioEl.appendChild(d);
+    }
     return;
   }
   resEstadoEl.textContent = 'OK';
@@ -193,11 +226,13 @@ function renderResultado(res) {
   resMensajeEl.textContent = res.mensaje;
   if (res.columnas.length && res.filas.length) {
     const tr = nodo('tr');
-    res.columnas.forEach((c) => tr.appendChild(nodo('th', null, c)));
+    const numeros = res.columnas.map((_, i) => res.filas.every((f) => f[i] === null || typeof f[i] === 'number'));
+    res.columnas.forEach((c, i) => { const th = nodo('th', numeros[i] ? 'numero' : null, c); th.scope = 'col'; tr.appendChild(th); });
+    $('res-titulo').textContent = 'Resultado de la consulta: ' + res.mensaje;
     $('res-thead').appendChild(tr);
     for (const f of res.filas) {
       const fila = nodo('tr');
-      f.forEach((v) => fila.appendChild(nodo('td', null, v === null || v === undefined ? 'NULL' : String(v))));
+      f.forEach((v, i) => fila.appendChild(nodo('td', numeros[i] ? 'numero' : null, v === null || v === undefined ? 'NULL' : String(v))));
       $('res-tbody').appendChild(fila);
     }
     resTablaEl.hidden = false;
@@ -247,8 +282,12 @@ function cargarReto(m) {
   resVacioEl.hidden = false;
   resVacioEl.textContent = 'Aquí aparecerán las filas o la confirmación de tus sentencias SQL.';
   avisar('accion', { texto: '▶ Ejecutar SQL' });
-  avisar('listo', { capacidades: CAPACIDADES });
-  if (motor) enFila(async () => { await motor.reiniciar(); await pintarTablas(); });
+  // «listo» quita la tarjeta de carga y enciende «Comprobar»: solo cuando PostgreSQL ya responde.
+  listo.then(() => {
+    avisar('estado', { fase: 'listo', capacidades: CAPACIDADES });
+    avisar('listo', { capacidades: CAPACIDADES, preparado: true });
+    return enFila(async () => { await motor.reiniciar(); await pintarTablas(); });
+  }).catch(() => {});
 }
 
 window.addEventListener('message', (e) => {
