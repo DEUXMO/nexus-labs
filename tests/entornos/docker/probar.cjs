@@ -210,7 +210,7 @@ assert(compOk && compOk.ok && compOk.data && compOk.data.services && compOk.data
         addEventListener(t, fn) { (this.listeners[t] || (this.listeners[t] = [])).push(fn); },
         emit(t, ev) { (this.listeners[t] || []).forEach((fn) => fn(ev || { preventDefault() {} })); },
         appendChild(ch) { this.children.push(ch); return ch; },
-        after() {},
+        style: {}, after() {},
         querySelectorAll() { return []; },
         focus() {},
         showModal() { this.open = true; },
