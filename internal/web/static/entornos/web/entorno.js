@@ -368,10 +368,16 @@
     document.getElementById('simbolos').appendChild(b);
   });
 
-  btnActualizar.addEventListener('click', function () {
+  function actualizar() {
     if (esClaveSegura(archivoActivo)) archivos[archivoActivo] = editorEl.value;
     actualizarVistaPrevia();
-  });
+  }
+  btnActualizar.addEventListener('click', actualizar);
+  // En el teléfono la vista previa es otra pantalla: F5 lleva a ella, igual que «▶ Vista previa».
+  function correrTecla() {
+    if (matchMedia('(max-width: 720px)').matches) mostrarVistaMovil('vista'); else actualizar();
+  }
+  NexusTeclas.poner(editorEl, { abre: function () { return /[{([]\s*$/; }, correr: correrTecla, barra: document.getElementById('simbolos') });
 
   function cargarReto(m) {
     clearTimeout(esperaBorrador);

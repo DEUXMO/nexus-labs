@@ -17,6 +17,44 @@ const OUT = new URL(NAVEGADOR === 'chromium' ? './capturas/' : `./capturas/${NAV
 mkdirSync(OUT, { recursive: true });
 
 let fallos = 0;
+// Las teclas de un editor de verdad: Tab, Mayús + Tab, Enter y F5. Sin barra de símbolos.
+async function teclasEditor(id, donde, page, editor, sangria, codigo, corrio) {
+  await escribir(editor, '');
+  await editor.press('Tab');
+  await editor.pressSequentially('a');
+  await editor.press('Enter');
+  await editor.pressSequentially('b');
+  const dos = await editor.inputValue();
+  await editor.press('Shift+Tab');
+  const una = await editor.inputValue();
+  await editor.press('ControlOrMeta+a');
+  await editor.press('Tab');
+  const todas = await editor.inputValue();
+  ok(`${id}: ${donde}: Tab sangra, Enter salta de línea y Mayús + Tab quita sangría`,
+    dos === `${sangria}a\n${sangria}b` && una === `${sangria}a\nb` && todas === `${sangria}${sangria}a\n${sangria}b`, JSON.stringify([dos, una, todas]));
+  // La barra es del teléfono, cuyo teclado no trae Tab ni F5. Si el navegador no imita una pantalla táctil, no sale.
+  const barra = await editor.evaluate((e) => {
+    const b = e.ownerDocument.querySelector('.simbolos, .atajos:not([aria-label="Comandos frecuentes"])');
+    return { hay: !!b, ver: !!b && b.getClientRects().length > 0, tactil: matchMedia('(pointer: coarse)').matches, primeras: b ? [...b.children].slice(0, 2).map((x) => x.textContent).join(' ') : '' };
+  });
+  const usarBarra = barra.hay && barra.tactil;
+  ok(`${id}: ${donde}: la barra de teclas solo sale en el teléfono`, barra.ver === usarBarra && (!barra.hay || barra.primeras === 'Tab F5'), JSON.stringify(barra));
+  const tecla = (n) => page.frameLocator('#entorno').locator('.simbolos button, .atajos button').filter({ hasText: new RegExp(`^${n}$`) });
+  if (usarBarra) {
+    await escribir(editor, '');
+    await tecla('Tab').click();
+    ok(`${id}: ${donde}: el botón Tab sangra`, (await editor.inputValue()) === sangria);
+  }
+  await escribir(editor, codigo);
+  await page.evaluate(() => { window.__sinRecargar = true; });
+  if (usarBarra) await tecla('F5').click(); else await editor.press('F5');
+  await corrio();
+  ok(`${id}: ${donde}: F5 ejecuta sin recargar la página`, (await page.evaluate(() => window.__sinRecargar)) === true && (await editor.inputValue()) === codigo);
+  await editor.press('Escape');
+  await editor.press('Tab');
+  ok(`${id}: ${donde}: Escape y Tab sacan el foco del editor`, !(await editor.evaluate((e) => e === e.ownerDocument.activeElement)));
+}
+
 function ok(nombre, pasa, detalle = '') {
   console.log(`${pasa ? 'OK  ' : 'FALLA'} ${nombre}${detalle ? ` (${detalle})` : ''}`);
   if (!pasa) fallos++;
@@ -594,6 +632,11 @@ for (const vista of vistas) {
   await page.click('#ejecutar');
   const aviso = await page.waitForSelector('#aviso-comprobar:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
   ok(`${id}: tras «Ejecutar» recuerda pulsar «Comprobar»`, aviso && (await page.textContent('#xp')) === '0');
+  await teclasEditor(id, 'Python', page, editor, '    ', 'print("con F5")', () => page.locator('#consola', { hasText: 'con F5' }).waitFor({ timeout: 90000 }));
+  await escribir(editor, 'if True:');
+  await editor.press('End');
+  await editor.press('Enter');
+  ok(`${id}: tras «:» la línea nueva lleva sangría`, (await editor.inputValue()) === 'if True:\n    ', JSON.stringify(await editor.inputValue()));
   await escribir(editor, '# Escribe aquí tu saludo:\nprint(Hola)\n');
   await page.click('#comprobar');
   await page.waitForSelector('.aula-resultado-error', { timeout: 90000 });
@@ -902,6 +945,7 @@ if (process.env.DOCKER) {
     await editorArchivo.waitFor({ state: 'visible' });
     ok(`${id}: DOCK-4.1.1 abre Dockerfile por defecto`,
       (await marco.locator('.pestana-archivo[aria-selected="true"]').textContent()).includes('Dockerfile'));
+    await teclasEditor(id, 'Dockerfile', page, editorArchivo, '  ', 'FROM alpine\n', async () => {});
     await escribir(editorArchivo, 'FROM python:latest\nRUN pip install flask\nCMD python app.py\n');
     await marco.locator('#caja-lint:not([hidden])').waitFor({ state: 'visible', timeout: 5000 });
     ok(`${id}: lintDockerfile avisa en vivo sobre :latest`,
@@ -1013,6 +1057,11 @@ if (process.env.WEB === '1') {
     await page.screenshot({ path: `${OUT}${id}-consola.png` });
     await marcoWeb.locator('.ir-linea').click();
     ok(`${id}: tocar la línea del error lleva a ella`, (await editorWeb.evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd))) === 'roto.nada();');
+    await escribir(editorWeb, '// sin código\n');
+    await teclasEditor(id, 'Web', page, editorWeb, '  ', 'console.log("con F5");', async () => {
+      await marcoWeb.locator('#mensajes', { hasText: 'con F5' }).waitFor({ state: 'attached', timeout: 8000 });
+      if (vista.isMobile) await page.click('#accion-propia'); // F5 llevó a la vista previa
+    });
     await escribir(editorWeb, '// sin código\n');
 
     // La corrección usa la página de verdad: cada solución aprueba y cada trampa se rechaza.
@@ -1180,18 +1229,23 @@ if (process.env.DATOS === '1') {
     const altoSql = await marcoSql.locator('#res-envoltura').evaluate((el) => el.getBoundingClientRect().height);
     ok(`${id}: tabla SQL visible con altura cómoda`, altoSql >= 120, `${Math.round(altoSql)}px`);
     if (vista.isMobile) {
-      // Etapa 22: las tablas tienen su pestaña, con sus columnas, y los atajos escriben donde está el cursor.
+      // Etapa 22: las tablas tienen su pestaña, con sus columnas.
       await marcoSql.locator('#tab-bases').click();
       await marcoSql.locator('.tabla summary', { hasText: 'alumnos' }).click();
       ok(`${id}: en «Bases» se ven las columnas de una tabla`, (await marcoSql.locator('.tabla[open] .columnas').textContent()).includes('nombre'));
       await marcoSql.locator('#tab-consulta').click();
-      await escribir(editorSql, 'SELECT * FROM alumnos');
-      await marcoSql.locator('.atajo', { hasText: 'WHERE' }).click();
-      ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
-      await escribir(editorSql, 'SELECT * FROM alumnos;');
     }
     const tablaSql = await marcoSql.locator('#res-tbody').textContent();
     ok(`${id}: SELECT * FROM alumnos muestra 6 alumnos`, tablaSql.includes('Ana') && tablaSql.includes('Felipe'));
+
+    const where = marcoSql.locator('.atajo', { hasText: 'WHERE' });
+    if (await where.isVisible()) {
+      await escribir(editorSql, 'SELECT * FROM alumnos');
+      await where.click();
+      ok(`${id}: el atajo WHERE se escribe con su espacio`, (await editorSql.inputValue()) === 'SELECT * FROM alumnos WHERE ', await editorSql.inputValue());
+    }
+    await teclasEditor(id, 'SQL', page, editorSql, '  ', "SELECT 'con F5' AS prueba;", () => marcoSql.locator('#res-tbody', { hasText: 'con F5' }).waitFor({ timeout: 5000 }));
+    await escribir(editorSql, 'SELECT * FROM alumnos;');
 
     // Etapa 23: una base nueva escribe su SQL en la consulta, y el plan cambia al crear un índice.
     const ejecutarSql = () => (vista.isMobile ? page.click('#accion-propia') : marcoSql.locator('#btn-ejecutar').click());

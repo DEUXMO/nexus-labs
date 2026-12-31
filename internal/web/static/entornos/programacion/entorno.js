@@ -1,7 +1,7 @@
 // Entorno de Programación: editor + ejecución en un trabajador. Corre dentro de un
 // <iframe sandbox="allow-scripts"> y solo habla con el aula por mensajes (docs/ENTORNOS.md):
 //   aula → entorno: cargar {reto, lenguaje, codigo, comprobar, desdeCero, tema}, ejecutar {pasos}, comprobar, tema {tema}, enfocar {linea}
-//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, salida {texto, error, pasos}, resultado {...}, error {mensaje}
+//   entorno → aula: listo, cambio {codigo}, cursor {linea, columna}, correr (F5), salida {texto, error, pasos}, resultado {...}, error {mensaje}
 (function () {
   'use strict';
 
@@ -21,7 +21,6 @@
   var lenguaje = 'py';
   var comprobacion = null;
   var lineaError = null;
-  var salirConTab = false;
   var desdeCero = false; // el reto se escribe con el editor vacío: hay subrayado, paso a paso y revisión
 
   function avisar(tipo, datos) {
@@ -200,30 +199,18 @@
   texto.addEventListener('input', function () {
     (lenguaje === 'py' ? prepararPython() : prepararSubmodulo(lenguaje)).catch(function () { /* se avisa en el estado */ });
   });
-  texto.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { salirConTab = true; return; }
-    if (e.key === 'Tab' && !e.shiftKey && !salirConTab && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      insertar(SANGRIA[lenguaje]);
-      return;
-    }
-    salirConTab = false;
-    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
-      // Al saltar de línea se conserva la sangría y se añade una más tras «:» (Python) o «{» (JavaScript).
-      var antes = texto.value.slice(0, texto.selectionStart);
-      var linea = antes.slice(antes.lastIndexOf('\n') + 1);
-      var sangria = linea.match(/^[ \t]*/)[0];
-      if (ABRE[lenguaje] && ABRE[lenguaje].test(linea)) sangria += SANGRIA[lenguaje];
-      e.preventDefault();
-      insertar('\n' + sangria);
-    }
+  NexusTeclas.poner(texto, {
+    sangria: function () { return SANGRIA[lenguaje]; },
+    abre: function () { return ABRE[lenguaje]; },
+    correr: function () { avisar('correr'); }, // lo decide el aula: es lo mismo que pulsar «Ejecutar»
+    barra: document.getElementById('simbolos')
   });
 
   Array.prototype.forEach.call(simbolos, function (b) {
     // pointerdown evita que el botón le quite el foco al editor (y que se cierre el teclado del móvil).
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
     b.addEventListener('click', function () {
-      insertar(b.getAttribute('data-texto') === '    ' ? SANGRIA[lenguaje] : b.getAttribute('data-texto'));
+      insertar(b.getAttribute('data-texto'));
     });
   });
 
