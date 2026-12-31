@@ -2233,6 +2233,14 @@ if (process.env.CATALOGO) {
     await page.check(`.lenguaje-opcion input[value=${lang}]`);
     await page.click('.lenguaje-confirmar .boton');
     await esperarURL(page, '**/LOG-1.1.1');
+    await ir(page, OTRO + '/rutas/programacion');
+    const partes = await page.locator('.parte-tarjeta input').count();
+    let vistas7 = 0;
+    for (let n = 1; n <= partes; n++) {
+      await page.locator(`#ver-parte-${n}`).check({ force: true });
+      if (await page.locator(`#parte-${n}`).isVisible()) vistas7 += 1;
+    }
+    ok(`${id}: las 7 partes de la ruta se pueden ver`, partes === 7 && vistas7 === 7, `${vistas7} de ${partes}`);
     const editor = page.frameLocator('#entorno').locator('textarea');
     const caja = `caja.${lang}`;
     const abrirReto = async () => {
