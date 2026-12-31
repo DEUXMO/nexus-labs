@@ -10,6 +10,8 @@
 
 **Fuentes de los textos:** guía de inicio de SEO, guía de enlaces, guía de imágenes y «Cómo funciona la Búsqueda» de Google Search Central (leídas el 30 y 31 dic 2026).
 
+**PR:** #210.
+
 **Probado:** `make check` en verde; los 68 casos también con jsdom fuera del repositorio. **Sin probar aquí:** pantallas en navegador (`make ui`), lo corre la CI.
 
 **Efecto visible a revisar:** con 8 rutas, el radar de progreso pasa de 7 a 8 ejes y los números de módulo desde Bases de datos suben uno (03 → 04).
