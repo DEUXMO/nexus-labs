@@ -185,7 +185,7 @@ func TestDesactivarElModulo(t *testing.T) {
 	admin.cambiar("lenguaje:programacion/js", "no", "error=modulo-pausa")
 
 	visita := &navegador{t: t, h: s.Handler()}
-	visita.debe("/", []string{`ruta-pronto">Próximamente`, "Puedes empezar por cualquiera"}, []string{"Elige con qué lenguaje aprender", "Empiezas por Programación"})
+	visita.debe("/", []string{`pildora-pronto">Próximamente`, "Puedes empezar por cualquiera"}, []string{"Elige con qué lenguaje aprender", "Empiezas por Programación"})
 	visita.debe("/rutas/programacion", []string{"Próximamente", "en pausa por ahora"}, []string{"tu avance está guardado"})
 	if res, _ := visita.get("/aula/programacion"); res.Header.Get("Location") != "/rutas/programacion" {
 		t.Errorf("el aula en pausa: %d %s", res.StatusCode, res.Header.Get("Location"))

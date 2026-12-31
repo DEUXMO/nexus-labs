@@ -1156,7 +1156,7 @@ if (process.env.WEB === '1') {
     const marcoSeo = await tallerDibujado(page);
     const editorSeo = marcoSeo.locator('#editor-codigo');
     await editorSeo.waitFor({ state: 'visible' });
-    await escribir(editorSeo, '<!DOCTYPE html>\n<html lang="es">\n<head>\n<title>Curso de Python | Academia Sol</title>\n<meta name="description" content="Retos cortos desde cero.">\n<script type="application/ld+json">{"@type":"Course","name":"<b>Python</b>"}</script>\n<script type="application/ld+json">{mal}</script>\n</head>\n<body>\n<h1>Curso de Python</h1>\n<p>Aprende variables.</p>\n<img src="x.png">\n<a href="/cursos">Ver cursos</a>\n<a href="javascript:void(0)">Abrir</a>\n</body>\n</html>');
+    await escribir(editorSeo, '<!DOCTYPE html>\n<html lang="es">\n<head>\n<title>Curso de Python | Academia Sol</title>\n<meta name="description" content="Retos cortos desde cero.">\n<script type="application/ld+json">{"@type":"Course","name":"<b>Python</b>"}</script>\n<script type="application/ld+json">{mal}</script>\n</head>\n<body>\n<h1>Curso de Python</h1>\n<p>Aprende variables.</p>\n<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAIBRAA7">\n<a href="/cursos">Ver cursos</a>\n<a href="javascript:void(0)">Abrir</a>\n</body>\n</html>');
     if (vista.isMobile) await page.click('#accion-propia');
     const inspSeo = marcoSeo.locator('#insp-vista');
     await inspSeo.locator('.insp-titulo', { hasText: 'Curso de Python | Academia Sol' }).waitFor({ timeout: 5000 });
@@ -2238,6 +2238,11 @@ if (process.env.CATALOGO) {
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
     await page.request.post(`${OTRO}/crear-cuenta`, { form: { nombre: 'Ana', correo: `${id}-${NAVEGADOR}-${Date.now()}@ejemplo.com`, clave: 'una frase larga' }, headers: { Origin: OTRO }, maxRedirects: 0 });
+    // Aquí hay rutas cerradas: sus tarjetas en la portada son iguales a las abiertas.
+    await ir(page, OTRO + '/');
+    const tarjetas = await page.locator('.rutas-ocho > .ruta-mini').evaluateAll((ts) => ts.map((t) => ({ fila: Math.round(t.getBoundingClientRect().top), etiqueta: t.querySelector('.ruta-pildora').getBoundingClientRect().height })));
+    const porFila = tarjetas.filter((t) => t.fila === tarjetas[0].fila).length;
+    ok(`${id}: la portada reparte las 8 rutas sin huecos`, tarjetas.length === 8 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
     await ir(page, OTRO + '/rutas/datos');
     ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
     await page.click('.lenguaje-opcion:has(input[value="my"])');

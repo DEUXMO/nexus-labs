@@ -122,7 +122,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 
 	apagada := navegadorConFlags(t, "")
 	_, body = apagada.get("/")
-	if strings.Contains(body, "Disponible") || strings.Contains(body, "Empieza aquí") || strings.Count(body, `ruta-pronto">Próximamente</span>`) != 8 {
+	if strings.Contains(body, "Disponible") || strings.Contains(body, "Empieza aquí") || strings.Count(body, `pildora-pronto">Próximamente</span>`) != 8 {
 		t.Error("con el aula apagada ninguna ruta está disponible")
 	}
 
@@ -130,7 +130,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	varias := navegadorConFlags(t, "aula,entorno-docker")
 	_, body = varias.get("/")
 	if strings.Count(body, `<span class="ruta-pildora">Disponible</span>`) != 1 ||
-		strings.Count(body, `ruta-pronto">Próximamente</span>`) != 6 {
+		strings.Count(body, `pildora-pronto">Próximamente</span>`) != 6 {
 		t.Error("con Docker abierto, la portada distingue las rutas disponibles de las que vienen")
 	}
 }
