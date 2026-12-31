@@ -54,14 +54,23 @@ las prepara el servidor y los **entornos de práctica** se enchufan al aula como
 
 | Pieza | Dónde vive | Quién la revisa |
 |---|---|---|
+| Ficha (nombre, resumen, orden, interruptor, sigla, prefijos de sus IDs, motor real) | al principio de `internal/contenido/<ruta>/indice.json` | La CI: el servidor no arranca si falta algo o choca con otra ruta |
 | Contenido (niveles, textos, retos con sus IDs) | `internal/contenido/<ruta>/` | El dueño revisa los textos de cada nivel |
+| Guía rápida | `internal/contenido/<ruta>/guia.json` | La CI: cada orden que enseña funciona en su simulador |
 | Entorno de práctica | `internal/web/static/entornos/<nombre>/` | Mockup aprobado antes de programarlo |
 | Pruebas (soluciones de referencia) | junto al contenido | La CI: cada reto aprueba con su solución y no con el código inicial |
 
 Lo común (cuentas, progreso, aula, caja de entornos) se construye una vez. Un curso nuevo es añadir su paquete.
 
+La parte web **no nombra ninguna ruta**: portada, páginas de ruta, panel, radar, constancias, guía y motores reales salen
+de las fichas (`internal/contenido/ficha.go`). Lo comprueba `TestWebNoNombraRutas`. Quedan fuera tres cosas:
+
+- **El color** (`--ruta-<slug>` y `[data-ruta="<slug>"]` en `app.css`) y **el icono** (`icono-ruta` en `partes.html`): son diseño
+  aprobado, no datos. Una ruta nueva los necesita; sin color la CI falla y sin icono sale uno genérico.
+- **`traslado.go`**: la app anterior solo tenía Programación y Docker, y eso ya no cambia.
+
 ## Lo que lo protege
 
-- Guardrails en la CI: migraciones solo se añaden, sin código en línea, `FEATURE_MAP` completo, reglas de entornos.
+- Guardrails en la CI: migraciones solo se añaden, sin código en línea, `FEATURE_MAP` completo, reglas de entornos, ninguna ruta escrita a mano en la parte web.
 - Interruptores por módulo (`aula`, `entorno-<nombre>`): se apaga sin desplegar.
 - Métricas por página en cada PR: si un módulo hace lenta la app, la CI lo frena.
