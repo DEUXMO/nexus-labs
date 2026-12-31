@@ -1,0 +1,94 @@
+{
+  "id": "LIN-16",
+  "nombre": "Tareas programadas y acceso remoto: cron y ssh",
+  "pasos": [
+    "Ver cron",
+    "Programar",
+    "Llaves ssh",
+    "Otro servidor"
+  ],
+  "retos": [
+    {
+      "id": "LIN-16.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Ver las tareas programadas",
+      "entorno": "linux",
+      "explicacion": "cron es el despertador del servidor: ejecuta órdenes solo, a la hora que le digas. Cada usuario tiene su lista, que se llama crontab, y crontab -l la muestra.\n\nCada línea tiene 5 campos de tiempo y luego la orden: minuto, hora, día del mes, mes y día de la semana. Un * significa «cualquiera», y */5 «cada 5».",
+      "ejemplo": "crontab -l",
+      "despues": "*/5 * * * * se lee «cada 5 minutos, a cualquier hora, cualquier día». Las líneas que empiezan con # son notas.",
+      "tarea": "Muestra las tareas que ya tiene programadas tu usuario.",
+      "pista": "Escribe crontab -l.",
+      "inicial": {
+        "comandos.sh": "whoami\n"
+      },
+      "comprobar": {
+        "validador": "LIN-16.1.1"
+      },
+      "exito": "Bien: hay una tarea que revisa la aplicación cada 5 minutos.",
+      "escenario": {
+        "crontab": "# Revisa cada 5 minutos que la aplicación responda\n*/5 * * * * curl -s http://localhost:3000/salud\n"
+      }
+    },
+    {
+      "id": "LIN-16.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Programar el respaldo cada noche",
+      "entorno": "linux",
+      "explicacion": "Para cambiar la lista: guárdala en un archivo, añádele tu línea y vuelve a instalarla con crontab archivo.\n\nCuidado: crontab archivo reemplaza la lista entera. Si instalas un archivo solo con tu línea nueva, borras las tareas que ya había. Por eso se empieza con crontab -l > archivo.\n\n0 3 * * * es «a las 3:00 de cada día»: minuto 0, hora 3.",
+      "ejemplo": "crontab -l > tareas.cron\necho '30 6 * * 1 bash scripts/informe.sh' >> tareas.cron\ncrontab tareas.cron",
+      "despues": "Aquí no hay editor; en un servidor real también puedes usar crontab -e, que abre la lista para editarla.",
+      "tarea": "Añade una tarea que ejecute bash scripts/backup.sh todos los días a las 3:00, sin perder la que ya estaba.",
+      "pista": "Ejecuta crontab -l > tareas.cron, luego echo '0 3 * * * bash scripts/backup.sh' >> tareas.cron y crontab tareas.cron.",
+      "inicial": {
+        "comandos.sh": "crontab -l\n"
+      },
+      "comprobar": {
+        "validador": "LIN-16.2.1"
+      },
+      "exito": "Excelente: el respaldo corre cada noche a las 3:00 y la revisión de cada 5 minutos sigue ahí.",
+      "escenario": {
+        "crontab": "# Revisa cada 5 minutos que la aplicación responda\n*/5 * * * * curl -s http://localhost:3000/salud\n"
+      }
+    },
+    {
+      "id": "LIN-16.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Crear tu par de llaves",
+      "entorno": "linux",
+      "explicacion": "ssh te deja entrar a otro servidor desde la terminal, cifrado. En vez de contraseña se usa un par de llaves: una privada, que nunca sale de tu equipo, y una pública, que copias en los servidores donde quieres entrar.\n\nssh-keygen -t ed25519 crea las dos en la carpeta oculta ~/.ssh. La pública termina en .pub.",
+      "ejemplo": "ssh-keygen -t ed25519\nls -l ~/.ssh",
+      "despues": "Fíjate en los permisos: la privada queda en 600, solo para ti. Si alguien la consigue, puede entrar donde tú entras.",
+      "tarea": "Crea tu par de llaves ed25519 y muestra en pantalla la llave pública, la que sí se puede compartir.",
+      "pista": "Escribe ssh-keygen -t ed25519 y luego cat ~/.ssh/id_ed25519.pub.",
+      "inicial": {
+        "comandos.sh": "ls -la\n"
+      },
+      "comprobar": {
+        "validador": "LIN-16.3.1"
+      },
+      "exito": "Correcto: ya tienes tus llaves, y mostraste solo la pública."
+    },
+    {
+      "id": "LIN-16.4.1",
+      "paso": 4,
+      "tipo": "base",
+      "titulo": "Copiar al servidor de respaldos",
+      "entorno": "linux",
+      "explicacion": "Hay un segundo servidor, respaldo, y tu llave ya está creada. Para entrar sin contraseña, primero copia tu llave pública allá con ssh-copy-id alumno@respaldo.\n\nDespués, scp copia archivos entre equipos. El otro lado se escribe con dos puntos: alumno@respaldo:respaldos/ es la carpeta respaldos de tu usuario en respaldo. Y ssh alumno@respaldo orden corre una orden allá y vuelve.",
+      "ejemplo": "ssh-copy-id alumno@respaldo\nscp notas.txt alumno@respaldo:\nssh alumno@respaldo ls",
+      "despues": "Con ssh alumno@respaldo, sin orden, entras de verdad: la terminal pasa a ser la de respaldo hasta que escribes exit.",
+      "tarea": "Copia tu llave a respaldo, envía config/app.conf a su carpeta respaldos y comprueba con ssh que llegó.",
+      "pista": "Ejecuta ssh-copy-id alumno@respaldo, luego scp config/app.conf alumno@respaldo:respaldos/ y por último ssh alumno@respaldo ls respaldos.",
+      "inicial": {
+        "comandos.sh": "ssh-keygen -t ed25519\n"
+      },
+      "comprobar": {
+        "validador": "LIN-16.4.1"
+      },
+      "exito": "¡Nivel LIN-16 completado! Programas tareas y trabajas con otros servidores de forma segura."
+    }
+  ]
+}

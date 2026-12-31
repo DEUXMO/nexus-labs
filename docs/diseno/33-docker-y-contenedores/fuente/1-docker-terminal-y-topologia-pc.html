@@ -269,10 +269,10 @@
 
     /* Editor YAML */
     .code-pane {
-      background: var(--fondo-codigo); padding: 10px 0;
-      overflow-x: auto; min-height: 294px; max-height: 360px; overflow-y: auto;
+      background: var(--fondo-codigo); padding: 8px 0;
+      overflow-x: auto; min-height: 294px; max-height: 452px; overflow-y: auto;
     }
-    .code-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding-right: 10px; font-size: 11.5px; line-height: 1.56; }
+    .code-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding-right: 10px; font-size: 11.2px; line-height: 1.44; }
     .ln { text-align: right; padding-right: 10px; color: var(--secundario); user-select: none; }
     .lc { white-space: pre; color: var(--texto); }
     .tk-k { color: var(--c-clave); font-weight: 700; }
@@ -513,7 +513,7 @@
       </div>
       <div class="code-pane mono" role="tabpanel" id="editor-pane"></div>
       <div class="lint-bar lint-ok" id="lint-bar">
-        <span id="lint-txt">✓ parseCompose: YAML válido · 3 servicios · 1 volumen</span>
+        <span id="lint-txt">✓ parseCompose: YAML válido · 3 servicios · 2 healthcheck · 1 volumen</span>
         <span class="mono">0 avisos</span>
       </div>
     </section>
@@ -639,8 +639,18 @@ curl -i http://localhost:8082</pre>
           '  <span class="tk-p">cache:</span>',
           '    image: <span class="tk-s">redis:7-alpine</span>',
           '    networks: [<span class="tk-s">app-net</span>]',
+          '    <span class="tk-p">healthcheck:</span>',
+          '      test: [<span class="tk-s">"CMD"</span>, <span class="tk-s">"redis-cli"</span>, <span class="tk-s">"ping"</span>]',
+          '      interval: <span class="tk-n">10s</span>',
           '  <span class="tk-p">db:</span>',
           '    image: <span class="tk-s">postgres:16-alpine</span>',
+          '    <span class="tk-p">environment:</span>',
+          '      <span class="tk-p">POSTGRES_DB:</span> <span class="tk-s">"${DB_NAME}"</span>',
+          '      <span class="tk-p">POSTGRES_USER:</span> <span class="tk-s">"${DB_USER}"</span>',
+          '      <span class="tk-p">POSTGRES_PASSWORD:</span> <span class="tk-s">"${DB_PASSWORD}"</span>',
+          '    <span class="tk-p">healthcheck:</span>',
+          '      test: [<span class="tk-s">"CMD-SHELL"</span>, <span class="tk-s">"pg_isready -U ${DB_USER} -d ${DB_NAME}"</span>]',
+          '      interval: <span class="tk-n">10s</span>',
           '    volumes: [<span class="tk-s">pg_datos:/var/lib/postgresql/data</span>]',
           '    networks: [<span class="tk-s">app-net</span>]',
           '<span class="tk-k">volumes:</span>',
@@ -652,7 +662,9 @@ curl -i http://localhost:8082</pre>
           '<span class="tk-c"># Variables de entorno para Compose</span>',
           '<span class="tk-p">APP_PORT</span>=<span class="tk-n">8082</span>',
           '<span class="tk-p">DB_NAME</span>=<span class="tk-s">tienda_nexus</span>',
-          '<span class="tk-p">DB_USER</span>=<span class="tk-s">app_user</span>'
+          '<span class="tk-p">DB_USER</span>=<span class="tk-s">app_user</span>',
+          '<span class="tk-c"># Cambiar antes de usar Docker real</span>',
+          '<span class="tk-p">DB_PASSWORD</span>=<span class="tk-s">ejemplo_local</span>'
         ],
         df: [
           '<span class="tk-k">FROM</span> <span class="tk-s">python:3.12-slim</span>',
@@ -665,7 +677,7 @@ curl -i http://localhost:8082</pre>
         ]
       };
 
-      const RAW_COMPOSE = 'services:\n  web:\n    image: nginx:alpine\n    ports: ["8082:80"]\n    networks: [app-net]\n  cache:\n    image: redis:7-alpine\n    networks: [app-net]\n  db:\n    image: postgres:16-alpine\n    volumes: [pg_datos:/var/lib/postgresql/data]\n    networks: [app-net]\nvolumes:\n  pg_datos: {}\nnetworks:\n  app-net: { driver: bridge }';
+      const RAW_COMPOSE = 'services:\n  web:\n    image: nginx:alpine\n    ports: ["8082:80"]\n    networks: [app-net]\n  cache:\n    image: redis:7-alpine\n    networks: [app-net]\n    healthcheck:\n      test: ["CMD", "redis-cli", "ping"]\n      interval: 10s\n  db:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_DB: "${DB_NAME}"\n      POSTGRES_USER: "${DB_USER}"\n      POSTGRES_PASSWORD: "${DB_PASSWORD}"\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]\n      interval: 10s\n    volumes: [pg_datos:/var/lib/postgresql/data]\n    networks: [app-net]\nvolumes:\n  pg_datos: {}\nnetworks:\n  app-net: { driver: bridge }';
 
       let curEstado = 'est-dock-compose';
 

@@ -342,6 +342,7 @@ var guiasRapidas = map[string]guiaRapida{
 		{"Repetir con cada archivo", `for f in logs/*.log; do wc -l $f; done`},
 		{"Hacer un respaldo de una carpeta", `tar -czf respaldo.tar.gz config/`},
 		{"Ver el estado de un servicio", `systemctl status nexus`},
+		{"Crear tus llaves para ssh", `ssh-keygen -t ed25519`},
 	}},
 	"docker": {"Docker", []filaGuia{
 		{"Crear y arrancar un contenedor", `docker run hello-world`},

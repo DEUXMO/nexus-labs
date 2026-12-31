@@ -596,7 +596,7 @@
       <div class="resp-status-bar">
         <div class="resp-metrics">
           <span class="pill pill-ok mono" id="resp-status-pill">201 Created</span>
-          <span class="mono" id="resp-ms">11 ms</span>
+          <span class="mono" id="resp-motor" style="color:var(--secundario);">Motor local</span>
           <span class="mono" id="resp-bytes">96 B</span>
         </div>
         <span class="mono" id="resp-ctype" style="font-size:11px;color:var(--secundario);">application/json</span>
@@ -709,7 +709,6 @@
         const pill = document.getElementById('resp-status-pill');
         pill.textContent = `${cfg.status} ${cfg.statusText}`;
         pill.className = `pill mono ${cfg.status < 300 ? 'pill-ok' : (cfg.status === 422 || cfg.status === 400 ? 'pill-warn' : 'pill-err')}`;
-        document.getElementById('resp-ms').textContent = `${cfg.ms} ms`;
         lastRawJson = JSON.stringify(cfg.payload, null, 2);
         document.getElementById('resp-bytes').textContent = `${lastRawJson.length} B`;
         document.getElementById('resp-ctype').textContent = cfg.ctype;
@@ -760,7 +759,7 @@
           setToken('Bearer token-user-2026');
           updateQuota(4);
           renderResponse({
-            status: 201, statusText: 'Created', ms: 11, ctype: 'application/json',
+            status: 201, statusText: 'Created', ctype: 'application/json',
             payload: { paid: true, monto: 120, idempotencyKey: 'ord-2026-09', deduplicated: false },
             cardTone: 'is-ok',
             title: 'Recurso creado sin duplicar cobro (201 Created)',
@@ -779,7 +778,7 @@
           setToken('Bearer token-user-2026');
           updateQuota(4);
           renderResponse({
-            status: 422, statusText: 'Unprocessable Content', ms: 7, ctype: 'application/problem+json',
+            status: 422, statusText: 'Unprocessable Content', ctype: 'application/problem+json',
             payload: {
               type: 'https://api.nexus.dev/errors/validation',
               title: 'Validation Error',
@@ -804,7 +803,7 @@
           setToken('Bearer token-user-2026');
           updateQuota(0);
           renderResponse({
-            status: 429, statusText: 'Too Many Requests', ms: 4, ctype: 'application/json',
+            status: 429, statusText: 'Too Many Requests', ctype: 'application/json',
             payload: { error: 'Rate limit exceeded', limit: '5 req/min', retryAfterSec: 60 },
             cardTone: 'is-err',
             title: 'Cupo agotado: espera o reinicia la ventana (429)',
@@ -879,13 +878,13 @@
         if (!libre) updateQuota(remaining - 1);
         let resp;
         if (u === '/api/v1/admin/audit') {
-          if (!isUser && !isAdmin) resp = { status: 401, statusText: 'Unauthorized', ms: 5, ctype: 'application/json', payload: { error: 'Token Bearer requerido' }, cardTone: 'is-err', title: 'Falta autenticación (401)', body: 'Añade un token Bearer en Autorización.', showRfc: false };
-          else if (!isAdmin) resp = { status: 403, statusText: 'Forbidden', ms: 6, ctype: 'application/json', payload: { error: 'Permiso denegado: se requiere rol admin para /api/v1/admin/audit' }, cardTone: 'is-err', title: 'Permiso denegado (403)', body: 'Tu identidad es válida, pero tu rol usuario no puede leer auditoría.', showRfc: false };
-          else resp = { status: 200, statusText: 'OK', ms: 8, ctype: 'application/json', payload: { role: 'admin', auditEvents: [{ id: 1, action: 'DEPLOY_PROD', by: 'admin_root' }, { id: 2, action: 'ROTATE_JWT_KEY', by: 'secops' }] }, cardTone: 'is-ok', title: 'Auditoría autorizada (200 OK)', body: 'El token de administrador tiene acceso a /api/v1/admin/audit.', showRfc: false };
+          if (!isUser && !isAdmin) resp = { status: 401, statusText: 'Unauthorized', ctype: 'application/json', payload: { error: 'Token Bearer requerido' }, cardTone: 'is-err', title: 'Falta autenticación (401)', body: 'Añade un token Bearer en Autorización.', showRfc: false };
+          else if (!isAdmin) resp = { status: 403, statusText: 'Forbidden', ctype: 'application/json', payload: { error: 'Permiso denegado: se requiere rol admin para /api/v1/admin/audit' }, cardTone: 'is-err', title: 'Permiso denegado (403)', body: 'Tu identidad es válida, pero tu rol usuario no puede leer auditoría.', showRfc: false };
+          else resp = { status: 200, statusText: 'OK', ctype: 'application/json', payload: { role: 'admin', auditEvents: [{ id: 1, action: 'DEPLOY_PROD', by: 'admin_root' }, { id: 2, action: 'ROTATE_JWT_KEY', by: 'secops' }] }, cardTone: 'is-ok', title: 'Auditoría autorizada (200 OK)', body: 'El token de administrador tiene acceso a /api/v1/admin/audit.', showRfc: false };
         } else if (u === '/api/v1/problem-demo') {
           setEstado('est-api-rfc9457'); return;
         } else {
-          resp = { status: m === 'POST' ? 201 : 200, statusText: m === 'POST' ? 'Created' : 'OK', ms: 9, ctype: 'application/json', payload: { ok: true, method: m, path: u }, cardTone: 'is-ok', title: 'Respuesta correcta del servidor', body: 'Petición atendida por el motor local en navegador.', showRfc: false };
+          resp = { status: m === 'POST' ? 201 : 200, statusText: m === 'POST' ? 'Created' : 'OK', ctype: 'application/json', payload: { ok: true, method: m, path: u }, cardTone: 'is-ok', title: 'Respuesta correcta del servidor', body: 'Petición atendida por el motor local en navegador.', showRfc: false };
         }
         resp.headers = [['Content-Type', resp.ctype], ['X-RateLimit-Limit', '5'], ['X-RateLimit-Remaining', String(remaining)]];
         renderResponse(resp);
