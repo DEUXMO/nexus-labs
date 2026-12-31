@@ -14,3 +14,8 @@ El dueño siguió las guías tal cual y algunos retos no aprobaban. Se repasaron
 - Los 28 retos de Web (WEB-1…3, 9, 10): su comprobación abre la página en una caja del navegador y aquí no hay navegador. Quedan para `make ui` en la CI.
 - Las teclas en un teléfono de verdad (Android): probado con un DOM simulado y con la prueba de pantalla.
 - Redis y Neo4j dan pistas, no órdenes exactas: se probó la respuesta que sale de la tarea.
+
+## Prueba como estudiante (navegador real)
+
+- `tests/ui/smoke.mjs` teclea, tecla a tecla, la respuesta de la guía en el aula de verdad (escritorio y teléfono con toque) para una muestra de los retos que fallaban: 17 de Python (uno por nivel), SEG-20.3.2, SEG-2/7/16 x.4.1, LIN-15.4.1, GIT-10.3.2, SQL-4.2.1, SQL-8.3.1 y NOSQL-3.2.1. Corre en la CI en Chrome, Firefox y WebKit.
+- La primera vuelta de la CI encontró un fallo del propio arreglo: tras sangrar a mano, el modo «sin sangría automática» seguía puesto aunque el código se reemplazara entero. Ahora vuelve la sangría automática con el editor vacío, al reemplazar todo el texto o con un cambio que no llega del teclado.

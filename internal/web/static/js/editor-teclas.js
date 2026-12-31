@@ -24,7 +24,9 @@
       // execCommand conserva el «deshacer» del navegador; si no existe, se inserta a mano.
       if (trozo ? document.execCommand('insertText', false, trozo) : document.execCommand('delete')) return;
       texto.setRangeText(trozo, texto.selectionStart, texto.selectionEnd, 'end');
-      texto.dispatchEvent(new Event('input', { bubbles: true }));
+      var aviso = new Event('input', { bubbles: true });
+      aviso.nexusTeclas = true; // lo escribió este archivo: no es un cambio de fuera
+      texto.dispatchEvent(aviso);
     }
 
     // Cambia la sangría de todas las líneas elegidas y las deja elegidas.
@@ -122,7 +124,16 @@
       texto.setSelectionRange(fin, fin);
     }
 
+    // Empezar de nuevo (editor vacío o todo el texto reemplazado de una vez) vuelve a la sangría automática.
+    texto.addEventListener('beforeinput', function () {
+      var v = texto.value;
+      if (!v || (texto.selectionStart === 0 && texto.selectionEnd === v.length)) { copia = false; sugerida = null; }
+    });
+
     texto.addEventListener('input', function (e) {
+      // Un cambio que no llega del teclado (otro reto, «Reiniciar», un robot de pruebas) también.
+      var deFuera = !e.inputType && !e.nexusTeclas;
+      if (deFuera || !texto.value || (e.inputType === 'insertText' && e.data && e.data.length > 1 && texto.value === e.data)) { copia = false; sugerida = null; }
       var espacio = e.inputType === 'insertText' && /^[ \t]+$/.test(e.data || '');
       if (sugerida && espacio) {
         // El espacio ya se escribió después de la sangría sugerida: se queda el del estudiante.
