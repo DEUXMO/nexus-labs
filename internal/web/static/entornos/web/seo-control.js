@@ -120,6 +120,78 @@
     if (rel(a).indexOf(valor) < 0) falta('Al enlace de ' + quien + ' le falta rel="' + valor + '": ' + porque);
   }
 
+  // ---- SEO-6: datos estructurados ----
+  // Lo que una persona lee en la página: sin código, sin comentarios y sin lo escondido con hidden o style.
+  function visible(doc) {
+    var out = [];
+    (function andar(n) {
+      [].forEach.call(n.childNodes, function (h) {
+        if (h.nodeType === 3) { out.push(h.data); return; }
+        if (h.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(h.tagName) || h.hasAttribute('hidden')) return;
+        if (/display\s*:\s*none|visibility\s*:\s*hidden/i.test(h.getAttribute('style') || '')) return;
+        out.push(' '); andar(h); out.push(' ');
+      });
+    })(doc.body);
+    return plano(out.join(''));
+  }
+  function seVe(doc, texto) { return (' ' + visible(doc) + ' ').indexOf(' ' + plano(texto) + ' ') >= 0; }
+
+  // Todas las cosas que declara la página, con su @type. Vale un bloque por cosa, una lista o @graph.
+  function cosas(doc) {
+    var bloques = todos(doc, 'script').filter(function (s) { return (s.getAttribute('type') || '').trim().toLowerCase() === 'application/ld+json'; });
+    if (!bloques.length) falta('No encontré JSON-LD. Va dentro de <script type="application/ld+json"> … </script>.');
+    var out = [];
+    bloques.forEach(function (b, i) {
+      var d;
+      try { d = JSON.parse(b.textContent); } catch (e) { falta('El bloque ' + (i + 1) + ' de JSON-LD tiene un error y el buscador lo ignora entero. Revisa las comillas dobles y que no haya coma después del último dato.'); }
+      (Array.isArray(d) ? d : [d]).forEach(function (x) {
+        if (!x || typeof x !== 'object') falta('El JSON-LD empieza con { y termina con }.');
+        if (!/^https?:\/\/schema\.org\/?$/.test(x['@context'] || '')) falta('Al JSON-LD le falta "@context": "https://schema.org". Dice de qué vocabulario son los nombres.');
+        out = out.concat(Array.isArray(x['@graph']) ? x['@graph'] : [x]);
+      });
+    });
+    return out;
+  }
+  function deTipo(lista, tipo) {
+    var c = lista.filter(function (x) { return x['@type'] === tipo; });
+    if (!c.length) {
+      var hay = lista.map(function (x) { return x['@type']; }).filter(Boolean);
+      falta(hay.length ? 'No hay ninguna cosa de tipo "' + tipo + '". Encontré: ' + hay.join(', ') + '. Va en inglés y con esas mayúsculas.' : 'Falta "@type": "' + tipo + '", que dice qué cosa es.');
+    }
+    if (c.length > 1) falta('Hay ' + c.length + ' bloques de tipo "' + tipo + '". Deja uno solo.');
+    return c[0];
+  }
+  function dato(x, campo, donde) {
+    var v = x[campo];
+    if (v === undefined || v === null || v === '') falta('A ' + (donde || x['@type']) + ' le falta "' + campo + '".');
+    return v;
+  }
+  function academia(x) {
+    if (plano(dato(x, 'name')) !== 'academia sol') falta('En Organization, "name" dice «' + x.name + '». La página se llama Academia Sol.');
+    if (String(dato(x, 'url')).replace(/\/+$/, '') !== SOL) falta('En Organization, "url" dice «' + x.url + '». Va la dirección completa: ' + SOL + '/.');
+  }
+  function sinInventos(lista) {
+    lista.forEach(function (x) {
+      if (x.aggregateRating || x.review) falta('El JSON-LD todavía trae ' + (x.aggregateRating ? 'una calificación (aggregateRating)' : 'una opinión (review)') + ', y nadie la ha dado. Quítala de los datos; escribirla en la página tampoco la hace real.');
+    });
+  }
+  function sinPreguntas(lista) {
+    if (lista.some(function (x) { return x['@type'] === 'FAQPage'; })) falta('Todavía está el bloque FAQPage. Google ya no muestra nada con él: bórralo completo.');
+  }
+  // Un Course cuyos textos son los que se ven en la página, que debe conservar los suyos.
+  function curso(doc, lista, nombre, descripcion) {
+    [nombre, descripcion].forEach(function (t) { if (!seVe(doc, t)) falta('La página debe seguir diciendo «' + t + '». Lo que se corrige es el JSON-LD.'); });
+    var c = deTipo(lista, 'Course');
+    [['nombre', 'name'], ['descripcion', 'description'], ['proveedor', 'provider'], ['Name', 'name']].forEach(function (p) { if (p[0] in c) falta('"' + p[0] + '" no existe en schema.org. Se escribe "' + p[1] + '".'); });
+    if (plano(dato(c, 'name')) !== plano(nombre)) falta('"name" dice «' + c.name + '», pero la página dice «' + nombre + '». Tienen que coincidir.');
+    if (plano(dato(c, 'description')) !== plano(descripcion)) falta('"description" dice «' + c.description + '» y eso no está en la página. Usa el texto que se ve: «' + descripcion + '».');
+    var p = dato(c, 'provider');
+    if (typeof p !== 'object' || p['@type'] !== 'Organization') falta('"provider" es otra cosa con su tipo: { "@type": "Organization", "name": "Academia Sol" }.');
+    if (plano(p.name) !== 'academia sol') falta('En "provider", "name" es Academia Sol.');
+    return c;
+  }
+  var PYTHON = ['Curso de Python', 'Aprende a programar desde cero con retos cortos.'];
+
   root.SeoComprobar.agregar({
     'SEO-4.1.1': function (doc, archivos) {
       robots(archivos);
@@ -279,6 +351,87 @@
       sinNoindex(doc, 'index.html', 'La ruta de Python sí debe salir. El noindex va solo en entrar.html.');
       conNoindex(leerPagina(archivos, 'entrar.html'), 'entrar.html');
       return '¡Nivel completado! Nexus Labs muestra lo que quiere mostrar, una sola vez, y no recomienda a quien no conoce.';
+    },
+
+    'SEO-6.1.1': function (doc) {
+      academia(deTipo(cosas(doc), 'Organization'));
+      return '¡Bien! Ahora el buscador sabe que Academia Sol es una organización y cuál es su página.';
+    },
+    'SEO-6.1.2': function (doc) {
+      academia(deTipo(cosas(doc), 'Organization'));
+      return '¡Arreglado! Un bloque con errores vale lo mismo que ninguno.';
+    },
+    'SEO-6.1.3': function (doc) {
+      var o = deTipo(cosas(doc), 'Organization');
+      academia(o);
+      var logo = dato(o, 'logo');
+      if (typeof logo === 'object') logo = logo.url || logo.contentUrl;
+      if (logo !== SOL + '/logo.png') falta('"logo" dice «' + logo + '». Va la dirección completa de la imagen: ' + SOL + '/logo.png.');
+      var redes = [].concat(dato(o, 'sameAs')), enPagina = todos(doc, 'a').map(function (a) { return a.getAttribute('href'); });
+      redes.forEach(function (r) { if (enPagina.indexOf(r) < 0) falta('"sameAs" trae «' + r + '», y la página no enlaza ese perfil. Pon solo los tuyos.'); });
+      if (redes.length !== 2 || redes[0] === redes[1]) falta('En "sameAs" van los dos perfiles de la página, GitHub y YouTube, en una lista: ["…", "…"].');
+      return '¡Muy bien! Tu organización, con su logo y sus cuentas oficiales.';
+    },
+    'SEO-6.2.1': function (doc) {
+      curso(doc, cosas(doc), PYTHON[0], PYTHON[1]);
+      return '¡Bien! El buscador sabe qué curso es, de qué trata y quién lo da.';
+    },
+    'SEO-6.2.2': function (doc) {
+      curso(doc, cosas(doc), PYTHON[0], PYTHON[1]);
+      return '¡Eso es! Etiquetas en el idioma de schema.org y textos en el de tus alumnos.';
+    },
+    'SEO-6.2.3': function (doc) {
+      var l = [].concat(dato(deTipo(cosas(doc), 'ItemList'), 'itemListElement'));
+      if (l.length !== 3) falta('La página lista tres cursos y tu ItemList tiene ' + l.length + '.');
+      ['python', 'linux', 'web'].forEach(function (c, i) {
+        var x = l[i];
+        if (x['@type'] !== 'ListItem') falta('El elemento ' + (i + 1) + ' de la lista lleva "@type": "ListItem".');
+        if (Number(x.position) !== i + 1) falta('El elemento ' + (i + 1) + ' de la lista dice "position": ' + x.position + '. Van en orden: 1, 2 y 3.');
+        if (String(x.url).replace(/\/+$/, '') !== SOL + '/cursos/' + c) falta('El elemento ' + (i + 1) + ' de la lista dice «' + x.url + '». Va la dirección completa y en el orden de la página: ' + SOL + '/cursos/' + c + '.');
+      });
+      return '¡Bien! Tres cursos, en orden y con su dirección.';
+    },
+    'SEO-6.3.1': function (doc) {
+      curso(doc, cosas(doc), PYTHON[0], PYTHON[1]);
+      return '¡Exacto! La página y sus datos cuentan la misma historia.';
+    },
+    'SEO-6.3.2': function (doc) {
+      var l = cosas(doc);
+      sinInventos(l);
+      curso(doc, l, PYTHON[0], PYTHON[1]);
+      return '¡Bien hecho! Cuando tengas opiniones de verdad, muéstralas en la página y entonces sí, márcalas.';
+    },
+    'SEO-6.3.3': function (doc) {
+      if (!seVe(doc, '$50.000')) falta('La página debe seguir diciendo $50.000. Lo que se corrige es el JSON-LD.');
+      var c = curso(doc, cosas(doc), 'Curso de Web', 'Aprende HTML, CSS y JavaScript.'), o = dato(c, 'offers');
+      if (Array.isArray(o)) o = o[0];
+      if (!/^\d+(\.\d\d)?$/.test(String(o.price))) falta('"price" dice «' + o.price + '». Es solo el número, sin puntos de miles ni símbolos: "50000".');
+      if (Number(o.price) !== 50000) falta('"price" dice ' + o.price + ' y la página cobra $50.000. Escribe "50000".');
+      if (o.priceCurrency !== 'COP') falta('"priceCurrency" dice «' + o.priceCurrency + '». La página cobra en pesos colombianos: "COP".');
+      if (c.instructor) falta('La página no nombra a ninguna profesora: quita "instructor" del JSON-LD.');
+      return '¡Muy bien! El precio que promete Google es el que cobra la página.';
+    },
+    'SEO-6.4.1': function (doc) {
+      ['¿Necesito saber programar?', 'El curso empieza desde cero.', '¿Cuánto cuesta?', 'Es gratis.'].forEach(function (t) { if (!seVe(doc, t)) falta('Conserva en la página «' + t + '»: la gente la lee. Solo sobra el JSON-LD de las preguntas.'); });
+      var l = cosas(doc);
+      sinPreguntas(l);
+      deTipo(l, 'Course');
+      return '¡Bien! Menos código, y las respuestas siguen donde la gente las lee.';
+    },
+    'SEO-6.4.2': function (doc) {
+      var c = curso(doc, cosas(doc), PYTHON[0], PYTHON[1]);
+      if (!c.instructor || !c.timeRequired) falta('Deja el JSON-LD como estaba, con "instructor" y "timeRequired". Lo que falta está en la página.');
+      if (!seVe(doc, 'Ana Ruiz')) falta('La página no dice quién enseña. Escríbelo en un párrafo que se vea: Ana Ruiz.');
+      if (!/\b(8|ocho) semanas\b/.test(visible(doc))) falta('La página no dice cuánto dura el curso: 8 semanas.');
+      return '¡Eso es! Primero la persona; los datos solo repiten lo que ella puede leer.';
+    },
+    'SEO-6.4.3': function (doc) {
+      var l = cosas(doc);
+      sinInventos(l);
+      sinPreguntas(l);
+      curso(doc, l, 'Curso de Linux', 'Domina la terminal con prácticas guiadas.');
+      academia(deTipo(l, 'Organization'));
+      return '¡Nivel completado! Tus datos son válidos, están completos y dicen la verdad.';
     }
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
