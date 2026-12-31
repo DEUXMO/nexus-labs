@@ -594,6 +594,8 @@
   }
 
   function validar(id, archivos) {
+    // Los retos del módulo SEO y GEO miran el HTML sin abrir la página: viven en seo.js.
+    if (/^SEO-/.test(id) && root.SeoComprobar) return root.SeoComprobar.validar(id, archivos);
     if (IDS.indexOf(id) < 0) return Promise.resolve({ ok: false, msg: 'No existe validador para el reto ' + id + '.' });
     return new Promise(function (listo) {
       var caja = document.createElement('iframe');

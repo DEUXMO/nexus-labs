@@ -116,7 +116,7 @@ for (const vista of vistas) {
     const principales = await page.locator('.portada .boton-principal:visible').count();
     ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
-    ok(`${id}: 7 rutas`, rutas === 7, String(rutas));
+    ok(`${id}: 8 rutas`, rutas === 8, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
     ok(`${id}: cada ruta enlaza a su página`, enlazadas === 7, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
@@ -289,7 +289,7 @@ for (const vista of vistas) {
     await otra.close();
   }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 7 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 7);
+  ok(`${id}: inicio con 5 niveles y 8 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 8);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -703,7 +703,7 @@ for (const vista of vistas) {
     const datosAbierta = (await page.locator('#titulo-pronto').count()) === 0;
     await ir(page, BASE + '/rutas/seguridad');
     const segAbierta = (await page.locator('#titulo-pronto').count()) === 0;
-    ok(`${id}: las 7 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
+    ok(`${id}: las 8 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
@@ -981,6 +981,20 @@ if (process.env.WEB === '1') {
       return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
     }, lotesWeb);
     ok(`${id}: ${lotesWeb.length} respuestas de Web se corrigen bien usando la página de verdad`, malosWeb.length === 0, malosWeb.join(' | '));
+
+    // SEO y GEO usa el mismo taller: seo.js lee el HTML como un buscador. Cada solución aprueba y cada trampa se rechaza.
+    const casosSeo = leer('../entornos/seo/soluciones.json');
+    const lotesSeo = leer('../../internal/contenido/seo/SEO-1.json').retos.flatMap((r) => {
+      const c = casosSeo[r.id];
+      const caso = (archivos, espera) => ({ id: r.id, archivos: { ...r.inicial, ...archivos }, espera });
+      return [caso({}, false), caso(c.files, true), ...(c.otras || []).map((a) => caso(a, true)), ...c.bad.map((a) => caso(a, false))];
+    });
+    const malosSeo = await marcoWeb.locator('html').evaluate(async (_, lotes) => {
+      const res = [];
+      for (const l of lotes) res.push(await globalThis.WebComprobar.validar(l.id, l.archivos));
+      return res.map((x, i) => (x.ok === lotes[i].espera ? '' : `${lotes[i].id} espera ${lotes[i].espera}: ${x.msg}`)).filter(Boolean);
+    }, lotesSeo);
+    ok(`${id}: ${lotesSeo.length} respuestas de SEO y GEO se corrigen bien`, malosSeo.length === 0, malosSeo.join(' | '));
 
     await page.click('#comprobar');
     await page.waitForSelector('#resultado.aula-resultado-exito', { timeout: 10000 });

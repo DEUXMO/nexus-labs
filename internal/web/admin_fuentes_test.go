@@ -31,7 +31,7 @@ func TestAdminFuentes(t *testing.T) {
 		return res.StatusCode, res.Header.Get("Location")
 	}
 
-	admin.debe("/admin/fuentes", []string{"Todavía no se ha revisado ninguna fuente", "Sin revisar", "PostgreSQL", "03 · Bases de datos"}, []string{"Ya lo revisé"})
+	admin.debe("/admin/fuentes", []string{"Todavía no se ha revisado ninguna fuente", "Sin revisar", "PostgreSQL", "04 · Bases de datos"}, []string{"Ya lo revisé"})
 	admin.debe("/admin", []string{"0 por revisar", "Todavía no se ha hecho la primera revisión"}, []string{"En preparación"})
 
 	dia := time.Date(2026, 12, 25, 6, 0, 0, 0, time.UTC)

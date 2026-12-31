@@ -1,0 +1,54 @@
+'use strict';
+
+// Módulo SEO y GEO: cada reto tiene su comprobación en seo.js, su solución y sus trampas.
+// Las comprobaciones leen el HTML con DOMParser, que no existe en Node: la corrección de verdad
+// corre en el navegador (tests/ui/smoke.mjs con WEB=1). Si jsdom está instalado, también corre aquí.
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const raiz = path.resolve(__dirname, '..', '..', '..');
+const dirContenido = path.join(raiz, 'internal', 'contenido', 'seo');
+const dirEntorno = path.join(raiz, 'internal', 'web', 'static', 'entornos', 'web');
+
+vm.runInThisContext(fs.readFileSync(path.join(dirEntorno, 'seo.js'), 'utf8'), { filename: 'seo.js' });
+assert(global.SeoComprobar, 'SeoComprobar no quedó expuesto');
+
+const indice = JSON.parse(fs.readFileSync(path.join(dirContenido, 'indice.json'), 'utf8'));
+const soluciones = JSON.parse(fs.readFileSync(path.join(__dirname, 'soluciones.json'), 'utf8'));
+const retos = indice.niveles.flatMap((n) => JSON.parse(fs.readFileSync(path.join(dirContenido, `${n.id}.json`), 'utf8')).retos);
+
+assert.deepStrictEqual(global.SeoComprobar.ids().sort(), retos.map((r) => r.id).sort(), 'seo.js debe tener una comprobación por reto, ni más ni menos');
+assert.deepStrictEqual(Object.keys(soluciones).sort(), retos.map((r) => r.id).sort(), 'soluciones.json debe tener un caso por reto');
+
+const casos = [];
+for (const reto of retos) {
+  assert.strictEqual(reto.entorno, 'web', `${reto.id}: se practica en el taller Web`);
+  assert.strictEqual(reto.comprobar.validador, reto.id, `${reto.id}: el validador lleva el id del reto`);
+  const sol = soluciones[reto.id];
+  assert(Array.isArray(sol.bad) && sol.bad.length > 0, `${reto.id}: falta al menos una trampa`);
+  const vistos = new Set([reto.inicial['index.html']]);
+  for (const [archivos, espera] of [[{}, false], [sol.files, true], ...(sol.otras || []).map((a) => [a, true]), ...sol.bad.map((a) => [a, false])]) {
+    for (const [nombre, texto] of Object.entries(archivos)) {
+      assert(['index.html', 'styles.css', 'app.js'].includes(nombre), `${reto.id}: archivo desconocido ${nombre}`);
+      assert(!vistos.has(texto), `${reto.id}: hay un caso repetido o igual al código inicial`);
+      vistos.add(texto);
+    }
+    casos.push({ id: reto.id, archivos: { ...reto.inicial, ...archivos }, espera });
+  }
+}
+
+let jsdom = null;
+try { jsdom = require('jsdom'); } catch (e) { /* no es dependencia del proyecto */ }
+if (!jsdom) {
+  console.log(`SEO OK: ${retos.length} retos con ${casos.length} casos listos para la prueba en navegador.`);
+} else {
+  global.DOMParser = new jsdom.JSDOM('').window.DOMParser;
+  Promise.all(casos.map((c) => global.SeoComprobar.validar(c.id, c.archivos))).then((res) => {
+    const mal = res.map((r, i) => (r.ok === casos[i].espera ? '' : `${casos[i].id} espera ${casos[i].espera}: ${r.msg}`)).filter(Boolean);
+    assert.deepStrictEqual(mal, [], mal.join('\n'));
+    console.log(`SEO OK: ${retos.length} retos y ${casos.length} casos corregidos bien (jsdom).`);
+  });
+}
