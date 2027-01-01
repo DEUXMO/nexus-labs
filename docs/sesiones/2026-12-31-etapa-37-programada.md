@@ -28,4 +28,4 @@
 ## Pendiente, fuera de este PR
 - Comprimir el CSS y el JS de la web (gzip), que el encargo de las 4 rutas pedía antes de esta: la página de inicio queda cerca de su límite de peso. Conviene hacerlo antes de Redes.
 - El número `010` de la portada, antes de la ruta 10.
-- Etapas 38 (Redes), 39 (Nube) y 40 (IA): sin maquetas todavía.
+- Etapas 38 (Redes), 39 (Nube) y 40 (IA): cada una en su propio PR, después de esta.
