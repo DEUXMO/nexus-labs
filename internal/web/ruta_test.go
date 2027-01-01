@@ -107,7 +107,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	n := navegadorConFlags(t, "aula")
 	_, body := n.get("/")
 	if !strings.Contains(body, `<a class="marca" href="/"`) || !strings.Contains(body, `href="/rutas/programacion">Programación</a>`) ||
-		!strings.Contains(body, "Empieza aquí") || strings.Count(body, `class="ruta ruta-mini"`) != 8 || strings.Contains(body, "fase 2") {
+		!strings.Contains(body, "Empieza aquí") || strings.Count(body, `class="ruta ruta-mini"`) != 9 || strings.Contains(body, "fase 2") {
 		t.Error("portada sin sesión: logo a la portada, rutas enlazadas y Programación disponible")
 	}
 	n.entrarComoAna()
@@ -116,13 +116,13 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 		t.Error("con sesión, el logo y el botón de la portada llevan al inicio")
 	}
 	_, body = n.get("/inicio")
-	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, `class="ruta ruta-tarjeta"`) != 8 || !strings.Contains(body, "Próximamente") {
+	if !strings.Contains(body, `href="/rutas/docker">Docker</a>`) || strings.Count(body, `class="ruta ruta-tarjeta"`) != 9 || !strings.Contains(body, "Próximamente") {
 		t.Error("en el inicio, las rutas enlazan y las que no tienen curso dicen «Próximamente»")
 	}
 
 	apagada := navegadorConFlags(t, "")
 	_, body = apagada.get("/")
-	if strings.Contains(body, "Disponible") || strings.Contains(body, "Empieza aquí") || strings.Count(body, `pildora-pronto">Próximamente</span>`) != 8 {
+	if strings.Contains(body, "Disponible") || strings.Contains(body, "Empieza aquí") || strings.Count(body, `pildora-pronto">Próximamente</span>`) != 9 {
 		t.Error("con el aula apagada ninguna ruta está disponible")
 	}
 
@@ -130,7 +130,7 @@ func TestRutasEnlazadasYLogo(t *testing.T) {
 	varias := navegadorConFlags(t, "aula,entorno-docker")
 	_, body = varias.get("/")
 	if strings.Count(body, `<span class="ruta-pildora">Disponible</span>`) != 1 ||
-		strings.Count(body, `pildora-pronto">Próximamente</span>`) != 6 {
+		strings.Count(body, `pildora-pronto">Próximamente</span>`) != 7 {
 		t.Error("con Docker abierto, la portada distingue las rutas disponibles de las que vienen")
 	}
 }

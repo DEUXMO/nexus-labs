@@ -2,7 +2,7 @@
 // Retos de QA con el pytest y el coverage que usa el navegador: cada reto aprueba con su solución y no con el código
 // inicial ni con las respuestas con un error típico («mal»). También lo que el aula enseña: línea, esperado y obtenido,
 // cobertura, mutación y propiedades.
-// Uso: node tests/entornos/qa/probar.cjs [QA-n]
+// Uso: node tests/entornos/qa/probar.cjs [QA-n | motor]   (sin nada, todo)
 
 const assert = require('assert');
 const fs = require('fs');
@@ -70,7 +70,7 @@ function cargar(archivo) {
     }
   }
 
-  if (!filtro) {
+  if (!filtro || filtro === 'motor') {
     // ---------- Lo que se enseña de cada prueba ----------
     const uno = (codigo, reglas = {}) => qa.ejecutar(reglas, { 'envio.py': ENVIO, 'test_envio.py': codigo });
     let r = uno('from envio import costo_envio\n\ndef test_tarifa():\n    print("hola")\n    assert costo_envio(50000, False) == 5\n\ndef test_socio():\n    assert costo_envio(1, True) == 0\n');

@@ -542,8 +542,8 @@ func (s *Server) motoresReales() []adminMotor {
 	for _, r := range slices.Backward(s.lista) { // Linux, Git y SQL: el orden que siempre tuvo el panel
 		c := s.cursos[r.Slug]
 		p := c.Ficha.MotorReal
-		if p == nil {
-			continue
+		if p == nil { // sin simulador que sustituir: el entorno de la ruta ya es el programa de verdad
+			p = &contenido.MotorReal{Entorno: c.Entorno}
 		}
 		f, ok := s.entornos[p.Entorno]
 		if !ok || f.MotorReal == nil {

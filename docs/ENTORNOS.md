@@ -82,6 +82,7 @@ Aula (código principal)                      Entorno (caja aislada)
 | Git real (`git-vm/`: Git 2.47 en la máquina de `linux-vm`, CSP `worker-wasm`; mismos escenarios y validadores que el simulador) | Git | Etapa 31 · `entorno-git-vm`, apagado: solo administradores (48 retos, `tests/entornos/git-vm/probar.mjs`; receta en `scripts/entorno-git-vm/`) |
 | Terminal Linux (`linux-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Linux | P3 Ola 4 · `entorno-linux` (72 retos `LIN-1…16`; `LIN-12`, sed y awk, se aprende tras `LIN-6`, y `LIN-13` a `LIN-16`, scripts, respaldos, administración, cron y ssh, tras `LIN-10`; `LIN-11` es el proyecto final, `tests/entornos/linux/probar.cjs`) |
 | Laboratorio de Seguridad (`seguridad-sim.js` + `comprobar.js`, CSP `estricto`, `panel_propio: true`) | Ciberseguridad | P3 Ola 5 · `entorno-seguridad` (64 retos `SEG-1…16`, `tests/entornos/seguridad/probar.cjs`; `SEG-19` usa la terminal Linux y `SEG-20` el editor de Python) |
+| Aula de pruebas (`motor.py` con pytest 9.2.0 y coverage 7.18.1 sobre el Pyodide de `programacion`, `comprobar.js`, CSP `worker-wasm`, `panel_propio: true`) | Pruebas y Calidad (QA) | Etapa 37 · `entorno-qa` (40 retos `QA-1…10`, `tests/entornos/qa/probar.cjs`; primera descarga 8,4 MB; 10 s como máximo cada vez que corre pytest) |
 
 ## Añadir un lenguaje a Programación
 

@@ -994,3 +994,23 @@ func TestRetosQueUsanElEntornoDeOtraRuta(t *testing.T) {
 		}
 	}
 }
+
+// El aula de QA corre pytest de verdad: no es un simulador, y su página deja usar el trabajador y WebAssembly.
+func TestEntornoQA(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	if res, _ := apagado.get("/aula/qa/QA-2.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("con entorno-qa apagado esperaba 404, obtuve %d", res.StatusCode)
+	}
+	encendido := navegadorConFlags(t, "aula,entorno-qa")
+	encendido.entrarComoAna()
+	encendido.debe("/aula/qa/QA-2.1.1", []string{`data-panel-propio="si"`, `data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Python 3.14 · pytest 9.2", "En tu navegador"}, []string{"Simulador"})
+	res, _ := encendido.get("/static/entornos/qa/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "worker-src blob:") {
+		t.Errorf("entorno de QA: %d, CSP %q", res.StatusCode, csp)
+	}
+	res, _ = encendido.get("/static/entornos/qa/paquetes-1.0.0/pytest-9.2.0-py3-none-any.whl")
+	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.Header.Get("Access-Control-Allow-Origin") != "*" {
+		t.Errorf("paquete de pytest: %d, %v", res.StatusCode, res.Header)
+	}
+}

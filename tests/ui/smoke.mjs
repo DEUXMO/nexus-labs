@@ -166,9 +166,9 @@ for (const vista of vistas) {
     const principales = await page.locator('.portada .boton-principal:visible').count();
     ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
-    ok(`${id}: 8 rutas`, rutas === 8, String(rutas));
+    ok(`${id}: 9 rutas`, rutas === 9, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
-    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 8, String(enlazadas));
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 9, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -342,7 +342,7 @@ for (const vista of vistas) {
     await otra.close();
   }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 8 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 8);
+  ok(`${id}: inicio con 5 niveles y 9 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 9);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -2048,6 +2048,158 @@ if (process.env.ADMIN === '1') {
   }
 }
 
+// Aula de QA (interruptor entorno-qa): pytest y coverage de verdad. Python se descarga aquí, así que va en la mitad que
+// tiene menos recorridos, con las dos vistas a la vez.
+if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
+  const sol = JSON.parse(readFileSync(new URL('../entornos/qa/soluciones.json', import.meta.url)));
+  await Promise.all(vistas.map(async (vista) => {
+    const id = `qa-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna QA', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+    await ir(page, BASE + '/rutas/qa');
+    ok(`${id}: la ruta muestra 4 partes y 10 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 && (await page.locator('.tarjeta-nivel').count()) === 10 && (await page.locator('#lenguaje').count()) === 0);
+    await captura('ruta');
+
+    const marco = page.frameLocator('#entorno');
+    const editor = marco.locator('#codigo');
+    const cuerpo = marco.locator('#res-cuerpo');
+    const abrir = async (reto) => {
+      await ir(page, `${BASE}/aula/qa/${reto}`);
+      await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+      if (vista.isMobile) await page.click('#escribir');
+      await tallerDibujado(page);
+      await editor.waitFor({ state: 'visible' });
+    };
+    const verCodigo = async () => { if (vista.isMobile) await marco.locator('#vista-codigo').click(); };
+    // Nada se sale del ancho, ni en la página ni dentro del taller, y lo que se pulsa en el teléfono mide 44 px.
+    const medidas = async (donde) => {
+      const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const dentro = await marco.locator(':root').evaluate((r) => r.scrollWidth - r.clientWidth);
+      ok(`${id}: ${donde}: sin scroll horizontal`, fuera <= 0 && dentro <= 0, `${fuera}px, ${dentro}px`);
+      if (!vista.isMobile) return;
+      const bajos = await marco.locator('button, summary').evaluateAll((bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()));
+      ok(`${id}: ${donde}: todo lo que se pulsa mide 44 px`, bajos.length === 0, bajos.join(', '));
+    };
+
+    await abrir('QA-2.1.1');
+    ok(`${id}: abre con el archivo que se escribe, y el programa es de solo lectura`,
+      (await marco.locator('#archivos button').allInnerTexts()).map((x) => x.replace(/\s+/g, '')).join('|') === 'test_envio.pyEditable|envio.pySololectura' &&
+      (await editor.isEditable()));
+    await marco.locator('#archivos button').nth(1).click();
+    ok(`${id}: el programa no se puede cambiar`, !(await editor.isEditable()) && (await editor.inputValue()).includes('def costo_envio'));
+    await marco.locator('#archivos button').first().click();
+    await medidas('sin ejecutar');
+    await captura('sin-ejecutar');
+
+    // Un fallo dice la línea, lo esperado y lo obtenido.
+    await escribir(editor, sol['QA-2.1.1'].bien['test_envio.py'].replace('== 12000', '== 5'));
+    await page.click('#ejecutar');
+    await marco.locator('.carga, .prueba').first().waitFor({ timeout: 20000 });
+    if (await marco.locator('.carga').isVisible()) await captura('carga');
+    await marco.locator('.prueba.falla').waitFor({ timeout: 90000 });
+    const fallo = await marco.locator('.prueba.falla').innerText();
+    ok(`${id}: el fallo dice línea, esperado y obtenido`, /línea 7/.test(fallo) && /Esperado en tu prueba\s+5\s/.test(fallo) && /Obtenido del programa\s+12000/.test(fallo), fallo.replace(/\s+/g, ' '));
+    await medidas('con un fallo');
+    await captura('fallo');
+    await marco.locator('.ir-linea').click();
+    ok(`${id}: «Ir a la línea» vuelve al código con esa línea elegida`, (await editor.evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd))).includes('assert res == 5') &&
+      (await marco.locator('#numeros .con-error').innerText()) === '7');
+    if (vista.isMobile) {
+      ok(`${id}: en Código, una tira resume el resultado`, (await marco.locator('#tira').innerText()).includes('1 falla'));
+      await captura('tira');
+    }
+
+    // Las pruebas que no revisan nada no aprueban; las buenas, sí.
+    await escribir(editor, sol['QA-2.1.1'].bien['test_envio.py']);
+    await page.click('#comprobar');
+    await page.locator('#resultado.aula-resultado-exito').waitFor({ timeout: 30000 });
+    ok(`${id}: QA-2.1.1 aprueba y enseña los defectos que detectó`, (await marco.locator('.defectos li').count()) > 0);
+    await captura('aprobado');
+
+    await abrir('QA-3.3.1');
+    await page.click('#comprobar');
+    await marco.locator('.tarjeta.aviso .dif').waitFor({ timeout: 90000 });
+    const falso = await cuerpo.innerText();
+    ok(`${id}: todo en verde, pero no detecta el programa defectuoso`, falso.includes('no detectan el programa defectuoso') && falso.includes('total > 100000') && falso.includes('Qué falta') &&
+      (await page.locator('#resultado.aula-resultado-error').count()) === 1, falso.replace(/\s+/g, ' ').slice(0, 300));
+    await medidas('falso verde');
+    await captura('falso-verde');
+
+    // Errores: de escritura, sin pruebas y un bucle que no termina. El código sigue ahí.
+    await verCodigo();
+    const roto = 'from envio import costo_envio\n\ndef test_a():\n    assert costo_envio(50000, False == 12000\n';
+    await escribir(editor, roto);
+    await page.click('#ejecutar');
+    await cuerpo.getByText('Error de escritura en test_envio.py (línea 4)').waitFor({ timeout: 30000 });
+    await captura('error-escritura');
+    await verCodigo();
+    await escribir(editor, 'def revisar():\n    assert True\n');
+    await page.click('#ejecutar');
+    await cuerpo.getByText('No se encontró ninguna prueba').waitFor({ timeout: 30000 });
+    await verCodigo();
+    const sinFin = 'def test_sin_fin():\n    while True:\n        pass\n';
+    await escribir(editor, sinFin);
+    await page.click('#ejecutar');
+    await cuerpo.getByText('Se cortó a los 10 segundos').waitFor({ timeout: 40000 });
+    await verCodigo();
+    ok(`${id}: error de escritura, sin pruebas y bucle sin fin avisan sin borrar el código`, (await editor.inputValue()) === sinFin);
+    await recargar(page);
+    await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+    if (vista.isMobile) await page.click('#escribir');
+    ok(`${id}: al recargar sigue lo escrito`, (await editor.inputValue()) === sinFin);
+
+    // Cobertura: lo que mide coverage. Mutación: el cambio que se escapa.
+    await abrir('QA-7.3.1');
+    await page.click('#ejecutar');
+    await marco.locator('.lineas').waitFor({ timeout: 90000 });
+    ok(`${id}: la cobertura enseña líneas, ramas y su marca`, (await marco.locator('.medida').count()) === 2 && (await marco.locator('.lineas li.bien').count()) >= 5 && (await marco.locator('.tabla tbody tr').count()) === 1);
+    await medidas('cobertura');
+    await captura('cobertura');
+    await abrir('QA-8.1.1');
+    await page.click('#ejecutar');
+    await marco.locator('.cambio').first().waitFor({ timeout: 90000 });
+    ok(`${id}: la mutación enseña 4 cambios y el que se escapó`, (await marco.locator('.cambio').count()) === 4 && (await marco.locator('.tarjeta.mal .cambio').innerText()) === 'return 12000 → return 0');
+    await medidas('mutación');
+    await captura('mutacion');
+    await marco.locator('#res-pestanas button').first().click();
+    ok(`${id}: las pestañas del resultado cambian`, (await marco.locator('.prueba').count()) === 4);
+
+    if (!vista.isMobile) {
+      // Sin conexión con los paquetes: avisa, ofrece reintentar y el código no se pierde.
+      await ctx.route('**/entornos/qa/paquetes-1.0.0/**', (r) => r.abort());
+      const sinRed = await ctx.newPage();
+      await ir(sinRed, `${BASE}/aula/qa/QA-3.3.1`);
+      await sinRed.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
+      const m2 = sinRed.frameLocator('#entorno');
+      await sinRed.click('#ejecutar');
+      const aviso = await m2.locator('.reintentar').waitFor({ timeout: 60000 }).then(() => true, () => false);
+      ok(`${id}: si los paquetes no bajan, ofrece reintentar`, aviso && (await sinRed.evaluate(() => !document.getElementById('ejecutar').disabled)));
+      await sinRed.screenshot({ path: `${OUT}${id}-sin-paquetes.png`, fullPage: true });
+      await ctx.unroute('**/entornos/qa/paquetes-1.0.0/**');
+      if (aviso) {
+        await m2.locator('.reintentar').click();
+        ok(`${id}: al reintentar, las pruebas corren`, await m2.locator('.prueba').first().waitFor({ timeout: 90000 }).then(() => true, () => false));
+      }
+      await sinRed.close();
+    }
+
+    await page.click('#boton-tema');
+    await captura('mutacion-claro');
+    const graves = errores.filter((t) => !t.includes('NS_BINDING_ABORTED') && !/data:/.test(t));
+    ok(`${id}: consola sin errores`, graves.length === 0, graves.join(' | '));
+    await ctx.close();
+  }));
+}
+
 // Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
 // hace su nivel y vuelve a donde estaba.
 const submodulos = [
@@ -2338,7 +2490,7 @@ if (process.env.CATALOGO) {
     await ir(page, OTRO + '/');
     const tarjetas = await page.locator('.rutas-ocho > .ruta-mini').evaluateAll((ts) => ts.map((t) => ({ fila: Math.round(t.getBoundingClientRect().top), etiqueta: t.querySelector('.ruta-pildora').getBoundingClientRect().height })));
     const porFila = tarjetas.filter((t) => t.fila === tarjetas[0].fila).length;
-    ok(`${id}: la portada reparte las 8 rutas sin huecos`, tarjetas.length === 8 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
+    ok(`${id}: la portada reparte las 9 rutas`, tarjetas.length === 9 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
     await ir(page, OTRO + '/rutas/datos');
     ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
     await page.click('.lenguaje-opcion:has(input[value="my"])');

@@ -116,6 +116,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 64 retos SEG-1..16 aprueban con su solución, rechazan el estado inicial y trampas, bloquean destinos fuera de RFC 5737 y pasan smoke.mjs en Chrome, Firefox y WebKit sin errores",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-qa": {
+		Descripcion: "Aula de pruebas y calidad: pytest y coverage de verdad sobre Python en el navegador, con retos QA-1..10 (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 40 retos QA-1..10 aprueban con su solución, rechazan el estado inicial y las pruebas que no detectan nada, y la primera descarga termina en un Android de gama baja",
+		Revisar:     "2027-06-30",
+	},
 	"recuperar-clave": {
 		Descripcion: "«¿Olvidaste tu contraseña?»: enlace por correo (Brevo) para crear una nueva",
 		Dueno:       "DEUXMO",
