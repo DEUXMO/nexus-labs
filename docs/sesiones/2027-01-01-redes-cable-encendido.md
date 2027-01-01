@@ -22,9 +22,11 @@
 - Un teléfono real.
 
 ## La pestaña que no cambiaba (solo en la CI, Chrome en tamaño de teléfono)
-- Falló tres veces ese día: dos en la pestaña Mapa de Redes y una en la pestaña Código de QA. Siempre igual: justo después de una captura de la página entera, el toque en una pestaña del taller no cambió nada.
-- Lo más probable es lo que `smoke.mjs` ya explicaba en `tallerDibujado`: el taller vive en otro proceso, y un toque del robot se pierde si aún no está dibujado. No está confirmado: aquí no se pudo repetir ni una vez (19 vueltas de Redes, 149 toques en QA y 1.216 en una página mínima).
-- Ahora la prueba espera al taller antes de tocar sus pestañas en QA, Redes, Nube e IA, como ya hacía al abrir un reto. No se repite ni se salta nada: si la pestaña no cambia, falla igual, y dice qué llegó a la página.
+- Falló cuatro veces ese día: dos en la pestaña Mapa de Redes y dos en la pestaña Código de QA. Siempre en el toque de después de una foto de la página entera.
+- Se añadió un rastro a la prueba, y dijo «no llegó ningún toque»: el taller no recibió nada, y cinco segundos después tampoco. El robot toca, pero Chrome no lo entrega al taller, que vive en otro proceso.
+- Esperar a que el taller se dibujara no lo arregló (se probó y se quitó). Ahora, en Chrome con tamaño de teléfono y con el taller abierto, la foto es de lo que cabe en la pantalla y no de la página entera. Las comprobaciones son las mismas.
+- Que la foto sea la causa se deduce de que las cuatro veces fue justo después de una; en local no se pudo repetir.
+- Si vuelve a pasar, la prueba falla y dice qué llegó a la página.
 
 ## Otros dos fallos pequeños, vistos al buscar ese
 - **Al girar el teléfono** con el Mapa de Redes o el Tablero de Nube abierto y volver, la página se quedaba en Terminal. Ahora recuerda la pestaña elegida.

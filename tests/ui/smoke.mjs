@@ -101,11 +101,17 @@ async function tallerDibujado(page) {
   return marco;
 }
 
-// El 1 de enero de 2027, en la CI y solo en Chrome con tamaño de teléfono, tres veces un toque en una pestaña del taller no
-// cambió lo que se veía, siempre justo después de una captura de la página entera: también hay que esperar a que el taller se
-// dibuje. Si aun así no cambia, la prueba falla, y el rastro dice qué toques y cambios de tamaño llegaron a la página.
-async function pestanaSeVe(id, nombre, page, pestana, panel) {
-  const marco = await tallerDibujado(page);
+// La foto de la página entera. En Chrome con tamaño de teléfono y el taller abierto, solo lo que cabe en la pantalla: para
+// fotografiar lo demás Chrome rehace la página por dentro, y a veces el taller, que vive en otro proceso, deja de recibir los
+// toques del robot. El 1 de enero de 2027 falló así en la CI cuatro veces, siempre en el toque de después de una foto, y el
+// rastro lo dijo: «no llegó ningún toque». A un estudiante no le pasa: nadie fotografía la página entera mientras practica.
+async function fotografiar(page, vista, archivo) {
+  const taller = (await page.locator('#entorno').count()) > 0;
+  await page.screenshot({ path: archivo, fullPage: !(NAVEGADOR === 'chromium' && vista.isMobile && taller) });
+}
+
+// Toca una pestaña del taller y espera a ver su panel. Si no cambia, la prueba falla y el rastro dice qué llegó a la página.
+async function pestanaSeVe(id, nombre, marco, pestana, panel) {
   await marco.locator(':root').evaluate((r) => {
     const t = r.querySelector('#taller'), w = r.ownerDocument.defaultView;
     const anota = (x) => { w.rastro.push(`${Math.round(w.performance.now() - w.rastroDesde)} ms ${x} [${t.dataset.vista}, ${w.innerWidth}x${w.innerHeight}]`); };
@@ -120,7 +126,6 @@ async function pestanaSeVe(id, nombre, page, pestana, panel) {
   const bien = await panel.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
   if (bien) return true;
   ok(`${id}: la pestaña ${nombre} enseña lo suyo`, false, await marco.locator(':root').evaluate((r) => r.ownerDocument.defaultView.rastro.join(' · ') || 'no llegó ningún toque'));
-  await pestana.click();
   return false;
 }
 
@@ -2116,7 +2121,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna QA', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2136,7 +2141,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       await tallerDibujado(page);
       await editor.waitFor({ state: 'visible' });
     };
-    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', page, marco.locator('#vista-codigo'), editor); };
+    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', marco, marco.locator('#vista-codigo'), editor); };
     // Nada se sale del ancho, ni en la página ni dentro del taller, y lo que se pulsa en el teléfono mide 44 px.
     const medidas = async (donde) => {
       const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -2275,7 +2280,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna Redes', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2293,7 +2298,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       if (vista.isMobile) await page.click('#escribir');
       await listo();
     };
-    const ver = async (v) => { await tallerDibujado(page); await marco.locator(`#tab-${v}`).click(); };
+    const ver = async (v) => { await marco.locator(`#tab-${v}`).click(); };
     // Cada orden espera a que la consola termine: la página lo cuenta en el aviso o en el mapa.
     const teclear = async (t) => { await ver('terminal'); await marco.locator('.xterm-helper-textarea').focus(); await page.keyboard.type(t + '\n'); };
     const mapaDice = (t) => marco.locator('#mapa-estado', { hasText: t }).waitFor({ state: 'attached', timeout: 40000 }).then(() => true, () => false);
@@ -2351,7 +2356,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await marco.locator('#tab-reglas').press('ArrowLeft');
     ok(`${id}: las pestañas van con las flechas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody tr').count()) >= 8);
     if (vista.isMobile) {
-      if (await pestanaSeVe(id, 'Mapa', page, marco.locator('#tab-mapa'), marco.locator('#mapa'))) ok(`${id}: la pestaña Mapa enseña el mapa`, true);
+      if (await pestanaSeVe(id, 'Mapa', marco, marco.locator('#tab-mapa'), marco.locator('#mapa'))) ok(`${id}: la pestaña Mapa enseña el mapa`, true);
       // Al girar el teléfono el mapa va encima de la terminal; al volver, sigue en su pestaña.
       const recto = page.viewportSize();
       await page.setViewportSize({ width: recto.height, height: recto.width });
@@ -2423,7 +2428,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 1)) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna Nube', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2440,7 +2445,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 1)) {
       if (vista.isMobile) await page.click('#escribir');
       await listo();
     };
-    const ver = async (v) => { await tallerDibujado(page); await marco.locator(`#tab-${v}`).click(); };
+    const ver = async (v) => { await marco.locator(`#tab-${v}`).click(); };
     const teclear = async (t) => { await ver('terminal'); await marco.locator('.xterm-helper-textarea').focus(); await page.keyboard.type(t + '\n'); };
     const tableroDice = (t) => marco.locator('#tablero-estado', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
     const avisoDice = (t) => marco.locator('#aviso-titulo', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
@@ -2542,7 +2547,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna IA', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2554,7 +2559,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
     const marco = page.frameLocator('#entorno');
     const editor = marco.locator('#codigo');
     const cuerpo = marco.locator('#res-cuerpo');
-    const pestana = async (n) => { await tallerDibujado(page); await marco.locator('#res-pestanas button', { hasText: n }).click(); };
+    const pestana = (n) => marco.locator('#res-pestanas button', { hasText: n }).click();
     const abrir = async (reto) => {
       await ir(page, `${BASE}/aula/ia/${reto}`);
       await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -2562,7 +2567,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
       await tallerDibujado(page);
       await editor.waitFor({ state: 'visible' });
     };
-    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', page, marco.locator('#vista-codigo'), editor); };
+    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', marco, marco.locator('#vista-codigo'), editor); };
     const resolver = async (reto) => { await verCodigo(); await escribir(editor, Object.values(sol[reto].bien)[0]); };
     // Espera a que termine: el panel dice cómo acabó.
     const acaba = (texto) => marco.locator('#etiquetas .pastilla', { hasText: texto }).waitFor({ timeout: 90000 });
