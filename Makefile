@@ -40,6 +40,7 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/linux/probar.cjs
 	node tests/entornos/seguridad/probar.cjs
 	printf '%s\n' motor QA-1 QA-2 QA-3 QA-4 QA-5 QA-6 QA-7 QA-8 QA-9 QA-10 | xargs -P 4 -I{} node tests/entornos/qa/probar.cjs {}
+	node tests/entornos/ia/probar.cjs
 	node tests/entornos/programacion/cobol/probar.cjs
 	node tests/entornos/programacion/ensamblador/probar.cjs
 	node tests/entornos/programacion/c/probar.cjs

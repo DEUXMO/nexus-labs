@@ -1,0 +1,192 @@
+{
+  "id": "IA-4",
+  "nombre": "Respuestas con forma: JSON Schema",
+  "pasos": [
+    "Leer JSON",
+    "Tu primer esquema",
+    "Valores permitidos",
+    "Pedir la corrección"
+  ],
+  "retos": [
+    {
+      "id": "IA-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Lee el JSON sin romperte",
+      "explicacion": "Una respuesta en prosa sirve para una persona. Para que la use un **programa**, se le pide al modelo que conteste en JSON.\n\nPero un modelo escribe texto, no datos. A veces envuelve el JSON entre líneas de tres comillas invertidas, a veces se corta a la mitad y a veces contesta en prosa. Tu programa no puede caerse por eso.",
+      "ejemplo": "import json\n\njson.loads('{\"dias\": 30}')    # {'dias': 30}\njson.loads('Son 30 días')     # lanza json.JSONDecodeError\n\"```json\\n{}\\n```\".removeprefix(\"```json\").removesuffix(\"```\")",
+      "tarea": "Completa `leer(respuesta)` en `lectura.py`. Devuelve el diccionario si la respuesta es JSON, también cuando viene envuelto entre marcas, como en el ejemplo. Si no se puede leer, o no es un objeto `{…}`, devuelve `None`.",
+      "pista": "Limpia con `.strip()`, `.removeprefix(…)` y `.removesuffix(…)`. Mete `json.loads` en un `try` con `except json.JSONDecodeError`. Al final, comprueba `isinstance(dato, dict)`.",
+      "inicial": {
+        "lectura.py": "import json\n\n\ndef leer(respuesta):\n    return json.loads(respuesta)\n",
+        "probar.py": "from lectura import leer\nfrom nexus_ia import Modelo\nfrom respuestas import RESPUESTAS\n\nmodelo = Modelo(RESPUESTAS)\nfor pregunta in [\"¿Cuántos días para devolver?\", \"¿Cuánto tarda el envío?\", \"¿Hay garantía?\"]:\n    print(pregunta, \"→\", leer(modelo.responder(pregunta)))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"devolver\"], \"dice\": '{\"respuesta\": \"30 días\", \"cita\": \"DOC-04\"}'},\n    {\"si\": [\"envío\"], \"dice\": '```json\\n{\"respuesta\": \"5 días\", \"cita\": \"DOC-01\"}\\n```'},\n    {\"si\": [], \"dice\": \"Claro. La garantía es de 12 meses.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "JSON limpio y envuelto",
+            "codigo": "from lectura import leer\nigual(leer('{\"a\": 1}'),{'a':1},'Con JSON limpio')\nigual(leer('```json\\n{\"a\": 1}\\n```'),{'a':1},'Con JSON envuelto entre marcas')\nigual(leer('\\n```json\\n{\"a\": 1}\\n```  \\n'),{'a':1},'Con espacios alrededor')\n",
+            "falta": "Quita las marcas de los extremos antes de leerlo."
+          },
+          {
+            "nombre": "Lo que no es JSON no rompe nada",
+            "codigo": "from lectura import leer\nfor x in ('Son 30 días','{\"a\": ',''):\n    debe(leer(x) is None,'Con `'+repr(x)+'` tiene que devolver **None**.')\n",
+            "falta": "Atrapa `json.JSONDecodeError` y devuelve `None`."
+          },
+          {
+            "nombre": "Tiene que ser un objeto",
+            "codigo": "from lectura import leer\nfor x in ('[1, 2]','30','null','\"hola\"'):\n    debe(leer(x) is None,'`'+x+'` es JSON, pero no es un objeto: tiene que devolver **None**.')\n",
+            "falta": "`[1, 2]` y `30` también son JSON. Comprueba `isinstance(dato, dict)`."
+          }
+        ]
+      },
+      "exito": "Pase lo que pase, tu programa recibe un diccionario o un `None`. Nunca una sorpresa."
+    },
+    {
+      "id": "IA-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Di qué forma esperas",
+      "explicacion": "Que sea JSON no basta: puede faltar un campo o venir «treinta» donde esperabas un número. **JSON Schema** es una forma estándar de escribir qué esperas.\n\nEs un diccionario con reglas: `type` dice el tipo, `properties` describe cada campo y `required` dice cuáles no pueden faltar. Ojo: un campo en `properties` es **opcional** mientras no esté en `required`.",
+      "ejemplo": "LIBRO = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"titulo\": {\"type\": \"string\"},\n        \"paginas\": {\"type\": \"integer\"},\n    },\n    \"required\": [\"titulo\"],   # paginas puede faltar\n}",
+      "tarea": "Escribe en `esquema.py` el esquema de una respuesta: `respuesta` (texto), `cita` (texto) y `dias` (número entero). `respuesta` y `cita` son obligatorios; `dias` puede faltar.",
+      "pista": "Parte del ejemplo. Los textos son `\"string\"` y el entero `\"integer\"`.",
+      "inicial": {
+        "esquema.py": "ESQUEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"respuesta\": {\"type\": \"string\"},\n    },\n}\n",
+        "probar.py": "import json\n\nfrom esquema import ESQUEMA\nfrom nexus_ia import validar\n\nfor texto in [\n    '{\"respuesta\": \"30 días\", \"cita\": \"DOC-04\", \"dias\": 30}',\n    '{\"respuesta\": \"30 días\"}',\n    '{\"respuesta\": \"30 días\", \"cita\": \"DOC-04\", \"dias\": \"treinta\"}',\n]:\n    print(texto)\n    print(\"  \", validar(json.loads(texto), ESQUEMA) or \"Cumple\")\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Acepta lo correcto",
+            "codigo": "from esquema import ESQUEMA\nfor d in ({'respuesta':'a','cita':'DOC-1','dias':3},{'respuesta':'a','cita':'DOC-1'}):\n    p=ia.validar(d,ESQUEMA)\n    debe(not p,'Rechaza `'+json.dumps(d)+'`, que está bien: '+'; '.join(p))\n",
+            "falta": "`dias` es opcional: no va en `required`."
+          },
+          {
+            "nombre": "Nota lo que falta",
+            "codigo": "from esquema import ESQUEMA\nfor d,c in (({'respuesta':'a'},'cita'),({'cita':'DOC-1'},'respuesta')):\n    debe(ia.validar(d,ESQUEMA),'Acepta una respuesta **sin '+c+'**. Ponlo en `required`.')\n",
+            "falta": "`required` es una lista con los nombres de los campos obligatorios."
+          },
+          {
+            "nombre": "Nota los tipos",
+            "codigo": "from esquema import ESQUEMA\nfor d,c in (({'respuesta':'a','cita':4},'una cita que es un número'),({'respuesta':'a','cita':'x','dias':'treinta'},'«treinta» en dias'),({'respuesta':'a','cita':'x','dias':2.5},'2.5 en dias'),({'respuesta':None,'cita':'x'},'una respuesta vacía (null)'),(['a'],'una lista en lugar de un objeto')):\n    debe(ia.validar(d,ESQUEMA),'Acepta '+c+'. Revisa los tipos.')\n",
+            "falta": "Cada campo lleva su `type`: `string`, `string` e `integer`."
+          }
+        ]
+      },
+      "exito": "Ya no hay que adivinar si una respuesta sirve: lo dice el esquema."
+    },
+    {
+      "id": "IA-4.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Solo valores permitidos",
+      "explicacion": "Un asistente clasifica los mensajes de los clientes y otro programa los reparte. Si el modelo inventa la categoría «quejas varias», ese mensaje no le llega a nadie.\n\nTres reglas cierran la puerta: `enum` es la lista de valores permitidos, `minimum` y `maximum` ponen límites a un número, y `additionalProperties: False` rechaza los campos que no pediste.",
+      "ejemplo": "{\"type\": \"string\", \"enum\": [\"rojo\", \"verde\"]}\n{\"type\": \"integer\", \"minimum\": 1, \"maximum\": 5}",
+      "tarea": "Completa `ESQUEMA` en `esquema.py`: `categoria` solo puede ser `envio`, `devolucion` o `garantia`; `prioridad` es un entero de 1 a 3. Los dos son obligatorios y no se admite ningún otro campo.",
+      "pista": "`additionalProperties` va al lado de `required`, no dentro de un campo. En Python se escribe `False`, con mayúscula.",
+      "inicial": {
+        "esquema.py": "ESQUEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"categoria\": {\"type\": \"string\"},\n        \"prioridad\": {\"type\": \"integer\"},\n    },\n    \"required\": [\"categoria\", \"prioridad\"],\n}\n",
+        "probar.py": "import json\n\nfrom esquema import ESQUEMA\nfrom nexus_ia import Modelo, validar\nfrom respuestas import RESPUESTAS\n\nmodelo = Modelo(RESPUESTAS)\nfor mensaje in [\"Mi paquete no llega\", \"Qué mal servicio\", \"Se rompió a los dos días\"]:\n    texto = modelo.responder(mensaje)\n    print(mensaje, \"→\", texto)\n    print(\"  \", validar(json.loads(texto), ESQUEMA) or \"Cumple\")\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"no llega\"], \"dice\": '{\"categoria\": \"envio\", \"prioridad\": 2}'},\n    {\"si\": [\"mal servicio\"], \"dice\": '{\"categoria\": \"quejas varias\", \"prioridad\": 9}'},\n    {\"si\": [\"rompió\"], \"dice\": '{\"categoria\": \"garantia\", \"prioridad\": 1, \"regalo\": \"cupón\"}'},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Acepta lo correcto",
+            "codigo": "from esquema import ESQUEMA\nfor c in ('envio','devolucion','garantia'):\n    for n in (1,3):\n        p=ia.validar({'categoria':c,'prioridad':n},ESQUEMA)\n        debe(not p,f'Rechaza {c} con prioridad {n}, que está bien: '+'; '.join(p))\n",
+            "falta": "Las tres categorías, sin tildes, y las prioridades 1, 2 y 3."
+          },
+          {
+            "nombre": "Solo esas categorías",
+            "codigo": "from esquema import ESQUEMA\ndebe(ia.validar({'categoria':'otra','prioridad':1},ESQUEMA),'Acepta la categoría «otra». Usa `enum`.')\n",
+            "falta": "`enum` lleva la lista de los valores permitidos."
+          },
+          {
+            "nombre": "La prioridad, de 1 a 3",
+            "codigo": "from esquema import ESQUEMA\nfor n in (0,4,-1):\n    debe(ia.validar({'categoria':'envio','prioridad':n},ESQUEMA),f'Acepta la prioridad {n}.')\n",
+            "falta": "`minimum` y `maximum` incluyen el propio número."
+          },
+          {
+            "nombre": "Nada de campos de más",
+            "codigo": "from esquema import ESQUEMA\ndebe(ia.validar({'categoria':'envio','prioridad':1,'regalo':'x'},ESQUEMA),'Acepta un campo que nadie pidió. Falta `additionalProperties`.')\ndebe(ia.validar({'categoria':'envio'},ESQUEMA),'Acepta una respuesta sin prioridad.')\n",
+            "falta": "`\"additionalProperties\": False` va al mismo nivel que `properties`."
+          }
+        ]
+      },
+      "exito": "Lo que pasa por aquí ya se puede repartir solo."
+    },
+    {
+      "id": "IA-4.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Pide que lo corrija",
+      "explicacion": "Cuando la respuesta no cumple, no la arregles tú inventando lo que falta. Vuelve a preguntar y **dile al modelo qué estuvo mal**. Con el error delante suele corregirlo.\n\nHay dos trampas. La primera es repetir la misma pregunta sin el error: lo más probable es que falle igual. La segunda es insistir para siempre: cada intento cuesta tokens. Tres y se acabó.",
+      "ejemplo": "problemas = validar(dato, ESQUEMA)\n# ['dato: falta el campo obligatorio «cita»']\npregunta + \"\\nCorrige esto: \" + \"; \".join(problemas)",
+      "tarea": "Completa `pedir(modelo, pregunta, intentos=3)` en `pedido.py`. Devuelve el primer dato que cumpla el esquema. Si no cumple, pregunta otra vez con los problemas añadidos a la pregunta. Si se acaban los intentos, devuelve `None`.",
+      "pista": "`for _ in range(intentos):` y dentro: responder, leer y validar. Si `leer` da `None`, el problema es `\"no es un objeto JSON\"`. Guarda en `mensaje` la pregunta con los problemas para la vuelta siguiente.",
+      "inicial": {
+        "pedido.py": "from esquema import ESQUEMA\nfrom lectura import leer\nfrom nexus_ia import validar\n\n\ndef pedir(modelo, pregunta, intentos=3):\n    dato = leer(modelo.responder(pregunta))\n    return dato\n",
+        "probar.py": "from nexus_ia import Modelo\nfrom pedido import pedir\nfrom respuestas import RESPUESTAS\n\nmodelo = Modelo(RESPUESTAS)\nprint(pedir(modelo, \"¿Cuántos días para devolver? Contesta en JSON.\"))\nprint(\"Preguntas hechas:\", len(modelo.llamadas))\n",
+        "respuestas.py": "# El modelo es simulado: contesta la primera fila cuyos textos de «si» están en lo que recibe.\n# No hay un modelo de lenguaje detrás. Aquí se ve todo lo que puede decir.\nRESPUESTAS = [\n    {\"si\": [\"obligatorio «cita»\"], \"dice\": '{\"respuesta\": \"30 días\", \"cita\": \"DOC-04\"}'},\n    {\"si\": [\"devolver\"], \"dice\": '{\"respuesta\": \"30 días\"}'},\n]\n",
+        "esquema.py": "ESQUEMA = {\n    \"type\": \"object\",\n    \"properties\": {\"respuesta\": {\"type\": \"string\"}, \"cita\": {\"type\": \"string\"}},\n    \"required\": [\"respuesta\", \"cita\"],\n    \"additionalProperties\": False,\n}\n",
+        "lectura.py": "import json\n\n\ndef leer(respuesta):\n    texto = respuesta.strip().removeprefix(\"```json\").removesuffix(\"```\")\n    try:\n        dato = json.loads(texto)\n    except json.JSONDecodeError:\n        return None\n    return dato if isinstance(dato, dict) else None\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "respuestas.py",
+          "esquema.py",
+          "lectura.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "A la primera, si está bien",
+            "codigo": "from pedido import pedir\nm=ia.Modelo([{'si':[],'dice':'{\"respuesta\":\"a\",\"cita\":\"D-1\"}'}])\nigual(pedir(m,'hola'),{'respuesta':'a','cita':'D-1'},'Con una respuesta buena')\nigual(len(m.llamadas),1,'Preguntas hechas cuando la primera ya es buena')\n",
+            "falta": "Si cumple, devuélvelo sin preguntar más."
+          },
+          {
+            "nombre": "Le dice qué estuvo mal",
+            "codigo": "from pedido import pedir\nm=ia.Modelo([{'si':['falta el campo obligatorio «cita»','hola'],'dice':'{\"respuesta\":\"a\",\"cita\":\"D-1\"}'},{'si':[],'dice':'{\"respuesta\":\"a\"}'}])\nigual(pedir(m,'hola'),{'respuesta':'a','cita':'D-1'},'Cuando el modelo necesita ver el problema y la pregunta para corregir')\nigual(len(m.llamadas),2,'Preguntas hechas')\n",
+            "falta": "En el segundo intento manda la pregunta **y** los problemas que dio `validar`."
+          },
+          {
+            "nombre": "También cuando no es JSON",
+            "codigo": "from pedido import pedir\nm=ia.Modelo([{'si':['json'],'dice':'{\"respuesta\":\"a\",\"cita\":\"D-1\"}'},{'si':[],'dice':'Son 30 días.'}])\nigual(pedir(m,'hola'),{'respuesta':'a','cita':'D-1'},'Cuando primero contesta en prosa')\n",
+            "falta": "Si `leer` devuelve `None`, el problema es que no es un objeto JSON: díselo con esas palabras."
+          },
+          {
+            "nombre": "No insiste para siempre",
+            "codigo": "from pedido import pedir\nm=ia.Modelo([{'si':[],'dice':'no quiero'}])\ndebe(pedir(m,'hola') is None,'Si nunca cumple, devuelve **None**, no el último dato malo.')\nigual(len(m.llamadas),3,'Preguntas hechas cuando nunca cumple')\nm=ia.Modelo([{'si':[],'dice':'{\"respuesta\":\"a\"}'}])\ndebe(pedir(m,'hola',2) is None,'Un dato incompleto no se puede devolver.')\nigual(len(m.llamadas),2,'Preguntas hechas con intentos=2')\n",
+            "falta": "Son `intentos` preguntas en total, contando la primera."
+          }
+        ]
+      },
+      "exito": "Muchos errores de formato se arreglan así, y los que no, no llegan a tu programa."
+    }
+  ]
+}

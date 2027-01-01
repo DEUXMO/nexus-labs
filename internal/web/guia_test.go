@@ -37,7 +37,7 @@ func TestGuiaBuscaEnTodoYSinTildes(t *testing.T) {
 
 // Cada guía de una ruta tiene que poder encontrarse en /guia, y ninguna de un entorno apagado.
 func TestGuiaEnsenaLoQueSePuedePracticar(t *testing.T) {
-	todas := "aula,guia,entorno-programacion,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-docker,entorno-seguridad,entorno-qa,entorno-redes-vm,entorno-nube-vm"
+	todas := "aula,guia,entorno-programacion,entorno-web,entorno-api,entorno-sql,entorno-nosql,entorno-redis,entorno-neo4j,entorno-git,entorno-linux,entorno-docker,entorno-seguridad,entorno-qa,entorno-redes-vm,entorno-nube-vm,entorno-ia"
 	s, err := New(Options{Flags: flags.Parse(todas)})
 	if err != nil {
 		t.Fatal(err)

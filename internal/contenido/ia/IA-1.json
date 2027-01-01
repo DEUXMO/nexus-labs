@@ -1,0 +1,173 @@
+{
+  "id": "IA-1",
+  "nombre": "Tokens, ventana y presupuesto de contexto",
+  "pasos": [
+    "Contar tokens",
+    "La reserva",
+    "Elegir qué entra",
+    "Recortar la charla"
+  ],
+  "retos": [
+    {
+      "id": "IA-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Lo que lee un modelo: tokens",
+      "explicacion": "Un modelo de lenguaje no lee palabras enteras. Parte el texto en trozos pequeños, los **tokens**, y todo se mide en ellos: lo que cabe, lo que tarda y lo que cuesta.\n\nAquí un token es un trozo de hasta 4 letras, o un signo. Cada modelo real usa su propia tabla, así que sus cuentas son parecidas, no iguales.\n\nEn este laboratorio **no hay un modelo de verdad**: cuando «contesta», lee una respuesta escrita de antemano. Lo que tú programas alrededor sí es real, y es lo que hace útil a un modelo.",
+      "ejemplo": "from nexus_ia import contar_tokens, partir_tokens\n\npartir_tokens(\"Hola, pantalón\")   # ['Hola', ',', 'pant', 'alón']\ncontar_tokens(\"Hola, pantalón\")   # 4",
+      "tarea": "En `contexto.py`, haz que `contar(textos)` devuelva la suma de los tokens de todos los textos de la lista. Ahora cuenta textos, no tokens.",
+      "pista": "Empieza con `total = 0`, recorre `textos` con un `for` y suma `contar_tokens(texto)` en cada vuelta. Devuelve `total` al final, fuera del `for`.",
+      "inicial": {
+        "contexto.py": "from nexus_ia import contar_tokens\n\n\ndef contar(textos):\n    return len(textos)\n",
+        "probar.py": "from contexto import contar\nfrom mensaje import PARTES\nfrom nexus_ia import contar_tokens, mostrar_presupuesto, partir_tokens\n\nprint(partir_tokens(PARTES[\"Pregunta\"]))\nprint(\"En total:\", contar(PARTES.values()), \"tokens\")\nmostrar_presupuesto({nombre: contar_tokens(texto) for nombre, texto in PARTES.items()}, 128)\n",
+        "mensaje.py": "# Lo que se le manda al modelo en una pregunta.\nPARTES = {\n    \"Instrucciones\": \"Eres el asistente de una tienda. Contesta en una frase y cita el documento.\",\n    \"Fragmentos\": \"[DOC-04] Hay 30 días para devolver un producto con su recibo.\",\n    \"Pregunta\": \"¿Cuántos días tengo para devolver un pantalón?\",\n}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "mensaje.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Cuenta un solo texto",
+            "codigo": "from contexto import contar\nigual(contar(['Hola, pantalón']), 4, 'Con un texto, «Hola, pantalón»')\n",
+            "falta": "Cada texto se cuenta con `contar_tokens(texto)`."
+          },
+          {
+            "nombre": "Suma varios textos",
+            "codigo": "from contexto import contar\nigual(contar(['uno dos', 'inteligencia', '¿y?']), 2+3+3, 'Con tres textos')\n",
+            "falta": "Hay que sumar los tokens de **todos** los textos. ¿El `return` está dentro del `for`?"
+          },
+          {
+            "nombre": "Una lista vacía son 0",
+            "codigo": "from contexto import contar\nigual(contar([]), 0, 'Sin textos')\n",
+            "falta": "Sin textos, el total es 0."
+          }
+        ]
+      },
+      "exito": "Ya sabes medir lo que recibe un modelo. Todo lo demás de este nivel sale de esa cuenta."
+    },
+    {
+      "id": "IA-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Deja sitio para la respuesta",
+      "explicacion": "La **ventana** es el máximo de tokens que un modelo puede tener delante a la vez. Ahí entra **todo**: las instrucciones, los documentos, la pregunta y también lo que va a contestar.\n\nPor eso se guarda una **reserva** para la respuesta. Si llenas la ventana con documentos, el modelo se queda sin sitio y su respuesta sale cortada.",
+      "ejemplo": "ventana = 100\nreserva = 30          # para la respuesta\nusados = 65\nusados + reserva      # 95: cabe\n# Con 71 usados serían 101: no cabe",
+      "tarea": "Arregla `cabe(partes, ventana, reserva)` en `contexto.py`: devuelve `True` si los tokens de todas las partes **más la reserva** caben en la ventana. Si llenan la ventana justo, también caben.",
+      "pista": "`partes` es un diccionario: los textos están en `partes.values()`. Compara `usados + reserva` con la ventana, usando `<=`.",
+      "inicial": {
+        "contexto.py": "from nexus_ia import contar_tokens\n\n\ndef cabe(partes, ventana, reserva):\n    usados = sum(contar_tokens(texto) for texto in partes.values())\n    return usados < ventana\n",
+        "probar.py": "from contexto import cabe\nfrom mensaje import PARTES\nfrom nexus_ia import contar_tokens, mostrar_presupuesto\n\nVENTANA = 80\nRESERVA = 30\n\nmostrar_presupuesto({nombre: contar_tokens(texto) for nombre, texto in PARTES.items()}, VENTANA, RESERVA)\nprint(\"¿Cabe?\", cabe(PARTES, VENTANA, RESERVA))\n",
+        "mensaje.py": "# Lo que se le manda al modelo en una pregunta.\nPARTES = {\n    \"Instrucciones\": \"Eres el asistente de una tienda. Contesta en una frase y cita el documento.\",\n    \"Fragmentos\": \"[DOC-04] Hay 30 días para devolver un producto con su recibo.\",\n    \"Pregunta\": \"¿Cuántos días tengo para devolver un pantalón?\",\n}\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "mensaje.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Cuenta la reserva",
+            "codigo": "from contexto import cabe\nigual(cabe({'a': 'uno dos tres'}, 10, 8), False, 'Con 3 tokens, 8 de reserva y una ventana de 10')\nigual(cabe({'a': 'uno dos', 'b': 'tres'}, 20, 8), True, 'Con 3 tokens, 8 de reserva y una ventana de 20')\n",
+            "falta": "La reserva también ocupa sitio en la ventana."
+          },
+          {
+            "nombre": "Justo también cabe",
+            "codigo": "from contexto import cabe\nigual(cabe({'a': 'uno dos tres'}, 10, 7), True, 'Con 3 tokens, 7 de reserva y una ventana de 10')\n",
+            "falta": "Si la suma es **igual** a la ventana, cabe: compara con `<=`."
+          }
+        ]
+      },
+      "exito": "Con la reserva apartada, la respuesta nunca se queda a medias por falta de sitio."
+    },
+    {
+      "id": "IA-1.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Qué entra primero",
+      "explicacion": "Casi nunca cabe todo. Hay que **elegir**, y el orden importa: las instrucciones y la pregunta son obligatorias. Sin ellas el modelo no sabe qué hacer.\n\nEl sitio que sobra es para los fragmentos, del más útil al menos útil. Si uno no cabe, no pares: quizá el siguiente es más corto y sí entra.",
+      "ejemplo": "libre = 10\n# fragmentos de 6, 8 y 3 tokens, en orden de utilidad\n# 6 entra (quedan 4), 8 no cabe, 3 entra (queda 1)",
+      "tarea": "Completa `elegir(obligatorios, fragmentos, ventana)` en `contexto.py`. Devuelve la lista de fragmentos que caben después de contar los obligatorios, en el mismo orden. Un fragmento que no cabe se salta.",
+      "pista": "Calcula primero `libre = ventana -` los tokens de los obligatorios. Después recorre los fragmentos: si `contar_tokens(f) <= libre`, lo guardas y restas lo que ocupa.",
+      "inicial": {
+        "contexto.py": "from nexus_ia import contar_tokens\n\n\ndef elegir(obligatorios, fragmentos, ventana):\n    libre = ventana\n    elegidos = []\n    # Recorre los fragmentos y guarda los que quepan\n    return elegidos\n",
+        "probar.py": "from contexto import elegir\nfrom nexus_ia import contar_tokens, mostrar_presupuesto\n\nOBLIGATORIOS = [\"Contesta en una frase y cita el documento.\", \"¿Cuántos días tengo para devolver un pantalón?\"]\nFRAGMENTOS = [\n    \"[DOC-04] Hay 30 días para devolver un producto con su recibo.\",\n    \"[DOC-09] La historia de la tienda empieza en 1987, cuando dos hermanas abrieron un local pequeño en el puerto.\",\n    \"[DOC-01] El envío tarda 5 días.\",\n]\nVENTANA = 64\n\nelegidos = elegir(OBLIGATORIOS, FRAGMENTOS, VENTANA)\nfor texto in elegidos:\n    print(\"Entra:\", texto)\npartes = {\"Instrucciones y pregunta\": sum(contar_tokens(t) for t in OBLIGATORIOS)}\nfor texto in elegidos:\n    partes[texto[:8]] = contar_tokens(texto)\nmostrar_presupuesto(partes, VENTANA)\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Lo obligatorio cuenta primero",
+            "codigo": "from contexto import elegir\nigual(elegir(['uno dos tres'], ['a b c', 'd e f'], 7), ['a b c'], 'Con 3 tokens obligatorios, dos fragmentos de 3 y una ventana de 7')\n",
+            "falta": "Resta los tokens obligatorios **antes** de mirar los fragmentos."
+          },
+          {
+            "nombre": "Salta lo que no cabe y sigue",
+            "codigo": "from contexto import elegir\nigual(elegir(['uno'], ['a b c', 'a b c d e f g h', 'x y'], 6), ['a b c', 'x y'], 'Con 5 tokens libres y fragmentos de 3, 8 y 2')\n",
+            "falta": "Si un fragmento no cabe, pasa al siguiente. Un `break` ahí deja sitio vacío."
+          },
+          {
+            "nombre": "Puede no caber ninguno",
+            "codigo": "from contexto import elegir\nigual(elegir(['uno dos tres'], ['a b'], 4), [], 'Con 1 token libre y un fragmento de 2')\n",
+            "falta": "Cuando no cabe ninguno, devuelve una lista vacía."
+          }
+        ]
+      },
+      "exito": "Lo importante entra siempre y el sitio que sobra se aprovecha."
+    },
+    {
+      "id": "IA-1.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La memoria de una conversación",
+      "explicacion": "Un modelo **no recuerda nada** entre una pregunta y otra. En cada turno el programa le manda la conversación otra vez, y cada vez es más larga.\n\nCuando ya no cabe, se recorta por lo más viejo. Hay una trampa: el primer mensaje es el de **sistema**, con las instrucciones. Si se va con los viejos, el asistente olvida quién es.",
+      "ejemplo": "# Conserva: el de sistema y los últimos que quepan, seguidos\n# sistema, 1, 2, 3, 4, 5  →  sistema, 4, 5",
+      "tarea": "Arregla `recortar(mensajes, ventana)` en `contexto.py`. Tiene que conservar siempre `mensajes[0]` y después los **más recientes** que quepan, en su orden. En cuanto uno no cabe, para: una conversación con huecos confunde.",
+      "pista": "Resta primero los tokens de `mensajes[0]`. Recorre `reversed(mensajes[1:])` y mete cada uno al principio de la lista con `insert(0, …)`. Aquí sí va un `break`.",
+      "inicial": {
+        "contexto.py": "from nexus_ia import contar_tokens\n\n\ndef recortar(mensajes, ventana):\n    libre = ventana\n    quedan = []\n    for mensaje in reversed(mensajes):\n        ocupa = contar_tokens(mensaje[\"texto\"])\n        if ocupa > libre:\n            break\n        quedan.insert(0, mensaje)\n        libre -= ocupa\n    return quedan\n",
+        "probar.py": "from contexto import recortar\nfrom conversacion import CONVERSACION\nfrom nexus_ia import contar_tokens, mostrar_presupuesto\n\nVENTANA = 45\n\nquedan = recortar(CONVERSACION, VENTANA)\nfor mensaje in quedan:\n    print(mensaje[\"rol\"] + \":\", mensaje[\"texto\"])\nmostrar_presupuesto({f\"{n}. {m['rol']}\": contar_tokens(m[\"texto\"]) for n, m in enumerate(quedan, 1)}, VENTANA)\n",
+        "conversacion.py": "CONVERSACION = [\n    {\"rol\": \"sistema\", \"texto\": \"Eres el asistente de una tienda.\"},\n    {\"rol\": \"usuario\", \"texto\": \"Hola, compré unas botas azules la semana pasada.\"},\n    {\"rol\": \"asistente\", \"texto\": \"Gracias por tu compra. ¿En qué te ayudo?\"},\n    {\"rol\": \"usuario\", \"texto\": \"Me quedan pequeñas.\"},\n    {\"rol\": \"asistente\", \"texto\": \"Puedes cambiarlas con el recibo.\"},\n    {\"rol\": \"usuario\", \"texto\": \"¿Cuántos días tengo?\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "conversacion.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Las instrucciones se quedan",
+            "codigo": "from contexto import recortar\nm=[{'rol':'sistema','texto':'a b c'},{'rol':'usuario','texto':'d e f'},{'rol':'asistente','texto':'g h'}]\nr=recortar(m,5)\ndebe(r and r[0]['rol']=='sistema','Con una ventana pequeña se perdió el mensaje de **sistema**.')\nigual([x['texto'] for x in r],['a b c','g h'],'Con 3, 3 y 2 tokens y una ventana de 5')\n",
+            "falta": "El mensaje de sistema va siempre, y sus tokens también cuentan."
+          },
+          {
+            "nombre": "Van los más recientes, sin huecos",
+            "codigo": "from contexto import recortar\nm=[{'rol':'sistema','texto':'a'},{'rol':'usuario','texto':'b'},{'rol':'asistente','texto':'c d e f g h'},{'rol':'usuario','texto':'i j'}]\nigual([x['texto'] for x in recortar(m,6)],['a','i j'],'Cuando el penúltimo es largo')\n",
+            "falta": "Si uno no cabe, los anteriores tampoco van: quedaría un hueco en la conversación."
+          },
+          {
+            "nombre": "Si cabe todo, no quita nada",
+            "codigo": "from contexto import recortar\nm=[{'rol':'sistema','texto':'a'},{'rol':'usuario','texto':'b'},{'rol':'asistente','texto':'c'}]\nigual([x['texto'] for x in recortar(m,50)],['a','b','c'],'Con sitio de sobra')\n",
+            "falta": "Con sitio de sobra, la conversación sale entera, en orden y sin repetir."
+          }
+        ]
+      },
+      "exito": "Tu asistente olvida lo viejo, no quién es."
+    }
+  ]
+}

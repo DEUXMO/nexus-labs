@@ -247,7 +247,7 @@ func TestCargarDatos(t *testing.T) {
 	}
 }
 
-func TestCargarGitLinuxQARedesYNube(t *testing.T) {
+func TestCargarGitLinuxQARedesNubeEIA(t *testing.T) {
 	cursos, err := Cargar()
 	if err != nil {
 		t.Fatal(err)
@@ -270,6 +270,7 @@ func TestCargarGitLinuxQARedesYNube(t *testing.T) {
 		{"qa", "QA", 4, 10, 40, "qa", "", nil},
 		{"redes", "RED", 4, 10, 40, "redes-vm", "", nil},
 		{"nube", "NUBE", 4, 10, 40, "nube-vm", "", nil},
+		{"ia", "IA", 4, 10, 40, "ia", "", nil},
 	}
 	for _, tc := range casos {
 		c := cursos[tc.slug]

@@ -1137,7 +1137,7 @@ func TestEntornoNube(t *testing.T) {
 	encendido := navegadorConFlags(t, "aula,entorno-nube-vm")
 	encendido.entrarComoAna()
 	encendido.debe(reto, propio, []string{"Solo lo ves tú", "simulador ligero", "Simulador"})
-	encendido.debe("/", []string{"<span>11</span>"}, []string{">011<"})
+	encendido.debe("/", []string{"<span>11</span>", "<span>12</span>"}, []string{">011<", ">012<"})
 	res, _ := encendido.get("/static/entornos/nube-vm/entorno.html")
 	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "wasm-unsafe-eval") {
 		t.Errorf("laboratorio de Nube: %d, CSP %q", res.StatusCode, csp)
@@ -1145,5 +1145,46 @@ func TestEntornoNube(t *testing.T) {
 	res, _ = encendido.get("/static/entornos/nube-vm/imagen-1.0.0/estado.zst")
 	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.ContentLength > 10_000_000 {
 		t.Errorf("imagen de Nube: %d, %d bytes, %v", res.StatusCode, res.ContentLength, res.Header)
+	}
+}
+
+// El laboratorio de IA enseña él mismo la descarga, como QA. Apagado, la ruta no existe para los estudiantes, pero quien
+// administra puede probar sus retos.
+func TestEntornoIA(t *testing.T) {
+	const reto = "/aula/ia/IA-3.2.1"
+	propio := []string{`data-panel-propio="si"`, `data-entorno="ia"`, "/static/entornos/ia/entorno.html", "Python 3.14 · modelo simulado", "En tu navegador"}
+
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	for _, ruta := range []string{"/aula/ia", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-ia apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
+	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-ia apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, append(propio, "Solo lo ves tú, como administrador.", "<code>entorno-ia</code>"), []string{"simulador ligero"})
+	jefa.debe("/admin", []string{`href="/aula/ia/IA-1.1.1">Probarlo en un reto`, "No hay un modelo de lenguaje real"}, nil)
+
+	encendido := navegadorConFlags(t, "aula,entorno-ia")
+	encendido.entrarComoAna()
+	encendido.debe(reto, propio, []string{"Solo lo ves tú"})
+	res, _ := encendido.get("/static/entornos/ia/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "worker-src blob:") || !strings.Contains(csp, "wasm-unsafe-eval") {
+		t.Errorf("laboratorio de IA: %d, CSP %q", res.StatusCode, csp)
+	}
+	for _, f := range []string{"motor.py", "nexus_ia.py"} { // los pide el trabajador, que no tiene origen propio
+		if res, _ := encendido.get("/static/entornos/ia/" + f); res.StatusCode != http.StatusOK || res.Header.Get("Access-Control-Allow-Origin") != "*" {
+			t.Errorf("%s: %d, %v", f, res.StatusCode, res.Header)
+		}
 	}
 }
