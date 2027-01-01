@@ -63,11 +63,13 @@
       ol.append(junta(nodo('li'), b));
     });
     var malo = alDia && e.etapas.filter(function (x) { return x.estado === 'fallo'; })[0];
+    // Se puede mirar a mitad de una ejecución, o después de cortarla con Ctrl+C: todavía no está en verde.
+    var medias = alDia && e.estado === 'corriendo';
     var aviso = alDia && e.etapas.some(function (x) { return x.estado === 'aviso'; });
     return {
       titulo: 'Tu pipeline',
       pill: !e ? ['Todavía sin correr', ''] : !alDia ? ['Cambió desde la última vez', 'aviso'] : malo ? ['✕ Detenido en «' + malo.id + '» (código ' + malo.codigo + ')', 'error']
-        : aviso ? ['! Terminó con un fallo dentro', 'aviso'] : ['✓ En verde', 'ok'],
+        : medias ? ['Sin terminar', 'aviso'] : aviso ? ['! Terminó con un fallo dentro', 'aviso'] : ['✓ En verde', 'ok'],
       nodos: [ol]
     };
   }
