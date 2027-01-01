@@ -1,0 +1,183 @@
+{
+  "id": "QA-2",
+  "nombre": "Tu primera prueba con pytest",
+  "pasos": [
+    "Preparar, actuar, comprobar",
+    "Leer un fallo",
+    "Nombres que se encuentran",
+    "Un archivo desde cero"
+  ],
+  "retos": [
+    {
+      "id": "QA-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Preparar, actuar y comprobar",
+      "explicacion": "Hasta ahora la prueba ya venía escrita. Ahora la escribes tú, con `pytest`: una función cuyo nombre empieza por `test_`.\n\nPor dentro tiene tres pasos: **preparar** los datos, **actuar** (llamar a la función) y **comprobar** el resultado con `assert`.\n\n`assert` significa «asegúrate de que esto es verdad». Si no lo es, la prueba falla. Una prueba **sin `assert` no comprueba nada**.",
+      "ejemplo": "def test_gratis_por_socio():\n    total = 25000                   # preparar\n    res = costo_envio(total, True)  # actuar\n    assert res == 0                 # comprobar",
+      "tarea": "A la prueba de `test_envio.py` le falta el último paso. Añade un `assert` que compruebe que una compra normal de 50.000 cuesta 12.000.",
+      "pista": "Debajo de `res = …`, con la misma sangría, escribe `assert res ==` y el valor esperado.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_cliente_estandar():\n    total = 50000\n    res = costo_envio(total, False)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          }
+        ]
+      },
+      "exito": "Ya tienes una prueba completa. Antes salía en verde sin mirar nada."
+    },
+    {
+      "id": "QA-2.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Lee un fallo y corrige la expectativa",
+      "explicacion": "Cuando un `assert` no se cumple, `pytest` te dice tres cosas: la **línea** exacta, lo que **esperabas** y lo que **obtuviste**.\n\nUn fallo no siempre es culpa del programa. A veces la que está mal es la prueba. Para saberlo, compara las dos cosas con la regla.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "assert costo_envio(25000, True) == 9\n\n# Esperado en tu prueba:  9\n# Obtenido de envio.py:   0\n# La regla dice: socio, gratis. Se equivoca la prueba.",
+      "tarea": "Pulsa «Ejecutar» y abre la prueba que falla. Decide con la regla quién se equivoca y corrige el valor esperado en `test_envio.py`.",
+      "pista": "Falla la compra de 50.000 sin ser socio: la prueba espera 5. Según la regla, esa compra paga el envío normal.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto_es_gratis():\n    assert costo_envio(120000, False) == 0\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_cliente_estandar_paga_tarifa():\n    assert costo_envio(50000, False) == 5\n\ndef test_total_cero_no_socio():\n    assert costo_envio(0, False) == 12000\n\ndef test_socio_compra_grande():\n    assert costo_envio(150000, True) == 0\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Límite roto",
+            "archivo": "envio.py",
+            "de": "total >= 100000",
+            "a": "total > 100000",
+            "falta": "Ningún caso probó **total = 100000** con **socio = False**."
+          },
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Cero rechazado",
+            "archivo": "envio.py",
+            "de": "total < 0",
+            "a": "total <= 0",
+            "falta": "Ningún caso probó **total = 0**."
+          }
+        ],
+        "minimo": {
+          "cuantas": 6,
+          "falta": "Borrar la prueba que falla quita el aviso, no el problema. Deja las seis y corrige el valor esperado."
+        }
+      },
+      "exito": "Leer bien un fallo es la mitad del trabajo de quien prueba programas."
+    },
+    {
+      "id": "QA-2.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "pytest no encuentra tus pruebas",
+      "explicacion": "`pytest` busca solo. Mira los archivos que se llaman `test_*.py` y, dentro, las funciones que empiezan por `test_`. Lo demás lo **ignora sin avisar**.\n\nPor eso, si una prueba se llama de otra forma, parece que todo va bien y en realidad no se ejecutó nada. Mira siempre **cuántas** pruebas pasaron, no solo el color.",
+      "ejemplo": "def revisar_cupon():       # pytest no la ve\n    assert cupon(\"HOLA\") == 10\n\ndef test_cupon():          # esta sí\n    assert cupon(\"HOLA\") == 10",
+      "tarea": "Pulsa «Ejecutar»: no aparece ninguna prueba. Cambia los nombres de las dos funciones de `test_envio.py` para que `pytest` las encuentre.",
+      "pista": "Los dos nombres tienen que empezar por `test_`, en minúscula y con guion bajo.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef revisar_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef socio_test():\n    assert costo_envio(20000, True) == 0\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          },
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          }
+        ],
+        "minimo": {
+          "cuantas": 2,
+          "falta": "Solo se ejecutó una prueba. ¿Cómo se llama la otra función?"
+        }
+      },
+      "exito": "Ahora se ejecutan las dos. Ojo con los nombres: una prueba que no corre no protege a nadie."
+    },
+    {
+      "id": "QA-2.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Tu archivo de pruebas, desde cero",
+      "explicacion": "Un archivo de pruebas es un programa más. Empieza trayendo lo que va a probar con `from archivo import funcion` y después lleva una función por cada cosa que quieres comprobar.\n\nPon nombres que cuenten lo que pasa: `test_socio_no_paga` se entiende; `test_1`, no.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "from descuento import descuento\n\ndef test_sin_cupon_no_hay_descuento():\n    assert descuento(40000, None) == 0",
+      "tarea": "Escribe `test_envio.py` completo: trae `costo_envio` de `envio` y haz tres pruebas: una compra normal, un socio con una compra pequeña y una compra grande de alguien que no es socio.",
+      "pista": "Primera línea: `from envio import costo_envio`. Después, tres funciones `test_…` con un `assert` cada una.",
+      "inicial": {
+        "test_envio.py": "# Escribe aquí tus pruebas\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          },
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Compra grande cobrada",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "socio",
+            "falta": "Ningún caso probó **una compra grande** de alguien que no es socio."
+          }
+        ],
+        "minimo": {
+          "cuantas": 3,
+          "falta": "La tarea pide tres pruebas, una por situación. Así, cuando una falla, su nombre ya dice qué se rompió."
+        }
+      },
+      "exito": "Tu primer archivo de pruebas entero. Ya puedes vigilar cualquier función."
+    }
+  ]
+}

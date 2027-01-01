@@ -1,0 +1,162 @@
+{
+  "id": "QA-8",
+  "nombre": "Mutación y propiedades",
+  "pasos": [
+    "Cambiar el código",
+    "Ninguno se escapa",
+    "Propiedades",
+    "Encontrar el fallo"
+  ],
+  "retos": [
+    {
+      "id": "QA-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Cambia el código a propósito",
+      "explicacion": "¿Cómo sabes si tus pruebas son buenas? **Estropeando el programa** a propósito. Se cambia una cosa pequeña, como `>=` por `>`, y se ejecutan las pruebas. Si alguna falla, el cambio está **detectado**. Si todas siguen en verde, **se escapó**.\n\nEso se llama **mutación**. Aquí un generador hace los cambios por ti, de uno en uno, y te enseña cuáles se escapan.",
+      "ejemplo": "# Cambio: return 15000  →  return 0\nentrada(30)                   # se escapa: nadie mira\nassert entrada(30) == 15000   # detectado",
+      "tarea": "Pulsa «Ejecutar» y abre «Mutación». Un cambio se escapa. Mejora `test_envio.py` para que no quede ninguno libre.",
+      "pista": "Se escapa `return 12000 → return 0`. La prueba del total cero llama a la función, pero no comprueba lo que devuelve.",
+      "inicial": {
+        "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_total_cero_se_acepta():\n    costo_envio(0, False)\n\ndef test_total_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "mutacion": {
+          "archivo": "envio.py"
+        }
+      },
+      "exito": "Cuatro cambios y los cuatro detectados. Tus pruebas están despiertas."
+    },
+    {
+      "id": "QA-8.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Que no se escape ninguno",
+      "explicacion": "Cada cambio que se escapa es una pregunta: **¿qué datos darían un resultado distinto** en el programa bueno y en el estropeado? Ese es el caso que te falta.\n\nCon `>` cambiado por `>=` solo hay un dato que los distingue: el del límite.\n\n**Reglas del peso:** 3.000 más 1.000 por kilo. Los pedidos de **más de 20 kilos** o **urgentes** suman 5.000. Con 0 kilos o menos, `ValueError`.",
+      "ejemplo": "# Se escapa: edad > 60  →  edad >= 60\n# Con 30 y con 80 dan lo mismo. Con 60, no:\nassert descuento_mayor(60) == 0",
+      "tarea": "La tabla solo tiene un caso. Añade los que hagan falta hasta que **ningún cambio** se escape.",
+      "pista": "Necesitas un pedido urgente pequeño, uno de 20 kilos justos sin urgencia, y una prueba con 0 kilos que espere `ValueError`.",
+      "inicial": {
+        "test_peso.py": "import pytest\nfrom peso import costo_por_peso\n\n\n@pytest.mark.parametrize(\"kilos, urgente, esperado\", [\n    (10, False, 13000),\n])\ndef test_costo(kilos, urgente, esperado):\n    assert costo_por_peso(kilos, urgente) == esperado\n",
+        "peso.py": "# Programa bajo prueba (solo lectura)\ndef costo_por_peso(kilos, urgente):\n    if kilos <= 0:\n        raise ValueError(\"Peso inválido\")\n    costo = kilos * 1000 + 3000\n    if kilos > 20 or urgente:\n        costo = costo + 5000\n    return costo\n"
+      },
+      "escenario": {
+        "fijos": [
+          "peso.py"
+        ]
+      },
+      "comprobar": {
+        "mutacion": {
+          "archivo": "peso.py"
+        }
+      },
+      "exito": "Ningún cambio se escapa. Pocas pruebas, pero bien elegidas."
+    },
+    {
+      "id": "QA-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Propiedades con semilla",
+      "explicacion": "En vez de pensar caso por caso, puedes decir algo que se cumple **siempre**: «un socio nunca paga». Eso es una **propiedad**, y se comprueba con muchos datos inventados.\n\n`casos()` da 50 compras al azar, pero con una **semilla** fija: 42. Con la misma semilla salen siempre las mismas, así que si algo falla puedes repetirlo.\n\nLa propiedad no dice el resultado exacto de cada compra; dice la regla que ninguna puede romper.",
+      "ejemplo": "def test_los_ninos_nunca_pagan():\n    for edad in edades():\n        if edad < 12:\n            assert entrada(edad) == 0",
+      "tarea": "Añade dos propiedades a `test_envio.py`: un **socio nunca paga**, y con **100.000 o más nadie paga**. Recorre `casos()` en las dos.",
+      "pista": "Dentro del `for`, pon un `if`: en la primera `if socio:` y en la segunda `if total >= 100000:`. El `assert` va dentro del `if`.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\nfrom generador import casos\n\n\ndef test_nunca_es_negativo():\n    for total, socio in casos():\n        assert costo_envio(total, socio) >= 0\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n",
+        "generador.py": "\"\"\"Da compras de ejemplo. Con la misma semilla, siempre las mismas (solo lectura).\"\"\"\nimport os\nimport random\n\nusados = {}  # cuántos casos pidió cada prueba: lo enseña la pestaña «Propiedades»\n\n\ndef casos(cuantos=50, semilla=42):\n    \"\"\"Parejas (total, socio): primero los límites y después, al azar.\"\"\"\n    azar = random.Random(semilla)\n    lista = [(0, False), (99999, False), (100000, False), (0, True)]\n    while len(lista) < cuantos:\n        lista.append((azar.randrange(0, 200001, 100), azar.random() < 0.5))\n    _apuntar(cuantos)\n    return lista[:cuantos]\n\n\ndef _apuntar(cuantos):\n    prueba = os.environ.get(\"PYTEST_CURRENT_TEST\", \"\").split(\"::\")[-1].split(\" \")[0]\n    usados[prueba] = usados.get(prueba, 0) + cuantos\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py",
+          "generador.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Límite roto",
+            "archivo": "envio.py",
+            "de": "total >= 100000",
+            "a": "total > 100000",
+            "falta": "Ningún caso probó **total = 100000** con **socio = False**."
+          },
+          {
+            "nombre": "Costo negativo",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return -12000",
+            "falta": "Ninguna propiedad dice que el costo **nunca es negativo**."
+          }
+        ],
+        "usa": [
+          {
+            "que": "casos",
+            "falta": "Recorre `casos()` para probar con muchas compras."
+          }
+        ],
+        "minimo": {
+          "cuantas": 3,
+          "falta": "Deja la propiedad que ya estaba y añade las dos nuevas."
+        }
+      },
+      "exito": "Ciento cincuenta comprobaciones con tres pruebas cortas."
+    },
+    {
+      "id": "QA-8.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La propiedad que encuentra el fallo",
+      "explicacion": "Las propiedades brillan cuando no se te ocurre el caso que falla. Tú dices lo que **nunca** debería romperse y el generador busca por ti.\n\n`dividir` reparte un pago en cuotas. Con 90.000 en 3 va perfecto. Pero un cliente dice que al final pagó **menos** de lo que debía.\n\n¿Qué tiene que cumplirse siempre, sea cual sea el pago?",
+      "ejemplo": "# Repartir caramelos: no se pierde ninguno\nfor caramelos, ninos in repartos():\n    assert sum(repartir(caramelos, ninos)) == caramelos",
+      "tarea": "Escribe una propiedad: las cuotas, sumadas, dan **el total**. Recorre `casos()`, que da parejas `(total, cuotas)`. Tiene que **fallar**: habrá encontrado el fallo.",
+      "pista": "`for total, cuotas in casos():` y dentro `assert sum(dividir(total, cuotas)) == total`.",
+      "inicial": {
+        "test_cuotas.py": "from cuotas import dividir\nfrom generador import casos\n\n\ndef test_ejemplo():\n    assert dividir(90000, 3) == [30000, 30000, 30000]\n",
+        "cuotas.py": "# Programa de la tienda: tiene un fallo (solo lectura)\ndef dividir(total, cuotas):\n    return [total // cuotas] * cuotas\n",
+        "generador.py": "\"\"\"Da pagos de ejemplo. Con la misma semilla, siempre las mismas (solo lectura).\"\"\"\nimport os\nimport random\n\nusados = {}  # cuántos casos pidió cada prueba: lo enseña la pestaña «Propiedades»\n\n\ndef casos(cuantos=50, semilla=42):\n    \"\"\"Parejas (total, cuotas): primero unas fáciles y después, al azar.\"\"\"\n    azar = random.Random(semilla)\n    lista = [(90000, 3), (50000, 2), (10000, 1)]\n    while len(lista) < cuantos:\n        lista.append((azar.randrange(1000, 200001), azar.randrange(1, 13)))\n    _apuntar(cuantos)\n    return lista[:cuantos]\n\n\ndef _apuntar(cuantos):\n    prueba = os.environ.get(\"PYTEST_CURRENT_TEST\", \"\").split(\"::\")[-1].split(\" \")[0]\n    usados[prueba] = usados.get(prueba, 0) + cuantos\n"
+      },
+      "escenario": {
+        "fijos": [
+          "cuotas.py",
+          "generador.py"
+        ]
+      },
+      "comprobar": {
+        "referencia": {
+          "cuotas.py": "# Programa de la tienda (solo lectura)\ndef dividir(total, cuotas):\n    cada_una = total // cuotas\n    lista = [cada_una] * cuotas\n    lista[0] = lista[0] + total - cada_una * cuotas\n    return lista\n"
+        },
+        "debe_fallar": "Con 90.000 en 3 todo cuadra. Escribe la propiedad y deja que `casos()` pruebe con otros pagos.",
+        "defectos": [
+          {
+            "nombre": "Se pierde el resto",
+            "archivo": "cuotas.py",
+            "de": "total - cada_una * cuotas",
+            "a": "0",
+            "falta": "Ninguna propiedad dice que las cuotas **suman el total**."
+          }
+        ],
+        "usa": [
+          {
+            "que": "casos",
+            "falta": "Recorre `casos()`: la idea es que el generador encuentre el fallo."
+          }
+        ]
+      },
+      "exito": "El generador encontró en un instante un pago que pierde dinero. Abre la prueba y mira cuál."
+    }
+  ]
+}
