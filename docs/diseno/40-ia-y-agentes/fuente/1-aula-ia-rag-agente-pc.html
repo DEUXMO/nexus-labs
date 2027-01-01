@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 40 · 40_1 Aula IA y Agentes · RAG híbrido y presupuesto de tokens (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-ia: #f472b6;
+      --tinta-ia: #2b071b;
+      --ia-suave: rgb(244 114 182 / 0.13);
+      --ia-borde: rgb(244 114 182 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #f472b6;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-ia: #9d174d;
+      --tinta-ia: #ffffff;
+      --ia-suave: rgb(157 23 77 / 0.09);
+      --ia-borde: rgb(157 23 77 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #f9a8d4;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      font-size: 14px; line-height: 1.48; display: flex; flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono, textarea {
+      font-family: var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, a, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 3px solid var(--ruta-ia); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-ia); background: var(--ia-suave); color: var(--ruta-ia); }
+
+    .cab { background: var(--superficie); border-bottom: 1px solid var(--linea); padding: 0 20px; }
+    .cab-in {
+      max-width: 1400px; margin: 0 auto; min-height: 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .isotipo { width: 24px; height: 24px; flex: none; color: var(--texto); }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-chip {
+      display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 999px;
+      background: var(--ia-suave); border: 1px solid var(--ia-borde); color: var(--ruta-ia);
+      font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ruta-ia); }
+    .nivel-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    .prog-mini { display: inline-flex; align-items: center; gap: 8px; }
+    progress {
+      appearance: none; -webkit-appearance: none; border: 0 solid; overflow: clip; border-radius: 999px;
+      background: var(--superficie-elevada); block-size: 9px; inline-size: 112px; display: block;
+    }
+    progress.prog-lg { block-size: 12px; inline-size: 100%; }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-ia); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--ruta-ia); border-radius: 999px; }
+
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri {
+      min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid var(--ruta-ia); background: var(--ruta-ia);
+      color: var(--tinta-ia); font-size: 13px; font-weight: 800; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+
+    .franja { background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); padding: 7px 20px; }
+    .franja-in {
+      max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--secundario);
+    }
+    .franja-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--texto);
+    }
+    .pill-ia { background: var(--ia-suave); border-color: var(--ia-borde); color: var(--ruta-ia); }
+    .pill-ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .pill-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+
+    .workspace {
+      flex: 1; max-width: 1440px; width: 100%; margin: 0 auto; padding: 14px 20px 26px;
+      display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 16px; align-items: start;
+    }
+    @media (max-width: 1280px) {
+      .workspace { grid-template-columns: minmax(290px, 350px) minmax(0, 1fr); gap: 12px; padding-inline: 16px; }
+    }
+
+    .panel { background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; min-width: 0; overflow: hidden; }
+    .guia-panel { padding: 18px; display: flex; flex-direction: column; gap: 13px; }
+    .kicker { margin: 0 0 3px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ruta-ia); }
+    h1 { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; }
+    .sub-guia { margin: 0; font-size: 13.5px; color: var(--secundario); }
+    .bloque { padding: 12px 14px; border-radius: 11px; background: var(--fondo); border: 1px solid var(--linea); }
+    .bloque-num { margin: 0 0 5px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ruta-ia); }
+    .bloque p { margin: 0; font-size: 13px; color: var(--texto); }
+    .bloque code { background: var(--fondo-codigo); border: 1px solid var(--linea); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+    .ejemplo-code {
+      margin: 6px 0 0; padding: 9px 11px; border-radius: 8px;
+      background: var(--fondo-codigo); border: 1px solid var(--linea);
+      font-size: 11.5px; line-height: 1.5; color: var(--texto); overflow-x: auto;
+    }
+    .bloque-tarea { border-color: var(--ia-borde); background: color-mix(in srgb, var(--ia-suave) 60%, var(--fondo)); }
+    details.pista { padding: 10px 13px; border-radius: 11px; background: var(--fondo); border: 1px solid var(--linea); }
+    details.pista summary {
+      list-style: none; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--texto);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    details.pista summary::-webkit-details-marker { display: none; }
+    details.pista summary::after { content: "▾"; color: var(--secundario); }
+    details.pista[open] summary::after { content: "▴"; }
+    details.pista p { margin: 7px 0 0; font-size: 12.5px; color: var(--secundario); }
+    .chips-lim { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-meta {
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); font-size: 11.5px; font-weight: 700; color: var(--secundario);
+    }
+
+    .col-der { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .flow-head {
+      padding: 10px 16px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .flow-head h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--texto); }
+    .flow-body { padding: 12px 14px 10px; }
+    .flow-svg { width: 100%; height: auto; display: block; }
+    .flow-pie {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px 10px; border-top: 1px solid var(--linea); font-size: 12px; color: var(--secundario);
+    }
+
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      padding: 0 12px; min-height: 44px;
+    }
+    .tablist { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; }
+    .tab-btn {
+      position: relative; flex: none; padding: 0 13px; min-height: 44px; border: 0;
+      background: transparent; color: var(--secundario); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--texto); }
+    .tab-btn[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--ruta-ia); }
+    .tab-inner { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .split-editor { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr); gap: 12px; }
+    .code-box { border-radius: 11px; overflow: hidden; border: 1px solid var(--term-borde); background: var(--term-fondo); display: flex; flex-direction: column; }
+    .code-cab {
+      padding: 7px 12px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--term-sec);
+    }
+    .code-area {
+      width: 100%; min-height: 205px; padding: 12px 14px; border: 0; resize: vertical;
+      background: var(--term-fondo); color: var(--term-texto); font-family: var(--mono);
+      font-size: 12px; line-height: 1.56;
+    }
+    .sim-out {
+      padding: 12px 14px; font-size: 12.2px; line-height: 1.52; color: var(--term-texto);
+      flex: 1; display: flex; flex-direction: column; gap: 8px;
+    }
+    .sim-nota {
+      margin: 0; padding: 7px 10px; border-radius: 8px; background: #1c2436; border: 1px solid #3c4e6b;
+      font-size: 11.5px; color: var(--term-warn);
+    }
+    .sim-cita { color: var(--term-prompt); font-weight: 700; }
+    .sim-ok { color: var(--term-ok); font-weight: 700; }
+    .sim-err { color: var(--term-err); font-weight: 700; }
+
+    .res-banner {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); font-size: 13px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .res-banner.err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+    .res-banner.ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .res-banner.warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .res-banner p { margin: 2px 0 0; color: var(--texto); font-size: 12.5px; }
+
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    caption { text-align: left; padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--linea); }
+    thead th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--fondo); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+    .tok-bars { display: flex; flex-direction: column; gap: 10px; }
+    .tok-item { display: flex; flex-direction: column; gap: 5px; }
+    .tok-meta { display: flex; justify-content: space-between; font-size: 12.5px; }
+
+    .estado-card { padding: 24px; display: flex; flex-direction: column; gap: 15px; background: var(--fondo); }
+    .estado-card h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .estado-card p { margin: 0; font-size: 13.5px; color: var(--secundario); max-width: 65ch; }
+    .prog-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--texto); margin-bottom: 6px; }
+    .stats-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .stat-tile { padding: 11px 12px; border-radius: 10px; background: var(--superficie); border: 1px solid var(--linea); }
+    .stat-tile span { display: block; font-size: 11.5px; font-weight: 700; color: var(--secundario); }
+    .stat-tile strong { display: block; margin-top: 3px; font-size: 14px; color: var(--texto); font-family: var(--mono); }
+    .error-box { padding: 18px; border-radius: 12px; background: var(--error-fondo); border: 1px solid var(--error-borde); display: flex; flex-direction: column; gap: 10px; }
+    .error-box h2 { margin: 0; font-size: 19px; color: var(--error); }
+    .error-box p { margin: 0; font-size: 13.5px; color: var(--texto); }
+
+    .pie-aula {
+      padding: 11px 14px; border-top: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--superficie-elevada);
+    }
+    .status-live { font-size: 12.5px; font-weight: 700; color: var(--secundario); }
+    .status-live.ok { color: var(--exito-texto); }
+    .status-live.err { color: var(--error); }
+    .acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de la maqueta">
+    <span><strong>Etapa 40 · 40_1 Aula IA y Agentes · RAG híbrido (PC 1440 px)</strong> · Ruta 12 Inteligencia Artificial y Agentes</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-rag-sin-cita" aria-pressed="true">1 · Sin cita (solo BM25)</button>
+      <button type="button" class="modo-btn" data-est="est-rag-aprobado" aria-pressed="false">2 · RAG híbrido aprobado</button>
+      <button type="button" class="modo-btn" data-est="est-carga-pyodide" aria-pressed="false">3 · Primera carga Pyodide</button>
+      <button type="button" class="modo-btn" data-est="est-error-motor" aria-pressed="false">4 · Error recuperable</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-in">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio" aria-label="NEXUS LABS, ir a tu inicio">
+          <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+            <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-chip"><span class="ruta-dot" aria-hidden="true"></span><span>12 · Inteligencia Artificial y Agentes</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl">IA-3 · Reto 2 de 4 · RAG híbrido</span>
+      </div>
+      <div class="cab-der">
+        <div class="prog-mini">
+          <span class="nivel-lbl" id="lbl-prog-cab">7 / 10 niveles</span>
+          <progress value="7" max="10" aria-labelledby="lbl-prog-cab"></progress>
+        </div>
+        <button type="button" class="btn-sec" id="btn-tema-cab">Tema claro</button>
+        <a class="btn-sec" href="#ruta-ia">Volver a la ruta</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="franja">
+    <div class="franja-in">
+      <div class="franja-grp">
+        <span class="pill pill-ia">Pyodide 314.0.8 · Python puro</span>
+        <span>Recuperación real BM25 + coseno en navegador. <strong>Sin modelo generativo real</strong> (respuestas del modelo escritas de antemano).</span>
+      </div>
+      <div class="franja-grp">
+        <span class="pill pill-warn">Modelo simulado (sin ONNX ni GPU)</span>
+        <span class="pill">~1–2 MB extra</span>
+        <span class="mono" style="font-size:11.5px;">entorno-ia</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <aside class="panel guia-panel" aria-label="Guía del reto">
+      <div>
+        <p class="kicker">Parte 1 · IA-3 · Fundamentos y contexto</p>
+        <h1>Combina BM25 y similitud coseno con citas</h1>
+        <p class="sub-guia">Haz que el recuperador encuentre el párrafo de devoluciones aunque la pregunta use sinónimos distintos.</p>
+      </div>
+
+      <div class="bloque">
+        <p class="bloque-num">1 · Aprende</p>
+        <p><strong>BM25</strong> acierta con palabras exactas, pero falla ante sinónimos («reembolso» frente a «devolución»). Al sumar <strong>similitud coseno</strong> sobre vectores locales y exigir el identificador del fragmento, el contexto llega limpio y verificable.</p>
+      </div>
+
+      <div class="bloque">
+        <p class="bloque-num">2 · Mira el ejemplo</p>
+        <pre class="ejemplo-code"><code>puntaje = 0.5 * norm_bm25 + 0.5 * coseno
+citas = [doc["id"] for doc in top_k]
+# Exige citar [DOC-04] en la salida</code></pre>
+      </div>
+
+      <div class="bloque bloque-tarea">
+        <p class="bloque-num">3 · Tu tarea</p>
+        <p>Ajusta <code>peso_coseno</code> a <code>0.5</code> en <code>rag.py</code> para elevar <code>DOC-04</code> al primer puesto sin superar el presupuesto de <code>512 tokens</code>, y comprueba que la respuesta simulada incluya la cita <code>[DOC-04]</code>.</p>
+      </div>
+
+      <details class="pista">
+        <summary>Ver pista</summary>
+        <p>Con solo BM25 (<code>peso_coseno = 0.0</code>), gana <code>DOC-01</code> porque repite «envío». Equilibra ambos pesos (<code>0.5</code> / <code>0.5</code>) y revisa la pestaña <strong>Fragmentos (BM25 + Coseno)</strong>.</p>
+      </details>
+
+      <div class="chips-lim">
+        <span class="chip-meta">Propuesta A (~1–2 MB)</span>
+        <span class="chip-meta">Sin API externa</span>
+        <span class="chip-meta">Sin ONNX ni GPU</span>
+        <span class="chip-meta">Semilla fija 42</span>
+      </div>
+    </aside>
+
+    <div class="col-der">
+      <section class="panel" aria-labelledby="flow-titulo">
+        <div class="flow-head">
+          <h2 id="flow-titulo">Flujo de recuperación RAG híbrida (determinista en Python)</h2>
+          <span class="pill pill-err" id="flow-pill">✕ Falta cita [DOC-04]</span>
+        </div>
+        <div class="flow-body">
+          <svg class="flow-svg" id="rag-svg" viewBox="0 0 940 162" role="img" aria-label="Flujo de 4 pasos RAG: Consulta, BM25 más Coseno, Contexto y Salida con citas"></svg>
+        </div>
+        <div class="flow-pie">
+          <span>Pregunta: <strong>«¿Cuántos días tengo para pedir un reembolso?»</strong></span>
+          <span>Presupuesto: <strong class="mono" id="pie-tok">386 / 512 tokens</strong></span>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Banco de práctica IA">
+        <div id="vista-activa">
+          <div class="tabs-bar">
+            <div class="tablist" role="tablist" aria-label="Vistas del banco de IA">
+              <button type="button" role="tab" class="tab-btn" id="tab-cod" aria-selected="true">rag.py y salida</button>
+              <button type="button" role="tab" class="tab-btn" id="tab-frag" aria-selected="false">Fragmentos (BM25 + Coseno)</button>
+              <button type="button" role="tab" class="tab-btn" id="tab-tok" aria-selected="false">Presupuesto de tokens</button>
+            </div>
+            <span class="pill pill-ok" id="estado-motor-pill">● Pyodide listo · sin red</span>
+          </div>
+
+          <div role="tabpanel" id="panel-cod" aria-labelledby="tab-cod" tabindex="0">
+            <div class="tab-inner">
+              <div class="split-editor">
+                <div class="code-box">
+                  <div class="code-cab">
+                    <span class="mono">rag.py</span>
+                    <span>Solo Python · Propuesta A</span>
+                  </div>
+                  <label for="rag-editor" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);color:var(--term-texto);">Editor de código rag.py</label>
+                  <textarea id="rag-editor" class="code-area" spellcheck="false"></textarea>
+                </div>
+                <div class="code-box">
+                  <div class="code-cab">
+                    <span>Respuesta del modelo simulado</span>
+                    <span class="mono" id="sim-badge">preescrita</span>
+                  </div>
+                  <div class="sim-out" id="sim-out"></div>
+                </div>
+              </div>
+
+              <div class="res-banner err" id="res-banner">
+                <div>
+                  <strong id="res-tit">✕ Recuperación incompleta: ganó DOC-01 sin evidencia de reembolso</strong>
+                  <p id="res-desc">Solo BM25 dejó fuera a DOC-04. Sube peso_coseno a 0.5 para incluir la política de 30 días y su cita verificable.</p>
+                </div>
+                <span class="pill pill-err" id="res-pill">Sin cita</span>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-frag" aria-labelledby="tab-frag" hidden>
+            <div class="tab-inner">
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-frag">
+                <table>
+                  <caption id="cap-frag">Puntuación de fragmentos recuperados (semilla fija 42)</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Fragmento</th>
+                      <th scope="col">BM25</th>
+                      <th scope="col">Coseno</th>
+                      <th scope="col">Híbrido</th>
+                      <th scope="col">Elegido</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-frag"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-tok" aria-labelledby="tab-tok" hidden>
+            <div class="tab-inner">
+              <div class="tok-bars">
+                <div class="tok-item">
+                  <div class="tok-meta"><span>Instrucciones del sistema</span><strong class="mono">84 tokens</strong></div>
+                  <progress class="prog-lg" value="84" max="512" aria-label="Tokens de instrucciones del sistema"></progress>
+                </div>
+                <div class="tok-item">
+                  <div class="tok-meta"><span>Fragmentos RAG (top 2)</span><strong class="mono" id="tok-rag">268 tokens</strong></div>
+                  <progress class="prog-lg" id="prog-rag" value="268" max="512" aria-label="Tokens de fragmentos RAG"></progress>
+                </div>
+                <div class="tok-item">
+                  <div class="tok-meta"><span>Pregunta del usuario</span><strong class="mono">34 tokens</strong></div>
+                  <progress class="prog-lg" value="34" max="512" aria-label="Tokens de la pregunta del usuario"></progress>
+                </div>
+                <div class="tok-item">
+                  <div class="tok-meta"><span>Total dentro de la ventana</span><strong class="mono" id="tok-tot">386 / 512 tokens</strong></div>
+                  <progress class="prog-lg" id="prog-tot" value="386" max="512" aria-label="Total de tokens usados sobre 512"></progress>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="vista-carga" class="estado-card" hidden>
+          <div>
+            <p class="kicker">Primera carga · Reutiliza Pyodide 314.0.8</p>
+            <h2>Preparando entorno de IA y Agentes (Python puro)</h2>
+            <p>Se reutiliza el mismo Pyodide del navegador con librerías ligeras para BM25, vectores, JSON Schema y MCP en memoria. <strong>No descarga modelos generativos ni ONNX</strong>.</p>
+          </div>
+          <div>
+            <div class="prog-meta">
+              <span id="lbl-carga">Cargando índice BM25, vectores locales y evals…</span>
+              <span class="mono">64 % · 1,1 / 1,8 MB extra</span>
+            </div>
+            <progress class="prog-lg" value="64" max="100" aria-labelledby="lbl-carga"></progress>
+          </div>
+          <div class="stats-4">
+            <div class="stat-tile"><span>Peso extra</span><strong>~1–2 MB</strong></div>
+            <div class="stat-tile"><span>Motor</span><strong>Pyodide 314</strong></div>
+            <div class="stat-tile"><span>Modelo generativo</span><strong>Simulado</strong></div>
+            <div class="stat-tile"><span>Transporte MCP</span><strong>En memoria</strong></div>
+          </div>
+          <div class="res-banner warn">
+            <div>
+              <strong>Límite transparente</strong>
+              <p>Las respuestas «del modelo» están escritas de antemano para garantizar corrección exacta sin APIs de pago, GPU ni consumo extra en teléfonos.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="vista-error" class="estado-card" hidden>
+          <div class="error-box" role="alert">
+            <h2>No se pudo iniciar el entorno Python de IA</h2>
+            <p>La descarga de los paquetes de datos (~1–2 MB) se interrumpió o el navegador bloqueó el trabajador en memoria.</p>
+            <div class="acciones">
+              <button type="button" class="btn-pri" id="btn-reintentar">Reintentar carga</button>
+              <button type="button" class="btn-sec" id="btn-ver-guia">Ver fragmentos sin motor</button>
+            </div>
+          </div>
+          <p><strong>Qué puedes comprobar:</strong> revisa tu conexión y pulsa <strong>Reintentar carga</strong>. Tu progreso en los retos aprobados permanece intacto.</p>
+        </div>
+
+        <div class="pie-aula">
+          <span class="status-live err" id="status-live" role="status">Ajusta peso_coseno = 0.5 y vuelve a comprobar</span>
+          <div class="acciones">
+            <button type="button" class="btn-sec" id="btn-restaurar">Restaurar código</button>
+            <button type="button" class="btn-pri" id="btn-comprobar">Comprobar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let estado = "est-rag-sin-cita";
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      const CODE_MAL = `def puntuar(bm25, coseno):\n    peso_bm25 = 1.0\n    peso_coseno = 0.0\n    return peso_bm25 * bm25 + peso_coseno * coseno\n\n# Devuelve los 2 mejores fragmentos\ntop_k = recuperar(pregunta, k=2, fn=puntuar)`;
+      const CODE_OK = `def puntuar(bm25, coseno):\n    peso_bm25 = 0.5\n    peso_coseno = 0.5\n    return peso_bm25 * bm25 + peso_coseno * coseno\n\n# Devuelve los 2 mejores fragmentos\ntop_k = recuperar(pregunta, k=2, fn=puntuar)`;
+
+      function drawFlow() {
+        const svg = document.getElementById("rag-svg");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), sec = cv("--secundario");
+        const ia = cv("--ruta-ia"), ok = cv("--exito-texto"), err = cv("--error"), warn = cv("--aviso-texto");
+        const aprobado = estado === "est-rag-aprobado";
+        const carga = estado === "est-carga-pyodide";
+        const errM = estado === "est-error-motor";
+
+        const steps = [
+          { x: 24,  num: "1 · Consulta",      sub: "«reembolso»",     st: carga || errM ? "Pendiente" : "34 tokens", col: carga || errM ? sec : ok },
+          { x: 262, num: "2 · BM25 + Coseno", sub: aprobado ? "0.5 / 0.5" : "1.0 / 0.0", st: aprobado ? "DOC-04 #1" : (carga || errM ? "En espera" : "DOC-01 #1"), col: aprobado ? ok : (carga || errM ? sec : err) },
+          { x: 500, num: "3 · Contexto",      sub: "Ventana ≤ 512",   st: aprobado ? "394 / 512" : (carga || errM ? "—" : "386 / 512"), col: aprobado ? ia : sec },
+          { x: 738, num: "4 · Salida + Citas", sub: "Modelo simulado", st: aprobado ? "[DOC-04] OK" : (carga || errM ? "—" : "Sin cita"), col: aprobado ? ok : (carga || errM ? sec : err) }
+        ];
+        let s = "";
+        [[202, 262], [440, 500], [678, 738]].forEach(([x1, x2], i) => {
+          const c = aprobado ? ok : (i === 0 && !carga && !errM ? ok : (i === 1 && !aprobado ? err : lin));
+          const dash = (!aprobado && i >= 1) || carga || errM ? "5 4" : "none";
+          s += `<line x1="${x1}" y1="69" x2="${x2}" y2="69" stroke="${c}" stroke-width="2.6" stroke-dasharray="${dash}"/>`;
+        });
+        steps.forEach(st => {
+          const border = st.col === err ? err : (st.col === ok ? cv("--exito") : (st.col === ia ? ia : lin));
+          s += `<g>
+            <rect x="${st.x}" y="28" width="178" height="82" rx="12" fill="${sup}" stroke="${border}" stroke-width="1.8"/>
+            <text x="${st.x + 89}" y="53" text-anchor="middle" fill="${txt}" font-size="13" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">${st.num}</text>
+            <text x="${st.x + 89}" y="73" text-anchor="middle" fill="${ia}" font-size="10.8" font-weight="700" font-family="JetBrains Mono, monospace">${st.sub}</text>
+            <text x="${st.x + 89}" y="94" text-anchor="middle" fill="${st.col}" font-size="10.8" font-weight="700" font-family="JetBrains Mono, monospace">${st.st}</text>
+          </g>`;
+        });
+        if (aprobado) {
+          s += `<rect x="295" y="128" width="350" height="24" rx="12" fill="${cv("--exito-fondo")}" stroke="${cv("--exito")}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${ok}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">✓ Evidencia DOC-04 citada · respuesta verificada</text>`;
+        } else if (carga) {
+          s += `<rect x="305" y="128" width="330" height="24" rx="12" fill="${cv("--aviso-fondo")}" stroke="${cv("--aviso-borde")}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${warn}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">⏳ Cargando Python puro (sin ONNX ni GPU)</text>`;
+        } else if (errM) {
+          s += `<rect x="325" y="128" width="290" height="24" rx="12" fill="${cv("--error-fondo")}" stroke="${err}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${err}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">✕ Motor detenido antes de recuperar</text>`;
+        } else {
+          s += `<rect x="295" y="128" width="350" height="24" rx="12" fill="${cv("--error-fondo")}" stroke="${err}"/>`;
+          s += `<text x="470" y="144" text-anchor="middle" fill="${err}" font-size="11.2" font-weight="700" font-family="JetBrains Mono, monospace">✕ Solo BM25 omitió el sinónimo «reembolso»</text>`;
+        }
+        svg.innerHTML = s;
+      }
+
+      function renderContenido() {
+        const ok = estado === "est-rag-aprobado";
+        document.getElementById("rag-editor").value = ok ? CODE_OK : CODE_MAL;
+        document.getElementById("pie-tok").textContent = ok ? "394 / 512 tokens" : "386 / 512 tokens";
+        document.getElementById("tok-rag").textContent = ok ? "276 tokens" : "268 tokens";
+        document.getElementById("prog-rag").value = ok ? 276 : 268;
+        document.getElementById("tok-tot").textContent = ok ? "394 / 512 tokens" : "386 / 512 tokens";
+        document.getElementById("prog-tot").value = ok ? 394 : 386;
+
+        const sim = document.getElementById("sim-out");
+        const banner = document.getElementById("res-banner");
+        const pill = document.getElementById("flow-pill");
+        const st = document.getElementById("status-live");
+
+        if (ok) {
+          sim.innerHTML = `<p class="sim-nota">Aviso: salida preescrita del modelo simulado para evaluación determinista (no hay modelo generativo real).</p>
+            <p style="margin:0;">Tienes hasta <strong>30 días calendario</strong> para solicitar un reembolso presentando tu recibo de compra <span class="sim-cita">[DOC-04]</span>. El tiempo estándar de procesamiento es de 5 días hábiles <span class="sim-cita">[DOC-04]</span>.</p>
+            <p class="sim-ok" style="margin:0;">✓ Verificador: cita [DOC-04] presente · 0 afirmaciones sin fuente</p>`;
+          banner.className = "res-banner ok";
+          document.getElementById("res-tit").textContent = "✓ Reto aprobado · Recuperación híbrida con cita verificada";
+          document.getElementById("res-desc").textContent = "DOC-04 subió al puesto #1 gracias al peso 0.5 de similitud coseno y entró dentro de los 512 tokens.";
+          document.getElementById("res-pill").className = "pill pill-ok";
+          document.getElementById("res-pill").textContent = "Cita OK";
+          pill.className = "pill pill-ok"; pill.textContent = "✓ Evidencia [DOC-04]";
+          st.className = "status-live ok"; st.textContent = "Reto aprobado · +25 XP guardados";
+          document.getElementById("tbody-frag").innerHTML = `
+            <tr><th scope="row" class="mono">DOC-04</th><td>Política de devolución en 30 días</td><td class="mono">0.42</td><td class="mono">0.91</td><td class="mono"><strong>0.67</strong></td><td><span class="pill pill-ok">#1 Top</span></td></tr>
+            <tr><th scope="row" class="mono">DOC-01</th><td>Tiempos de envío estándar</td><td class="mono">0.68</td><td class="mono">0.29</td><td class="mono">0.49</td><td><span class="pill pill-ia">#2 Top</span></td></tr>
+            <tr><th scope="row" class="mono">DOC-07</th><td>Garantía extendida de equipos</td><td class="mono">0.21</td><td class="mono">0.44</td><td class="mono">0.33</td><td><span class="pill">Descartado</span></td></tr>`;
+        } else {
+          sim.innerHTML = `<p class="sim-nota">Aviso: salida preescrita del modelo simulado para evaluación determinista (no hay modelo generativo real).</p>
+            <p style="margin:0;">No encontré información sobre reembolsos en los fragmentos recibidos. El texto solo explica tiempos de envío.</p>
+            <p class="sim-err" style="margin:0;">✕ Verificador: falta evidencia [DOC-04] en el contexto</p>`;
+          banner.className = "res-banner err";
+          document.getElementById("res-tit").textContent = "✕ Recuperación incompleta: ganó DOC-01 sin evidencia de reembolso";
+          document.getElementById("res-desc").textContent = "Solo BM25 dejó fuera a DOC-04. Sube peso_coseno a 0.5 para incluir la política de 30 días y su cita verificable.";
+          document.getElementById("res-pill").className = "pill pill-err";
+          document.getElementById("res-pill").textContent = "Sin cita";
+          pill.className = "pill pill-err"; pill.textContent = "✕ Falta cita [DOC-04]";
+          st.className = "status-live err"; st.textContent = "Ajusta peso_coseno = 0.5 y vuelve a comprobar";
+          document.getElementById("tbody-frag").innerHTML = `
+            <tr><th scope="row" class="mono">DOC-01</th><td>Tiempos de envío estándar</td><td class="mono">0.68</td><td class="mono">0.29</td><td class="mono"><strong>0.68</strong></td><td><span class="pill pill-err">#1 Incorrecto</span></td></tr>
+            <tr><th scope="row" class="mono">DOC-04</th><td>Política de devolución en 30 días</td><td class="mono">0.42</td><td class="mono">0.91</td><td class="mono">0.42</td><td><span class="pill">#2 Sin citar</span></td></tr>
+            <tr><th scope="row" class="mono">DOC-07</th><td>Garantía extendida de equipos</td><td class="mono">0.21</td><td class="mono">0.44</td><td class="mono">0.21</td><td><span class="pill">Descartado</span></td></tr>`;
+        }
+      }
+
+      function applyState(est) {
+        estado = est;
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        const act = est === "est-rag-sin-cita" || est === "est-rag-aprobado";
+        document.getElementById("vista-activa").hidden = !act;
+        document.getElementById("vista-carga").hidden = est !== "est-carga-pyodide";
+        document.getElementById("vista-error").hidden = est !== "est-error-motor";
+        renderContenido();
+        if (est === "est-carga-pyodide") {
+          document.getElementById("flow-pill").className = "pill pill-warn";
+          document.getElementById("flow-pill").textContent = "⏳ Preparando Pyodide…";
+          document.getElementById("status-live").className = "status-live";
+          document.getElementById("status-live").textContent = "Cargando paquetes ligeros de IA (64 %)";
+        } else if (est === "est-error-motor") {
+          document.getElementById("flow-pill").className = "pill pill-err";
+          document.getElementById("flow-pill").textContent = "✕ Motor detenido";
+          document.getElementById("status-live").className = "status-live err";
+          document.getElementById("status-live").textContent = "Error al cargar el entorno Python de IA";
+        }
+        drawFlow();
+      }
+
+      const tabs = [...document.querySelectorAll('.tablist [role="tab"]')];
+      const panels = [document.getElementById("panel-cod"), document.getElementById("panel-frag"), document.getElementById("panel-tok")];
+      function selTab(tab) {
+        tabs.forEach((t, i) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.toggleAttribute("focusgroupstart", on);
+          panels[i].hidden = !on;
+          panels[i].tabIndex = on ? 0 : -1;
+        });
+      }
+      tabs.forEach((t, i) => {
+        t.addEventListener("click", () => selTab(t));
+        t.addEventListener("keydown", e => {
+          let next = null;
+          if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+          else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+          if (next) { e.preventDefault(); selTab(next); next.focus(); }
+        });
+      });
+
+      document.getElementById("btn-comprobar").addEventListener("click", () => applyState("est-rag-aprobado"));
+      document.getElementById("btn-restaurar").addEventListener("click", () => applyState("est-rag-sin-cita"));
+      document.getElementById("btn-reintentar").addEventListener("click", () => applyState("est-carga-pyodide"));
+      document.getElementById("btn-ver-guia").addEventListener("click", () => { applyState("est-rag-sin-cita"); selTab(document.getElementById("tab-frag")); });
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+        drawFlow();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      applyState("est-rag-sin-cita");
+    })();
+  </script>
+</body>
+</html>
