@@ -166,9 +166,9 @@ for (const vista of vistas) {
     const principales = await page.locator('.portada .boton-principal:visible').count();
     ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
-    ok(`${id}: 10 rutas`, rutas === 10, String(rutas));
+    ok(`${id}: 11 rutas`, rutas === 11, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
-    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 10, String(enlazadas));
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 11, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -342,7 +342,7 @@ for (const vista of vistas) {
     await otra.close();
   }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 10 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 10);
+  ok(`${id}: inicio con 5 niveles y 11 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 11);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -1967,7 +1967,7 @@ if (process.env.ADMIN === '1') {
     // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
     // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
     await ir(page, BASE + '/admin');
-    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Lo ven todos,Lo ven todos,Solo administradores,Solo administradores,Apagado');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Lo ven todos,Lo ven todos,Lo ven todos,Solo administradores,Solo administradores,Apagado');
     const motor = await ctx.newPage();
     const fallos = [];
     motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
@@ -2372,6 +2372,123 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await ctx.close();
   });
 }
+// Laboratorio de Nube (interruptor entorno-nube-vm): pipeline, infraestructura y proxy en la máquina Linux de verdad. Los 40
+// retos los teclea tests/entornos/nube-vm; aquí se mira lo que la página enseña de ellos.
+if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 1)) {
+  for (const vista of vistas) recorridos.push(async () => {
+    const id = `nube-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna Nube', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+    await ir(page, BASE + '/rutas/nube');
+    ok(`${id}: la ruta muestra 4 partes y 10 niveles`, (await page.locator('.parte-tarjeta').count()) === 4 && (await page.locator('.tarjeta-nivel').count()) === 10);
+    await captura('ruta');
+
+    const marco = page.frameLocator('#entorno');
+    const aviso = marco.locator('#aviso');
+    const listo = () => page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 90000 });
+    const abrir = async (reto) => {
+      await ir(page, `${BASE}/aula/nube/${reto}`);
+      if (vista.isMobile) await page.click('#escribir');
+      await listo();
+    };
+    const ver = async (v) => { await marco.locator(`#tab-${v}`).click(); };
+    const teclear = async (t) => { await ver('terminal'); await marco.locator('.xterm-helper-textarea').focus(); await page.keyboard.type(t + '\n'); };
+    const tableroDice = (t) => marco.locator('#tablero-estado', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
+    const avisoDice = (t) => marco.locator('#aviso-titulo', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
+    const comprobar = async (reto) => {
+      await page.click('#comprobar');
+      await page.waitForSelector('#resultado:not([hidden])', { timeout: 60000 });
+      ok(`${id}: ${reto} aprueba`, (await page.locator('#resultado.aula-resultado-exito').count()) === 1, (await page.textContent('#resultado')).slice(0, 200));
+    };
+    const medidas = async (donde) => {
+      const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const dentro = await marco.locator(':root').evaluate((r) => r.scrollWidth - r.clientWidth);
+      ok(`${id}: ${donde}: sin scroll horizontal`, fuera <= 0 && dentro <= 0, `${fuera}px, ${dentro}px`);
+      if (!vista.isMobile) return;
+      const bajos = await marco.locator('button, select, input').evaluateAll((bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim() || b.id));
+      ok(`${id}: ${donde}: todo lo que se pulsa mide 44 px`, bajos.length === 0, bajos.join(', '));
+    };
+
+    // Si la imagen no baja: se explica y se reintenta.
+    await page.route(/nube-vm\/imagen-.*estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(page, `${BASE}/aula/nube/NUBE-2.3.1`);
+    if (vista.isMobile) await page.click('#escribir');
+    await page.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    ok(`${id}: si el laboratorio no arranca, se explica y ofrece reintentar`, (await page.isDisabled('#comprobar')) && (await page.locator('#error-motor a, #error-motor button').count()) === 1);
+    await page.unroute(/nube-vm\/imagen-.*estado\.zst/);
+    await page.click('#reintentar-motor');
+    await listo();
+
+    // NUBE-2.3.1: rojo, arreglar en Archivos, verde.
+    ok(`${id}: el tablero empieza sin correr`, (await tableroDice('Todavía sin correr')) && (await marco.locator('.etapa').count()) === 4);
+    const altura = await marco.locator('#pantalla').evaluate((e) => e.getBoundingClientRect().height);
+    ok(`${id}: la terminal tiene sitio`, altura >= 150, `${altura}px`);
+    await medidas('al abrir');
+    await teclear('nexus-ci run');
+    ok(`${id}: el fallo detiene el pipeline y el tablero lo dice`, (await tableroDice('Detenido en «pruebas» (código 1)')) && (await avisoDice('La etapa 2 «pruebas» falló con código 1')), await aviso.innerText());
+    ok(`${id}: las etapas que no corrieron salen omitidas`, (await marco.locator('.etapa[data-nivel=omitida]').count()) === 2);
+    await captura('rojo');
+    if (vista.isMobile) { await ver('tablero'); await medidas('tablero'); await captura('tablero'); }
+    await marco.locator('.etapa', { hasText: 'pruebas' }).click();
+    await marco.locator('.xterm-rows', { hasText: '== pruebas' }).waitFor({ timeout: 30000 }).catch(() => {});
+    ok(`${id}: pulsar una etapa enseña su registro`, (await marco.locator('.xterm-rows').innerText()).includes('== pruebas'));
+    await ver('archivos');
+    await marco.locator('#cual').selectOption('envio.go');
+    const texto = marco.locator('#texto');
+    await marco.locator('#texto[data-de="envio.go"]').waitFor({ timeout: 20000 });
+    await texto.fill((await texto.inputValue()).replace('total >= 100000', 'total >= 100000 || socio'));
+    ok(`${id}: avisa de lo que falta guardar`, (await marco.locator('#archivo-estado').innerText()) === 'Sin guardar');
+    await medidas('archivos');
+    await captura('archivos');
+    await marco.locator('#guardar-correr').click();
+    ok(`${id}: «Guardar y correr» deja el pipeline en verde`, (await avisoDice('Pipeline en verde')) && (await tableroDice('En verde')), await aviso.innerText());
+    await ver('artefactos');
+    ok(`${id}: el artefacto sale con su suma`, /dist\/tienda\.tar\.gz[\s\S]*[0-9a-f]{64}/.test(await marco.locator('#p-artefactos').innerText()));
+    await medidas('artefactos');
+    await comprobar('NUBE-2.3.1');
+    await recargar(page);
+    if (vista.isMobile) await page.click('#escribir');
+    await listo();
+    ok(`${id}: al recargar sigue lo guardado en Archivos`, await tableroDice('En verde'));
+
+    // NUBE-5.2.1: un archivo nuevo, y la infraestructura de verdad.
+    await abrir('NUBE-5.2.1');
+    await ver('archivos');
+    ok(`${id}: propone crear infra.yml`, (await marco.locator('#nuevo').inputValue()) === 'infra.yml');
+    await texto.fill('servicio: tienda-api\nversion: v1.4\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n');
+    await marco.locator('#guardar').click();
+    ok(`${id}: el plan sale en el tablero`, await tableroDice('3 cambios por aplicar'));
+    if (vista.isMobile) { await ver('tablero'); await medidas('infraestructura'); }
+    await captura('infra');
+    await teclear('sudo nexus-iac apply');
+    ok(`${id}: al aplicar no queda deriva`, await tableroDice('Sin deriva'));
+    await comprobar('NUBE-5.2.1');
+
+    // NUBE-8.3.1: el canary falla y se vuelve atrás.
+    await abrir('NUBE-8.3.1');
+    ok(`${id}: el tablero enseña el canary`, await tableroDice('Canary 90 / 10'));
+    await teclear('nexus-trafico 100');
+    ok(`${id}: los errores de verde agotan el presupuesto`, (await avisoDice('2 peticiones fallaron')) && (await tableroDice('Presupuesto de errores agotado')), await aviso.innerText());
+    await page.evaluate(() => document.getElementById('boton-tema').click()); // en el teléfono va escondido mientras se practica
+    if (vista.isMobile) await ver('tablero');
+    await medidas('tráfico, otro tema');
+    await captura('canary-otro-tema');
+    await teclear('sudo nexus-proxy volver');
+    await marco.locator('.verde .peso', { hasText: /^0 %$/ }).waitFor({ state: 'attached', timeout: 60000 }).catch(() => {});
+    await comprobar('NUBE-8.3.1');
+    const graves = errores.filter((t) => !t.includes('NS_BINDING_ABORTED') && !/503|data:/.test(t));
+    ok(`${id}: consola sin errores`, graves.length === 0, graves.join(' | '));
+    await ctx.close();
+  });
+}
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => partes === 1 || (i % 4 === 0) === (parte === 1)) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
@@ -2628,7 +2745,7 @@ if (process.env.CATALOGO) {
     await ir(page, OTRO + '/');
     const tarjetas = await page.locator('.rutas-ocho > .ruta-mini').evaluateAll((ts) => ts.map((t) => ({ fila: Math.round(t.getBoundingClientRect().top), etiqueta: t.querySelector('.ruta-pildora').getBoundingClientRect().height })));
     const porFila = tarjetas.filter((t) => t.fila === tarjetas[0].fila).length;
-    ok(`${id}: la portada reparte las 10 rutas`, tarjetas.length === 10 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
+    ok(`${id}: la portada reparte las 11 rutas`, tarjetas.length === 11 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
     await ir(page, OTRO + '/rutas/datos');
     ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
     await page.click('.lenguaje-opcion:has(input[value="my"])');

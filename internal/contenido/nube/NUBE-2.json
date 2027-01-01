@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-2",
+  "nombre": "Pruebas automáticas y códigos de salida",
+  "pasos": [
+    "El código de salida",
+    "Detener la entrega",
+    "Arreglar y repetir",
+    "El verde que miente"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "El número que nadie ve",
+      "explicacion": "Cuando un programa termina, deja un número: su **código de salida**. `0` quiere decir «todo bien». Cualquier otro, «algo falló», y cada programa elige cuál.\n\nEl pipeline no lee los mensajes: solo mira ese número. En la terminal se ve con `echo $?`, que enseña el de la **última** orden.",
+      "ejemplo": "ls /no-existe\necho $?\n# 1",
+      "tarea": "Corre el pipeline: se detiene en la etapa `licencia`. Averigua con qué código terminó y guárdalo en `respuesta.txt`.",
+      "pista": "`nexus-ci run` termina con el mismo código que la etapa que falló. Escribe `echo $?` justo después.",
+      "escenario": {
+        "escena": "licencia"
+      },
+      "comprobar": {
+        "validador": "NUBE-2.1.1"
+      },
+      "exito": "Un 3 que eligió quien escribió `revisar.sh`. El pipeline no entiende de licencias, pero sí de números."
+    },
+    {
+      "id": "NUBE-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Detén el empaquetado si fallan las pruebas",
+      "explicacion": "Si las pruebas fallan, lo que viene detrás no debe correr: ¿para qué empaquetar algo roto?\n\nEso es lo normal en `nexus-ci`. Pero una etapa puede pedir lo contrario con `detener_si_falla: false`: entonces su fallo se queda en un aviso y el pipeline **sigue**.",
+      "ejemplo": "  - id: estilo\n    orden: sh revisar-estilo.sh\n    detener_si_falla: false   # un detalle de estilo no para la entrega",
+      "tarea": "Corre el pipeline: las pruebas fallan y aun así se empaqueta la tienda. Cambia el archivo para que se detenga en `pruebas`, y córrelo otra vez. No toques `envio.go`: el fallo lo arreglas en el próximo reto.",
+      "pista": "Borra la línea `detener_si_falla: false`, o cámbiala por `true`. Esta vez, lo correcto es ver el pipeline en **rojo**.",
+      "escenario": {
+        "escena": "sin-corte"
+      },
+      "comprobar": {
+        "validador": "NUBE-2.2.1"
+      },
+      "exito": "Un rojo a tiempo vale más que un paquete roto en manos de alguien."
+    },
+    {
+      "id": "NUBE-2.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "De rojo a verde",
+      "explicacion": "Cuando una prueba falla, el registro dice tres cosas: **qué prueba**, en **qué línea** y qué se **esperaba** frente a lo que salió.\n\nCon eso se arregla el programa, no la prueba. Cambiar la prueba para que pase es apagar la alarma con el fuego encendido.",
+      "ejemplo": "nexus-ci log --etapa pruebas\n# --- FAIL: TestEnvioNormal\n#     envio_test.go:8: esperado 12000, obtenido 9000",
+      "tarea": "El pipeline se detiene: a los socios se les cobra el envío. Corrige `envio.go` para que el envío sea gratis desde 100000 **o** para socios, y corre el pipeline hasta que deje el paquete.",
+      "pista": "En Go, «o» se escribe `||`. La condición queda: `if total >= 100000 || socio {`.",
+      "escenario": {
+        "escena": "con-fallo"
+      },
+      "comprobar": {
+        "validador": "NUBE-2.3.1"
+      },
+      "exito": "En verde, con su paquete y su suma. Y la prueba se queda para avisar si vuelve a pasar."
+    },
+    {
+      "id": "NUBE-2.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "El verde que miente",
+      "explicacion": "Con `|` se pasa la salida de una orden a otra. Pero el código de salida que queda es el de la **última**. Si las pruebas fallan y `tee` guarda bien el archivo, el resultado es… `0`.\n\nCon `set -o pipefail`, basta con que falle una de ellas para que falle todo.",
+      "ejemplo": "false | cat ; echo $?\n# 0\nset -o pipefail; false | cat ; echo $?\n# 1",
+      "tarea": "Este pipeline sale en verde, pero mira su registro: hay una prueba que falla. Haz que se detenga en `pruebas` cuando una prueba falle, y córrelo otra vez.",
+      "pista": "O quitas `| tee pruebas.log`, porque `nexus-ci` ya guarda el registro, o pones `set -o pipefail;` delante de `go test`.",
+      "escenario": {
+        "escena": "tuberia"
+      },
+      "comprobar": {
+        "validador": "NUBE-2.4.1"
+      },
+      "exito": "Un pipeline que nunca se pone en rojo no está probando nada."
+    }
+  ]
+}

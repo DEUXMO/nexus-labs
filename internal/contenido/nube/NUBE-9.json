@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-9",
+  "nombre": "Registros JSON, métricas y SLO",
+  "pasos": [
+    "Contar fallos",
+    "Lo que tarda el p95",
+    "Presupuesto de errores",
+    "Buscar al culpable"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Líneas que se pueden preguntar",
+      "explicacion": "Un registro escrito en frases lo lee una persona. Uno escrito en **JSON**, con un dato en cada campo, también lo entiende un programa.\n\n`jq` lee JSON y filtra. `select(...)` se queda con las líneas que cumplen algo, y `-c` deja cada una en su renglón, lista para contarla con `wc -l`.",
+      "ejemplo": "head -2 registros/ayer.log\njq -c 'select(.ruta==\"/pagar\")' registros/ayer.log | wc -l",
+      "tarea": "¿Cuántas peticiones de `registros/ayer.log` fallaron **por culpa del servicio**, es decir, con `.estado` de 500 o más? Guarda el número en `respuesta.txt`.",
+      "pista": "`jq -c 'select(.estado>=500)' registros/ayer.log | wc -l`.",
+      "escenario": {
+        "escena": "ayer"
+      },
+      "comprobar": {
+        "validador": "NUBE-9.1.1"
+      },
+      "exito": "Los 404 no cuentan: son páginas que no existen. Un 5xx, en cambio, es cosa tuya."
+    },
+    {
+      "id": "NUBE-9.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El promedio engaña",
+      "explicacion": "Si nueve visitas tardan 10 ms y una tarda 1000, el promedio dice 109 ms. Y nadie tardó eso.\n\nPor eso se usa el **p95**: se ordenan los tiempos de menor a mayor y se mira el que deja por debajo al 95 %. Con 100 tiempos es el número 95. Te dice cuánto esperan los que peor lo pasan, sin contar los casos más raros.",
+      "ejemplo": "jq .ms registros/ayer.log | sort -n | sed -n '200p'   # el de en medio, de 400",
+      "tarea": "`registros/ayer.log` tiene **400** peticiones. Calcula el p95 de su campo `ms` y guárdalo en `respuesta.txt`.",
+      "pista": "El 95 % de 400 es 380: necesitas la línea 380 de los tiempos ya ordenados.",
+      "escenario": {
+        "escena": "ayer"
+      },
+      "comprobar": {
+        "validador": "NUBE-9.2.1"
+      },
+      "exito": "La mitad de las visitas fue rápida, pero una de cada veinte esperó bastante más. El promedio no te lo habría contado."
+    },
+    {
+      "id": "NUBE-9.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Se puede fallar un poco",
+      "explicacion": "Prometer «nunca falla» es mentir. Un **SLO** es una meta medible: por ejemplo, que el **99,9 %** de las peticiones salga bien.\n\nLo que queda, el 0,1 %, es el **presupuesto de errores**. Mientras sobre, se puede arriesgar y publicar cosas nuevas. Si se acaba, se para de publicar y se arregla.",
+      "ejemplo": "# 50000 peticiones con una meta del 99,9 %\necho $((50000 / 1000))\n# 50 errores permitidos",
+      "tarea": "Este mes van **12000** peticiones y **7** errores, con una meta del 99,9 %. Guarda en `respuesta.txt` dos números: cuántos errores se permitían en total y cuántos quedan por gastar.",
+      "pista": "El 0,1 % es uno de cada mil. Después, resta los 7 que ya hubo. Así: `echo 20 13 > respuesta.txt`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "NUBE-9.3.1"
+      },
+      "exito": "Todavía hay margen, pero poco. Buen momento para publicar con cuidado."
+    },
+    {
+      "id": "NUBE-9.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿Quién gastó el presupuesto?",
+      "explicacion": "El presupuesto se agotó hoy. Saber **que** falla no basta: hay que saber **dónde**. Se agrupan los errores por sus campos y se mira qué grupo destaca.\n\nEs un truco viejo y muy útil: `sort | uniq -c | sort -rn` cuenta las líneas repetidas y pone arriba la que más sale.",
+      "ejemplo": "nexus-slo status --registro registros/hoy.log\njq -r '.ruta' registros/hoy.log | sort | uniq -c | sort -rn",
+      "tarea": "Encuentra la **versión** y la **ruta** que causan casi todos los errores 5xx de `registros/hoy.log`. Guárdalas en `respuesta.txt`, separadas por un espacio.",
+      "pista": "`jq -r 'select(.estado>=500) | .version + \" \" + .ruta' registros/hoy.log | sort | uniq -c | sort -rn`. El número es la cuenta: no lo copies.",
+      "escenario": {
+        "escena": "hoy"
+      },
+      "comprobar": {
+        "validador": "NUBE-9.4.1"
+      },
+      "exito": "Solo falla pagar, y solo en la versión nueva. Ya sabes qué devolver y qué arreglar."
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-6",
+  "nombre": "Deriva (drift) y reconciliación",
+  "pasos": [
+    "Ver la deriva",
+    "Volver a lo declarado",
+    "Quedarse con el cambio",
+    "Sin estado.json"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Algo cambió y nadie avisó",
+      "explicacion": "Con el tiempo, lo que corre se separa de lo que está escrito: un proceso se cae, alguien toca algo a mano de madrugada. Esa diferencia se llama **deriva** (en inglés, *drift*).\n\n`nexus-iac plan` compara tres cosas: lo que pides en `infra.yml`, lo que apuntó en `estado.json` y lo que corre de verdad.",
+      "ejemplo": "nexus-iac plan\n# ! Deriva: 1 diferencia entre estado.json y lo que corre",
+      "tarea": "Hay deriva. Guarda en `respuesta.txt` el **nombre** de la copia que tiene el problema.",
+      "pista": "El plan la nombra debajo de «Deriva». También la ves con `nexus-servicio lista`.",
+      "escenario": {
+        "escena": "copia-caida"
+      },
+      "comprobar": {
+        "validador": "NUBE-6.1.1"
+      },
+      "exito": "Encontrada. El proxy seguía atendiendo con la otra, y por eso nadie se había quejado."
+    },
+    {
+      "id": "NUBE-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Que vuelva a ser verdad",
+      "explicacion": "Si lo escrito es lo correcto, arreglar la deriva es volver a aplicar. La herramienta ve que falta una copia y crea **esa**, sin tocar la que está bien.\n\nEn las nubes grandes esto pasa solo, cada pocos segundos. Se llama **reconciliar**.",
+      "ejemplo": "nexus-iac plan\n#   + crear       tienda-api-2  v1.4 en :8091",
+      "tarea": "Devuelve la máquina a lo que dice `infra.yml`, sin reiniciar la copia que sigue viva.",
+      "pista": "Una sola orden: `sudo nexus-iac apply`. Después, `nexus-iac plan` debe decir «Sin cambios».",
+      "escenario": {
+        "escena": "copia-caida"
+      },
+      "comprobar": {
+        "validador": "NUBE-6.2.1"
+      },
+      "exito": "Otra vez dos copias, y la que estaba sana siguió trabajando."
+    },
+    {
+      "id": "NUBE-6.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Esta vez tenía razón",
+      "explicacion": "No toda deriva es un error. Anoche hubo muchas visitas y alguien añadió una tercera copia a mano. Hace falta, y el equipo quiere conservarla.\n\nEntonces lo que hay que corregir es **el archivo**. Y como `estado.json` no conoce esa copia, se la presentas con `nexus-iac importar`: la apunta sin tocarla.",
+      "ejemplo": "nexus-iac plan\n#   - quitar      tienda-api-3  infra.yml pide 2 copias",
+      "tarea": "Quédate con las **tres** copias tal como están, sin reiniciar ninguna, y deja el plan sin cambios ni deriva.",
+      "pista": "Primero `replicas_min: 3` en `infra.yml`. Luego `nexus-iac importar`. Si aplicaras antes de cambiar el archivo, la quitaría.",
+      "escenario": {
+        "escena": "a-mano"
+      },
+      "comprobar": {
+        "validador": "NUBE-6.3.1"
+      },
+      "exito": "Ahora la tercera copia está escrita. El próximo que aplique no la borrará sin querer."
+    },
+    {
+      "id": "NUBE-6.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La mañana siguiente",
+      "explicacion": "Dos problemas a la vez. De madrugada alguien desplegó a mano una versión que no tocaba y borró `estado.json`. Sin su memoria, `nexus-iac` ve copias que no creó y **se niega a tocarlas**: podrían ser de otro.\n\nLo que está bien es `infra.yml`. Eso es lo que revisó el equipo.",
+      "ejemplo": "nexus-iac plan\n#   ✕ choque      tienda-api-1  ya existe, pero no está en estado.json",
+      "tarea": "Consigue que corran las **2** copias de la versión que pide `infra.yml`, sin cambiar ese archivo, y que el plan quede limpio.",
+      "pista": "Primero que las reconozca: `nexus-iac importar`. Después sí puede cambiarlas: `sudo nexus-iac apply`.",
+      "escenario": {
+        "escena": "mala-noche"
+      },
+      "comprobar": {
+        "validador": "NUBE-6.4.1"
+      },
+      "exito": "De una noche a mano a lo que estaba escrito, en dos órdenes. Por eso la infraestructura vive en un archivo."
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-8",
+  "nombre": "Despliegue Blue/Green y Canary",
+  "pasos": [
+    "De azul a verde",
+    "Un canary",
+    "Volver atrás",
+    "Subir por escalones"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Dos copias y un interruptor",
+      "explicacion": "Actualizar parando lo viejo y arrancando lo nuevo deja un rato sin servicio. En un despliegue **Blue/Green** hay dos lados: **azul** es lo que usa la gente y **verde**, lo nuevo, ya encendido y revisado.\n\nEl cambio es mover el proxy de uno a otro. Azul se queda encendido un tiempo: es tu marcha atrás.",
+      "ejemplo": "nexus-proxy status\n# proxy :8080 · azul 100 % · verde 0 %",
+      "tarea": "Comprueba que verde está lista y pásale **todo** el tráfico. No apagues azul.",
+      "pista": "`sudo nexus-proxy weight --azul=0 --verde=100`. Comprueba quién contesta con `curl -i localhost:8080/catalogo`: lo dice `X-Destino`.",
+      "escenario": {
+        "escena": "verde-lista"
+      },
+      "comprobar": {
+        "validador": "NUBE-8.1.1"
+      },
+      "exito": "La gente ya usa la versión nueva y nadie vio una página caída."
+    },
+    {
+      "id": "NUBE-8.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Diez de cada cien",
+      "explicacion": "Mover a todos de golpe es una apuesta. Un **canary** le da a la versión nueva una parte pequeña del tráfico. Si algo va mal, lo nota poca gente.\n\nEl nombre viene de los canarios que los mineros llevaban a la mina: avisaban antes que nadie.",
+      "ejemplo": "nexus-trafico 20\n# 20 peticiones · 0 errores 5xx\n#   azul v1.4        20  con error: 0",
+      "tarea": "Deja el reparto en **90 % azul y 10 % verde**, y manda 100 peticiones de práctica para ver cómo se reparten.",
+      "pista": "`sudo nexus-proxy weight --azul=90 --verde=10` y después `nexus-trafico 100`.",
+      "escenario": {
+        "escena": "verde-lista"
+      },
+      "comprobar": {
+        "validador": "NUBE-8.2.1"
+      },
+      "exito": "Noventa y diez, contadas. Si verde fallara, solo lo notaría una de cada diez visitas."
+    },
+    {
+      "id": "NUBE-8.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Marcha atrás",
+      "explicacion": "Un canary solo sirve si lo miras. Los errores `5xx` son fallos **del servicio**: el visitante lo hizo bien y la tienda no.\n\nCuando aparecen, primero se vuelve atrás y después se investiga. `nexus-proxy volver` manda todo a azul de inmediato.",
+      "ejemplo": "nexus-slo status --version v1.4\njq -c 'select(.estado>=500)' /var/log/nube/proxy.log",
+      "tarea": "Verde recibe ya el 10 %. Manda 100 peticiones, mira si falla y, si es así, **devuelve todo a azul**.",
+      "pista": "`nexus-trafico 100` cuenta los errores de cada lado. Para volver: `sudo nexus-proxy volver`.",
+      "escenario": {
+        "escena": "verde-rota"
+      },
+      "comprobar": {
+        "validador": "NUBE-8.3.1"
+      },
+      "exito": "Solo unas pocas visitas vieron un error. Y volver costó un segundo."
+    },
+    {
+      "id": "NUBE-8.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Por escalones",
+      "explicacion": "Si el canary va bien, se sube por **escalones**: un poco, mirar, otro poco, mirar. Algunos fallos solo aparecen con más gente, así que cada escalón necesita su propio tráfico.\n\n`nexus-proxy historia` guarda cada cambio y las peticiones que llevaba.",
+      "ejemplo": "sudo nexus-proxy weight --azul=95 --verde=5\nnexus-trafico 40\nnexus-slo status --version v1.5",
+      "tarea": "Lleva verde (`v1.7`) al **10 %**, luego al **50 %** y luego al **100 %**. Antes de cada subida, manda al menos 20 peticiones y mira los errores.",
+      "pista": "Cuatro órdenes distintas que se repiten: `weight`, `nexus-trafico 30`, `weight`…",
+      "escenario": {
+        "escena": "verde-buena"
+      },
+      "comprobar": {
+        "validador": "NUBE-8.4.1"
+      },
+      "exito": "Sin sobresaltos y con una salida en cada escalón. Así despliegan los equipos que publican varias veces al día."
+    }
+  ]
+}

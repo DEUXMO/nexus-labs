@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-10",
+  "nombre": "Proyecto final: entrega completa",
+  "pasos": [
+    "El pipeline",
+    "La publicación",
+    "La infraestructura",
+    "La entrega"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-10.1.1",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Un pipeline en el que confiar",
+      "explicacion": "La v2.0 de la tienda sale hoy y la llevas tú. Primera parte: que el pipeline construya un paquete **bueno**.\n\nLa versión se escribe al construir, con `-ldflags`, para no tener que tocar el código en cada entrega.",
+      "ejemplo": "  - id: compilar\n    orden: go build -ldflags \"-X main.version=v1.9\" -o dist/tienda ./cmd/tienda",
+      "tarea": "Deja el pipeline en verde con cuatro etapas: `preparar`, `pruebas` (que detenga la entrega si falla), `compilar` (versión `v2.0`) y `empaquetar`, con el artefacto `dist/tienda-v2.0.tar.gz`. Añade una caché de `.cache/mod`. Si una prueba falla, arregla el código.",
+      "pista": "El fallo de `envio.go` ya lo conoces: los socios. Para empaquetar: `tar -czf dist/tienda-v2.0.tar.gz -C dist tienda`.",
+      "escenario": {
+        "escena": "final-1"
+      },
+      "comprobar": {
+        "validador": "NUBE-10.1.1"
+      },
+      "exito": "Probado, construido y con su suma. Este paquete se puede entregar."
+    },
+    {
+      "id": "NUBE-10.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Publicar sin dejar huellas",
+      "explicacion": "Segunda parte: subir el paquete al almacén. Hace falta `CLAVE_API`, que ya está guardada en `nexus-ci`.\n\nAntes de seguir, revisa la casa: `nexus-ci revisar`. Alguien tuvo prisa.",
+      "ejemplo": "nexus-ci revisar\nnexus-ci secreto lista",
+      "tarea": "Añade la etapa `publicar`, que suba `dist/tienda-v2.0.tar.gz` con `nexus-publicar` y sea la **única** que recibe `CLAVE_API`. Si hay una clave en Git, sácala, haz el commit y rótala. Termina con el pipeline en verde.",
+      "pista": "`git rm --cached clave.env`, `.gitignore`, commit y `nexus-ci secreto rotar CLAVE_API`. Rota **antes** de la última ejecución.",
+      "escenario": {
+        "escena": "final-2"
+      },
+      "comprobar": {
+        "validador": "NUBE-10.2.1"
+      },
+      "exito": "Publicado, y la clave que se escapó ya no abre nada."
+    },
+    {
+      "id": "NUBE-10.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Lo escrito y lo que corre",
+      "explicacion": "Tercera parte: dejar el terreno firme antes de estrenar. Hoy en producción corre algo que nadie apuntó, y falta una copia.\n\nEl equipo decidió que azul, el respaldo, sea la versión **v1.7**.",
+      "ejemplo": "nexus-iac plan\nnexus-servicio lista",
+      "tarea": "Deja **2** copias de la `v1.7` detrás del puerto 8080, declaradas en `infra.yml`, con el plan sin cambios ni deriva. El proxy no se puede reiniciar.",
+      "pista": "Cambia la versión en `infra.yml`, lee el plan y aplica. Si el plan habla de reemplazar el proxy, algo cambiaste de más.",
+      "escenario": {
+        "escena": "final-3"
+      },
+      "comprobar": {
+        "validador": "NUBE-10.3.1"
+      },
+      "exito": "Lo que está escrito es lo que corre. Ahora sí se puede estrenar."
+    },
+    {
+      "id": "NUBE-10.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La entrega",
+      "explicacion": "Última parte: la gente. Tu pipeline construye la v2.0, tú la despliegas en **verde**, le das poco tráfico, miras y decides.\n\n`nexus-servicio desplegar` acepta un archivo, además de una versión publicada.",
+      "ejemplo": "sudo nexus-servicio desplegar verde v1.5\nnexus-slo status --version v1.5",
+      "tarea": "Corre el pipeline y despliega `dist/tienda` en verde. Dale el **10 %** con al menos 50 peticiones, comprueba que no hay errores y pásale el **100 %**.",
+      "pista": "`sudo nexus-servicio desplegar verde dist/tienda`, `weight` 90/10, `nexus-trafico 100`, `nexus-slo status --version v2.0` y `weight` 0/100.",
+      "escenario": {
+        "escena": "final-4"
+      },
+      "comprobar": {
+        "validador": "NUBE-10.4.1"
+      },
+      "exito": "Del código a la gente: probado, medido y con marcha atrás. Terminaste la ruta de Nube y CI/CD."
+    }
+  ]
+}

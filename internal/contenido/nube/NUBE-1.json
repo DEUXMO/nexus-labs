@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-1",
+  "nombre": "Tu primer pipeline YAML",
+  "pasos": [
+    "Correr un pipeline",
+    "Escribir una etapa",
+    "El orden importa",
+    "Un YAML torcido"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una orden para todo",
+      "explicacion": "Entregar un programa son varios pasos: traer lo que necesita, probarlo, construirlo y empaquetarlo. Hacerlos a mano cada vez es aburrido y un día se olvida uno.\n\nUn **pipeline** es la lista de esos pasos, escrita en un archivo. Aquí se llama `.nexus-ci.yml` y la corre `nexus-ci`. A esto se le llama **integración continua**, o CI.\n\nEl proyecto es una tienda pequeña hecha en Go. No hace falta saber Go: aquí importa cómo viaja el código.",
+      "ejemplo": "cat .nexus-ci.yml\nnexus-ci validar",
+      "tarea": "Corre el pipeline con `nexus-ci run` y guarda en `respuesta.txt` el nombre de su **última etapa**.",
+      "pista": "Cada etapa sale con su número: `[1/4 preparar]`. Después: `echo NOMBRE > respuesta.txt`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "NUBE-1.1.1"
+      },
+      "exito": "Cuatro pasos y una sola orden. Mañana saldrán igual, los corra quien los corra."
+    },
+    {
+      "id": "NUBE-1.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Añade una etapa",
+      "explicacion": "El archivo está en **YAML**: la forma de una lista se hace con guiones y **espacios**. Cada etapa empieza con `- ` y lleva dos datos: su `id` y su `orden`, alineados uno debajo del otro.\n\nPuedes escribirlo en la pestaña **Archivos**, que es más cómodo que la terminal. Al guardar, el cambio queda en tu proyecto.",
+      "ejemplo": "etapas:\n  - id: saludo\n    orden: echo Hola\n  - id: fecha\n    orden: date",
+      "tarea": "El pipeline solo tiene la etapa `preparar`. Añade debajo otra con el id `pruebas` y la orden `go test ./...`. Después córrelo.",
+      "pista": "En la pestaña Archivos, abre `.nexus-ci.yml` y copia la forma de `preparar`: dos espacios, guion, espacio, `id`.",
+      "escenario": {
+        "escena": "una-etapa"
+      },
+      "comprobar": {
+        "validador": "NUBE-1.2.1"
+      },
+      "exito": "Tu primera etapa. Desde ahora, el código se prueba siempre, no solo cuando alguien se acuerda."
+    },
+    {
+      "id": "NUBE-1.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Primero lo primero",
+      "explicacion": "Las etapas corren **de arriba abajo**, y cada ejecución empieza en una carpeta limpia: ahí solo está tu proyecto. Lo que una etapa necesita, lo tuvo que dejar otra antes.\n\nEn esta tienda, `go mod download` trae las piezas de las que depende el código. Sin ellas no se puede probar ni construir.",
+      "ejemplo": "nexus-ci run\nnexus-ci log --etapa compilar",
+      "tarea": "Alguien escribió las tres etapas al revés y el pipeline se detiene en la primera. Ponlas en un orden que funcione y deja las pruebas **antes** de compilar.",
+      "pista": "Primero `preparar`, luego `pruebas` y al final `compilar`. Mueve cada etapa con sus dos líneas.",
+      "escenario": {
+        "escena": "orden-mal"
+      },
+      "comprobar": {
+        "validador": "NUBE-1.3.1"
+      },
+      "exito": "Preparar, probar, construir: así nunca se construye algo que no funciona."
+    },
+    {
+      "id": "NUBE-1.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Un espacio de menos",
+      "explicacion": "En YAML, un espacio de más o de menos cambia el significado, o lo rompe. Y una palabra mal escrita es otra palabra.\n\n`nexus-ci validar` lee el archivo sin correr nada y te dice la **línea** del primer error. Arréglalo y vuelve a validar: puede haber otro detrás.",
+      "ejemplo": "nexus-ci validar\n# ✕ .nexus-ci.yml, línea 7: no conozco la clave «nombr»",
+      "tarea": "Este pipeline tiene **dos** errores de escritura. Arréglalos sin quitar ninguna de las cuatro etapas, y córrelo.",
+      "pista": "Uno es la sangría de `orden` en `pruebas`. El otro, una letra que falta en `compilar`.",
+      "escenario": {
+        "escena": "yaml-roto"
+      },
+      "comprobar": {
+        "validador": "NUBE-1.4.1"
+      },
+      "exito": "Validar antes de correr ahorra muchas vueltas. En el trabajo se hace igual."
+    }
+  ]
+}

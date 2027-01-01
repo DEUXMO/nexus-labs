@@ -122,6 +122,12 @@ var Known = map[string]Flag{
 		Criterio:    "Los 40 retos QA-1..10 aprueban con su solución, rechazan el estado inicial y las pruebas que no detectan nada, y la primera descarga termina en un Android de gama baja",
 		Revisar:     "2027-06-30",
 	},
+	"entorno-nube-vm": {
+		Descripcion: "Laboratorio de Nube: un Linux de verdad en el navegador con Git, un intérprete de Go, pipeline, infraestructura declarada y proxy, con retos NUBE-1..10. Apagado, lo pueden probar solo las cuentas de administrador (docs/ENTORNOS.md)",
+		Dueno:       "DEUXMO",
+		Criterio:    "Los 40 retos NUBE-1..10 aprueban con su solución y rechazan el estado inicial y las trampas dentro de la máquina, y en un teléfono Android real la descarga termina, la terminal responde y la pestaña no se cierra por memoria",
+		Revisar:     "2027-06-30",
+	},
 	"entorno-redes-vm": {
 		Descripcion: "Laboratorio de Redes: cuatro equipos Linux de verdad en el navegador (iproute2, iptables, tcpdump, nginx, dnsmasq) con retos RED-1..10. Apagado, lo pueden probar solo las cuentas de administrador (docs/ENTORNOS.md)",
 		Dueno:       "DEUXMO",
