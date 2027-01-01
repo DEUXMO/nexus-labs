@@ -122,10 +122,10 @@ func TestMotoresRealesEnElPanel(t *testing.T) {
 		}
 		return out
 	}
-	if got := strings.Join(estados("aula"), ","); got != "entorno-qa=Apagado,entorno-linux-vm=Solo administradores,entorno-git-vm=Solo administradores,entorno-sql-pg=Apagado" {
+	if got := strings.Join(estados("aula"), ","); got != "entorno-ia=Solo administradores,entorno-nube-vm=Solo administradores,entorno-redes-vm=Solo administradores,entorno-qa=Solo administradores,entorno-linux-vm=Solo administradores,entorno-git-vm=Solo administradores,entorno-sql-pg=Apagado" {
 		t.Errorf("apagados: %s", got)
 	}
-	if got := strings.Join(estados("aula,entorno-qa,entorno-linux-vm,entorno-git-vm,entorno-sql-pg"), ","); got != "entorno-qa=Lo ven todos,entorno-linux-vm=Lo ven todos,entorno-git-vm=Lo ven todos,entorno-sql-pg=Lo ven todos" {
+	if got := strings.Join(estados("aula,entorno-ia,entorno-nube-vm,entorno-redes-vm,entorno-qa,entorno-linux-vm,entorno-git-vm,entorno-sql-pg"), ","); got != "entorno-ia=Lo ven todos,entorno-nube-vm=Lo ven todos,entorno-redes-vm=Lo ven todos,entorno-qa=Lo ven todos,entorno-linux-vm=Lo ven todos,entorno-git-vm=Lo ven todos,entorno-sql-pg=Lo ven todos" {
 		t.Errorf("encendidos: %s", got)
 	}
 }

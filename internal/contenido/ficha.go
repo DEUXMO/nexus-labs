@@ -20,6 +20,7 @@ type Ficha struct {
 	Prefijos    []string   `json:"prefijos"`                      // con qué empiezan los IDs de sus niveles (LOG en LOG-1); no se comparten ni cambian
 	Guias       []Guia     `json:"-"`                             // la guía rápida, de su guia.json
 	SinResumen  bool       `json:"niveles_sin_resumen,omitempty"` // sus tarjetas de nivel van sin la frase de descripción
+	PreviaAdmin bool       `json:"previa_admin,omitempty"`        // con su interruptor apagado, los administradores pueden abrir sus retos para probarlos
 	MotorReal   *MotorReal `json:"motor_real,omitempty"`          // si algunos de sus retos pueden abrirse con el programa de verdad
 }
 

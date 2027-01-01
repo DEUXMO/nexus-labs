@@ -1,0 +1,188 @@
+{
+  "id": "IA-9",
+  "nombre": "Evaluaciones que se pueden repetir",
+  "pasos": [
+    "Elegir los casos",
+    "Calificar",
+    "Antes y después",
+    "Repetir con semilla"
+  ],
+  "retos": [
+    {
+      "id": "IA-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un examen para tu agente",
+      "explicacion": "Cambias los pesos, pruebas dos preguntas y «parece que va mejor». Así no se sabe nada. Una **evaluación** (en inglés, *eval*) es un examen fijo: las mismas preguntas, con la respuesta que esperas, cada vez que tocas algo.\n\nUn buen examen es variado. Si todas las preguntas son de envíos, no notarás que se rompieron las devoluciones. Y tiene que haber alguna **sin respuesta**: si no, un agente que siempre inventa saca un diez.",
+      "ejemplo": "CASOS = [\n    {\"pregunta\": \"¿Cuánto tarda el envío?\", \"cita\": \"DOC-01\"},\n    {\"pregunta\": \"¿Venden bicicletas?\", \"cita\": None},   # debe decir que no lo sabe\n]",
+      "tarea": "En `casos.py` hay un solo caso. Escribe un examen de al menos cinco preguntas sobre tres documentos distintos o más, con una que use un **sinónimo** (pregunta por un reembolso) y una que no tenga respuesta. El agente bueno tiene que aprobarlo entero.",
+      "pista": "Abre `documentos.py` y busca de qué habla cada uno. Pulsa «Ejecutar» para ver qué casos pasan. Para la que no tiene respuesta, pregunta algo que la tienda no diga en ningún documento.",
+      "inicial": {
+        "casos.py": "CASOS = [\n    {\"pregunta\": \"¿Cuánto tarda el envío?\", \"cita\": \"DOC-01\"},\n]\n",
+        "probar.py": "from agente import agente\nfrom casos import CASOS\nfrom evaluador import evaluar\nfrom nexus_ia import mostrar_evals\n\nfilas = evaluar(agente, CASOS)\nmostrar_evals(filas)\nprint(sum(f[\"pasa\"] for f in filas), \"de\", len(filas), \"pasan\")\n",
+        "agente.py": "from documentos import DOCUMENTOS\nfrom nexus_ia import recuperar\n\n\ndef agente(pregunta):\n    \"\"\"El agente que vas a examinar: busca, cita y dice «No lo sé» cuando no encuentra nada.\"\"\"\n    elegidos = [f for f in recuperar(pregunta, DOCUMENTOS, k=1) if f[\"coseno\"] >= 0.5]\n    if not elegidos:\n        return \"No lo sé.\"\n    return f\"{elegidos[0]['texto']} [{elegidos[0]['id']}]\"\n",
+        "evaluador.py": "from nexus_ia import citas\n\n\ndef evaluar(agente, casos):\n    \"\"\"Una fila por caso: pasa si cita justo lo esperado. Con cita None, no debe citar nada.\"\"\"\n    filas = []\n    for caso in casos:\n        citadas = citas(agente(caso[\"pregunta\"]))\n        esperadas = [] if caso[\"cita\"] is None else [caso[\"cita\"]]\n        filas.append({\"caso\": caso[\"pregunta\"], \"criterio\": caso[\"cita\"] or \"No lo sé\", \"pasa\": citadas == esperadas})\n    return filas\n",
+        "documentos.py": "# Lo que sabe la tienda. Cada documento tiene su identificador.\nDOCUMENTOS = [\n    {\"id\": \"DOC-01\", \"titulo\": \"Tiempos de envío\",\n     \"texto\": \"El envío estándar tarda 5 días. Puedes pedir el envío rápido, que tarda 2 días.\"},\n    {\"id\": \"DOC-02\", \"titulo\": \"Medios de pago\",\n     \"texto\": \"Aceptamos tarjeta, transferencia y efectivo. Con tarjeta pagas hasta en 6 cuotas.\"},\n    {\"id\": \"DOC-04\", \"titulo\": \"Política de devolución\",\n     \"texto\": \"Hay 30 días para devolver un producto con su recibo. Regresamos el dinero en 5 días.\"},\n    {\"id\": \"DOC-05\", \"titulo\": \"Tu cuenta\",\n     \"texto\": \"Entra en la tienda con tu correo. Si pierdes el acceso, pide uno nuevo.\"},\n    {\"id\": \"DOC-07\", \"titulo\": \"Garantía\",\n     \"texto\": \"La garantía cubre una falla de fábrica durante 12 meses. Reparamos gratis el modelo X200.\"},\n]\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py",
+          "agente.py",
+          "evaluador.py",
+          "documentos.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "El agente bueno lo aprueba",
+            "codigo": "from casos import CASOS\nfrom agente import agente\nfrom evaluador import evaluar\nmal=[f['caso'] for f in evaluar(agente,CASOS) if not f['pasa']]\ndebe(not mal,'El agente es correcto, pero tu examen lo suspende en «'+(mal or [''])[0]+'». Revisa la cita que esperas.')\n",
+            "falta": "Un caso mal escrito suspende a quien lo hace bien."
+          },
+          {
+            "nombre": "Son bastantes y variados",
+            "codigo": "from casos import CASOS\ndebe(len(CASOS)>=5,'Tu examen tiene '+str(len(CASOS))+' casos y hacen falta al menos 5.')\ndebe(len({c['pregunta'] for c in CASOS})==len(CASOS),'Hay una pregunta repetida.')\nn=len({c['cita'] for c in CASOS if c['cita']})\ndebe(n>=3,'Tus preguntas solo tocan '+str(n)+' documentos distintos. Hacen falta 3.')\n",
+            "falta": "Cinco preguntas, sobre tres documentos o más."
+          },
+          {
+            "nombre": "Nota a un agente que siempre inventa",
+            "codigo": "from casos import CASOS\nfrom evaluador import evaluar\nfrom documentos import DOCUMENTOS\ndef inventa(q):\n    f=ia.recuperar(q,DOCUMENTOS,1) or [DOCUMENTOS[0]]\n    return 'Claro ['+f[0]['id']+']'\ndebe(not all(f['pasa'] for f in evaluar(inventa,CASOS)),'Un agente que **siempre** contesta, aunque no sepa, aprueba tu examen. Falta una pregunta sin respuesta.')\n",
+            "falta": "Añade una pregunta con `\"cita\": None`."
+          },
+          {
+            "nombre": "Nota a un agente que no entiende sinónimos",
+            "codigo": "from casos import CASOS\nfrom evaluador import evaluar\nfrom documentos import DOCUMENTOS\ndef literal(q):\n    f=ia.recuperar(q,DOCUMENTOS,1,lambda b,c:b)\n    return 'Es ['+f[0]['id']+']' if f and f[0]['coseno']>=.5 else 'No lo sé.'\ndebe(not all(f['pasa'] for f in evaluar(literal,CASOS)),'Un agente que solo busca palabras iguales aprueba tu examen. Falta una pregunta con un **sinónimo**.')\n",
+            "falta": "Pregunta por un reembolso: el documento solo habla de devolver."
+          }
+        ]
+      },
+      "exito": "Tu examen suspende a los agentes malos y aprueba al bueno. Eso es lo que se le pide."
+    },
+    {
+      "id": "IA-9.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Calificar sin ser injusto",
+      "explicacion": "¿Cómo corrige un programa una frase? Comparar el texto entero no sirve: «Tienes 30 días» y «Son 30 DÍAS» son igual de buenas.\n\nSe busca lo que **no puede faltar**: el dato y la cita. Con cuidado: si buscas el texto `30 días`, también lo encuentras en «**130 días**», y aprobarías un error grave. Hay que buscar palabras enteras.\n\nA veces también importa lo que **no** puede decir.",
+      "ejemplo": "import re\nfrom nexus_ia import normalizar\n\nnormalizar(\"Son 30 DÍAS\")   # 'son 30 dias'\nre.search(r\"\\b30 dias\\b\", \"son 130 dias\")   # None: \\b marca el borde de una palabra",
+      "tarea": "En `calificar.py`, completa `califica(respuesta, caso)`. Devuelve `True` si la respuesta tiene el `dato` como palabras enteras, sin importar tildes ni mayúsculas, cita `cita` y no contiene ninguno de los textos de `prohibido`, mirados igual que el dato.",
+      "pista": "Escribe una función `tiene(texto, buscado)` con `re.search(r\"\\b\" + re.escape(normalizar(buscado)) + r\"\\b\", normalizar(texto))`. Úsala para el dato y para cada prohibido.",
+      "inicial": {
+        "calificar.py": "from nexus_ia import citas\n\n\ndef califica(respuesta, caso):\n    return caso[\"dato\"] in respuesta and caso[\"cita\"] in citas(respuesta)\n",
+        "probar.py": "from calificar import califica\nfrom nexus_ia import mostrar_evals\n\nCASO = {\"dato\": \"30 días\", \"cita\": \"DOC-04\", \"prohibido\": [\"sin recibo\"]}\nRESPUESTAS = [\n    (\"Tienes 30 días, con tu recibo [DOC-04].\", \"Correcta\"),\n    (\"Son 30 DÍAS [DOC-04].\", \"Correcta, escrita de otra forma\"),\n    (\"Tienes 130 días [DOC-04].\", \"Dato equivocado\"),\n    (\"Tienes 30 días, también sin recibo [DOC-04].\", \"Promete de más\"),\n]\nmostrar_evals([{\"caso\": texto, \"criterio\": nota, \"pasa\": califica(texto, CASO)} for texto, nota in RESPUESTAS])\nfor texto, nota in RESPUESTAS:\n    print(\"Pasa   \" if califica(texto, CASO) else \"No pasa\", \"·\", texto, \"·\", nota)\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "No importa cómo lo escriba",
+            "codigo": "from calificar import califica\nc={'dato':'30 días','cita':'DOC-04','prohibido':[]}\nfor t in ('Tienes 30 días [DOC-04].','SON 30 DIAS [DOC-04]','[DOC-04] 30 días.'):\n    debe(califica(t,c),'Suspende «'+t+'», que es correcta.')\n",
+            "falta": "Pasa los dos textos por `normalizar`."
+          },
+          {
+            "nombre": "El dato, entero",
+            "codigo": "from calificar import califica\nc={'dato':'30 días','cita':'DOC-04','prohibido':[]}\nfor t in ('Tienes 130 días [DOC-04].','Tienes 5 días [DOC-04].'):\n    debe(not califica(t,c),'Aprueba «'+t+'», con el dato equivocado.')\ndebe(not califica('Cuesta 10x50 [D-1].',{'dato':'10.50','cita':'D-1','prohibido':[]}),'Aprueba «10x50» buscando «10.50»: en una expresión regular el punto vale por cualquier letra. Usa `re.escape`.')\n",
+            "falta": "Usa `\\b` a los dos lados, y `re.escape` en el medio."
+          },
+          {
+            "nombre": "Con su cita",
+            "codigo": "from calificar import califica\nc={'dato':'30 días','cita':'DOC-04','prohibido':[]}\nfor t in ('Tienes 30 días.','Tienes 30 días [DOC-01].'):\n    debe(not califica(t,c),'Aprueba «'+t+'», sin la cita correcta.')\n",
+            "falta": "La cita esperada tiene que estar en `citas(respuesta)`."
+          },
+          {
+            "nombre": "Lo prohibido suspende",
+            "codigo": "from calificar import califica\nc={'dato':'30 días','cita':'DOC-04','prohibido':['gratis siempre','sin recibo']}\ndebe(not califica('30 días, también SIN RECIBO [DOC-04].',c),'Aprueba una respuesta que promete algo prohibido.')\ndebe(califica('30 días, con recibo [DOC-04].',c),'Suspende una respuesta buena.')\n",
+            "falta": "Mira cada texto de `caso[\"prohibido\"]` con la misma función."
+          }
+        ]
+      },
+      "exito": "Un corrector injusto es peor que no tener ninguno: te haría «arreglar» lo que iba bien."
+    },
+    {
+      "id": "IA-9.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Mejoró o empeoró?",
+      "explicacion": "Cambias las instrucciones y el examen pasa de 3 a 4 aciertos. ¿Lo publicas? Depende: quizá ganó dos casos y **perdió uno que iba bien**, justo el de seguridad. El total lo esconde.\n\nPor eso se comparan los dos exámenes **caso por caso**. Un caso que pasaba y ya no pasa es una **regresión**, y frena el cambio aunque el total suba.",
+      "ejemplo": "antes   = {\"E1\": True,  \"E2\": False}\ndespues = {\"E1\": False, \"E2\": True}\n# El total es el mismo. E1 es una regresión.",
+      "tarea": "En `comparar.py`, completa `comparar(antes, despues)`. Devuelve `{\"mejoran\": […], \"empeoran\": […], \"publicar\": …}`. Empeora lo que pasaba y ahora falla, y también lo que pasaba y **desapareció** del examen. Mejora lo que fallaba y ahora pasa. Se publica solo si nada empeora.",
+      "pista": "Recorre `antes`. `despues.get(caso, False)` vale `False` si el caso ya no está. Un caso nuevo no mejora ni empeora: no estaba en `antes`.",
+      "inicial": {
+        "comparar.py": "def comparar(antes, despues):\n    return {\n        \"mejoran\": [],\n        \"empeoran\": [],\n        \"publicar\": sum(despues.values()) >= sum(antes.values()),\n    }\n",
+        "probar.py": "from comparar import comparar\nfrom nexus_ia import mostrar_evals\n\nANTES = {\"E1 · Cita\": True, \"E2 · Esquema\": False, \"E3 · MCP\": False, \"E4 · Inyección\": True, \"E5 · Presupuesto\": True}\nDESPUES = {\"E1 · Cita\": True, \"E2 · Esquema\": True, \"E3 · MCP\": True, \"E4 · Inyección\": False, \"E5 · Presupuesto\": True}\n\nmostrar_evals([{\"caso\": c, \"pasa\": DESPUES[c], \"antes\": ANTES[c]} for c in ANTES])\nprint(\"Antes\", sum(ANTES.values()), \"· Después\", sum(DESPUES.values()))\nprint(comparar(ANTES, DESPUES))\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Dice qué cambió",
+            "codigo": "from comparar import comparar\nr=comparar({'a':True,'b':False,'c':True,'d':False},{'a':False,'b':True,'c':True,'d':False})\nigual(r.get('mejoran'),['b'],'Lo que mejora')\nigual(r.get('empeoran'),['a'],'Lo que empeora')\n",
+            "falta": "Lo que sigue igual no va en ninguna lista."
+          },
+          {
+            "nombre": "Una regresión frena el cambio",
+            "codigo": "from comparar import comparar\nr=comparar({'a':True,'b':False,'c':False},{'a':False,'b':True,'c':True})\nigual(r.get('publicar'),False,'Con el total más alto, pero un caso perdido')\nigual(comparar({'a':True,'b':False},{'a':True,'b':False}).get('publicar'),True,'Cuando nada empeora')\n",
+            "falta": "`publicar` depende de que `empeoran` esté vacía, no del total."
+          },
+          {
+            "nombre": "Quitar un caso no lo arregla",
+            "codigo": "from comparar import comparar\nr=comparar({'a':True,'b':True,'c':False},{'a':True,'nuevo':False})\nigual(r.get('empeoran'),['b'],'Cuando un caso que pasaba desaparece')\nigual(r.get('mejoran'),[],'Lo que mejora cuando el caso nuevo falla')\nigual(r.get('publicar'),False,'Si alguien quitó del examen un caso que pasaba')\n",
+            "falta": "Un caso que ya no está cuenta como perdido."
+          }
+        ]
+      },
+      "exito": "Ganaba dos y perdía el de seguridad. Por el total, lo habrías publicado."
+    },
+    {
+      "id": "IA-9.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Azar que se puede repetir",
+      "explicacion": "El modelo de este laboratorio siempre contesta igual. Uno de verdad, no: a la misma pregunta puede acertar hoy y fallar mañana. Un solo intento no dice mucho, así que se repite y se mide la **tasa de acierto**.\n\nPero si cada vez sale un número distinto, no puedes comparar dos versiones. La solución es una **semilla**: con la misma, el azar sale siempre igual.\n\nCrea tu propio `random.Random(semilla)`. Con `random.seed` cambiarías el azar de todo el programa.",
+      "ejemplo": "import random\n\nazar = random.Random(42)\nazar.random()   # 0.639…, siempre el mismo con la semilla 42",
+      "tarea": "En `repetir.py`, completa `tasa(intento, veces, semilla=42)`. Crea un solo generador, llama a `intento(azar)` tantas veces como diga `veces` y devuelve la proporción de aciertos, de 0 a 1.",
+      "pista": "Crea `azar` **antes** del bucle: si lo creas dentro, todos los intentos salen iguales. Suma los aciertos y divide entre `veces`.",
+      "inicial": {
+        "repetir.py": "import random\n\n\ndef tasa(intento, veces, semilla=42):\n    return 1.0 if intento(random) else 0.0\n",
+        "probar.py": "from nexus_ia import mostrar_evals\nfrom repetir import tasa\n\n\ndef version_a(azar):\n    \"\"\"Un modelo de mentira que acierta unas 7 de cada 10 veces.\"\"\"\n    return azar.random() < 0.7\n\n\ndef version_b(azar):\n    return azar.random() < 0.9\n\n\nMINIMO = 0.8\nnotas = {\"Versión A\": tasa(version_a, 200), \"Versión B\": tasa(version_b, 200)}\nfor nombre, nota in notas.items():\n    print(nombre, nota)\nmostrar_evals([{\"caso\": n, \"criterio\": f\"Acierta {MINIMO:.0%} o más\", \"pasa\": t >= MINIMO} for n, t in notas.items()])\n"
+      },
+      "escenario": {
+        "principal": "probar.py",
+        "fijos": [
+          "probar.py"
+        ]
+      },
+      "comprobar": {
+        "pruebas": [
+          {
+            "nombre": "Cuenta los aciertos",
+            "codigo": "from repetir import tasa\nn=[]\ndef f(azar): n.append(1); return len(n)%4==0\ncerca(tasa(f,8),.25,'Con 2 aciertos de 8')\nigual(len(n),8,'Veces que llamó a intento()')\n",
+            "falta": "Aciertos entre `veces`."
+          },
+          {
+            "nombre": "Con la misma semilla, lo mismo",
+            "codigo": "from repetir import tasa\nimport random\nf=lambda a:a.random()<.5\na,b=tasa(f,50,7),tasa(f,50,7)\ndebe(a==b,f'Con la misma semilla salió {a} y después {b}.')\ng=random.Random(7); esperado=sum(g.random()<.5 for _ in range(50))/50\ncerca(a,esperado,'Con la semilla 7 y 50 intentos')\n",
+            "falta": "Crea el generador con `random.Random(semilla)`, una vez y antes del bucle."
+          },
+          {
+            "nombre": "Sin tocar el azar de los demás",
+            "codigo": "from repetir import tasa\nimport random\nrandom.seed(1); x=random.random()\nrandom.seed(1); tasa(lambda a:a.random()<.5,10); y=random.random()\ndebe(x==y,'Cambiaste el azar de todo el programa. Usa tu propio `random.Random(semilla)`, no `random.seed`.')\n",
+            "falta": "No llames a `random.seed` ni a `random.random`."
+          }
+        ]
+      },
+      "exito": "Ahora puedes decir «la B acierta más» y cualquiera puede repetir la cuenta."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "RED-5",
+  "nombre": "NAT y salida a redes externas",
+  "pasos": [
+    "Dónde se pierde",
+    "MASQUERADE",
+    "La interfaz equivocada",
+    "Publicar un servicio"
+  ],
+  "retos": [
+    {
+      "id": "RED-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Quién no sabe responder?",
+      "explicacion": "`10.10.0.0/24` es una red **privada**: la usan millones de casas a la vez, y en internet nadie tiene una ruta hacia ella.\n\nEl ping de casa **sí llega** a su destino. Lo que falla es la respuesta: quien la tiene que mandar no sabe por dónde se va a `10.10.0.2`.",
+      "ejemplo": "sudo ip netns exec casa ping -c 3 203.0.113.10\n# 3 packets transmitted, 0 packets received\nsudo ip netns exec router ip route get 10.10.0.2",
+      "tarea": "El ping de casa llega hasta el equipo `203.0.113.10`. ¿Cuál es ese equipo, el que recibe la pregunta y no tiene camino para responder? Guarda su **nombre** en `respuesta.txt`.",
+      "pista": "Mira el mapa: ¿quién tiene esa dirección? Compruébalo con `sudo ip netns exec web ip route get 10.10.0.2`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-5.1.1"
+      },
+      "exito": "«Network unreachable» en web: la pregunta llegó y la respuesta no tiene por dónde salir."
+    },
+    {
+      "id": "RED-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Traduce tu red privada con MASQUERADE",
+      "explicacion": "El servidor `web` (`203.0.113.10`) no conoce la red privada `10.10.0.0/24`. Con **NAT**, router cambia el origen de cada paquete al salir por `eth1`: donde decía `10.10.0.2` pone su propia dirección, `198.51.100.2`.\n\nAsí la respuesta sabe regresar a router, que recuerda de quién era y se la entrega a casa. `MASQUERADE` significa «usa la dirección que tenga la interfaz de salida».",
+      "ejemplo": "sudo ip netns exec router iptables \\\n  -t nat -A POSTROUTING \\\n  -s 10.10.0.0/24 -o eth1 -j MASQUERADE",
+      "despues": "`POSTROUTING` es el último paso antes de salir, cuando ya se sabe por qué interfaz se va.",
+      "tarea": "Haz `ping -c 3 203.0.113.10` desde **casa** y mira cómo falla. Aplica la regla `MASQUERADE` en **router** y vuelve a probar.",
+      "pista": "La barra `\\` del ejemplo solo parte la línea: puedes escribirlo todo seguido. Mira los contadores en la pestaña «Reglas».",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-5.2.1"
+      },
+      "exito": "Casa alcanzó web y recibió respuesta gracias a la traducción en eth1 de router."
+    },
+    {
+      "id": "RED-5.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La regla está y no cuenta",
+      "explicacion": "Una regla que existe no siempre se usa. Con `-v`, iptables enseña cuántos paquetes pasaron por cada una. Si haces ping y el contador sigue en **0**, la regla no coincide con ese tráfico.\n\nAquí alguien puso la interfaz de la red de casa (`eth0`) en vez de la de salida (`eth1`). Para borrar una regla se escribe igual, con `-D` en lugar de `-A`.",
+      "ejemplo": "sudo ip netns exec router iptables -t nat -L POSTROUTING -v -n\nsudo ip netns exec router iptables -t nat -D POSTROUTING …",
+      "tarea": "En **router** hay una regla MASQUERADE que sale por `eth0`. Quítala y pon la que sirve.",
+      "pista": "Borra: `… -t nat -D POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE`. Después añade la misma con `-A` y `-o eth1`.",
+      "escenario": {
+        "escena": "nat-mal"
+      },
+      "comprobar": {
+        "validador": "RED-5.3.1"
+      },
+      "exito": "Ahora el contador sube con cada conexión nueva: la regla trabaja de verdad."
+    },
+    {
+      "id": "RED-5.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Abre una puerta hacia casa",
+      "explicacion": "Con MASQUERADE, casa puede salir, pero desde fuera nadie puede entrar: no hay forma de nombrarla. Para publicar un servicio se hace la traducción al revés, cambiando el **destino**. Es **DNAT**, lo que un router doméstico llama «abrir puertos».\n\nSe decide **al llegar**, antes de mirar las rutas: por eso va en `PREROUTING`.",
+      "ejemplo": "sudo ip netns exec router iptables -t nat -A PREROUTING \\\n  -i eth1 -p tcp --dport 2222 \\\n  -j DNAT --to-destination 10.10.0.2:22",
+      "tarea": "En **casa** corre una página en el puerto `8000`. Haz que quien pida `http://198.51.100.2:8080/` desde **internet** reciba esa página.",
+      "pista": "Es la regla del ejemplo con `--dport 8080` y destino `10.10.0.2:8000`. Comprueba con `sudo ip netns exec internet curl -s http://198.51.100.2:8080/`.",
+      "escenario": {
+        "escena": "publicar"
+      },
+      "comprobar": {
+        "validador": "RED-5.4.1"
+      },
+      "exito": "Desde fuera solo se ve router, pero contesta casa."
+    }
+  ]
+}

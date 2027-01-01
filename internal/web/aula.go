@@ -52,6 +52,8 @@ type vistaAula struct {
 	Tarea             string              // tarea resuelta para el lenguaje activo
 	Pista             string              // pista resuelta para el lenguaje activo
 	Motor             *motorAula          // nil si el reto tiene un solo motor
+	Carga             *motorReal          // el programa de verdad que se está abriendo; nil si su entorno enseña la carga
+	Previa            string              // interruptor apagado de la ruta, si solo la ve quien administra
 }
 
 // pasoAula es un grupo de puntos: el nombre del paso (para lectores de pantalla) y un punto por reto.
@@ -76,7 +78,7 @@ type nodoReto struct {
 func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Curso {
 	slug := r.PathValue("curso")
 	c := s.curso(slug)
-	if !s.rutaAbierta(slug) || c == nil {
+	if (!s.rutaAbierta(slug) && !s.previaDeRuta(r, slug)) || c == nil {
 		if s.rutaPublicada(slug) {
 			// El administrador la desactivó: su página dice que está en pausa y que el avance sigue ahí.
 			w.Header().Set("Cache-Control", "private, no-store")
@@ -93,11 +95,28 @@ func (s *Server) aulaCurso(w http.ResponseWriter, r *http.Request) *contenido.Cu
 // desactivar su lenguaje o la ruta, puede cargarlo, terminarlo y guardarlo. Así nadie pierde su avance.
 func (s *Server) aulaParaGuardar(w http.ResponseWriter, r *http.Request) *contenido.Curso {
 	slug := r.PathValue("curso")
-	if !s.rutaPublicada(slug) {
+	if !s.rutaPublicada(slug) && !s.previaDeRuta(r, slug) {
 		s.handleNotFound(w, r)
 		return nil
 	}
 	return s.cursos[slug]
+}
+
+// previaDeRuta dice si quien pide la página es administrador y puede probar esa ruta con su interruptor apagado
+// («previa_admin» en su indice.json). Es la forma de probarla en un teléfono antes de encenderla.
+func (s *Server) previaDeRuta(r *http.Request, slug string) bool {
+	c := s.cursos[slug]
+	if c == nil || !c.Ficha.PreviaAdmin || !s.flags.On("aula") || s.rutaPublicada(slug) {
+		return false
+	}
+	u, _ := s.usuario(r)
+	return u != nil && u.EsAdmin()
+}
+
+// entornoAbierto dice si el entorno de un reto está disponible para quien lo pide.
+func (s *Server) entornoAbierto(r *http.Request, c *contenido.Curso, reto *contenido.Reto) bool {
+	_, ok := s.entornoURL(c.EntornoDe(reto))
+	return ok || s.previaDeRuta(r, c.Slug)
 }
 
 // lenguajeDelCurso devuelve el lenguaje que el alumno escogió cuando el curso ofrece varios.
@@ -233,6 +252,11 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 	}
 	entornoID := c.EntornoDe(reto)
 	entornoURL, _ := s.entornoURL(entornoID)
+	previa := ""
+	if f := s.entornos[entornoID]; admin && c.Ficha.PreviaAdmin && !s.flags.On(f.Interruptor) {
+		previa = f.Interruptor
+		entornoURL, _ = s.entornoURLSinInterruptor(entornoID)
+	}
 	ficha, tieneFicha := s.entornos[entornoID]
 	// Prototipo: con su interruptor encendido, el mismo reto se abre en otro entorno (la terminal Linux
 	// real o la consola SQL con PostgreSQL real, en el navegador). Los retos, la guía y lo guardado por
@@ -271,6 +295,10 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		Tarea:             reto.Tarea.Texto(langID),
 		Pista:             reto.Pista.Texto(langID),
 		Motor:             motor,
+		Previa:            previa,
+	}
+	if m := ficha.MotorReal; m != nil && (motor != nil && motor.Real || m.EnAula) {
+		v.Carga = m
 	}
 	if panelPropio {
 		v.NombreTaller = ficha.Titulo
@@ -517,7 +545,7 @@ func (s *Server) handleAulaDatos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "No encontrado.", http.StatusNotFound)
 		return
 	}
-	if _, ok := s.entornoURL(c.EntornoDe(reto)); !ok {
+	if !s.entornoAbierto(r, c, reto) {
 		http.Error(w, "Este entorno está en mantenimiento.", http.StatusServiceUnavailable)
 		return
 	}
@@ -572,7 +600,7 @@ func (s *Server) handleAulaCompletado(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "No encontrado.", http.StatusNotFound)
 		return
 	}
-	if _, ok := s.entornoURL(c.EntornoDe(reto)); !ok {
+	if !s.entornoAbierto(r, c, reto) {
 		http.Error(w, "Este entorno está en mantenimiento.", http.StatusServiceUnavailable)
 		return
 	}

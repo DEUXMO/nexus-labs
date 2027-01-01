@@ -1,0 +1,80 @@
+{
+  "id": "RED-2",
+  "nombre": "Enlace local: Ethernet, ARP y puentes",
+  "pasos": [
+    "Direcciones MAC y ARP",
+    "Un cable entre dos",
+    "Un puente para tres",
+    "Un vecino falso"
+  ],
+  "retos": [
+    {
+      "id": "RED-2.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Quién tiene 10.10.0.1?",
+      "explicacion": "Dentro de un mismo cable, los equipos no se hablan por su IP sino por su **dirección MAC**: seis números que lleva cada interfaz.\n\nPara averiguar la MAC de una IP, el equipo grita a todos: «¿quién tiene 10.10.0.1?». El dueño contesta con su MAC. Eso es **ARP**, y la respuesta se guarda un rato en la tabla de vecinos.",
+      "ejemplo": "sudo ip netns exec web ping -c 1 203.0.113.1\nsudo ip netns exec web ip neigh\n# 203.0.113.1 dev eth0 lladdr a2:8a:9f:c4:e7:df REACHABLE",
+      "tarea": "Haz que **casa** hable con `10.10.0.1`, mira su tabla de vecinos y guarda en `respuesta.txt` la **MAC** de ese vecino.",
+      "pista": "Un `ping -c 1 10.10.0.1` desde casa llena la tabla. En `ip neigh`, la MAC va después de `lladdr`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-2.1.1"
+      },
+      "exito": "IP para llegar a cualquier parte; MAC para el siguiente paso, en el mismo cable."
+    },
+    {
+      "id": "RED-2.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Tiende un cable",
+      "explicacion": "Un **veth** es un cable virtual con dos puntas: lo que entra por una sale por la otra. Se crea con las dos a la vez y se deja cada punta en su equipo.\n\n`ip -n EQUIPO` es la forma corta de correr `ip` dentro de un equipo.",
+      "ejemplo": "sudo ip link add eth5 netns casa type veth peer name eth5 netns web\nsudo ip -n casa addr add 10.99.0.1/24 dev eth5\nsudo ip -n casa link set eth5 up",
+      "tarea": "Aquí hay dos equipos sueltos, `pc1` y `pc2`. Únelos con un cable que se llame `eth0` en los dos lados, pon `10.30.0.1/24` en **pc1** y `10.30.0.2/24` en **pc2**, y enciende las dos puntas.",
+      "pista": "Una orden para el cable, dos para las direcciones y dos para encender. Comprueba con `sudo ip netns exec pc1 ping -c 2 10.30.0.2`.",
+      "escenario": {
+        "escena": "cable"
+      },
+      "comprobar": {
+        "validador": "RED-2.2.1"
+      },
+      "exito": "Dos equipos, un cable y una red pequeña que armaste tú."
+    },
+    {
+      "id": "RED-2.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Tres equipos en un switch",
+      "explicacion": "Un cable une dos equipos. Para unir más hace falta un **switch**: una caja con varios puertos que aprende qué MAC hay en cada uno. En Linux se llama **puente** (`bridge`).\n\nSe crea el puente, se le conectan los puertos con `master` y se enciende todo. Un puerto apagado es como un cable desconectado.",
+      "ejemplo": "sudo ip -n switch link add br9 type bridge\nsudo ip -n switch link set p9 master br9\nsudo ip -n switch link set p9 up\nsudo ip -n switch link set br9 up",
+      "tarea": "`pc1`, `pc2` y `pc3` ya tienen dirección y su cable llega a los puertos `p1`, `p2` y `p3` del equipo `switch`. Crea ahí el puente `br0`, conecta los tres puertos y enciende todo.",
+      "pista": "Para no repetir: `for p in p1 p2 p3; do sudo ip -n switch link set $p master br0 up; done`. Prueba con `sudo ip netns exec pc1 ping -c 2 10.30.0.3`.",
+      "escenario": {
+        "escena": "puente"
+      },
+      "comprobar": {
+        "validador": "RED-2.3.1"
+      },
+      "exito": "Los tres se ven: el puente aprendió solo quién está en cada puerto."
+    },
+    {
+      "id": "RED-2.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "La MAC equivocada",
+      "explicacion": "Una entrada de la tabla de vecinos puede ponerse a mano. Queda marcada como `PERMANENT` y el equipo ya no pregunta: se la cree siempre.\n\nSi esa MAC es falsa o vieja, los paquetes salen hacia nadie. La IP está bien, la ruta está bien, y aun así no hay respuesta.",
+      "ejemplo": "sudo ip netns exec web ip neigh\nsudo ip netns exec web ip neigh del 203.0.113.1 dev eth0",
+      "tarea": "`casa` dejó de llegar a `10.10.0.1`. Encuentra la entrada mala en su tabla de vecinos y bórrala para que vuelva a preguntar.",
+      "pista": "Busca `PERMANENT` en `sudo ip netns exec casa ip neigh`. Se borra con `ip neigh del`, la IP y `dev eth0`.",
+      "escenario": {
+        "escena": "vecino"
+      },
+      "comprobar": {
+        "validador": "RED-2.4.1"
+      },
+      "exito": "Sin la entrada falsa, casa volvió a preguntar y router contestó."
+    }
+  ]
+}

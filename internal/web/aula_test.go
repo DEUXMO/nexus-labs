@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
@@ -1037,16 +1038,38 @@ func TestRetosQueUsanElEntornoDeOtraRuta(t *testing.T) {
 	}
 }
 
-// El aula de QA corre pytest de verdad: no es un simulador, y su página deja usar el trabajador y WebAssembly.
+// El aula de QA corre pytest de verdad: no es un simulador, y su página deja usar el trabajador y WebAssembly. Apagada, la
+// ruta no existe para los estudiantes, pero quien administra puede probar sus retos.
 func TestEntornoQA(t *testing.T) {
+	const reto = "/aula/qa/QA-2.1.1"
 	apagado := navegadorConFlags(t, "aula")
 	apagado.entrarComoAna()
-	if res, _ := apagado.get("/aula/qa/QA-2.1.1"); res.StatusCode != http.StatusNotFound {
-		t.Errorf("con entorno-qa apagado esperaba 404, obtuve %d", res.StatusCode)
+	for _, ruta := range []string{"/aula/qa", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-qa apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
 	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-qa apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, []string{`data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Solo lo ves tú, como administrador.", "<code>entorno-qa</code>"}, []string{"simulador ligero", "Simulador"})
+	jefa.debe(reto+"/datos", []string{`"id":"QA-2.1.1"`}, nil)
+	if res, _ := jefa.post(reto+"/completado", nil); res.StatusCode != http.StatusOK {
+		t.Errorf("la administradora no pudo completar el reto: %d", res.StatusCode)
+	}
+	jefa.debe("/admin", []string{`href="/aula/qa/QA-1.1.1">Probarlo en un reto`}, nil)
+
 	encendido := navegadorConFlags(t, "aula,entorno-qa")
 	encendido.entrarComoAna()
-	encendido.debe("/aula/qa/QA-2.1.1", []string{`data-panel-propio="si"`, `data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Python 3.14 · pytest 9.2", "En tu navegador"}, []string{"Simulador"})
+	encendido.debe("/aula/qa/QA-2.1.1", []string{`data-panel-propio="si"`, `data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Python 3.14 · pytest 9.2", "En tu navegador"}, []string{"Simulador", "Solo lo ves tú"})
 	res, _ := encendido.get("/static/entornos/qa/entorno.html")
 	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "worker-src blob:") {
 		t.Errorf("entorno de QA: %d, CSP %q", res.StatusCode, csp)
@@ -1054,5 +1077,136 @@ func TestEntornoQA(t *testing.T) {
 	res, _ = encendido.get("/static/entornos/qa/paquetes-1.0.0/pytest-9.2.0-py3-none-any.whl")
 	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.Header.Get("Access-Control-Allow-Origin") != "*" {
 		t.Errorf("paquete de pytest: %d, %v", res.StatusCode, res.Header)
+	}
+}
+
+// El laboratorio de Redes no tiene simulador: enseña la descarga y el error del motor real, sin ofrecer otro. Apagado,
+// la ruta no existe para los estudiantes, pero quien administra puede probar sus retos.
+func TestEntornoRedes(t *testing.T) {
+	const reto = "/aula/redes/RED-5.2.1"
+	propio := []string{`data-panel-propio="si"`, `data-entorno="redes-vm"`, "/static/entornos/redes-vm/entorno.html", "En tu navegador", "Preparando Laboratorio de Redes…", `id="error-motor"`, "unos 8 MB la primera vez"}
+
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	for _, ruta := range []string{"/aula/redes", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-redes-vm apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
+	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-redes-vm apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, append(propio, "Solo lo ves tú, como administrador.", "<code>entorno-redes-vm</code>"), []string{"simulador ligero", "Simulador"})
+	jefa.debe(reto+"/datos", []string{`"id":"RED-5.2.1"`}, nil)
+	if res, _ := jefa.post(reto+"/completado", nil); res.StatusCode != http.StatusOK {
+		t.Errorf("la administradora no pudo completar el reto: %d", res.StatusCode)
+	}
+	jefa.debe("/admin", []string{`href="/aula/redes/RED-1.1.1">Probarlo en un reto`}, nil)
+
+	encendido := navegadorConFlags(t, "aula,entorno-redes-vm")
+	encendido.entrarComoAna()
+	encendido.debe(reto, propio, []string{"Solo lo ves tú", "simulador ligero", "Simulador"})
+	encendido.debe("/", []string{"<span>10</span>"}, []string{">010<"})
+	res, _ := encendido.get("/static/entornos/redes-vm/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "wasm-unsafe-eval") {
+		t.Errorf("laboratorio de Redes: %d, CSP %q", res.StatusCode, csp)
+	}
+	res, _ = encendido.get("/static/entornos/redes-vm/imagen-1.0.0/estado.zst")
+	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.ContentLength > 10<<20 {
+		t.Errorf("imagen de Redes: %d, %d bytes, %v", res.StatusCode, res.ContentLength, res.Header)
+	}
+}
+
+// El laboratorio de Nube no tiene simulador: enseña la descarga y el error del motor real, sin ofrecer otro. Apagado,
+// la ruta no existe para los estudiantes, pero quien administra puede probar sus retos.
+func TestEntornoNube(t *testing.T) {
+	const reto = "/aula/nube/NUBE-2.3.1"
+	propio := []string{`data-panel-propio="si"`, `data-entorno="nube-vm"`, "/static/entornos/nube-vm/entorno.html", "En tu navegador", "Preparando Laboratorio de Nube…", `id="error-motor"`, "unos 11 MB la primera vez"}
+
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	for _, ruta := range []string{"/aula/nube", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-nube-vm apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
+	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-nube-vm apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, append(propio, "Solo lo ves tú, como administrador.", "<code>entorno-nube-vm</code>"), []string{"simulador ligero", "Simulador"})
+	jefa.debe(reto+"/datos", []string{`"id":"NUBE-2.3.1"`}, nil)
+	if res, _ := jefa.post(reto+"/completado", nil); res.StatusCode != http.StatusOK {
+		t.Errorf("la administradora no pudo completar el reto: %d", res.StatusCode)
+	}
+	jefa.debe("/admin", []string{`href="/aula/nube/NUBE-1.1.1">Probarlo en un reto`}, nil)
+
+	encendido := navegadorConFlags(t, "aula,entorno-nube-vm")
+	encendido.entrarComoAna()
+	encendido.debe(reto, propio, []string{"Solo lo ves tú", "simulador ligero", "Simulador"})
+	encendido.debe("/", []string{"<span>11</span>", "<span>12</span>"}, []string{">011<", ">012<"})
+	res, _ := encendido.get("/static/entornos/nube-vm/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "wasm-unsafe-eval") {
+		t.Errorf("laboratorio de Nube: %d, CSP %q", res.StatusCode, csp)
+	}
+	res, _ = encendido.get("/static/entornos/nube-vm/imagen-1.0.0/estado.zst")
+	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.ContentLength > 10_000_000 {
+		t.Errorf("imagen de Nube: %d, %d bytes, %v", res.StatusCode, res.ContentLength, res.Header)
+	}
+}
+
+// El laboratorio de IA enseña él mismo la descarga, como QA. Apagado, la ruta no existe para los estudiantes, pero quien
+// administra puede probar sus retos.
+func TestEntornoIA(t *testing.T) {
+	const reto = "/aula/ia/IA-3.2.1"
+	propio := []string{`data-panel-propio="si"`, `data-entorno="ia"`, "/static/entornos/ia/entorno.html", "Python 3.14 · modelo simulado", "En tu navegador"}
+
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	for _, ruta := range []string{"/aula/ia", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-ia apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
+	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-ia apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, append(propio, "Solo lo ves tú, como administrador.", "<code>entorno-ia</code>"), []string{"simulador ligero"})
+	jefa.debe("/admin", []string{`href="/aula/ia/IA-1.1.1">Probarlo en un reto`, "No hay un modelo de lenguaje real"}, nil)
+
+	encendido := navegadorConFlags(t, "aula,entorno-ia")
+	encendido.entrarComoAna()
+	encendido.debe(reto, propio, []string{"Solo lo ves tú"})
+	res, _ := encendido.get("/static/entornos/ia/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "worker-src blob:") || !strings.Contains(csp, "wasm-unsafe-eval") {
+		t.Errorf("laboratorio de IA: %d, CSP %q", res.StatusCode, csp)
+	}
+	for _, f := range []string{"motor.py", "nexus_ia.py"} { // los pide el trabajador, que no tiene origen propio
+		if res, _ := encendido.get("/static/entornos/ia/" + f); res.StatusCode != http.StatusOK || res.Header.Get("Access-Control-Allow-Origin") != "*" {
+			t.Errorf("%s: %d, %v", f, res.StatusCode, res.Header)
+		}
 	}
 }

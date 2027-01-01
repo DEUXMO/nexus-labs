@@ -543,7 +543,7 @@ func (s *Server) motoresReales() []adminMotor {
 		c := s.cursos[r.Slug]
 		p := c.Ficha.MotorReal
 		if p == nil { // sin simulador que sustituir: el entorno de la ruta ya es el programa de verdad
-			p = &contenido.MotorReal{Entorno: c.Entorno}
+			p = &contenido.MotorReal{Entorno: c.Entorno, Retos: c.Ficha.Prefijos, SoloAdmin: c.Ficha.PreviaAdmin}
 		}
 		f, ok := s.entornos[p.Entorno]
 		if !ok || f.MotorReal == nil {

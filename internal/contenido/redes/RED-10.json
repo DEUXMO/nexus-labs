@@ -1,0 +1,80 @@
+{
+  "id": "RED-10",
+  "nombre": "Proyecto final: red completa",
+  "pasos": [
+    "Equipos y cables",
+    "Direcciones y rutas",
+    "NAT y cortafuegos",
+    "La prueba"
+  ],
+  "retos": [
+    {
+      "id": "RED-10.1.1",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "Cuatro equipos y tres cables",
+      "explicacion": "Aquí no hay nada: ni equipos, ni cables. Vas a levantar la red entera.\n\n`ip netns add` crea un equipo y `veth` tiende un cable. Un bucle `for` evita repetir la misma orden cuatro veces.\n\n**El plano:**\n\n`casa eth0` con `router eth0`\n`router eth1` con `internet eth0`\n`internet eth1` con `web eth0`",
+      "ejemplo": "for e in uno dos; do sudo ip netns add $e; done\nsudo ip link add eth0 netns uno type veth peer name eth0 netns dos\nfor e in uno dos; do sudo ip -n $e link set eth0 up; done",
+      "tarea": "Crea `casa`, `router`, `internet` y `web`, tiende los tres cables del plano y enciende las seis puntas. Todavía sin direcciones.",
+      "pista": "Los cuatro tienen `eth0`, así que un solo bucle las enciende. `eth1` solo está en router y en internet.",
+      "escenario": {
+        "escena": "vacio"
+      },
+      "comprobar": {
+        "validador": "RED-10.1.1"
+      },
+      "exito": "La red ya tiene forma. Ahora le faltan direcciones."
+    },
+    {
+      "id": "RED-10.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Direcciones, rutas y reenvío",
+      "explicacion": "Los cables están puestos y encendidos. Falta que cada equipo sepa quién es y por dónde se sale.\n\n**Direcciones:**\n\n`casa` eth0: `10.10.0.2/24`\n`router` eth0: `10.10.0.1/24`, eth1: `198.51.100.2/30`\n`internet` eth0: `198.51.100.1/30`, eth1: `203.0.113.1/24`\n`web` eth0: `203.0.113.10/24`\n\n**Rutas:** casa sale por router, router sale por internet, y web vuelve a `198.51.100.0/30` por internet.",
+      "ejemplo": "sudo ip -n EQUIPO addr add DIRECCION/MASCARA dev INTERFAZ\nsudo ip -n EQUIPO route add DESTINO via PUERTA\nsudo ip netns exec EQUIPO sysctl -w net.ipv4.ip_forward=1",
+      "tarea": "Pon las seis direcciones y las tres rutas, y enciende el reenvío en **router** y en **internet**. Router debe llegar a `203.0.113.10`.",
+      "pista": "Las puertas son 10.10.0.1 para casa, 198.51.100.1 para router y 203.0.113.1 para web. En la pestaña «Rutas» ves lo que va quedando.",
+      "escenario": {
+        "escena": "cables"
+      },
+      "comprobar": {
+        "validador": "RED-10.2.1"
+      },
+      "exito": "Router ya llega a web. Casa todavía no: le falta el NAT."
+    },
+    {
+      "id": "RED-10.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Salida y cortafuegos",
+      "explicacion": "Queda lo que separa una red que funciona de una que se puede poner en marcha: que casa reciba respuesta y que solo cruce lo que tú decidas.\n\nYa conoces las piezas: **NAT** al salir (nivel 5) y **FORWARD** cerrada por defecto con las respuestas permitidas (nivel 8).",
+      "ejemplo": "iptables -t nat -A POSTROUTING …\niptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT\niptables -P FORWARD DROP",
+      "tarea": "En **router**, activa el NAT y deja FORWARD cerrada por defecto. Desde casa solo debe pasar el puerto TCP **80**, con sus respuestas.",
+      "pista": "Son cuatro órdenes: MASQUERADE, las respuestas, el puerto 80 desde `eth0` y la política. Prueba con curl al 80 y al 8080.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-10.3.1"
+      },
+      "exito": "Casa navega y el panel interno quedó fuera de su alcance."
+    },
+    {
+      "id": "RED-10.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Demuestra que funciona",
+      "explicacion": "Una red se entrega con pruebas. La mejor es una captura donde se vea la petición salir **ya traducida** y la respuesta 200 de vuelta.\n\nEsta vez nadie genera tráfico por ti. Con `&` al final, una orden se queda trabajando **por detrás** y te devuelve la terminal para escribir la siguiente.",
+      "ejemplo": "sudo ip netns exec web tcpdump -i eth0 -c 4 -w ejemplo.pcap 'icmp' &\nsudo ip netns exec internet ping -c 2 203.0.113.10",
+      "tarea": "Empieza a capturar por detrás en `eth1` de **router**: 6 paquetes del puerto 80, guardados en `entrega.pcap`. Después pide `http://203.0.113.10/salud` desde **casa**.",
+      "pista": "`sudo ip netns exec router tcpdump -i eth1 -c 6 -w entrega.pcap 'tcp port 80' &` y después el `curl`. Revísala con `tcpdump -nn -r entrega.pcap`.",
+      "escenario": {
+        "escena": "entrega"
+      },
+      "comprobar": {
+        "validador": "RED-10.4.1"
+      },
+      "exito": "Cuatro equipos, NAT, cortafuegos y la prueba de que todo funciona. Terminaste la ruta de Redes."
+    }
+  ]
+}

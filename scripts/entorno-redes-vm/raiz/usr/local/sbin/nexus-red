@@ -1,0 +1,39 @@
+#!/bin/sh
+# Arma los cuatro equipos en línea, cada uno en su espacio de red:
+#   casa -- router -- internet -- web
+# Sin NAT: «web» no conoce la red privada 10.10.0.0/24, así que casa no recibe respuesta.
+set -e
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+n=0
+for e in casa router internet web; do
+  ip netns add $e
+  ip netns set $e $n
+  ip -n $e link set lo up
+  ip netns exec $e sysctl -qw net.ipv6.conf.default.accept_ra=0 net.ipv6.conf.all.accept_ra=0
+  n=$((n + 1))
+done
+cable() { # equipo interfaz equipo interfaz
+  ip link add name nx0 type veth peer name nx1
+  ip link set nx0 netns $1 name $2
+  ip link set nx1 netns $3 name $4
+  ip -n $1 link set $2 up
+  ip -n $3 link set $4 up
+}
+cable casa eth0 router eth0
+cable router eth1 internet eth0
+cable internet eth1 web eth0
+ip -n casa addr add 10.10.0.2/24 dev eth0
+ip -n router addr add 10.10.0.1/24 dev eth0
+ip -n router addr add 198.51.100.2/30 dev eth1
+ip -n internet addr add 198.51.100.1/30 dev eth0
+ip -n internet addr add 203.0.113.1/24 dev eth1
+ip -n web addr add 203.0.113.10/24 dev eth0
+ip -n casa route add default via 10.10.0.1
+ip -n router route add default via 198.51.100.1
+ip -n web route add 198.51.100.0/30 via 203.0.113.1
+for e in router internet; do ip netns exec $e sysctl -qw net.ipv4.ip_forward=1; done
+# El rastro de conexiones se enciende desde el principio: así los contadores de NAT empiezan en cero.
+ip netns exec router iptables -t nat -L -n >/dev/null
+ip netns exec router iptables -L -n >/dev/null
+ip netns exec internet dnsmasq -C /etc/dnsmasq.conf
+ip netns exec web nginx

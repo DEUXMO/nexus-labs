@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-4",
+  "nombre": "Secretos y enmascarado en CI",
+  "pasos": [
+    "Guardar un secreto",
+    "Una fuga en el registro",
+    "Una clave en Git",
+    "Solo para quien la necesita"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Una clave fuera del código",
+      "explicacion": "Para publicar el paquete hace falta una clave. Si la escribes en `.nexus-ci.yml`, la verá cualquiera que vea el código.\n\nLos **secretos** se guardan aparte, en el ejecutor. El archivo solo dice su **nombre**, y la etapa recibe el valor en una variable. Se dan por la entrada, con `<`: escritos en la orden quedarían en el historial.",
+      "ejemplo": "nexus-ci secreto poner CLAVE_CORREO < /tmp/correo.txt\nnexus-ci secreto lista\n# CLAVE_CORREO=***",
+      "tarea": "La etapa `publicar` falla porque le falta `CLAVE_API`. El valor está en `/tmp/clave.txt`. Guárdalo como secreto, haz que **esa etapa** lo pida y corre el pipeline.",
+      "pista": "`nexus-ci secreto poner CLAVE_API < /tmp/clave.txt`. En la etapa, una línea más: `secretos: [CLAVE_API]`.",
+      "escenario": {
+        "escena": "publicar"
+      },
+      "comprobar": {
+        "validador": "NUBE-4.1.1"
+      },
+      "exito": "El paquete llegó y en tu código no hay ninguna clave."
+    },
+    {
+      "id": "NUBE-4.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "El registro lo lee mucha gente",
+      "explicacion": "El registro de un pipeline lo ve todo el equipo, y a veces todo el mundo. Un `echo` puesto para probar puede dejar ahí una clave.\n\n`nexus-ci` tapa los secretos con `***` y además **detiene la etapa**: taparlo evita el daño de hoy, pero quien lo escribió tiene que enterarse.",
+      "ejemplo": "nexus-ci log --etapa publicar\n# ✕ Token detectado: CLAVE_API=*** (enmascarado en el registro)",
+      "tarea": "La etapa `publicar` enseña la clave en su mensaje. Cámbiala para que publique sin escribirla, y corre el pipeline.",
+      "pista": "Quita `$CLAVE_API` del `echo`, o quita el `echo` entero. `nexus-publicar` ya lee la variable por su cuenta.",
+      "escenario": {
+        "escena": "fuga"
+      },
+      "comprobar": {
+        "validador": "NUBE-4.2.1"
+      },
+      "exito": "Publicado y sin dejar rastro de la clave."
+    },
+    {
+      "id": "NUBE-4.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "La clave que entró en Git",
+      "explicacion": "Alguien subió `clave.env` con la clave dentro. Borrarla hoy no basta: **el historial de Git la conserva**, y cualquiera con una copia puede leerla.\n\nPor eso van tres pasos: sacarla de Git, impedir que vuelva a entrar y **rotarla**, es decir, cambiarla por otra para que la vieja ya no abra nada.",
+      "ejemplo": "nexus-ci revisar\n# ✕ CLAVE_API está en clave.env, que Git guarda ahora mismo",
+      "tarea": "Saca `clave.env` de Git, añádelo a `.gitignore`, haz el commit y rota `CLAVE_API`.",
+      "pista": "`git rm --cached clave.env` lo saca sin borrarlo de tu carpeta. Para añadirlo: `echo clave.env >> .gitignore`. Para rotar: `nexus-ci secreto rotar CLAVE_API`.",
+      "escenario": {
+        "escena": "clave-en-git"
+      },
+      "comprobar": {
+        "validador": "NUBE-4.3.1"
+      },
+      "exito": "La clave vieja sigue en el historial, pero ya no sirve para nada. Eso es lo que cuenta."
+    },
+    {
+      "id": "NUBE-4.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Solo para quien la necesita",
+      "explicacion": "Un secreto puesto arriba del todo llega a **todas** las etapas. También a las pruebas, que corren código de mucha gente y de muchas dependencias.\n\nLa regla se llama **mínimo privilegio**: cada pieza recibe solo lo que necesita. Cuantos menos lo tengan, menos sitios por donde se escape.",
+      "ejemplo": "etapas:\n  - id: avisar\n    secretos: [CLAVE_CORREO]   # solo esta etapa la recibe\n    orden: sh avisar.sh",
+      "tarea": "La etapa `pruebas` enseña sus variables con `env`, y entre ellas está la clave. Haz que el secreto lo reciba **solo** `publicar`. El `env` puede quedarse: ya no tendrá nada que enseñar.",
+      "pista": "Quita la línea `secretos:` de arriba y ponla dentro de la etapa `publicar`, alineada con su `orden`.",
+      "escenario": {
+        "escena": "para-todos"
+      },
+      "comprobar": {
+        "validador": "NUBE-4.4.1"
+      },
+      "exito": "Las pruebas ya no saben nada de la clave. Aunque alguien las cambie mañana, no podrán filtrarla."
+    }
+  ]
+}

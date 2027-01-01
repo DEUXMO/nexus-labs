@@ -1,0 +1,81 @@
+{
+  "id": "RED-6",
+  "nombre": "Trazado y diagnóstico de cortes",
+  "pasos": [
+    "Contar saltos",
+    "Un enlace caído",
+    "Vueltas en círculo",
+    "La vuelta torcida"
+  ],
+  "retos": [
+    {
+      "id": "RED-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "El camino, salto a salto",
+      "explicacion": "Cada paquete lleva un número, el **TTL**, que baja en uno en cada router. Si llega a cero, ese router lo tira y avisa al origen.\n\n`traceroute` aprovecha el aviso: manda un paquete con TTL 1, otro con 2, otro con 3… y así descubre a cada equipo del camino.\n\nCon `-n` no busca nombres, con `-q 1` manda uno por salto y con `-w 1` espera un segundo como mucho.",
+      "ejemplo": "sudo ip netns exec casa traceroute -n -q 1 -w 1 198.51.100.1\n# 1  10.10.0.1     0.173 ms\n# 2  198.51.100.1  0.125 ms",
+      "tarea": "Traza el camino de **casa** a `203.0.113.10` y guarda en `respuesta.txt` la dirección del **segundo salto**.",
+      "pista": "Es el ejemplo con el destino `203.0.113.10`. El segundo salto es la línea que empieza por 2.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-6.1.1"
+      },
+      "exito": "Tres saltos: router, internet y web. Cuando algo falle, sabrás hasta dónde llegó."
+    },
+    {
+      "id": "RED-6.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Un cable apagado",
+      "explicacion": "Cuando algo falla, busca **el último equipo que contesta**. El problema está ahí o justo después.\n\nDespués mira el estado de las interfaces. `UP` es encendida. `DOWN` es que alguien la apagó. `LOWERLAYERDOWN` es que está encendida, pero en la otra punta del cable no hay nadie.",
+      "ejemplo": "sudo ip netns exec router ip -br link\n# eth1@if5  UP   …\nsudo ip -n router link set eth1 up",
+      "tarea": "**casa** no abre `http://203.0.113.10/salud`. Encuentra la interfaz apagada y enciéndela.",
+      "pista": "Traza desde casa: contesta `198.51.100.1`, que es internet, y después nada. Mira `sudo ip netns exec internet ip -br link`.",
+      "escenario": {
+        "escena": "enlace-caido"
+      },
+      "comprobar": {
+        "validador": "RED-6.2.1"
+      },
+      "exito": "El último que contestaba era internet, y ahí estaba el corte."
+    },
+    {
+      "id": "RED-6.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Un paquete que da vueltas",
+      "explicacion": "Si dos routers se pasan el paquete el uno al otro, da vueltas hasta que se le acaba el TTL. Es un **bucle**, y en traceroute se ve enseguida: las mismas dos direcciones, una y otra vez.\n\nCuando varias rutas valen para un destino, gana **la más concreta**, la de máscara más larga. Una ruta `/25` manda sobre una `/24`.",
+      "ejemplo": "sudo ip netns exec web ip route get 198.51.100.2\nsudo ip -n web route del 10.99.0.0/25",
+      "tarea": "Traza de **casa** a `203.0.113.10` con `-m 6`, encuentra qué equipo devuelve el paquete hacia atrás y bórrale la ruta que sobra.",
+      "pista": "Se repiten `10.10.0.1`… y `198.51.100.1`: router manda bien, internet lo devuelve. En internet sobra la ruta a `203.0.113.0/25`.",
+      "escenario": {
+        "escena": "bucle"
+      },
+      "comprobar": {
+        "validador": "RED-6.3.1"
+      },
+      "exito": "Sin la ruta más concreta vuelve a valer la /24, que llevaba a web."
+    },
+    {
+      "id": "RED-6.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Llega, pero no vuelve",
+      "explicacion": "`traceroute` y `ping` no distinguen entre «no llegó» y «llegó y la respuesta se perdió». Desde el origen se ven iguales.\n\nPara saberlo hay que mirar **desde el otro lado**: entrar en el destino y preguntar por dónde responde. `ip route get` te dice qué puerta usaría.",
+      "ejemplo": "sudo ip netns exec router ip route get 10.10.0.2\nsudo ip -n router route replace 10.99.0.0/24 via 10.10.0.2",
+      "despues": "`route replace` cambia una ruta que ya existe, sin tener que borrarla antes.",
+      "tarea": "La ida está bien. Averigua por dónde responde **web** a `198.51.100.2` y corrige su ruta para que use la puerta de verdad, `203.0.113.1`.",
+      "pista": "`sudo ip netns exec web ip route get 198.51.100.2` enseña una puerta que no existe. Corrige la ruta a `198.51.100.0/30`.",
+      "escenario": {
+        "escena": "vuelta"
+      },
+      "comprobar": {
+        "validador": "RED-6.4.1"
+      },
+      "exito": "El fallo estaba en la vuelta, en el equipo que menos se sospecha."
+    }
+  ]
+}
