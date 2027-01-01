@@ -2048,11 +2048,45 @@ if (process.env.ADMIN === '1') {
   }
 }
 
+// Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
+// hace su nivel y vuelve a donde estaba.
+const submodulos = [
+  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4', 'COB-5', 'COB-6', 'COB-7', 'COB-8'], archivo: 'main.cob', error: 3 },
+  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', mas: ['ASM-2', 'ASM-3', 'ASM-4', 'ASM-5', 'ASM-6'], archivo: 'main.s', error: 2 },
+  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', mas: ['C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'], archivo: 'main.c', error: 3 },
+  { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', mas: ['LUA-2', 'LUA-3', 'LUA-4', 'LUA-5', 'LUA-6', 'LUA-7', 'LUA-8'], archivo: 'main.lua', error: 2 },
+  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', mas: ['PRO-2', 'PRO-3', 'PRO-4', 'PRO-5', 'PRO-6', 'PRO-7', 'PRO-8'], archivo: 'main.pl', error: 3 },
+  { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', mas: ['FOR-2', 'FOR-3', 'FOR-4', 'FOR-5', 'FOR-6', 'FOR-7', 'FOR-8'], archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
+  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', mas: ['FTN-2', 'FTN-3', 'FTN-4', 'FTN-5', 'FTN-6', 'FTN-7', 'FTN-8'], archivo: 'main.f90', error: 1 },
+  { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', mas: ['TS-2', 'TS-3', 'TS-4', 'TS-5', 'TS-6', 'TS-7', 'TS-8'], archivo: 'main.ts', error: 1 },
+];
+// La tabla de pruebas y el panel de registros (Etapa 30).
+const estadosDe = async (page) => (await page.locator('.prueba-estado').allInnerTexts()).map((x) => x[0]).join('');
+async function pruebaSinFin(page, id, resolver) {
+  await ir(page, BASE + '/aula/programacion/LOG-3.2.2');
+  await resolver('function dividirCuenta(total, personas) {\n  while (total === 5000) {}\n  return 1;\n}\nlet total = 90000;\nlet personas = 3;\nlet porPersona = dividirCuenta(total, personas);\n');
+  await page.waitForSelector('.pruebas');
+  ok(`${id}: una prueba sin fin queda «Sin probar» y el aviso es el de la que falló`, await estadosDe(page) === '✕○○' && !/no termina/.test(await page.innerText('#resultado')), await estadosDe(page));
+}
+async function pruebasYRegistros(page, id, resolver, sinDesborde) {
+  await ir(page, BASE + '/aula/programacion/ASM-3.2.3');
+  await resolver('li a1, 1\nli t0, 60\nblt a0, t0, fin\nli a1, 2\nfin:\n');
+  await page.waitForSelector('.pruebas');
+  ok(`${id}: la tabla enseña las seis pruebas`, await estadosDe(page) === '✕✕✓✓✓✓' && (await page.innerText('.pruebas caption')) === '4 de 6 pruebas aprobadas', await estadosDe(page));
+  await sinDesborde('la tabla de pruebas');
+  await page.locator('[data-panel=registros]').click();
+  ok(`${id}: los registros salen en hexadecimal y en decimal`, /a0\s+0x5F\s+95/.test(await page.innerText('#registros')));
+}
+
+// Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
+// cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
+// Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
+const recorridos = [];
 // Aula de QA (interruptor entorno-qa): pytest y coverage de verdad. Python se descarga aquí, así que va en la mitad que
-// tiene menos recorridos, con las dos vistas a la vez.
+// tiene menos que recorrer, a la vez que los lenguajes.
 if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
   const sol = JSON.parse(readFileSync(new URL('../entornos/qa/soluciones.json', import.meta.url)));
-  await Promise.all(vistas.map(async (vista) => {
+  for (const vista of vistas) recorridos.push(async () => {
     const id = `qa-${vista.nombre}`;
     const ctx = await browser.newContext(opciones(vista));
     const page = await ctx.newPage();
@@ -2205,43 +2239,8 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     const graves = errores.filter((t) => !t.includes('NS_BINDING_ABORTED') && !/data:/.test(t));
     ok(`${id}: consola sin errores`, graves.length === 0, graves.join(' | '));
     await ctx.close();
-  }));
+  });
 }
-
-// Los lenguajes con motor y niveles propios dentro de Programación: quien ya aprende JavaScript prueba uno,
-// hace su nivel y vuelve a donde estaba.
-const submodulos = [
-  { id: 'cob', nombre: 'COBOL', carpeta: 'cobol', nivel: 'COB-1', mas: ['COB-2', 'COB-3', 'COB-4', 'COB-5', 'COB-6', 'COB-7', 'COB-8'], archivo: 'main.cob', error: 3 },
-  { id: 'asm', nombre: 'Ensamblador', carpeta: 'ensamblador', nivel: 'ASM-1', mas: ['ASM-2', 'ASM-3', 'ASM-4', 'ASM-5', 'ASM-6'], archivo: 'main.s', error: 2 },
-  { id: 'c', nombre: 'C', carpeta: 'c', nivel: 'C-1', mas: ['C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8'], archivo: 'main.c', error: 3 },
-  { id: 'lua', nombre: 'Lua', carpeta: 'lua', nivel: 'LUA-1', mas: ['LUA-2', 'LUA-3', 'LUA-4', 'LUA-5', 'LUA-6', 'LUA-7', 'LUA-8'], archivo: 'main.lua', error: 2 },
-  { id: 'pro', nombre: 'Prolog', carpeta: 'prolog', nivel: 'PRO-1', mas: ['PRO-2', 'PRO-3', 'PRO-4', 'PRO-5', 'PRO-6', 'PRO-7', 'PRO-8'], archivo: 'main.pl', error: 3 },
-  { id: 'for', nombre: 'Forth', carpeta: 'forth', nivel: 'FOR-1', mas: ['FOR-2', 'FOR-3', 'FOR-4', 'FOR-5', 'FOR-6', 'FOR-7', 'FOR-8'], archivo: 'main.fs', error: 1, lateral: ['FOR-1.2.2', '25\nvacía'] },
-  { id: 'ftn', nombre: 'Fortran', carpeta: 'fortran', nivel: 'FTN-1', mas: ['FTN-2', 'FTN-3', 'FTN-4', 'FTN-5', 'FTN-6', 'FTN-7', 'FTN-8'], archivo: 'main.f90', error: 1 },
-  { id: 'ts', nombre: 'TypeScript', carpeta: 'typescript', nivel: 'TS-1', mas: ['TS-2', 'TS-3', 'TS-4', 'TS-5', 'TS-6', 'TS-7', 'TS-8'], archivo: 'main.ts', error: 1 },
-];
-// La tabla de pruebas y el panel de registros (Etapa 30).
-const estadosDe = async (page) => (await page.locator('.prueba-estado').allInnerTexts()).map((x) => x[0]).join('');
-async function pruebaSinFin(page, id, resolver) {
-  await ir(page, BASE + '/aula/programacion/LOG-3.2.2');
-  await resolver('function dividirCuenta(total, personas) {\n  while (total === 5000) {}\n  return 1;\n}\nlet total = 90000;\nlet personas = 3;\nlet porPersona = dividirCuenta(total, personas);\n');
-  await page.waitForSelector('.pruebas');
-  ok(`${id}: una prueba sin fin queda «Sin probar» y el aviso es el de la que falló`, await estadosDe(page) === '✕○○' && !/no termina/.test(await page.innerText('#resultado')), await estadosDe(page));
-}
-async function pruebasYRegistros(page, id, resolver, sinDesborde) {
-  await ir(page, BASE + '/aula/programacion/ASM-3.2.3');
-  await resolver('li a1, 1\nli t0, 60\nblt a0, t0, fin\nli a1, 2\nfin:\n');
-  await page.waitForSelector('.pruebas');
-  ok(`${id}: la tabla enseña las seis pruebas`, await estadosDe(page) === '✕✕✓✓✓✓' && (await page.innerText('.pruebas caption')) === '4 de 6 pruebas aprobadas', await estadosDe(page));
-  await sinDesborde('la tabla de pruebas');
-  await page.locator('[data-panel=registros]').click();
-  ok(`${id}: los registros salen en hexadecimal y en decimal`, /a0\s+0x5F\s+95/.test(await page.innerText('#registros')));
-}
-
-// Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
-// cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
-// Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
-const recorridos = [];
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => partes === 1 || (i % 4 === 0) === (parte === 1)) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
