@@ -1,6 +1,7 @@
 #!/bin/sh
 # Arma la imagen de arranque (initramfs) de la terminal: Alpine minirootfs x86 + archivos propios.
 # Uso: construir-imagen.sh ALPINE_TAR EXTRA_DIR SALIDA.cpio.gz
+# Con QUITAR="sbin/apk lib/apk" se dejan fuera esas rutas de Alpine, para que la descarga pese menos.
 set -eu
 tar_alpine=$1; extra=$2; salida=$3
 raiz=$(mktemp -d)
@@ -14,6 +15,7 @@ find "$raiz" -type f -size -100c | while read -r f; do
   [ -e "$raiz$destino" ] || continue
   ln -sfn "$destino" "$f"
 done
+for q in ${QUITAR:-}; do rm -rf "${raiz:?}/${q:?}"; done
 cp -a "$extra"/. "$raiz"/
 # Usuario del alumno, sin contraseña (solo se entra con login -f desde la consola).
 echo 'alumno:x:1000:1000:Alumno:/home/alumno:/bin/sh' >> "$raiz/etc/passwd"

@@ -166,9 +166,9 @@ for (const vista of vistas) {
     const principales = await page.locator('.portada .boton-principal:visible').count();
     ok(`${id}: un solo botón principal al abrir`, principales === 1, String(principales));
     const rutas = await page.locator('#rutas li.ruta').count();
-    ok(`${id}: 9 rutas`, rutas === 9, String(rutas));
+    ok(`${id}: 10 rutas`, rutas === 10, String(rutas));
     const enlazadas = await page.locator('#rutas .ruta-enlace').count();
-    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 9, String(enlazadas));
+    ok(`${id}: cada ruta enlaza a su página`, enlazadas === 10, String(enlazadas));
     // Los botones y enlaces principales deben medir al menos 44 px de alto en móvil (dedo).
     if (vista.isMobile) {
       const alto = await page.locator('.portada .boton-principal').evaluate((el) => el.getBoundingClientRect().height);
@@ -342,7 +342,7 @@ for (const vista of vistas) {
     await otra.close();
   }
   ok(`${id}: tras crear la cuenta llega a su inicio`, (await page.textContent('.inicio-saludo')).includes('Hola, Ana. Tu cuenta está lista.'));
-  ok(`${id}: inicio con 5 niveles y 9 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 9);
+  ok(`${id}: inicio con 5 niveles y 10 rutas`, (await page.locator('.nivel').count()) === 5 && (await page.locator('#rutas [data-ruta]').count()) === 10);
   ok(`${id}: la cabecera no repite «Cerrar sesión» (está en Mi cuenta)`, (await page.locator('.cabecera form').count()) === 0);
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(`${id}: inicio sin scroll horizontal`, desborde <= 0, `${desborde}px`);
@@ -1967,7 +1967,7 @@ if (process.env.ADMIN === '1') {
     // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
     // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
     await ir(page, BASE + '/admin');
-    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Lo ven todos,Solo administradores,Solo administradores,Apagado');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Lo ven todos,Lo ven todos,Solo administradores,Solo administradores,Apagado');
     const motor = await ctx.newPage();
     const fallos = [];
     motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
@@ -2241,6 +2241,129 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await ctx.close();
   });
 }
+// Laboratorio de Redes (interruptor entorno-redes-vm): los cuatro equipos en la máquina Linux de verdad. Los 40 retos los
+// teclea tests/entornos/redes-vm; aquí se mira lo que la página enseña de ellos.
+if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
+  const sol = JSON.parse(readFileSync(new URL('../entornos/redes-vm/soluciones.json', import.meta.url)));
+  for (const vista of vistas) recorridos.push(async () => {
+    const id = `redes-${vista.nombre}`;
+    const ctx = await browser.newContext(opciones(vista));
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
+    page.on('pageerror', (e) => errores.push(e.message));
+    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    await ctx.request.post(BASE + '/crear-cuenta', {
+      form: { nombre: 'Alumna Redes', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
+      maxRedirects: 0,
+    });
+    await ir(page, BASE + '/rutas/redes');
+    ok(`${id}: la ruta muestra 4 partes y 10 niveles sin elegir lenguaje`,
+      (await page.locator('.parte-tarjeta').count()) === 4 && (await page.locator('.tarjeta-nivel').count()) === 10 && (await page.locator('#lenguaje').count()) === 0);
+    await captura('ruta');
+
+    const marco = page.frameLocator('#entorno');
+    const aviso = marco.locator('#aviso');
+    const listo = () => page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 90000 });
+    const abrir = async (reto) => {
+      await ir(page, `${BASE}/aula/redes/${reto}`);
+      if (vista.isMobile) await page.click('#escribir');
+      await listo();
+    };
+    const ver = async (v) => { await marco.locator(`#tab-${v}`).click(); };
+    // Cada orden espera a que la consola termine: la página lo cuenta en el aviso o en el mapa.
+    const teclear = async (t) => { await ver('terminal'); await marco.locator('.xterm-helper-textarea').focus(); await page.keyboard.type(t + '\n'); };
+    const mapaDice = (t) => marco.locator('#mapa-estado', { hasText: t }).waitFor({ state: 'attached', timeout: 40000 }).then(() => true, () => false);
+    const avisoDice = (t) => marco.locator('#aviso-titulo', { hasText: t }).waitFor({ state: 'attached', timeout: 40000 }).then(() => true, () => false);
+    const medidas = async (donde) => {
+      const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const dentro = await marco.locator(':root').evaluate((r) => r.scrollWidth - r.clientWidth);
+      ok(`${id}: ${donde}: sin scroll horizontal`, fuera <= 0 && dentro <= 0, `${fuera}px, ${dentro}px`);
+      if (!vista.isMobile) return;
+      const bajos = await marco.locator('button').evaluateAll((bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()));
+      ok(`${id}: ${donde}: todo lo que se pulsa mide 44 px`, bajos.length === 0, bajos.join(', '));
+    };
+
+    // Si la imagen no baja: se explica y se reintenta. No hay simulador que ofrecer.
+    await page.route(/redes-vm\/imagen-.*estado\.zst/, (r) => r.fulfill({ status: 503, body: '' }));
+    await ir(page, `${BASE}/aula/redes/RED-5.2.1`);
+    if (vista.isMobile) await page.click('#escribir');
+    await page.waitForSelector('#error-motor:not([hidden])', { timeout: 20000 });
+    ok(`${id}: si el laboratorio no arranca, se explica y ofrece reintentar`, (await page.isDisabled('#comprobar')) && (await page.locator('#error-motor a, #error-motor button').count()) === 1);
+    await captura('motor-error');
+    await page.unroute(/redes-vm\/imagen-.*estado\.zst/);
+    await page.click('#reintentar-motor');
+    await listo();
+    ok(`${id}: «Reintentar» arranca los cuatro equipos`, (await page.isHidden('#error-motor')) && (await page.isHidden('#estado-entorno')));
+
+    // RED-5.2.1: sin NAT la respuesta no vuelve; con NAT, sí. El mapa lo dice a partir de las reglas de verdad.
+    ok(`${id}: el mapa empieza sin NAT y la terminal dice cómo empezar`, (await mapaDice('Sin NAT')) && (await aviso.innerText()).includes('Todavía no has escrito nada.'));
+    const altura = await marco.locator('#pantalla').evaluate((e) => e.getBoundingClientRect().height);
+    ok(`${id}: la terminal tiene sitio`, altura >= 150, `${altura}px`);
+    const dibujo = await marco.locator('#dibujo').getAttribute('aria-label');
+    ok(`${id}: el mapa se puede leer sin verlo`, /casa, 10\.10\.0\.2\/24.*router, 10\.10\.0\.1\/24 y 198\.51\.100\.2\/30, Sin NAT.*web, 203\.0\.113\.10\/24/.test(dibujo), dibujo);
+    await medidas('al abrir');
+    await captura('inicio');
+    if (vista.isMobile) { await ver('mapa'); await medidas('mapa'); await captura('mapa'); }
+    await teclear('ip netns exec casa ping -c 1 203.0.113.10');
+    ok(`${id}: sin sudo lo explica`, await avisoDice('Falta sudo'), await aviso.innerText());
+    await teclear(sol['RED-5.2.1'].bien[0]);
+    ok(`${id}: el ping que no vuelve se explica`, await avisoDice('0 recibidos (100 % de pérdida)'), await aviso.innerText());
+    await medidas('ping perdido');
+    await captura('sin-nat');
+    await teclear(sol['RED-5.2.1'].bien[1]);
+    ok(`${id}: al añadir la regla, el mapa dice que hay NAT`, await mapaDice('NAT activo en router'));
+    await teclear(sol['RED-5.2.1'].bien[2]);
+    ok(`${id}: ahora el ping vuelve`, await avisoDice('3 paquetes enviados, 3 recibidos'), await aviso.innerText());
+    await captura('con-nat');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado:not([hidden])', { timeout: 60000 });
+    ok(`${id}: RED-5.2.1 aprueba`, (await page.locator('#resultado.aula-resultado-exito').count()) === 1, (await page.textContent('#resultado')).slice(0, 200));
+    await ver('reglas');
+    ok(`${id}: Reglas enseña MASQUERADE con su contador`, /^[1-9]\d*\s[\s\S]*MASQUERADE/.test(await marco.locator('#p-reglas tbody tr').first().innerText()), await marco.locator('#p-reglas').innerText());
+    await medidas('reglas');
+    await captura('reglas');
+    await marco.locator('#tab-reglas').press('ArrowLeft');
+    ok(`${id}: las pestañas van con las flechas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody tr').count()) >= 8);
+    if (vista.isMobile) await ver('mapa');
+    await marco.locator('#inspeccionar button', { hasText: 'web' }).click();
+    ok(`${id}: al elegir un equipo solo salen sus rutas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody th').allInnerTexts()).every((t) => t === 'web'));
+    await captura('rutas-de-web');
+    await recargar(page);
+    if (vista.isMobile) await page.click('#escribir');
+    await listo();
+    ok(`${id}: al recargar sigue la regla que escribió`, await mapaDice('NAT activo en router'));
+
+    // Una orden que no termina se corta a los 15 s, y la terminal queda lista para la siguiente.
+    await teclear('sudo ip netns exec casa ping 10.10.0.1');
+    ok(`${id}: una orden sin fin se corta y se explica`, await avisoDice('Orden detenida a los 15 s'), await aviso.innerText());
+
+    // RED-7.1.1: los paquetes de tcpdump salen uno por uno.
+    await abrir('RED-7.1.1');
+    await teclear(sol['RED-7.1.1'].bien[0]);
+    await marco.locator('#tab-paquetes', { hasText: 'Paquetes (' }).waitFor({ timeout: 60000 }).catch(() => {});
+    await ver('paquetes');
+    ok(`${id}: cada paquete capturado sale en la lista`, (await marco.locator('#p-paquetes tbody tr').count()) === 6, await marco.locator('#p-paquetes').innerText());
+    await marco.locator('#p-paquetes .ver').nth(1).click();
+    ok(`${id}: el paquete elegido se explica`, (await marco.locator('.ficha h3').innerText()) === 'Paquete 2' && /Banderas/.test(await marco.locator('.ficha').innerText()) && (await marco.locator('.ver[aria-pressed=true]').count()) === 1);
+    await medidas('paquetes');
+    await captura('paquetes');
+    await page.click('#comprobar');
+    await page.waitForSelector('#resultado:not([hidden])', { timeout: 60000 });
+    ok(`${id}: RED-7.1.1 aprueba con lo que se ve en la terminal`, (await page.locator('#resultado.aula-resultado-exito').count()) === 1, (await page.textContent('#resultado')).slice(0, 200));
+
+    // RED-2.3.1: otros equipos, otro dibujo.
+    await abrir('RED-2.3.1');
+    ok(`${id}: el mapa dibuja los equipos de cada reto`, /^pc1, 10\.30\.0\.1\/24.*pc3.*switch/.test(await marco.locator('#dibujo').getAttribute('aria-label')), await marco.locator('#dibujo').getAttribute('aria-label'));
+    if (vista.isMobile) await ver('mapa');
+    await page.evaluate(() => document.getElementById('boton-tema').click()); // en el teléfono va escondido mientras se practica
+    await medidas('tres equipos y un switch, otro tema');
+    await captura('switch-otro-tema');
+    const graves = errores.filter((t) => !t.includes('NS_BINDING_ABORTED') && !/503|data:/.test(t));
+    ok(`${id}: consola sin errores`, graves.length === 0, graves.join(' | '));
+    await ctx.close();
+  });
+}
 for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) => partes === 1 || (i % 4 === 0) === (parte === 1)) : []) {
   const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
@@ -2497,7 +2620,7 @@ if (process.env.CATALOGO) {
     await ir(page, OTRO + '/');
     const tarjetas = await page.locator('.rutas-ocho > .ruta-mini').evaluateAll((ts) => ts.map((t) => ({ fila: Math.round(t.getBoundingClientRect().top), etiqueta: t.querySelector('.ruta-pildora').getBoundingClientRect().height })));
     const porFila = tarjetas.filter((t) => t.fila === tarjetas[0].fila).length;
-    ok(`${id}: la portada reparte las 9 rutas`, tarjetas.length === 9 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
+    ok(`${id}: la portada reparte las 10 rutas`, tarjetas.length === 10 && porFila === (vista.isMobile ? 1 : 4) && tarjetas.every((t) => t.etiqueta < 32), JSON.stringify({ porFila, etiquetas: tarjetas.map((t) => Math.round(t.etiqueta)) }));
     await ir(page, OTRO + '/rutas/datos');
     ok(`${id}: ofrece los 5 motores`, (await page.locator('.lenguaje-opcion').count()) === 5);
     await page.click('.lenguaje-opcion:has(input[value="my"])');

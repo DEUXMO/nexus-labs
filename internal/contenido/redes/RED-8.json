@@ -1,0 +1,80 @@
+{
+  "id": "RED-8",
+  "nombre": "Reglas y contadores con iptables",
+  "pasos": [
+    "Cortar un puerto",
+    "El orden importa",
+    "Callar o avisar",
+    "Cerrado por defecto"
+  ],
+  "retos": [
+    {
+      "id": "RED-8.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Corta el 8080 y demuéstralo",
+      "explicacion": "En un router, lo que pasa de un lado a otro cruza la cadena **FORWARD**. Ahí se ponen las reglas que dejan pasar (`ACCEPT`) o tiran (`DROP`).\n\nQue una regla exista no basta. El **contador** de paquetes demuestra que el tráfico coincidió con ella.\n\n`web` tiene en el puerto 8080 un panel interno que no debería verse desde casa.",
+      "ejemplo": "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 23 -j DROP\nsudo ip netns exec casa nc -w 1 203.0.113.10 23\nsudo ip netns exec router iptables -L FORWARD -v -n",
+      "tarea": "En **router**, tira lo que vaya al puerto TCP `8080`. Intenta entrar desde **casa** y comprueba que el contador ya no está en 0. El puerto 80 tiene que seguir funcionando.",
+      "pista": "Cambia el 23 del ejemplo por 8080. Para probar: `sudo ip netns exec casa curl -m 2 http://203.0.113.10:8080/`.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-8.1.1"
+      },
+      "exito": "La regla existe y además cuenta: el tráfico se descartó antes de cruzar a internet."
+    },
+    {
+      "id": "RED-8.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La regla que nunca se lee",
+      "explicacion": "iptables lee las reglas **de arriba abajo** y se queda con la **primera** que coincide. Lo que venga después ya no se mira.\n\n`-A` añade al final. `-I` inserta al principio. Con `--line-numbers` ves el número de cada una, que sirve para borrarla: `-D FORWARD 2`.",
+      "ejemplo": "sudo ip netns exec router iptables -L FORWARD -v -n --line-numbers\nsudo ip netns exec router iptables -I FORWARD -p tcp --dport 23 -j DROP",
+      "tarea": "**router** tiene una regla DROP para el 8080, pero casa entra igual. Descubre por qué y haz que corte de verdad, sin tocar el puerto 80.",
+      "pista": "La primera regla acepta todo lo que viene de `eth0`, así que la segunda nunca se lee. Inserta el DROP al principio con `-I`.",
+      "escenario": {
+        "escena": "orden"
+      },
+      "comprobar": {
+        "validador": "RED-8.2.1"
+      },
+      "exito": "Lo concreto va arriba y lo general, abajo."
+    },
+    {
+      "id": "RED-8.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Callar o decir que no",
+      "explicacion": "`DROP` tira el paquete y no dice nada: quien llama se queda esperando hasta cansarse. `REJECT` también lo tira, pero **avisa**, y el programa falla al instante.\n\nHacia fuera se suele callar, para no dar pistas. Dentro de tu propia red conviene avisar: se descubre el problema en un segundo y no en un minuto.",
+      "ejemplo": "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 23 -j REJECT\nsudo ip netns exec casa curl -m 5 http://203.0.113.10:23/\n# curl: (7) Failed to connect …",
+      "tarea": "En **router**, cambia la regla del 8080: que en vez de callar (`DROP`) avise (`REJECT`).",
+      "pista": "Borra la vieja con `iptables -D FORWARD -p tcp --dport 8080 -j DROP` y añade la misma con `REJECT`.",
+      "escenario": {
+        "escena": "silencio"
+      },
+      "comprobar": {
+        "validador": "RED-8.3.1"
+      },
+      "exito": "Sigue cerrado, pero ahora quien llama lo sabe enseguida."
+    },
+    {
+      "id": "RED-8.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Cerrado por defecto",
+      "explicacion": "Ir cortando puertos uno a uno no acaba nunca. Lo seguro es al revés: la **política** de la cadena en `DROP` y solo unas pocas reglas que abren.\n\nOjo con las respuestas: también cruzan FORWARD, de vuelta. Para dejarlas pasar se mira el **estado**: `ESTABLISHED,RELATED` es «esto pertenece a una conexión que ya dejé empezar».",
+      "ejemplo": "sudo ip netns exec router iptables -A FORWARD -m conntrack \\\n  --ctstate ESTABLISHED,RELATED -j ACCEPT\nsudo ip netns exec router iptables -A FORWARD -i eth0 -p udp --dport 123 -j ACCEPT\nsudo ip netns exec router iptables -P FORWARD DROP",
+      "tarea": "Deja **router** cerrado por defecto. Desde casa solo deben pasar los puertos TCP **80** y **443**, y sus respuestas. Nada más: ni el 8080 ni el ping.",
+      "pista": "Tres reglas y la política. Para los dos puertos a la vez: `-p tcp -m multiport --dports 80,443`.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-8.4.1"
+      },
+      "exito": "Un cortafuegos de verdad: lo que no nombraste no pasa."
+    }
+  ]
+}

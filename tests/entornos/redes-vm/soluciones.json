@@ -1,0 +1,624 @@
+{
+  "RED-1.1.1": {
+    "bien": [
+      "sudo ip netns exec casa ip -br addr",
+      "echo 10.10.0.2/24 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 10.10.0.2 > respuesta.txt"
+      ],
+      [
+        "echo 10.10.0.1/24 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-1.2.1": {
+    "bien": [
+      "ipcalc -nb 10.10.0.130/25",
+      "echo 10.10.0.128 10.10.0.255 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 10.10.0.0 10.10.0.255 > respuesta.txt"
+      ],
+      [
+        "echo 10.10.0.255 10.10.0.128 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-1.3.1": {
+    "bien": [
+      "sudo ip netns exec casa ip link add lab0 type dummy",
+      "sudo ip netns exec casa ip addr add 10.20.0.1/24 dev lab0",
+      "sudo ip netns exec casa ip link set lab0 up"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec casa ip link add lab0 type dummy",
+        "sudo ip netns exec casa ip addr add 10.20.0.1/24 dev lab0"
+      ],
+      [
+        "sudo ip netns exec casa ip link add lab0 type dummy",
+        "sudo ip netns exec casa ip addr add 10.20.0.1 dev lab0",
+        "sudo ip netns exec casa ip link set lab0 up"
+      ]
+    ]
+  },
+  "RED-1.4.1": {
+    "bien": [
+      "sudo ip netns exec casa ip addr add 10.10.0.130/24 dev eth0",
+      "sudo ip netns exec casa ip addr del 10.10.0.130/25 dev eth0",
+      "sudo ip netns exec casa ping -c 2 10.10.0.1"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec casa ip addr add 10.10.0.130/24 dev eth0"
+      ],
+      [
+        "sudo ip netns exec casa ip addr add 10.10.0.2/24 dev eth0"
+      ]
+    ]
+  },
+  "RED-2.1.1": {
+    "bien": [
+      "sudo ip netns exec casa ping -c 1 10.10.0.1",
+      "sudo ip netns exec casa ip neigh show 10.10.0.1 | tr ' ' '\\n' | grep -E '^..:..:' > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec casa cat /sys/class/net/eth0/address > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-2.2.1": {
+    "bien": [
+      "sudo ip link add eth0 netns pc1 type veth peer name eth0 netns pc2",
+      "sudo ip -n pc1 addr add 10.30.0.1/24 dev eth0",
+      "sudo ip -n pc2 addr add 10.30.0.2/24 dev eth0",
+      "sudo ip -n pc1 link set eth0 up",
+      "sudo ip -n pc2 link set eth0 up"
+    ],
+    "mal": [
+      [
+        "sudo ip link add eth0 netns pc1 type veth peer name eth0 netns pc2",
+        "sudo ip -n pc1 addr add 10.30.0.1/24 dev eth0",
+        "sudo ip -n pc2 addr add 10.30.0.2/24 dev eth0",
+        "sudo ip -n pc1 link set eth0 up"
+      ]
+    ]
+  },
+  "RED-2.3.1": {
+    "bien": [
+      "sudo ip -n switch link add br0 type bridge",
+      "sudo ip -n switch link set br0 up",
+      "for p in p1 p2 p3; do sudo ip -n switch link set $p master br0 up; done",
+      "sudo ip netns exec pc1 ping -c 2 10.30.0.3"
+    ],
+    "mal": [
+      [
+        "sudo ip -n switch link add br0 type bridge",
+        "for p in p1 p2 p3; do sudo ip -n switch link set $p master br0 up; done"
+      ],
+      [
+        "sudo ip -n switch link add br0 type bridge",
+        "sudo ip -n switch link set br0 up",
+        "for p in p1 p2; do sudo ip -n switch link set $p master br0 up; done"
+      ]
+    ]
+  },
+  "RED-2.4.1": {
+    "bien": [
+      "sudo ip netns exec casa ip neigh",
+      "sudo ip netns exec casa ip neigh del 10.10.0.1 dev eth0",
+      "sudo ip netns exec casa ping -c 2 10.10.0.1"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec casa ping -c 2 -W 1 10.10.0.1"
+      ]
+    ]
+  },
+  "RED-3.1.1": {
+    "bien": [
+      "sudo ip -n router -6 -br addr show eth0 | tr -s ' ' | cut -d' ' -f3 > respuesta.txt",
+      "sudo ip netns exec casa ping -6 -c 2 $(cut -d/ -f1 respuesta.txt)%eth0"
+    ],
+    "mal": [
+      [
+        "sudo ip -n router -6 -br addr show eth1 | tr -s ' ' | cut -d' ' -f3 > respuesta.txt"
+      ],
+      [
+        "echo fe80::1 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-3.2.1": {
+    "bien": [
+      "sudo ip -n casa addr add 2001:db8:10::2/64 dev eth0",
+      "sudo ip -n router addr add 2001:db8:10::1/64 dev eth0",
+      "sleep 2",
+      "sudo ip netns exec casa ping -6 -c 2 2001:db8:10::1"
+    ],
+    "mal": [
+      [
+        "sudo ip -n casa addr add 2001:db8:10::2/64 dev eth0"
+      ],
+      [
+        "sudo ip -n casa addr add 2001:db8:10::2/64 dev eth0",
+        "sudo ip -n router addr add 2001:db8:11::1/64 dev eth0"
+      ]
+    ]
+  },
+  "RED-3.3.1": {
+    "bien": [
+      "echo 2001:db8:10::1 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 2001:db8:1::1 > respuesta.txt"
+      ],
+      [
+        "echo 2001:db8:10:0:0:0:0:1 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-3.4.1": {
+    "bien": [
+      "sudo ip -n casa -6 route",
+      "sudo ip -n casa -6 route add default via 2001:db8:10::1",
+      "sudo ip netns exec casa curl -s 'http://[2001:db8:113::10]/salud'"
+    ],
+    "mal": [
+      [
+        "sudo ip -n casa -6 route add default via 2001:db8:10::99"
+      ],
+      [
+        "sudo ip -n casa -6 route add default via 2001:db8:10::1",
+        "sudo ip -n casa route del default"
+      ]
+    ]
+  },
+  "RED-4.1.1": {
+    "bien": [
+      "sudo ip netns exec casa ip route get 203.0.113.10",
+      "echo 10.10.0.1 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 203.0.113.1 > respuesta.txt"
+      ],
+      [
+        "echo 10.10.0.2 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-4.2.1": {
+    "bien": [
+      "sudo ip -n casa route add default via 10.10.0.1",
+      "sudo ip netns exec casa curl -s http://203.0.113.10/salud"
+    ],
+    "mal": [
+      [
+        "sudo ip -n casa route add default via 198.51.100.1"
+      ],
+      [
+        "sudo ip -n casa route add 203.0.113.0/24 via 10.10.0.1"
+      ]
+    ]
+  },
+  "RED-4.3.1": {
+    "bien": [
+      "sudo ip -n web route add 10.10.0.0/24 via 203.0.113.1",
+      "sudo ip -n internet route add 10.10.0.0/24 via 198.51.100.2",
+      "sudo ip netns exec casa ping -c 2 203.0.113.10"
+    ],
+    "mal": [
+      [
+        "sudo ip -n web route add 10.10.0.0/24 via 203.0.113.1"
+      ],
+      [
+        "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE"
+      ]
+    ]
+  },
+  "RED-4.4.1": {
+    "bien": [
+      "sudo ip netns exec router sysctl net.ipv4.ip_forward",
+      "sudo ip netns exec router sysctl -w net.ipv4.ip_forward=1",
+      "sudo ip netns exec casa ping -c 2 203.0.113.10"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec casa sysctl -w net.ipv4.ip_forward=1"
+      ],
+      [
+        "sudo sysctl -w net.ipv4.ip_forward=1"
+      ]
+    ]
+  },
+  "RED-5.1.1": {
+    "bien": [
+      "sudo ip netns exec casa ping -c 2 -W 1 203.0.113.10",
+      "sudo ip netns exec web ip route get 10.10.0.2",
+      "echo web > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo router > respuesta.txt"
+      ],
+      [
+        "echo casa > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-5.2.1": {
+    "bien": [
+      "sudo ip netns exec casa ping -c 2 -W 1 203.0.113.10",
+      "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE",
+      "sudo ip netns exec casa ping -c 3 203.0.113.10"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.20.0.0/24 -o eth1 -j MASQUERADE"
+      ],
+      [
+        "sudo ip netns exec casa iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE"
+      ]
+    ]
+  },
+  "RED-5.3.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -t nat -L POSTROUTING -v -n",
+      "sudo ip netns exec router iptables -t nat -D POSTROUTING -s 10.10.0.0/24 -o eth0 -j MASQUERADE",
+      "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE",
+      "sudo ip netns exec casa ping -c 2 203.0.113.10"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE"
+      ],
+      [
+        "sudo ip netns exec router iptables -t nat -F"
+      ]
+    ]
+  },
+  "RED-5.4.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -t nat -A PREROUTING -i eth1 -p tcp --dport 8080 -j DNAT --to-destination 10.10.0.2:8000",
+      "sudo ip netns exec internet curl -s http://198.51.100.2:8080/"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -t nat -A PREROUTING -i eth1 -p tcp --dport 8080 -j DNAT --to-destination 10.10.0.2:8080"
+      ],
+      [
+        "sudo ip netns exec router iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 8080 -j DNAT --to-destination 10.10.0.2:8000"
+      ]
+    ]
+  },
+  "RED-6.1.1": {
+    "bien": [
+      "sudo ip netns exec casa traceroute -n -q 1 -w 1 203.0.113.10",
+      "echo 198.51.100.1 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 10.10.0.1 > respuesta.txt"
+      ],
+      [
+        "echo 203.0.113.10 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-6.2.1": {
+    "bien": [
+      "sudo ip netns exec casa traceroute -n -q 1 -w 1 -m 4 203.0.113.10",
+      "sudo ip netns exec internet ip -br link",
+      "sudo ip -n internet link set eth1 up",
+      "sudo ip netns exec casa curl -s http://203.0.113.10/salud"
+    ],
+    "mal": [
+      [
+        "sudo ip -n web link set eth0 up"
+      ]
+    ]
+  },
+  "RED-6.3.1": {
+    "bien": [
+      "sudo ip netns exec casa traceroute -n -q 1 -w 1 -m 6 203.0.113.10",
+      "sudo ip netns exec internet ip route",
+      "sudo ip -n internet route del 203.0.113.0/25",
+      "sudo ip netns exec casa ping -c 2 203.0.113.10"
+    ],
+    "mal": [
+      [
+        "sudo ip -n router route del default"
+      ],
+      [
+        "sudo ip -n internet route del 203.0.113.0/24"
+      ]
+    ]
+  },
+  "RED-6.4.1": {
+    "bien": [
+      "sudo ip netns exec web ip route get 198.51.100.2",
+      "sudo ip -n web route replace 198.51.100.0/30 via 203.0.113.1",
+      "sudo ip netns exec casa ping -c 2 203.0.113.10"
+    ],
+    "mal": [
+      [
+        "sudo ip -n web route del 198.51.100.0/30"
+      ],
+      [
+        "sudo ip -n web route add 10.10.0.0/24 via 203.0.113.1"
+      ]
+    ]
+  },
+  "RED-7.1.1": {
+    "bien": [
+      "sudo ip netns exec router tcpdump -i eth1 -nn -c 6 'tcp port 80'"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router tcpdump -i eth0 -nn -c 6 'tcp port 80'"
+      ],
+      [
+        "sudo ip netns exec router tcpdump -i eth1 -nn -c 2 'tcp port 80'"
+      ]
+    ]
+  },
+  "RED-7.2.1": {
+    "bien": [
+      "sudo ip netns exec router tcpdump -i eth1 -c 10 -w salud.pcap 'tcp port 80'",
+      "tcpdump -nn -r salud.pcap"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router tcpdump -i eth1 -nn -c 10 'tcp port 80' > salud.pcap"
+      ],
+      [
+        "sudo ip netns exec router tcpdump -i eth1 -c 3 -w salud.pcap 'tcp port 80'"
+      ]
+    ]
+  },
+  "RED-7.3.1": {
+    "bien": [
+      "sudo ip netns exec router tcpdump -i eth1 -nn -c 2 'tcp[tcpflags] & tcp-syn != 0'",
+      "echo 203.0.113.10 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 198.51.100.2 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-7.4.1": {
+    "bien": [
+      "sudo ip netns exec web tcpdump -i eth0 -nn -c 4 'icmp'",
+      "echo 203.0.113.66 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 203.0.113.1 > respuesta.txt"
+      ],
+      [
+        "echo 198.51.100.2 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-8.1.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j DROP",
+      "sudo ip netns exec casa nc -w 1 203.0.113.10 8080",
+      "sudo ip netns exec router iptables -L FORWARD -v -n"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j DROP"
+      ],
+      [
+        "sudo ip netns exec router iptables -A INPUT -p tcp --dport 8080 -j DROP",
+        "sudo ip netns exec casa nc -w 1 203.0.113.10 8080"
+      ],
+      [
+        "sudo ip netns exec router iptables -A FORWARD -p tcp -j DROP",
+        "sudo ip netns exec casa nc -w 1 203.0.113.10 8080"
+      ]
+    ]
+  },
+  "RED-8.2.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -L FORWARD -v -n --line-numbers",
+      "sudo ip netns exec router iptables -I FORWARD -p tcp --dport 8080 -j DROP"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j DROP"
+      ],
+      [
+        "sudo ip netns exec router iptables -I FORWARD -p tcp -j DROP"
+      ]
+    ]
+  },
+  "RED-8.3.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -D FORWARD -p tcp --dport 8080 -j DROP",
+      "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j REJECT",
+      "sudo ip netns exec casa curl -m 5 http://203.0.113.10:8080/"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j REJECT"
+      ],
+      [
+        "sudo ip netns exec router iptables -D FORWARD -p tcp --dport 8080 -j DROP"
+      ]
+    ]
+  },
+  "RED-8.4.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+      "sudo ip netns exec router iptables -A FORWARD -i eth0 -p tcp -m multiport --dports 80,443 -j ACCEPT",
+      "sudo ip netns exec router iptables -P FORWARD DROP",
+      "sudo ip netns exec casa curl -s http://203.0.113.10/salud"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -P FORWARD DROP"
+      ],
+      [
+        "sudo ip netns exec router iptables -P FORWARD DROP",
+        "sudo ip netns exec router iptables -A FORWARD -i eth0 -p tcp -m multiport --dports 80,443 -j ACCEPT"
+      ],
+      [
+        "sudo ip netns exec router iptables -P FORWARD DROP",
+        "sudo ip netns exec router iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+        "sudo ip netns exec router iptables -A FORWARD -i eth0 -j ACCEPT"
+      ]
+    ]
+  },
+  "RED-9.1.1": {
+    "bien": [
+      "sudo ip netns exec casa nslookup -type=a www.nexus.test",
+      "sudo ip netns exec casa nslookup -type=aaaa www.nexus.test",
+      "echo 203.0.113.10 2001:db8:113::10 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 203.0.113.10 > respuesta.txt"
+      ],
+      [
+        "echo 198.51.100.1 2001:db8:113::10 > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-9.2.1": {
+    "bien": [
+      "sudo ip netns exec casa nslookup -type=cname tienda.nexus.test",
+      "echo www.nexus.test > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 203.0.113.10 > respuesta.txt"
+      ],
+      [
+        "echo tienda.nexus.test > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-9.3.1": {
+    "bien": [
+      "sudo ip netns exec casa curl -sI http://www.nexus.test/catalogo > cabeceras.txt",
+      "cat cabeceras.txt",
+      "echo http://www.nexus.test/catalogo/ > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec casa curl -sI http://www.nexus.test/catalogo/ > cabeceras.txt",
+        "echo http://www.nexus.test/catalogo/ > respuesta.txt"
+      ],
+      [
+        "sudo ip netns exec casa curl -sI http://www.nexus.test/catalogo > cabeceras.txt",
+        "echo /catalogo > respuesta.txt"
+      ]
+    ]
+  },
+  "RED-9.4.1": {
+    "bien": [
+      "sudo ip netns exec casa curl -I https://viejo.nexus.test/",
+      "echo | sudo ip netns exec casa openssl s_client -connect viejo.nexus.test:443 -servername viejo.nexus.test 2>/dev/null | openssl x509 -noout -subject -enddate > certificado.txt"
+    ],
+    "mal": [
+      [
+        "echo | sudo ip netns exec casa openssl s_client -connect viejo.nexus.test:443 -servername www.nexus.test 2>/dev/null | openssl x509 -noout -subject -enddate > certificado.txt"
+      ],
+      [
+        "echo | sudo ip netns exec casa openssl s_client -connect viejo.nexus.test:443 -servername viejo.nexus.test 2>/dev/null | openssl x509 -noout -subject > certificado.txt"
+      ]
+    ]
+  },
+  "RED-10.1.1": {
+    "bien": [
+      "for e in casa router internet web; do sudo ip netns add $e; done",
+      "sudo ip link add eth0 netns casa type veth peer name eth0 netns router",
+      "sudo ip link add eth1 netns router type veth peer name eth0 netns internet",
+      "sudo ip link add eth1 netns internet type veth peer name eth0 netns web",
+      "for e in casa router internet web; do sudo ip -n $e link set eth0 up; done",
+      "for e in router internet; do sudo ip -n $e link set eth1 up; done"
+    ],
+    "mal": [
+      [
+        "for e in casa router internet web; do sudo ip netns add $e; done"
+      ],
+      [
+        "for e in casa router internet web; do sudo ip netns add $e; done",
+        "sudo ip link add eth0 netns casa type veth peer name eth0 netns router",
+        "sudo ip link add eth1 netns router type veth peer name eth0 netns internet",
+        "sudo ip link add eth1 netns internet type veth peer name eth0 netns web"
+      ]
+    ]
+  },
+  "RED-10.2.1": {
+    "bien": [
+      "sudo ip -n casa addr add 10.10.0.2/24 dev eth0",
+      "sudo ip -n router addr add 10.10.0.1/24 dev eth0",
+      "sudo ip -n router addr add 198.51.100.2/30 dev eth1",
+      "sudo ip -n internet addr add 198.51.100.1/30 dev eth0",
+      "sudo ip -n internet addr add 203.0.113.1/24 dev eth1",
+      "sudo ip -n web addr add 203.0.113.10/24 dev eth0",
+      "sudo ip -n casa route add default via 10.10.0.1",
+      "sudo ip -n router route add default via 198.51.100.1",
+      "sudo ip -n web route add 198.51.100.0/30 via 203.0.113.1",
+      "for e in router internet; do sudo ip netns exec $e sysctl -w net.ipv4.ip_forward=1; done"
+    ],
+    "mal": [
+      [
+        "sudo ip -n casa addr add 10.10.0.2/24 dev eth0",
+        "sudo ip -n router addr add 10.10.0.1/24 dev eth0"
+      ]
+    ]
+  },
+  "RED-10.3.1": {
+    "bien": [
+      "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE",
+      "sudo ip netns exec router iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+      "sudo ip netns exec router iptables -A FORWARD -i eth0 -p tcp --dport 80 -j ACCEPT",
+      "sudo ip netns exec router iptables -P FORWARD DROP",
+      "sudo ip netns exec casa curl -s http://203.0.113.10/salud"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE"
+      ],
+      [
+        "sudo ip netns exec router iptables -t nat -A POSTROUTING -s 10.10.0.0/24 -o eth1 -j MASQUERADE",
+        "sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j DROP"
+      ],
+      [
+        "sudo ip netns exec router iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+        "sudo ip netns exec router iptables -A FORWARD -i eth0 -p tcp --dport 80 -j ACCEPT",
+        "sudo ip netns exec router iptables -P FORWARD DROP"
+      ]
+    ]
+  },
+  "RED-10.4.1": {
+    "bien": [
+      "sudo ip netns exec router tcpdump -i eth1 -c 6 -w entrega.pcap 'tcp port 80' &",
+      "sudo ip netns exec casa curl -s http://203.0.113.10/salud",
+      "sleep 1; tcpdump -nn -r entrega.pcap"
+    ],
+    "mal": [
+      [
+        "sudo ip netns exec router tcpdump -i eth0 -c 6 -w entrega.pcap 'tcp port 80' &",
+        "sudo ip netns exec casa curl -s http://203.0.113.10/salud",
+        "sleep 1"
+      ],
+      [
+        "sudo ip netns exec router tcpdump -i eth1 -c 3 -w entrega.pcap 'tcp port 80' &",
+        "sudo ip netns exec casa curl -s http://203.0.113.10/salud",
+        "sleep 1"
+      ]
+    ]
+  }
+}

@@ -1,15 +1,23 @@
 // Arranca la máquina en Node con bzImage e initramfs, espera la consola y el agente, y guarda el estado.
 // Uso: node guardar-estado.mjs CARPETA_V86_NPM CARPETA_BIOS CARPETA_SALIDA (con bzImage e initramfs.cpio.gz dentro)
+// También vale emulador-0.5.530/ del repositorio para las dos primeras: trae libv86.js, v86.wasm y seabios.bin.
 import fs from "node:fs";
 import path from "node:path";
 const [v86dir, biosdir, out, indicador = "alumno@nexus-srv:~\\$ "] = process.argv.slice(2);
 const listo = new RegExp(indicador + "(\\x1b\\[6n)?$");
-const { V86 } = await import(path.join(v86dir, "build/libv86.mjs"));
+const delRepo = path.join(v86dir, "libv86.js");
+let V86;
+if (fs.existsSync(delRepo)) {
+  const mod = { exports: {} };
+  new Function("module", fs.readFileSync(delRepo, "utf8"))(mod);
+  ({ V86 } = mod.exports);
+} else ({ V86 } = await import(path.join(v86dir, "build/libv86.mjs")));
+const vga = path.join(biosdir, "vgabios.bin");
 const t0 = Date.now();
 const emu = new V86({
-  wasm_path: path.join(v86dir, "build/v86.wasm"),
+  wasm_path: fs.existsSync(delRepo) ? path.join(v86dir, "v86.wasm") : path.join(v86dir, "build/v86.wasm"),
   bios: { url: path.join(biosdir, "seabios.bin") },
-  vga_bios: { url: path.join(biosdir, "vgabios.bin") },
+  ...(fs.existsSync(vga) && { vga_bios: { url: vga } }),
   bzimage: { url: path.join(out, "bzImage") },
   initrd: { url: path.join(out, "initramfs.cpio.gz") },
   cmdline: "console=ttyS0 quiet loglevel=3 tsc=reliable random.trust_cpu=on init_on_free=1",

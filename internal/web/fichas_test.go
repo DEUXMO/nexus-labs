@@ -20,16 +20,16 @@ var Rutas, guiasRapidas = func() ([]Route, map[string]contenido.Guia) {
 func TestRutaNuevaSaleDeSuFicha(t *testing.T) {
 	srv, _ := nuevoServidorConAdmin(t)
 	antes := len(srv.lista)
-	srv.cursos["redes"] = &contenido.Curso{Slug: "redes", Nombre: "Redes", Ficha: contenido.Ficha{Resumen: "Conecta equipos.", Orden: 65, Interruptor: "entorno-redes"}}
+	srv.cursos["hojas"] = &contenido.Curso{Slug: "hojas", Nombre: "Hojas", Ficha: contenido.Ficha{Resumen: "Suma columnas.", Orden: 65, Interruptor: "entorno-hojas"}}
 	srv.lista = rutasDe(srv.cursos)
 	if len(srv.lista) != antes+1 || srv.lista[5].Slug != "linux" || srv.lista[7].Slug != "docker" {
 		t.Fatalf("la ruta nueva no quedó entre Linux y Docker: %+v", srv.lista)
 	}
-	if r := srv.rutas()[6]; r != (Route{Slug: "redes", Name: "Redes", Corto: "Redes", Summary: "Conecta equipos.", Flag: "entorno-redes", Status: "pronto", StatusLabel: "Próximamente"}) {
+	if r := srv.rutas()[6]; r != (Route{Slug: "hojas", Name: "Hojas", Corto: "Hojas", Summary: "Suma columnas.", Flag: "entorno-hojas", Status: "pronto", StatusLabel: "Próximamente"}) {
 		t.Errorf("la ruta nueva no dice lo de su ficha: %+v", r)
 	}
 	_, body := get(t, srv.Handler(), "/")
-	if !strings.Contains(body, `data-ruta="redes"`) || !strings.Contains(body, "Conecta equipos.") {
+	if !strings.Contains(body, `data-ruta="hojas"`) || !strings.Contains(body, "Suma columnas.") {
 		t.Error("la portada no enseña la ruta nueva")
 	}
 }

@@ -1,0 +1,80 @@
+{
+  "id": "RED-7",
+  "nombre": "Captura filtrada con tcpdump",
+  "pasos": [
+    "Filtrar",
+    "Guardar una captura",
+    "El saludo TCP",
+    "Encontrar a quien llama"
+  ],
+  "retos": [
+    {
+      "id": "RED-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Solo el puerto 80",
+      "explicacion": "`tcpdump` enseña los paquetes que pasan por una interfaz. Sin filtro lo enseña todo, y los avisos que IPv6 manda a sus vecinos esconden lo que buscas.\n\nEl **filtro** va al final, entre comillas simples: `'tcp port 80'`. Con `-i` eliges la interfaz, con `-nn` ves números en vez de nombres y con `-c 6` para solo a los 6 paquetes.\n\nEn este reto, casa pide `/salud` a web cada segundo, así que siempre hay algo que ver.",
+      "ejemplo": "sudo ip netns exec web tcpdump -i eth0 -nn -c 4 'tcp port 80'",
+      "tarea": "Captura en `eth1` de **router** 6 paquetes del puerto 80. Después abre la pestaña «Paquetes» y míralos uno por uno.",
+      "pista": "`sudo ip netns exec router tcpdump -i eth1 -nn -c 6 'tcp port 80'`. Fíjate en el origen: ya no es 10.10.0.2.",
+      "escenario": {
+        "escena": "trafico"
+      },
+      "comprobar": {
+        "validador": "RED-7.1.1"
+      },
+      "exito": "Seis paquetes limpios. El origen es 198.51.100.2 porque router ya hizo el NAT."
+    },
+    {
+      "id": "RED-7.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Guarda la prueba",
+      "explicacion": "Leer la pantalla sirve para un vistazo. Para estudiar un problema con calma, o enseñárselo a otra persona, la captura se **guarda** en un archivo.\n\nCon `-w` tcpdump escribe los paquetes enteros en un archivo `.pcap`, que también abren programas como Wireshark. No es texto: para leerlo se usa `-r`.",
+      "ejemplo": "sudo ip netns exec web tcpdump -i eth0 -c 4 -w prueba.pcap 'tcp port 80'\ntcpdump -nn -r prueba.pcap",
+      "tarea": "Guarda en `salud.pcap` una captura de **10** paquetes del puerto 80 en `eth1` de **router**. Después léela.",
+      "pista": "Es la captura del ejemplo con `-c 10` y `-w salud.pcap`, en router y por `eth1`. El filtro va al final.",
+      "escenario": {
+        "escena": "trafico"
+      },
+      "comprobar": {
+        "validador": "RED-7.2.1"
+      },
+      "exito": "La captura se queda en el archivo: la puedes leer tantas veces como quieras."
+    },
+    {
+      "id": "RED-7.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "SYN, SYN-ACK, ACK",
+      "explicacion": "Toda conexión TCP empieza con un **saludo de tres pasos**. Uno pide hablar (`SYN`), el otro acepta (`SYN-ACK`) y el primero confirma (`ACK`). Solo después viajan los datos.\n\ntcpdump lo escribe en `Flags`:\n\n`[S]` pide, `[S.]` acepta, `[.]` confirma, `[P.]` lleva datos y `[F.]` se despide.\n\nEl punto significa ACK. Es fácil confundir `[S]` con `[S.]`.",
+      "ejemplo": "# solo los paquetes que llevan SYN\nsudo ip netns exec router tcpdump -i eth1 -nn -c 2 'tcp[tcpflags] & tcp-syn != 0'",
+      "tarea": "Captura el principio de una conexión y guarda en `respuesta.txt` la dirección IP de quien **acepta**, la que manda `[S.]`.",
+      "pista": "En cada línea, el origen está antes del `>`. En `203.0.113.10.80` lo último, `.80`, es el puerto.",
+      "escenario": {
+        "escena": "trafico"
+      },
+      "comprobar": {
+        "validador": "RED-7.3.1"
+      },
+      "exito": "Quien acepta es el servidor: si ves muchos [S] y ningún [S.], nadie está contestando."
+    },
+    {
+      "id": "RED-7.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "¿Quién llama tanto?",
+      "explicacion": "Un filtro puede pedir un protocolo (`icmp`, `udp`), un equipo (`host 10.10.0.2`) o un puerto, y se juntan con `and`, `or` y `not`.\n\nLos pings van por **ICMP**. Así, `'icmp'` deja ver los pings y nada más.",
+      "ejemplo": "sudo ip netns exec router tcpdump -i eth0 -nn -c 4 'icmp and host 10.10.0.2'",
+      "tarea": "A **web** le llega un ping cada segundo entre todo el tráfico de la página. Averigua **qué dirección** lo manda y guárdala en `respuesta.txt`.",
+      "pista": "Dentro de web, captura 2 o 4 paquetes con el filtro `'icmp'` en `eth0`. El que pregunta es el origen del `echo request`.",
+      "escenario": {
+        "escena": "intruso"
+      },
+      "comprobar": {
+        "validador": "RED-7.4.1"
+      },
+      "exito": "Entre cientos de paquetes, un filtro de una palabra te dio el nombre."
+    }
+  ]
+}
