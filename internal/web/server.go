@@ -283,7 +283,7 @@ func (s *Server) staticHandler() http.Handler {
 			s.servirEntorno(w, r, nombre, files)
 			return
 		}
-		files.ServeHTTP(w, r)
+		s.servirComprimido(w, r, nombre, files)
 	})
 }
 

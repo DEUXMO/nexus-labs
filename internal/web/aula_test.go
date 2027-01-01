@@ -1,7 +1,9 @@
 package web
 
 import (
+	"compress/gzip"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -247,6 +249,46 @@ func TestEntornoSinGzipYArchivosPequenos(t *testing.T) {
 	}
 	if tipoPorExtension("a.zip") != "application/zip" || tipoPorExtension("a.txt") != "" {
 		t.Error("tipos de archivo")
+	}
+}
+
+// El CSS y el JS de las páginas también viajan comprimidos, y sin gzip llegan enteros.
+func TestEstilosYProgramasComprimidos(t *testing.T) {
+	n := &navegador{t: t, h: newTestServer(t, nil)}
+	for ruta, tipo := range map[string]string{"/static/css/app.css": "text/css; charset=utf-8", "/static/js/aula.js": "text/javascript; charset=utf-8"} {
+		req, _ := http.NewRequest(http.MethodGet, ruta, nil)
+		res, entero := n.hacer(req)
+		if res.Header.Get("Content-Encoding") != "" || res.Header.Get("Content-Type") != tipo {
+			t.Errorf("%s sin Accept-Encoding: %v", ruta, res.Header)
+		}
+		req, _ = http.NewRequest(http.MethodGet, ruta, nil)
+		req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+		res, corto := n.hacer(req)
+		if res.Header.Get("Content-Encoding") != "gzip" || res.Header.Get("Content-Type") != tipo ||
+			!strings.Contains(strings.Join(res.Header.Values("Vary"), ","), "Accept-Encoding") || len(corto)*2 > len(entero) {
+			t.Errorf("%s con gzip: %v, %d de %d bytes", ruta, res.Header, len(corto), len(entero))
+		}
+		lector, err := gzip.NewReader(strings.NewReader(corto))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b, err := io.ReadAll(lector); err != nil || string(b) != entero {
+			t.Errorf("%s: al descomprimir no sale el mismo archivo (%v)", ruta, err)
+		}
+	}
+}
+
+// Las máquinas Linux llevan la versión en el nombre de su carpeta: se guardan para siempre en el navegador.
+func TestCarpetaConVersion(t *testing.T) {
+	for nombre, quiere := range map[string]bool{
+		"entornos/linux-vm/imagen-1.0.0/estado.zst":   true,
+		"entornos/git-vm/imagen-git-1.0.0/estado.zst": true,
+		"entornos/git-vm/entorno.js":                  false,
+		"entornos/git-vm/imagen-git/estado.zst":       false,
+	} {
+		if carpetaConVersion.MatchString(nombre) != quiere {
+			t.Errorf("%s: esperaba %v", nombre, quiere)
+		}
 	}
 }
 
