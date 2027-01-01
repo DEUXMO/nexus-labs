@@ -101,6 +101,29 @@ async function tallerDibujado(page) {
   return marco;
 }
 
+// El 1 de enero de 2027, en la CI y solo en Chrome con tamaño de teléfono, tres veces un toque en una pestaña del taller no
+// cambió lo que se veía, siempre justo después de una captura de la página entera: también hay que esperar a que el taller se
+// dibuje. Si aun así no cambia, la prueba falla, y el rastro dice qué toques y cambios de tamaño llegaron a la página.
+async function pestanaSeVe(id, nombre, page, pestana, panel) {
+  const marco = await tallerDibujado(page);
+  await marco.locator(':root').evaluate((r) => {
+    const t = r.querySelector('#taller'), w = r.ownerDocument.defaultView;
+    const anota = (x) => { w.rastro.push(`${Math.round(w.performance.now() - w.rastroDesde)} ms ${x} [${t.dataset.vista}, ${w.innerWidth}x${w.innerHeight}]`); };
+    const nuevo = !w.rastro;
+    w.rastro = [];
+    w.rastroDesde = w.performance.now();
+    if (!nuevo) return;
+    for (const e of ['pointerdown', 'pointerup', 'click', 'resize']) w.addEventListener(e, (x) => anota(`${e} ${x.target.id || x.target.nodeName || 'ventana'}`), true);
+    new w.MutationObserver(() => anota('vista')).observe(t, { attributes: true, attributeFilter: ['data-vista'] });
+  });
+  await pestana.click();
+  const bien = await panel.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+  if (bien) return true;
+  ok(`${id}: la pestaña ${nombre} enseña lo suyo`, false, await marco.locator(':root').evaluate((r) => r.ownerDocument.defaultView.rastro.join(' · ') || 'no llegó ningún toque'));
+  await pestana.click();
+  return false;
+}
+
 // En WebKit, la herramienta de capturas de pantalla inyecta un estilo propio (web-inspector://) que
 // nuestra política de seguridad rechaza. No viene de la app: se ignora solo en WebKit.
 const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\'');
@@ -2113,7 +2136,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       await tallerDibujado(page);
       await editor.waitFor({ state: 'visible' });
     };
-    const verCodigo = async () => { if (vista.isMobile) await marco.locator('#vista-codigo').click(); };
+    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', page, marco.locator('#vista-codigo'), editor); };
     // Nada se sale del ancho, ni en la página ni dentro del taller, y lo que se pulsa en el teléfono mide 44 px.
     const medidas = async (donde) => {
       const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -2270,7 +2293,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       if (vista.isMobile) await page.click('#escribir');
       await listo();
     };
-    const ver = async (v) => { await marco.locator(`#tab-${v}`).click(); };
+    const ver = async (v) => { await tallerDibujado(page); await marco.locator(`#tab-${v}`).click(); };
     // Cada orden espera a que la consola termine: la página lo cuenta en el aviso o en el mapa.
     const teclear = async (t) => { await ver('terminal'); await marco.locator('.xterm-helper-textarea').focus(); await page.keyboard.type(t + '\n'); };
     const mapaDice = (t) => marco.locator('#mapa-estado', { hasText: t }).waitFor({ state: 'attached', timeout: 40000 }).then(() => true, () => false);
@@ -2298,6 +2321,8 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
 
     // RED-5.2.1: sin NAT la respuesta no vuelve; con NAT, sí. El mapa lo dice a partir de las reglas de verdad.
     ok(`${id}: el mapa empieza sin NAT y la terminal dice cómo empezar`, (await mapaDice('Sin NAT')) && (await aviso.innerText()).includes('Todavía no has escrito nada.'));
+    await page.waitForTimeout(1500);
+    ok(`${id}: y lo sigue diciendo hasta que se escribe algo`, (await aviso.isVisible()) && (await aviso.innerText()).includes('Todavía no has escrito nada.'));
     const altura = await marco.locator('#pantalla').evaluate((e) => e.getBoundingClientRect().height);
     ok(`${id}: la terminal tiene sitio`, altura >= 150, `${altura}px`);
     const dibujo = await marco.locator('#dibujo').getAttribute('aria-label');
@@ -2326,18 +2351,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await marco.locator('#tab-reglas').press('ArrowLeft');
     ok(`${id}: las pestañas van con las flechas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody tr').count()) >= 8);
     if (vista.isMobile) {
-      // Dos veces (1 de enero de 2027) el mapa no quedó a la vista en la CI. Si vuelve a pasar, el rastro dice qué llegó a la página.
-      await marco.locator(':root').evaluate((r) => {
-        const t = r.querySelector('#taller'), w = r.ownerDocument.defaultView, t0 = w.performance.now();
-        const anota = (x) => { w.rastro.push(`${Math.round(w.performance.now() - t0)} ms ${x} [${t.dataset.vista}, ${w.innerWidth}x${w.innerHeight}]`); };
-        w.rastro = [];
-        for (const e of ['pointerdown', 'pointerup', 'click', 'resize']) w.addEventListener(e, (x) => anota(`${e} ${x.target.id || x.target.nodeName || 'ventana'}`), true);
-        new w.MutationObserver(() => anota('vista')).observe(t, { attributes: true, attributeFilter: ['data-vista'] });
-      });
-      await ver('mapa');
-      const aLaVista = await marco.locator('#mapa').waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
-      ok(`${id}: la pestaña Mapa enseña el mapa`, aLaVista, aLaVista ? '' : await marco.locator(':root').evaluate((r) => r.ownerDocument.defaultView.rastro.join(' · ')));
-      if (!aLaVista) await ver('mapa');
+      if (await pestanaSeVe(id, 'Mapa', page, marco.locator('#tab-mapa'), marco.locator('#mapa'))) ok(`${id}: la pestaña Mapa enseña el mapa`, true);
       // Al girar el teléfono el mapa va encima de la terminal; al volver, sigue en su pestaña.
       const recto = page.viewportSize();
       await page.setViewportSize({ width: recto.height, height: recto.width });
@@ -2426,7 +2440,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 1)) {
       if (vista.isMobile) await page.click('#escribir');
       await listo();
     };
-    const ver = async (v) => { await marco.locator(`#tab-${v}`).click(); };
+    const ver = async (v) => { await tallerDibujado(page); await marco.locator(`#tab-${v}`).click(); };
     const teclear = async (t) => { await ver('terminal'); await marco.locator('.xterm-helper-textarea').focus(); await page.keyboard.type(t + '\n'); };
     const tableroDice = (t) => marco.locator('#tablero-estado', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
     const avisoDice = (t) => marco.locator('#aviso-titulo', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
@@ -2540,7 +2554,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
     const marco = page.frameLocator('#entorno');
     const editor = marco.locator('#codigo');
     const cuerpo = marco.locator('#res-cuerpo');
-    const pestana = (n) => marco.locator('#res-pestanas button', { hasText: n }).click();
+    const pestana = async (n) => { await tallerDibujado(page); await marco.locator('#res-pestanas button', { hasText: n }).click(); };
     const abrir = async (reto) => {
       await ir(page, `${BASE}/aula/ia/${reto}`);
       await page.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
@@ -2548,7 +2562,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
       await tallerDibujado(page);
       await editor.waitFor({ state: 'visible' });
     };
-    const verCodigo = async () => { if (vista.isMobile) await marco.locator('#vista-codigo').click(); };
+    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', page, marco.locator('#vista-codigo'), editor); };
     const resolver = async (reto) => { await verCodigo(); await escribir(editor, Object.values(sol[reto].bien)[0]); };
     // Espera a que termine: el panel dice cómo acabó.
     const acaba = (texto) => marco.locator('#etiquetas .pastilla', { hasText: texto }).waitFor({ timeout: 90000 });

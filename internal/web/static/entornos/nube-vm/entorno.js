@@ -245,7 +245,7 @@
       // La terminal llega byte a byte: las tildes se arman aquí.
       var t = turno.texto;
       try { t = decodeURIComponent(escape(t)); } catch (e) { /* se cortó a media letra */ }
-      avisar(root.NubeAvisos.aviso(t, turno.cortada));
+      if (!turno.alAbrir) avisar(root.NubeAvisos.aviso(t, turno.cortada)); // al abrir se queda cómo empezar
       return actualizar(maquina);
     },
     validar: function (id, maquina) {

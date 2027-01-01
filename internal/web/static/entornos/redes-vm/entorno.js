@@ -355,7 +355,7 @@
     },
     alLimpiar: function () { paquetes = []; abierto = 0; pintarPaquetes(); },
     alCallar: function (maquina, turno) {
-      avisar(root.RedesCaptura.aviso(turno.texto, turno.cortada));
+      if (!turno.alAbrir) avisar(root.RedesCaptura.aviso(turno.texto, turno.cortada)); // al abrir se queda cómo empezar
       var nuevos = root.RedesCaptura.paquetes(maquina.salida());
       if (nuevos.length !== paquetes.length) { paquetes = nuevos; pintarPaquetes(); }
       return actualizar(maquina);

@@ -21,8 +21,12 @@
 ## Sin probar
 - Un teléfono real.
 
-## El mapa que no quedaba a la vista (teléfono)
-- El bloque `redes-movil` falló dos veces en Chrome ese día: tras tocar la pestaña Mapa, el mapa no estaba a la vista. Aquí no hay navegador para repetirlo, así que la causa no está confirmada.
-- Leyendo el código apareció un camino que da justo ese resultado: si el ancho pasa un momento de 720 px y vuelve, la página cambiaba a Terminal y olvidaba que se había elegido el Mapa. Le pasaría a quien gira el teléfono. En Nube ocurría lo mismo con el Tablero.
-- Ahora se recuerda la pestaña elegida, en Redes y en Nube. `smoke.mjs` gira el teléfono y comprueba que el mapa sigue ahí (solo en Redes).
-- Si el mapa vuelve a faltar, la prueba falla igual, pero dice qué toques y cambios de tamaño llegaron a la página.
+## La pestaña que no cambiaba (solo en la CI, Chrome en tamaño de teléfono)
+- Falló tres veces ese día: dos en la pestaña Mapa de Redes y una en la pestaña Código de QA. Siempre igual: justo después de una captura de la página entera, el toque en una pestaña del taller no cambió nada.
+- Lo más probable es lo que `smoke.mjs` ya explicaba en `tallerDibujado`: el taller vive en otro proceso, y un toque del robot se pierde si aún no está dibujado. No está confirmado: aquí no se pudo repetir ni una vez (19 vueltas de Redes, 149 toques en QA y 1.216 en una página mínima).
+- Ahora la prueba espera al taller antes de tocar sus pestañas en QA, Redes, Nube e IA, como ya hacía al abrir un reto. No se repite ni se salta nada: si la pestaña no cambia, falla igual, y dice qué llegó a la página.
+
+## Otros dos fallos pequeños, vistos al buscar ese
+- **Al girar el teléfono** con el Mapa de Redes o el Tablero de Nube abierto y volver, la página se quedaba en Terminal. Ahora recuerda la pestaña elegida.
+- **El aviso «Todavía no has escrito nada»**, que dice cómo empezar, se borraba medio segundo después de abrir el reto, en Redes y en Nube. Ahora se queda hasta la primera orden.
+- Probado aquí en Chromium con las pruebas de pantalla de QA, Redes, Nube e IA, en escritorio y en tamaño de teléfono.
