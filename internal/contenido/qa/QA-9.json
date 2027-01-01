@@ -1,0 +1,210 @@
+{
+  "id": "QA-9",
+  "nombre": "Contrato y pantalla",
+  "pasos": [
+    "El contrato",
+    "Cuando sale mal",
+    "Botones y textos",
+    "Para todos"
+  ],
+  "retos": [
+    {
+      "id": "QA-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "El contrato de una API",
+      "explicacion": "Una API es un programa que contesta a otros programas. Quien la usa confía en un **contrato**: qué **estado** devuelve, qué **datos** trae y de qué **tipo** son.\n\nSi alguien cambia un número por un texto, la página que lo usa se rompe aunque la API «funcione». Una prueba de contrato lo avisa.\n\nAquí la API es **simulada**: contesta dentro del aula, sin internet.",
+      "ejemplo": "r = pedir(\"GET\", \"/productos/3\")\nassert r.estado == 200\nassert r.cuerpo == {\"id\": 3, \"precio\": 80000}",
+      "tarea": "El contrato de `GET /pedidos/7`: estado **200** y un cuerpo con `id` 7, `total` 50000 y `envio` 12000, los tres números. La prueba solo mira el estado. Complétala.",
+      "pista": "Compara `r.cuerpo` con el diccionario completo. `50000` y `\"50000\"` no son iguales, así que eso ya comprueba los tipos.",
+      "inicial": {
+        "test_api.py": "from api import pedir\n\n\ndef test_ver_un_pedido():\n    r = pedir(\"GET\", \"/pedidos/7\")\n    assert r.estado == 200\n",
+        "api.py": "\"\"\"API de pedidos de la tienda, simulada: contesta aquí mismo, sin internet (solo lectura).\"\"\"\n\n\nclass Respuesta:\n    def __init__(self, estado, cuerpo):\n        self.estado = estado\n        self.cuerpo = cuerpo\n\n\nPEDIDOS = {7: {\"id\": 7, \"total\": 50000, \"envio\": 12000}}\n\n\ndef pedir(metodo, ruta, datos=None):\n    if metodo == \"GET\" and ruta == \"/pedidos/7\":\n        return Respuesta(200, dict(PEDIDOS[7]))\n    if metodo == \"POST\" and ruta == \"/pedidos\":\n        if not datos or datos.get(\"total\", -1) < 0:\n            return Respuesta(400, {\"error\": \"El total no es válido\"})\n        return Respuesta(201, {\"id\": 8, \"total\": datos[\"total\"]})\n    return Respuesta(404, {\"error\": \"Ese pedido no existe\"})\n"
+      },
+      "escenario": {
+        "fijos": [
+          "api.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "El total es un texto",
+            "archivo": "api.py",
+            "de": "\"total\": 50000",
+            "a": "\"total\": \"50000\"",
+            "falta": "El total llegó como texto, `\"50000\"`, y tu prueba no lo notó."
+          },
+          {
+            "nombre": "Falta el envío",
+            "archivo": "api.py",
+            "de": ", \"envio\": 12000}",
+            "a": "}",
+            "falta": "La respuesta llegó **sin el dato `envio`** y tu prueba no lo notó."
+          },
+          {
+            "nombre": "Otro estado",
+            "archivo": "api.py",
+            "de": "Respuesta(200",
+            "a": "Respuesta(201",
+            "falta": "Cambió el estado y tu prueba no lo notó. Comprueba que es **200**."
+          }
+        ]
+      },
+      "exito": "Si alguien cambia la respuesta, esta prueba avisa antes que los clientes."
+    },
+    {
+      "id": "QA-9.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Cuando algo sale mal",
+      "explicacion": "El contrato también dice qué pasa cuando la petición **está mal**. Los estados que empiezan por 4 significan «te equivocaste tú»: **400**, datos que no valen; **404**, eso no existe.\n\nUn fallo muy común es contestar 200 con un mensaje de error dentro. Quien llama cree que todo fue bien.",
+      "ejemplo": "r = pedir(\"GET\", \"/productos/999\")\nassert r.estado == 404\nassert \"error\" in r.cuerpo",
+      "tarea": "Escribe dos pruebas: pedir `/pedidos/999` da **404**, y crear un pedido con total **-5** da **400**. En las dos, el cuerpo trae un `error`.",
+      "pista": "Para crear: `pedir(\"POST\", \"/pedidos\", {\"total\": -5})`. Comprueba el estado y `\"error\" in r.cuerpo`.",
+      "inicial": {
+        "test_api.py": "from api import pedir\n\n\ndef test_ver_un_pedido():\n    assert pedir(\"GET\", \"/pedidos/7\").estado == 200\n\n# Escribe aquí las dos pruebas\n",
+        "api.py": "\"\"\"API de pedidos de la tienda, simulada: contesta aquí mismo, sin internet (solo lectura).\"\"\"\n\n\nclass Respuesta:\n    def __init__(self, estado, cuerpo):\n        self.estado = estado\n        self.cuerpo = cuerpo\n\n\nPEDIDOS = {7: {\"id\": 7, \"total\": 50000, \"envio\": 12000}}\n\n\ndef pedir(metodo, ruta, datos=None):\n    if metodo == \"GET\" and ruta == \"/pedidos/7\":\n        return Respuesta(200, dict(PEDIDOS[7]))\n    if metodo == \"POST\" and ruta == \"/pedidos\":\n        if not datos or datos.get(\"total\", -1) < 0:\n            return Respuesta(400, {\"error\": \"El total no es válido\"})\n        return Respuesta(201, {\"id\": 8, \"total\": datos[\"total\"]})\n    return Respuesta(404, {\"error\": \"Ese pedido no existe\"})\n"
+      },
+      "escenario": {
+        "fijos": [
+          "api.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Dice que sí existe",
+            "archivo": "api.py",
+            "de": "Respuesta(404",
+            "a": "Respuesta(200",
+            "falta": "Un pedido que no existe contestó **200** y nadie lo notó."
+          },
+          {
+            "nombre": "Acepta un total negativo",
+            "archivo": "api.py",
+            "de": "Respuesta(400",
+            "a": "Respuesta(200",
+            "falta": "Un total negativo contestó **200** y nadie lo notó."
+          },
+          {
+            "nombre": "Sin explicar el motivo",
+            "archivo": "api.py",
+            "de": "{\"error\": \"El total no es válido\"}",
+            "a": "{}",
+            "falta": "El 400 llegó **sin `error`**, así que nadie sabe qué corregir."
+          },
+          {
+            "nombre": "404 sin motivo",
+            "archivo": "api.py",
+            "de": "{\"error\": \"Ese pedido no existe\"}",
+            "a": "{}",
+            "falta": "El 404 llegó **sin `error`**, así que nadie sabe qué pasó."
+          }
+        ]
+      },
+      "exito": "Probar lo que sale mal es lo que más olvida la gente. Tú ya no."
+    },
+    {
+      "id": "QA-9.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Lo que se ve y lo que se pulsa",
+      "explicacion": "Una página también se prueba. Lo primero es lo que necesita quien compra: que esté el **botón** y que el **texto** importante diga lo correcto.\n\nBusca las cosas como las busca una persona, por **lo que dicen**, y no por su color o su lugar. Así la prueba aguanta un cambio de diseño.\n\n`pantalla.py` lee `pagina.html` y te da `botones()` y `texto()`. No abre un navegador: mira cómo está escrita la página.",
+      "ejemplo": "import pantalla\n\ndef test_se_puede_buscar():\n    assert \"Buscar\" in pantalla.botones()\n    assert \"Resultados\" in pantalla.texto()",
+      "tarea": "Mira `pagina.html` y escribe dos pruebas: que hay un botón **Pagar** y que la página dice **Envío: 12.000**.",
+      "pista": "Usa `in`: `assert \"Pagar\" in pantalla.botones()` y `assert \"Envío: 12.000\" in pantalla.texto()`.",
+      "inicial": {
+        "test_pagina.py": "import pantalla\n\n\ndef test_titulo():\n    assert \"Tu pedido\" in pantalla.texto()\n\n# Escribe aquí las dos pruebas\n",
+        "pagina.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head><title>Pagar tu pedido</title></head>\n<body>\n  <img src=\"logo.png\" alt=\"Tienda Sol\">\n  <h1>Tu pedido</h1>\n  <p>Envío: 12.000</p>\n  <form>\n    <label for=\"correo\">Tu correo</label>\n    <input id=\"correo\" type=\"email\">\n    <label for=\"direccion\">Dirección</label>\n    <input id=\"direccion\" type=\"text\">\n    <button type=\"submit\">Pagar</button>\n  </form>\n</body>\n</html>\n",
+        "pantalla.py": "\"\"\"Lee pagina.html como lo haría un lector de pantalla (solo lectura).\"\"\"\nfrom html.parser import HTMLParser\n\n\nclass _Lector(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.textos, self.botones, self.campos, self.imagenes, self.etiquetas = [], [], [], [], {}\n        self.dentro = []\n        self.para = None\n\n    def handle_starttag(self, etiqueta, atributos):\n        a = dict(atributos)\n        if etiqueta == \"input\":\n            self.campos.append(a.get(\"id\"))\n        elif etiqueta == \"img\":\n            self.imagenes.append({\"src\": a.get(\"src\"), \"alt\": a.get(\"alt\") or \"\"})\n        elif etiqueta not in (\"meta\", \"link\", \"br\", \"hr\"):\n            self.dentro.append(etiqueta)\n            if etiqueta == \"button\":\n                self.botones.append(\"\")\n            if etiqueta == \"label\":\n                self.para = a.get(\"for\")\n\n    def handle_endtag(self, etiqueta):\n        if etiqueta in self.dentro:\n            while self.dentro.pop() != etiqueta:\n                pass\n\n    def handle_data(self, texto):\n        texto = \" \".join(texto.split())\n        if not texto or \"title\" in self.dentro:\n            return\n        self.textos.append(texto)\n        if \"button\" in self.dentro:\n            self.botones[-1] = (self.botones[-1] + \" \" + texto).strip()\n        if \"label\" in self.dentro and self.para:\n            self.etiquetas[self.para] = texto\n\n\ndef _leer():\n    lector = _Lector()\n    with open(\"pagina.html\", encoding=\"utf-8\") as f:\n        lector.feed(f.read())\n    return lector\n\n\ndef botones():\n    \"\"\"El texto de cada botón: [\"Pagar\"]\"\"\"\n    return _leer().botones\n\n\ndef texto():\n    \"\"\"Todo lo que se lee en la página, seguido.\"\"\"\n    return \" \".join(_leer().textos)\n\n\ndef campos():\n    \"\"\"Cada campo con el texto de su etiqueta, o \"\" si no tiene: {\"correo\": \"Tu correo\"}\"\"\"\n    lector = _leer()\n    return {c: lector.etiquetas.get(c, \"\") for c in lector.campos}\n\n\ndef imagenes():\n    \"\"\"Cada imagen con su descripción: [{\"src\": \"logo.png\", \"alt\": \"Tienda Sol\"}]\"\"\"\n    return _leer().imagenes\n"
+      },
+      "escenario": {
+        "fijos": [
+          "pagina.html",
+          "pantalla.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "El botón ya no es un botón",
+            "archivo": "pagina.html",
+            "de": "<button type=\"submit\">Pagar</button>",
+            "a": "<div>Pagar</div>",
+            "falta": "«Pagar» dejó de ser un botón: se ve, pero **no se puede pulsar** con el teclado. Búscalo en `botones()`."
+          },
+          {
+            "nombre": "Otro texto en el botón",
+            "archivo": "pagina.html",
+            "de": ">Pagar<",
+            "a": ">Enviar<",
+            "falta": "El botón cambió a «Enviar» y nadie lo notó."
+          },
+          {
+            "nombre": "Envío equivocado",
+            "archivo": "pagina.html",
+            "de": "Envío: 12.000",
+            "a": "Envío: 1.200",
+            "falta": "La página dice **Envío: 1.200** y nadie lo notó."
+          }
+        ]
+      },
+      "exito": "Si alguien quita el botón de pagar, lo sabrás antes que tus clientes."
+    },
+    {
+      "id": "QA-9.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Que todos puedan usarla",
+      "explicacion": "Quien no ve la pantalla usa un programa que la **lee en voz alta**. Para eso la página tiene que estar bien escrita:\n\n**Cada campo** necesita una etiqueta que diga qué escribir.\n**Cada imagen** necesita una descripción, el `alt`.\n**Cada botón** necesita un texto.\n\nEsto se comprueba solo, y vale para toda la página, no para un campo concreto.",
+      "ejemplo": "for boton in pantalla.botones():\n    assert boton != \"\"",
+      "tarea": "Escribe dos pruebas que recorran la página: **todos los campos** tienen etiqueta y **todas las imágenes** tienen descripción. `campos()` da un diccionario y `imagenes()`, una lista.",
+      "pista": "Para los campos: `for campo, etiqueta in pantalla.campos().items():` y dentro `assert etiqueta != \"\"`. Para las imágenes, mira `imagen[\"alt\"]`.",
+      "inicial": {
+        "test_pagina.py": "import pantalla\n\n\ndef test_los_botones_tienen_texto():\n    for boton in pantalla.botones():\n        assert boton != \"\"\n\n# Escribe aquí las dos pruebas\n",
+        "pagina.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head><title>Pagar tu pedido</title></head>\n<body>\n  <img src=\"logo.png\" alt=\"Tienda Sol\">\n  <h1>Tu pedido</h1>\n  <p>Envío: 12.000</p>\n  <form>\n    <label for=\"correo\">Tu correo</label>\n    <input id=\"correo\" type=\"email\">\n    <label for=\"direccion\">Dirección</label>\n    <input id=\"direccion\" type=\"text\">\n    <button type=\"submit\">Pagar</button>\n  </form>\n</body>\n</html>\n",
+        "pantalla.py": "\"\"\"Lee pagina.html como lo haría un lector de pantalla (solo lectura).\"\"\"\nfrom html.parser import HTMLParser\n\n\nclass _Lector(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.textos, self.botones, self.campos, self.imagenes, self.etiquetas = [], [], [], [], {}\n        self.dentro = []\n        self.para = None\n\n    def handle_starttag(self, etiqueta, atributos):\n        a = dict(atributos)\n        if etiqueta == \"input\":\n            self.campos.append(a.get(\"id\"))\n        elif etiqueta == \"img\":\n            self.imagenes.append({\"src\": a.get(\"src\"), \"alt\": a.get(\"alt\") or \"\"})\n        elif etiqueta not in (\"meta\", \"link\", \"br\", \"hr\"):\n            self.dentro.append(etiqueta)\n            if etiqueta == \"button\":\n                self.botones.append(\"\")\n            if etiqueta == \"label\":\n                self.para = a.get(\"for\")\n\n    def handle_endtag(self, etiqueta):\n        if etiqueta in self.dentro:\n            while self.dentro.pop() != etiqueta:\n                pass\n\n    def handle_data(self, texto):\n        texto = \" \".join(texto.split())\n        if not texto or \"title\" in self.dentro:\n            return\n        self.textos.append(texto)\n        if \"button\" in self.dentro:\n            self.botones[-1] = (self.botones[-1] + \" \" + texto).strip()\n        if \"label\" in self.dentro and self.para:\n            self.etiquetas[self.para] = texto\n\n\ndef _leer():\n    lector = _Lector()\n    with open(\"pagina.html\", encoding=\"utf-8\") as f:\n        lector.feed(f.read())\n    return lector\n\n\ndef botones():\n    \"\"\"El texto de cada botón: [\"Pagar\"]\"\"\"\n    return _leer().botones\n\n\ndef texto():\n    \"\"\"Todo lo que se lee en la página, seguido.\"\"\"\n    return \" \".join(_leer().textos)\n\n\ndef campos():\n    \"\"\"Cada campo con el texto de su etiqueta, o \"\" si no tiene: {\"correo\": \"Tu correo\"}\"\"\"\n    lector = _leer()\n    return {c: lector.etiquetas.get(c, \"\") for c in lector.campos}\n\n\ndef imagenes():\n    \"\"\"Cada imagen con su descripción: [{\"src\": \"logo.png\", \"alt\": \"Tienda Sol\"}]\"\"\"\n    return _leer().imagenes\n"
+      },
+      "escenario": {
+        "fijos": [
+          "pagina.html",
+          "pantalla.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Correo sin etiqueta",
+            "archivo": "pagina.html",
+            "de": "<label for=\"correo\">Tu correo</label>",
+            "a": "",
+            "falta": "El campo del **correo** se quedó sin etiqueta y nadie lo notó."
+          },
+          {
+            "nombre": "Dirección sin etiqueta",
+            "archivo": "pagina.html",
+            "de": "for=\"direccion\"",
+            "a": "for=\"calle\"",
+            "falta": "La etiqueta de **dirección** apunta a otro campo y nadie lo notó. Recorre todos los campos, no solo uno."
+          },
+          {
+            "nombre": "Imagen sin descripción",
+            "archivo": "pagina.html",
+            "de": " alt=\"Tienda Sol\"",
+            "a": "",
+            "falta": "Una **imagen** se quedó sin descripción y nadie lo notó."
+          },
+          {
+            "nombre": "Botón sin texto",
+            "archivo": "pagina.html",
+            "de": ">Pagar<",
+            "a": "><",
+            "falta": "Un **botón** se quedó sin texto y nadie lo notó."
+          }
+        ]
+      },
+      "exito": "Una página que se entiende de oído es mejor para todos."
+    }
+  ]
+}

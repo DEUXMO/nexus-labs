@@ -1,0 +1,614 @@
+{
+  "QA-1.1.1": {
+    "bien": {
+      "casos.py": "casos = [\n    (120000, False, 0),\n    (50000, False, 12000),\n]\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "casos.py": "casos = [\n    (120000, False, 0),\n]\n"
+        },
+        "dice": "12000"
+      },
+      {
+        "archivos": {
+          "casos.py": "casos = [\n    (120000, False, 0),\n    (50000, False, 0),\n]\n"
+        },
+        "dice": "Mira test_caso"
+      }
+    ]
+  },
+  "QA-1.2.1": {
+    "bien": {
+      "casos.py": "casos = [\n    (120000, False, 0),\n    (20000, True, 0),\n    (50000, False, 12000),\n]\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "casos.py": "casos = [\n    (120000, False, 0),\n    (50000, False, 12000),\n]\n"
+        },
+        "dice": "socio"
+      },
+      {
+        "archivos": {
+          "casos.py": "casos = [\n    (20000, True, 0),\n    (50000, False, 12000),\n]\n"
+        },
+        "dice": "compra grande"
+      }
+    ]
+  },
+  "QA-1.3.1": {
+    "bien": {
+      "casos.py": "casos = [\n    (100000, False, 0),\n    (50000, False, 12000),\n]\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "casos.py": "casos = [\n    (100000, False, 5000),\n    (50000, False, 12000),\n]\n"
+        },
+        "dice": "regla"
+      },
+      {
+        "archivos": {
+          "casos.py": "casos = [\n    (50000, False, 0),\n]\n"
+        },
+        "dice": "regla"
+      }
+    ]
+  },
+  "QA-1.4.1": {
+    "bien": {
+      "aviso.py": "titulo = \"Cobra 12000 de envío en una compra de 100000 exactos\"\ntotal = 100000\nsocio = False\nesperado = 0\nobtenido = 12000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "aviso.py": "titulo = \"Cobra 12000 de envío en una compra de 100000 exactos\"\ntotal = 120000\nsocio = False\nesperado = 0\nobtenido = 12000\n"
+        },
+        "dice": "test_se_puede_repetir"
+      },
+      {
+        "archivos": {
+          "aviso.py": "titulo = \"No sirve\"\ntotal = 100000\nsocio = False\nesperado = 0\nobtenido = 12000\n"
+        },
+        "dice": "título es muy corto"
+      },
+      {
+        "archivos": {
+          "aviso.py": "titulo = \"Cobra 12000 de envío en una compra normal\"\ntotal = 50000\nsocio = False\nesperado = 0\nobtenido = 12000\n"
+        },
+        "dice": "regla"
+      }
+    ]
+  },
+  "QA-2.1.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_cliente_estandar():\n    total = 50000\n    res = costo_envio(total, False)\n    assert res == 12000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_cliente_estandar():\n    res = costo_envio(50000, False)\n    res == 12000\n"
+        },
+        "dice": "12000"
+      },
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_cliente_estandar():\n    res = costo_envio(50000, False)\n    assert res\n    assert res >= 0\n    assert res == 1200\n"
+        },
+        "dice": "línea 8"
+      }
+    ]
+  },
+  "QA-2.2.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto_es_gratis():\n    assert costo_envio(120000, False) == 0\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_cliente_estandar_paga_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef test_total_cero_no_socio():\n    assert costo_envio(0, False) == 12000\n\ndef test_socio_compra_grande():\n    assert costo_envio(150000, True) == 0\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto_es_gratis():\n    assert costo_envio(120000, False) == 0\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_total_cero_no_socio():\n    assert costo_envio(0, False) == 12000\n\ndef test_socio_compra_grande():\n    assert costo_envio(150000, True) == 0\n"
+        },
+        "dice": "quita el aviso"
+      }
+    ]
+  },
+  "QA-2.3.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef test_socio():\n    assert costo_envio(20000, True) == 0\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef socio_test():\n    assert costo_envio(20000, True) == 0\n"
+        },
+        "dice": "socio"
+      }
+    ]
+  },
+  "QA-2.4.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal_paga():\n    assert costo_envio(50000, False) == 12000\n\ndef test_socio_no_paga():\n    assert costo_envio(20000, True) == 0\n\ndef test_compra_grande_no_paga():\n    assert costo_envio(150000, False) == 0\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "def test_x():\n    assert costo_envio(50000, False) == 12000\n"
+        },
+        "dice": "Mira test_x"
+      },
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_todo():\n    assert costo_envio(50000, False) == 12000\n    assert costo_envio(20000, True) == 0\n    assert costo_envio(150000, False) == 0\n"
+        },
+        "dice": "tres pruebas"
+      }
+    ]
+  },
+  "QA-3.1.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_grande():\n    assert costo_envio(120000, False) == 0\n\ndef test_socio():\n    assert costo_envio(20000, True) == 0\n\ndef test_normal():\n    assert costo_envio(50000, False) == 12000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_grande():\n    assert costo_envio(120000, False) == 0\n\ndef test_socio():\n    assert costo_envio(200000, True) == 0\n\ndef test_normal():\n    assert costo_envio(50000, False) == 12000\n"
+        },
+        "dice": "compra pequeña"
+      }
+    ]
+  },
+  "QA-3.2.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", [\n    (120000, False, 0),\n    (20000, True, 0),\n    (50000, False, 12000),\n    (0, False, 12000),\n])\ndef test_costo_envio(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_a():\n    assert costo_envio(120000, False) == 0\n\ndef test_b():\n    assert costo_envio(20000, True) == 0\n\ndef test_c():\n    assert costo_envio(50000, False) == 12000\n\ndef test_d():\n    assert costo_envio(0, False) == 12000\n"
+        },
+        "dice": "parametrize"
+      }
+    ]
+  },
+  "QA-3.3.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto_es_gratis():\n    assert costo_envio(120000, False) == 0\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_cliente_estandar_paga_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef test_total_cero_no_socio():\n    assert costo_envio(0, False) == 12000\n\ndef test_socio_compra_grande():\n    assert costo_envio(150000, True) == 0\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto_es_gratis():\n    assert costo_envio(120000, False) == 0\n\ndef test_otro_total_alto_es_gratis():\n    assert costo_envio(100001, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_cliente_estandar_paga_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef test_total_cero_no_socio():\n    assert costo_envio(0, False) == 12000\n\ndef test_socio_compra_grande():\n    assert costo_envio(150000, True) == 0\n"
+        },
+        "dice": "100000"
+      }
+    ]
+  },
+  "QA-3.4.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", [\n    (0, False, 12000),\n    (99999, False, 12000),\n    (100000, False, 0),\n    (20000, True, 0),\n])\ndef test_costo_envio(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", [\n    (0, False, 12000),\n    (100000, False, 0),\n    (20000, True, 0),\n])\ndef test_costo_envio(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n"
+        },
+        "dice": "99999"
+      }
+    ]
+  },
+  "QA-4.1.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo_lanza_error():\n    with pytest.raises(ValueError):\n        costo_envio(-1000, False)\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo_lanza_error():\n    try:\n        costo_envio(-1000, False)\n    except ValueError:\n        pass\n"
+        },
+        "dice": "negativo"
+      }
+    ]
+  },
+  "QA-4.2.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo():\n    with pytest.raises(ValueError, match=\"negativo\"):\n        costo_envio(-1000, False)\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo():\n    with pytest.raises(Exception):\n        costo_envio(-1000, False)\n"
+        },
+        "dice": "cualquier error"
+      },
+      {
+        "archivos": {
+          "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1000, False)\n"
+        },
+        "dice": "match"
+      }
+    ]
+  },
+  "QA-4.3.1": {
+    "bien": {
+      "test_carrito.py": "import pytest\nfrom carrito import agregar, total\n\n@pytest.fixture\ndef carrito():\n    return [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n\ndef test_suma_todo(carrito):\n    assert total(carrito) == 110000\n\ndef test_agregar_sube_el_total(carrito):\n    agregar(carrito, \"Cable\", 5000)\n    assert total(carrito) == 115000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_carrito.py": "import pytest\nfrom carrito import agregar, total\n\n@pytest.fixture\ndef carrito():\n    return [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n\ndef test_suma_todo(carrito):\n    assert total(carrito) == 110000\n"
+        },
+        "dice": "después de agregar"
+      }
+    ]
+  },
+  "QA-4.4.1": {
+    "bien": {
+      "test_carrito.py": "import pytest\nfrom carrito import agregar, total\n\n@pytest.fixture\ndef carrito():\n    return [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n\ndef test_agregar_sube_el_total(carrito):\n    agregar(carrito, \"Cable\", 5000)\n    assert total(carrito) == 115000\n\ndef test_suma_todo(carrito):\n    assert total(carrito) == 110000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_carrito.py": "import pytest\nfrom carrito import agregar, total\n\nCARRITO = [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n\ndef test_suma_todo():\n    assert total(CARRITO) == 110000\n\ndef test_agregar_sube_el_total():\n    agregar(CARRITO, \"Cable\", 5000)\n    assert total(CARRITO) == 115000\n"
+        },
+        "dice": "fixture"
+      }
+    ]
+  },
+  "QA-5.1.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\ndef test_expres():\n    assert costo_envio(50000, False, expres=True) == 20000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_expres():\n    assert costo_envio(50000, False, expres=True) == 8000\n"
+        },
+        "dice": "regla"
+      }
+    ]
+  },
+  "QA-5.2.1": {
+    "bien": {
+      "envio.py": "def costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if expres:\n        costo = costo + 8000\n    return costo\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "envio.py": "def costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if expres:\n        return 20000\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+        },
+        "dice": "test_expres_para_un_socio"
+      },
+      {
+        "archivos": {
+          "envio.py": "def costo_envio(total, socio, expres=False):\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if expres:\n        costo = costo + 8000\n    return costo\n"
+        },
+        "dice": "ValueError"
+      }
+    ]
+  },
+  "QA-5.3.1": {
+    "bien": {
+      "envio.py": "def costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if expres:\n        costo = costo + 8000\n    return costo\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "envio.py": "def costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if expres:\n        costo = costo + 800\n    return costo\n"
+        },
+        "dice": "test_expres"
+      }
+    ]
+  },
+  "QA-5.4.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\ndef test_30_kilos_no_suman():\n    assert costo_envio(50000, False, 30) == 12000\n\ndef test_31_kilos_suman():\n    assert costo_envio(50000, False, 31) == 27000\n",
+      "envio.py": "def costo_envio(total, socio, kilos=0):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if kilos > 30:\n        costo = costo + 15000\n    return costo\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "envio.py": "def costo_envio(total, socio, kilos=0):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if kilos > 30:\n        costo = costo + 15000\n    return costo\n"
+        },
+        "dice": "cuánto suman"
+      },
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\ndef test_31():\n    assert costo_envio(50000, False, 31) == 27000\n",
+          "envio.py": "def costo_envio(total, socio, kilos=0):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if kilos > 30:\n        costo = costo + 15000\n    return costo\n"
+        },
+        "dice": "30 kilos justos"
+      }
+    ]
+  },
+  "QA-6.1.1": {
+    "bien": {
+      "test_entrega.py": "from datetime import datetime\nfrom entrega import dia_de_entrega\n\ndef a_las_9():\n    return datetime(2027, 3, 1, 9)\n\ndef a_las_14():\n    return datetime(2027, 3, 1, 14)\n\ndef test_por_la_manana_llega_hoy():\n    assert dia_de_entrega(a_las_9) == \"hoy\"\n\ndef test_a_las_14_llega_manana():\n    assert dia_de_entrega(a_las_14) == \"mañana\"\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_entrega.py": "from datetime import datetime\nfrom entrega import dia_de_entrega\n\ndef test_x():\n    assert dia_de_entrega() in (\"hoy\", \"mañana\")\n"
+        },
+        "dice": "tarde|mañana"
+      }
+    ]
+  },
+  "QA-6.2.1": {
+    "bien": {
+      "test_premio.py": "from premio import elegir_ganador\n\ndef el_ultimo(lista):\n    return lista[-1]\n\ndef test_gana_quien_dice_el_azar():\n    assert elegir_ganador([\"Ana\", \"Luis\"], el_ultimo) == \"Luis\"\n\ndef test_sin_clientes():\n    assert elegir_ganador([]) is None\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_premio.py": "from premio import elegir_ganador\n\ndef primero(lista):\n    return lista[0]\n\ndef test_a():\n    assert elegir_ganador([\"Ana\", \"Luis\"], primero) == \"Ana\"\n\ndef test_b():\n    assert elegir_ganador([]) is None\n"
+        },
+        "dice": "último"
+      }
+    ]
+  },
+  "QA-6.3.1": {
+    "bien": {
+      "test_tasa.py": "from tasa import precio_en_dolares\n\ndef tasa_fija():\n    return 4000\n\ndef sin_respuesta():\n    return None\n\ndef test_precio():\n    assert precio_en_dolares(80000, tasa_fija) == 20\n\ndef test_servicio_caido():\n    assert precio_en_dolares(80000, sin_respuesta) is None\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_tasa.py": "from tasa import precio_en_dolares\n\ndef tasa_fija():\n    return 4000\n\ndef test_precio():\n    assert precio_en_dolares(80000, tasa_fija) == 20\n"
+        },
+        "dice": "no contesta"
+      }
+    ]
+  },
+  "QA-6.4.1": {
+    "bien": {
+      "test_etiquetas.py": "from etiquetas import etiquetas\n\nPRODUCTOS = [\n    {\"nombre\": \"Teclado\", \"etiquetas\": [\"oferta\", \"nuevo\"]},\n    {\"nombre\": \"Ratón\", \"etiquetas\": [\"oferta\"]},\n]\n\n\ndef test_etiquetas_sin_repetir():\n    assert sorted(etiquetas(PRODUCTOS)) == [\"nuevo\", \"oferta\"]\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_etiquetas.py": "from etiquetas import etiquetas\n\nPRODUCTOS = [\n    {\"nombre\": \"Teclado\", \"etiquetas\": [\"oferta\", \"nuevo\"]},\n    {\"nombre\": \"Ratón\", \"etiquetas\": [\"oferta\"]},\n]\n\n\ndef test_etiquetas_sin_repetir():\n    assert set(etiquetas(PRODUCTOS)) == {\"nuevo\", \"oferta\"}\n"
+        },
+        "dice": "repetida"
+      },
+      {
+        "archivos": {
+          "test_etiquetas.py": "from etiquetas import etiquetas\n\nPRODUCTOS = [\n    {\"nombre\": \"Teclado\", \"etiquetas\": [\"oferta\", \"nuevo\"]},\n    {\"nombre\": \"Ratón\", \"etiquetas\": [\"oferta\"]},\n]\n\n\ndef test_etiquetas_sin_repetir():\n    assert \"oferta\" in etiquetas(PRODUCTOS)\n"
+        },
+        "dice": "completa"
+      }
+    ]
+  },
+  "QA-7.1.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_alto():\n    assert costo_envio(120000, False) == 0\n\ndef test_estandar():\n    assert costo_envio(50000, False) == 12000\n\ndef test_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto():\n    assert costo_envio(120000, False) == 0\n\ndef test_estandar():\n    assert costo_envio(50000, False) == 12000\n\ndef test_socio():\n    assert costo_envio(1, True) == 0\n"
+        },
+        "dice": "línea 4"
+      }
+    ]
+  },
+  "QA-7.2.1": {
+    "bien": {
+      "test_cupon.py": "from cupon import total_a_pagar\n\ndef test_con_cupon():\n    assert total_a_pagar(50000, True) == 45000\n\ndef test_sin_cupon():\n    assert total_a_pagar(50000, False) == 50000\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_cupon.py": "from cupon import total_a_pagar\n\ndef test_con_cupon():\n    assert total_a_pagar(50000, True) == 45000\n    total_a_pagar(50000, False)\n"
+        },
+        "dice": "no tiene cupón"
+      }
+    ]
+  },
+  "QA-7.3.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_alto():\n    assert costo_envio(120000, False) == 0\n\ndef test_estandar():\n    assert costo_envio(50000, False) == 12000\n\ndef test_socio():\n    assert costo_envio(20000, True) == 0\n\ndef test_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_alto():\n    assert costo_envio(120000, False) == 0\n\ndef test_estandar():\n    assert costo_envio(50000, False) == 12000\n\ndef test_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n"
+        },
+        "dice": "socio"
+      }
+    ]
+  },
+  "QA-7.4.1": {
+    "bien": {
+      "test_zonas.py": "import pytest\nfrom zonas import costo_por_zona\n\n\n@pytest.mark.parametrize(\"total, zona, esperado\", [\n    (50000, \"ciudad\", 8000),\n    (50000, \"pais\", 15000),\n    (200000, \"ciudad\", 4000),\n    (199999, \"ciudad\", 8000),\n])\ndef test_costo(total, zona, esperado):\n    assert costo_por_zona(total, zona) == esperado\n\ndef test_zona_desconocida():\n    with pytest.raises(ValueError):\n        costo_por_zona(50000, \"luna\")\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_zonas.py": "import pytest\nfrom zonas import costo_por_zona\n\n\n@pytest.mark.parametrize(\"total, zona, esperado\", [\n    (50000, \"ciudad\", 8000),\n    (50000, \"pais\", 15000),\n    (300000, \"ciudad\", 4000),\n    (199999, \"ciudad\", 8000),\n])\ndef test_costo(total, zona, esperado):\n    assert costo_por_zona(total, zona) == esperado\n\ndef test_zona_desconocida():\n    with pytest.raises(ValueError):\n        costo_por_zona(50000, \"luna\")\n"
+        },
+        "dice": "200.000 exactos"
+      },
+      {
+        "archivos": {
+          "test_zonas.py": "import pytest\nfrom zonas import costo_por_zona\n\n\n@pytest.mark.parametrize(\"total, zona, esperado\", [\n    (50000, \"ciudad\", 8000),\n    (50000, \"pais\", 15000),\n    (200000, \"ciudad\", 4000),\n    (199999, \"ciudad\", 8000),\n])\ndef test_costo(total, zona, esperado):\n    assert costo_por_zona(total, zona) == esperado\n\n"
+        },
+        "dice": "línea 4"
+      }
+    ]
+  },
+  "QA-8.1.1": {
+    "bien": {
+      "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_total_cero_se_acepta():\n    assert costo_envio(0, False) == 12000\n\ndef test_total_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_limite_exacto_es_gratis():\n    assert costo_envio(100000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_total_cero_se_acepta():\n    assert costo_envio(0, False) >= 0\n\ndef test_total_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n"
+        },
+        "dice": "return 12000"
+      }
+    ]
+  },
+  "QA-8.2.1": {
+    "bien": {
+      "test_peso.py": "import pytest\nfrom peso import costo_por_peso\n\n\n@pytest.mark.parametrize(\"kilos, urgente, esperado\", [\n    (10, False, 13000),\n    (10, True, 18000),\n    (20, False, 23000),\n    (21, False, 29000),\n])\ndef test_costo(kilos, urgente, esperado):\n    assert costo_por_peso(kilos, urgente) == esperado\n\ndef test_cero_kilos():\n    with pytest.raises(ValueError):\n        costo_por_peso(0, False)\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_peso.py": "import pytest\nfrom peso import costo_por_peso\n\n\n@pytest.mark.parametrize(\"kilos, urgente, esperado\", [\n    (10, False, 13000),\n    (10, True, 18000),\n    (21, False, 29000),\n])\ndef test_costo(kilos, urgente, esperado):\n    assert costo_por_peso(kilos, urgente) == esperado\n\ndef test_cero_kilos():\n    with pytest.raises(ValueError):\n        costo_por_peso(0, False)\n"
+        },
+        "dice": "kilos > 20"
+      }
+    ]
+  },
+  "QA-8.3.1": {
+    "bien": {
+      "test_envio.py": "from envio import costo_envio\nfrom generador import casos\n\n\ndef test_nunca_es_negativo():\n    for total, socio in casos():\n        assert costo_envio(total, socio) >= 0\n\ndef test_socio_nunca_paga():\n    for total, socio in casos():\n        if socio:\n            assert costo_envio(total, socio) == 0\n\ndef test_compra_grande_nunca_paga():\n    for total, socio in casos():\n        if total >= 100000:\n            assert costo_envio(total, socio) == 0\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_envio.py": "from envio import costo_envio\nfrom generador import casos\n\n\ndef test_nunca_es_negativo():\n    for total, socio in casos():\n        assert costo_envio(total, socio) >= 0\n\ndef test_socio_nunca_paga():\n    for total, socio in casos():\n        if socio:\n            assert costo_envio(total, socio) == 0\n"
+        },
+        "dice": "100000"
+      }
+    ]
+  },
+  "QA-8.4.1": {
+    "bien": {
+      "test_cuotas.py": "from cuotas import dividir\nfrom generador import casos\n\n\ndef test_ejemplo():\n    assert dividir(90000, 3) == [30000, 30000, 30000]\n\ndef test_las_cuotas_suman_el_total():\n    for total, cuotas in casos():\n        assert sum(dividir(total, cuotas)) == total\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_cuotas.py": "from cuotas import dividir\nfrom generador import casos\n\n\ndef test_ejemplo():\n    assert dividir(90000, 3) == [30000, 30000, 30000]\n\ndef test_x():\n    assert sum(dividir(10000, 3)) == 10000\n"
+        },
+        "dice": "casos"
+      },
+      {
+        "archivos": {
+          "test_cuotas.py": "from cuotas import dividir\nfrom generador import casos\n\n\ndef test_ejemplo():\n    assert dividir(90000, 3) == [30000, 30000, 30000]\n\ndef test_x():\n    for total, cuotas in casos():\n        assert dividir(total, cuotas) == total\n"
+        },
+        "dice": "regla"
+      }
+    ]
+  },
+  "QA-9.1.1": {
+    "bien": {
+      "test_api.py": "from api import pedir\n\ndef test_ver_un_pedido():\n    r = pedir(\"GET\", \"/pedidos/7\")\n    assert r.estado == 200\n    assert r.cuerpo == {\"id\": 7, \"total\": 50000, \"envio\": 12000}\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_api.py": "from api import pedir\n\ndef test_ver_un_pedido():\n    r = pedir(\"GET\", \"/pedidos/7\")\n    assert r.estado == 200\n    assert \"total\" in r.cuerpo and \"envio\" in r.cuerpo\n"
+        },
+        "dice": "texto"
+      }
+    ]
+  },
+  "QA-9.2.1": {
+    "bien": {
+      "test_api.py": "from api import pedir\n\ndef test_no_existe():\n    r = pedir(\"GET\", \"/pedidos/999\")\n    assert r.estado == 404\n    assert \"error\" in r.cuerpo\n\ndef test_total_negativo():\n    r = pedir(\"POST\", \"/pedidos\", {\"total\": -5})\n    assert r.estado == 400\n    assert \"error\" in r.cuerpo\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_api.py": "from api import pedir\n\ndef test_no_existe():\n    assert pedir(\"GET\", \"/pedidos/999\").estado == 404\n\ndef test_total_negativo():\n    assert pedir(\"POST\", \"/pedidos\", {\"total\": -5}).estado == 400\n"
+        },
+        "dice": "error"
+      }
+    ]
+  },
+  "QA-9.3.1": {
+    "bien": {
+      "test_pagina.py": "import pantalla\n\ndef test_boton():\n    assert \"Pagar\" in pantalla.botones()\n\ndef test_envio():\n    assert \"Envío: 12.000\" in pantalla.texto()\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_pagina.py": "import pantalla\n\ndef test_boton():\n    assert \"Pagar\" in pantalla.texto()\n\ndef test_envio():\n    assert \"Envío: 12.000\" in pantalla.texto()\n"
+        },
+        "dice": "botones"
+      }
+    ]
+  },
+  "QA-9.4.1": {
+    "bien": {
+      "test_pagina.py": "import pantalla\n\ndef test_botones():\n    for boton in pantalla.botones():\n        assert boton != \"\"\n\ndef test_campos():\n    for campo, etiqueta in pantalla.campos().items():\n        assert etiqueta != \"\"\n\ndef test_imagenes():\n    for imagen in pantalla.imagenes():\n        assert imagen[\"alt\"] != \"\"\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_pagina.py": "import pantalla\n\ndef test_botones():\n    for boton in pantalla.botones():\n        assert boton != \"\"\n\ndef test_campos():\n    assert pantalla.campos()[\"correo\"] != \"\"\n\ndef test_imagenes():\n    for imagen in pantalla.imagenes():\n        assert imagen[\"alt\"] != \"\"\n"
+        },
+        "dice": "dirección"
+      }
+    ]
+  },
+  "QA-10.1.1": {
+    "bien": {
+      "plan.py": "casos = [\n    (80000, \"HOLA10\", 8000),\n    (50000, \"HOLA10\", 5000),\n    (49999, \"HOLA10\", 0),\n    (80000, \"ADIOS\", 0),\n]\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "plan.py": "casos = [\n    (80000, \"HOLA10\", 8000),\n    (50000, \"HOLA10\", 5000),\n    (49999, \"HOLA10\", 0),\n    (20000, \"ADIOS\", 0),\n]\n"
+        },
+        "dice": "otro cupón"
+      }
+    ]
+  },
+  "QA-10.2.1": {
+    "bien": {
+      "test_tienda.py": "import pytest\nfrom tienda import a_pagar, descuento, subtotal\n\n@pytest.fixture\ndef productos():\n    return [(30000, 2), (10000, 1)]\n\ndef test_subtotal(productos):\n    assert subtotal(productos) == 70000\n\ndef test_cantidad_invalida():\n    with pytest.raises(ValueError):\n        subtotal([(30000, 0)])\n\n@pytest.mark.parametrize(\"total, cupon, esperado\", [\n    (50000, \"HOLA10\", 5000),\n    (80000, \"OTRO\", 0),\n])\ndef test_descuento(total, cupon, esperado):\n    assert descuento(total, cupon) == esperado\n\ndef test_a_pagar_sin_cupon(productos):\n    assert a_pagar(productos, None, False) == 82000\n\ndef test_a_pagar_socio_con_cupon(productos):\n    assert a_pagar(productos, \"HOLA10\", True) == 63000\n\ndef test_envio_despues_del_descuento():\n    assert a_pagar([(105000, 1)], \"HOLA10\", False) == 106500\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_tienda.py": "import pytest\nfrom tienda import a_pagar, descuento, subtotal\n\n@pytest.fixture\ndef productos():\n    return [(30000, 2), (10000, 1)]\n\ndef test_subtotal(productos):\n    assert subtotal(productos) == 70000\n\ndef test_cantidad_invalida():\n    with pytest.raises(ValueError):\n        subtotal([(30000, 0)])\n\n@pytest.mark.parametrize(\"total, cupon, esperado\", [\n    (50000, \"HOLA10\", 5000),\n    (80000, \"OTRO\", 0),\n])\ndef test_descuento(total, cupon, esperado):\n    assert descuento(total, cupon) == esperado\n\ndef test_a_pagar_sin_cupon(productos):\n    assert a_pagar(productos, None, False) == 82000\n\ndef test_a_pagar_socio_con_cupon(productos):\n    assert a_pagar(productos, \"HOLA10\", True) == 63000\n\n"
+        },
+        "dice": "baja de 100.000"
+      },
+      {
+        "archivos": {
+          "test_tienda.py": "import pytest\nfrom tienda import a_pagar, descuento, subtotal\n\n@pytest.fixture\ndef productos():\n    return [(30000, 2), (10000, 1)]\n\ndef test_subtotal(productos):\n    assert subtotal(productos) == 70000\n\ndef test_cantidad_invalida():\n    with pytest.raises(ValueError):\n        subtotal([(30000, 0)])\n\n@pytest.mark.parametrize(\"total, cupon, esperado\", [\n    (60000, \"HOLA10\", 6000),\n    (80000, \"OTRO\", 0),\n])\ndef test_descuento(total, cupon, esperado):\n    assert descuento(total, cupon) == esperado\n\ndef test_a_pagar_sin_cupon(productos):\n    assert a_pagar(productos, None, False) == 82000\n\ndef test_a_pagar_socio_con_cupon(productos):\n    assert a_pagar(productos, \"HOLA10\", True) == 63000\n\ndef test_envio_despues_del_descuento():\n    assert a_pagar([(105000, 1)], \"HOLA10\", False) == 106500\n"
+        },
+        "dice": "50.000 exactos"
+      }
+    ]
+  },
+  "QA-10.3.1": {
+    "bien": {
+      "test_tienda.py": "from tienda import a_pagar\n\n\ndef test_compra_normal():\n    assert a_pagar([(50000, 1)], None, False) == 62000\n\ndef test_queja_105000_con_cupon():\n    assert a_pagar([(105000, 1)], \"HOLA10\", False) == 106500\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "test_tienda.py": "from tienda import a_pagar\n\n\ndef test_compra_normal():\n    assert a_pagar([(50000, 1)], None, False) == 62000\n\ndef test_queja():\n    assert a_pagar([(105000, 1)], \"HOLA10\", False) == 105000\n"
+        },
+        "dice": "regla"
+      }
+    ]
+  },
+  "QA-10.4.1": {
+    "bien": {
+      "aviso.py": "titulo = \"No cobra el envío cuando el cupón baja la compra de 100000\"\nproductos = [(105000, 1)]\ncupon = \"HOLA10\"\nsocio = False\nesperado = 106500\nobtenido = 94500\ncausa = \"El envío se calcula con el total de antes del descuento\"\n"
+    },
+    "mal": [
+      {
+        "archivos": {
+          "aviso.py": "titulo = \"No cobra el envío cuando el cupón baja la compra de 100000\"\nproductos = [(105000, 1)]\ncupon = \"HOLA10\"\nsocio = False\nesperado = 106500\nobtenido = 94500\ncausa = \"No sé\"\n"
+        },
+        "dice": "causa"
+      },
+      {
+        "archivos": {
+          "aviso.py": "titulo = \"No cobra el envío cuando el cupón baja la compra de 100000\"\nproductos = [(105000, 1)]\ncupon = \"HOLA10\"\nsocio = False\nesperado = 105000\nobtenido = 94500\ncausa = \"El envío va antes del descuento\"\n"
+        },
+        "dice": "reglas"
+      }
+    ]
+  }
+}

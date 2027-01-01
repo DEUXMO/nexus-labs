@@ -1,0 +1,154 @@
+{
+  "id": "QA-1",
+  "nombre": "Qué es probar",
+  "pasos": [
+    "Un caso de prueba",
+    "Un caso por regla",
+    "Esperado y obtenido",
+    "Avisar de un fallo"
+  ],
+  "retos": [
+    {
+      "id": "QA-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Tu primer caso",
+      "explicacion": "Probar un programa es hacerle una pregunta de la que **ya sabes la respuesta** y mirar si acierta.\n\nCada pregunta es un **caso** y tiene dos partes: los datos que le das y el **resultado esperado**. Lo que el programa contesta es el **resultado obtenido**. Si son iguales, la prueba pasa.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "# Un caso: (total, socio, esperado)\n(150000, False, 0)   # compra grande: gratis",
+      "tarea": "En `casos.py` hay dos casos. Al segundo le falta el resultado esperado: dice `None`. Lee las reglas y cámbialo por lo que debería costar ese envío.",
+      "pista": "Es una compra de 50.000 de alguien que no es socio. No llega a 100.000, así que paga el envío normal. Escribe el número sin puntos.",
+      "inicial": {
+        "casos.py": "# Cada fila: (total, socio, esperado)\ncasos = [\n    (120000, False, 0),\n    (50000, False, None),\n]\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_casos.py": "# Este archivo ya está hecho: pytest revisa tu tabla fila por fila.\nimport pytest\nfrom casos import casos\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", casos)\ndef test_caso(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py",
+          "test_casos.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          }
+        ]
+      },
+      "exito": "Ese es tu primer caso de prueba: unos datos y lo que debe salir."
+    },
+    {
+      "id": "QA-1.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Un caso por cada regla",
+      "explicacion": "Diez casos parecidos prueban lo mismo diez veces. Uno por cada regla prueba mucho más.\n\nAntes de escribir, pregúntate: **¿qué situaciones distintas hay?** En el envío hay tres que no dan error: compra grande, socio y compra normal.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "# Entradas de cine: niños gratis, los demás 15000\n(5, 0)        # un niño\n(30, 15000)   # un adulto",
+      "tarea": "La tabla solo tiene compras grandes. Añade a `casos.py` un caso de un **socio con una compra pequeña** y otro de una **compra normal** sin ser socio.",
+      "pista": "Son dos filas nuevas con la misma forma: `(total, socio, esperado)`. Un socio lleva `True` en el medio. No olvides la coma al final de cada fila.",
+      "inicial": {
+        "casos.py": "# Cada fila: (total, socio, esperado)\ncasos = [\n    (120000, False, 0),\n    (300000, False, 0),\n]\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_casos.py": "# Este archivo ya está hecho: pytest revisa tu tabla fila por fila.\nimport pytest\nfrom casos import casos\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", casos)\ndef test_caso(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py",
+          "test_casos.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          },
+          {
+            "nombre": "Compra grande cobrada",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "socio",
+            "falta": "Ningún caso probó **una compra grande** de alguien que no es socio."
+          }
+        ]
+      },
+      "exito": "Cada regla tiene ya quien la vigile. Si alguien rompe una, tu tabla lo nota."
+    },
+    {
+      "id": "QA-1.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Lo esperado sale de la regla",
+      "explicacion": "Es tentador ejecutar el programa, copiar lo que contesta y ponerlo como esperado. Así la prueba **siempre pasa**, aunque el programa esté mal.\n\nEl resultado esperado sale de la **regla**, nunca del programa. Si no coinciden, acabas de encontrar un fallo.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "# Regla: 3 o más camisetas llevan 10 % de descuento\n# El programa cobra 30000 por 3 de 10000\n(3, 27000)   # lo que dice la regla, no lo que cobra",
+      "tarea": "Alguien copió en `casos.py` lo que contesta el programa. Mira el caso de 100.000 **exactos** y corrige su resultado según la regla. Esta vez la prueba **tiene que fallar**: ha descubierto un fallo de la tienda.",
+      "pista": "La regla dice gratis **desde** 100.000. «Desde» incluye el 100.000. ¿Cuánto debería costar?",
+      "inicial": {
+        "casos.py": "# Cada fila: (total, socio, esperado)\ncasos = [\n    (100000, False, 12000),\n    (50000, False, 12000),\n]\n",
+        "envio.py": "# Programa de la tienda: tiene un fallo\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total > 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_casos.py": "# Este archivo ya está hecho: pytest revisa tu tabla fila por fila.\nimport pytest\nfrom casos import casos\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", casos)\ndef test_caso(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py",
+          "test_casos.py"
+        ]
+      },
+      "comprobar": {
+        "referencia": {
+          "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+        },
+        "debe_fallar": "Todo sale en verde porque la tabla repite lo que dice el programa. Busca en la regla cuánto cuesta una compra de 100.000 exactos.",
+        "defectos": [
+          {
+            "nombre": "Límite roto",
+            "archivo": "envio.py",
+            "de": "total >= 100000",
+            "a": "total > 100000",
+            "falta": "Ningún caso probó **total = 100000** con **socio = False**."
+          }
+        ]
+      },
+      "exito": "Una prueba en rojo que dice la verdad vale más que diez en verde que no dicen nada."
+    },
+    {
+      "id": "QA-1.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Un aviso que otro pueda repetir",
+      "explicacion": "«El envío no funciona» no ayuda a nadie. Un buen aviso de fallo deja que otra persona lo **repita** sin preguntarte nada. Lleva cuatro cosas:\n\n**Título:** qué pasa y cuándo.\n**Pasos:** los datos exactos.\n**Esperado:** lo que dice la regla.\n**Obtenido:** lo que salió.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "titulo = \"Con 3 camisetas no aplica el 10 % de descuento\"\ncantidad = 3\nesperado = 27000\nobtenido = 30000",
+      "tarea": "Un cliente compró por 100.000 exactos, no es socio y le cobraron el envío. Completa `aviso.py` con un título claro, los datos, lo esperado y lo obtenido. pytest repetirá tus pasos en la tienda.",
+      "pista": "El título dice qué pasa y con qué datos, por ejemplo «Cobra el envío con…». En `obtenido` va lo que le cobraron, 12000, y en `esperado` lo que dice la regla.",
+      "inicial": {
+        "aviso.py": "# Aviso de fallo\ntitulo = \"\"\ntotal = 0\nsocio = False\nesperado = 0\nobtenido = 0\n",
+        "envio.py": "# Programa de la tienda: tiene un fallo\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total > 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_aviso.py": "# Este archivo ya está hecho: repite los pasos de tu aviso.\nimport aviso\nfrom envio import costo_envio\n\n\ndef test_se_puede_repetir():\n    assert costo_envio(aviso.total, aviso.socio) == aviso.obtenido\n\n\ndef test_es_un_fallo():\n    assert aviso.obtenido != aviso.esperado\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py",
+          "test_aviso.py"
+        ]
+      },
+      "comprobar": {
+        "ocultas": "import aviso\n\n\ndef correcto(total, socio):\n    return 0 if total >= 100000 or socio else 12000\n\n\ndef test_titulo():\n    titulo = str(aviso.titulo).strip()\n    assert len(titulo) >= 15, \"El título es muy corto. Di qué pasa y cuándo, en una frase.\"\n    assert titulo.lower() not in (\"el envío no funciona\", \"el envio no funciona\"), \"Ese título no dice cuándo pasa. Nombra la compra.\"\n\n\ndef test_esperado():\n    assert aviso.esperado == correcto(aviso.total, aviso.socio), \"Lo esperado no es lo que dice la regla para esos datos. Vuelve a leerla.\"\n"
+      },
+      "exito": "Con ese aviso cualquiera puede repetir el fallo, y arreglarlo es mucho más rápido."
+    }
+  ]
+}

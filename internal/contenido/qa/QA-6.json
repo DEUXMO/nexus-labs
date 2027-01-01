@@ -1,0 +1,221 @@
+{
+  "id": "QA-6",
+  "nombre": "Dobles y pruebas inestables",
+  "pasos": [
+    "El reloj",
+    "El azar",
+    "Un servicio",
+    "Pruebas inestables"
+  ],
+  "retos": [
+    {
+      "id": "QA-6.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Congela el reloj",
+      "explicacion": "Un programa que mira la hora da respuestas distintas por la mañana y por la noche. Su prueba también: pasa a las 10 y falla a las 18, sin que nadie haya tocado nada.\n\nLa solución es darle un **reloj de mentira**, que siempre marca lo mismo. Se llama **doble**, como los dobles del cine. `dia_de_entrega` recibe la función que da la hora, así que puedes pasarle la tuya.",
+      "ejemplo": "def a_medianoche():\n    return datetime(2027, 1, 1, 0)\n\ndef test_saludo():\n    assert saludo(a_medianoche) == \"Feliz año\"",
+      "tarea": "La regla: antes de las **14** se entrega hoy; desde las 14, mañana. Cambia la prueba para usar un reloj fijo a las 9 y añade otra a las **14 en punto**.",
+      "pista": "Haz dos funciones, `a_las_9` y `a_las_14`, que devuelvan `datetime(2027, 3, 1, 9)` y `datetime(2027, 3, 1, 14)`. Pásalas sin paréntesis: `dia_de_entrega(a_las_9)`.",
+      "inicial": {
+        "test_entrega.py": "from datetime import datetime\nfrom entrega import dia_de_entrega\n\n\ndef test_por_la_manana_llega_hoy():\n    assert dia_de_entrega() == \"hoy\"\n",
+        "entrega.py": "# Programa bajo prueba (solo lectura)\nfrom datetime import datetime\n\n\ndef dia_de_entrega(ahora=datetime.now):\n    if ahora().hour < 14:\n        return \"hoy\"\n    return \"mañana\"\n"
+      },
+      "escenario": {
+        "fijos": [
+          "entrega.py"
+        ]
+      },
+      "comprobar": {
+        "variantes": [
+          {
+            "nombre": "a las 8 de la mañana",
+            "archivos": {
+              "entrega.py": "# Programa bajo prueba (solo lectura)\nfrom datetime import datetime\n\n\ndef dia_de_entrega(ahora=lambda: datetime(2027, 3, 1, 8)):\n    if ahora().hour < 14:\n        return \"hoy\"\n    return \"mañana\"\n"
+            },
+            "falta": "A las 8 de la mañana tus pruebas dan otra cosa: todavía miran el reloj de verdad. Pásale a `dia_de_entrega` tu propio reloj."
+          },
+          {
+            "nombre": "a las 8 de la noche",
+            "archivos": {
+              "entrega.py": "# Programa bajo prueba (solo lectura)\nfrom datetime import datetime\n\n\ndef dia_de_entrega(ahora=lambda: datetime(2027, 3, 1, 20)):\n    if ahora().hour < 14:\n        return \"hoy\"\n    return \"mañana\"\n"
+            },
+            "falta": "A las 8 de la noche tus pruebas dan otra cosa: todavía miran el reloj de verdad. Pásale a `dia_de_entrega` tu propio reloj."
+          }
+        ],
+        "defectos": [
+          {
+            "nombre": "Siempre hoy",
+            "archivo": "entrega.py",
+            "de": "return \"mañana\"",
+            "a": "return \"hoy\"",
+            "falta": "Ninguna prueba mira un pedido **de la tarde**."
+          },
+          {
+            "nombre": "Límite de la hora",
+            "archivo": "entrega.py",
+            "de": "hour < 14",
+            "a": "hour <= 14",
+            "falta": "Ninguna prueba mira las **14 en punto**."
+          },
+          {
+            "nombre": "Siempre mañana",
+            "archivo": "entrega.py",
+            "de": "return \"hoy\"",
+            "a": "return \"mañana\"",
+            "falta": "Ninguna prueba mira un pedido **de la mañana**."
+          }
+        ]
+      },
+      "exito": "Tu prueba da lo mismo a cualquier hora del día."
+    },
+    {
+      "id": "QA-6.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Doma el azar",
+      "explicacion": "`random.choice` elige uno al azar. Una prueba que espera siempre a «Ana» acierta unas veces y falla otras.\n\nComo con el reloj, se cambia el azar por un **doble** que decide tú: una función que recibe la lista y devuelve siempre, por ejemplo, el último.\n\nFíjate en qué pruebas: no si el azar funciona, sino que tu programa **le hace caso**.",
+      "ejemplo": "def siempre_cara():\n    return \"cara\"\n\ndef test_moneda():\n    assert lanzar(siempre_cara) == \"cara\"",
+      "tarea": "Cambia la prueba para que use un azar de mentira que elija siempre **el último** de la lista. Añade otra prueba: sin clientes, el resultado es `None`.",
+      "pista": "`def el_ultimo(lista): return lista[-1]`. Pásala como segundo dato: `elegir_ganador([\"Ana\", \"Luis\"], el_ultimo)`.",
+      "inicial": {
+        "test_premio.py": "from premio import elegir_ganador\n\n\ndef test_gana_ana():\n    assert elegir_ganador([\"Ana\", \"Luis\"]) == \"Ana\"\n",
+        "premio.py": "# Programa bajo prueba (solo lectura)\nimport random\n\n\ndef elegir_ganador(clientes, azar=random.choice):\n    if not clientes:\n        return None\n    return azar(clientes)\n"
+      },
+      "escenario": {
+        "fijos": [
+          "premio.py"
+        ]
+      },
+      "comprobar": {
+        "variantes": [
+          {
+            "nombre": "el azar elige al primero",
+            "archivos": {
+              "premio.py": "# Programa bajo prueba (solo lectura)\nimport random\n\n\ndef elegir_ganador(clientes, azar=lambda c: c[0]):\n    if not clientes:\n        return None\n    return azar(clientes)\n"
+            },
+            "falta": "Tus pruebas todavía dependen de la suerte. Pasa tu propio azar como segundo dato."
+          },
+          {
+            "nombre": "el azar elige al último",
+            "archivos": {
+              "premio.py": "# Programa bajo prueba (solo lectura)\nimport random\n\n\ndef elegir_ganador(clientes, azar=lambda c: c[-1]):\n    if not clientes:\n        return None\n    return azar(clientes)\n"
+            },
+            "falta": "Tus pruebas todavía dependen de la suerte. Pasa tu propio azar como segundo dato."
+          }
+        ],
+        "defectos": [
+          {
+            "nombre": "Siempre gana el primero",
+            "archivo": "premio.py",
+            "de": "return azar(clientes)",
+            "a": "return clientes[0]",
+            "falta": "El programa dejó de usar el azar y nadie lo notó. Haz que tu doble elija **el último**, no el primero."
+          },
+          {
+            "nombre": "Sin clientes se rompe",
+            "archivo": "premio.py",
+            "de": "return None",
+            "a": "return \"Nadie\"",
+            "falta": "Ninguna prueba mira qué pasa **sin clientes**."
+          }
+        ]
+      },
+      "exito": "El sorteo sigue siendo al azar para los clientes, pero no para tus pruebas."
+    },
+    {
+      "id": "QA-6.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Un servicio de mentira",
+      "explicacion": "Muchos programas preguntan algo a otro sitio: el precio del dólar, el clima, un pago. En una prueba no conviene usar ese servicio: puede estar caído, tardar o cobrar.\n\nSe pone un **doble** que contesta al instante lo que tú quieras. Así puedes probar hasta lo que casi nunca pasa, como que el servicio **no conteste**.",
+      "ejemplo": "def hace_sol():\n    return \"sol\"\n\ndef test_consejo():\n    assert consejo(hace_sol) == \"Lleva gafas\"",
+      "tarea": "La prueba usa el servicio de verdad y se detiene. Cámbiala: un doble que diga que la tasa es **4000**, y otra prueba en la que el servicio devuelva `None` y el precio sea `None`.",
+      "pista": "Dos funciones sin datos: una hace `return 4000` y la otra `return None`. Con esa tasa, 80000 pesos son 20 dólares.",
+      "inicial": {
+        "test_tasa.py": "from servicio import tasa_del_banco\nfrom tasa import precio_en_dolares\n\n\ndef test_precio():\n    assert precio_en_dolares(80000, tasa_del_banco) == 20\n",
+        "tasa.py": "# Programa bajo prueba (solo lectura)\ndef precio_en_dolares(pesos, pedir_tasa):\n    tasa = pedir_tasa()\n    if tasa is None:\n        return None\n    return pesos / tasa\n",
+        "servicio.py": "# El servicio de verdad: necesita internet (solo lectura)\ndef tasa_del_banco():\n    raise ConnectionError(\"No hay internet en el aula\")\n"
+      },
+      "escenario": {
+        "fijos": [
+          "tasa.py",
+          "servicio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Cuenta al revés",
+            "archivo": "tasa.py",
+            "de": "pesos / tasa",
+            "a": "pesos * tasa",
+            "falta": "Ninguna prueba comprueba **el precio** con una tasa conocida."
+          },
+          {
+            "nombre": "Sin servicio cobra cero",
+            "archivo": "tasa.py",
+            "de": "return None",
+            "a": "return 0",
+            "falta": "Ninguna prueba mira qué pasa si **el servicio no contesta**."
+          }
+        ]
+      },
+      "exito": "Probaste un servicio caído sin tener que tirarlo."
+    },
+    {
+      "id": "QA-6.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "La prueba que a veces falla",
+      "explicacion": "Una prueba que a veces pasa y a veces falla, sin cambiar nada, es **inestable**. Es peor que no tenerla: la gente aprende a no hacerle caso.\n\nLas causas más comunes son el reloj, el azar, internet, otra prueba que estorba… y el **orden**. Un conjunto (`set`) no promete ningún orden, así que comparar su lista con otra es jugar a la suerte.",
+      "ejemplo": "# Inestable: depende del orden\nassert colores() == [\"azul\", \"rojo\"]\n\n# Estable: se ordena antes de comparar\nassert sorted(colores()) == [\"azul\", \"rojo\"]",
+      "tarea": "`etiquetas` no promete ningún orden. Cambia la prueba para que dé igual en qué orden lleguen, pero que siga notando si **falta** una o si alguna se **repite**.",
+      "pista": "Ordena lo que devuelve con `sorted(...)` y compáralo con la lista ya en orden alfabético.",
+      "inicial": {
+        "test_etiquetas.py": "from etiquetas import etiquetas\n\nPRODUCTOS = [\n    {\"nombre\": \"Teclado\", \"etiquetas\": [\"oferta\", \"nuevo\"]},\n    {\"nombre\": \"Ratón\", \"etiquetas\": [\"oferta\"]},\n]\n\n\ndef test_etiquetas_sin_repetir():\n    assert etiquetas(PRODUCTOS) == [\"nuevo\", \"oferta\"]\n",
+        "etiquetas.py": "# Programa bajo prueba (solo lectura)\ndef etiquetas(productos):\n    \"\"\"Las etiquetas de todos los productos, sin repetir y en cualquier orden.\"\"\"\n    vistas = set()\n    for producto in productos:\n        for etiqueta in producto[\"etiquetas\"]:\n            vistas.add(etiqueta)\n    return list(vistas)\n"
+      },
+      "escenario": {
+        "fijos": [
+          "etiquetas.py"
+        ]
+      },
+      "comprobar": {
+        "variantes": [
+          {
+            "nombre": "llegan de la A a la Z",
+            "archivos": {
+              "etiquetas.py": "# Programa bajo prueba (solo lectura)\ndef etiquetas(productos):\n    \"\"\"Las etiquetas de todos los productos, sin repetir y en cualquier orden.\"\"\"\n    vistas = set()\n    for producto in productos:\n        for etiqueta in producto[\"etiquetas\"]:\n            vistas.add(etiqueta)\n    return sorted(vistas)\n"
+            },
+            "falta": "Cuando las etiquetas llegan en otro orden, tu prueba falla. Ordénalas antes de comparar."
+          },
+          {
+            "nombre": "llegan de la Z a la A",
+            "archivos": {
+              "etiquetas.py": "# Programa bajo prueba (solo lectura)\ndef etiquetas(productos):\n    \"\"\"Las etiquetas de todos los productos, sin repetir y en cualquier orden.\"\"\"\n    vistas = set()\n    for producto in productos:\n        for etiqueta in producto[\"etiquetas\"]:\n            vistas.add(etiqueta)\n    return sorted(vistas, reverse=True)\n"
+            },
+            "falta": "Cuando las etiquetas llegan en otro orden, tu prueba falla. Ordénalas antes de comparar."
+          }
+        ],
+        "defectos": [
+          {
+            "nombre": "Falta una etiqueta",
+            "archivo": "etiquetas.py",
+            "de": "return list(vistas)",
+            "a": "return sorted(vistas)[1:]",
+            "falta": "Se perdió una etiqueta y tu prueba no lo notó. Compara **la lista completa**."
+          },
+          {
+            "nombre": "Etiquetas repetidas",
+            "archivo": "etiquetas.py",
+            "de": "return list(vistas)",
+            "a": "return list(vistas) + list(vistas)[:1]",
+            "falta": "Salió una etiqueta repetida y tu prueba no lo notó. `set(...)` esconde las repetidas; usa `sorted(...)`."
+          }
+        ]
+      },
+      "exito": "Una prueba estable: si se pone en rojo, es que de verdad pasa algo."
+    }
+  ]
+}
