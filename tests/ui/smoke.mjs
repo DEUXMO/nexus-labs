@@ -488,6 +488,9 @@ for (const vista of vistas) {
   ok(`${id}: marca el largo pero no que coinciden`, (await cumplidas()) === 1 && (await page.locator('[data-regla=largo].cumplida').count()) === 1);
   await page.click('button[type=submit]');
   await page.waitForSelector('#clave-repetida-ayuda');
+  // El aviso viene en la página que responde el servidor; lo que lo quita, clave.js, llega después. Un robot
+  // alcanza a escribir en medio y a mirar antes de tiempo (Firefox, PR 266).
+  await page.waitForFunction(() => document.readyState === 'complete');
   ok(`${id}: si no coinciden, avisa y pone el foco en la repetida`, await foco(page, 'clave-repetida'));
   await page.fill('#clave', 'mi frase nueva y larga');
   await page.fill('#clave-repetida', 'mi frase nueva y larga');
@@ -598,7 +601,8 @@ for (const vista of vistas) {
 }
 
 // Aula (interruptores aula y entorno-programacion). La CI arranca el servidor con AULA=1 y los enciende.
-for (const vista of vistas) {
+// Las dos vistas van a la vez, cada una con su cuenta: las dos mitades de la CI pasan por aquí y el tiempo es justo.
+await Promise.all(vistas.map(async (vista) => {
   const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
   const page = await ctx.newPage();
   const errores = [];
@@ -615,7 +619,7 @@ for (const vista of vistas) {
   if (res.status() === 404 && process.env.AULA !== '1') {
     console.log(`- ${id}: el aula está apagada en este servidor; se salta (AULA=1 para exigirla)`);
     await ctx.close();
-    continue;
+    return;
   }
   // Sin lenguaje escogido, el aula manda a escogerlo en la página del curso (como en la app anterior).
   ok(`${id}: primero pide escoger el lenguaje`, page.url().includes('/rutas/programacion') &&
@@ -821,7 +825,7 @@ for (const vista of vistas) {
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
-}
+}));
 
 // Escribir un reto desde cero hasta aprobarlo, y abrir el aula con una conexión lenta.
 if (process.env.AULA === '1') {
@@ -2108,6 +2112,7 @@ async function pruebasYRegistros(page, id, resolver, sinDesborde) {
 
 // Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
+// TypeScript es el más largo y va primero: al final de la fila dejaba a uno de los tres sin nada que hacer.
 // Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
 const recorridos = [];
 // Aula de QA (interruptor entorno-qa): pytest y coverage de verdad. Python se descarga aquí, así que va en la mitad que
@@ -2705,7 +2710,7 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) 
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
   const retos = niveles.flatMap((n) => leer(`../../internal/contenido/programacion/${n}.json`).retos);
-  for (const vista of vistas) recorridos.push(async () => {
+  for (const vista of vistas) recorridos[lenguaje.id === 'ts' ? 'unshift' : 'push'](async () => {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
     const page = await ctx.newPage();
     const errores = [];

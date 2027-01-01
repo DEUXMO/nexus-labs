@@ -32,3 +32,8 @@
 - **Al girar el teléfono** con el Mapa de Redes o el Tablero de Nube abierto y volver, la página se quedaba en Terminal. Ahora recuerda la pestaña elegida.
 - **El aviso «Todavía no has escrito nada»**, que dice cómo empezar, se borraba medio segundo después de abrir el reto, en Redes y en Nube. Ahora se queda hasta la primera orden.
 - Probado aquí en Chromium con las pruebas de pantalla de QA, Redes, Nube e IA, en escritorio y en tamaño de teléfono.
+
+## Las dos pruebas que no pasaron en `aad6569` (no son fallos de la página)
+- **Firefox, recuperar la contraseña:** el aviso «no coinciden» viene en la página que responde el servidor, y `clave.js`, que lo quita, llega después. El robot escribió en medio y miró antes de tiempo. Se repitió aquí retrasando `clave.js`: fallan las mismas dos comprobaciones, y al rato la página queda bien sola. Ahora la prueba espera a que la página termine de cargar.
+- **Chrome 2/2, cortada a los 10 minutos:** todo lo que alcanzó a correr pasó. La máquina de la CI iba lenta (en `4563b43`, con una igual de lenta, terminó en 9 min 56 s) y lo añadido aquí sumó unos segundos. No se tocó el límite. Ahora el bloque `aula-` hace escritorio y teléfono a la vez (aquí, de 41 s a 24 s, con las mismas 97 comprobaciones) y TypeScript, el recorrido más largo, va primero.
+- Las dos mitades de Chrome siguen cerca del límite cuando la máquina es lenta: la primera ha llegado a 9 min 58 s.
