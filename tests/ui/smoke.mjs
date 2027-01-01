@@ -789,7 +789,7 @@ for (const vista of vistas) {
     const datosAbierta = (await page.locator('#titulo-pronto').count()) === 0;
     await ir(page, BASE + '/rutas/seguridad');
     const segAbierta = (await page.locator('#titulo-pronto').count()) === 0;
-    ok(`${id}: las 8 rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
+    ok(`${id}: las rutas están disponibles sin «Próximamente»`, datosAbierta && segAbierta);
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
@@ -2085,6 +2085,13 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       const dentro = await marco.locator(':root').evaluate((r) => r.scrollWidth - r.clientWidth);
       ok(`${id}: ${donde}: sin scroll horizontal`, fuera <= 0 && dentro <= 0, `${fuera}px, ${dentro}px`);
+      // El código de colores va justo debajo del cuadro donde se escribe, y cada panel tiene sitio para leerse.
+      const caja = await marco.locator(':root').evaluate((r) => {
+        const de = (s) => r.querySelector(s).getBoundingClientRect();
+        const [c, t, n] = [de('#colores'), de('#codigo'), de('#numeros')];
+        return { calza: Math.max(Math.abs(c.top - t.top), Math.abs(c.left - t.left), Math.abs(c.width - t.width), Math.abs(c.top - n.top)), editor: de('#editor').height, resultado: de('#res-cuerpo').height };
+      });
+      ok(`${id}: ${donde}: el código calza y los paneles tienen sitio`, caja.calza < 1 && (caja.editor >= 150 || vista.isMobile) && Math.max(caja.editor, caja.resultado) >= 150 && (caja.resultado >= 150 || vista.isMobile), JSON.stringify(caja));
       if (!vista.isMobile) return;
       const bajos = await marco.locator('button, summary').evaluateAll((bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()));
       ok(`${id}: ${donde}: todo lo que se pulsa mide 44 px`, bajos.length === 0, bajos.join(', '));
@@ -2192,8 +2199,9 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       await sinRed.close();
     }
 
-    await page.click('#boton-tema');
-    await captura('mutacion-claro');
+    await page.evaluate(() => document.getElementById('boton-tema').click()); // en el teléfono va escondido mientras se practica
+    await medidas('mutación, otro tema');
+    await captura('mutacion-otro-tema');
     const graves = errores.filter((t) => !t.includes('NS_BINDING_ABORTED') && !/data:/.test(t));
     ok(`${id}: consola sin errores`, graves.length === 0, graves.join(' | '));
     await ctx.close();

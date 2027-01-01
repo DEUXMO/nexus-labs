@@ -352,7 +352,12 @@
     if (!motorListo) {
       avance = 0;
       motorListo = pedir({ tipo: 'preparar' });
-      motorListo.catch(function () { motorListo = null; });
+      motorListo.catch(function () {
+        // Una carga a medias de Python no se puede repetir en el mismo trabajador: el próximo intento empieza en otro.
+        motorListo = null;
+        if (trabajador) trabajador.terminate();
+        trabajador = null;
+      });
     }
     return motorListo;
   }
