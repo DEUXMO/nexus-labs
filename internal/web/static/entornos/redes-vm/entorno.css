@@ -1,0 +1,93 @@
+/* Encima de linux-vm/entorno.css: el mapa de equipos y las pestañas del laboratorio de Redes (Etapa 38). */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root, [data-theme="oscuro"] { --redes: #e879f9; --redes-fondo: #2a1533; --exito-fondo: #10291c; --error-fondo: #33161b; --aviso-texto: #fcd34d; --aviso-fondo: #2b210d; }
+[data-theme="claro"] { --redes: #a21caf; --redes-fondo: #fae8ff; --exito-fondo: #dcfce7; --error-fondo: #fee2e2; --aviso-texto: #854d0e; --aviso-fondo: #fef3c7; }
+
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; font-variant-ligatures: none; overflow-wrap: anywhere; }
+
+/* ---------- Mapa ---------- */
+.mapa { flex: none; padding: 8px 12px 10px; border-bottom: 1px solid var(--linea); background: var(--superficie); }
+.mapa-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 28px; }
+.mapa h2 { margin: 0; font-size: 0.9rem; }
+.pill { padding: 2px 10px; border: 1px solid var(--borde-control); border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.pill[data-nivel="ok"] { border-color: var(--exito-texto); background: var(--exito-fondo); color: var(--exito-texto); }
+.pill[data-nivel="error"] { border-color: var(--error-texto); background: var(--error-fondo); color: var(--error-texto); }
+#dibujo { display: block; width: 100%; max-width: 940px; height: auto; margin: 4px auto; }
+#dibujo.rejilla { max-width: 420px; }
+#dibujo text { fill: var(--texto); font: 700 11px "JetBrains Mono", ui-monospace, monospace; text-anchor: middle; }
+#dibujo .nombre { font-size: 14px; font-weight: 800; }
+#dibujo .ip { fill: var(--redes); }
+#dibujo .papel { fill: var(--secundario); font: 600 11px "Plus Jakarta Sans", system-ui, sans-serif; }
+#dibujo .papel[data-nivel="ok"] { fill: var(--exito-texto); }
+#dibujo .papel[data-nivel="aviso"] { fill: var(--aviso-texto); }
+#dibujo rect { fill: var(--superficie-elevada); stroke: var(--borde-control); stroke-width: 1.5; }
+#dibujo .elegido rect { stroke: var(--redes); stroke-width: 2.6; }
+#dibujo line { stroke: var(--redes); stroke-width: 2.4; }
+#dibujo line[data-nivel="error"] { stroke: var(--error-texto); stroke-dasharray: 6 4; }
+#dibujo .corte { fill: var(--error-texto); stroke: var(--superficie); stroke-width: 5; paint-order: stroke; font-size: 16px; font-weight: 800; }
+.inspeccionar { display: flex; flex-wrap: wrap; gap: 6px; }
+.inspeccionar button { min-height: 32px; padding: 0 12px; border: 1px solid var(--borde-control); border-radius: 999px; background: var(--superficie-elevada); color: var(--texto); font: 600 0.78rem "JetBrains Mono", ui-monospace, monospace; cursor: pointer; }
+.inspeccionar button[aria-pressed="true"] { border-color: var(--redes); background: var(--redes-fondo); color: var(--redes); }
+
+/* ---------- Banco de trabajo ---------- */
+.banco { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.vm-cab { flex-wrap: wrap; padding: 0 12px; }
+.vistas { display: flex; overflow-x: auto; }
+[role="tab"] { min-height: 44px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--secundario); font: 600 0.86rem "Plus Jakarta Sans", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+[role="tab"][aria-selected="true"] { border-bottom-color: var(--redes); color: var(--texto); }
+#tab-mapa { display: none; }
+button:focus-visible, .panel:focus-visible, .tabla:focus-visible { outline: 2px solid var(--senal); outline-offset: -2px; }
+.panel { flex: 1; min-height: 0; }
+.panel-terminal { display: flex; flex-direction: column; }
+.panel-datos { padding: 12px; overflow: auto; }
+.aviso { flex: none; padding: 8px 12px; border-top: 1px solid var(--linea); background: var(--superficie); color: var(--secundario); font-size: 0.82rem; line-height: 1.45; }
+.aviso strong { color: var(--texto); }
+.aviso[data-nivel="ok"] { background: var(--exito-fondo); } .aviso[data-nivel="ok"] strong { color: var(--exito-texto); }
+.aviso[data-nivel="error"] { background: var(--error-fondo); } .aviso[data-nivel="error"] strong { color: var(--error-texto); }
+.aviso[data-nivel="aviso"] { background: var(--aviso-fondo); } .aviso[data-nivel="aviso"] strong { color: var(--aviso-texto); }
+.aviso:not([data-nivel="neutro"]) { color: var(--texto); }
+/* Con teclado físico sobran las teclas, pero las órdenes siguen siendo útiles. */
+@media (pointer: fine) { .vm-atajos { display: flex; } .vm-atajos .tecla { display: none; } }
+
+/* ---------- Tablas ---------- */
+.tabla { margin-bottom: 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); overflow-x: auto; }
+.tabla table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.tabla caption { padding: 8px 12px; color: var(--secundario); text-align: left; }
+.tabla th, .tabla td { padding: 7px 12px; border-top: 1px solid var(--linea); text-align: left; }
+.tabla thead th { color: var(--secundario); font-size: 0.76rem; }
+.tabla tbody th, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+.nota { margin: 0 0 12px; color: var(--secundario); font-size: 0.84rem; line-height: 1.5; }
+.captura { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 12px; align-items: start; }
+.ver { min-height: 32px; min-width: 64px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie-elevada); color: var(--texto); font: 600 0.78rem "Plus Jakarta Sans", system-ui, sans-serif; cursor: pointer; }
+.ver[aria-pressed="true"] { border-color: var(--redes); background: var(--redes-fondo); color: var(--redes); }
+.ficha { padding: 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); font-size: 0.84rem; line-height: 1.5; }
+.ficha h3 { margin: 0 0 8px; font-size: 0.9rem; }
+.ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; }
+.ficha dt { color: var(--secundario); }
+.ficha dd { margin: 0; overflow-wrap: anywhere; }
+.ficha p { margin: 0; }
+
+@media (max-width: 719px) {
+  /* En el teléfono el mapa es una pestaña más: así la terminal no se queda sin sitio con el teclado abierto. */
+  .taller-vm { flex-direction: column-reverse; }
+  .mapa { display: none; flex: 1; min-height: 0; overflow: auto; border: 0; }
+  [data-vista="mapa"] .mapa { display: block; }
+  [data-vista="mapa"] .banco { flex: none; }
+  #tab-mapa { display: block; }
+  .vm-cab { padding: 0; }
+  .vistas { flex: 1 0 100%; }
+  .vistas button { flex: 1; padding: 0 8px; }
+  .vm-estado { padding: 4px 12px; }
+  .vm-estado[data-nivel="ok"] { display: none; }
+  .inspeccionar button, .ver { min-height: 44px; }
+  .captura { grid-template-columns: minmax(0, 1fr); }
+  .captura .ficha { order: -1; }
+}

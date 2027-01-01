@@ -1,0 +1,80 @@
+{
+  "id": "RED-9",
+  "nombre": "DNS, HTTP y cifrado TLS",
+  "pasos": [
+    "Registros A y AAAA",
+    "Alias y TTL",
+    "Cabeceras HTTP",
+    "Certificados"
+  ],
+  "retos": [
+    {
+      "id": "RED-9.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un nombre, dos direcciones",
+      "explicacion": "Los equipos usan números y las personas, nombres. El **DNS** los une: le preguntas a un servidor y te contesta con un **registro**.\n\nEl registro `A` guarda la dirección IPv4 y el `AAAA`, la IPv6. Un nombre puede tener los dos.\n\nEn el laboratorio, el servidor de nombres está en `internet`. Los nombres acaban en `.test`, una terminación reservada para pruebas.",
+      "ejemplo": "sudo ip netns exec casa nslookup -type=a correo.nexus.test\nsudo ip netns exec casa nslookup -type=aaaa correo.nexus.test",
+      "tarea": "Desde **casa**, averigua la dirección IPv4 y la IPv6 de `www.nexus.test` y guarda las dos en `respuesta.txt`, separadas por un espacio.",
+      "pista": "Haz dos preguntas, con `-type=a` y con `-type=aaaa`. La dirección va en `Address`, debajo de `Name`. La de arriba es la del servidor DNS.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-9.1.1"
+      },
+      "exito": "El mismo nombre sirve para los dos mundos: el programa elige cuál usar."
+    },
+    {
+      "id": "RED-9.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Un nombre que apunta a otro",
+      "explicacion": "Un registro `CNAME` no guarda una dirección, sino **otro nombre**: es un alias. Si la dirección cambia, se cambia en un solo sitio.\n\nCada respuesta trae un **TTL**: cuántos segundos se puede guardar antes de volver a preguntar. Por eso un cambio de DNS no se ve a la vez en todas partes.\n\nEl TTL se ve capturando la respuesta con `-vv`. `[1m]` es un minuto.",
+      "ejemplo": "sudo ip netns exec casa nslookup -type=cname blog.nexus.test\n# y en la captura:\nsudo ip netns exec router tcpdump -i eth0 -nn -vv -c 2 'udp port 53'",
+      "tarea": "`tienda.nexus.test` es un alias. ¿De qué **nombre**? Guárdalo en `respuesta.txt`.",
+      "pista": "`sudo ip netns exec casa nslookup -type=cname tienda.nexus.test` y copia lo que va después de `canonical name =`.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-9.2.1"
+      },
+      "exito": "La tienda no tiene dirección propia: usa la de www."
+    },
+    {
+      "id": "RED-9.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Lo que dice la respuesta antes del contenido",
+      "explicacion": "Una respuesta HTTP empieza con un **código** y unas **cabeceras**. El código resume qué pasó: 200 bien, 301 se mudó, 404 no existe, 500 falló el servidor.\n\nLas cabeceras dan los detalles, una por línea: `Content-Type` dice qué es, `Cache-Control` si se puede guardar y `Location` a dónde se mudó.\n\n`curl -I` pide solo las cabeceras. Con `-s` no enseña el avance de la descarga.",
+      "ejemplo": "sudo ip netns exec casa curl -sI http://www.nexus.test/salud\n# HTTP/1.1 200 OK\n# Cache-Control: no-store",
+      "tarea": "Pide las cabeceras de `http://www.nexus.test/catalogo`, **sin barra al final**, y guárdalas en `cabeceras.txt`. Después guarda en `respuesta.txt` la dirección a la que te manda.",
+      "pista": "Añade `> cabeceras.txt` al final de la orden. Léelas con `cat cabeceras.txt`: la dirección nueva va en `Location`.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-9.3.1"
+      },
+      "exito": "Un 301 no es un error: es el servidor diciéndote la dirección buena."
+    },
+    {
+      "id": "RED-9.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El certificado que caducó",
+      "explicacion": "Con **HTTPS** la conexión va cifrada con TLS. Antes, el servidor enseña un **certificado**: dice su nombre, hasta cuándo vale y qué autoridad lo firma. Si algo no cuadra, el navegador avisa.\n\n`openssl s_client` abre la conexión y `openssl x509` lee el certificado. `-servername` dice qué sitio quieres, porque un mismo servidor puede tener varios. El `echo |` del principio cierra la conexión al terminar.",
+      "ejemplo": "echo | sudo ip netns exec casa openssl s_client \\\n  -connect www.nexus.test:443 -servername www.nexus.test 2>/dev/null \\\n  | openssl x509 -noout -subject -issuer -dates",
+      "tarea": "`https://viejo.nexus.test/` da error. Lee su certificado y guarda en `certificado.txt` su nombre (`-subject`) y su fecha de vencimiento (`-enddate`).",
+      "pista": "Cambia `www` por `viejo` en los dos sitios, usa `-noout -subject -enddate` y termina con `> certificado.txt`.",
+      "escenario": {
+        "escena": "nat"
+      },
+      "comprobar": {
+        "validador": "RED-9.4.1"
+      },
+      "exito": "Venció el 1 de enero de 2025. El cifrado funciona, pero ya nadie responde por ese nombre."
+    }
+  ]
+}

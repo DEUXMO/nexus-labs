@@ -38,6 +38,8 @@ type motorReal struct {
 	Arranque string `json:"arranque"`
 	Alcance  string `json:"alcance"`
 	Limites  string `json:"limites"`
+	// EnAula dice que el aula enseña cuánto descarga y qué hacer si falla; quien no lo pide lo enseña él mismo (QA).
+	EnAula bool `json:"en_aula"`
 }
 
 const cspPerfilEstricto = "default-src 'self'; " +

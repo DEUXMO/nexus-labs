@@ -9,7 +9,11 @@
 //   base                            carpeta donde está emulador-0.5.530/
 //   pantalla, estadoEl, atajos      elementos de la página
 //   preparar(m, vm)                 opcional: deja listo el escenario del reto antes de repetir lo escrito
-//   alCallar(vm)                    opcional: la consola terminó de responder a un Enter
+//   alCallar(vm, turno)             opcional: la consola terminó de responder a un Enter. turno.texto es lo que
+//                                   salió desde ese Enter y turno.cortada, los segundos si hubo que pararla
+//   corte                           opcional: segundos que puede tardar una orden antes de pulsar Ctrl+C por el alumno
+//   repetir(linea)                  opcional: si esa orden guardada se repite al volver al reto (todas, si falta)
+//   alLimpiar(vm)                   opcional: se vació la pantalla o empezó otro reto
 //   validar(id, vm)                 revisa el reto → promesa de { ok, msg }
 // })
 (function (root) {
@@ -76,6 +80,9 @@
     var tInicio = performance.now();
     var tUltima = 0;         // última vez que la consola escribió algo
     var cola = '';           // lo último que escribió
+    var salida = '';         // todo lo que salió en este reto, con tope
+    var desdeEnter = 0;      // dónde empieza en «salida» la respuesta al último Enter
+    var tTecla = 0;          // última tecla del alumno
     var vm = {};
 
     function ponerEstado(texto, nivel) {
@@ -153,13 +160,21 @@
     }
 
     // ---------- Lo que escribe el alumno ----------
-    // La consola terminó de responder cuando vuelve a mostrar el indicador («$ ») y lleva un rato sin escribir.
+    // La consola terminó de responder cuando vuelve a mostrar el indicador («$ ») y lleva un rato sin escribir. Detrás
+    // del indicador pueden ir códigos de la terminal, como «\x1b[J» si cambió de tamaño (al abrir el teclado del teléfono).
     // Un programa que se queda esperando no lo muestra: a los 8 s se sigue adelante.
     var turno = 0;
     var esperando = false;
     var ocupada = Promise.resolve();
-    function esperarCalma() {
+    function olvidarSalida() {
+      salida = '';
+      desdeEnter = 0;
+      if (op.alLimpiar) op.alLimpiar(vm);
+    }
+    // «repitiendo»: se están volviendo a escribir órdenes guardadas; juntas pueden tardar más que una sola.
+    function esperarCalma(repitiendo) {
       var mio = ++turno;
+      var cortada = 0;       // cuándo se pulsó Ctrl+C por él
       var desde = performance.now();
       tUltima = desde;
       cola = '';
@@ -168,7 +183,18 @@
         (function mirar() {
           if (mio !== turno) { ok(ocupada); return; }
           var ahora = performance.now();
-          if ((ahora - tUltima > 400 && /\$ (\x1b\[6n)?$/.test(cola)) || ahora - Math.max(desde, tUltima) > 8000) { esperando = false; ok(); if (op.alCallar) op.alCallar(vm); return; }
+          var callada = ahora - tUltima > 400 && /\$ (\x1b\[[0-9;]*[A-Za-z])*$/.test(cola);
+          if (op.corte && !callada && !cortada && ahora - Math.max(repitiendo ? tUltima : desde, tTecla) > op.corte * 1000) {
+            cortada = ahora;
+            enviarSerie(0, '\x03');
+          }
+          var rendirse = op.corte ? cortada && ahora - cortada > 3000 : ahora - Math.max(desde, tUltima) > 8000;
+          if (callada || rendirse) {
+            esperando = false;
+            ok();
+            if (op.alCallar) op.alCallar(vm, { texto: salida.slice(desdeEnter), cortada: cortada ? op.corte : 0 });
+            return;
+          }
           setTimeout(mirar, 100);
         })();
       });
@@ -177,7 +203,9 @@
 
     term.onData(function (d) {
       enviarSerie(0, d);
+      tTecla = performance.now();
       if (d.indexOf('\r') >= 0) {
+        desdeEnter = salida.length;
         clearTimeout(guardarPendiente);
         guardarPendiente = setTimeout(guardarHistorial, 600);
         esperarCalma();
@@ -263,7 +291,9 @@
           emu.add_listener('serial0-output-byte', function (b) {
             porPintar.push(b);
             tUltima = performance.now();
-            cola = (cola + String.fromCharCode(b)).slice(-12);
+            cola = (cola + String.fromCharCode(b)).slice(-40);
+            salida += String.fromCharCode(b);
+            if (salida.length > 400000) { salida = salida.slice(-200000); desdeEnter = Math.max(0, desdeEnter - 200000); }
             if (b === 10 && !esperando) esperarCalma();
             if (!pintando) { pintando = true; requestAnimationFrame(pintar); }
           });
@@ -299,15 +329,16 @@
         return emu.restore_state(estadoLimpio.slice().buffer).then(function () {
           emu.run();
           term.reset();
+          olvidarSalida();
           // El estado guardado trae la hora del día en que se armó: se pone la de ahora.
           return orden('date -s @' + Math.floor(Date.now() / 1000) + ' >/dev/null; stty -F /dev/ttyS0 rows ' + term.rows + ' cols ' + term.cols);
         }).then(function () {
           return op.preparar ? op.preparar(m || {}, vm) : null;
         }).then(function () {
-          var lineas = previo.split(/\r?\n/).filter(function (l) { return l.trim() && l.trim()[0] !== '#'; }).slice(-MAX_HISTORIAL);
+          var lineas = previo.split(/\r?\n/).filter(function (l) { return l.trim() && l.trim()[0] !== '#' && (!op.repetir || op.repetir(l)); }).slice(-MAX_HISTORIAL);
           // Ctrl+L limpia y vuelve a mostrar el indicador; después se repiten los comandos guardados.
           enviarSerie(0, '\x0c' + lineas.map(function (l) { return l + '\r'; }).join(''));
-          esperarCalma();
+          esperarCalma(true);
           if (m && m.escenario && !op.preparar) term.write('\r\n(Este reto trae archivos propios que la terminal real todavía no prepara.)\r\n');
           ponerEstado('Lista', 'ok');
           avisar('accion', { texto: 'Limpiar' });
@@ -343,13 +374,14 @@
         case 'cargar': cargarReto(m); break;
         case 'comprobar': comprobar(); break;
         case 'ejecutar': avisar('salida', { texto: '', error: null }); break;
-        case 'accion': term.clear(); term.focus(); break;
+        case 'accion': term.clear(); olvidarSalida(); term.focus(); break;
         case 'enfocar': term.focus(); break;
         case 'ping': avisar('listo', { capacidades: CAPACIDADES }); break;
       }
     });
 
     vm.orden = orden;
+    vm.salida = function () { return salida; };
     vm.ajustar = ajustar;
     vm.enfocar = function () { term.focus(); };
     vm.escribir = function (t) { term.input(t, true); term.focus(); };

@@ -21,15 +21,15 @@ func rutasDePrueba(hechos ...int) []rutaInicio {
 }
 
 func TestCalcularRadar(t *testing.T) {
-	v := calcularRadar(rutasDePrueba(10, 5, 0, 0, 0, 0, 0, 0, 0), "web")
-	if v.NivelesHechos != 15 || v.TotalNiveles != 90 || v.Porcentaje != 16 || v.RutasCompletas != 1 {
+	v := calcularRadar(rutasDePrueba(10, 5, 0, 0, 0, 0, 0, 0, 0, 0), "web")
+	if v.NivelesHechos != 15 || v.TotalNiveles != 100 || v.Porcentaje != 15 || v.RutasCompletas != 1 {
 		t.Errorf("totales: %+v", v)
 	}
 	// Completa: en la punta de su eje, que es el de arriba. A medias: a mitad de camino.
 	if e := v.Ejes[0]; e.X != "210.0" || e.Y != "80.0" || e.X != e.BordeX || e.Y != e.BordeY || e.Porcentaje != 100 {
 		t.Errorf("programación: %+v", e)
 	}
-	if e := v.Ejes[1]; e.X != "246.6" || e.Y != "150.3" || !e.Elegido || e.Corto != "Web" || e.Ancla != "start" {
+	if e := v.Ejes[1]; e.X != "243.5" || e.Y != "147.9" || !e.Elegido || e.Corto != "Web" || e.Ancla != "start" {
 		t.Errorf("web: %+v", e)
 	}
 	if e := v.Ejes[2]; e.Porcentaje != 0 || e.X == "210.0" {
@@ -38,7 +38,7 @@ func TestCalcularRadar(t *testing.T) {
 	if len(strings.Fields(v.Forma)) != len(Rutas) || len(v.Anillos) != 4 {
 		t.Errorf("forma %q, anillos %d", v.Forma, len(v.Anillos))
 	}
-	if v := calcularRadar(rutasDePrueba(10, 10, 10, 10, 10, 10, 10, 10, 10), "git"); v.RutasCompletas != 9 || v.Porcentaje != 100 {
+	if v := calcularRadar(rutasDePrueba(10, 10, 10, 10, 10, 10, 10, 10, 10, 10), "git"); v.RutasCompletas != 10 || v.Porcentaje != 100 {
 		t.Errorf("todo completo: %+v", v)
 	}
 }
@@ -51,7 +51,7 @@ func TestRadarEnElInicio(t *testing.T) {
 	n := navegadorConFlags(t, "aula,entorno-programacion,entorno-git,radar")
 	n.entrarComoAna()
 	n.escoger("py")
-	n.debe("/inicio", []string{"Tu radar crece con cada nivel", "Empezar Programación · Nivel 1", `id="eje-1" autocomplete="off" checked`, "0 / 9"}, []string{"Completaste las"})
+	n.debe("/inicio", []string{"Tu radar crece con cada nivel", "Empezar Programación · Nivel 1", `id="eje-1" autocomplete="off" checked`, "0 / 10"}, []string{"Completaste las"})
 	for i := 1; i <= 12; i++ {
 		reto := fmt.Sprintf("LOG-1.%d.%d", (i-1)/3+1, (i-1)%3+1)
 		if res, _ := n.post("/aula/programacion/"+reto+"/completado", url.Values{"codigo": {"print(1)"}}); res.StatusCode != http.StatusOK {

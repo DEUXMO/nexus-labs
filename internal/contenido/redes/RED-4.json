@@ -1,0 +1,80 @@
+{
+  "id": "RED-4",
+  "nombre": "Tablas de rutas y saltos",
+  "pasos": [
+    "Leer la tabla",
+    "La puerta por defecto",
+    "La ruta de vuelta",
+    "Reenviar"
+  ],
+  "retos": [
+    {
+      "id": "RED-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Por dónde sale casa?",
+      "explicacion": "La **tabla de rutas** dice por dónde se va a cada sitio. Cada línea es un destino. `default` vale para todo lo que no aparece en otra línea.\n\n`via` es la **puerta**: el vecino al que se le entrega el paquete para que lo siga llevando. Si una línea no tiene `via`, el destino está en el mismo cable.\n\n`ip route get` responde por un destino concreto.",
+      "ejemplo": "sudo ip netns exec router ip route\nsudo ip netns exec router ip route get 203.0.113.10\n# 203.0.113.10 via 198.51.100.1 dev eth1 …",
+      "tarea": "¿A qué vecino le entrega **casa** lo que va para `203.0.113.10`? Guarda su dirección en `respuesta.txt`.",
+      "pista": "`sudo ip netns exec casa ip route get 203.0.113.10` y copia lo que va después de `via`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-4.1.1"
+      },
+      "exito": "Casa no sabe llegar a web: solo sabe a quién pasarle el paquete."
+    },
+    {
+      "id": "RED-4.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Sin puerta no hay salida",
+      "explicacion": "Sin ruta por defecto, un equipo solo llega a lo que tiene en su propio cable. Para lo demás contesta `Network unreachable`: el paquete **ni siquiera sale**.\n\nLa puerta tiene que ser un vecino directo. Poner una que no está en tu red da el error `Nexthop has invalid gateway`.",
+      "ejemplo": "sudo ip -n web route add default via 203.0.113.1",
+      "tarea": "**casa** llega a router, pero a nada más. Ponle su ruta por defecto y comprueba que abre `http://203.0.113.10/salud`.",
+      "pista": "Su puerta es la dirección de router en la red de casa: `10.10.0.1`. Comprueba con `sudo ip netns exec casa curl -s http://203.0.113.10/salud`.",
+      "escenario": {
+        "escena": "sin-salida"
+      },
+      "comprobar": {
+        "validador": "RED-4.2.1"
+      },
+      "exito": "Una línea en la tabla y casa ya llega a todas partes."
+    },
+    {
+      "id": "RED-4.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "La respuesta también necesita camino",
+      "explicacion": "Una ruta sirve en **un solo sentido**. Que casa sepa llegar a web no quiere decir que web sepa volver a casa, y sin respuesta parece que nada funciona.\n\nCada equipo del camino de vuelta necesita saber por dónde se va a `10.10.0.0/24`. No basta con el último.",
+      "ejemplo": "# en EQUIPO: para ir a RED, entrégaselo a PUERTA\nsudo ip -n EQUIPO route add RED via PUERTA",
+      "tarea": "Sin usar NAT, haz que **casa** reciba respuesta de `203.0.113.10`. Añade la ruta hacia `10.10.0.0/24` en **web** y en **internet**.",
+      "pista": "Web se lo entrega a internet (`203.0.113.1`) e internet se lo entrega a router (`198.51.100.2`). Comprueba con `sudo ip netns exec casa ping -c 2 203.0.113.10`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-4.3.1"
+      },
+      "exito": "Ida y vuelta con rutas. En una empresa se hace así; en casa no mandas en los equipos de internet, y por eso existe el NAT."
+    },
+    {
+      "id": "RED-4.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Todo bien escrito y nadie pasa",
+      "explicacion": "Un equipo normal tira los paquetes que no son para él. Un router hace lo contrario: los **reenvía**. En Linux esa decisión es un interruptor, `net.ipv4.ip_forward`, y suele venir apagado.\n\nCon él apagado las direcciones y las rutas se ven perfectas, y aun así nada cruza.",
+      "ejemplo": "sudo ip netns exec internet sysctl net.ipv4.ip_forward\n# net.ipv4.ip_forward = 1\nsudo ip netns exec internet sysctl -w net.ipv4.ip_forward=1",
+      "tarea": "**casa** llega a router, pero no pasa de ahí. Mira si **router** reenvía y arréglalo.",
+      "pista": "Con `sysctl net.ipv4.ip_forward` lo lees y con `sysctl -w net.ipv4.ip_forward=1` lo enciendes. Siempre dentro de router.",
+      "escenario": {
+        "escena": "sin-reenvio"
+      },
+      "comprobar": {
+        "validador": "RED-4.4.1"
+      },
+      "exito": "Ese interruptor es lo que convierte un Linux cualquiera en un router."
+    }
+  ]
+}

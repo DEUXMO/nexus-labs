@@ -1,0 +1,80 @@
+{
+  "id": "RED-3",
+  "nombre": "IPv6 y coexistencia",
+  "pasos": [
+    "La dirección que ya estaba",
+    "Una red IPv6",
+    "Escribirla corta",
+    "Las dos a la vez"
+  ],
+  "retos": [
+    {
+      "id": "RED-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "La dirección que nadie puso",
+      "explicacion": "IPv6 usa direcciones mucho más largas: 128 bits en lugar de 32, escritos en grupos separados por `:`.\n\nCada interfaz encendida se pone sola una dirección que empieza por `fe80::`. Es la de **enlace local**: solo vale dentro de ese cable y no cruza ningún router.\n\nComo `fe80::` existe en todos los cables, al usarla hay que decir por cuál sales: `%eth0`.",
+      "ejemplo": "sudo ip netns exec web ip -6 -br addr\nsudo ip netns exec web ping -6 -c 2 fe80::1234%eth0",
+      "tarea": "Busca la dirección `fe80::` de `eth0` en **router**, prueba a hacerle `ping -6` desde **casa** y guárdala en `respuesta.txt`.",
+      "pista": "`sudo ip netns exec router ip -6 -br addr`. La de `eth0`, no la de `eth1`. En el ping se escribe seguida de `%eth0`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-3.1.1"
+      },
+      "exito": "Nadie la configuró y ya funciona: con ella se encuentran los vecinos en IPv6."
+    },
+    {
+      "id": "RED-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Tu primera red IPv6",
+      "explicacion": "Para salir del cable hace falta una dirección **global**. Aquí usamos `2001:db8::/32`, un bloque reservado para ejemplos: no es de nadie en internet.\n\nCasi todas las redes IPv6 son `/64`: la primera mitad es la red y la segunda, el equipo. No hay que contar bits como en IPv4.\n\nUna interfaz puede tener varias direcciones a la vez, así que la IPv4 y la `fe80::` se quedan.",
+      "ejemplo": "sudo ip -n internet addr add 2001:db8:99::1/64 dev eth1\nsudo ip netns exec web ping -6 -c 2 2001:db8:99::1",
+      "tarea": "Pon `2001:db8:10::2/64` en `eth0` de **casa** y `2001:db8:10::1/64` en `eth0` de **router**. Comprueba que casa llega a router.",
+      "pista": "Es el mismo `ip addr add` de IPv4. Si el primer ping falla, repite: IPv6 tarda un segundo en comprobar que nadie más usa esa dirección.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-3.2.1"
+      },
+      "exito": "Casa y router hablan ahora por IPv4 y por IPv6, en el mismo cable."
+    },
+    {
+      "id": "RED-3.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Ocho grupos, escritos cortos",
+      "explicacion": "Una dirección IPv6 tiene ocho grupos. Hay dos reglas para acortarla:\n\n**Uno:** los ceros de la **izquierda** de cada grupo sobran. `0db8` es `db8`, pero `0010` es `10`, no `1`.\n**Dos:** una fila de grupos en cero se cambia por `::`. Solo **una vez**, porque con dos no se sabría cuántos grupos faltan en cada sitio.",
+      "ejemplo": "2001:0db8:0000:0000:0000:0000:00a0:0005\n2001:db8:0:0:0:0:a0:5     # sin ceros a la izquierda\n2001:db8::a0:5            # la fila de ceros, por ::",
+      "tarea": "Escribe lo más corta posible `2001:0db8:0010:0000:0000:0000:0000:0001` y guárdala en `respuesta.txt`.",
+      "pista": "El tercer grupo es `0010`: se le quitan los dos ceros de la izquierda, el de la derecha se queda.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-3.3.1"
+      },
+      "exito": "Es la dirección de router en la red IPv6 del laboratorio."
+    },
+    {
+      "id": "RED-3.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Por IPv4 sí, por IPv6 no",
+      "explicacion": "Muchas redes llevan las dos a la vez: se llama **doble pila**. Son dos mundos separados, cada uno con sus direcciones y **su propia tabla de rutas**. Que IPv4 tenga salida no le sirve a IPv6.\n\nCon `ip -6 route` ves las rutas de IPv6. En una dirección web, la IPv6 va entre corchetes para no confundir sus `:` con el puerto.",
+      "ejemplo": "sudo ip netns exec web ip -6 route\nsudo ip -n web -6 route add default via 2001:db8:113::1\nsudo ip netns exec web curl -s 'http://[2001:db8:113::10]/salud'",
+      "tarea": "Los cuatro equipos ya tienen IPv6, pero **casa** no llega a `http://[2001:db8:113::10]/salud`. Dale la ruta que le falta, sin romper IPv4.",
+      "pista": "Compara `sudo ip -n casa route` con `sudo ip -n casa -6 route`: en la segunda no hay `default`. Su puerta es `2001:db8:10::1`.",
+      "escenario": {
+        "escena": "seis"
+      },
+      "comprobar": {
+        "validador": "RED-3.4.1"
+      },
+      "exito": "Doble pila completa: casa llega a web por los dos caminos."
+    }
+  ]
+}

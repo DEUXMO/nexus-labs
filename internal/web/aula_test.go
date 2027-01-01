@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/DEUXMO/nexus-labs/internal/contenido"
+	"github.com/DEUXMO/nexus-labs/internal/cuentas"
 	"github.com/DEUXMO/nexus-labs/internal/flags"
 )
 
@@ -1054,5 +1055,50 @@ func TestEntornoQA(t *testing.T) {
 	res, _ = encendido.get("/static/entornos/qa/paquetes-1.0.0/pytest-9.2.0-py3-none-any.whl")
 	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.Header.Get("Access-Control-Allow-Origin") != "*" {
 		t.Errorf("paquete de pytest: %d, %v", res.StatusCode, res.Header)
+	}
+}
+
+// El laboratorio de Redes no tiene simulador: enseña la descarga y el error del motor real, sin ofrecer otro. Apagado,
+// la ruta no existe para los estudiantes, pero quien administra puede probar sus retos.
+func TestEntornoRedes(t *testing.T) {
+	const reto = "/aula/redes/RED-5.2.1"
+	propio := []string{`data-panel-propio="si"`, `data-entorno="redes-vm"`, "/static/entornos/redes-vm/entorno.html", "En tu navegador", "Preparando Laboratorio de Redes…", `id="error-motor"`, "unos 8 MB la primera vez"}
+
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	for _, ruta := range []string{"/aula/redes", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-redes-vm apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
+	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-redes-vm apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, append(propio, "Solo lo ves tú, como administrador.", "<code>entorno-redes-vm</code>"), []string{"simulador ligero", "Simulador"})
+	jefa.debe(reto+"/datos", []string{`"id":"RED-5.2.1"`}, nil)
+	if res, _ := jefa.post(reto+"/completado", nil); res.StatusCode != http.StatusOK {
+		t.Errorf("la administradora no pudo completar el reto: %d", res.StatusCode)
+	}
+	jefa.debe("/admin", []string{`href="/aula/redes/RED-1.1.1">Probarlo en un reto`}, nil)
+
+	encendido := navegadorConFlags(t, "aula,entorno-redes-vm")
+	encendido.entrarComoAna()
+	encendido.debe(reto, propio, []string{"Solo lo ves tú", "simulador ligero", "Simulador"})
+	encendido.debe("/", []string{"<span>10</span>"}, []string{">010<"})
+	res, _ := encendido.get("/static/entornos/redes-vm/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "wasm-unsafe-eval") {
+		t.Errorf("laboratorio de Redes: %d, CSP %q", res.StatusCode, csp)
+	}
+	res, _ = encendido.get("/static/entornos/redes-vm/imagen-1.0.0/estado.zst")
+	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.ContentLength > 10<<20 {
+		t.Errorf("imagen de Redes: %d, %d bytes, %v", res.StatusCode, res.ContentLength, res.Header)
 	}
 }

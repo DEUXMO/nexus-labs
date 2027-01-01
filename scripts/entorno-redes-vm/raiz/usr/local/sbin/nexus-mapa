@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lo que dibuja la página: direcciones, rutas y reglas de cada equipo, en bloques «@@equipo parte».
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+for e in $(ip netns list | cut -d' ' -f1 | sort); do
+  echo "@@$e addr"; ip -n "$e" -br addr
+  echo "@@$e route"; ip -n "$e" route
+  echo "@@$e reenvio"; ip netns exec "$e" cat /proc/sys/net/ipv4/ip_forward
+done
+ip netns list | grep -q '^router\b' || exit 0
+echo "@@router nat"; ip netns exec router iptables -t nat -L POSTROUTING -v -n -x
+echo "@@router filtro"; ip netns exec router iptables -L FORWARD -v -n -x

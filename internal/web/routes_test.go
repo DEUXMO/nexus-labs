@@ -22,8 +22,8 @@ func TestNivelesSeCuentanSolos(t *testing.T) {
 		ultimo := c.Niveles[len(c.Niveles)-1]
 		c.Niveles = append(c.Niveles, &contenido.Nivel{ID: "NUEVO", Nombre: "Nuevo", Retos: ultimo.Retos, Numero: len(c.Niveles) + 1})
 	}
-	if len(antes) != 9 {
-		t.Fatalf("se esperaban 9 rutas, hay %d", len(antes))
+	if len(antes) != 10 {
+		t.Fatalf("se esperaban 10 rutas, hay %d", len(antes))
 	}
 	for _, r := range srv.rutas() {
 		if r.Niveles != antes[r.Slug]+1 {

@@ -1,0 +1,81 @@
+{
+  "id": "RED-1",
+  "nombre": "Interfaces, IP y máscaras CIDR",
+  "pasos": [
+    "Leer direcciones",
+    "Red y difusión",
+    "Asignar una IP",
+    "Máscara equivocada"
+  ],
+  "retos": [
+    {
+      "id": "RED-1.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Qué dirección tiene casa?",
+      "explicacion": "En este laboratorio hay cuatro equipos en línea: `casa`, `router`, `internet` y `web`. Los cuatro viven dentro de la misma máquina Linux, cada uno en su propio **espacio de red**.\n\nPara correr una orden dentro de un equipo se escribe `sudo ip netns exec EQUIPO` y después la orden. `sudo` hace falta porque tocar la red pide permiso.\n\nUna **interfaz** es una conexión de red: `eth0` es el primer cable. `ip -br addr` enseña cada interfaz con su dirección, en corto.",
+      "ejemplo": "sudo ip netns exec router ip -br addr\n# eth0@if4  UP  10.10.0.1/24 …",
+      "despues": "El `@if4` solo dice con qué interfaz está unido el cable. `lo` es el propio equipo hablando consigo mismo.",
+      "tarea": "Busca la dirección IPv4 de `eth0` en **casa**, con su máscara (`/algo`), y guárdala en `respuesta.txt`.",
+      "pista": "Primero `sudo ip netns exec casa ip -br addr`. Después `echo DIRECCION/MASCARA > respuesta.txt`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-1.1.1"
+      },
+      "exito": "Ya sabes mirar dentro de un equipo y leer su dirección."
+    },
+    {
+      "id": "RED-1.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "La primera y la última de la red",
+      "explicacion": "La máscara dice cuántos bits son de la **red**; el resto es para los equipos. Una dirección IPv4 tiene 32 bits, así que `/24` deja 8 bits: 256 direcciones, de `.0` a `.255`.\n\nDos no se pueden usar en un equipo. La primera nombra a la **red** entera y la última es la de **difusión**: lo que se manda ahí llega a todos.\n\nCon `/30` quedan 2 bits: 4 direcciones y solo 2 equipos. Es lo justo para un cable entre dos.",
+      "ejemplo": "# 198.51.100.2/30: bloques de 4 en 4\nred        198.51.100.0\nequipos    198.51.100.1 y 198.51.100.2\ndifusión   198.51.100.3",
+      "tarea": "Un equipo tiene `10.10.0.130/25`. Guarda en `respuesta.txt` su dirección de **red** y la de **difusión**, en ese orden y separadas por un espacio.",
+      "pista": "`/25` deja 7 bits: bloques de 128. Hay dos: de .0 a .127 y de .128 a .255. ¿En cuál cae .130? Puedes comprobarlo con `ipcalc -nb 10.10.0.130/25`.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-1.2.1"
+      },
+      "exito": "Con /25 la red se parte en dos mitades, y cada una tiene su primera y su última dirección."
+    },
+    {
+      "id": "RED-1.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una interfaz nueva con su dirección",
+      "explicacion": "Una interfaz necesita tres cosas: **existir**, tener **dirección** y estar **encendida**.\n\nEl tipo `dummy` es una interfaz de mentira, sin cable. Sirve para practicar y para darle a un equipo una dirección que no dependa de ningún cable.\n\nRecién creada está apagada (`DOWN`). Se enciende con `ip link set … up`.",
+      "ejemplo": "sudo ip netns exec web ip link add lab9 type dummy\nsudo ip netns exec web ip addr add 10.99.0.1/24 dev lab9\nsudo ip netns exec web ip link set lab9 up",
+      "tarea": "En **casa**, crea la interfaz `lab0` de tipo `dummy`, ponle `10.20.0.1/24` y enciéndela.",
+      "pista": "Son las tres órdenes del ejemplo, en el equipo `casa` y con `lab0`. Con la tecla ↑ recuperas la anterior y solo cambias el final.",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "RED-1.3.1"
+      },
+      "exito": "Crear, dar dirección y encender: los tres pasos de cualquier interfaz."
+    },
+    {
+      "id": "RED-1.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Están al lado y no se ven",
+      "explicacion": "Antes de mandar un paquete, el equipo se pregunta: **¿el destino está en mi red?** Lo decide con su máscara. Si cae dentro, lo manda directo; si no, busca una puerta de salida.\n\nPor eso una máscara equivocada engaña: los dos equipos están en el mismo cable, pero uno cree que el otro vive en otra red.",
+      "ejemplo": "sudo ip netns exec web ip addr add 10.99.0.5/24 dev lab9\nsudo ip netns exec web ip addr del 10.99.0.5/25 dev lab9",
+      "tarea": "`casa` tiene `10.10.0.130/25` y no llega a `router` (`10.10.0.1/24`). Cambia la máscara de **casa** para que vuelvan a verse, sin cambiar el número de la dirección.",
+      "pista": "La máscara no se edita: se añade la dirección con `/24` y se quita la que lleva `/25`. Prueba con `sudo ip netns exec casa ping -c 2 10.10.0.1`.",
+      "escenario": {
+        "escena": "mascara"
+      },
+      "comprobar": {
+        "validador": "RED-1.4.1"
+      },
+      "exito": "Misma dirección, otra máscara: ahora casa sabe que router es su vecino."
+    }
+  ]
+}
