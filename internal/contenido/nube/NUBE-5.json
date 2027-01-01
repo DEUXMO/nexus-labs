@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-5",
+  "nombre": "Infraestructura declarativa (IaC)",
+  "pasos": [
+    "Leer un plan",
+    "Declarar y aplicar",
+    "Cambiar la cantidad",
+    "Leer antes de aplicar"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Qué pasaría si…",
+      "explicacion": "Hasta ahora has escrito **órdenes**: haz esto, luego esto. La infraestructura se suele escribir al revés: dices **cómo quieres que quede** y una herramienta calcula los pasos. Eso es **infraestructura como código**, o IaC.\n\nAquí el archivo es `infra.yml` y la herramienta, `nexus-iac`. Su `plan` enseña lo que haría **sin tocar nada**: `+` crear, `~` cambiar, `-` quitar.",
+      "ejemplo": "cat infra.yml\nnexus-iac plan",
+      "tarea": "Mira el plan y guarda en `respuesta.txt` **cuántas cosas crearía**. No apliques nada todavía.",
+      "pista": "La última línea del plan lo resume: «Plan: N por crear…».",
+      "escenario": {
+        "escena": "plan"
+      },
+      "comprobar": {
+        "validador": "NUBE-5.1.1"
+      },
+      "exito": "Dos copias de la tienda y la puerta de entrada. Todavía no existe ninguna."
+    },
+    {
+      "id": "NUBE-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Dilo y aparece",
+      "explicacion": "`nexus-iac apply` hace el plan de verdad: arranca las copias de la tienda y el **proxy**, la puerta por la que entra todo el mundo. Abrir esa puerta pide permisos, así que va con `sudo`.\n\nAl terminar apunta lo que creó en `estado.json`. Ese archivo es su memoria: no lo escribes tú.",
+      "ejemplo": "servicio: tienda-api\nversion: v1.5\nreplicas_min: 1\npuerto_proxy: 9000\nlimite_memoria_mb: 24",
+      "tarea": "Escribe `infra.yml` para tener **2** copias de la versión `v1.4` detrás del puerto `8080`. Aplícalo y comprueba que contesta.",
+      "pista": "En la pestaña Archivos, crea `infra.yml` con la forma del ejemplo. Después, `sudo nexus-iac apply` y `curl localhost:8080/catalogo`.",
+      "escenario": {
+        "escena": "sin-infra"
+      },
+      "comprobar": {
+        "validador": "NUBE-5.2.1"
+      },
+      "exito": "Describiste un resultado y ahora está corriendo, con procesos de verdad."
+    },
+    {
+      "id": "NUBE-5.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Una copia más",
+      "explicacion": "Hay más visitas y quieres otra copia. No arrancas nada a mano: cambias el número en `infra.yml` y aplicas. La herramienta compara y hace **solo lo que falta**.\n\nY si aplicas otra vez, no pasa nada, porque ya está como pediste. A eso se le dice **idempotente**: repetirlo no hace daño.",
+      "ejemplo": "nexus-servicio lista\nnexus-iac plan\n# ✓ Sin cambios: lo que corre coincide con infra.yml",
+      "tarea": "Sube `replicas_min` de 2 a **3** y aplica. Después aplica otra vez y mira qué dice.",
+      "pista": "`sed -i 's/replicas_min: 2/replicas_min: 3/' infra.yml`, o desde la pestaña Archivos.",
+      "escenario": {
+        "escena": "marcha"
+      },
+      "comprobar": {
+        "validador": "NUBE-5.3.1"
+      },
+      "exito": "Las dos copias que había ni se enteraron. La segunda vez no hizo nada, y eso es justo lo que quieres."
+    },
+    {
+      "id": "NUBE-5.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Lee antes de aplicar",
+      "explicacion": "El plan está para leerlo. Lo más peligroso es `± reemplazar`: significa **parar lo que hay y crear otro**. Si es la puerta de entrada, quien esté comprando se queda fuera.\n\nMuchos cortes de servicio empezaron con un plan que nadie leyó.",
+      "ejemplo": "nexus-iac plan\ngit diff infra.yml\ngit log --oneline",
+      "tarea": "Un compañero dejó `infra.yml` preparado para pasar a la versión `v1.5`, pero cambió cosas de más. Mira el plan, deja **solo** el cambio de versión (2 copias, puerto 8080) y aplica.",
+      "pista": "El plan debe decir «0 por crear, 2 por cambiar, 0 por quitar, 0 por reemplazar». Si dice otra cosa, todavía no apliques.",
+      "escenario": {
+        "escena": "cambio-de-mas"
+      },
+      "comprobar": {
+        "validador": "NUBE-5.4.1"
+      },
+      "exito": "Cambió la versión y nada más. La puerta no se cerró ni un segundo."
+    }
+  ]
+}

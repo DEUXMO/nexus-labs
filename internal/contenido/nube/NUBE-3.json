@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-3",
+  "nombre": "Caché, artefactos y matriz",
+  "pasos": [
+    "Una caché",
+    "Un artefacto y su suma",
+    "El paquete alterado",
+    "Una matriz"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "No lo bajes dos veces",
+      "explicacion": "Cada ejecución empieza en limpio, así que vuelve a traer las mismas piezas. Una **caché** las guarda al terminar en verde y las devuelve al empezar la siguiente.\n\nLleva una **clave**. Mientras la clave no cambie, se usa lo guardado tal cual. Si cambian las dependencias, se cambia la clave: `v1` pasa a `v2`.",
+      "ejemplo": "nombre: otro-proyecto\ncache:\n  clave: paquetes-v1\n  rutas: [.cache/paquetes]\netapas:\n  - id: preparar",
+      "tarea": "Añade una caché con la clave `gomod-v1-386` y la ruta `.cache/mod`. Corre el pipeline **dos veces** y mira la diferencia en `preparar`.",
+      "pista": "Va entre `nombre:` y `etapas:`, sin sangría. En la segunda ejecución tiene que decir «caché gomod-v1-386: restaurada».",
+      "escenario": {
+        "escena": "base"
+      },
+      "comprobar": {
+        "validador": "NUBE-3.1.1"
+      },
+      "exito": "La segunda vez no hubo nada que traer. En proyectos grandes, esto ahorra minutos cada día."
+    },
+    {
+      "id": "NUBE-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Un paquete con huella",
+      "explicacion": "La carpeta donde corre el pipeline se borra. Lo que quieras conservar hay que declararlo como **artefacto**.\n\nA cada artefacto se le calcula una suma **SHA-256**: 64 letras y números que salen de su contenido. Si cambia un solo byte, cambia la suma entera. Ojo: demuestra que el archivo es el mismo, no quién lo hizo.",
+      "ejemplo": "sha256sum envio.go > envio.sha256\nsha256sum -c envio.sha256\n# envio.go: OK",
+      "tarea": "Haz que `empaquetar` conserve `dist/tienda.tar.gz` como artefacto y corre el pipeline. Después guarda su suma en `tienda.sha256`.",
+      "pista": "Añade `artefacto: dist/tienda.tar.gz` debajo de la `orden`. La suma: `sha256sum dist/tienda.tar.gz > tienda.sha256`.",
+      "escenario": {
+        "escena": "sin-artefacto"
+      },
+      "comprobar": {
+        "validador": "NUBE-3.2.1"
+      },
+      "exito": "Quien reciba el paquete puede comprobar que es exactamente el que salió de tu pipeline."
+    },
+    {
+      "id": "NUBE-3.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "¿Cuál tocaron?",
+      "explicacion": "Un paquete puede llegar a medias o con algo que nadie pidió. Por eso se publica junto a sus sumas: se recalculan al recibirlo y se comparan.\n\n`sha256sum -c` lee un archivo de sumas y las comprueba todas.",
+      "ejemplo": "cd descargas\ncat SUMAS.txt\ncd ..",
+      "tarea": "En `descargas` hay tres paquetes y las sumas con las que se publicaron. **Uno no coincide.** Guarda su nombre completo en `respuesta.txt`, en tu carpeta personal.",
+      "pista": "`cd descargas && sha256sum -c SUMAS.txt`. El que no coincide dice `FAILED`. Luego vuelve con `cd ~`.",
+      "escenario": {
+        "escena": "descargas"
+      },
+      "comprobar": {
+        "validador": "NUBE-3.3.1"
+      },
+      "exito": "Ese paquete no se instala. Llevaba dentro un archivo que nadie publicó."
+    },
+    {
+      "id": "NUBE-3.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Dos procesadores, una etapa",
+      "explicacion": "Una **matriz** repite la misma etapa con valores distintos. Cada valor llega como una variable: con `GOARCH`, Go construye para otro procesador. Así no copias la etapa dos veces.\n\nEl nombre del archivo debe llevar la variable. Si no, la segunda vuelta pisa a la primera.",
+      "ejemplo": "  - id: pruebas\n    matriz:\n      IDIOMA: [es, en]\n    orden: sh probar.sh $IDIOMA\n    artefacto: informe-$IDIOMA.txt",
+      "tarea": "Haz que `compilar` corra para `386` y para `arm64`, y conserva los dos programas: `dist/tienda-386` y `dist/tienda-arm64`.",
+      "pista": "La orden queda `go build -o dist/tienda-$GOARCH ./cmd/tienda` y el artefacto, `dist/tienda-$GOARCH`.",
+      "escenario": {
+        "escena": "sin-matriz"
+      },
+      "comprobar": {
+        "validador": "NUBE-3.4.1"
+      },
+      "exito": "Una etapa, dos programas: el de tu computador y el de un servidor ARM, de los que hoy alquilan muchas nubes."
+    }
+  ]
+}

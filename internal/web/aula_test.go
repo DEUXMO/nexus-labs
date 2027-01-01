@@ -1102,3 +1102,48 @@ func TestEntornoRedes(t *testing.T) {
 		t.Errorf("imagen de Redes: %d, %d bytes, %v", res.StatusCode, res.ContentLength, res.Header)
 	}
 }
+
+// El laboratorio de Nube no tiene simulador: enseña la descarga y el error del motor real, sin ofrecer otro. Apagado,
+// la ruta no existe para los estudiantes, pero quien administra puede probar sus retos.
+func TestEntornoNube(t *testing.T) {
+	const reto = "/aula/nube/NUBE-2.3.1"
+	propio := []string{`data-panel-propio="si"`, `data-entorno="nube-vm"`, "/static/entornos/nube-vm/entorno.html", "En tu navegador", "Preparando Laboratorio de Nube…", `id="error-motor"`, "unos 11 MB la primera vez"}
+
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	for _, ruta := range []string{"/aula/nube", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-nube-vm apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
+	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-nube-vm apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, append(propio, "Solo lo ves tú, como administrador.", "<code>entorno-nube-vm</code>"), []string{"simulador ligero", "Simulador"})
+	jefa.debe(reto+"/datos", []string{`"id":"NUBE-2.3.1"`}, nil)
+	if res, _ := jefa.post(reto+"/completado", nil); res.StatusCode != http.StatusOK {
+		t.Errorf("la administradora no pudo completar el reto: %d", res.StatusCode)
+	}
+	jefa.debe("/admin", []string{`href="/aula/nube/NUBE-1.1.1">Probarlo en un reto`}, nil)
+
+	encendido := navegadorConFlags(t, "aula,entorno-nube-vm")
+	encendido.entrarComoAna()
+	encendido.debe(reto, propio, []string{"Solo lo ves tú", "simulador ligero", "Simulador"})
+	encendido.debe("/", []string{"<span>11</span>"}, []string{">011<"})
+	res, _ := encendido.get("/static/entornos/nube-vm/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "wasm-unsafe-eval") {
+		t.Errorf("laboratorio de Nube: %d, CSP %q", res.StatusCode, csp)
+	}
+	res, _ = encendido.get("/static/entornos/nube-vm/imagen-1.0.0/estado.zst")
+	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.ContentLength > 10_000_000 {
+		t.Errorf("imagen de Nube: %d, %d bytes, %v", res.StatusCode, res.ContentLength, res.Header)
+	}
+}

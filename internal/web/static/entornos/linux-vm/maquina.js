@@ -13,6 +13,8 @@
 //                                   salió desde ese Enter y turno.cortada, los segundos si hubo que pararla
 //   corte                           opcional: segundos que puede tardar una orden antes de pulsar Ctrl+C por el alumno
 //   repetir(linea)                  opcional: si esa orden guardada se repite al volver al reto (todas, si falta)
+//   adjuntos                        opcional: orden que escribe líneas «#…» para guardar junto al historial. No se repiten:
+//                                   las lee preparar(m, vm) en m.codigo
 //   alLimpiar(vm)                   opcional: se vació la pantalla o empezó otro reto
 //   validar(id, vm)                 revisa el reto → promesa de { ok, msg }
 // })
@@ -215,9 +217,12 @@
     // El borrador del alumno es su historial: al volver al reto se repite sobre el estado limpio.
     function guardarHistorial() {
       var gen = generacionActual;
-      orden('cat /home/alumno/.ash_history 2>/dev/null').then(function (r) {
+      orden('cat /home/alumno/.ash_history 2>/dev/null; ' + (op.adjuntos || 'true')).then(function (r) {
         if (gen !== generacionActual) return;
-        var lineas = r.out.split('\n').filter(function (l) { return l.trim(); }).slice(-MAX_HISTORIAL);
+        var lineas = r.out.split('\n').filter(function (l) { return l.trim(); });
+        var adjuntos = op.adjuntos ? lineas.filter(function (l) { return l[0] === '#'; }) : [];
+        if (op.adjuntos) lineas = lineas.filter(function (l) { return l[0] !== '#'; });
+        lineas = lineas.slice(-MAX_HISTORIAL).concat(adjuntos);
         avisar('cambio', { codigo: lineas.join('\n'), generacion: gen });
       }).catch(function () {});
     }
@@ -382,6 +387,7 @@
 
     vm.orden = orden;
     vm.salida = function () { return salida; };
+    vm.libre = function () { return ocupada; }; // promesa: la última orden terminó
     vm.ajustar = ajustar;
     vm.enfocar = function () { term.focus(); };
     vm.escribir = function (t) { term.input(t, true); term.focus(); };

@@ -181,7 +181,7 @@ func TestDesactivarElModulo(t *testing.T) {
 	admin.cambiar("lenguaje:programacion/cob", "no", "aviso=visibilidad")
 	admin.debe("/admin?confirmar=ruta:programacion", []string{`admin-modulo" open`, "Desactivar todo el módulo <strong>Programación</strong>"}, nil)
 	admin.cambiar("ruta:programacion", "no", "abrir=programacion&aviso=visibilidad")
-	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "6 guardados activos", fmt.Sprintf("%d en pausa (6 guardados)", totalLenguajes(s)), "1 de 10", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
+	admin.debe("/admin?abrir=programacion&confirmar=lenguaje:programacion/py", []string{"Módulo en pausa: ningún estudiante ve Programación ahora", "En pausa (activo)", "6 guardados activos", fmt.Sprintf("%d en pausa (6 guardados)", totalLenguajes(s)), "1 de 11", "Jefa desactivó el módulo completo <strong>Programación</strong>."}, []string{"Confirmar desactivar"})
 	admin.cambiar("lenguaje:programacion/js", "no", "error=modulo-pausa")
 
 	visita := &navegador{t: t, h: s.Handler()}
@@ -263,7 +263,7 @@ func TestPanelSinBase(t *testing.T) {
 	n := &navegador{t: t, h: s.Handler(), cookie: cookie}
 	n.debe("/admin?abrir=programacion", []string{"PostgreSQL sin respuesta.", "Reintentar conexión", "Interruptores bloqueados"}, nil)
 	_, body := n.get("/admin?abrir=programacion")
-	if hay, bloqueados := strings.Count(body, `class="admin-interruptor"`), strings.Count(body, `disabled></button>`); hay != 10+totalLenguajes(s) || bloqueados != hay {
+	if hay, bloqueados := strings.Count(body, `class="admin-interruptor"`), strings.Count(body, `disabled></button>`); hay != 11+totalLenguajes(s) || bloqueados != hay {
 		t.Errorf("%d interruptores, %d bloqueados", hay, bloqueados)
 	}
 	n.cambiar("ruta:programacion", "no", "error=sin-guardar")

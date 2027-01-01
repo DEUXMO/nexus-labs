@@ -1,0 +1,80 @@
+{
+  "id": "NUBE-7",
+  "nombre": "Sondeos /healthz y /readyz",
+  "pasos": [
+    "Dos preguntas",
+    "Vivo, pero no listo",
+    "Esperar sin adivinar",
+    "Vivo y colgado"
+  ],
+  "retos": [
+    {
+      "id": "NUBE-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Estás vivo? ¿Estás listo?",
+      "explicacion": "Un servicio puede estar encendido y aun así no poder atender. Por eso se le hacen dos preguntas distintas:\n\n- `/healthz`: ¿estás **vivo**? El programa corre y contesta.\n- `/readyz`: ¿estás **listo**? Además, tiene todo lo que necesita.\n\nSe responde con un código: `200` es sí y `503`, ahora no. El proxy solo manda visitas a quien está listo.",
+      "ejemplo": "curl -i localhost:8081/healthz\ncurl -i localhost:8081/readyz",
+      "tarea": "En `:8082` corre la copia nueva, llamada **verde**. Hazle las dos preguntas y guarda en `respuesta.txt` los dos códigos, primero el de `/healthz` y después el de `/readyz`.",
+      "pista": "Con `curl -i`, el código sale en la primera línea: `HTTP/1.1 503`. Escríbelos en una línea: `echo 111 222 > respuesta.txt`.",
+      "escenario": {
+        "escena": "verde-fria"
+      },
+      "comprobar": {
+        "validador": "NUBE-7.1.1"
+      },
+      "exito": "Viva, pero no lista. El proxy hace bien en no mandarle a nadie."
+    },
+    {
+      "id": "NUBE-7.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "Reiniciar no arregla esto",
+      "explicacion": "`/healthz` en `200` y `/readyz` en `503`: el programa funciona, pero le falta algo **de fuera**. Reiniciarlo no ayuda, porque al volver le faltaría lo mismo.\n\nUn buen `/readyz` dice qué es lo que le falta.",
+      "ejemplo": "curl -s localhost:8081/readyz\nnexus-servicio lista",
+      "tarea": "Averigua qué le falta a verde (`:8082`) y haz que quede lista **sin reiniciarla**.",
+      "pista": "La respuesta de `/readyz` lo nombra. Se pone en marcha con `sudo nexus-servicio arrancar` y ese nombre.",
+      "escenario": {
+        "escena": "verde-fria"
+      },
+      "comprobar": {
+        "validador": "NUBE-7.2.1"
+      },
+      "exito": "Lista sin un solo reinicio. El problema estaba al lado."
+    },
+    {
+      "id": "NUBE-7.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Espera, pero no para siempre",
+      "explicacion": "Después de desplegar hay que esperar a que la copia esté lista. Un `sleep 10` es adivinar: a veces sobra y a veces no alcanza. Mejor **preguntar** cada poco y rendirse si no llega nunca.\n\n`curl -f` termina con error si el código es 400 o más. Así un script sabe si fue bien sin leer la respuesta.",
+      "ejemplo": "for i in 1 2 3; do\n  echo \"intento $i\"\n  sleep 1\ndone\nexit 1",
+      "tarea": "Escribe `esperar.sh`. Recibe una dirección (`$1`) y le pregunta hasta **10** veces, con 1 segundo entre una y otra. Si contesta bien, termina con código `0`. Si se acaban los intentos, con `1`.",
+      "pista": "Dentro del `for`: `curl -sf -o /dev/null \"$1\" && exit 0`. Pruébalo con `sh esperar.sh http://localhost:8082/readyz; echo $?`.",
+      "escenario": {
+        "escena": "verde-lista"
+      },
+      "comprobar": {
+        "validador": "NUBE-7.3.1"
+      },
+      "exito": "Esto es lo que hace por dentro cualquier despliegue automático."
+    },
+    {
+      "id": "NUBE-7.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Corre, pero no contesta",
+      "explicacion": "A veces un programa se queda **colgado**: su proceso sigue ahí, pero no contesta a nada, ni siquiera a `/healthz`. Este sí se arregla reiniciándolo.\n\nResumen: si falla `/readyz`, espera y mira qué falta. Si falla `/healthz`, reinicia.",
+      "ejemplo": "curl -m 2 localhost:8081/healthz   # -m 2: se rinde a los 2 segundos\nnexus-servicio lista",
+      "tarea": "Una de las dos copias de **azul** está colgada. Guarda su nombre en `respuesta.txt` y reinicia azul.",
+      "pista": "En `nexus-servicio lista`, la que dice «no contesta». Después, `sudo nexus-servicio reiniciar azul`.",
+      "escenario": {
+        "escena": "colgada"
+      },
+      "comprobar": {
+        "validador": "NUBE-7.4.1"
+      },
+      "exito": "Las dos contestan otra vez. Mientras tanto, el proxy la había apartado él solo."
+    }
+  ]
+}

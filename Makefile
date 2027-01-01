@@ -50,11 +50,13 @@ entornos:       ## Cada reto aprueba con su solución y no con el código inicia
 	node tests/entornos/programacion/typescript/probar.cjs
 	node tests/entornos/marco.cjs
 
-maquinas:       ## Los retos de Linux, Git y Redes, tecleados en la máquina Linux de verdad (unos 7 minutos)
+maquinas:       ## Los retos de Linux, Git, Redes y Nube, tecleados en la máquina Linux de verdad (unos 10 minutos)
 	node tests/entornos/linux-vm/probar.mjs
 	# Teclea los 48 retos en la máquina; en tres partes a la vez tarda un tercio.
 	printf '%s\n' 1/3 2/3 3/3 | xargs -P 3 -I{} env PARTE={} node tests/entornos/git-vm/probar.mjs
-	printf '%s\n' 1/4 2/4 3/4 4/4 | xargs -P 4 -I{} env PARTE={} node tests/entornos/redes-vm/probar.mjs
+	# --liftoff-only: las cuatro máquinas arrancan sin esperar a que Node optimice el emulador; las pruebas son las mismas.
+	printf '%s\n' 1/4 2/4 3/4 4/4 | xargs -P 4 -I{} env PARTE={} node --liftoff-only tests/entornos/redes-vm/probar.mjs
+	printf '%s\n' 1/4 2/4 3/4 4/4 | xargs -P 4 -I{} env PARTE={} node --liftoff-only tests/entornos/nube-vm/probar.mjs
 
 ui:             ## Prueba de pantalla con Playwright contra un servidor ya arrancado
 	BASE_URL=$(BASE_URL) node tests/ui/smoke.mjs

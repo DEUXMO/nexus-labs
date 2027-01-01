@@ -1,0 +1,143 @@
+/* Encima de linux-vm/entorno.css: el tablero, las pestañas y el editor del laboratorio de Nube (Etapa 39). */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root, [data-theme="oscuro"] { --nube: #22d3ee; --nube-tinta: #042028; --nube-fondo: #0c2a35; --exito-fondo: #10291c; --error-fondo: #33161b; --aviso-texto: #fcd34d; --aviso-fondo: #2b210d; }
+[data-theme="claro"] { --nube: #155e75; --nube-tinta: #ffffff; --nube-fondo: #e0f5fa; --exito-fondo: #dcfce7; --error-fondo: #fee2e2; --aviso-texto: #854d0e; --aviso-fondo: #fef3c7; }
+
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+code { font-size: 0.92em; overflow-wrap: anywhere; }
+button, select, input { font-family: inherit; }
+button:focus-visible, select:focus-visible, input:focus-visible, .panel:focus-visible, .tabla:focus-visible { outline: 2px solid var(--nube); outline-offset: -2px; }
+[data-nivel="ok"] { --nivel: var(--exito-texto); --nivel-fondo: var(--exito-fondo); }
+[data-nivel="error"], [data-nivel="fallo"] { --nivel: var(--error-texto); --nivel-fondo: var(--error-fondo); }
+[data-nivel="aviso"] { --nivel: var(--aviso-texto); --nivel-fondo: var(--aviso-fondo); }
+
+/* ---------- Tablero ---------- */
+.tablero { flex: none; padding: 8px 12px 10px; border-bottom: 1px solid var(--linea); background: var(--superficie); }
+.tablero-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 32px; margin-bottom: 8px; }
+.tablero h2 { margin: 0; font-size: 0.9rem; }
+.temas { display: flex; gap: 4px; }
+.temas button { min-height: 32px; padding: 0 12px; border: 1px solid var(--borde-control); border-radius: 999px; background: var(--superficie-elevada); color: var(--texto); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.temas button[aria-pressed="true"] { border-color: var(--nube); background: var(--nube-fondo); color: var(--nube); }
+.pill { margin-left: auto; padding: 2px 10px; border: 1px solid var(--nivel, var(--borde-control)); border-radius: 999px; background: var(--nivel-fondo, transparent); color: var(--nivel, var(--texto)); font-size: 0.78rem; font-weight: 600; }
+.tablero-cuerpo { max-height: 210px; overflow: auto; }
+
+.etapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 22px; margin: 0; padding: 0; list-style: none; }
+.etapas li { position: relative; min-width: 0; }
+.etapas li + li::before { content: ""; position: absolute; top: 50%; left: -22px; width: 22px; border-top: 2px solid var(--borde-control); }
+.etapa { display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 72px; padding: 8px 10px; border: 2px solid var(--nivel, var(--borde-control)); border-radius: 10px; background: var(--superficie-elevada); color: var(--texto); text-align: center; cursor: pointer; }
+.etapa:disabled { border-style: dashed; cursor: default; }
+.etapa-nombre { font-size: 0.86rem; font-weight: 700; }
+.etapa-orden { overflow: hidden; color: var(--nube); font: 600 0.74rem "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; text-overflow: ellipsis; white-space: nowrap; }
+.etapa-estado { color: var(--nivel, var(--secundario)); font-size: 0.78rem; font-weight: 600; }
+
+.trafico { display: grid; grid-template-columns: 130px minmax(0, 1fr) 210px; gap: 12px; align-items: stretch; }
+.puerta, .lado, .dato { border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie-elevada); }
+.puerta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px; border-color: var(--nube); font-size: 0.84rem; text-align: center; }
+.puerta .mono { color: var(--nube); font-weight: 700; }
+.puerta .nota { margin: 0; font-size: 0.74rem; }
+.lados { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.lado { padding: 8px 10px; font-size: 0.8rem; }
+.lado p { margin: 0; }
+.lado-cab { display: flex; justify-content: space-between; font-size: 0.86rem; }
+.peso { font-weight: 800; }
+.lado progress { display: block; width: 100%; height: 6px; margin: 6px 0; border: 0; border-radius: 3px; background: var(--linea); overflow: hidden; appearance: none; }
+.lado progress::-webkit-progress-bar { background: var(--linea); }
+.lado progress::-webkit-progress-value { background: var(--lado); }
+.lado progress::-moz-progress-bar { background: var(--lado); }
+.azul { --lado: #3b82f6; }
+.verde { --lado: #22c55e; }
+.copia { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.copia + .copia { margin-top: 4px; }
+.sondeo { color: var(--nivel); font-weight: 600; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.dato { padding: 6px 8px; }
+.dato dt { color: var(--secundario); font-size: 0.72rem; }
+.dato dd { margin: 0; color: var(--nivel, var(--texto)); font-size: 0.92rem; font-weight: 700; }
+
+/* ---------- Banco de trabajo ---------- */
+.banco { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.vm-cab { flex-wrap: wrap; padding: 0 12px; }
+.vistas { display: flex; overflow-x: auto; }
+[role="tab"] { min-height: 44px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--secundario); font-size: 0.86rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+[role="tab"][aria-selected="true"] { border-bottom-color: var(--nube); color: var(--texto); }
+#tab-tablero { display: none; }
+.panel { flex: 1; min-height: 0; }
+.panel-terminal, .panel-archivos { display: flex; flex-direction: column; }
+.panel-datos { padding: 12px; overflow: auto; }
+.aviso { flex: none; padding: 8px 12px; border-top: 1px solid var(--linea); background: var(--nivel-fondo, var(--superficie)); color: var(--texto); font-size: 0.82rem; line-height: 1.45; }
+.aviso[data-nivel="neutro"] { color: var(--secundario); }
+.aviso strong { color: var(--nivel, var(--texto)); }
+/* Con teclado físico sobran las teclas, pero las órdenes siguen siendo útiles. */
+@media (pointer: fine) { .vm-atajos { display: flex; } .vm-atajos .tecla { display: none; } }
+
+/* ---------- Archivos ---------- */
+.archivos-barra, .archivos-pie { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--superficie); font-size: 0.84rem; }
+.archivos-barra { border-bottom: 1px solid var(--linea); }
+.archivos-pie { border-top: 1px solid var(--linea); }
+.archivos-barra select, .archivos-barra input { min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie-elevada); color: var(--texto); font: 0.84rem "JetBrains Mono", ui-monospace, monospace; }
+.archivos-barra select { flex: 0 1 260px; }
+.archivos-barra input { flex: 1 1 160px; }
+#archivo-estado { flex: 1 1 120px; color: var(--nivel, var(--secundario)); font-weight: 600; }
+.archivos-pie button { min-height: 44px; padding: 0 14px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie-elevada); color: var(--texto); font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.archivos-pie .principal { border-color: var(--nube); background: var(--nube); color: var(--nube-tinta); }
+.archivos-pie .principal:focus-visible { outline-color: var(--texto); outline-offset: 2px; }
+.editor { position: relative; display: flex; flex: 1; min-height: 0; background: #090f1b; }
+.editor:focus-within { box-shadow: inset 0 0 0 2px var(--nube); }
+.numeros, #texto { margin: 0; padding: 10px 0; border: 0; font: 14px/1.5 "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+.numeros { flex: none; width: 40px; padding-right: 10px; overflow: hidden; color: #8fa3bd; text-align: right; user-select: none; }
+#texto { flex: 1; min-width: 0; padding-right: 10px; background: transparent; color: #e6edf6; resize: none; outline: 0; white-space: pre; overflow: auto; tab-size: 4; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Tablas ---------- */
+.tabla { margin-bottom: 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); overflow-x: auto; }
+.tablero .tabla { margin: 0; background: var(--superficie-elevada); }
+.tabla table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.tabla caption { padding: 8px 12px; color: var(--secundario); text-align: left; }
+.tablero .tabla caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tabla th, .tabla td { padding: 6px 12px; border-top: 1px solid var(--linea); text-align: left; white-space: nowrap; }
+.tabla thead th { border-top: 0; color: var(--secundario); font-size: 0.76rem; }
+.tabla tbody th { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+.tabla td[data-nivel] { color: var(--nivel, var(--secundario)); font-weight: 600; }
+.nota { margin: 0 0 12px; color: var(--secundario); font-size: 0.84rem; line-height: 1.5; }
+
+@media (max-width: 719px) {
+  /* En el teléfono el tablero es una pestaña más: así la terminal no se queda sin sitio con el teclado abierto. */
+  .taller-vm { flex-direction: column-reverse; }
+  .tablero { display: none; flex: 1; min-height: 0; overflow: auto; border: 0; }
+  .tablero-cuerpo { max-height: none; }
+  [data-vista="tablero"] .tablero { display: block; }
+  [data-vista="tablero"] .banco { flex: none; }
+  #tab-tablero { display: block; }
+  .vm-cab { padding: 0; }
+  .vistas { flex: 1 0 100%; }
+  .vistas button { flex: 1; padding: 0 6px; }
+  .vm-estado { padding: 4px 12px; }
+  .vm-estado[data-nivel="ok"] { display: none; }
+  .temas { flex: 1 0 100%; }
+  .temas button { flex: 1; min-height: 44px; padding: 0 6px; }
+  .pill { margin-left: 0; }
+  .etapas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .etapas li:nth-child(odd)::before { display: none; }
+  .trafico, .lados { grid-template-columns: minmax(0, 1fr); }
+  .archivos-barra label { display: none; }
+  .archivos-barra select { flex: 1 1 160px; }
+  #archivo-estado { flex: 1 0 100%; }
+  #archivo-estado:empty { display: none; }
+  .archivos-pie button { flex: 1; }
+  /* Con 16 px, iOS no acerca la página al tocar el editor. */
+  .numeros, #texto, .archivos-barra select, .archivos-barra input { font-size: 16px; }
+  .tabla th, .tabla td { padding: 6px; }
+  .tablero .tabla table { font-size: 0.74rem; }
+  .tablero .tabla thead th { font-size: 0.7rem; }
+}
+
+/* xterm pinta de negro lo que no llega a una fila entera. */
+.vm-pantalla .xterm .xterm-viewport { background-color: transparent; }

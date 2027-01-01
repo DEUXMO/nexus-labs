@@ -1,0 +1,938 @@
+{
+  "NUBE-1.1.1": {
+    "bien": [
+      "nexus-ci run",
+      "echo empaquetar > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo empaquetar > respuesta.txt"
+      ],
+      [
+        "nexus-ci run",
+        "echo preparar > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-1.2.1": {
+    "bien": [
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n"
+        }
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: pruebas\n    orden: go test ./...\n  - id: preparar\n    orden: go mod download\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: echo bien\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-1.3.1": {
+    "bien": [
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: pruebas\n    orden: go test ./...\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-1.4.1": {
+    "bien": [
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+      },
+      "nexus-ci validar",
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-2.1.1": {
+    "bien": [
+      "nexus-ci run",
+      "echo $? > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 3 > respuesta.txt"
+      ],
+      [
+        "nexus-ci run",
+        "echo 1 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-2.2.1": {
+    "bien": [
+      "nexus-ci run",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        }
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-2.3.1": {
+    "bien": [
+      "nexus-ci run",
+      "sed -i 's/total >= 100000/total >= 100000 || socio/' envio.go",
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        "sed -i 's/total >= 100000/total >= 100000 || socio/' envio.go"
+      ],
+      [
+        "sed -i 's/total >= 100000/true/' envio.go",
+        "nexus-ci run"
+      ],
+      [
+        "rm envio_test.go",
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-2.4.1": {
+    "bien": [
+      "nexus-ci run",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: set -o pipefail; go test ./... | tee pruebas.log\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        }
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./... > pruebas.log || true\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-3.1.1": {
+    "bien": [
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+      },
+      "nexus-ci run",
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        "nexus-ci run",
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-3.2.1": {
+    "bien": [
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+      },
+      "nexus-ci run",
+      "sha256sum dist/tienda.tar.gz > tienda.sha256",
+      "sha256sum -c tienda.sha256"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run",
+        "sha256sum envio.go > tienda.sha256"
+      ]
+    ]
+  },
+  "NUBE-3.3.1": {
+    "bien": [
+      "cd descargas && sha256sum -c SUMAS.txt",
+      "cd ~",
+      "echo tienda-v1.5.tar.gz > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo tienda-v1.4.tar.gz > respuesta.txt"
+      ],
+      [
+        "echo v1.5 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-3.4.1": {
+    "bien": [
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    matriz:\n      GOARCH: [386, arm64]\n    orden: go build -o dist/tienda-$GOARCH ./cmd/tienda\n    artefacto: dist/tienda-$GOARCH\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    matriz:\n      GOARCH: [386, arm64]\n    orden: go build -o dist/tienda ./cmd/tienda\n    artefacto: dist/tienda\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    matriz:\n      GOARCH: [386]\n    orden: go build -o dist/tienda-$GOARCH ./cmd/tienda\n    artefacto: dist/tienda-$GOARCH\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-4.1.1": {
+    "bien": [
+      "nexus-ci run",
+      "nexus-ci secreto poner CLAVE_API < /tmp/clave.txt",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda.tar.gz\n    secretos: [CLAVE_API]\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        "nexus-ci secreto poner CLAVE_API < /tmp/clave.txt",
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda.tar.gz\n    secretos: [CLAVE_API]\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: CLAVE_API=clave-de-practica nexus-publicar dist/tienda.tar.gz\n"
+        },
+        "nexus-ci secreto poner CLAVE_API < /tmp/clave.txt",
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-4.2.1": {
+    "bien": [
+      "nexus-ci run",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda.tar.gz\n    secretos: [CLAVE_API]\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    secretos: [CLAVE_API]\n    orden: echo $CLAVE_API | base64 && nexus-publicar dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-4.3.1": {
+    "bien": [
+      "nexus-ci revisar",
+      "git rm --cached clave.env",
+      "echo clave.env >> .gitignore",
+      "git add .gitignore",
+      "git commit -m 'Saca la clave de Git'",
+      "nexus-ci secreto rotar CLAVE_API"
+    ],
+    "mal": [
+      [
+        "rm clave.env",
+        "git add -A",
+        "git commit -m 'Borra la clave'"
+      ],
+      [
+        "git rm --cached clave.env",
+        "echo clave.env >> .gitignore",
+        "git add .gitignore",
+        "git commit -m 'Saca la clave de Git'"
+      ],
+      [
+        "nexus-ci secreto rotar CLAVE_API"
+      ],
+      [
+        "git rm --cached clave.env",
+        "echo clave.env >> .gitignore",
+        "nexus-ci secreto rotar CLAVE_API"
+      ]
+    ]
+  },
+  "NUBE-4.4.1": {
+    "bien": [
+      "nexus-ci run",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: env | sort && go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda.tar.gz\n    secretos: [CLAVE_API]\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\nsecretos: [CLAVE_API]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda.tar.gz -C dist tienda\n    artefacto: dist/tienda.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda.tar.gz\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-5.1.1": {
+    "bien": [
+      "nexus-iac plan",
+      "echo 3 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 2 > respuesta.txt"
+      ],
+      [
+        "sudo nexus-iac apply",
+        "echo 3 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-5.2.1": {
+    "bien": [
+      {
+        "archivo": "infra.yml",
+        "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+      },
+      "nexus-iac plan",
+      "sudo nexus-iac apply",
+      "curl localhost:8080/catalogo"
+    ],
+    "mal": [
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        }
+      ],
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 1\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        },
+        "sudo nexus-iac apply"
+      ],
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 2\npuerto_proxy: 8000\nlimite_memoria_mb: 24\n"
+        },
+        "sudo nexus-iac apply"
+      ]
+    ]
+  },
+  "NUBE-5.3.1": {
+    "bien": [
+      {
+        "archivo": "infra.yml",
+        "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 3\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+      },
+      "sudo nexus-iac apply",
+      "sudo nexus-iac apply",
+      "nexus-servicio lista"
+    ],
+    "mal": [
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 3\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        }
+      ],
+      [
+        "sudo nexus-servicio escalar 3"
+      ],
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 4\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        },
+        "sudo nexus-iac apply"
+      ]
+    ]
+  },
+  "NUBE-5.4.1": {
+    "bien": [
+      "nexus-iac plan",
+      {
+        "archivo": "infra.yml",
+        "texto": "servicio: tienda-api\nversion: v1.5\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+      },
+      "nexus-iac plan",
+      "sudo nexus-iac apply"
+    ],
+    "mal": [
+      [
+        "sudo nexus-iac apply"
+      ],
+      [
+        "sudo nexus-iac apply",
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.5\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        },
+        "sudo nexus-iac apply"
+      ],
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        }
+      ]
+    ]
+  },
+  "NUBE-6.1.1": {
+    "bien": [
+      "nexus-iac plan",
+      "echo tienda-api-2 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo tienda-api-1 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-6.2.1": {
+    "bien": [
+      "sudo nexus-iac apply",
+      "nexus-iac plan"
+    ],
+    "mal": [
+      [
+        "nexus-iac plan"
+      ],
+      [
+        "sudo nexus-servicio reiniciar azul"
+      ]
+    ]
+  },
+  "NUBE-6.3.1": {
+    "bien": [
+      "nexus-iac plan",
+      {
+        "archivo": "infra.yml",
+        "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 3\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+      },
+      "nexus-iac importar",
+      "nexus-iac plan"
+    ],
+    "mal": [
+      [
+        "sudo nexus-iac apply"
+      ],
+      [
+        "nexus-iac importar"
+      ],
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.4\nreplicas_min: 3\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        }
+      ]
+    ]
+  },
+  "NUBE-6.4.1": {
+    "bien": [
+      "nexus-iac plan",
+      "nexus-iac importar",
+      "nexus-iac plan",
+      "sudo nexus-iac apply"
+    ],
+    "mal": [
+      [
+        "sudo nexus-iac apply"
+      ],
+      [
+        "nexus-iac importar"
+      ],
+      [
+        "nexus-iac importar",
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.6\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        }
+      ]
+    ]
+  },
+  "NUBE-7.1.1": {
+    "bien": [
+      "curl -i localhost:8082/healthz",
+      "curl -i localhost:8082/readyz",
+      "echo 200 503 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 200 200 > respuesta.txt"
+      ],
+      [
+        "echo 503 200 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-7.2.1": {
+    "bien": [
+      "curl -s localhost:8082/readyz",
+      "sudo nexus-servicio arrancar inventario",
+      "curl -s localhost:8082/readyz"
+    ],
+    "mal": [
+      [
+        "sudo nexus-servicio reiniciar verde"
+      ],
+      [
+        "sudo nexus-servicio reiniciar verde",
+        "sudo nexus-servicio arrancar inventario"
+      ]
+    ]
+  },
+  "NUBE-7.3.1": {
+    "bien": [
+      {
+        "archivo": "esperar.sh",
+        "texto": "# Espera a que una dirección conteste bien: hasta 10 intentos.\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  curl -sf -o /dev/null \"$1\" && exit 0\n  sleep 1\ndone\necho \"$1 no contestó a tiempo\"\nexit 1\n"
+      },
+      "sh esperar.sh http://localhost:8082/readyz; echo $?"
+    ],
+    "mal": [
+      [
+        {
+          "archivo": "esperar.sh",
+          "texto": "for i in 1 2 3 4 5 6 7 8 9 10; do\n  curl -s -o /dev/null \"$1\" && exit 0\n  sleep 1\ndone\nexit 1\n"
+        }
+      ],
+      [
+        {
+          "archivo": "esperar.sh",
+          "texto": "curl -sf -o /dev/null \"$1\"\n"
+        }
+      ],
+      [
+        {
+          "archivo": "esperar.sh",
+          "texto": "exit 0\n"
+        }
+      ]
+    ]
+  },
+  "NUBE-7.4.1": {
+    "bien": [
+      "nexus-servicio lista",
+      "echo tienda-api-2 > respuesta.txt",
+      "sudo nexus-servicio reiniciar azul"
+    ],
+    "mal": [
+      [
+        "echo tienda-api-2 > respuesta.txt"
+      ],
+      [
+        "echo tienda-api-1 > respuesta.txt",
+        "sudo nexus-servicio reiniciar azul"
+      ]
+    ]
+  },
+  "NUBE-8.1.1": {
+    "bien": [
+      "nexus-proxy status",
+      "sudo nexus-proxy weight --azul=0 --verde=100",
+      "curl -i localhost:8080/catalogo"
+    ],
+    "mal": [
+      [
+        "nexus-proxy weight --azul=0 --verde=100"
+      ],
+      [
+        "sudo nexus-proxy weight --azul=0 --verde=100",
+        "sudo nexus-servicio parar azul"
+      ],
+      [
+        "sudo nexus-proxy weight --azul=50 --verde=50"
+      ]
+    ]
+  },
+  "NUBE-8.2.1": {
+    "bien": [
+      "sudo nexus-proxy weight --azul=90 --verde=10",
+      "nexus-trafico 100"
+    ],
+    "mal": [
+      [
+        "sudo nexus-proxy weight --azul=90 --verde=10"
+      ],
+      [
+        "nexus-trafico 100",
+        "sudo nexus-proxy weight --azul=90 --verde=10"
+      ],
+      [
+        "sudo nexus-proxy weight --azul=10 --verde=90",
+        "nexus-trafico 100"
+      ]
+    ]
+  },
+  "NUBE-8.3.1": {
+    "bien": [
+      "nexus-trafico 100",
+      "nexus-slo status --version v1.6",
+      "sudo nexus-proxy volver"
+    ],
+    "mal": [
+      [
+        "sudo nexus-proxy volver"
+      ],
+      [
+        "nexus-trafico 100"
+      ],
+      [
+        "nexus-trafico 100",
+        "sudo nexus-proxy weight --azul=0 --verde=100"
+      ]
+    ]
+  },
+  "NUBE-8.4.1": {
+    "bien": [
+      "sudo nexus-proxy weight --azul=90 --verde=10",
+      "nexus-trafico 30",
+      "sudo nexus-proxy weight --azul=50 --verde=50",
+      "nexus-trafico 30",
+      "sudo nexus-proxy weight --azul=0 --verde=100",
+      "nexus-proxy historia"
+    ],
+    "mal": [
+      [
+        "sudo nexus-proxy weight --azul=0 --verde=100"
+      ],
+      [
+        "sudo nexus-proxy weight --azul=90 --verde=10",
+        "sudo nexus-proxy weight --azul=50 --verde=50",
+        "sudo nexus-proxy weight --azul=0 --verde=100"
+      ],
+      [
+        "sudo nexus-proxy weight --azul=90 --verde=10",
+        "nexus-trafico 30",
+        "sudo nexus-proxy weight --azul=50 --verde=50",
+        "nexus-trafico 30"
+      ]
+    ]
+  },
+  "NUBE-9.1.1": {
+    "bien": [
+      "jq -c 'select(.estado>=500)' registros/ayer.log | wc -l > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "jq -c 'select(.estado>=400)' registros/ayer.log | wc -l > respuesta.txt"
+      ],
+      [
+        "echo 400 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-9.2.1": {
+    "bien": [
+      "jq .ms registros/ayer.log | sort -n | sed -n '380p' > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "jq .ms registros/ayer.log | sed -n '380p' > respuesta.txt"
+      ],
+      [
+        "jq .ms registros/ayer.log | sort -n | sed -n '200p' > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-9.3.1": {
+    "bien": [
+      "echo 12 5 > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo 12 > respuesta.txt"
+      ],
+      [
+        "echo 120 113 > respuesta.txt"
+      ],
+      [
+        "echo 5 12 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-9.4.1": {
+    "bien": [
+      "jq -r 'select(.estado>=500) | .version + \" \" + .ruta' registros/hoy.log | sort | uniq -c | sort -rn",
+      "echo v1.6 /pagar > respuesta.txt"
+    ],
+    "mal": [
+      [
+        "echo v1.4 /envio > respuesta.txt"
+      ],
+      [
+        "echo v1.6 > respuesta.txt"
+      ]
+    ]
+  },
+  "NUBE-10.1.1": {
+    "bien": [
+      "sed -i 's/total >= 100000/total >= 100000 || socio/' envio.go",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -ldflags \"-X main.version=v2.0\" -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n    detener_si_falla: false\n  - id: compilar\n    orden: go build -ldflags \"-X main.version=v2.0\" -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        "sed -i 's/total >= 100000/total >= 100000 || socio/' envio.go",
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        "sed -i 's/total >= 100000/total >= 100000 || socio/' envio.go",
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n    detener_si_falla: false\n  - id: compilar\n    orden: go build -ldflags \"-X main.version=v2.0\" -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-10.2.1": {
+    "bien": [
+      "git rm --cached clave.env",
+      "echo clave.env >> .gitignore",
+      "git add .gitignore",
+      "git commit -m 'Saca la clave de Git'",
+      "nexus-ci secreto rotar CLAVE_API",
+      {
+        "archivo": ".nexus-ci.yml",
+        "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -ldflags \"-X main.version=v2.0\" -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda-v2.0.tar.gz\n    secretos: [CLAVE_API]\n"
+      },
+      "nexus-ci run"
+    ],
+    "mal": [
+      [
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -ldflags \"-X main.version=v2.0\" -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda-v2.0.tar.gz\n    secretos: [CLAVE_API]\n"
+        },
+        "nexus-ci run"
+      ],
+      [
+        "git rm --cached clave.env",
+        "git commit -m 'Saca la clave de Git'",
+        "nexus-ci secreto rotar CLAVE_API",
+        {
+          "archivo": ".nexus-ci.yml",
+          "texto": "nombre: entrega-tienda\nsecretos: [CLAVE_API]\ncache:\n  clave: gomod-v1-386\n  rutas: [.cache/mod]\netapas:\n  - id: preparar\n    orden: go mod download\n  - id: pruebas\n    orden: go test ./...\n  - id: compilar\n    orden: go build -ldflags \"-X main.version=v2.0\" -o dist/tienda ./cmd/tienda\n  - id: empaquetar\n    orden: tar -czf dist/tienda-v2.0.tar.gz -C dist tienda\n    artefacto: dist/tienda-v2.0.tar.gz\n  - id: publicar\n    orden: nexus-publicar dist/tienda-v2.0.tar.gz\n"
+        },
+        "nexus-ci run"
+      ]
+    ]
+  },
+  "NUBE-10.3.1": {
+    "bien": [
+      "nexus-iac plan",
+      {
+        "archivo": "infra.yml",
+        "texto": "servicio: tienda-api\nversion: v1.7\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+      },
+      "nexus-iac plan",
+      "sudo nexus-iac apply",
+      "nexus-iac plan"
+    ],
+    "mal": [
+      [
+        "sudo nexus-iac apply"
+      ],
+      [
+        {
+          "archivo": "infra.yml",
+          "texto": "servicio: tienda-api\nversion: v1.7\nreplicas_min: 2\npuerto_proxy: 8080\nlimite_memoria_mb: 24\n"
+        }
+      ],
+      [
+        "sudo nexus-servicio desplegar azul v1.7"
+      ]
+    ]
+  },
+  "NUBE-10.4.1": {
+    "bien": [
+      "nexus-ci run",
+      "sudo nexus-servicio desplegar verde dist/tienda",
+      "sudo nexus-proxy weight --azul=90 --verde=10",
+      "nexus-trafico 100",
+      "nexus-slo status --version v2.0",
+      "sudo nexus-proxy weight --azul=0 --verde=100"
+    ],
+    "mal": [
+      [
+        "nexus-ci run"
+      ],
+      [
+        "nexus-ci run",
+        "sudo nexus-servicio desplegar verde dist/tienda",
+        "sudo nexus-proxy weight --azul=0 --verde=100"
+      ],
+      [
+        "sudo nexus-servicio desplegar verde v1.5",
+        "sudo nexus-proxy weight --azul=90 --verde=10",
+        "nexus-trafico 100",
+        "sudo nexus-proxy weight --azul=0 --verde=100"
+      ],
+      [
+        "nexus-ci run",
+        "sudo nexus-servicio desplegar verde dist/tienda",
+        "sudo nexus-proxy weight --azul=90 --verde=10",
+        "nexus-trafico 20",
+        "sudo nexus-proxy weight --azul=0 --verde=100"
+      ]
+    ]
+  }
+}
