@@ -284,7 +284,11 @@
 
   // ---------- Pestañas (flechas, Inicio y Fin) ----------
   var pestanas = Array.prototype.slice.call(taller.querySelectorAll('[role="tab"]'));
+  // En ancho, el mapa siempre está a la vista y no es una pestaña. Se recuerda lo que se eligió: al girar el teléfono y
+  // volver, sigue ahí.
+  var elegida = 'terminal';
   function elegirVista(v) {
+    elegida = v;
     if (v === 'mapa' && !estrecho.matches) v = 'terminal';
     taller.setAttribute('data-vista', v);
     pestanas.forEach(function (x) {
@@ -307,7 +311,7 @@
     ver[n].focus();
     elegirVista(ver[n].getAttribute('data-vista'));
   });
-  estrecho.addEventListener('change', function () { elegirVista(taller.getAttribute('data-vista')); dibujar(); });
+  estrecho.addEventListener('change', function () { elegirVista(elegida); dibujar(); });
 
   $('inspeccionar').addEventListener('click', function (e) {
     var b = e.target.closest('button');

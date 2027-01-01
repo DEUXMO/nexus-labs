@@ -21,5 +21,8 @@
 ## Sin probar
 - Un teléfono real.
 
-## Sin resolver
-- La mañana del 1 de enero, el bloque `redes-movil` falló una vez en Chrome: tras tocar la pestaña Mapa, el botón «web» no salió en 30 s. Pasó en las demás vueltas y no se encontró la causa.
+## El mapa que no quedaba a la vista (teléfono)
+- El bloque `redes-movil` falló dos veces en Chrome ese día: tras tocar la pestaña Mapa, el mapa no estaba a la vista. Aquí no hay navegador para repetirlo, así que la causa no está confirmada.
+- Leyendo el código apareció un camino que da justo ese resultado: si el ancho pasa un momento de 720 px y vuelve, la página cambiaba a Terminal y olvidaba que se había elegido el Mapa. Le pasaría a quien gira el teléfono. En Nube ocurría lo mismo con el Tablero.
+- Ahora se recuerda la pestaña elegida, en Redes y en Nube. `smoke.mjs` gira el teléfono y comprueba que el mapa sigue ahí (solo en Redes).
+- Si el mapa vuelve a faltar, la prueba falla igual, pero dice qué toques y cambios de tamaño llegaron a la página.

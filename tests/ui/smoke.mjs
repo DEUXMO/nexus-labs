@@ -2325,7 +2325,26 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await captura('reglas');
     await marco.locator('#tab-reglas').press('ArrowLeft');
     ok(`${id}: las pestañas van con las flechas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody tr').count()) >= 8);
-    if (vista.isMobile) await ver('mapa');
+    if (vista.isMobile) {
+      // Dos veces (1 de enero de 2027) el mapa no quedó a la vista en la CI. Si vuelve a pasar, el rastro dice qué llegó a la página.
+      await marco.locator(':root').evaluate((r) => {
+        const t = r.querySelector('#taller'), w = r.ownerDocument.defaultView, t0 = w.performance.now();
+        const anota = (x) => { w.rastro.push(`${Math.round(w.performance.now() - t0)} ms ${x} [${t.dataset.vista}, ${w.innerWidth}x${w.innerHeight}]`); };
+        w.rastro = [];
+        for (const e of ['pointerdown', 'pointerup', 'click', 'resize']) w.addEventListener(e, (x) => anota(`${e} ${x.target.id || x.target.nodeName || 'ventana'}`), true);
+        new w.MutationObserver(() => anota('vista')).observe(t, { attributes: true, attributeFilter: ['data-vista'] });
+      });
+      await ver('mapa');
+      const aLaVista = await marco.locator('#mapa').waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+      ok(`${id}: la pestaña Mapa enseña el mapa`, aLaVista, aLaVista ? '' : await marco.locator(':root').evaluate((r) => r.ownerDocument.defaultView.rastro.join(' · ')));
+      if (!aLaVista) await ver('mapa');
+      // Al girar el teléfono el mapa va encima de la terminal; al volver, sigue en su pestaña.
+      const recto = page.viewportSize();
+      await page.setViewportSize({ width: recto.height, height: recto.width });
+      const girado = await marco.locator('#taller[data-vista="terminal"]').waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false);
+      await page.setViewportSize(recto);
+      ok(`${id}: girar el teléfono y volver no quita el mapa`, girado && await marco.locator('#taller[data-vista="mapa"] #mapa').waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false));
+    }
     await marco.locator('#inspeccionar button', { hasText: 'web' }).click();
     ok(`${id}: al elegir un equipo solo salen sus rutas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody th').allInnerTexts()).every((t) => t === 'web'));
     await captura('rutas-de-web');
