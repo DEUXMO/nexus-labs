@@ -160,7 +160,8 @@
     }
 
     // ---------- Lo que escribe el alumno ----------
-    // La consola terminó de responder cuando vuelve a mostrar el indicador («$ ») y lleva un rato sin escribir.
+    // La consola terminó de responder cuando vuelve a mostrar el indicador («$ ») y lleva un rato sin escribir. Detrás
+    // del indicador pueden ir códigos de la terminal, como «\x1b[J» si cambió de tamaño (al abrir el teclado del teléfono).
     // Un programa que se queda esperando no lo muestra: a los 8 s se sigue adelante.
     var turno = 0;
     var esperando = false;
@@ -182,7 +183,7 @@
         (function mirar() {
           if (mio !== turno) { ok(ocupada); return; }
           var ahora = performance.now();
-          var callada = ahora - tUltima > 400 && /\$ (\x1b\[6n)?$/.test(cola);
+          var callada = ahora - tUltima > 400 && /\$ (\x1b\[[0-9;]*[A-Za-z])*$/.test(cola);
           if (op.corte && !callada && !cortada && ahora - Math.max(repitiendo ? tUltima : desde, tTecla) > op.corte * 1000) {
             cortada = ahora;
             enviarSerie(0, '\x03');
@@ -290,7 +291,7 @@
           emu.add_listener('serial0-output-byte', function (b) {
             porPintar.push(b);
             tUltima = performance.now();
-            cola = (cola + String.fromCharCode(b)).slice(-12);
+            cola = (cola + String.fromCharCode(b)).slice(-40);
             salida += String.fromCharCode(b);
             if (salida.length > 400000) { salida = salida.slice(-200000); desdeEnter = Math.max(0, desdeEnter - 200000); }
             if (b === 10 && !esperando) esperarCalma();

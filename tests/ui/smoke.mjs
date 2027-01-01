@@ -2334,6 +2334,14 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await listo();
     ok(`${id}: al recargar sigue la regla que escribió`, await mapaDice('NAT activo en router'));
 
+    // Si la ventana cambia de tamaño mientras responde (el teclado del teléfono), se sigue sabiendo cuándo terminó.
+    const ventana = page.viewportSize();
+    await teclear('sudo ip netns exec casa ping -c 2 10.10.0.1');
+    await page.waitForTimeout(1500);
+    await page.setViewportSize({ width: ventana.width, height: ventana.height - 120 });
+    ok(`${id}: un cambio de tamaño no estorba`, await avisoDice('2 paquetes enviados, 2 recibidos'), await aviso.innerText());
+    await page.setViewportSize(ventana);
+
     // Una orden que no termina se corta a los 15 s, y la terminal queda lista para la siguiente.
     await teclear('sudo ip netns exec casa ping 10.10.0.1');
     ok(`${id}: una orden sin fin se corta y se explica`, await avisoDice('Orden detenida a los 15 s'), await aviso.innerText());
