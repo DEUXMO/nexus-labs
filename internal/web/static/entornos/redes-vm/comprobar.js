@@ -25,6 +25,13 @@
   async function tiene(c, equipo, interfaz, dir) {
     return direcciones(await sale(c, equipo, 'ip addr show dev ' + interfaz)).some(function (l) { return l.split(' ')[1] === dir; });
   }
+  // Una punta de un cable: [su número, el de la otra punta, sus marcas]. Las marcas dicen si el alumno la encendió.
+  // «operstate» no sirve para eso: Linux lo actualiza después, hasta un segundo más tarde, y una respuesta correcta salía mal.
+  async function punta(c, equipo, interfaz) {
+    var d = '/sys/class/net/' + interfaz + '/';
+    return (await sale(c, equipo, 'cat ' + d + 'ifindex ' + d + 'iflink ' + d + 'flags')).trim().split('\n');
+  }
+  function encendida(marcas) { return (parseInt(marcas, 16) & 1) === 1; }
   // El saludo TLS cuesta mucho en un procesador emulado: en un equipo lento tarda varios segundos.
   async function web(c, equipo, url, mas) {
     return sale(c, equipo, 'curl -s -o /dev/null ' + (/^https/.test(url) ? '-m 12' : '--connect-timeout 3 -m 8') + " -w '%{http_code}' " + (mas || '') + ' ' + url);
@@ -234,12 +241,10 @@
       var cables = [['casa', 'eth0', 'router', 'eth0'], ['router', 'eth1', 'internet', 'eth0'], ['internet', 'eth1', 'web', 'eth0']];
       for (var i = 0; i < cables.length; i++) {
         var k = cables[i];
-        var a = await sale(c, k[0], 'cat /sys/class/net/' + k[1] + '/ifindex /sys/class/net/' + k[1] + '/iflink /sys/class/net/' + k[1] + '/operstate');
-        var b = await sale(c, k[2], 'cat /sys/class/net/' + k[3] + '/ifindex /sys/class/net/' + k[3] + '/iflink /sys/class/net/' + k[3] + '/operstate');
-        a = a.trim().split('\n'); b = b.trim().split('\n');
+        var a = await punta(c, k[0], k[1]), b = await punta(c, k[2], k[3]);
         if (a.length !== 3 || b.length !== 3) return 'Falta el cable entre ' + k[1] + ' de ' + k[0] + ' y ' + k[3] + ' de ' + k[2] + '.';
         if (a[0] !== b[1] || b[0] !== a[1]) return k[1] + ' de ' + k[0] + ' y ' + k[3] + ' de ' + k[2] + ' no son las dos puntas del mismo cable.';
-        if (a[2] !== 'up' || b[2] !== 'up') return 'El cable entre ' + k[0] + ' y ' + k[2] + ' está, pero falta encender una de sus puntas.';
+        if (!encendida(a[2]) || !encendida(b[2])) return 'El cable entre ' + k[0] + ' y ' + k[2] + ' está, pero falta encender una de sus puntas.';
       }
       return '';
     },

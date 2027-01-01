@@ -10,7 +10,8 @@
 //   pantalla, estadoEl, atajos      elementos de la página
 //   preparar(m, vm)                 opcional: deja listo el escenario del reto antes de repetir lo escrito
 //   alCallar(vm, turno)             opcional: la consola terminó de responder a un Enter. turno.texto es lo que
-//                                   salió desde ese Enter y turno.cortada, los segundos si hubo que pararla
+//                                   salió desde ese Enter y turno.cortada, los segundos si hubo que pararla. Con turno.alAbrir
+//                                   nadie ha escrito nada: solo salió el indicador
 //   corte                           opcional: segundos que puede tardar una orden antes de pulsar Ctrl+C por el alumno
 //   repetir(linea)                  opcional: si esa orden guardada se repite al volver al reto (todas, si falta)
 //   adjuntos                        opcional: orden que escribe líneas «#…» para guardar junto al historial. No se repiten:
@@ -174,7 +175,8 @@
       if (op.alLimpiar) op.alLimpiar(vm);
     }
     // «repitiendo»: se están volviendo a escribir órdenes guardadas; juntas pueden tardar más que una sola.
-    function esperarCalma(repitiendo) {
+    // «alAbrir»: el reto acaba de abrirse y no hay nada que repetir; lo que salga no responde a ninguna orden.
+    function esperarCalma(repitiendo, alAbrir) {
       var mio = ++turno;
       var cortada = 0;       // cuándo se pulsó Ctrl+C por él
       var desde = performance.now();
@@ -194,7 +196,7 @@
           if (callada || rendirse) {
             esperando = false;
             ok();
-            if (op.alCallar) op.alCallar(vm, { texto: salida.slice(desdeEnter), cortada: cortada ? op.corte : 0 });
+            if (op.alCallar) op.alCallar(vm, { texto: salida.slice(desdeEnter), cortada: cortada ? op.corte : 0, alAbrir: !!alAbrir });
             return;
           }
           setTimeout(mirar, 100);
@@ -343,7 +345,7 @@
           var lineas = previo.split(/\r?\n/).filter(function (l) { return l.trim() && l.trim()[0] !== '#' && (!op.repetir || op.repetir(l)); }).slice(-MAX_HISTORIAL);
           // Ctrl+L limpia y vuelve a mostrar el indicador; después se repiten los comandos guardados.
           enviarSerie(0, '\x0c' + lineas.map(function (l) { return l + '\r'; }).join(''));
-          esperarCalma(true);
+          esperarCalma(true, !lineas.length);
           if (m && m.escenario && !op.preparar) term.write('\r\n(Este reto trae archivos propios que la terminal real todavía no prepara.)\r\n');
           ponerEstado('Lista', 'ok');
           avisar('accion', { texto: 'Limpiar' });

@@ -162,7 +162,11 @@
 
   // ---------- Pestañas (flechas, Inicio y Fin) ----------
   var pestanas = Array.prototype.slice.call(taller.querySelectorAll('[role="tab"]'));
+  // En ancho, el tablero siempre está a la vista y no es una pestaña. Se recuerda lo que se eligió: al girar el teléfono y
+  // volver, sigue ahí.
+  var elegida = 'terminal';
   function elegirVista(v) {
+    elegida = v;
     if (v === 'tablero' && !estrecho.matches) v = 'terminal';
     taller.setAttribute('data-vista', v);
     pestanas.forEach(function (x) {
@@ -186,7 +190,7 @@
     ver[n].focus();
     elegirVista(ver[n].getAttribute('data-vista'));
   });
-  estrecho.addEventListener('change', function () { elegirVista(taller.getAttribute('data-vista')); });
+  estrecho.addEventListener('change', function () { elegirVista(elegida); });
 
   // Qué tablero ayuda en cada nivel, y qué archivo se abre primero.
   function temaDe(id) { var n = Number((/^NUBE-(\d+)\./.exec(id) || [])[1]); return n === 5 || n === 6 || /^NUBE-10\.3/.test(id) ? 'infra' : n === 7 || n === 8 || n === 9 || /^NUBE-10\.4/.test(id) ? 'trafico' : 'flujo'; }
@@ -241,7 +245,7 @@
       // La terminal llega byte a byte: las tildes se arman aquí.
       var t = turno.texto;
       try { t = decodeURIComponent(escape(t)); } catch (e) { /* se cortó a media letra */ }
-      avisar(root.NubeAvisos.aviso(t, turno.cortada));
+      if (!turno.alAbrir) avisar(root.NubeAvisos.aviso(t, turno.cortada)); // al abrir se queda cómo empezar
       return actualizar(maquina);
     },
     validar: function (id, maquina) {

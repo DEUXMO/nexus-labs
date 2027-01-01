@@ -261,8 +261,15 @@
   }
   var INICIO = { nivel: 'neutro', titulo: 'Todavía no has escrito nada.', texto: 'Las órdenes van así: `sudo ip netns exec casa` y lo que quieras correr en ese equipo.' };
 
+  // Linux tarda hasta un segundo en decir que un cable recién encendido ya funciona. Si alguno sale apagado, se mira una vez más.
   var leyendo = 0;
-  function actualizar(maquina) {
+  function cableApagado() {
+    return CABLES.some(function (c) {
+      var ia = interfaz(c[0], c[1]), ib = interfaz(c[2], c[3]);
+      return ia && ib && (ia.estado !== 'UP' || ib.estado !== 'UP');
+    });
+  }
+  function actualizar(maquina, otraVez) {
     var mio = ++leyendo;
     return maquina.orden('/usr/local/sbin/nexus-mapa', 20000).then(function (r) {
       if (mio !== leyendo) return;
@@ -271,12 +278,17 @@
       dibujar();
       pintarRutas();
       pintarReglas();
+      if (!otraVez && cableApagado()) setTimeout(function () { if (mio === leyendo) actualizar(maquina, true); }, 1200);
     }).catch(function (e) { if (mio === leyendo && root.console) root.console.warn('[redes-vm] ' + e.message); });
   }
 
   // ---------- Pestañas (flechas, Inicio y Fin) ----------
   var pestanas = Array.prototype.slice.call(taller.querySelectorAll('[role="tab"]'));
+  // En ancho, el mapa siempre está a la vista y no es una pestaña. Se recuerda lo que se eligió: al girar el teléfono y
+  // volver, sigue ahí.
+  var elegida = 'terminal';
   function elegirVista(v) {
+    elegida = v;
     if (v === 'mapa' && !estrecho.matches) v = 'terminal';
     taller.setAttribute('data-vista', v);
     pestanas.forEach(function (x) {
@@ -299,7 +311,7 @@
     ver[n].focus();
     elegirVista(ver[n].getAttribute('data-vista'));
   });
-  estrecho.addEventListener('change', function () { elegirVista(taller.getAttribute('data-vista')); dibujar(); });
+  estrecho.addEventListener('change', function () { elegirVista(elegida); dibujar(); });
 
   $('inspeccionar').addEventListener('click', function (e) {
     var b = e.target.closest('button');
@@ -343,7 +355,7 @@
     },
     alLimpiar: function () { paquetes = []; abierto = 0; pintarPaquetes(); },
     alCallar: function (maquina, turno) {
-      avisar(root.RedesCaptura.aviso(turno.texto, turno.cortada));
+      if (!turno.alAbrir) avisar(root.RedesCaptura.aviso(turno.texto, turno.cortada)); // al abrir se queda cómo empezar
       var nuevos = root.RedesCaptura.paquetes(maquina.salida());
       if (nuevos.length !== paquetes.length) { paquetes = nuevos; pintarPaquetes(); }
       return actualizar(maquina);

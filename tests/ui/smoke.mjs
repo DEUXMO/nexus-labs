@@ -101,6 +101,34 @@ async function tallerDibujado(page) {
   return marco;
 }
 
+// La foto de la página entera. En Chrome con tamaño de teléfono y el taller abierto, solo lo que cabe en la pantalla: para
+// fotografiar lo demás Chrome rehace la página por dentro, y a veces el taller, que vive en otro proceso, deja de recibir los
+// toques del robot. El 1 de enero de 2027 falló así en la CI cuatro veces, siempre en el toque de después de una foto, y el
+// rastro lo dijo: «no llegó ningún toque». A un estudiante no le pasa: nadie fotografía la página entera mientras practica.
+async function fotografiar(page, vista, archivo) {
+  const taller = (await page.locator('#entorno').count()) > 0;
+  await page.screenshot({ path: archivo, fullPage: !(NAVEGADOR === 'chromium' && vista.isMobile && taller) });
+}
+
+// Toca una pestaña del taller y espera a ver su panel. Si no cambia, la prueba falla y el rastro dice qué llegó a la página.
+async function pestanaSeVe(id, nombre, marco, pestana, panel) {
+  await marco.locator(':root').evaluate((r) => {
+    const t = r.querySelector('#taller'), w = r.ownerDocument.defaultView;
+    const anota = (x) => { w.rastro.push(`${Math.round(w.performance.now() - w.rastroDesde)} ms ${x} [${t.dataset.vista}, ${w.innerWidth}x${w.innerHeight}]`); };
+    const nuevo = !w.rastro;
+    w.rastro = [];
+    w.rastroDesde = w.performance.now();
+    if (!nuevo) return;
+    for (const e of ['pointerdown', 'pointerup', 'click', 'resize']) w.addEventListener(e, (x) => anota(`${e} ${x.target.id || x.target.nodeName || 'ventana'}`), true);
+    new w.MutationObserver(() => anota('vista')).observe(t, { attributes: true, attributeFilter: ['data-vista'] });
+  });
+  await pestana.click();
+  const bien = await panel.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+  if (bien) return true;
+  ok(`${id}: la pestaña ${nombre} enseña lo suyo`, false, await marco.locator(':root').evaluate((r) => r.ownerDocument.defaultView.rastro.join(' · ') || 'no llegó ningún toque'));
+  return false;
+}
+
 // En WebKit, la herramienta de capturas de pantalla inyecta un estilo propio (web-inspector://) que
 // nuestra política de seguridad rechaza. No viene de la app: se ignora solo en WebKit.
 const estiloDeCaptura = (t) => NAVEGADOR === 'webkit' && t.startsWith('Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\'');
@@ -460,6 +488,9 @@ for (const vista of vistas) {
   ok(`${id}: marca el largo pero no que coinciden`, (await cumplidas()) === 1 && (await page.locator('[data-regla=largo].cumplida').count()) === 1);
   await page.click('button[type=submit]');
   await page.waitForSelector('#clave-repetida-ayuda');
+  // El aviso viene en la página que responde el servidor; lo que lo quita, clave.js, llega después. Un robot
+  // alcanza a escribir en medio y a mirar antes de tiempo (Firefox, PR 266).
+  await page.waitForFunction(() => document.readyState === 'complete');
   ok(`${id}: si no coinciden, avisa y pone el foco en la repetida`, await foco(page, 'clave-repetida'));
   await page.fill('#clave', 'mi frase nueva y larga');
   await page.fill('#clave-repetida', 'mi frase nueva y larga');
@@ -570,7 +601,9 @@ for (const vista of vistas) {
 }
 
 // Aula (interruptores aula y entorno-programacion). La CI arranca el servidor con AULA=1 y los enciende.
-for (const vista of vistas) {
+// En Chrome, las dos vistas van a la vez, cada una con su cuenta: las dos mitades de la CI pasan por aquí y el tiempo
+// es justo. En Firefox y WebKit, una detrás de otra: en Firefox, una ventana le quita el foco al editor de la otra.
+const pasarPorElAula = async (vista) => {
   const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
   const page = await ctx.newPage();
   const errores = [];
@@ -587,7 +620,7 @@ for (const vista of vistas) {
   if (res.status() === 404 && process.env.AULA !== '1') {
     console.log(`- ${id}: el aula está apagada en este servidor; se salta (AULA=1 para exigirla)`);
     await ctx.close();
-    continue;
+    return;
   }
   // Sin lenguaje escogido, el aula manda a escogerlo en la página del curso (como en la app anterior).
   ok(`${id}: primero pide escoger el lenguaje`, page.url().includes('/rutas/programacion') &&
@@ -793,7 +826,9 @@ for (const vista of vistas) {
   }
   ok(`${id}: consola sin errores en las rutas`, errores.filter((t) => !cancelada(t)).length === 0, errores.join(' | '));
   await ctx.close();
-}
+};
+if (NAVEGADOR === 'chromium') await Promise.all(vistas.map(pasarPorElAula));
+else for (const vista of vistas) await pasarPorElAula(vista);
 
 // Escribir un reto desde cero hasta aprobarlo, y abrir el aula con una conexión lenta.
 if (process.env.AULA === '1') {
@@ -2080,6 +2115,7 @@ async function pruebasYRegistros(page, id, resolver, sinDesborde) {
 
 // Cada recorrido usa su propia cuenta y su propia ventana, así que van de tres en tres: con todos los retos de
 // cada lenguaje, uno detrás de otro no cabían en el tiempo de la CI.
+// TypeScript es el más largo y va primero: al final de la fila dejaba a uno de los tres sin nada que hacer.
 // Además, con PARTE (arriba) se los reparten dos trabajos. Se reparten solos: uno nuevo no se queda sin probar.
 const recorridos = [];
 // Aula de QA (interruptor entorno-qa): pytest y coverage de verdad. Python se descarga aquí, así que va en la mitad que
@@ -2093,7 +2129,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna QA', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2113,7 +2149,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       await tallerDibujado(page);
       await editor.waitFor({ state: 'visible' });
     };
-    const verCodigo = async () => { if (vista.isMobile) await marco.locator('#vista-codigo').click(); };
+    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', marco, marco.locator('#vista-codigo'), editor); };
     // Nada se sale del ancho, ni en la página ni dentro del taller, y lo que se pulsa en el teléfono mide 44 px.
     const medidas = async (donde) => {
       const fuera = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -2252,7 +2288,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna Redes', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2298,6 +2334,8 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
 
     // RED-5.2.1: sin NAT la respuesta no vuelve; con NAT, sí. El mapa lo dice a partir de las reglas de verdad.
     ok(`${id}: el mapa empieza sin NAT y la terminal dice cómo empezar`, (await mapaDice('Sin NAT')) && (await aviso.innerText()).includes('Todavía no has escrito nada.'));
+    await page.waitForTimeout(1500);
+    ok(`${id}: y lo sigue diciendo hasta que se escribe algo`, (await aviso.isVisible()) && (await aviso.innerText()).includes('Todavía no has escrito nada.'));
     const altura = await marco.locator('#pantalla').evaluate((e) => e.getBoundingClientRect().height);
     ok(`${id}: la terminal tiene sitio`, altura >= 150, `${altura}px`);
     const dibujo = await marco.locator('#dibujo').getAttribute('aria-label');
@@ -2325,7 +2363,20 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await captura('reglas');
     await marco.locator('#tab-reglas').press('ArrowLeft');
     ok(`${id}: las pestañas van con las flechas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody tr').count()) >= 8);
-    if (vista.isMobile) await ver('mapa');
+    if (vista.isMobile) {
+      if (await pestanaSeVe(id, 'Mapa', marco, marco.locator('#tab-mapa'), marco.locator('#mapa'))) ok(`${id}: la pestaña Mapa enseña el mapa`, true);
+      // Al girar el teléfono el mapa va encima de la terminal; al volver, sigue en su pestaña. Girado, el taller queda por
+      // debajo de la pantalla, y Chrome no le avisa del cambio hasta que se ve: se baja a él, como haría el alumno.
+      const recto = page.viewportSize();
+      const girarA = async (medida, selector) => {
+        await page.setViewportSize(medida);
+        await page.locator('#entorno').scrollIntoViewIfNeeded();
+        return marco.locator(selector).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+      };
+      const girado = await girarA({ width: recto.height, height: recto.width }, '#taller[data-vista="terminal"] #mapa');
+      const devuelta = await girarA(recto, '#taller[data-vista="mapa"] #mapa');
+      ok(`${id}: girar el teléfono y volver no quita el mapa`, girado && devuelta, `girado: ${girado}, de vuelta: ${devuelta}`);
+    }
     await marco.locator('#inspeccionar button', { hasText: 'web' }).click();
     ok(`${id}: al elegir un equipo solo salen sus rutas`, (await marco.locator('#p-rutas').isVisible()) && (await marco.locator('#p-rutas tbody th').allInnerTexts()).every((t) => t === 'web'));
     await captura('rutas-de-web');
@@ -2360,6 +2411,14 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await page.waitForSelector('#resultado:not([hidden])', { timeout: 60000 });
     ok(`${id}: RED-7.1.1 aprueba con lo que se ve en la terminal`, (await page.locator('#resultado.aula-resultado-exito').count()) === 1, (await page.textContent('#resultado')).slice(0, 200));
 
+    // RED-2.2.1: un cable recién encendido no se queda dibujado como apagado (Linux tarda hasta un segundo en decirlo).
+    if (!vista.isMobile) {
+      await abrir('RED-2.2.1');
+      await teclear(sol['RED-2.2.1'].bien.join(' && '));
+      const encendido = await marco.locator('#dibujo[aria-label*="10.30.0.2/24"]:not([aria-label*="Enlace apagado"])').waitFor({ state: 'attached', timeout: 40000 }).then(() => true, () => false);
+      ok(`${id}: el cable recién encendido sale encendido en el mapa`, encendido, await marco.locator('#dibujo').getAttribute('aria-label'));
+    }
+
     // RED-2.3.1: otros equipos, otro dibujo.
     await abrir('RED-2.3.1');
     ok(`${id}: el mapa dibuja los equipos de cada reto`, /^pc1, 10\.30\.0\.1\/24.*pc3.*switch/.test(await marco.locator('#dibujo').getAttribute('aria-label')), await marco.locator('#dibujo').getAttribute('aria-label'));
@@ -2382,7 +2441,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 1)) {
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna Nube', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2501,7 +2560,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
     const errores = [];
     page.on('console', (m) => { if (m.type() === 'error' && !estiloDeCaptura(m.text())) errores.push(m.text()); });
     page.on('pageerror', (e) => errores.push(e.message));
-    const captura = (n) => page.screenshot({ path: `${OUT}${id}-${n}.png`, fullPage: true });
+    const captura = (n) => fotografiar(page, vista, `${OUT}${id}-${n}.png`);
     await ctx.request.post(BASE + '/crear-cuenta', {
       form: { nombre: 'Alumna IA', correo: `${id}-${NAVEGADOR}-${Date.now()}@prueba.com`, clave: 'una frase larga para probar' },
       maxRedirects: 0,
@@ -2521,7 +2580,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === (NAVEGADOR === '
       await tallerDibujado(page);
       await editor.waitFor({ state: 'visible' });
     };
-    const verCodigo = async () => { if (vista.isMobile) await marco.locator('#vista-codigo').click(); };
+    const verCodigo = async () => { if (vista.isMobile) await pestanaSeVe(id, 'Código', marco, marco.locator('#vista-codigo'), editor); };
     const resolver = async (reto) => { await verCodigo(); await escribir(editor, Object.values(sol[reto].bien)[0]); };
     // Espera a que termine: el panel dice cómo acabó.
     const acaba = (texto) => marco.locator('#etiquetas .pastilla', { hasText: texto }).waitFor({ timeout: 90000 });
@@ -2659,7 +2718,7 @@ for (const lenguaje of process.env.LENGUAJES === '1' ? submodulos.filter((_, i) 
   const soluciones = leer(`../entornos/programacion/${lenguaje.carpeta}/soluciones.json`);
   const niveles = [lenguaje.nivel, ...(lenguaje.mas || [])];
   const retos = niveles.flatMap((n) => leer(`../../internal/contenido/programacion/${n}.json`).retos);
-  for (const vista of vistas) recorridos.push(async () => {
+  for (const vista of vistas) recorridos[lenguaje.id === 'ts' ? 'unshift' : 'push'](async () => {
     const ctx = await browser.newContext({ ...opciones(vista), colorScheme: 'dark' });
     const page = await ctx.newPage();
     const errores = [];
