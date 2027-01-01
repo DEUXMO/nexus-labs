@@ -1967,7 +1967,7 @@ if (process.env.ADMIN === '1') {
     // Motores reales (Etapa 29). Linux se prueba como vista previa del administrador; PostgreSQL no la tiene, y su
     // consola se abre sola. Encenderlos en el servidor de prueba cambiaría los retos que miran los demás recorridos.
     await ir(page, BASE + '/admin');
-    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Solo administradores,Solo administradores,Apagado');
+    ok(`${id}: el panel dice quién ve cada motor real`, (await page.locator('.admin-motor .admin-pill').allTextContents()).join() === 'Lo ven todos,Solo administradores,Solo administradores,Apagado');
     const motor = await ctx.newPage();
     const fallos = [];
     motor.on('console', (m) => { if (m.type() === 'error' && !esperado(m.text())) fallos.push(m.text()); });
