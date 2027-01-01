@@ -1038,16 +1038,38 @@ func TestRetosQueUsanElEntornoDeOtraRuta(t *testing.T) {
 	}
 }
 
-// El aula de QA corre pytest de verdad: no es un simulador, y su página deja usar el trabajador y WebAssembly.
+// El aula de QA corre pytest de verdad: no es un simulador, y su página deja usar el trabajador y WebAssembly. Apagada, la
+// ruta no existe para los estudiantes, pero quien administra puede probar sus retos.
 func TestEntornoQA(t *testing.T) {
+	const reto = "/aula/qa/QA-2.1.1"
 	apagado := navegadorConFlags(t, "aula")
 	apagado.entrarComoAna()
-	if res, _ := apagado.get("/aula/qa/QA-2.1.1"); res.StatusCode != http.StatusNotFound {
-		t.Errorf("con entorno-qa apagado esperaba 404, obtuve %d", res.StatusCode)
+	for _, ruta := range []string{"/aula/qa", reto, reto + "/datos"} {
+		if res, _ := apagado.get(ruta); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s con entorno-qa apagado: esperaba 404, obtuve %d", ruta, res.StatusCode)
+		}
 	}
+	if res, _ := apagado.post(reto+"/completado", nil); res.StatusCode != http.StatusNotFound {
+		t.Errorf("completar con entorno-qa apagado: esperaba 404, obtuve %d", res.StatusCode)
+	}
+
+	svc := cuentas.NuevoServicio(cuentas.NuevaMemoria())
+	s, err := New(Options{Cuentas: svc, Flags: flags.Parse("aula")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie, _ := entrarComoAdmin(t, s, svc, "Jefa")
+	jefa := &navegador{t: t, h: s.Handler(), cookie: cookie}
+	jefa.debe(reto, []string{`data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Solo lo ves tú, como administrador.", "<code>entorno-qa</code>"}, []string{"simulador ligero", "Simulador"})
+	jefa.debe(reto+"/datos", []string{`"id":"QA-2.1.1"`}, nil)
+	if res, _ := jefa.post(reto+"/completado", nil); res.StatusCode != http.StatusOK {
+		t.Errorf("la administradora no pudo completar el reto: %d", res.StatusCode)
+	}
+	jefa.debe("/admin", []string{`href="/aula/qa/QA-1.1.1">Probarlo en un reto`}, nil)
+
 	encendido := navegadorConFlags(t, "aula,entorno-qa")
 	encendido.entrarComoAna()
-	encendido.debe("/aula/qa/QA-2.1.1", []string{`data-panel-propio="si"`, `data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Python 3.14 · pytest 9.2", "En tu navegador"}, []string{"Simulador"})
+	encendido.debe("/aula/qa/QA-2.1.1", []string{`data-panel-propio="si"`, `data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Python 3.14 · pytest 9.2", "En tu navegador"}, []string{"Simulador", "Solo lo ves tú"})
 	res, _ := encendido.get("/static/entornos/qa/entorno.html")
 	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "worker-src blob:") {
 		t.Errorf("entorno de QA: %d, CSP %q", res.StatusCode, csp)
