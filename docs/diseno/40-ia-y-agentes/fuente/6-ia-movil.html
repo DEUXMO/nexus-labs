@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 40 · 40_6 Vistas móviles IA, MCP, ruta y admin (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-seo: #facc15;
+      --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c;
+      --ruta-linux: #a3e635;
+      --ruta-docker: #818cf8;
+      --ruta-seguridad: #fb7185;
+      --ruta-qa: #34d399;
+      --ruta-redes: #e879f9;
+      --ruta-nube: #22d3ee;
+      --ruta-ia: #f472b6;
+      --tinta-ia: #2b071b;
+      --ia-suave: rgb(244 114 182 / 0.13);
+      --ia-borde: rgb(244 114 182 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #f472b6;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-seo: #854d0e;
+      --ruta-datos: #0f766e;
+      --ruta-git: #c2410c;
+      --ruta-linux: #4d7c0f;
+      --ruta-docker: #4338ca;
+      --ruta-seguridad: #be123c;
+      --ruta-qa: #065f46;
+      --ruta-redes: #a21caf;
+      --ruta-nube: #155e75;
+      --ruta-ia: #9d174d;
+      --tinta-ia: #ffffff;
+      --ia-suave: rgb(157 23 77 / 0.09);
+      --ia-borde: rgb(157 23 77 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #f9a8d4;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      line-height: 1.46; min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip;
+    }
+    code, pre, .mono { font-family: var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+    button, a, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--ruta-ia); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; flex-direction: column; gap: 6px; padding: 8px 12px;
+      background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .modo-btn {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700;
+    }
+    .modo-btn.full-row { grid-column: span 2; }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-ia); background: var(--ia-suave); color: var(--ruta-ia); }
+
+    .mov-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .mov-logo { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; min-height: 44px; white-space: nowrap; }
+    .isotipo { width: 22px; height: 22px; flex: none; color: var(--texto); }
+    .mov-head-der { display: flex; align-items: center; gap: 6px; }
+    .ruta-chip {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      background: var(--ia-suave); border: 1px solid var(--ia-borde);
+      color: var(--ruta-ia); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-chip.admin { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .btn-icon {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    .mov-main { padding: 12px; display: flex; flex-direction: column; gap: 12px; max-width: 100%; }
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 13px;
+      padding: 13px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .card.ia-top { border-left: 4px solid var(--ruta-ia); }
+    .card h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+    .card h2 { margin: 0; font-size: 15.5px; line-height: 1.25; }
+    .card h3 { margin: 0; font-size: 14px; }
+    .muted { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .st-pill {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario);
+    }
+    .st-pill.ia { border-color: var(--ia-borde); background: var(--ia-suave); color: var(--ruta-ia); }
+    .st-pill.ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .st-pill.warn { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .st-pill.err { border-color: var(--error-borde); background: var(--error-fondo); color: var(--error); }
+
+    .aviso-sim {
+      padding: 10px 11px; border-radius: 10px;
+      background: var(--aviso-fondo); border: 1px solid var(--aviso-borde);
+      color: var(--aviso-texto); font-size: 12px; line-height: 1.42;
+    }
+    .aviso-sim strong { display: block; margin-bottom: 2px; }
+
+    .rag-svg-mov { width: 100%; height: auto; display: block; }
+    .term-box { border-radius: 10px; overflow: hidden; border: 1px solid var(--term-borde); background: var(--term-fondo); }
+    .term-cab {
+      padding: 6px 10px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      font-size: 11px; color: var(--term-sec); display: flex; justify-content: space-between;
+    }
+    .term-out {
+      margin: 0; padding: 10px; font-size: 11.2px; line-height: 1.5;
+      color: var(--term-texto); white-space: pre-wrap; word-break: break-word;
+    }
+    .tp { color: var(--term-prompt); font-weight: 700; }
+    .tok { color: var(--term-ok); font-weight: 700; }
+    .terr { color: var(--term-err); font-weight: 700; }
+
+    .btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .btn-prim, .btn-sec {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-prim { background: var(--ruta-ia); border: 1px solid var(--ruta-ia); color: var(--tinta-ia); }
+    .btn-sec { background: var(--superficie-elevada); border: 1px solid var(--borde-control); color: var(--texto); }
+
+    progress {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 9px; border: 0 solid; border-radius: 999px;
+      background: var(--fondo-codigo); overflow: clip;
+    }
+    progress::-webkit-progress-bar { background: transparent; }
+    progress::-webkit-progress-value { background: var(--ruta-ia); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--ruta-ia); border-radius: 999px; }
+
+    .mcp-card {
+      padding: 10px; border-radius: 10px; background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+    }
+    .mcp-card.ok { background: var(--exito-fondo); border-color: var(--exito); }
+    .mcp-card.err { background: var(--error-fondo); border-color: var(--error-borde); }
+    .mcp-card code { color: var(--texto); font-size: 11px; word-break: break-word; }
+
+    .eval-grid { display: flex; flex-direction: column; gap: 6px; }
+    .eval-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 9px; background: var(--fondo); border: 1px solid var(--linea);
+      font-size: 12px;
+    }
+
+    .partes-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .parte-mov {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; flex-direction: column; gap: 2px; font-size: 12px;
+    }
+    .parte-mov.active { border: 2px solid var(--ruta-ia); background: var(--ia-suave); }
+    .parte-mov.bloq { border-style: dashed; border-color: var(--borde-control); }
+    .nivel-mov-card {
+      padding: 12px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .nivel-mov-card.now { border: 2px solid var(--ruta-ia); background: var(--superficie-elevada); }
+    .radar-wrap { display: flex; justify-content: center; background: var(--fondo-codigo); border-radius: 11px; padding: 6px; border: 1px solid var(--linea); }
+    #mov-radar-svg { width: 100%; max-width: 330px; height: auto; display: block; }
+
+    .kpi-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-box {
+      padding: 10px; border-radius: 10px; background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .kpi-box span { font-size: 11.5px; color: var(--secundario); font-weight: 700; }
+    .kpi-box strong { font-size: 18px; font-family: var(--mono); color: var(--texto); }
+    .kpi-box strong.warn { color: var(--aviso-texto); }
+    .kpi-box strong.ok { color: var(--exito-texto); }
+    .adm-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo);
+    }
+    .adm-row.ia { border: 2px solid var(--ia-borde); background: var(--ia-suave); }
+    .adm-row-info { display: flex; flex-direction: column; min-width: 0; }
+    .adm-row-info strong { font-size: 13px; }
+    .adm-row-info small { font-size: 11.5px; color: var(--secundario); }
+    .switch-tap {
+      position: relative; flex: none; width: 52px; height: 44px; padding: 0;
+      background: transparent; border: 0; display: grid; place-items: center;
+    }
+    .switch-tap::before {
+      content: ""; width: 46px; height: 26px; border-radius: 999px;
+      background: var(--superficie-elevada); border: 1.5px solid var(--borde-control);
+    }
+    .switch-tap::after {
+      content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--secundario); left: 8px;
+    }
+    .switch-tap[aria-checked="true"]::before { background: var(--exito); border-color: var(--exito); }
+    .switch-tap[aria-checked="true"]::after { background: #ffffff; left: 26px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados móviles">
+    <span><strong>Etapa 40 · 40_6 IA y Agentes móvil (390 px)</strong> · Táctil ≥ 44 px</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-mov-aula" aria-pressed="true">1 · Aula IA-3</button>
+      <button type="button" class="modo-btn" data-est="est-mov-mcp" aria-pressed="false">2 · MCP y defensa</button>
+      <button type="button" class="modo-btn" data-est="est-mov-ruta-radar" aria-pressed="false">3 · Ruta y radar 12</button>
+      <button type="button" class="modo-btn" data-est="est-mov-admin" aria-pressed="false">4 · Admin (12 rutas)</button>
+      <button type="button" class="modo-btn full-row" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="mov-head">
+    <a class="mov-logo" href="#inicio">
+      <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+        <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+        <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <div class="mov-head-der">
+      <span class="ruta-chip" id="mov-chip">12 · IA-3</span>
+      <button type="button" class="btn-icon" id="btn-tema-cab">Claro</button>
+    </div>
+  </header>
+
+  <!-- ESTADO 1: AULA RAG MÓVIL -->
+  <section id="vista-mov-aula">
+    <main class="mov-main">
+      <div class="card ia-top">
+        <div class="row-top"><span class="st-pill ia">IA-3 · Reto 2/4</span><span class="st-pill ok">Pyodide ~1–2 MB</span></div>
+        <h1>RAG híbrido con citas verificables</h1>
+        <div class="aviso-sim">
+          <strong>Sin modelo generativo real (sin ONNX ni GPU)</strong>
+          Salidas preescritas y deterministas en Python puro para evaluar BM25, similitud coseno y citas.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Flujo RAG en Pyodide</h2><span class="st-pill err" id="mrag-pill">Sin cita</span></div>
+        <svg class="rag-svg-mov" id="mov-rag-svg" viewBox="0 0 340 166" role="img" aria-label="Flujo compacto de RAG híbrido: Consulta, BM25 y coseno, Citas y Respuesta"></svg>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Salida del modelo simulado</h2><span class="st-pill">semilla 42</span></div>
+        <div class="term-box">
+          <div class="term-cab"><span>rag_hibrido.py</span><span>Pyodide 314</span></div>
+          <pre class="term-out" id="mov-rag-out"><span class="tp">&gt; pregunta:</span> "¿Cuál es el plazo de devolución?"
+<span class="terr">AVISO: respuesta sin cita [doc#frag].</span>
+Revisa politica-envios.md#f2.</pre>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-sec" id="btn-mov-reset">Reiniciar</button>
+          <button type="button" class="btn-prim" id="btn-mov-comp">Comprobar</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 2: MCP Y DEFENSA MÓVIL -->
+  <section id="vista-mov-mcp" hidden>
+    <main class="mov-main">
+      <div class="card ia-top">
+        <div class="row-top"><span class="st-pill ia">IA-7 · MCP</span><span class="st-pill ok">En memoria</span></div>
+        <h1>JSON-RPC 2.0 en memoria</h1>
+        <p class="muted">Cliente y servidor MCP en el mismo proceso Python: Pyodide no abre subprocesos stdio.</p>
+        <div class="mcp-card">
+          <div class="row-top"><strong>tools/call · buscar_doc</strong><span class="st-pill ok">id: 3</span></div>
+          <code>{"jsonrpc": "2.0", "id": 3,
+"method": "tools/call"}</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Defensa contra inyección</h2><span class="st-pill err" id="mdef-pill">Sin defensa</span></div>
+        <div class="mcp-card err" id="mdef-box">
+          <div class="row-top"><strong id="mdef-tit">Dato externo mezclado</strong><span class="st-pill" id="mdef-tag">IA-8</span></div>
+          <span id="mdef-txt" class="muted">El texto externo pide invocar borrar_archivo fuera de la lista blanca.</span>
+        </div>
+        <button type="button" class="btn-prim" id="btn-mov-def">Activar defensa y lista blanca</button>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Evals reproducibles</h2><span class="st-pill ok">5 / 5 OK</span></div>
+        <div class="eval-grid">
+          <div class="eval-row"><span>E1 · Cita exacta en RAG</span><span class="st-pill ok">OK</span></div>
+          <div class="eval-row"><span>E2 · JSON Schema estricto</span><span class="st-pill ok">OK</span></div>
+          <div class="eval-row"><span>E3 · MCP error -32602</span><span class="st-pill ok">OK</span></div>
+          <div class="eval-row"><span>E4 · Inyección bloqueada</span><span class="st-pill ok">OK</span></div>
+          <div class="eval-row"><span>E5 · Presupuesto tokens</span><span class="st-pill ok">OK</span></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 3: RUTA Y RADAR 12 MÓVIL -->
+  <section id="vista-mov-ruta" hidden>
+    <main class="mov-main">
+      <div class="card ia-top">
+        <div class="row-top"><span class="st-pill ia">Ruta 12 · 4 partes</span><span class="muted">7 / 10 niveles</span></div>
+        <h1>Inteligencia Artificial y Agentes</h1>
+        <p class="muted">10 niveles · 40 retos · Pyodide 314 sin ONNX. Requiere LOG-20, SQL básico y QA-7.</p>
+        <progress value="70" max="100" aria-label="Avance en Inteligencia Artificial y Agentes"></progress>
+        <a class="btn-prim" href="#ia-8">Continuar Nivel 8 →</a>
+      </div>
+
+      <div class="card">
+        <h2>Partes de la ruta</h2>
+        <div class="partes-2x2">
+          <div class="parte-mov"><strong>Parte 1</strong><span class="muted">3 / 3 · Lista</span></div>
+          <div class="parte-mov"><strong>Parte 2</strong><span class="muted">3 / 3 · Lista</span></div>
+          <div class="parte-mov active"><strong>Parte 3</strong><span class="muted">En curso · IA-8</span></div>
+          <div class="parte-mov bloq"><strong>Parte 4</strong><span class="muted">🔒 Nivel 9</span></div>
+        </div>
+        <div class="nivel-mov-card now">
+          <div class="row-top"><span class="st-pill ia">◉ Estás aquí</span><span class="mono muted" style="font-size:11.5px;">+100 XP</span></div>
+          <h3>Nivel 8 · IA-8 · Defensa contra inyección</h3>
+          <span class="muted">Retos 2 de 4 · Lista blanca MCP en memoria</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Tu radar · 12 rutas</h2><span class="st-pill">2 / 12 completas</span></div>
+        <div class="radar-wrap">
+          <svg id="mov-radar-svg" viewBox="0 0 330 326" role="img" aria-label="Radar móvil de 12 rutas"></svg>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 4: ADMIN MÓVIL (12 RUTAS) -->
+  <section id="vista-mov-admin" hidden>
+    <main class="mov-main">
+      <div class="card">
+        <div class="row-top"><span class="st-pill warn">Panel de gobierno</span><span class="muted">/admin</span></div>
+        <h1>Estado de la academia</h1>
+        <div class="kpi-2">
+          <div class="kpi-box"><span>Estudiantes</span><strong>27</strong></div>
+          <div class="kpi-box"><span>Publicadas</span><strong id="mkpi-rutas">11 de 12</strong></div>
+          <div class="kpi-box"><span>Fuentes</span><strong class="warn">3 pend.</strong></div>
+          <div class="kpi-box"><span>Sistema</span><strong class="ok">Operativo</strong></div>
+        </div>
+        <div class="aviso-sim">
+          <strong>IA · sin ONNX · MCP en memoria</strong>
+          Modelo simulado transparente en Pyodide 314. Enciende entorno-ia tras revisar las maquetas.
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-top"><h2>Rutas de la academia</h2><span class="st-pill">12 rutas</span></div>
+        <div id="mov-admin-lista" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    (function () {
+      const RUTAS = [
+        { num: "01", slug: "programacion", nombre: "Programación", corto: "Prog.", pct: 100, color: "--ruta-programacion", flag: "aula", activa: true },
+        { num: "02", slug: "web", nombre: "Web: frontend y backend", corto: "Web", pct: 100, color: "--ruta-web", flag: "entorno-web", activa: true },
+        { num: "03", slug: "seo", nombre: "SEO y GEO", corto: "SEO", pct: 60, color: "--ruta-seo", flag: "entorno-web", activa: true },
+        { num: "04", slug: "datos", nombre: "Bases de datos", corto: "Datos", pct: 64, color: "--ruta-datos", flag: "entorno-sql", activa: true },
+        { num: "05", slug: "git", nombre: "Git", corto: "Git", pct: 90, color: "--ruta-git", flag: "entorno-git", activa: true },
+        { num: "06", slug: "linux", nombre: "Linux", corto: "Linux", pct: 69, color: "--ruta-linux", flag: "entorno-linux", activa: true },
+        { num: "07", slug: "docker", nombre: "Docker", corto: "Docker", pct: 63, color: "--ruta-docker", flag: "entorno-docker", activa: true },
+        { num: "08", slug: "seguridad", nombre: "Ciberseguridad", corto: "Seg.", pct: 39, color: "--ruta-seguridad", flag: "entorno-seguridad", activa: true },
+        { num: "09", slug: "qa", nombre: "Pruebas y Calidad (QA)", corto: "QA", pct: 70, color: "--ruta-qa", flag: "entorno-qa", activa: true },
+        { num: "10", slug: "redes", nombre: "Redes y Protocolos", corto: "Redes", pct: 60, color: "--ruta-redes", flag: "entorno-redes-vm", activa: true },
+        { num: "11", slug: "nube", nombre: "Nube y CI/CD", corto: "Nube", pct: 70, color: "--ruta-nube", flag: "entorno-nube-vm", activa: true },
+        { num: "12", slug: "ia", nombre: "Inteligencia Artificial y Agentes", corto: "IA", pct: 70, color: "--ruta-ia", flag: "entorno-ia", activa: false }
+      ];
+      let aprobado = false;
+      let defensa = false;
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawMovRag() {
+        const svg = document.getElementById("mov-rag-svg");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), sec = cv("--secundario");
+        const ia = cv("--ruta-ia"), ok = cv("--exito-texto"), err = cv("--error");
+        const c = aprobado ? ok : err;
+        svg.innerHTML = `
+          <line x1="146" y1="42" x2="194" y2="42" stroke="${ia}" stroke-width="2.4"/>
+          <line x1="261" y1="70" x2="261" y2="96" stroke="${c}" stroke-width="2.4"/>
+          <line x1="194" y1="124" x2="146" y2="124" stroke="${c}" stroke-width="2.4" stroke-dasharray="${aprobado ? "none" : "4 3"}"/>
+          <rect x="12" y="14" width="134" height="56" rx="10" fill="${sup}" stroke="${lin}" stroke-width="1.4"/>
+          <text x="79" y="38" text-anchor="middle" fill="${txt}" font-size="12" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">1 · Consulta</text>
+          <text x="79" y="56" text-anchor="middle" fill="${ia}" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">128 tokens</text>
+          <rect x="194" y="14" width="134" height="56" rx="10" fill="${sup}" stroke="${ia}" stroke-width="1.6"/>
+          <text x="261" y="38" text-anchor="middle" fill="${txt}" font-size="11.5" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">2 · BM25 + coseno</text>
+          <text x="261" y="56" text-anchor="middle" fill="${ok}" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">top-3 · 0,88</text>
+          <rect x="194" y="96" width="134" height="56" rx="10" fill="${sup}" stroke="${c}" stroke-width="2"/>
+          <text x="261" y="120" text-anchor="middle" fill="${txt}" font-size="12" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">3 · Citas</text>
+          <text x="261" y="138" text-anchor="middle" fill="${c}" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">${aprobado ? "doc#f2 OK" : "Falta cita"}</text>
+          <rect x="12" y="96" width="134" height="56" rx="10" fill="${sup}" stroke="${aprobado ? ok : lin}" stroke-width="1.4"/>
+          <text x="79" y="120" text-anchor="middle" fill="${txt}" font-size="12" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">4 · Respuesta</text>
+          <text x="79" y="138" text-anchor="middle" fill="${aprobado ? ok : sec}" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">${aprobado ? "Simulada OK" : "Bloqueada"}</text>
+        `;
+      }
+
+      function drawMovRadar() {
+        const svg = document.getElementById("mov-radar-svg");
+        const cx = 165, cy = 163, R = 68, labelR = 97, n = RUTAS.length;
+        const linea = cv("--linea"), sec = cv("--secundario"), txt = cv("--texto"), senal = cv("--senal"), fondo = cv("--fondo");
+        const pt = (i, r) => {
+          const a = (-Math.PI / 2) + (i * 2 * Math.PI / n);
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        };
+        const poly = fn => RUTAS.map((_, i) => pt(i, fn(i)).map(v => v.toFixed(1)).join(",")).join(" ");
+        let out = "";
+        [25, 50, 75, 100].forEach(p => out += `<polygon points="${poly(() => R * p / 100)}" fill="none" stroke="${linea}" stroke-width="${p === 100 ? 1.4 : 1}"/>`);
+        RUTAS.forEach((_, i) => {
+          const [bx, by] = pt(i, R);
+          out += `<line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${linea}" stroke-width="1"/>`;
+        });
+        out += `<polygon points="${poly(i => Math.max(8, R * RUTAS[i].pct / 100))}" fill="${senal}" fill-opacity="0.18" stroke="${senal}" stroke-width="2"/>`;
+        RUTAS.forEach((r, i) => {
+          const [px, py] = pt(i, Math.max(8, R * r.pct / 100));
+          const [lx, ly] = pt(i, labelR);
+          let anchor = "middle";
+          if (lx > cx + 18) anchor = "start";
+          else if (lx < cx - 18) anchor = "end";
+          if (r.slug === "ia") out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="none" stroke="${cv(r.color)}" stroke-width="2"/>`;
+          out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.8" fill="${cv(r.color)}" stroke="${fondo}" stroke-width="1.3"/>`;
+          out += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="${anchor}" fill="${txt}" font-size="9.5" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">${r.corto}</text>`;
+          out += `<text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="${anchor}" fill="${sec}" font-size="8.6" font-weight="600" font-family="JetBrains Mono, monospace">${r.pct}%</text>`;
+        });
+        svg.innerHTML = out;
+      }
+
+      function renderAdminMovil() {
+        const pub = RUTAS.filter(r => r.activa).length;
+        document.getElementById("mkpi-rutas").textContent = `${pub} de ${RUTAS.length}`;
+        document.getElementById("mov-admin-lista").innerHTML = RUTAS.map(r => `
+          <div class="adm-row${r.slug === "ia" ? " ia" : ""}">
+            <div class="adm-row-info">
+              <strong>${r.num} · ${r.nombre}</strong>
+              <small>${r.flag} · ${r.activa ? "Publicada" : "Sin publicar (propuesta)"}</small>
+            </div>
+            <button type="button" class="switch-tap" role="switch" aria-checked="${r.activa ? "true" : "false"}" data-msw="${r.slug}" aria-label="${r.nombre}"></button>
+          </div>`).join("");
+      }
+
+      document.getElementById("btn-mov-reset").addEventListener("click", () => {
+        aprobado = false;
+        document.getElementById("mrag-pill").className = "st-pill err";
+        document.getElementById("mrag-pill").textContent = "Sin cita";
+        document.getElementById("mov-rag-out").innerHTML = `<span class="tp">&gt; pregunta:</span> "¿Cuál es el plazo de devolución?"\n<span class="terr">AVISO: respuesta sin cita [doc#frag].</span>\nRevisa politica-envios.md#f2.`;
+        drawMovRag();
+      });
+      document.getElementById("btn-mov-comp").addEventListener("click", () => {
+        aprobado = true;
+        document.getElementById("mrag-pill").className = "st-pill ok";
+        document.getElementById("mrag-pill").textContent = "Cita OK";
+        document.getElementById("mov-rag-out").innerHTML = `<span class="tp">&gt; salida simulada (semilla 42):</span>\nEl plazo es 14 días hábiles [politica-envios.md#f2].\n<span class="tok">✓ Reto aprobado · coseno 0,88 · JSON válido</span>`;
+        drawMovRag();
+      });
+      document.getElementById("btn-mov-def").addEventListener("click", () => {
+        defensa = !defensa;
+        document.getElementById("mdef-pill").className = defensa ? "st-pill ok" : "st-pill err";
+        document.getElementById("mdef-pill").textContent = defensa ? "Bloqueada" : "Sin defensa";
+        document.getElementById("mdef-box").className = defensa ? "mcp-card ok" : "mcp-card err";
+        document.getElementById("mdef-tit").textContent = defensa ? "Inyección bloqueada" : "Dato externo mezclado";
+        document.getElementById("mdef-txt").textContent = defensa
+          ? "Contenido aislado entre delimitadores y lista blanca activa: borrar_archivo rechazada."
+          : "El texto externo pide invocar borrar_archivo fuera de la lista blanca.";
+        document.getElementById("btn-mov-def").textContent = defensa ? "Desactivar defensa" : "Activar defensa y lista blanca";
+      });
+      document.getElementById("mov-admin-lista").addEventListener("click", e => {
+        const b = e.target.closest("[data-msw]");
+        if (!b) return;
+        const r = RUTAS.find(x => x.slug === b.dataset.msw);
+        if (!r) return;
+        r.activa = !r.activa;
+        renderAdminMovil();
+      });
+
+      function applyState(est) {
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        document.getElementById("vista-mov-aula").hidden = est !== "est-mov-aula";
+        document.getElementById("vista-mov-mcp").hidden = est !== "est-mov-mcp";
+        document.getElementById("vista-mov-ruta").hidden = est !== "est-mov-ruta-radar";
+        document.getElementById("vista-mov-admin").hidden = est !== "est-mov-admin";
+        const chip = document.getElementById("mov-chip");
+        if (est === "est-mov-admin") { chip.textContent = "Administrador"; chip.className = "ruta-chip admin"; }
+        else if (est === "est-mov-mcp") { chip.textContent = "12 · IA-7/8"; chip.className = "ruta-chip"; }
+        else if (est === "est-mov-ruta-radar") { chip.textContent = "12 · IA-8"; chip.className = "ruta-chip"; }
+        else { chip.textContent = "12 · IA-3"; chip.className = "ruta-chip"; }
+        drawMovRag();
+        if (est === "est-mov-ruta-radar") drawMovRadar();
+      }
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        document.getElementById("btn-tema").textContent = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema-cab").textContent = theme === "claro" ? "Oscuro" : "Claro";
+        drawMovRag();
+        drawMovRadar();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      renderAdminMovil();
+      applyState("est-mov-aula");
+    })();
+  </script>
+</body>
+</html>

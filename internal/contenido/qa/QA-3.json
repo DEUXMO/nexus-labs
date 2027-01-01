@@ -1,0 +1,215 @@
+{
+  "id": "QA-3",
+  "nombre": "Elegir buenos casos",
+  "pasos": [
+    "Grupos",
+    "Tablas de casos",
+    "El límite exacto",
+    "Los dos lados"
+  ],
+  "retos": [
+    {
+      "id": "QA-3.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Grupos que se comportan igual",
+      "explicacion": "No puedes probar todos los números. Por suerte no hace falta: muchos datos se comportan **igual**. Una compra de 40.000 y una de 60.000 siguen la misma regla.\n\nSepara los datos en **grupos** y prueba **uno de cada grupo**. Tres pruebas del mismo grupo cuentan casi como una.\n\nLas reglas de la tienda:\n\n**Gratis (0):** desde 100.000, o si es socio.\n**Normal (12.000):** las demás compras.\n**Error:** si el total es negativo.",
+      "ejemplo": "# Edad para entrar: menores de 12, gratis\n# Grupo «niños»:   0 a 11   → pruebo 7\n# Grupo «adultos»: 12 o más → pruebo 30",
+      "tarea": "Las tres pruebas de `test_envio.py` son del mismo grupo. Deja una y cambia las otras dos para cubrir los grupos que faltan: **socio** y **compra normal**.",
+      "pista": "Cambia los datos, el resultado esperado y el nombre de la función. El socio lleva `True` y una compra pequeña.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_de_120000():\n    assert costo_envio(120000, False) == 0\n\ndef test_compra_de_200000():\n    assert costo_envio(200000, False) == 0\n\ndef test_compra_de_500000():\n    assert costo_envio(500000, False) == 0\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          },
+          {
+            "nombre": "Compra grande cobrada",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "socio",
+            "falta": "Ningún caso probó **una compra grande** de alguien que no es socio."
+          }
+        ]
+      },
+      "exito": "Con las mismas tres pruebas ahora vigilas las tres reglas."
+    },
+    {
+      "id": "QA-3.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Una tabla de casos",
+      "explicacion": "Cuando varias pruebas solo cambian en los datos, se escriben una vez y se les da una **tabla**. En `pytest` se hace con `@pytest.mark.parametrize`.\n\nPrimero van los nombres de los datos, en un solo texto separados por comas. Después, la lista de casos. `pytest` ejecuta la función **una vez por fila** y te dice cuál falló.",
+      "ejemplo": "@pytest.mark.parametrize(\"edad, precio\", [\n    (7, 0),\n    (30, 15000),\n])\ndef test_entrada(edad, precio):\n    assert entrada(edad) == precio",
+      "tarea": "La tabla de `test_envio.py` tiene un solo caso. Añade tres más: un socio con compra pequeña, una compra normal y una compra de 0 de alguien que no es socio.",
+      "pista": "Cada fila es `(total, socio, esperado),` dentro de los corchetes. Una compra de 0 sin ser socio paga el envío normal.",
+      "inicial": {
+        "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", [\n    (120000, False, 0),\n])\ndef test_costo_envio(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          },
+          {
+            "nombre": "Cero rechazado",
+            "archivo": "envio.py",
+            "de": "total < 0",
+            "a": "total <= 0",
+            "falta": "Ningún caso probó **total = 0**."
+          }
+        ],
+        "usa": [
+          {
+            "que": "parametrize",
+            "falta": "Los casos están bien, pero la tarea es ponerlos en la tabla de `parametrize`."
+          }
+        ],
+        "minimo": {
+          "cuantas": 4,
+          "falta": "La tabla necesita cuatro filas."
+        }
+      },
+      "exito": "Añadir un caso ahora es escribir una línea."
+    },
+    {
+      "id": "QA-3.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Atrapa el caso exacto del límite",
+      "explicacion": "Que todas tus pruebas salgan en verde no basta si dejan sin probar el **límite**: el número justo donde cambia la regla. Ahí se esconden muchos fallos, porque es fácil escribir `>` donde iba `>=`.\n\nAl pulsar «Comprobar», tus pruebas se ejecutan también contra **copias defectuosas** de `envio.py`. Si siguen en verde, no sirven para encontrar ese fallo.",
+      "ejemplo": "# Gratis para menores de 12. El límite es 12:\nassert entrada(11) == 0\nassert entrada(12) == 15000",
+      "tarea": "Pulsa «Comprobar» y mira qué defecto se escapa. Cambia `test_otro_total_alto_es_gratis` para que pruebe el límite exacto: `total = 100000` y `socio = False`.",
+      "pista": "Con 150.000 el defecto queda escondido: es gratis con `>` y con `>=`. Solo 100.000 exactos los distingue.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto_es_gratis():\n    assert costo_envio(120000, False) == 0\n\ndef test_otro_total_alto_es_gratis():\n    assert costo_envio(150000, False) == 0\n\ndef test_socio_compra_pequena():\n    assert costo_envio(20000, True) == 0\n\ndef test_cliente_estandar_paga_tarifa():\n    assert costo_envio(50000, False) == 12000\n\ndef test_total_cero_no_socio():\n    assert costo_envio(0, False) == 12000\n\ndef test_socio_compra_grande():\n    assert costo_envio(150000, True) == 0\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Límite roto",
+            "archivo": "envio.py",
+            "de": "total >= 100000",
+            "a": "total > 100000",
+            "falta": "Ningún caso probó **total = 100000** con **socio = False**."
+          },
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Cero rechazado",
+            "archivo": "envio.py",
+            "de": "total < 0",
+            "a": "total <= 0",
+            "falta": "Ningún caso probó **total = 0**."
+          }
+        ]
+      },
+      "exito": "Tus pruebas ya avisan si alguien cambia >= por >. Ese signo ha costado mucho dinero a muchas tiendas."
+    },
+    {
+      "id": "QA-3.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "A los dos lados del límite",
+      "explicacion": "Un límite se prueba por los dos lados: el último valor **antes** y el primero **después**. Así sabes que el cambio ocurre justo donde debe, ni antes ni más tarde.\n\nAquí hay dos límites: el **100.000**, donde empieza el envío gratis, y el **0**, el total más pequeño que se acepta.",
+      "ejemplo": "# Gratis para menores de 12\n@pytest.mark.parametrize(\"edad, precio\", [\n    (11, 0),\n    (12, 15000),\n])",
+      "tarea": "Completa la tabla con los casos de los límites: **99.999** y **100.000**, y también el total **0**, todos sin ser socio. Añade un socio con una compra pequeña.",
+      "pista": "Con 99.999 todavía se paga. Con 100.000 ya es gratis. Con 0 se paga, porque no llega a 100.000.",
+      "inicial": {
+        "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, esperado\", [\n    (50000, False, 12000),\n    (200000, False, 0),\n])\ndef test_costo_envio(total, socio, esperado):\n    assert costo_envio(total, socio) == esperado\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Límite roto",
+            "archivo": "envio.py",
+            "de": "total >= 100000",
+            "a": "total > 100000",
+            "falta": "Ningún caso probó **total = 100000** con **socio = False**."
+          },
+          {
+            "nombre": "Gratis antes de tiempo",
+            "archivo": "envio.py",
+            "de": "total >= 100000",
+            "a": "total >= 99999",
+            "falta": "Ningún caso probó **total = 99999**, el último que paga."
+          },
+          {
+            "nombre": "Cero rechazado",
+            "archivo": "envio.py",
+            "de": "total < 0",
+            "a": "total <= 0",
+            "falta": "Ningún caso probó **total = 0**."
+          },
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          }
+        ],
+        "usa": [
+          {
+            "que": "parametrize",
+            "falta": "Pon los casos en la tabla de `parametrize`."
+          }
+        ]
+      },
+      "exito": "Los dos límites quedan vigilados por ambos lados."
+    }
+  ]
+}

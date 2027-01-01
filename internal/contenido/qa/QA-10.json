@@ -1,0 +1,221 @@
+{
+  "id": "QA-10",
+  "nombre": "Proyecto final",
+  "pasos": [
+    "El plan",
+    "La batería",
+    "Cazar el defecto",
+    "El aviso"
+  ],
+  "retos": [
+    {
+      "id": "QA-10.1.1",
+      "paso": 1,
+      "tipo": "caso",
+      "titulo": "El plan",
+      "explicacion": "Llega el proyecto final: una tienda pequeña, y tú respondes por su calidad. Se empieza con un **plan**: qué situaciones vas a probar y qué esperas en cada una.\n\nEmpieza por el cupón. Piensa en los grupos y en el límite antes de escribir.\n\n**Reglas de la tienda:**\n\n**Cupón `HOLA10`:** 10 % de descuento desde 50.000. Otro cupón no descuenta nada.\n**Cantidad:** menos de 1 da `ValueError`.\n**Envío:** se calcula con el total **después** del descuento. Gratis desde 100.000 o si es socio; si no, 12.000.",
+      "ejemplo": "# Plan para una entrada con carné de estudiante\n(30000, \"CARNE\", 15000)   # con carné, mitad\n(30000, \"OTRO\", 0)        # otro carné, nada",
+      "tarea": "Completa `plan.py` con los casos del cupón: el **límite** de 50.000 por los dos lados con `HOLA10`, y una compra grande con **otro cupón**.",
+      "pista": "Con 50000 y HOLA10 se descuentan 5000. Con 49999 no llega, así que 0. Con otro cupón, también 0.",
+      "inicial": {
+        "plan.py": "# Cada fila: (total, cupon, descuento esperado)\ncasos = [\n    (80000, \"HOLA10\", 8000),\n]\n",
+        "tienda.py": "# La tienda (solo lectura)\nfrom envio import costo_envio\n\n\ndef subtotal(productos):\n    suma = 0\n    for precio, cantidad in productos:\n        if cantidad < 1:\n            raise ValueError(\"Cantidad inválida\")\n        suma = suma + precio * cantidad\n    return suma\n\n\ndef descuento(total, cupon):\n    if cupon == \"HOLA10\" and total >= 50000:\n        return total * 10 // 100\n    return 0\n\n\ndef a_pagar(productos, cupon, socio):\n    total = subtotal(productos)\n    total = total - descuento(total, cupon)\n    return total + costo_envio(total, socio)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_plan.py": "# Este archivo ya está hecho: pytest revisa tu plan fila por fila.\nimport pytest\nfrom plan import casos\nfrom tienda import descuento\n\n\n@pytest.mark.parametrize(\"total, cupon, esperado\", casos)\ndef test_plan(total, cupon, esperado):\n    assert descuento(total, cupon) == esperado\n"
+      },
+      "escenario": {
+        "fijos": [
+          "tienda.py",
+          "envio.py",
+          "test_plan.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Límite del cupón",
+            "archivo": "tienda.py",
+            "de": "total >= 50000",
+            "a": "total > 50000",
+            "falta": "Ningún caso prueba el cupón con **50.000 exactos**."
+          },
+          {
+            "nombre": "Cupón antes de tiempo",
+            "archivo": "tienda.py",
+            "de": "total >= 50000",
+            "a": "total >= 49999",
+            "falta": "Ningún caso prueba el cupón con **49.999**."
+          },
+          {
+            "nombre": "Vale cualquier cupón",
+            "archivo": "tienda.py",
+            "de": "cupon == \"HOLA10\" and total",
+            "a": "total",
+            "falta": "Ningún caso prueba **otro cupón** en una compra grande."
+          },
+          {
+            "nombre": "Descuento equivocado",
+            "archivo": "tienda.py",
+            "de": "total * 10 // 100",
+            "a": "total * 20 // 100",
+            "falta": "Ningún caso comprueba **cuánto descuenta**."
+          }
+        ]
+      },
+      "exito": "Plan listo: cada fila está ahí por un motivo."
+    },
+    {
+      "id": "QA-10.2.1",
+      "paso": 2,
+      "tipo": "caso",
+      "titulo": "La batería de pruebas",
+      "explicacion": "Un conjunto de pruebas que vigila un programa entero se llama **batería**. La tuya tiene que cubrir las tres funciones de `tienda.py` y usar lo que ya sabes: tablas, fixtures y errores esperados.\n\nVe por partes: escribe una prueba, ejecuta, mira la cobertura y sigue.\n\n**Reglas de la tienda:**\n\n**Cupón `HOLA10`:** 10 % de descuento desde 50.000. Otro cupón no descuenta nada.\n**Cantidad:** menos de 1 da `ValueError`.\n**Envío:** se calcula con el total **después** del descuento. Gratis desde 100.000 o si es socio; si no, 12.000.",
+      "ejemplo": "def test_compra_normal(productos):\n    # 2 × 30000 + 10000 = 70000, más 12000 de envío\n    assert a_pagar(productos, None, False) == 82000",
+      "tarea": "Escribe `test_tienda.py` desde cero: 100 % de líneas y ramas en `tienda.py`, y que detecte los defectos. No olvides un caso donde el descuento **baja de 100.000** el total y el envío vuelve a cobrarse.",
+      "pista": "Con un producto de 105000 y HOLA10 quedan 94500: ya no es gratis, así que se pagan 106500. Prueba también una cantidad de 0 con `pytest.raises(ValueError)`.",
+      "inicial": {
+        "test_tienda.py": "import pytest\nfrom tienda import a_pagar, descuento, subtotal\n\n# Escribe aquí tu batería\n",
+        "tienda.py": "# La tienda (solo lectura)\nfrom envio import costo_envio\n\n\ndef subtotal(productos):\n    suma = 0\n    for precio, cantidad in productos:\n        if cantidad < 1:\n            raise ValueError(\"Cantidad inválida\")\n        suma = suma + precio * cantidad\n    return suma\n\n\ndef descuento(total, cupon):\n    if cupon == \"HOLA10\" and total >= 50000:\n        return total * 10 // 100\n    return 0\n\n\ndef a_pagar(productos, cupon, socio):\n    total = subtotal(productos)\n    total = total - descuento(total, cupon)\n    return total + costo_envio(total, socio)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "tienda.py",
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "cobertura": {
+          "archivos": [
+            "tienda.py"
+          ],
+          "lineas": true,
+          "ramas": true
+        },
+        "defectos": [
+          {
+            "nombre": "Olvida la cantidad",
+            "archivo": "tienda.py",
+            "de": "precio * cantidad",
+            "a": "precio",
+            "falta": "Ninguna prueba compra **más de una unidad** de algo."
+          },
+          {
+            "nombre": "Acepta cantidad cero",
+            "archivo": "tienda.py",
+            "de": "cantidad < 1",
+            "a": "cantidad < 0",
+            "falta": "Ninguna prueba mira una cantidad de **0**."
+          },
+          {
+            "nombre": "Solo cuenta el último",
+            "archivo": "tienda.py",
+            "de": "suma = suma + precio",
+            "a": "suma = precio",
+            "falta": "Ninguna prueba suma **varios productos**."
+          },
+          {
+            "nombre": "Vale cualquier cupón",
+            "archivo": "tienda.py",
+            "de": "cupon == \"HOLA10\" and total",
+            "a": "total",
+            "falta": "Ninguna prueba usa **otro cupón** en una compra grande."
+          },
+          {
+            "nombre": "Límite del cupón",
+            "archivo": "tienda.py",
+            "de": "total >= 50000",
+            "a": "total > 50000",
+            "falta": "Ninguna prueba mira el cupón con **50.000 exactos**."
+          },
+          {
+            "nombre": "Olvida el descuento",
+            "archivo": "tienda.py",
+            "de": "total = total - descuento(total, cupon)",
+            "a": "total = total",
+            "falta": "Ninguna prueba mira **lo que se paga con cupón**."
+          },
+          {
+            "nombre": "Olvida a los socios",
+            "archivo": "tienda.py",
+            "de": "costo_envio(total, socio)",
+            "a": "costo_envio(total, False)",
+            "falta": "Ninguna prueba mira **lo que paga un socio**."
+          },
+          {
+            "nombre": "Envío antes del descuento",
+            "archivo": "tienda.py",
+            "de": "total + costo_envio(total, socio)",
+            "a": "total + costo_envio(subtotal(productos), socio)",
+            "falta": "Ninguna prueba mira una compra que **baja de 100.000 por el cupón**: ahí el envío se vuelve a cobrar."
+          }
+        ]
+      },
+      "exito": "Ocho defectos plantados y ninguno pasa. Esa batería protege la tienda."
+    },
+    {
+      "id": "QA-10.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Caza el defecto",
+      "explicacion": "Un cliente escribe: «Compré algo de **105.000** con el cupón HOLA10. No soy socio. Creo que me cobraron mal».\n\nNo arregles nada todavía. Primero escribe una prueba que **repita** lo que le pasó y que falle. Así sabrás que entendiste el problema, y después, que está arreglado.\n\nHaz la cuenta a mano con las reglas antes de mirar lo que da el programa.\n\n**Reglas de la tienda:**\n\n**Cupón `HOLA10`:** 10 % de descuento desde 50.000. Otro cupón no descuenta nada.\n**Cantidad:** menos de 1 da `ValueError`.\n**Envío:** se calcula con el total **después** del descuento. Gratis desde 100.000 o si es socio; si no, 12.000.",
+      "ejemplo": "# Queja: «con 6 años me cobraron la entrada»\ndef test_queja_nino_de_6():\n    assert entrada(6) == 0   # falla: el cliente tenía razón",
+      "tarea": "Añade a `test_tienda.py` la prueba de ese pedido, con lo que **debería** pagar. Tiene que fallar.",
+      "pista": "105.000 menos el 10 % son 94.500. Como ya no llega a 100.000, se suman 12.000 de envío.",
+      "inicial": {
+        "test_tienda.py": "from tienda import a_pagar\n\n\ndef test_compra_normal():\n    assert a_pagar([(50000, 1)], None, False) == 62000\n",
+        "tienda.py": "# La tienda que usan los clientes: tiene un fallo (solo lectura)\nfrom envio import costo_envio\n\n\ndef subtotal(productos):\n    suma = 0\n    for precio, cantidad in productos:\n        if cantidad < 1:\n            raise ValueError(\"Cantidad inválida\")\n        suma = suma + precio * cantidad\n    return suma\n\n\ndef descuento(total, cupon):\n    if cupon == \"HOLA10\" and total >= 50000:\n        return total * 10 // 100\n    return 0\n\n\ndef a_pagar(productos, cupon, socio):\n    total = subtotal(productos)\n    total = total - descuento(total, cupon)\n    return total + costo_envio(subtotal(productos), socio)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "tienda.py",
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "referencia": {
+          "tienda.py": "# La tienda (solo lectura)\nfrom envio import costo_envio\n\n\ndef subtotal(productos):\n    suma = 0\n    for precio, cantidad in productos:\n        if cantidad < 1:\n            raise ValueError(\"Cantidad inválida\")\n        suma = suma + precio * cantidad\n    return suma\n\n\ndef descuento(total, cupon):\n    if cupon == \"HOLA10\" and total >= 50000:\n        return total * 10 // 100\n    return 0\n\n\ndef a_pagar(productos, cupon, socio):\n    total = subtotal(productos)\n    total = total - descuento(total, cupon)\n    return total + costo_envio(total, socio)\n"
+        },
+        "debe_fallar": "Ninguna prueba repite todavía lo que le pasó al cliente. Haz la cuenta con las reglas y escribe ese pedido.",
+        "defectos": [
+          {
+            "nombre": "El fallo del cliente",
+            "archivo": "tienda.py",
+            "de": "total + costo_envio(total, socio)",
+            "a": "total + costo_envio(subtotal(productos), socio)",
+            "falta": "Tu prueba no repite el pedido del cliente: **105.000 con HOLA10, sin ser socio**."
+          }
+        ]
+      },
+      "exito": "El fallo está cazado: la tienda calcula el envío antes de aplicar el descuento."
+    },
+    {
+      "id": "QA-10.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El aviso final",
+      "explicacion": "Última parte. Quien va a arreglar la tienda no estaba contigo: solo tendrá tu **aviso**. Con él debe poder repetir el fallo y saber por dónde empezar.\n\nEsta vez añade la **causa**: en qué momento se equivoca el programa. Mira la última línea de `a_pagar` en `tienda.py` y compárala con la regla del envío.\n\n**Reglas de la tienda:**\n\n**Cupón `HOLA10`:** 10 % de descuento desde 50.000. Otro cupón no descuenta nada.\n**Cantidad:** menos de 1 da `ValueError`.\n**Envío:** se calcula con el total **después** del descuento. Gratis desde 100.000 o si es socio; si no, 12.000.",
+      "ejemplo": "titulo = \"Cobra la entrada a niños de 6 años\"\ncausa = \"Compara la edad con 5 en lugar de 12\"",
+      "tarea": "Completa `aviso.py` con el pedido del cliente: 105.000, cupón `HOLA10`, sin ser socio. Pon el título, lo esperado, lo obtenido y la causa.",
+      "pista": "Debía pagar 106500 y le cobraron 94500. La causa: el envío se calcula con el total de antes del descuento.",
+      "inicial": {
+        "aviso.py": "# Aviso de fallo de la tienda\ntitulo = \"\"\nproductos = [(0, 1)]   # (precio, cantidad)\ncupon = \"\"\nsocio = False\nesperado = 0\nobtenido = 0\ncausa = \"\"\n",
+        "tienda.py": "# La tienda que usan los clientes: tiene un fallo (solo lectura)\nfrom envio import costo_envio\n\n\ndef subtotal(productos):\n    suma = 0\n    for precio, cantidad in productos:\n        if cantidad < 1:\n            raise ValueError(\"Cantidad inválida\")\n        suma = suma + precio * cantidad\n    return suma\n\n\ndef descuento(total, cupon):\n    if cupon == \"HOLA10\" and total >= 50000:\n        return total * 10 // 100\n    return 0\n\n\ndef a_pagar(productos, cupon, socio):\n    total = subtotal(productos)\n    total = total - descuento(total, cupon)\n    return total + costo_envio(subtotal(productos), socio)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_aviso.py": "# Este archivo ya está hecho: repite los pasos de tu aviso.\nimport aviso\nfrom tienda import a_pagar\n\n\ndef test_se_puede_repetir():\n    assert a_pagar(aviso.productos, aviso.cupon, aviso.socio) == aviso.obtenido\n\n\ndef test_es_un_fallo():\n    assert aviso.obtenido != aviso.esperado\n"
+      },
+      "escenario": {
+        "fijos": [
+          "tienda.py",
+          "envio.py",
+          "test_aviso.py"
+        ]
+      },
+      "comprobar": {
+        "ocultas": "import aviso\n\n\ndef correcto(productos, cupon, socio):\n    total = sum(precio * cantidad for precio, cantidad in productos)\n    if cupon == \"HOLA10\" and total >= 50000:\n        total = total - total * 10 // 100\n    return total + (0 if total >= 100000 or socio else 12000)\n\n\ndef test_titulo():\n    assert len(str(aviso.titulo).strip()) >= 20, \"El título es muy corto. Di qué pasa y cuándo, en una frase.\"\n\n\ndef test_esperado():\n    debe = correcto(aviso.productos, aviso.cupon, aviso.socio)\n    assert aviso.esperado == debe, f\"Según las reglas, ese pedido no debería costar {aviso.esperado}. Haz la cuenta otra vez.\"\n\n\ndef test_causa():\n    causa = str(aviso.causa).lower()\n    assert \"descuento\" in causa or \"cupón\" in causa or \"cupon\" in causa, \"En la causa, di qué se calcula antes de tiempo. ¿Antes de aplicar qué?\"\n    assert \"envío\" in causa or \"envio\" in causa, \"En la causa, di qué parte del precio sale mal.\"\n"
+      },
+      "exito": "¡Terminaste la ruta! Sabes planear, probar, medir tus pruebas y explicar un fallo para que otro lo arregle."
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "id": "QA-5",
+  "nombre": "La prueba primero (TDD)",
+  "pasos": [
+    "Rojo",
+    "Verde",
+    "Ordenar",
+    "El ciclo completo"
+  ],
+  "retos": [
+    {
+      "id": "QA-5.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Rojo: la prueba va primero",
+      "explicacion": "Hasta ahora probabas programas ya escritos. También se puede al revés: escribir **primero la prueba** de algo que aún no existe. Se llama TDD y tiene tres pasos: **rojo**, **verde** y **ordenar**.\n\nEl primero es el rojo: la prueba tiene que **fallar**, porque el programa todavía no lo hace. Si ya pasa, no está probando nada nuevo.\n\n**Regla nueva:** el envío exprés suma 8.000 a lo que costaba.",
+      "ejemplo": "# Regla nueva: envolver para regalo suma 3000\ndef test_regalo_suma_3000():\n    assert precio(20000, regalo=True) == 23000   # falla: aún no existe",
+      "tarea": "Escribe en `test_envio.py` una prueba del envío exprés para una **compra normal de 50.000**, con `expres=True`. Debe fallar: `envio.py` aún no conoce la regla.",
+      "pista": "Una compra normal cuesta 12.000. Con exprés, súmale 8.000. La llamada es `costo_envio(50000, False, expres=True)`.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\n# Escribe aquí la prueba del envío exprés\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "referencia": {
+          "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if expres:\n        costo = costo + 8000\n    return costo\n"
+        },
+        "debe_fallar": "Todo está en verde y la regla nueva no existe todavía. Falta la prueba que la pide.",
+        "defectos": [
+          {
+            "nombre": "Exprés gratis",
+            "archivo": "envio.py",
+            "de": "costo + 8000",
+            "a": "costo + 0",
+            "falta": "Ninguna prueba comprueba **cuánto suma** el exprés."
+          }
+        ]
+      },
+      "exito": "Rojo conseguido: la prueba ya dice qué hay que programar."
+    },
+    {
+      "id": "QA-5.2.1",
+      "paso": 2,
+      "tipo": "base",
+      "titulo": "Verde: lo justo para que pase",
+      "explicacion": "Con la prueba en rojo, ahora se programa. En este paso se escribe **lo más sencillo** que la ponga en verde, sin adornos ni ideas para el futuro.\n\nLas demás pruebas tienen que seguir pasando: son tu red. Si al añadir lo nuevo rompes algo viejo, te enteras en el momento.",
+      "ejemplo": "def precio(total, regalo=False):\n    if regalo:\n        total = total + 3000\n    return total",
+      "tarea": "Las pruebas del exprés ya están escritas y fallan. Cambia `envio.py` para que pasen todas: si `expres` es verdadero, suma 8.000 a lo que costaba el envío, también para los socios.",
+      "pista": "Guarda el costo en una variable en lugar de devolverlo enseguida. Al final, si `expres`, súmale 8000, y devuélvela.",
+      "inicial": {
+        "envio.py": "def costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n",
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\ndef test_socio():\n    assert costo_envio(20000, True) == 0\n\ndef test_expres_en_compra_normal():\n    assert costo_envio(50000, False, expres=True) == 20000\n\ndef test_expres_para_un_socio():\n    assert costo_envio(20000, True, expres=True) == 8000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "test_envio.py"
+        ]
+      },
+      "comprobar": {
+        "ocultas": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, expres, esperado\", [\n    (50000, False, False, 12000), (70000, False, True, 20000), (100000, False, False, 0),\n    (100000, False, True, 8000), (20000, True, True, 8000), (0, False, False, 12000),\n])\ndef test_reglas(total, socio, expres, esperado):\n    obtenido = costo_envio(total, socio, expres=expres)\n    assert obtenido == esperado, f\"Con total = {total}, socio = {socio} y expres = {expres} debe dar {esperado}, y da {obtenido}.\"\n\n\ndef test_negativo():\n    \"\"\"Un total negativo tiene que seguir dando ValueError.\"\"\"\n    with pytest.raises(ValueError):\n        costo_envio(-1, False, expres=True)\n"
+      },
+      "exito": "Verde. La regla nueva funciona y las de antes también."
+    },
+    {
+      "id": "QA-5.3.1",
+      "paso": 3,
+      "tipo": "caso",
+      "titulo": "Ordenar sin romper nada",
+      "explicacion": "El tercer paso es **ordenar**: mejorar cómo está escrito el programa **sin cambiar lo que hace**. Las pruebas te cuidan la espalda. Después de cada cambio pequeño, pulsa «Ejecutar».\n\nUna buena señal de desorden es un número repetido. Si mañana el envío sube a 13.000, habría que cambiarlo en varios sitios y es fácil olvidar uno.",
+      "ejemplo": "# Antes: el 3000 sale dos veces\nif regalo:\n    return 20000 + 3000\n\n# Después: se calcula una vez y se suma al final\ncosto = 20000\nif regalo:\n    costo = costo + 3000",
+      "tarea": "`envio.py` funciona, pero repite números. Reescríbelo para que `100000`, `12000` y `8000` aparezcan **una sola vez** cada uno, con todas las pruebas en verde.",
+      "pista": "Primero decide si cuesta 0 o 12000 y guárdalo en `costo`. Junta las dos condiciones gratis con `or`. Al final, si `expres`, suma 8000.",
+      "inicial": {
+        "envio.py": "def costo_envio(total, socio, expres=False):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if expres:\n        if socio:\n            return 0 + 8000\n        if total >= 100000:\n            return 0 + 8000\n        return 12000 + 8000\n    else:\n        if socio:\n            return 0\n        if total >= 100000:\n            return 0\n        return 12000\n",
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\ndef test_socio():\n    assert costo_envio(20000, True) == 0\n\ndef test_expres_en_compra_normal():\n    assert costo_envio(50000, False, expres=True) == 20000\n\ndef test_expres_para_un_socio():\n    assert costo_envio(20000, True, expres=True) == 8000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "test_envio.py"
+        ]
+      },
+      "comprobar": {
+        "ocultas": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, expres, esperado\", [\n    (50000, False, False, 12000), (70000, False, True, 20000), (100000, False, False, 0),\n    (100000, False, True, 8000), (20000, True, True, 8000), (0, False, False, 12000),\n])\ndef test_reglas(total, socio, expres, esperado):\n    obtenido = costo_envio(total, socio, expres=expres)\n    assert obtenido == esperado, f\"Con total = {total}, socio = {socio} y expres = {expres} debe dar {esperado}, y da {obtenido}.\"\n\n\ndef test_negativo():\n    \"\"\"Un total negativo tiene que seguir dando ValueError.\"\"\"\n    with pytest.raises(ValueError):\n        costo_envio(-1, False, expres=True)\n",
+        "una_vez": {
+          "archivo": "envio.py",
+          "numeros": [
+            "100000",
+            "12000",
+            "8000"
+          ],
+          "falta": "El programa hace lo que debe, pero todavía repite números. Calcula el costo una vez y suma el exprés al final."
+        }
+      },
+      "exito": "Más corto, sin repetir y con las mismas pruebas en verde. Eso es ordenar."
+    },
+    {
+      "id": "QA-5.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "El ciclo completo",
+      "explicacion": "Ahora las tres cosas seguidas. Primero la prueba en rojo, después el programa, y al final una mirada por si algo se puede ordenar.\n\n**Regla nueva:** los pedidos de **más de 30 kilos** suman 15.000, también si el envío era gratis.\n\nHay un límite, así que ya sabes dónde mirar: 30 kilos justos todavía no pagan de más.",
+      "ejemplo": "# Regla: más de 5 invitados pagan mesa grande (20000)\nassert reserva(5) == 0\nassert reserva(6) == 20000",
+      "tarea": "Escribe en `test_envio.py` pruebas para **30** y **31** kilos en una compra normal. Después programa la regla en `envio.py`, que ya recibe `kilos`.",
+      "pista": "Con 31 kilos, una compra normal cuesta 27.000. En el programa, al final: si `kilos` es mayor que 30, suma 15000.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_compra_normal():\n    assert costo_envio(50000, False) == 12000\n\n# Escribe aquí las pruebas del peso\n",
+        "envio.py": "def costo_envio(total, socio, kilos=0):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [],
+        "abre": "test_envio.py"
+      },
+      "comprobar": {
+        "ocultas": "import pytest\nfrom envio import costo_envio\n\n\n@pytest.mark.parametrize(\"total, socio, kilos, esperado\", [\n    (50000, False, 5, 12000), (50000, False, 30, 12000), (50000, False, 31, 27000),\n    (100000, False, 31, 15000), (20000, True, 40, 15000), (20000, True, 30, 0),\n])\ndef test_reglas(total, socio, kilos, esperado):\n    obtenido = costo_envio(total, socio, kilos)\n    assert obtenido == esperado, f\"Con total = {total}, socio = {socio} y kilos = {kilos} debe dar {esperado}, y da {obtenido}.\"\n\n\ndef test_sin_kilos():\n    \"\"\"Sin decir los kilos, el envío tiene que costar lo mismo que antes.\"\"\"\n    assert costo_envio(50000, False) == 12000\n",
+        "referencia": {
+          "envio.py": "def costo_envio(total, socio, kilos=0):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        costo = 0\n    else:\n        costo = 12000\n    if kilos > 30:\n        costo = costo + 15000\n    return costo\n"
+        },
+        "defectos": [
+          {
+            "nombre": "Peso gratis",
+            "archivo": "envio.py",
+            "de": "costo + 15000",
+            "a": "costo + 0",
+            "falta": "Ninguna prueba comprueba **cuánto suman** los 31 kilos."
+          },
+          {
+            "nombre": "Límite del peso",
+            "archivo": "envio.py",
+            "de": "kilos > 30",
+            "a": "kilos >= 30",
+            "falta": "Ninguna prueba mira los **30 kilos justos**, que no pagan de más."
+          }
+        ]
+      },
+      "exito": "Rojo, verde y ordenar. Así crece un programa sin miedo."
+    }
+  ]
+}

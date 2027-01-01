@@ -15,7 +15,7 @@ func TestFichasCompletas(t *testing.T) {
 	for _, c := range EnOrden(cursos) {
 		orden = append(orden, c.Slug)
 	}
-	if got := strings.Join(orden, " "); got != "programacion web seo datos git linux docker seguridad" {
+	if got := strings.Join(orden, " "); got != "programacion web seo datos git linux docker seguridad qa" {
 		t.Errorf("orden de las rutas: %s", got)
 	}
 	// El avance de los alumnos se guarda con estos IDs: LOG y DOCK vienen de la app anterior.

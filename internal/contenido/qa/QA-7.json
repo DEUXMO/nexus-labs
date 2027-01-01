@@ -1,0 +1,197 @@
+{
+  "id": "QA-7",
+  "nombre": "Cobertura",
+  "pasos": [
+    "Líneas",
+    "Ramas",
+    "100 % no es todo",
+    "Seguir el mapa"
+  ],
+  "retos": [
+    {
+      "id": "QA-7.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "¿Qué líneas se probaron?",
+      "explicacion": "La **cobertura** dice qué líneas del programa se ejecutaron mientras corrían tus pruebas. La mide `coverage`, y aquí la ves sobre el código: en verde las que se ejecutaron y en rojo las que no.\n\nUna línea en rojo es un aviso muy claro: si ahí hay un fallo, **nadie se va a enterar**.",
+      "ejemplo": "# 3 de 4 líneas: 75 %\n✓ def entrada(edad):\n✓     if edad < 12:\n✕         return 0        # ninguna prueba con un niño\n✓     return 15000",
+      "tarea": "Pulsa «Ejecutar» y abre «Cobertura». Hay una línea que nunca se ejecutó. Añade la prueba que falta para llegar al 100 % de las líneas.",
+      "pista": "La línea 4 solo se ejecuta con un total negativo, y lanza `ValueError`. Recuerda `import pytest` y `with pytest.raises(ValueError):`.",
+      "inicial": {
+        "test_envio.py": "from envio import costo_envio\n\n\ndef test_total_alto():\n    assert costo_envio(120000, False) == 0\n\ndef test_estandar():\n    assert costo_envio(50000, False) == 12000\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "cobertura": {
+          "archivos": [
+            "envio.py"
+          ],
+          "lineas": true,
+          "ramas": true
+        }
+      },
+      "exito": "Ninguna línea de envio.py se queda sin ejecutar."
+    },
+    {
+      "id": "QA-7.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "Dos caminos en un if",
+      "explicacion": "Un `if` tiene **dos caminos**: cuando la condición se cumple y cuando no. Cada camino es una **rama**.\n\nPuedes ejecutar todas las líneas y dejar una rama sin probar. Pasa con los `if` sin `else`: si siempre entras, nunca ves qué ocurre cuando **no** entras. Por eso la cobertura cuenta líneas y ramas por separado.",
+      "ejemplo": "✓ def saludo(nombre):\n✓     texto = \"Hola\"\n◐     if nombre:            # siempre con nombre: falta el otro camino\n✓         texto = texto + \" \" + nombre\n✓     return texto",
+      "tarea": "Las líneas ya están al 100 %, pero las ramas no. Mira qué `if` sale a medias y añade la prueba del otro camino.",
+      "pista": "Siempre se probó con cupón. Falta una compra con `False`, que paga el total completo.",
+      "inicial": {
+        "test_cupon.py": "from cupon import total_a_pagar\n\n\ndef test_con_cupon():\n    assert total_a_pagar(50000, True) == 45000\n",
+        "cupon.py": "# Programa bajo prueba (solo lectura)\ndef total_a_pagar(total, cupon):\n    descuento = 0\n    if cupon:\n        descuento = 5000\n    return total - descuento\n"
+      },
+      "escenario": {
+        "fijos": [
+          "cupon.py"
+        ]
+      },
+      "comprobar": {
+        "cobertura": {
+          "archivos": [
+            "cupon.py"
+          ],
+          "lineas": true,
+          "ramas": true
+        },
+        "defectos": [
+          {
+            "nombre": "Descuento para todos",
+            "archivo": "cupon.py",
+            "de": "descuento = 0",
+            "a": "descuento = 5000",
+            "falta": "Ninguna prueba comprueba lo que paga quien **no tiene cupón**."
+          }
+        ]
+      },
+      "exito": "Los dos caminos del if están probados."
+    },
+    {
+      "id": "QA-7.3.1",
+      "paso": 3,
+      "tipo": "trampa",
+      "titulo": "Cien por ciento y sin mirar nada",
+      "explicacion": "La cobertura cuenta las líneas que **se ejecutaron**, no las que se **comprobaron**. Una prueba sin `assert` puede dar 100 % y no servir para nada.\n\nTampoco ve las condiciones por dentro. En `total >= 100000 or socio` basta una compra grande para dar la línea por buena, aunque nadie haya probado a un socio.\n\nÚsala para encontrar lo que **falta**, nunca como nota final.",
+      "ejemplo": "def test_entrada():\n    entrada(7)     # se ejecuta: suma cobertura\n    entrada(30)    # pero nadie mira el resultado",
+      "tarea": "`test_envio.py` da 100 % y no comprueba nada. Añade los `assert` que faltan y una prueba de un **socio** con una compra pequeña.",
+      "pista": "Delante de cada llamada escribe `assert` y detrás `== …` con lo que dice la regla. La del negativo ya está bien.",
+      "inicial": {
+        "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_alto():\n    costo_envio(120000, False)\n\ndef test_estandar():\n    costo_envio(50000, False)\n\ndef test_negativo():\n    with pytest.raises(ValueError):\n        costo_envio(-1, False)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "cobertura": {
+          "archivos": [
+            "envio.py"
+          ],
+          "lineas": true,
+          "ramas": true
+        },
+        "defectos": [
+          {
+            "nombre": "Tarifa olvidada",
+            "archivo": "envio.py",
+            "de": "return 12000",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **una compra normal paga 12000**."
+          },
+          {
+            "nombre": "Compra grande cobrada",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "socio",
+            "falta": "Ningún caso probó **una compra grande** de alguien que no es socio."
+          },
+          {
+            "nombre": "Socio ignorado",
+            "archivo": "envio.py",
+            "de": "total >= 100000 or socio",
+            "a": "total >= 100000",
+            "falta": "Ningún caso probó a **un socio** con una compra pequeña."
+          },
+          {
+            "nombre": "Negativo aceptado",
+            "archivo": "envio.py",
+            "de": "raise ValueError(\"Total negativo\")",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **un total negativo** da error."
+          }
+        ]
+      },
+      "exito": "Mismo 100 % que antes, pero ahora sí significa algo."
+    },
+    {
+      "id": "QA-7.4.1",
+      "paso": 4,
+      "tipo": "caso",
+      "titulo": "Sigue el mapa en rojo",
+      "explicacion": "Así se usa la cobertura en un trabajo de verdad: ejecutas, miras lo que está en rojo, piensas **qué situación** lleva hasta ahí y escribes esa prueba. Y vuelta a empezar.\n\n**Las reglas de las zonas:**\n\n**Ciudad:** 8.000. **País:** 15.000.\n**Desde 200.000:** la mitad.\n**Otra zona:** `ValueError`.",
+      "ejemplo": "# En rojo: return \"Cerrado\"\n# ¿Cuándo se llega ahí? Cuando la hora es mayor de 20\nassert estado(21) == \"Cerrado\"",
+      "tarea": "`test_zonas.py` solo prueba la ciudad. Llega al 100 % de líneas y ramas con `assert` de verdad, y no olvides el límite de los **200.000 exactos**.",
+      "pista": "Te faltan: una compra al país, una de 200000, y una zona que no exista, como \"luna\", con `pytest.raises(ValueError)`.",
+      "inicial": {
+        "test_zonas.py": "import pytest\nfrom zonas import costo_por_zona\n\n\ndef test_ciudad():\n    assert costo_por_zona(50000, \"ciudad\") == 8000\n",
+        "zonas.py": "# Programa bajo prueba (solo lectura)\ndef costo_por_zona(total, zona):\n    if zona not in (\"ciudad\", \"pais\"):\n        raise ValueError(\"Zona desconocida\")\n    if zona == \"ciudad\":\n        costo = 8000\n    else:\n        costo = 15000\n    if total >= 200000:\n        costo = costo // 2\n    return costo\n"
+      },
+      "escenario": {
+        "fijos": [
+          "zonas.py"
+        ]
+      },
+      "comprobar": {
+        "cobertura": {
+          "archivos": [
+            "zonas.py"
+          ],
+          "lineas": true,
+          "ramas": true
+        },
+        "defectos": [
+          {
+            "nombre": "Ciudad mal cobrada",
+            "archivo": "zonas.py",
+            "de": "costo = 8000",
+            "a": "costo = 15000",
+            "falta": "Ninguna prueba comprueba lo que paga **la ciudad**."
+          },
+          {
+            "nombre": "País mal cobrado",
+            "archivo": "zonas.py",
+            "de": "costo = 15000",
+            "a": "costo = 8000",
+            "falta": "Ninguna prueba comprueba lo que paga **el resto del país**."
+          },
+          {
+            "nombre": "Sin mitad de precio",
+            "archivo": "zonas.py",
+            "de": "costo // 2",
+            "a": "costo",
+            "falta": "Ninguna prueba comprueba **la mitad de precio** desde 200.000."
+          },
+          {
+            "nombre": "Límite de la mitad",
+            "archivo": "zonas.py",
+            "de": "total >= 200000",
+            "a": "total > 200000",
+            "falta": "Ninguna prueba mira los **200.000 exactos**."
+          }
+        ]
+      },
+      "exito": "Cobertura completa y con pruebas que miran el resultado."
+    }
+  ]
+}

@@ -53,12 +53,14 @@ func (s *Server) origenPropio(r *http.Request) (string, bool) {
 
 const prefijoEntornos = "entornos/"
 
-// Archivos grandes que se comprimen una vez y se guardan en memoria (Pyodide: 13 MB → 6 MB; PGlite: 16 MB → 5,3 MB).
+// Archivos que se comprimen una vez y se guardan en memoria (app.css: 84 KB → 15 KB; Pyodide: 13 MB → 6 MB; PGlite: 16 MB → 5,3 MB).
 var comprimibles = map[string]bool{".wasm": true, ".mjs": true, ".js": true, ".json": true, ".zip": true, ".css": true, ".html": true, ".data": true}
 
-const minimoComprimir = 32 << 10
+// Por debajo de 2 KB no compensa: se ahorraría menos de un paquete de red.
+const minimoComprimir = 2 << 10
 
-var carpetaConVersion = regexp.MustCompile(`/[a-z]+-\d+\.\d+\.\d+/`)
+// El nombre puede llevar varias palabras (imagen-git-1.0.0).
+var carpetaConVersion = regexp.MustCompile(`/[a-z]+(?:-[a-z]+)*-\d+\.\d+\.\d+/`)
 
 type comprimido struct {
 	once sync.Once
@@ -97,8 +99,7 @@ func (c *cacheGzip) obtener(fsys fs.FS, nombre string) ([]byte, error) {
 	return e.gz, e.err
 }
 
-// servirEntorno pone las cabeceras de la caja aislada y, si el navegador acepta gzip, sirve la
-// versión comprimida de los archivos grandes.
+// servirEntorno pone las cabeceras de la caja aislada y sirve el archivo.
 func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre string, siguiente http.Handler) {
 	h := w.Header()
 	envName := strings.SplitN(strings.TrimPrefix(nombre, prefijoEntornos), "/", 2)[0]
@@ -117,6 +118,13 @@ func (s *Server) servirEntorno(w http.ResponseWriter, r *http.Request, nombre st
 		// La carpeta lleva la versión en el nombre (pyodide-…, wasmoon-…, typescript-…): si cambia, cambia la URL.
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	}
+	s.servirComprimido(w, r, nombre, siguiente)
+}
+
+// servirComprimido manda la versión comprimida si el navegador la acepta y el archivo lo merece;
+// si no, el archivo tal cual. Vale para todo lo estático, también el CSS y el JS de las páginas.
+func (s *Server) servirComprimido(w http.ResponseWriter, r *http.Request, nombre string, siguiente http.Handler) {
+	h := w.Header()
 	if !aceptaGzip(r) || !comprimibles[path.Ext(nombre)] {
 		siguiente.ServeHTTP(w, r)
 		return

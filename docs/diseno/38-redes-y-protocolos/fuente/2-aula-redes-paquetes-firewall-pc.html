@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 38 · 38_2 Aula Redes · tcpdump, iptables y errores (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-redes: #e879f9;
+      --tinta-redes: #24062b;
+      --redes-suave: rgb(232 121 249 / 0.13);
+      --redes-borde: rgb(232 121 249 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #e879f9;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-redes: #a21caf;
+      --tinta-redes: #ffffff;
+      --redes-suave: rgb(162 28 175 / 0.09);
+      --redes-borde: rgb(162 28 175 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #f0abfc;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --term-warn: #fde68a;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      font-size: 14px; line-height: 1.48;
+      display: flex; flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono {
+      font-family: var(--mono);
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 3px solid var(--ruta-redes); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-redes); background: var(--redes-suave); color: var(--ruta-redes); }
+
+    .cab { background: var(--superficie); border-bottom: 1px solid var(--linea); padding: 0 20px; }
+    .cab-in {
+      max-width: 1400px; margin: 0 auto; min-height: 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .cab-izq, .cab-der { display: flex; align-items: center; gap: 12px; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; white-space: nowrap; }
+    .isotipo { width: 24px; height: 24px; flex: none; color: var(--texto); }
+    .sep-v { width: 1px; height: 20px; background: var(--linea); }
+    .ruta-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--redes-suave); border: 1px solid var(--redes-borde);
+      color: var(--ruta-redes); font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ruta-redes); }
+    .nivel-lbl { font-size: 12.5px; font-weight: 700; color: var(--secundario); white-space: nowrap; }
+    progress {
+      appearance: none; -webkit-appearance: none;
+      border: 0 solid; overflow: clip; border-radius: 999px;
+      background: var(--superficie-elevada); block-size: 9px; inline-size: 112px; display: block;
+    }
+    progress::-webkit-progress-bar { background: var(--superficie-elevada); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--ruta-redes); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--ruta-redes); border-radius: 999px; }
+    .btn-sec {
+      min-height: 34px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-pri {
+      min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid var(--ruta-redes); background: var(--ruta-redes);
+      color: var(--tinta-redes); font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+
+    .workspace {
+      flex: 1; max-width: 1440px; width: 100%; margin: 0 auto;
+      padding: 16px 20px 28px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; overflow: hidden;
+    }
+    .panel-head {
+      padding: 10px 16px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-head h1, .panel-head h2 { margin: 0; font-size: 15px; font-weight: 800; color: var(--texto); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--texto);
+    }
+    .pill-redes { background: var(--redes-suave); border-color: var(--redes-borde); color: var(--ruta-redes); }
+    .pill-ok { background: var(--exito-fondo); border-color: var(--exito); color: var(--exito-texto); }
+    .pill-warn { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .pill-err { background: var(--error-fondo); border-color: var(--error-borde); color: var(--error); }
+
+    .topo-body { padding: 10px 14px; }
+    .topo-svg { width: 100%; height: auto; display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr); gap: 14px; align-items: start; }
+    .nota-ipv6 {
+      padding: 10px 13px; border-radius: 10px;
+      background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto);
+      font-size: 12.5px;
+    }
+    .nota-ipv6 strong { color: var(--aviso-texto); }
+
+    .term-box { border-radius: 10px; overflow: hidden; border: 1px solid var(--term-borde); background: var(--term-fondo); }
+    .term-cab {
+      padding: 7px 12px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--term-sec);
+    }
+    .term-out {
+      margin: 0; padding: 12px 14px; overflow-x: auto;
+      font-size: 11.8px; line-height: 1.56; color: var(--term-texto); white-space: pre-wrap;
+    }
+    .tp { color: var(--term-prompt); font-weight: 700; }
+    .ts { color: var(--term-sec); }
+    .tok { color: var(--term-ok); font-weight: 700; }
+    .terr { color: var(--term-err); font-weight: 700; }
+
+    .table-wrapper { overflow-x: auto; border: 1px solid var(--linea); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    caption { text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+    thead th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secundario); background: var(--fondo); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    .pkt-btn {
+      min-height: 28px; padding: 0 9px; border-radius: 7px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      font-size: 11.5px; font-weight: 700; color: var(--texto);
+    }
+    .pkt-btn[aria-pressed="true"] { border-color: var(--ruta-redes); background: var(--redes-suave); color: var(--ruta-redes); }
+
+    .body-pad { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .hdr-card {
+      padding: 13px; border-radius: 10px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .hdr-card h3 { margin: 0; font-size: 13.5px; color: var(--texto); }
+    .hdr-kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; font-size: 12.5px; }
+    .hdr-kv dt { color: var(--secundario); font-weight: 700; }
+    .hdr-kv dd { margin: 0; color: var(--texto); font-family: var(--mono); }
+
+    /* Catálogo de 5 errores */
+    .errores-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .err-card {
+      padding: 14px; border-radius: 12px;
+      background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .err-card.full { grid-column: span 2; }
+    .err-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .err-card h3 { margin: 0; font-size: 14.5px; color: var(--texto); }
+    .err-card p { margin: 0; font-size: 13px; color: var(--secundario); }
+    .code-err-box {
+      padding: 9px 11px; border-radius: 8px;
+      background: var(--term-fondo); border: 1px solid var(--term-borde);
+      color: var(--term-texto); font-family: var(--mono); font-size: 11.8px; line-height: 1.5; white-space: pre-wrap;
+    }
+    .code-err-box .e { color: var(--term-err); font-weight: 700; }
+    .code-err-box .p { color: var(--term-prompt); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de la maqueta">
+    <span><strong>Etapa 38 · 38_2 Aula Redes · tcpdump, iptables y errores (PC 1440 px)</strong> · Ruta 10 Redes y Protocolos</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-tcpdump" aria-pressed="true">1 · tcpdump filtrado (RED-7)</button>
+      <button type="button" class="modo-btn" data-est="est-iptables" aria-pressed="false">2 · iptables DROP (RED-8)</button>
+      <button type="button" class="modo-btn" data-est="est-errores-red" aria-pressed="false">3 · 5 estados de error</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="cab">
+    <div class="cab-in">
+      <div class="cab-izq">
+        <a class="marca" href="#inicio" aria-label="NEXUS LABS, ir a tu inicio">
+          <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+            <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+          </svg>
+          <span>NEXUS LABS</span>
+        </a>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="ruta-chip"><span class="ruta-dot" aria-hidden="true"></span><span>10 · Redes y Protocolos</span></span>
+        <span class="sep-v" aria-hidden="true"></span>
+        <span class="nivel-lbl" id="top-nivel">RED-7 · Captura filtrada con tcpdump</span>
+      </div>
+      <div class="cab-der">
+        <span class="nivel-lbl" id="lbl-prog">6 / 10 niveles</span>
+        <progress value="6" max="10" aria-labelledby="lbl-prog"></progress>
+        <button type="button" class="btn-sec" id="btn-tema-cab">Tema claro</button>
+        <a class="btn-sec" href="#ruta-redes">Volver a la ruta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Topología común -->
+    <section class="panel" aria-labelledby="tit-topo-2">
+      <div class="panel-head">
+        <h1 id="tit-topo-2">Mapa de 4 equipos · Punto de observación en router (eth1)</h1>
+        <span class="pill pill-redes" id="pill-topo-2">Filtro activo: tcp port 80</span>
+      </div>
+      <div class="topo-body">
+        <svg class="topo-svg" id="topo-svg-2" viewBox="0 0 940 124" role="img" aria-label="Diagrama de los 4 equipos mostrando el punto de captura o bloqueo en router"></svg>
+      </div>
+    </section>
+
+    <!-- ESTADO 1: TCPDUMP FILTRADO (RED-7) -->
+    <section id="vista-tcpdump" class="grid-2" aria-label="Captura filtrada con tcpdump">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Terminal Linux v86 · Captura en eth1</h2>
+          <span class="pill pill-ok">6 paquetes capturados</span>
+        </div>
+        <div class="body-pad">
+          <div class="nota-ipv6">
+            <strong>Por qué usamos el filtro tcp port 80:</strong> sin filtro, los avisos vecinos de IPv6 llenan la pantalla y esconden el tráfico HTTP que buscas.
+          </div>
+          <div class="term-box">
+            <div class="term-cab"><span>alumno@redes: ~ (sudo)</span><span>tcpdump · red real en memoria</span></div>
+            <pre class="term-out"><span class="tp">alumno@redes:~$</span> sudo ip netns exec router tcpdump -i eth1 -nn -c 6 'tcp port 80'
+<span class="ts">listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes</span>
+12:04:11.001 IP 198.51.100.2.48210 &gt; 203.0.113.10.80: Flags [S], seq 1001, length 0
+12:04:11.002 IP 203.0.113.10.80 &gt; 198.51.100.2.48210: Flags [S.], seq 5001, ack 1002
+12:04:11.002 IP 198.51.100.2.48210 &gt; 203.0.113.10.80: Flags [.], ack 1, length 0
+12:04:11.003 IP 198.51.100.2.48210 &gt; 203.0.113.10.80: Flags [P.], length 68: HTTP: GET /salud
+12:04:11.004 IP 203.0.113.10.80 &gt; 198.51.100.2.48210: Flags [P.], length 84: HTTP: 200 OK
+12:04:11.005 IP 198.51.100.2.48210 &gt; 203.0.113.10.80: Flags [F.], seq 69, ack 85
+<span class="tok">6 packets captured · 6 packets received by filter · 0 dropped</span>
+<span class="tp">alumno@redes:~$</span></pre>
+          </div>
+          <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-pkts">
+            <table>
+              <caption id="cap-pkts">Paquetes capturados con el filtro tcp port 80</caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Origen</th>
+                  <th scope="col">Destino</th>
+                  <th scope="col">Paso</th>
+                  <th scope="col">Ver</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pkts"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Detalle del paquete seleccionado">
+        <div class="panel-head">
+          <h2>Inspector de cabeceras</h2>
+          <span class="pill pill-redes" id="pkt-sel-pill">Paquete #4</span>
+        </div>
+        <div class="body-pad">
+          <div class="hdr-card">
+            <h3>Capa IP y TCP</h3>
+            <dl class="hdr-kv" id="hdr-dl"></dl>
+          </div>
+          <div class="hdr-card">
+            <h3>Qué confirma este paquete</h3>
+            <p id="hdr-note" style="margin:0;font-size:13px;color:var(--secundario);">La traducción NAT de router ya ocurrió: el paquete sale con origen 198.51.100.2 hacia web:80.</p>
+          </div>
+          <details style="padding:10px 12px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);">
+            <summary style="cursor:pointer;font-weight:700;font-size:13px;">Diferencia entre flags S, S. y P.</summary>
+            <p style="margin:6px 0 0;font-size:12.5px;color:var(--secundario);"><code>S</code> inicia la conexión TCP (SYN), <code>S.</code> responde aceptando (SYN-ACK) y <code>P.</code> entrega datos de la aplicación (HTTP) sin esperar a llenar el búfer.</p>
+          </details>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ESTADO 2: IPTABLES DROP (RED-8) -->
+    <section id="vista-iptables" class="grid-2" hidden aria-label="Reglas y contadores de iptables">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Terminal Linux v86 · Cadena FORWARD</h2>
+          <span class="pill pill-ok">Puerto 8080 bloqueado</span>
+        </div>
+        <div class="body-pad">
+          <div class="term-box">
+            <div class="term-cab"><span>alumno@redes: ~ (sudo)</span><span>iptables · contadores reales</span></div>
+            <pre class="term-out"><span class="tp">alumno@redes:~$</span> sudo ip netns exec router iptables -A FORWARD -p tcp --dport 8080 -j DROP
+<span class="tp">alumno@redes:~$</span> sudo ip netns exec casa nc -w 1 203.0.113.10 8080
+<span class="terr">nc: connect timeout (3 paquetes descartados por FORWARD)</span>
+<span class="tp">alumno@redes:~$</span> sudo ip netns exec router iptables -L FORWARD -v -n
+Chain FORWARD (policy ACCEPT 42 packets, 3192 bytes)
+ pkts bytes target     prot opt in     out     source          destination
+<span class="tok">    3   180 DROP       tcp  --  eth0   eth1    0.0.0.0/0       203.0.113.10  tcp dpt:8080</span>
+   12   960 ACCEPT     tcp  --  *      *       0.0.0.0/0       203.0.113.10  tcp dpt:80
+<span class="tp">alumno@redes:~$</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Tabla de contadores de iptables">
+        <div class="panel-head">
+          <h2>Contadores en vivo</h2>
+          <span class="pill pill-ok">✓ Regla comprobada</span>
+        </div>
+        <div class="body-pad">
+          <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-ipt">
+            <table>
+              <caption id="cap-ipt">Reglas activas en router (FORWARD)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pkts</th>
+                  <th scope="col">Bytes</th>
+                  <th scope="col">Acción</th>
+                  <th scope="col">Puerto</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row" class="mono">3</th><td class="mono">180</td><td><span class="pill pill-err">DROP</span></td><td class="mono">tcp/8080</td></tr>
+                <tr><th scope="row" class="mono">12</th><td class="mono">960</td><td><span class="pill pill-ok">ACCEPT</span></td><td class="mono">tcp/80</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="hdr-card">
+            <h3>Por qué el contador importa</h3>
+            <p style="margin:0;font-size:13px;color:var(--secundario);">Que una regla exista no basta: ver <strong>3 paquetes · 180 bytes</strong> demuestra que el tráfico realmente coincidió con la regla y fue descartado antes de cruzar a <code>internet</code>.</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ESTADO 3: 5 ESTADOS DE ERROR -->
+    <section id="vista-errores" class="panel" hidden aria-label="Catálogo de 5 estados de error en Redes">
+      <div class="panel-head">
+        <h2>5 estados claros cuando algo falla en Redes</h2>
+        <span class="pill pill-warn">Siempre conserva alumno@redes:~$</span>
+      </div>
+      <div class="body-pad">
+        <div class="errores-grid">
+          <article class="err-card">
+            <div class="err-card-top"><h3>1 · Falta sudo</h3><span class="pill pill-err">Permisos</span></div>
+            <p>Las órdenes de red exigen <code>sudo</code>. El indicador sigue siendo <code>$</code> para no perder la sincronía de la terminal.</p>
+            <div class="code-err-box"><span class="p">alumno@redes:~$</span> ip netns add lab
+<span class="e">Cannot create namespace: Operation not permitted</span>
+Sugerencia: antepón sudo.</div>
+          </article>
+
+          <article class="err-card">
+            <div class="err-card-top"><h3>2 · Interfaz caída o sin enlace</h3><span class="pill pill-warn">Enlace</span></div>
+            <p>Se indica claramente si falta levantar <code>ip link set dev eth0 up</code> antes de probar rutas.</p>
+            <div class="code-err-box"><span class="p">alumno@redes:~$</span> sudo ip netns exec casa ping -c 2 10.10.0.1
+<span class="e">connect: Network is unreachable (eth0 DOWN)</span></div>
+          </article>
+
+          <article class="err-card">
+            <div class="err-card-top"><h3>3 · Filtro tcpdump inválido</h3><span class="pill pill-err">Sintaxis</span></div>
+            <p>Explica el término mal escrito y recuerda usar comillas simples alrededor de la expresión.</p>
+            <div class="code-err-box"><span class="p">alumno@redes:~$</span> sudo ip netns exec router tcpdump 'portt 80'
+<span class="e">tcpdump: syntax error in filter expression</span>
+Ejemplo: 'tcp port 80'</div>
+          </article>
+
+          <article class="err-card">
+            <div class="err-card-top"><h3>4 · Orden sin fin cortada a los 10 s</h3><span class="pill pill-warn">Tiempo límite</span></div>
+            <p>Un <code>ping</code> sin <code>-c</code> se detiene con seguridad a los 10 s para no bloquear la pantalla.</p>
+            <div class="code-err-box"><span class="e">Ejecución detenida a los 10 s (Ctrl+C automático).</span>
+Usa ping -c 3 o tcpdump -c 6 para limitar la salida.</div>
+          </article>
+
+          <article class="err-card full">
+            <div class="err-card-top"><h3>5 · Sin ejecutar comandos todavía</h3><span class="pill">Estado inicial</span></div>
+            <p>Antes de pulsar Ejecutar o Comprobar, la vista de inspección avisa qué comando o evidencia espera el reto sin mostrar un error falso.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const PKTS = [
+        { id: 1, src: "198.51.100.2:48210", dst: "203.0.113.10:80", paso: "SYN", flags: "[S]", proto: "TCP", info: "Inicio del saludo de tres vías desde la IP pública traducida por router." },
+        { id: 2, src: "203.0.113.10:80", dst: "198.51.100.2:48210", paso: "SYN-ACK", flags: "[S.]", proto: "TCP", info: "El servidor web acepta la conexión y responde hacia eth1 de router." },
+        { id: 3, src: "198.51.100.2:48210", dst: "203.0.113.10:80", paso: "ACK", flags: "[.]", proto: "TCP", info: "Conexión TCP establecida entre casa (vía NAT) y web." },
+        { id: 4, src: "198.51.100.2:48210", dst: "203.0.113.10:80", paso: "GET /salud", flags: "[P.]", proto: "HTTP / TCP", info: "La traducción NAT de router ya ocurrió: el paquete sale con origen 198.51.100.2 hacia web:80." },
+        { id: 5, src: "203.0.113.10:80", dst: "198.51.100.2:48210", paso: "200 OK", flags: "[P.]", proto: "HTTP / TCP", info: "web responde correctamente y router traduce el destino de vuelta a 10.10.0.2." },
+        { id: 6, src: "198.51.100.2:48210", dst: "203.0.113.10:80", paso: "FIN", flags: "[F.]", proto: "TCP", info: "Cierre ordenado de la sesión HTTP después de completar la consulta." }
+      ];
+      let selPkt = 4;
+      let est = "est-tcpdump";
+
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawTopo2() {
+        const svg = document.getElementById("topo-svg-2");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), sec = cv("--secundario");
+        const red = cv("--ruta-redes"), ok = cv("--exito-texto"), err = cv("--error"), warn = cv("--aviso-texto");
+        const isIpt = est === "est-iptables";
+        const isErr = est === "est-errores-red";
+        const nodes = [
+          { id: "casa", x: 24, ip: "10.10.0.2/24" },
+          { id: "router", x: 262, ip: isIpt ? "FORWARD DROP :8080" : "eth1 · tcpdump" },
+          { id: "internet", x: 500, ip: "198.51.100.1/30" },
+          { id: "web", x: 738, ip: isIpt ? ":80 OK · :8080 bloqueado" : "203.0.113.10:80" }
+        ];
+        let s = "";
+        [[202, 262], [440, 500], [678, 738]].forEach(([x1, x2], i) => {
+          const stroke = isIpt && i === 1 ? err : (isErr ? warn : ok);
+          s += `<line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="${stroke}" stroke-width="2.6"/>`;
+        });
+        if (isIpt) {
+          s += `<rect x="454" y="46" width="32" height="32" rx="8" fill="${cv("--error-fondo")}" stroke="${err}" stroke-width="2"/>`;
+          s += `<text x="470" y="66" text-anchor="middle" fill="${err}" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">✕</text>`;
+        } else if (!isErr) {
+          s += `<rect x="435" y="14" width="70" height="20" rx="10" fill="${cv("--redes-suave")}" stroke="${cv("--redes-borde")}"/>`;
+          s += `<text x="470" y="28" text-anchor="middle" fill="${red}" font-size="10.2" font-weight="800" font-family="JetBrains Mono, monospace">sonda</text>`;
+        }
+        nodes.forEach(n => {
+          const hi = n.id === "router";
+          s += `<g>
+            <rect x="${n.x}" y="30" width="178" height="64" rx="12" fill="${sup}" stroke="${hi ? red : lin}" stroke-width="${hi ? 2.4 : 1.4}"/>
+            <text x="${n.x + 89}" y="55" text-anchor="middle" fill="${txt}" font-size="13.5" font-weight="800" font-family="JetBrains Mono, monospace">${n.id}</text>
+            <text x="${n.x + 89}" y="77" text-anchor="middle" fill="${hi ? red : sec}" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">${n.ip}</text>
+          </g>`;
+        });
+        svg.innerHTML = s;
+      }
+
+      function renderPkts() {
+        document.getElementById("tbody-pkts").innerHTML = PKTS.map(p => `
+          <tr>
+            <th scope="row" class="mono">${p.id}</th>
+            <td class="mono">${p.src}</td>
+            <td class="mono">${p.dst}</td>
+            <td class="mono">${p.paso}</td>
+            <td><button type="button" class="pkt-btn" data-pkt="${p.id}" aria-pressed="${p.id === selPkt}">${p.id === selPkt ? "Abierto" : "Ver"}</button></td>
+          </tr>`).join("");
+        const p = PKTS.find(x => x.id === selPkt);
+        document.getElementById("pkt-sel-pill").textContent = `Paquete #${p.id}`;
+        document.getElementById("hdr-dl").innerHTML = `
+          <dt>Protocolo</dt><dd>${p.proto}</dd>
+          <dt>Origen</dt><dd>${p.src}</dd>
+          <dt>Destino</dt><dd>${p.dst}</dd>
+          <dt>Banderas TCP</dt><dd>${p.flags} (${p.paso})</dd>
+          <dt>Interfaz</dt><dd>router · eth1</dd>`;
+        document.getElementById("hdr-note").textContent = p.info;
+      }
+
+      function applyState(next) {
+        est = next;
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        document.getElementById("vista-tcpdump").hidden = est !== "est-tcpdump";
+        document.getElementById("vista-iptables").hidden = est !== "est-iptables";
+        document.getElementById("vista-errores").hidden = est !== "est-errores-red";
+        const top = document.getElementById("top-nivel");
+        const pill = document.getElementById("pill-topo-2");
+        if (est === "est-iptables") {
+          top.textContent = "RED-8 · Reglas y contadores con iptables";
+          pill.className = "pill pill-err";
+          pill.textContent = "DROP activo en tcp/8080";
+        } else if (est === "est-errores-red") {
+          top.textContent = "RED · Guía de errores recuperables";
+          pill.className = "pill pill-warn";
+          pill.textContent = "5 estados documentados";
+        } else {
+          top.textContent = "RED-7 · Captura filtrada con tcpdump";
+          pill.className = "pill pill-redes";
+          pill.textContent = "Filtro activo: tcp port 80";
+        }
+        drawTopo2();
+      }
+
+      document.getElementById("tbody-pkts").addEventListener("click", e => {
+        const b = e.target.closest("[data-pkt]");
+        if (!b) return;
+        selPkt = Number(b.dataset.pkt);
+        renderPkts();
+      });
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+        drawTopo2();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      renderPkts();
+      applyState("est-tcpdump");
+    })();
+  </script>
+</body>
+</html>

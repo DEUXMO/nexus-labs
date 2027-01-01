@@ -281,7 +281,7 @@ func (s *Server) construirVistaAula(c *contenido.Curso, reto *contenido.Reto, le
 		v.EtiquetaReiniciar = "Reiniciar"
 		v.Version = "Simulador"
 		v.DetalleTaller = ficha.Version
-		if motor != nil && motor.Real {
+		if ficha.MotorReal != nil {
 			v.Version = "En tu navegador"
 		}
 	}

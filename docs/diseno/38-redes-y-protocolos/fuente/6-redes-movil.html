@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 38 · 38_6 Vistas móviles Redes, tcpdump, ruta y admin (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fda4af;
+      --error-fondo: #2d1218;
+      --error-borde: #fb7185;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-seo: #facc15;
+      --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c;
+      --ruta-linux: #a3e635;
+      --ruta-docker: #818cf8;
+      --ruta-seguridad: #fb7185;
+      --ruta-qa: #34d399;
+      --ruta-redes: #e879f9;
+      --tinta-redes: #24062b;
+      --redes-suave: rgb(232 121 249 / 0.13);
+      --redes-borde: rgb(232 121 249 / 0.46);
+      --term-fondo: #090f1b;
+      --term-cab: #10192b;
+      --term-borde: #24324a;
+      --term-texto: #e6edf6;
+      --term-sec: #b4c3d6;
+      --term-prompt: #e879f9;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #9f1239;
+      --error-fondo: #fff1f2;
+      --error-borde: #be123c;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-seo: #854d0e;
+      --ruta-datos: #0f766e;
+      --ruta-git: #c2410c;
+      --ruta-linux: #4d7c0f;
+      --ruta-docker: #4338ca;
+      --ruta-seguridad: #be123c;
+      --ruta-qa: #065f46;
+      --ruta-redes: #a21caf;
+      --tinta-redes: #ffffff;
+      --redes-suave: rgb(162 28 175 / 0.09);
+      --redes-borde: rgb(162 28 175 / 0.38);
+      --term-fondo: #0c1424;
+      --term-cab: #162135;
+      --term-borde: #2c3d59;
+      --term-texto: #eef3fa;
+      --term-sec: #c3d3e6;
+      --term-prompt: #f0abfc;
+      --term-ok: #86efac;
+      --term-err: #fda4af;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      line-height: 1.46; min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip;
+    }
+    code, pre, .mono { font-family: var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+    button, a, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--ruta-redes); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 12px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .modo-btn {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700;
+    }
+    .modo-btn.full-row { grid-column: span 2; }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-redes); background: var(--redes-suave); color: var(--ruta-redes); }
+
+    .mov-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .mov-logo { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; min-height: 44px; white-space: nowrap; }
+    .isotipo { width: 22px; height: 22px; flex: none; color: var(--texto); }
+    .mov-head-der { display: flex; align-items: center; gap: 6px; }
+    .ruta-chip {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      background: var(--redes-suave); border: 1px solid var(--redes-borde);
+      color: var(--ruta-redes); font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .ruta-chip.admin { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .btn-icon {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    .mov-main { padding: 12px; display: flex; flex-direction: column; gap: 12px; max-width: 100%; }
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea); border-radius: 13px;
+      padding: 13px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .card.redes-top { border-left: 4px solid var(--ruta-redes); }
+    .card h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+    .card h2 { margin: 0; font-size: 15.5px; line-height: 1.25; }
+    .card h3 { margin: 0; font-size: 14px; }
+    .muted { margin: 0; font-size: 12.5px; color: var(--secundario); }
+    .row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .st-pill {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+      border: 1px solid var(--linea); background: var(--superficie-elevada); color: var(--secundario);
+    }
+    .st-pill.redes { border-color: var(--redes-borde); background: var(--redes-suave); color: var(--ruta-redes); }
+    .st-pill.ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+    .st-pill.warn { border-color: var(--aviso-borde); background: var(--aviso-fondo); color: var(--aviso-texto); }
+    .st-pill.err { border-color: var(--error-borde); background: var(--error-fondo); color: var(--error); }
+
+    /* Topología móvil 2x2 */
+    .topo-svg-mov { width: 100%; height: auto; display: block; }
+
+    /* Terminal móvil */
+    .term-box { border-radius: 10px; overflow: hidden; border: 1px solid var(--term-borde); background: var(--term-fondo); }
+    .term-cab {
+      padding: 6px 10px; background: var(--term-cab); border-bottom: 1px solid var(--term-borde);
+      font-size: 11px; color: var(--term-sec); display: flex; justify-content: space-between;
+    }
+    .term-out {
+      margin: 0; padding: 10px; font-size: 11.2px; line-height: 1.5;
+      color: var(--term-texto); white-space: pre-wrap; word-break: break-word;
+    }
+    .tp { color: var(--term-prompt); font-weight: 700; }
+    .tok { color: var(--term-ok); font-weight: 700; }
+    .terr { color: var(--term-err); font-weight: 700; }
+
+    .keys-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .key-btn {
+      min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--texto);
+    }
+    .term-input-row { display: flex; gap: 6px; }
+    .term-input {
+      flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      color: var(--texto); font-family: var(--mono); font-size: 12px;
+    }
+    .btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .btn-prim, .btn-sec {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-prim { background: var(--ruta-redes); border: 1px solid var(--ruta-redes); color: var(--tinta-redes); }
+    .btn-sec { background: var(--superficie-elevada); border: 1px solid var(--borde-control); color: var(--texto); }
+
+    progress {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 9px; border: 0 solid; border-radius: 999px;
+      background: var(--fondo-codigo); overflow: clip;
+    }
+    progress::-webkit-progress-bar { background: transparent; }
+    progress::-webkit-progress-value { background: var(--ruta-redes); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--ruta-redes); border-radius: 999px; }
+
+    /* Tarjetas apiladas de paquetes/reglas */
+    .pkt-card {
+      padding: 10px; border-radius: 10px; background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+    }
+    .pkt-card.drop { background: var(--error-fondo); border-color: var(--error-borde); }
+    .pkt-card code { color: var(--texto); font-size: 11.2px; word-break: break-all; }
+
+    /* Ruta móvil */
+    .partes-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .parte-mov {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; flex-direction: column; gap: 2px; font-size: 12px;
+    }
+    .parte-mov.active { border: 2px solid var(--ruta-redes); background: var(--redes-suave); }
+    .parte-mov.bloq { border-style: dashed; border-color: var(--borde-control); }
+    .nivel-mov-card {
+      padding: 12px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .nivel-mov-card.now { border: 2px solid var(--ruta-redes); background: var(--superficie-elevada); }
+    .nivel-mov-card.bloq { border-style: dashed; border-color: var(--borde-control); }
+    .radar-wrap { display: flex; justify-content: center; background: var(--fondo-codigo); border-radius: 11px; padding: 8px; border: 1px solid var(--linea); }
+
+    /* Admin móvil */
+    .kpi-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-box {
+      padding: 10px; border-radius: 10px; background: var(--fondo); border: 1px solid var(--linea);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .kpi-box span { font-size: 11.5px; color: var(--secundario); font-weight: 700; }
+    .kpi-box strong { font-size: 18px; font-family: var(--mono); color: var(--texto); }
+    .kpi-box strong.warn { color: var(--aviso-texto); }
+    .kpi-box strong.ok { color: var(--exito-texto); }
+    .adm-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo);
+    }
+    .adm-row.redes { border: 2px solid var(--redes-borde); background: var(--redes-suave); }
+    .adm-row.off { opacity: 0.92; }
+    .adm-row-info { display: flex; flex-direction: column; min-width: 0; }
+    .adm-row-info strong { font-size: 13px; }
+    .adm-row-info small { font-size: 11.5px; color: var(--secundario); }
+    .switch-tap {
+      position: relative; flex: none; width: 52px; height: 44px; padding: 0;
+      background: transparent; border: 0; display: grid; place-items: center;
+    }
+    .switch-tap::before {
+      content: ""; width: 46px; height: 26px; border-radius: 999px;
+      background: var(--superficie-elevada); border: 1.5px solid var(--borde-control);
+    }
+    .switch-tap::after {
+      content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--secundario); left: 8px;
+    }
+    .switch-tap[aria-checked="true"]::before { background: var(--exito); border-color: var(--exito); }
+    .switch-tap[aria-checked="true"]::after { background: #ffffff; left: 26px; }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados móviles">
+    <span><strong>Etapa 38 · 38_6 Redes móvil (390 px)</strong> · Táctil ≥ 44 px</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-mov-aula" aria-pressed="true">1 · Aula RED-5</button>
+      <button type="button" class="modo-btn" data-est="est-mov-tcpdump" aria-pressed="false">2 · tcpdump e iptables</button>
+      <button type="button" class="modo-btn" data-est="est-mov-ruta-radar" aria-pressed="false">3 · Ruta y radar 10</button>
+      <button type="button" class="modo-btn" data-est="est-mov-admin" aria-pressed="false">4 · Admin (10 rutas)</button>
+      <button type="button" class="modo-btn full-row" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="mov-head">
+    <a class="mov-logo" href="#inicio">
+      <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+        <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+        <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+      </svg>
+      <span>NEXUS LABS</span>
+    </a>
+    <div class="mov-head-der">
+      <span class="ruta-chip" id="mov-chip">10 · RED-5</span>
+      <button type="button" class="btn-icon" id="btn-tema-cab">Claro</button>
+    </div>
+  </header>
+
+  <!-- ESTADO 1: AULA REDES MÓVIL -->
+  <section id="vista-mov-aula">
+    <main class="mov-main">
+      <div class="card redes-top">
+        <div class="row-top"><span class="st-pill redes">RED-5 · Reto 2/4</span><span class="st-pill warn">Pendiente prueba móvil</span></div>
+        <h1>Activa NAT en router</h1>
+        <p class="muted">Imagen ≤ 10 MB · 96 MB RAM. Se probará en un teléfono real antes de abrirla a todos.</p>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Topología (4 equipos)</h2><span class="st-pill err" id="mtopo-pill">Sin NAT</span></div>
+        <svg class="topo-svg-mov" id="mov-topo-svg" viewBox="0 0 340 166" role="img" aria-label="Topología compacta de 4 equipos en dos filas: casa, router, internet y web"></svg>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Terminal Linux v86</h2><span class="st-pill ok">alumno ($)</span></div>
+        <div class="term-box">
+          <div class="term-cab"><span>alumno@redes: ~</span><span>sudo activo</span></div>
+          <pre class="term-out" id="mov-term-out"><span class="tp">alumno@redes:~$</span> sudo ip netns exec casa ping -c 3 203.0.113.10
+<span class="terr">3 transmitted, 0 received, 100% loss</span></pre>
+        </div>
+        <div class="keys-grid" role="group" aria-label="Teclas rápidas de terminal">
+          <button type="button" class="key-btn" data-key="sudo ">sudo</button>
+          <button type="button" class="key-btn" data-key="ip ">ip</button>
+          <button type="button" class="key-btn" data-key="netns ">netns</button>
+          <button type="button" class="key-btn" data-key="ping -c 3 ">ping</button>
+          <button type="button" class="key-btn" data-key=" | ">|</button>
+          <button type="button" class="key-btn" data-key="-c ">-c</button>
+          <button type="button" class="key-btn" data-key="MASQUERADE">NAT</button>
+          <button type="button" class="key-btn" data-key="clear">↺</button>
+        </div>
+        <div class="term-input-row">
+          <label for="mov-cmd-in" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);">Comando de terminal</label>
+          <input id="mov-cmd-in" class="term-input" type="text" value="sudo ip netns exec router iptables -t nat -A POSTROUTING -j MASQUERADE">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-sec" id="btn-mov-ejec">Ejecutar</button>
+          <button type="button" class="btn-prim" id="btn-mov-comp">Comprobar</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 2: TCPDUMP E IPTABLES MÓVIL -->
+  <section id="vista-mov-tcpdump" hidden>
+    <main class="mov-main">
+      <div class="card redes-top">
+        <div class="row-top"><span class="st-pill redes">RED-7 · Filtro activo</span><span class="st-pill ok">6 pkts</span></div>
+        <h1>Captura tcpdump</h1>
+        <p class="muted">Filtro obligatorio <code>tcp port 80</code> para evitar avisos vecinos de IPv6.</p>
+        <div class="pkt-card">
+          <div class="row-top"><strong>#4 · GET /salud</strong><span class="st-pill redes">TCP [P.]</span></div>
+          <code>198.51.100.2:48210 → 203.0.113.10:80</code>
+        </div>
+        <div class="pkt-card">
+          <div class="row-top"><strong>#5 · 200 OK</strong><span class="st-pill ok">HTTP 200</span></div>
+          <code>203.0.113.10:80 → 198.51.100.2:48210</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Reglas iptables (RED-8)</h2><span class="st-pill err">DROP :8080</span></div>
+        <div class="pkt-card drop">
+          <div class="row-top"><strong>DROP · tcp/8080</strong><span class="st-pill err">3 pkts · 180 B</span></div>
+          <code>eth0 → eth1 · 203.0.113.10:8080</code>
+        </div>
+        <div class="pkt-card">
+          <div class="row-top"><strong>ACCEPT · tcp/80</strong><span class="st-pill ok">12 pkts · 960 B</span></div>
+          <code>* → * · 203.0.113.10:80</code>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 3: RUTA Y RADAR 10 MÓVIL -->
+  <section id="vista-mov-ruta" hidden>
+    <main class="mov-main">
+      <div class="card redes-top">
+        <div class="row-top"><span class="st-pill redes">Ruta 10 · 4 partes</span><span class="muted">4 / 10 niveles</span></div>
+        <h1>Redes y Protocolos</h1>
+        <p class="muted">10 niveles · 40 retos · Linux 6.8 (4 espacios ip netns). Requiere LIN-10.</p>
+        <progress value="40" max="100" aria-label="Avance en Redes y Protocolos"></progress>
+        <a class="btn-prim" href="#red-5">Continuar Nivel 5 →</a>
+      </div>
+
+      <div class="card">
+        <h2>Partes de la ruta</h2>
+        <div class="partes-2x2">
+          <div class="parte-mov"><strong>Parte 1</strong><small>3 / 3 · Lista</small></div>
+          <div class="parte-mov active"><strong>Parte 2</strong><small>En curso · RED-5</small></div>
+          <div class="parte-mov bloq"><strong>Parte 3</strong><small>🔒 Nivel 7</small></div>
+          <div class="parte-mov bloq"><strong>Parte 4</strong><small>🔒 Nivel 9</small></div>
+        </div>
+        <div class="nivel-mov-card now">
+          <div class="row-top"><span class="st-pill redes">◉ Estás aquí</span><span class="mono muted" style="font-size:11.5px;">+100 XP</span></div>
+          <h3>Nivel 5 · RED-5 · NAT y salida</h3>
+          <small class="muted">Retos 1 de 4 · MASQUERADE en router</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Tu radar · 10 rutas</h2><span class="st-pill">2 / 10 completas</span></div>
+        <div class="radar-wrap">
+          <svg id="mov-radar-svg" width="330" height="304" viewBox="0 0 330 304" role="img" aria-label="Radar móvil de 10 rutas"></svg>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 4: ADMIN MÓVIL (10 RUTAS) -->
+  <section id="vista-mov-admin" hidden>
+    <main class="mov-main">
+      <div class="card">
+        <div class="row-top"><span class="st-pill warn">Panel de gobierno</span><span class="muted">/admin</span></div>
+        <h1>Estado de la academia</h1>
+        <div class="kpi-2">
+          <div class="kpi-box"><span>Estudiantes</span><strong>27</strong></div>
+          <div class="kpi-box"><span>Publicadas</span><strong id="mkpi-rutas">9 de 10</strong></div>
+          <div class="kpi-box"><span>Fuentes</span><strong class="warn">3 pend.</strong></div>
+          <div class="kpi-box"><span>Sistema</span><strong class="ok">Operativo</strong></div>
+        </div>
+        <div class="card" style="padding:10px;background:var(--aviso-fondo);border-color:var(--aviso-borde);">
+          <strong style="font-size:12.5px;color:var(--aviso-texto);">Redes · Prueba en teléfono real pendiente</strong>
+          <small style="color:var(--aviso-texto);">Mantén entorno-redes-vm apagado hasta validar memoria y velocidad en un equipo real.</small>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-top"><h2>Rutas de la academia</h2><span class="st-pill">10 rutas</span></div>
+        <div id="mov-admin-lista" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    (function () {
+      const RUTAS = [
+        { num: "01", slug: "programacion", nombre: "Programación", corto: "Prog.", pct: 100, color: "--ruta-programacion", flag: "aula", activa: true },
+        { num: "02", slug: "web", nombre: "Web: frontend y backend", corto: "Web", pct: 100, color: "--ruta-web", flag: "entorno-web", activa: true },
+        { num: "03", slug: "seo", nombre: "SEO y GEO", corto: "SEO/GEO", pct: 60, color: "--ruta-seo", flag: "entorno-web", activa: true },
+        { num: "04", slug: "datos", nombre: "Bases de datos", corto: "Datos", pct: 64, color: "--ruta-datos", flag: "entorno-sql", activa: true },
+        { num: "05", slug: "git", nombre: "Git", corto: "Git", pct: 90, color: "--ruta-git", flag: "entorno-git", activa: true },
+        { num: "06", slug: "linux", nombre: "Linux", corto: "Linux", pct: 69, color: "--ruta-linux", flag: "entorno-linux", activa: true },
+        { num: "07", slug: "docker", nombre: "Docker", corto: "Docker", pct: 63, color: "--ruta-docker", flag: "entorno-docker", activa: true },
+        { num: "08", slug: "seguridad", nombre: "Ciberseguridad", corto: "Seg.", pct: 39, color: "--ruta-seguridad", flag: "entorno-seguridad", activa: true },
+        { num: "09", slug: "qa", nombre: "Pruebas y Calidad (QA)", corto: "QA", pct: 30, color: "--ruta-qa", flag: "entorno-qa", activa: true },
+        { num: "10", slug: "redes", nombre: "Redes y Protocolos", corto: "Redes", pct: 40, color: "--ruta-redes", flag: "entorno-redes-vm", activa: false }
+      ];
+      let hasNat = false;
+      let curEst = "est-mov-aula";
+      function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function drawMovTopo() {
+        const svg = document.getElementById("mov-topo-svg");
+        const sup = cv("--superficie-elevada"), lin = cv("--linea"), txt = cv("--texto"), red = cv("--ruta-redes"), ok = cv("--exito-texto"), err = cv("--error");
+        const c = hasNat ? ok : err;
+        svg.innerHTML = `
+          <line x1="146" y1="42" x2="194" y2="42" stroke="${c}" stroke-width="2.6"/>
+          <line x1="262" y1="70" x2="262" y2="96" stroke="${c}" stroke-width="2.6"/>
+          <line x1="194" y1="124" x2="146" y2="124" stroke="${c}" stroke-width="2.6"/>
+          <rect x="12" y="14" width="134" height="56" rx="10" fill="${sup}" stroke="${lin}" stroke-width="1.4"/>
+          <text x="79" y="38" text-anchor="middle" fill="${txt}" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">casa</text>
+          <text x="79" y="56" text-anchor="middle" fill="${red}" font-size="10.2" font-weight="700" font-family="JetBrains Mono, monospace">10.10.0.2/24</text>
+          <rect x="194" y="14" width="134" height="56" rx="10" fill="${sup}" stroke="${red}" stroke-width="2"/>
+          <text x="261" y="38" text-anchor="middle" fill="${txt}" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">router</text>
+          <text x="261" y="56" text-anchor="middle" fill="${c}" font-size="10.2" font-weight="700" font-family="JetBrains Mono, monospace">${hasNat ? "NAT activo" : "Sin NAT"}</text>
+          <rect x="194" y="96" width="134" height="56" rx="10" fill="${sup}" stroke="${lin}" stroke-width="1.4"/>
+          <text x="261" y="120" text-anchor="middle" fill="${txt}" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">internet</text>
+          <text x="261" y="138" text-anchor="middle" fill="${red}" font-size="10.2" font-weight="700" font-family="JetBrains Mono, monospace">198.51.100.1</text>
+          <rect x="12" y="96" width="134" height="56" rx="10" fill="${sup}" stroke="${lin}" stroke-width="1.4"/>
+          <text x="79" y="120" text-anchor="middle" fill="${txt}" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">web</text>
+          <text x="79" y="138" text-anchor="middle" fill="${red}" font-size="10.2" font-weight="700" font-family="JetBrains Mono, monospace">203.0.113.10</text>
+        `;
+      }
+
+      function drawMovRadar() {
+        const svg = document.getElementById("mov-radar-svg");
+        const cx = 165, cy = 152, R = 72, labelR = 101, n = RUTAS.length;
+        const linea = cv("--linea"), sec = cv("--secundario"), txt = cv("--texto"), senal = cv("--senal"), fondo = cv("--fondo");
+        const pt = (i, r) => {
+          const a = (-Math.PI / 2) + (i * 2 * Math.PI / n);
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        };
+        const poly = fn => RUTAS.map((_, i) => pt(i, fn(i)).map(v => v.toFixed(1)).join(",")).join(" ");
+        let out = "";
+        [25, 50, 75, 100].forEach(p => out += `<polygon points="${poly(() => R * p / 100)}" fill="none" stroke="${linea}" stroke-width="${p === 100 ? 1.4 : 1}"/>`);
+        RUTAS.forEach((_, i) => {
+          const [bx, by] = pt(i, R);
+          out += `<line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${linea}" stroke-width="1"/>`;
+        });
+        out += `<polygon points="${poly(i => Math.max(8, R * RUTAS[i].pct / 100))}" fill="${senal}" fill-opacity="0.18" stroke="${senal}" stroke-width="2"/>`;
+        RUTAS.forEach((r, i) => {
+          const [px, py] = pt(i, Math.max(8, R * r.pct / 100));
+          const [lx, ly] = pt(i, labelR);
+          let anchor = "middle";
+          if (lx > cx + 18) anchor = "start";
+          else if (lx < cx - 18) anchor = "end";
+          if (r.slug === "redes") out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="none" stroke="${cv(r.color)}" stroke-width="2"/>`;
+          out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.8" fill="${cv(r.color)}" stroke="${fondo}" stroke-width="1.3"/>`;
+          out += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="${anchor}" fill="${txt}" font-size="10" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">${r.corto}</text>`;
+          out += `<text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="${anchor}" fill="${sec}" font-size="9" font-weight="600" font-family="JetBrains Mono, monospace">${r.pct}%</text>`;
+        });
+        svg.innerHTML = out;
+      }
+
+      function renderAdminMovil() {
+        const pub = RUTAS.filter(r => r.activa).length;
+        document.getElementById("mkpi-rutas").textContent = `${pub} de ${RUTAS.length}`;
+        document.getElementById("mov-admin-lista").innerHTML = RUTAS.map(r => `
+          <div class="adm-row${!r.activa ? " off" : ""}${r.slug === "redes" ? " redes" : ""}">
+            <div class="adm-row-info">
+              <strong>${r.num} · ${r.nombre}</strong>
+              <small>${r.flag} · ${r.activa ? "Publicada" : "Sin publicar (pendiente móvil)"}</small>
+            </div>
+            <button type="button" class="switch-tap" role="switch" aria-checked="${r.activa ? "true" : "false"}" data-msw="${r.slug}" aria-label="${r.nombre}"></button>
+          </div>`).join("");
+      }
+
+      document.querySelectorAll(".key-btn").forEach(b => b.addEventListener("click", () => {
+        const inp = document.getElementById("mov-cmd-in");
+        if (b.dataset.key === "clear") inp.value = "";
+        else inp.value += b.dataset.key;
+      }));
+      document.getElementById("btn-mov-ejec").addEventListener("click", () => {
+        hasNat = false;
+        document.getElementById("mtopo-pill").className = "st-pill err";
+        document.getElementById("mtopo-pill").textContent = "Sin NAT";
+        document.getElementById("mov-term-out").innerHTML = `<span class="tp">alumno@redes:~$</span> sudo ip netns exec casa ping -c 3 203.0.113.10\n<span class="terr">3 transmitted, 0 received, 100% loss</span>`;
+        drawMovTopo();
+      });
+      document.getElementById("btn-mov-comp").addEventListener("click", () => {
+        hasNat = true;
+        document.getElementById("mtopo-pill").className = "st-pill ok";
+        document.getElementById("mtopo-pill").textContent = "NAT activo";
+        document.getElementById("mov-term-out").innerHTML = `<span class="tp">alumno@redes:~$</span> sudo ip netns exec casa ping -c 3 203.0.113.10\n<span class="tok">3 transmitted, 3 received, 0% loss · Reto aprobado</span>`;
+        drawMovTopo();
+      });
+      document.getElementById("mov-admin-lista").addEventListener("click", e => {
+        const b = e.target.closest("[data-msw]");
+        if (!b) return;
+        const r = RUTAS.find(x => x.slug === b.dataset.msw);
+        if (!r) return;
+        r.activa = !r.activa;
+        renderAdminMovil();
+      });
+
+      function applyState(est) {
+        curEst = est;
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        document.getElementById("vista-mov-aula").hidden = est !== "est-mov-aula";
+        document.getElementById("vista-mov-tcpdump").hidden = est !== "est-mov-tcpdump";
+        document.getElementById("vista-mov-ruta").hidden = est !== "est-mov-ruta-radar";
+        document.getElementById("vista-mov-admin").hidden = est !== "est-mov-admin";
+        const chip = document.getElementById("mov-chip");
+        if (est === "est-mov-admin") { chip.textContent = "Administrador"; chip.className = "ruta-chip admin"; }
+        else if (est === "est-mov-tcpdump") { chip.textContent = "10 · RED-7/8"; chip.className = "ruta-chip"; }
+        else { chip.textContent = "10 · RED-5"; chip.className = "ruta-chip"; }
+        drawMovTopo();
+        if (est === "est-mov-ruta-radar") drawMovRadar();
+      }
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        document.getElementById("btn-tema").textContent = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema-cab").textContent = theme === "claro" ? "Oscuro" : "Claro";
+        drawMovTopo();
+        drawMovRadar();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      renderAdminMovil();
+      applyState("est-mov-aula");
+    })();
+  </script>
+</body>
+</html>

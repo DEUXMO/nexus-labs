@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 37 · 37_6 Vistas móviles QA, ruta, radar y admin (390 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-linea: #7e90aa;
+      --ruta-programacion: #38bdf8;
+      --ruta-web: #c084fc;
+      --ruta-seo: #facc15;
+      --ruta-datos: #2dd4bf;
+      --ruta-git: #fb923c;
+      --ruta-linux: #a3e635;
+      --ruta-docker: #818cf8;
+      --ruta-seguridad: #fb7185;
+      --ruta-qa: #34d399;
+      --tinta-qa: #032217;
+      --qa-suave: rgb(52 211 153 / 0.13);
+      --qa-borde: rgb(52 211 153 / 0.46);
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-linea: #4a5a70;
+      --ruta-programacion: #0369a1;
+      --ruta-web: #7e22ce;
+      --ruta-seo: #854d0e;
+      --ruta-datos: #0f766e;
+      --ruta-git: #c2410c;
+      --ruta-linux: #4d7c0f;
+      --ruta-docker: #4338ca;
+      --ruta-seguridad: #be123c;
+      --ruta-qa: #065f46;
+      --tinta-qa: #ffffff;
+      --qa-suave: rgb(6 95 70 / 0.09);
+      --qa-borde: rgb(6 95 70 / 0.38);
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      line-height: 1.48; min-height: 100vh; display: flex; flex-direction: column;
+      overflow-x: clip;
+    }
+    code, pre, .mono, .code-wrap, .expr { font-family: var(--mono); font-variant-ligatures: none; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ruta-qa); outline-offset: 2px; }
+
+    /* Barra de estados móvil (>= 44x44 px) */
+    .maqueta-bar {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 12px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .modo-btn {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12px; font-weight: 700;
+    }
+    .modo-btn.full-row { grid-column: span 2; }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-qa); background: var(--qa-suave); color: var(--ruta-qa); }
+
+    /* Cabecera móvil oficial */
+    .mov-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .mov-logo { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; text-decoration: none; min-height: 44px; white-space: nowrap; }
+    .isotipo { width: 22px; height: 22px; flex: none; color: var(--texto); }
+    .mov-head-der { display: flex; align-items: center; gap: 6px; }
+    .ruta-chip {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      background: var(--qa-suave); border: 1px solid var(--qa-borde);
+      color: var(--ruta-qa); font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .ruta-chip.admin { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+    .btn-icon {
+      min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 9px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+
+    /* Pestañas principales MWG */
+    .tablist {
+      display: flex; overflow-x: auto; gap: 0;
+      background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .tablist [role="tab"] {
+      position: relative; flex: 1 0 auto; min-height: 46px; min-width: 44px;
+      padding: 0 12px; background: transparent; border: 0;
+      font-size: 13px; font-weight: 700; color: var(--secundario); white-space: nowrap;
+    }
+    .tablist [role="tab"][aria-selected="true"] { color: var(--texto); }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--ruta-qa);
+    }
+
+    .sticky-res-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; background: var(--aviso-fondo); border-bottom: 1px solid var(--aviso-borde);
+      font-size: 12px; color: var(--aviso-texto); font-weight: 700;
+    }
+    .sticky-res-strip.err { background: var(--error-fondo); border-bottom-color: var(--error-borde); color: var(--error); }
+    .strip-txt { min-width: 0; line-height: 1.3; }
+    .strip-btn {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid currentColor; background: var(--superficie);
+      color: var(--texto); font-size: 12px; font-weight: 700; white-space: nowrap; flex: none;
+    }
+
+    .mov-main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .mov-main.con-pie { padding-bottom: 78px; }
+
+    .card {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card.warn { border-color: var(--aviso-borde); background: var(--aviso-fondo); }
+    .card.err { border-color: var(--error-borde); background: var(--error-fondo); }
+    .card.qa-top { border-left: 4px solid var(--ruta-qa); }
+    .card h1, .card h2 { margin: 0; font-size: 16.5px; line-height: 1.3; }
+    .card h3 { margin: 0; font-size: 14.5px; line-height: 1.25; }
+    .card p { margin: 0; font-size: 13px; color: var(--texto); }
+    .muted { color: var(--secundario); font-size: 12.5px; }
+
+    .st-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--secundario); white-space: nowrap;
+    }
+    .st-pill.ok { color: var(--exito-texto); background: var(--exito-fondo); border-color: var(--exito); }
+    .st-pill.err { color: var(--error); background: var(--error-fondo); border-color: var(--error-borde); }
+    .st-pill.warn { color: var(--aviso-texto); background: var(--aviso-fondo); border-color: var(--aviso-borde); }
+    .st-pill.qa { color: var(--ruta-qa); background: var(--qa-suave); border-color: var(--qa-borde); }
+
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .f-chip {
+      min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--fondo-codigo);
+      font-size: 12px; font-weight: 700; color: var(--texto);
+    }
+    .f-chip[aria-pressed="true"] { border-color: var(--ruta-qa); background: var(--qa-suave); color: var(--ruta-qa); }
+
+    .code-wrap {
+      background: var(--fondo-codigo); border: 1px solid var(--linea); border-radius: 10px;
+      padding: 8px 0; overflow-x: auto; font-size: 11.5px; line-height: 1.65;
+    }
+    .cl { display: grid; grid-template-columns: 28px 18px minmax(0, 1fr); gap: 6px; padding-right: 10px; white-space: pre; border-left: 3px solid transparent; }
+    .cl.hit { background: var(--exito-fondo); border-left-color: var(--exito); }
+    .cl.part { background: var(--aviso-fondo); border-left-color: var(--aviso-borde); }
+    .cl.miss { background: var(--error-fondo); border-left-color: var(--error-borde); }
+    .ln { text-align: right; color: var(--c-linea); }
+    .mk { text-align: center; font-weight: 800; }
+    .cl.hit .mk { color: var(--exito-texto); }
+    .cl.part .mk { color: var(--aviso-texto); }
+    .cl.miss .mk { color: var(--error); }
+    .k { color: var(--c-clave); font-weight: 600; }
+    .s { color: var(--c-cadena); }
+    .n { color: var(--c-numero); }
+
+    .res-compact {
+      border-radius: 10px; border: 1px solid var(--aviso-borde); background: var(--aviso-fondo);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px;
+    }
+    .res-compact.err { border-color: var(--error-borde); background: var(--error-fondo); }
+    .res-compact strong { color: var(--aviso-texto); }
+    .res-compact.err strong { color: var(--error); }
+    .res-compact .expr {
+      padding: 6px 8px; border-radius: 7px; background: var(--fondo-codigo);
+      border: 1px solid var(--linea); font-size: 11.5px; color: var(--texto);
+      overflow-x: auto; white-space: pre;
+    }
+
+    .mov-foot {
+      position: fixed; inset: auto 0 0; z-index: 20;
+      display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px;
+      padding: 10px 12px; background: var(--superficie); border-top: 1px solid var(--linea);
+    }
+    .btn-sec {
+      min-height: 44px; min-width: 44px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      color: var(--texto); font-size: 13px; font-weight: 700; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-prim {
+      min-height: 44px; min-width: 44px; border-radius: 10px;
+      border: 1px solid var(--ruta-qa); background: var(--ruta-qa);
+      color: var(--tinta-qa); font-size: 13px; font-weight: 800; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .kpi-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-box {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo-codigo);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-box span { font-size: 11.5px; color: var(--secundario); font-weight: 700; }
+    .kpi-box strong { font-family: var(--mono); font-size: 19px; color: var(--texto); }
+    .kpi-box strong.ok { color: var(--exito-texto); }
+    .kpi-box strong.warn { color: var(--aviso-texto); }
+
+    progress.qa-progress, progress.warn-progress {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 8px; border: 0 solid; border-radius: 999px;
+      background: var(--superficie-elevada); overflow: clip;
+    }
+    progress.qa-progress::-webkit-progress-bar, progress.warn-progress::-webkit-progress-bar { background: transparent; }
+    progress.qa-progress::-webkit-progress-value { background: var(--ruta-qa); border-radius: 999px; }
+    progress.qa-progress::-moz-progress-bar { background: var(--ruta-qa); border-radius: 999px; }
+    progress.warn-progress::-webkit-progress-value { background: var(--aviso-borde); border-radius: 999px; }
+    progress.warn-progress::-moz-progress-bar { background: var(--aviso-borde); border-radius: 999px; }
+
+    .mut-card {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea);
+      background: var(--fondo-codigo); display: flex; flex-direction: column; gap: 4px;
+    }
+    .mut-card.esc { border-color: var(--error-borde); background: var(--error-fondo); }
+    .mut-card.det { border-left: 3px solid var(--exito); }
+    .row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Molde móvil /rutas/qa (partes 2×2 + niveles) */
+    .partes-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .parte-mov {
+      min-height: 58px; min-width: 44px; padding: 8px 10px; border-radius: 10px; text-align: left;
+      border: 1px solid var(--linea); background: var(--fondo-codigo); display: flex; flex-direction: column; gap: 2px;
+    }
+    .parte-mov.active { border: 2px solid var(--ruta-qa); background: var(--qa-suave); }
+    .parte-mov.bloq { border-style: dashed; border-color: var(--borde-control); }
+    .parte-mov strong { font-size: 12.5px; color: var(--texto); }
+    .parte-mov small { font-size: 11px; color: var(--secundario); }
+    .nivel-mov-card {
+      padding: 11px 12px; border-radius: 11px; border: 1px solid var(--linea);
+      background: var(--fondo-codigo); display: flex; flex-direction: column; gap: 5px;
+    }
+    .nivel-mov-card.now { border: 2px solid var(--ruta-qa); background: var(--superficie-elevada); }
+    .nivel-mov-card.bloq { border-style: dashed; border-color: var(--borde-control); }
+    .radar-wrap { display: flex; justify-content: center; background: var(--fondo-codigo); border-radius: 10px; border: 1px solid var(--linea); padding: 6px; }
+    .radar-wrap svg { width: 100%; max-width: 330px; height: auto; }
+    .ficha-mov {
+      padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--ruta-qa);
+      background: var(--fondo-codigo); display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* Molde móvil /admin con switch táctil >= 44×44 px */
+    .adm-row {
+      padding: 10px 12px; border-radius: 11px; border: 1px solid var(--linea);
+      background: var(--fondo-codigo); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .adm-row.off { border-style: dashed; border-color: var(--borde-control); }
+    .adm-row.qa { border-left: 3px solid var(--ruta-qa); }
+    .adm-row-info { min-width: 0; }
+    .adm-row-info strong { font-size: 13px; color: var(--texto); display: block; }
+    .adm-row-info small { font-size: 11.5px; color: var(--secundario); }
+    .switch-tap {
+      min-width: 52px; min-height: 44px; padding: 0; border: 0; background: transparent;
+      display: inline-flex; align-items: center; justify-content: center; flex: none;
+    }
+    .switch-tap::before {
+      content: ""; width: 46px; height: 26px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: var(--superficie-elevada);
+      display: block; grid-area: 1 / 1;
+    }
+    .switch-tap { display: inline-grid; place-items: center; }
+    .switch-tap::after {
+      content: ""; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--texto); grid-area: 1 / 1; transform: translateX(-9px);
+    }
+    .switch-tap[aria-checked="true"]::before { background: var(--exito); border-color: var(--exito); }
+    .switch-tap[aria-checked="true"]::after { background: #ffffff; transform: translateX(9px); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados móvil">
+    <span><strong>Etapa 37 · 37_6 QA móvil (390 px)</strong> · Aula, ruta/radar y /admin</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-mov-aula" aria-pressed="true">Aula QA</button>
+      <button type="button" class="modo-btn" data-est="est-mov-cob-mut" aria-pressed="false">Cobertura / Mut.</button>
+      <button type="button" class="modo-btn" data-est="est-mov-ruta-radar" aria-pressed="false">Ruta y Radar 9</button>
+      <button type="button" class="modo-btn" data-est="est-mov-admin" aria-pressed="false">Admin (9 rutas)</button>
+      <button type="button" class="modo-btn full-row" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="mov-head">
+    <a class="mov-logo" href="#inicio">
+      <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+        <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+        <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+      </svg>
+      NEXUS LABS
+    </a>
+    <div class="mov-head-der">
+      <span class="ruta-chip" id="mov-chip">09 · QA-3</span>
+      <button type="button" class="btn-icon" id="btn-tema-cab">Claro</button>
+    </div>
+  </header>
+
+  <!-- ESTADO 1: AULA QA MÓVIL -->
+  <section id="vista-mov-aula">
+    <div class="tablist" focusgroup="tablist nomemory" aria-label="Vistas del aula móvil">
+      <button type="button" role="tab" id="mtab-tarea" aria-selected="false">Tarea</button>
+      <button type="button" role="tab" id="mtab-codigo" aria-selected="true" focusgroupstart>Código</button>
+      <button type="button" role="tab" id="mtab-res" aria-selected="false">Resultado</button>
+    </div>
+
+    <div class="sticky-res-strip" id="sticky-strip">
+      <span class="strip-txt" id="strip-txt">⚠ 6 pasan · 1 defecto sin detectar</span>
+      <button type="button" class="strip-btn" id="btn-strip-jump">Ver detalle</button>
+    </div>
+
+    <main class="mov-main con-pie">
+      <div role="tabpanel" id="mpanel-tarea" aria-labelledby="mtab-tarea" hidden>
+        <div class="card">
+          <div class="row-top"><span class="st-pill qa">QA-3.3</span><span class="muted">Reto 3 de 4</span></div>
+          <h1>Atrapa el caso exacto del límite</h1>
+          <p>En envio.py el envío es gratis desde 100.000 o si es socio; 12.000 en los demás casos y ValueError si el total es negativo.</p>
+          <p class="muted">Agrega una prueba para total = 100000 y socio = False para detectar si alguien cambia &gt;= por &gt;.</p>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="mpanel-codigo" aria-labelledby="mtab-codigo" tabindex="0">
+        <div class="card">
+          <div class="chip-row" role="group" aria-label="Archivo activo y ejemplo de resultado">
+            <button type="button" class="f-chip" data-mfile="test_envio.py" aria-pressed="true">test_envio.py</button>
+            <button type="button" class="f-chip" data-mfile="envio.py" aria-pressed="false">envio.py</button>
+            <button type="button" class="f-chip" id="btn-caso-toggle" aria-pressed="false">Ver fallo</button>
+          </div>
+          <div class="code-wrap" id="mov-code-view"></div>
+          <div class="res-compact" id="res-under-code" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="mpanel-res" aria-labelledby="mtab-res" hidden>
+        <div class="card warn" id="mov-res-full"></div>
+      </div>
+    </main>
+
+    <footer class="mov-foot" aria-label="Acciones de ejecución">
+      <button type="button" class="btn-sec" id="btn-mov-ejec">Ejecutar</button>
+      <button type="button" class="btn-prim" id="btn-mov-comp">Comprobar</button>
+    </footer>
+  </section>
+
+  <!-- ESTADO 2: COBERTURA Y MUTACIÓN MÓVIL -->
+  <section id="vista-mov-cobmut" hidden>
+    <div class="tablist" focusgroup="tablist nomemory" aria-label="Cobertura y mutación">
+      <button type="button" role="tab" id="ctab-cob" aria-selected="true" focusgroupstart>Cobertura (QA-7)</button>
+      <button type="button" role="tab" id="ctab-mut" aria-selected="false">Mutación (QA-8)</button>
+    </div>
+
+    <main class="mov-main">
+      <div role="tabpanel" id="cpanel-cob" aria-labelledby="ctab-cob" tabindex="0">
+        <div class="card">
+          <div class="row-top"><h2>Cobertura en Python</h2><span class="st-pill qa">coverage 7.18</span></div>
+          <div class="kpi-2">
+            <div class="kpi-box">
+              <span id="mlbl-l">Líneas</span>
+              <strong>83 %</strong>
+              <progress class="qa-progress" value="83" max="100" aria-labelledby="mlbl-l"></progress>
+              <small class="muted">5 / 6 líneas</small>
+            </div>
+            <div class="kpi-box">
+              <span id="mlbl-r">Ramas</span>
+              <strong>75 %</strong>
+              <progress class="warn-progress" value="75" max="100" aria-labelledby="mlbl-r"></progress>
+              <small class="muted">3 / 4 ramas</small>
+            </div>
+          </div>
+          <div class="code-wrap">
+            <div class="cl hit"><span class="ln">2</span><span class="mk">✓</span><span><span class="k">def</span> costo_envio(total, socio):</span></div>
+            <div class="cl hit"><span class="ln">3</span><span class="mk">✓</span><span>    <span class="k">if</span> total &lt; <span class="n">0</span>:</span></div>
+            <div class="cl miss"><span class="ln">4</span><span class="mk">✕</span><span>        <span class="k">raise</span> ValueError(<span class="s">"Negativo"</span>)</span></div>
+            <div class="cl part"><span class="ln">5</span><span class="mk">◐</span><span>    <span class="k">if</span> total &gt;= <span class="n">100000</span> <span class="k">or</span> socio:</span></div>
+            <div class="cl hit"><span class="ln">6</span><span class="mk">✓</span><span>        <span class="k">return</span> <span class="n">0</span></span></div>
+            <div class="cl hit"><span class="ln">7</span><span class="mk">✓</span><span>    <span class="k">return</span> <span class="n">12000</span></span></div>
+          </div>
+          <p class="muted"><strong>Nota:</strong> 100 % de cobertura no garantiza ausencia de errores. Se mide solo Python.</p>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="cpanel-mut" aria-labelledby="ctab-mut" hidden>
+        <div class="card">
+          <div class="row-top"><h2>Mutación (QA-8)</h2><span class="st-pill warn">3 / 4 detectados</span></div>
+          <div class="mut-card det">
+            <div class="row-top"><code style="font-size:12px;">total &lt; 0 → total &lt;= 0</code><span class="st-pill ok">✓ Detectado</span></div>
+            <small class="muted">Línea 3 · test_total_cero_no_socio</small>
+          </div>
+          <div class="mut-card det">
+            <div class="row-top"><code style="font-size:12px;">&gt;= 100000 → &gt; 100000</code><span class="st-pill ok">✓ Detectado</span></div>
+            <small class="muted">Línea 5 · test_limite_exacto</small>
+          </div>
+          <div class="mut-card det">
+            <div class="row-top"><code style="font-size:12px;">or socio → and socio</code><span class="st-pill ok">✓ Detectado</span></div>
+            <small class="muted">Línea 5 · test_socio_compra</small>
+          </div>
+          <div class="mut-card esc">
+            <div class="row-top"><code style="font-size:12px;">return 12000 → return 0</code><span class="st-pill err">✕ Se escapó</span></div>
+            <small>Línea 7 · Falta comprobar compra estándar.</small>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 3: RUTA /rutas/qa (molde oficial) Y RADAR /inicio MÓVIL -->
+  <section id="vista-mov-ruta" hidden>
+    <main class="mov-main">
+      <div class="card qa-top">
+        <div class="row-top"><span class="st-pill qa">Ruta 09 · 4 partes</span><span class="muted">3 / 10 niveles</span></div>
+        <h1>Pruebas y Calidad (QA)</h1>
+        <p class="muted">10 niveles · 40 retos · Python (pytest 9.2 y coverage 7.18). Requiere LOG-7 y LOG-20.</p>
+        <progress class="qa-progress" value="30" max="100" aria-label="Avance en Pruebas y Calidad"></progress>
+        <a class="btn-prim" href="#qa-4">Continuar Nivel 4 →</a>
+      </div>
+
+      <div class="card">
+        <h2>Partes de la ruta</h2>
+        <div class="partes-2x2">
+          <div class="parte-mov"><strong>Parte 1</strong><small>3 / 3 · Lista</small></div>
+          <div class="parte-mov active"><strong>Parte 2</strong><small>En curso · QA-4</small></div>
+          <div class="parte-mov bloq"><strong>Parte 3</strong><small>🔒 Nivel 7</small></div>
+          <div class="parte-mov bloq"><strong>Parte 4</strong><small>🔒 Nivel 9</small></div>
+        </div>
+        <div class="nivel-mov-card now">
+          <div class="row-top"><span class="st-pill qa">◉ Estás aquí</span><span class="mono muted" style="font-size:11.5px;">+100 XP</span></div>
+          <h3>Nivel 4 · QA-4 · Errores esperados y preparación</h3>
+          <small class="muted">Retos 1 de 4 · pytest.raises y fixture</small>
+        </div>
+        <div class="nivel-mov-card bloq">
+          <div class="row-top"><span class="st-pill">🔒 Bloqueado</span><span class="mono muted" style="font-size:11.5px;">+100 XP</span></div>
+          <h3>Nivel 5 · QA-5 · La prueba primero (TDD)</h3>
+          <small class="muted">Completa el Nivel 4 para abrirlo.</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Tu radar · 9 rutas</h2><span class="st-pill">2 / 9 completas</span></div>
+        <div class="radar-wrap">
+          <svg id="mov-radar-svg" width="330" height="300" viewBox="0 0 330 300" role="img" aria-label="Radar móvil de 9 rutas"></svg>
+        </div>
+        <div class="ficha-mov">
+          <div class="row-top"><span class="st-pill qa">En curso</span><span class="mono muted" style="font-size:12px;">3 / 10 · 30 %</span></div>
+          <h3>Pruebas y Calidad (QA)</h3>
+          <a class="btn-prim" href="#qa-4">Continuar QA · Nivel 4 →</a>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ESTADO 4: PANEL /admin MÓVIL DEDICADO -->
+  <section id="vista-mov-admin" hidden>
+    <main class="mov-main">
+      <div class="card">
+        <div class="row-top"><span class="st-pill warn">Panel de gobierno</span><span class="muted">/admin</span></div>
+        <h1>Estado de la academia</h1>
+        <div class="kpi-2">
+          <div class="kpi-box"><span>Estudiantes</span><strong>27</strong></div>
+          <div class="kpi-box"><span>Publicadas</span><strong id="mkpi-rutas">8 de 9</strong></div>
+          <div class="kpi-box"><span>Fuentes</span><strong class="warn">3 pend.</strong></div>
+          <div class="kpi-box"><span>Sistema</span><strong class="ok">Operativo</strong></div>
+        </div>
+        <a class="btn-sec" href="#inicio">Ver como estudiante</a>
+      </div>
+
+      <div class="card">
+        <div class="row-top"><h2>Rutas de la academia</h2><span class="st-pill">9 rutas</span></div>
+        <div id="mov-admin-lista" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    (function () {
+      const FILES = {
+        "test_envio.py": [
+          { ln: 1, h: `<span class="k">import</span> pytest` },
+          { ln: 2, h: `<span class="k">from</span> envio <span class="k">import</span> costo_envio` },
+          { ln: 4, h: `<span class="k">def</span> test_total_alto():` },
+          { ln: 5, h: `    res = costo_envio(<span class="n">120000</span>, <span class="k">False</span>)` },
+          { ln: 6, h: `    <span class="k">assert</span> res == <span class="n">0</span>` },
+          { ln: 13, h: `<span class="k">def</span> test_cliente_estandar():` },
+          { ln: 14, h: `    res = costo_envio(<span class="n">50000</span>, <span class="k">False</span>)` },
+          { ln: 15, h: `    <span class="k">assert</span> res == <span class="n">5</span>`, err: true }
+        ],
+        "envio.py": [
+          { ln: 2, h: `<span class="k">def</span> costo_envio(total, socio):` },
+          { ln: 3, h: `    <span class="k">if</span> total &lt; <span class="n">0</span>:` },
+          { ln: 4, h: `        <span class="k">raise</span> ValueError(<span class="s">"Negativo"</span>)` },
+          { ln: 5, h: `    <span class="k">if</span> total &gt;= <span class="n">100000</span> <span class="k">or</span> socio:`, part: true },
+          { ln: 6, h: `        <span class="k">return</span> <span class="n">0</span>` },
+          { ln: 7, h: `    <span class="k">return</span> <span class="n">12000</span>` }
+        ]
+      };
+
+      const RUTAS = [
+        { num: "01", slug: "programacion", nombre: "Programación", corto: "Prog.", pct: 100, color: "--ruta-programacion", flag: "aula", activa: true },
+        { num: "02", slug: "web", nombre: "Web: frontend y backend", corto: "Web", pct: 100, color: "--ruta-web", flag: "entorno-web", activa: true },
+        { num: "03", slug: "seo", nombre: "SEO y GEO", corto: "SEO/GEO", pct: 60, color: "--ruta-seo", flag: "entorno-web", activa: true },
+        { num: "04", slug: "datos", nombre: "Bases de datos", corto: "Datos", pct: 64, color: "--ruta-datos", flag: "entorno-sql", activa: true },
+        { num: "05", slug: "git", nombre: "Git", corto: "Git", pct: 90, color: "--ruta-git", flag: "entorno-git", activa: true },
+        { num: "06", slug: "linux", nombre: "Linux", corto: "Linux", pct: 69, color: "--ruta-linux", flag: "entorno-linux", activa: true },
+        { num: "07", slug: "docker", nombre: "Docker", corto: "Docker", pct: 63, color: "--ruta-docker", flag: "entorno-docker", activa: true },
+        { num: "08", slug: "seguridad", nombre: "Ciberseguridad", corto: "Seg.", pct: 39, color: "--ruta-seguridad", flag: "entorno-seguridad", activa: true },
+        { num: "09", slug: "qa", nombre: "Pruebas y Calidad (QA)", corto: "QA", pct: 30, color: "--ruta-qa", flag: "entorno-qa", activa: false }
+      ];
+
+      let curFile = "test_envio.py";
+      let modoCaso = "falso-verde";
+      let curEst = "est-mov-aula";
+
+      function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+      function renderCode() {
+        document.getElementById("mov-code-view").innerHTML = FILES[curFile].map(l => {
+          const cls = l.err && modoCaso === "fallo" ? "cl miss" : l.part ? "cl part" : "cl";
+          const mk = l.err && modoCaso === "fallo" ? "✕" : l.part ? "◐" : "·";
+          return `<div class="${cls}"><span class="ln">${l.ln}</span><span class="mk">${mk}</span><span>${l.h}</span></div>`;
+        }).join("");
+      }
+
+      function renderCaso() {
+        const strip = document.getElementById("sticky-strip");
+        const stTxt = document.getElementById("strip-txt");
+        const box = document.getElementById("res-under-code");
+        const full = document.getElementById("mov-res-full");
+        const toggle = document.getElementById("btn-caso-toggle");
+
+        if (modoCaso === "falso-verde") {
+          toggle.textContent = "Ver fallo";
+          toggle.setAttribute("aria-pressed", "false");
+          strip.className = "sticky-res-strip";
+          stTxt.textContent = "⚠ 6 pasan · 1 defecto sin detectar";
+          box.className = "res-compact";
+          box.innerHTML = `<strong>⚠ Pasan, pero no detectan el fallo</strong><span style="color:var(--texto);">6 de 6 pasan en envio.py correcto, pero el defecto <code>total &gt; 100000</code> pasó sin avisar.</span><div class="expr">- if total &gt;= 100000 or socio:
++ if total &gt; 100000 or socio:</div>`;
+          full.className = "card warn";
+          full.innerHTML = `<div class="row-top"><span class="st-pill ok">✓ 6/6 pasan</span><span class="st-pill warn">⚠ No aprobado</span></div><h2>Tus pruebas no detectaron el defecto</h2><p>Al cambiar <code>&gt;=</code> por <code>&gt;</code> en la línea 5 de envio.py, tus 6 pruebas siguieron en verde. Añade un caso con total = 100000 y socio = False.</p>`;
+        } else {
+          toggle.textContent = "Ver falso verde";
+          toggle.setAttribute("aria-pressed", "true");
+          strip.className = "sticky-res-strip err";
+          stTxt.textContent = "✕ 5 pasan · 1 falla (línea 15)";
+          box.className = "res-compact err";
+          box.innerHTML = `<strong>✕ Fallo en test_cliente_estandar (línea 15)</strong><div class="expr">assert 12000 == 5  (esperado: 5 · obtenido: 12000)</div>`;
+          full.className = "card err";
+          full.innerHTML = `<div class="row-top"><span class="st-pill ok">✓ 5 pasan</span><span class="st-pill err">✕ 1 falla</span></div><h2>assert 12000 == 5</h2><p>test_envio.py, línea 15. Para total = 50000 y socio = False, la tarifa estándar de envio.py es 12000.</p>`;
+        }
+        updateChip();
+        renderCode();
+      }
+
+      function updateChip() {
+        const chip = document.getElementById("mov-chip");
+        if (curEst === "est-mov-admin") { chip.textContent = "Administrador"; chip.className = "ruta-chip admin"; }
+        else { chip.textContent = modoCaso === "fallo" && curEst === "est-mov-aula" ? "09 · QA-2" : "09 · QA-3"; chip.className = "ruta-chip"; }
+      }
+
+      function renderAdminMovil() {
+        const pub = RUTAS.filter(r => r.activa).length;
+        document.getElementById("mkpi-rutas").textContent = `${pub} de ${RUTAS.length}`;
+        document.getElementById("mov-admin-lista").innerHTML = RUTAS.map(r => `
+          <div class="adm-row${!r.activa ? " off" : ""}${r.slug === "qa" ? " qa" : ""}">
+            <div class="adm-row-info">
+              <strong>${r.num} · ${r.nombre}</strong>
+              <small>${r.flag} · ${r.activa ? "Publicada" : "Sin publicar (FLAGS)"}</small>
+            </div>
+            <button type="button" class="switch-tap" role="switch" aria-checked="${r.activa ? "true" : "false"}" data-msw="${r.slug}" aria-label="${r.nombre}"></button>
+          </div>`).join("");
+      }
+
+      function drawMovRadar() {
+        const svg = document.getElementById("mov-radar-svg");
+        const cx = 165, cy = 150, R = 74, labelR = 102, n = RUTAS.length;
+        const linea = cssVar("--linea"), sec = cssVar("--secundario"), txt = cssVar("--texto"), senal = cssVar("--senal"), fondo = cssVar("--fondo");
+        const pt = (i, r) => {
+          const a = (-Math.PI / 2) + (i * 2 * Math.PI / n);
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        };
+        const poly = fn => RUTAS.map((_, i) => pt(i, fn(i)).map(v => v.toFixed(1)).join(",")).join(" ");
+        let out = "";
+        [25, 50, 75, 100].forEach(p => out += `<polygon points="${poly(() => R * p / 100)}" fill="none" stroke="${linea}" stroke-width="${p === 100 ? 1.4 : 1}"/>`);
+        RUTAS.forEach((_, i) => {
+          const [bx, by] = pt(i, R);
+          out += `<line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${linea}" stroke-width="1"/>`;
+        });
+        out += `<polygon points="${poly(i => Math.max(8, R * RUTAS[i].pct / 100))}" fill="${senal}" fill-opacity="0.18" stroke="${senal}" stroke-width="2"/>`;
+        RUTAS.forEach((r, i) => {
+          const [px, py] = pt(i, Math.max(8, R * r.pct / 100));
+          const [lx, ly] = pt(i, labelR);
+          let anchor = "middle";
+          if (lx > cx + 18) anchor = "start";
+          else if (lx < cx - 18) anchor = "end";
+          if (r.slug === "qa") out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="none" stroke="${cssVar(r.color)}" stroke-width="2"/>`;
+          out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.8" fill="${cssVar(r.color)}" stroke="${fondo}" stroke-width="1.3"/>`;
+          out += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="${anchor}" fill="${txt}" font-size="10.2" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">${r.corto}</text>`;
+          out += `<text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="${anchor}" fill="${sec}" font-size="9.2" font-weight="600" font-family="JetBrains Mono, monospace">${r.pct}%</text>`;
+        });
+        svg.innerHTML = out;
+      }
+
+      function wireTabs(tabs, panels) {
+        const select = tab => {
+          tabs.forEach((t, i) => {
+            const sel = t === tab;
+            t.setAttribute("aria-selected", sel ? "true" : "false");
+            t.toggleAttribute("focusgroupstart", sel);
+            panels[i].hidden = !sel;
+            panels[i].tabIndex = sel ? 0 : -1;
+          });
+        };
+        tabs.forEach((t, i) => {
+          t.addEventListener("click", () => select(t));
+          t.addEventListener("keydown", e => {
+            let next = null;
+            if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+            else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+            if (next) { e.preventDefault(); select(next); next.focus(); }
+          });
+        });
+        return select;
+      }
+
+      const selAulaTab = wireTabs(
+        [document.getElementById("mtab-tarea"), document.getElementById("mtab-codigo"), document.getElementById("mtab-res")],
+        [document.getElementById("mpanel-tarea"), document.getElementById("mpanel-codigo"), document.getElementById("mpanel-res")]
+      );
+      wireTabs(
+        [document.getElementById("ctab-cob"), document.getElementById("ctab-mut")],
+        [document.getElementById("cpanel-cob"), document.getElementById("cpanel-mut")]
+      );
+
+      document.getElementById("btn-strip-jump").addEventListener("click", () => {
+        const onRes = document.getElementById("mtab-res").getAttribute("aria-selected") === "true";
+        selAulaTab(document.getElementById(onRes ? "mtab-codigo" : "mtab-res"));
+        document.getElementById("btn-strip-jump").textContent = onRes ? "Ver detalle" : "Ver código";
+      });
+      document.querySelectorAll(".f-chip[data-mfile]").forEach(b => b.addEventListener("click", () => {
+        curFile = b.dataset.mfile;
+        document.querySelectorAll(".f-chip[data-mfile]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+        renderCode();
+      }));
+      document.getElementById("btn-caso-toggle").addEventListener("click", () => { modoCaso = modoCaso === "falso-verde" ? "fallo" : "falso-verde"; renderCaso(); });
+      document.getElementById("btn-mov-ejec").addEventListener("click", () => { modoCaso = "fallo"; renderCaso(); });
+      document.getElementById("btn-mov-comp").addEventListener("click", () => { modoCaso = "falso-verde"; renderCaso(); });
+      document.getElementById("mov-admin-lista").addEventListener("click", e => {
+        const b = e.target.closest("[data-msw]");
+        if (!b) return;
+        const r = RUTAS.find(x => x.slug === b.dataset.msw);
+        if (!r) return;
+        r.activa = !r.activa;
+        renderAdminMovil();
+      });
+
+      function applyState(est) {
+        curEst = est;
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        document.getElementById("vista-mov-aula").hidden = est !== "est-mov-aula";
+        document.getElementById("vista-mov-cobmut").hidden = est !== "est-mov-cob-mut";
+        document.getElementById("vista-mov-ruta").hidden = est !== "est-mov-ruta-radar";
+        document.getElementById("vista-mov-admin").hidden = est !== "est-mov-admin";
+        updateChip();
+        if (est === "est-mov-ruta-radar") drawMovRadar();
+      }
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        document.getElementById("btn-tema").textContent = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema-cab").textContent = theme === "claro" ? "Oscuro" : "Claro";
+        drawMovRadar();
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      renderCaso();
+      renderAdminMovil();
+      drawMovRadar();
+      applyState("est-mov-aula");
+    })();
+  </script>
+</body>
+</html>

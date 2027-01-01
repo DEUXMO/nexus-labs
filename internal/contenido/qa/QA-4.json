@@ -1,0 +1,187 @@
+{
+  "id": "QA-4",
+  "nombre": "Errores esperados y preparación compartida",
+  "pasos": [
+    "Esperar un error",
+    "El error preciso",
+    "Preparar una vez",
+    "Sin estorbarse"
+  ],
+  "retos": [
+    {
+      "id": "QA-4.1.1",
+      "paso": 1,
+      "tipo": "base",
+      "titulo": "Un error también se espera",
+      "explicacion": "A veces lo correcto es que el programa **dé un error**. Un total negativo no existe, así que `costo_envio` lanza `ValueError`.\n\nPara probarlo se usa `with pytest.raises(ValueError):`. La prueba pasa si lo de dentro lanza ese error, y falla si no lo lanza.",
+      "ejemplo": "def test_edad_negativa():\n    with pytest.raises(ValueError):\n        entrada(-3)",
+      "tarea": "La prueba de `test_envio.py` se detiene con un error. Envuelve la llamada en `with pytest.raises(ValueError):` para decir que ese error es lo que esperas.",
+      "pista": "La llamada va dentro del `with`, con cuatro espacios más. Necesitas `import pytest`, que ya está arriba.",
+      "inicial": {
+        "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo_lanza_error():\n    costo_envio(-1000, False)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Negativo aceptado",
+            "archivo": "envio.py",
+            "de": "raise ValueError(\"Total negativo\")",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **un total negativo** da error."
+          }
+        ],
+        "usa": [
+          {
+            "que": "raises",
+            "falta": "Usa `pytest.raises` para decir qué error esperas."
+          }
+        ]
+      },
+      "exito": "Ya sabes probar también lo que tiene que salir mal."
+    },
+    {
+      "id": "QA-4.2.1",
+      "paso": 2,
+      "tipo": "trampa",
+      "titulo": "El error equivocado",
+      "explicacion": "`pytest.raises(Exception)` acepta **cualquier** error, también los que no buscabas. Si escribes mal la llamada, Python lanza otro error y la prueba pasa igual. Crees que pruebas una cosa y estás probando otra.\n\nDi siempre el error exacto. Con `match` puedes pedir además una palabra de su mensaje.",
+      "ejemplo": "with pytest.raises(ValueError, match=\"edad\"):\n    entrada(-3)",
+      "tarea": "Esta prueba pasa por el motivo equivocado: a la llamada le falta un dato. Arregla la llamada con `socio = False`, pide `ValueError` y usa `match` para exigir la palabra `negativo`.",
+      "pista": "La llamada completa es `costo_envio(-1000, False)`. En el `with`: `pytest.raises(ValueError, match=\"negativo\")`.",
+      "inicial": {
+        "test_envio.py": "import pytest\nfrom envio import costo_envio\n\n\ndef test_total_negativo():\n    with pytest.raises(Exception):\n        costo_envio(-1000)\n",
+        "envio.py": "# Programa bajo prueba (solo lectura)\ndef costo_envio(total, socio):\n    if total < 0:\n        raise ValueError(\"Total negativo\")\n    if total >= 100000 or socio:\n        return 0\n    return 12000\n"
+      },
+      "escenario": {
+        "fijos": [
+          "envio.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Negativo aceptado",
+            "archivo": "envio.py",
+            "de": "raise ValueError(\"Total negativo\")",
+            "a": "return 0",
+            "falta": "Ningún caso comprobó que **un total negativo** da error."
+          },
+          {
+            "nombre": "Otro tipo de error",
+            "archivo": "envio.py",
+            "de": "raise ValueError",
+            "a": "raise KeyError",
+            "falta": "Tu prueba acepta **cualquier error**. Pide `ValueError`."
+          },
+          {
+            "nombre": "Mensaje que no ayuda",
+            "archivo": "envio.py",
+            "de": "\"Total negativo\"",
+            "a": "\"Error\"",
+            "falta": "El programa cambió su mensaje por «Error» y nadie lo notó. Usa `match` para pedir la palabra **negativo**."
+          }
+        ]
+      },
+      "exito": "Ahora la prueba falla si el error cambia, aunque siga habiendo un error."
+    },
+    {
+      "id": "QA-4.3.1",
+      "paso": 3,
+      "tipo": "base",
+      "titulo": "Preparar una sola vez",
+      "explicacion": "Cuando varias pruebas empiezan con los mismos datos, se preparan en una **fixture**: una función con `@pytest.fixture` que devuelve lo que hace falta.\n\nPara usarla, pon su nombre **entre los paréntesis** de la prueba. `pytest` la llama por ti, y la llama de nuevo en cada prueba, así que cada una recibe datos recién hechos.",
+      "ejemplo": "@pytest.fixture\ndef lista():\n    return [\"pan\", \"leche\"]\n\ndef test_hay_dos(lista):\n    assert len(lista) == 2",
+      "tarea": "Las dos pruebas de `test_carrito.py` repiten la preparación. Crea una fixture llamada `carrito` que devuelva esa lista con los dos productos y úsala en las dos pruebas.",
+      "pista": "Mueve la lista a `def carrito():`, con `@pytest.fixture` encima y `return` delante. Después escribe `def test_suma_todo(carrito):` y borra la lista de dentro.",
+      "inicial": {
+        "test_carrito.py": "import pytest\nfrom carrito import agregar, total\n\n\ndef test_suma_todo():\n    carrito = [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n    assert total(carrito) == 110000\n\ndef test_agregar_sube_el_total():\n    carrito = [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n    agregar(carrito, \"Cable\", 5000)\n    assert total(carrito) == 115000\n",
+        "carrito.py": "# Programa bajo prueba (solo lectura)\ndef agregar(carrito, nombre, precio):\n    carrito.append((nombre, precio))\n\n\ndef total(carrito):\n    suma = 0\n    for nombre, precio in carrito:\n        suma = suma + precio\n    return suma\n"
+      },
+      "escenario": {
+        "fijos": [
+          "carrito.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Solo cuenta el último",
+            "archivo": "carrito.py",
+            "de": "suma = suma + precio",
+            "a": "suma = precio",
+            "falta": "Ninguna prueba comprobó el total de **varios productos**."
+          },
+          {
+            "nombre": "No guarda el producto",
+            "archivo": "carrito.py",
+            "de": "carrito.append((nombre, precio))",
+            "a": "pass",
+            "falta": "Ninguna prueba comprobó el total **después de agregar** algo."
+          }
+        ],
+        "usa": [
+          {
+            "que": "fixture",
+            "falta": "Las pruebas están bien, pero siguen repitiendo la preparación. Crea la fixture `carrito` con `@pytest.fixture`."
+          }
+        ]
+      },
+      "exito": "La preparación está en un solo sitio: si cambia, la cambias una vez."
+    },
+    {
+      "id": "QA-4.4.1",
+      "paso": 4,
+      "tipo": "trampa",
+      "titulo": "Pruebas que se estorban",
+      "explicacion": "Si varias pruebas usan la **misma lista**, lo que cambia una lo ve la siguiente. Entonces una prueba falla por culpa de otra, o solo pasa si se ejecutan en cierto orden.\n\nCada prueba tiene que poder ejecutarse **sola**. Una fixture lo arregla: crea los datos de nuevo cada vez.",
+      "ejemplo": "NOTAS = [5, 4]          # una lista para todas: mala idea\n\n@pytest.fixture\ndef notas():\n    return [5, 4]       # una nueva para cada prueba",
+      "tarea": "Ejecuta: la segunda prueba falla, aunque el programa está bien, porque la primera ya metió un cable en `CARRITO`. Cambia esa lista por una fixture `carrito` y úsala en las dos.",
+      "pista": "Borra `CARRITO`. La fixture devuelve la misma lista, y las dos pruebas reciben `carrito` entre los paréntesis.",
+      "inicial": {
+        "test_carrito.py": "import pytest\nfrom carrito import agregar, total\n\nCARRITO = [(\"Teclado\", 80000), (\"Ratón\", 30000)]\n\n\ndef test_agregar_sube_el_total():\n    agregar(CARRITO, \"Cable\", 5000)\n    assert total(CARRITO) == 115000\n\ndef test_suma_todo():\n    assert total(CARRITO) == 110000\n",
+        "carrito.py": "# Programa bajo prueba (solo lectura)\ndef agregar(carrito, nombre, precio):\n    carrito.append((nombre, precio))\n\n\ndef total(carrito):\n    suma = 0\n    for nombre, precio in carrito:\n        suma = suma + precio\n    return suma\n"
+      },
+      "escenario": {
+        "fijos": [
+          "carrito.py"
+        ]
+      },
+      "comprobar": {
+        "defectos": [
+          {
+            "nombre": "Solo cuenta el último",
+            "archivo": "carrito.py",
+            "de": "suma = suma + precio",
+            "a": "suma = precio",
+            "falta": "Ninguna prueba comprobó el total de **varios productos**."
+          },
+          {
+            "nombre": "No guarda el producto",
+            "archivo": "carrito.py",
+            "de": "carrito.append((nombre, precio))",
+            "a": "pass",
+            "falta": "Ninguna prueba comprobó el total **después de agregar** algo."
+          }
+        ],
+        "minimo": {
+          "cuantas": 2,
+          "falta": "Deja las dos pruebas: la idea es que convivan sin estorbarse."
+        },
+        "sin_compartir": true,
+        "usa": [
+          {
+            "que": "fixture",
+            "falta": "Crea la lista dentro de una fixture con `@pytest.fixture`."
+          }
+        ]
+      },
+      "exito": "Ahora da igual en qué orden se ejecuten."
+    }
+  ]
+}

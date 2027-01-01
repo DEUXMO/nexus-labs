@@ -1,7 +1,9 @@
 package web
 
 import (
+	"compress/gzip"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -247,6 +249,46 @@ func TestEntornoSinGzipYArchivosPequenos(t *testing.T) {
 	}
 	if tipoPorExtension("a.zip") != "application/zip" || tipoPorExtension("a.txt") != "" {
 		t.Error("tipos de archivo")
+	}
+}
+
+// El CSS y el JS de las páginas también viajan comprimidos, y sin gzip llegan enteros.
+func TestEstilosYProgramasComprimidos(t *testing.T) {
+	n := &navegador{t: t, h: newTestServer(t, nil)}
+	for ruta, tipo := range map[string]string{"/static/css/app.css": "text/css; charset=utf-8", "/static/js/aula.js": "text/javascript; charset=utf-8"} {
+		req, _ := http.NewRequest(http.MethodGet, ruta, nil)
+		res, entero := n.hacer(req)
+		if res.Header.Get("Content-Encoding") != "" || res.Header.Get("Content-Type") != tipo {
+			t.Errorf("%s sin Accept-Encoding: %v", ruta, res.Header)
+		}
+		req, _ = http.NewRequest(http.MethodGet, ruta, nil)
+		req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+		res, corto := n.hacer(req)
+		if res.Header.Get("Content-Encoding") != "gzip" || res.Header.Get("Content-Type") != tipo ||
+			!strings.Contains(strings.Join(res.Header.Values("Vary"), ","), "Accept-Encoding") || len(corto)*2 > len(entero) {
+			t.Errorf("%s con gzip: %v, %d de %d bytes", ruta, res.Header, len(corto), len(entero))
+		}
+		lector, err := gzip.NewReader(strings.NewReader(corto))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b, err := io.ReadAll(lector); err != nil || string(b) != entero {
+			t.Errorf("%s: al descomprimir no sale el mismo archivo (%v)", ruta, err)
+		}
+	}
+}
+
+// Las máquinas Linux llevan la versión en el nombre de su carpeta: se guardan para siempre en el navegador.
+func TestCarpetaConVersion(t *testing.T) {
+	for nombre, quiere := range map[string]bool{
+		"entornos/linux-vm/imagen-1.0.0/estado.zst":   true,
+		"entornos/git-vm/imagen-git-1.0.0/estado.zst": true,
+		"entornos/git-vm/entorno.js":                  false,
+		"entornos/git-vm/imagen-git/estado.zst":       false,
+	} {
+		if carpetaConVersion.MatchString(nombre) != quiere {
+			t.Errorf("%s: esperaba %v", nombre, quiere)
+		}
 	}
 }
 
@@ -992,5 +1034,25 @@ func TestRetosQueUsanElEntornoDeOtraRuta(t *testing.T) {
 		if res.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &d) != nil || d.Entorno != quiere {
 			t.Errorf("/datos de %s: status=%d entorno=%q, esperaba %s", reto, res.StatusCode, d.Entorno, quiere)
 		}
+	}
+}
+
+// El aula de QA corre pytest de verdad: no es un simulador, y su página deja usar el trabajador y WebAssembly.
+func TestEntornoQA(t *testing.T) {
+	apagado := navegadorConFlags(t, "aula")
+	apagado.entrarComoAna()
+	if res, _ := apagado.get("/aula/qa/QA-2.1.1"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("con entorno-qa apagado esperaba 404, obtuve %d", res.StatusCode)
+	}
+	encendido := navegadorConFlags(t, "aula,entorno-qa")
+	encendido.entrarComoAna()
+	encendido.debe("/aula/qa/QA-2.1.1", []string{`data-panel-propio="si"`, `data-entorno="qa"`, "/static/entornos/qa/entorno.html", "Python 3.14 · pytest 9.2", "En tu navegador"}, []string{"Simulador"})
+	res, _ := encendido.get("/static/entornos/qa/entorno.html")
+	if csp := res.Header.Get("Content-Security-Policy"); res.StatusCode != http.StatusOK || !strings.Contains(csp, "worker-src blob:") {
+		t.Errorf("entorno de QA: %d, CSP %q", res.StatusCode, csp)
+	}
+	res, _ = encendido.get("/static/entornos/qa/paquetes-1.0.0/pytest-9.2.0-py3-none-any.whl")
+	if c := res.Header.Get("Cache-Control"); res.StatusCode != http.StatusOK || !strings.Contains(c, "immutable") || res.Header.Get("Access-Control-Allow-Origin") != "*" {
+		t.Errorf("paquete de pytest: %d, %v", res.StatusCode, res.Header)
 	}
 }

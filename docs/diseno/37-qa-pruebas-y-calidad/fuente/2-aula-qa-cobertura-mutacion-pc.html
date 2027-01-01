@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es" data-theme="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Etapa 37 · Aula QA: cobertura, mutación y errores (PC 1440 px)</title>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("../../../../internal/web/static/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("../../../../internal/web/static/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+    :root, [data-theme="oscuro"] {
+      --fondo: #0b1220;
+      --superficie: #121b2c;
+      --superficie-elevada: #182438;
+      --fondo-codigo: #090f1b;
+      --linea: #24324a;
+      --borde-control: #5e7393;
+      --texto: #e6edf6;
+      --secundario: #a9b8cc;
+      --senal: #38bdf8;
+      --tinta-senal: #04121f;
+      --exito: #22c55e;
+      --exito-fondo: #0e291d;
+      --exito-texto: #86efac;
+      --aviso-fondo: #2b210e;
+      --aviso-texto: #fde68a;
+      --aviso-borde: #d97706;
+      --error: #fca5a5;
+      --error-fondo: #2a1316;
+      --error-borde: #ef4444;
+      --c-clave: #7dd3fc;
+      --c-cadena: #fdba74;
+      --c-numero: #86efac;
+      --c-comentario: #8b9cb5;
+      --c-linea: #7e90aa;
+      --ruta-qa: #34d399;
+      --tinta-qa: #032217;
+      --qa-suave: rgb(52 211 153 / 0.13);
+      --qa-borde: rgb(52 211 153 / 0.44);
+      --fuente: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    [data-theme="claro"] {
+      --fondo: #f5f7fa;
+      --superficie: #ffffff;
+      --superficie-elevada: #eaf0f7;
+      --fondo-codigo: #f0f4f9;
+      --linea: #d5dde8;
+      --borde-control: #64748b;
+      --texto: #0f1a2a;
+      --secundario: #4a5a70;
+      --senal: #0369a1;
+      --tinta-senal: #ffffff;
+      --exito: #15803d;
+      --exito-fondo: #ecfdf5;
+      --exito-texto: #166534;
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --aviso-borde: #b45309;
+      --error: #991b1b;
+      --error-fondo: #fef2f2;
+      --error-borde: #dc2626;
+      --c-clave: #0369a1;
+      --c-cadena: #9a3412;
+      --c-numero: #15803d;
+      --c-comentario: #475569;
+      --c-linea: #4a5a70;
+      --ruta-qa: #065f46;
+      --tinta-qa: #ffffff;
+      --qa-suave: rgb(6 95 70 / 0.09);
+      --qa-borde: rgb(6 95 70 / 0.36);
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font-family: var(--fuente); font-variant-numeric: tabular-nums;
+      line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column;
+    }
+    code, pre, .mono, .cov-code, .mut-diff, .code-err-box { font-family: var(--mono); font-variant-ligatures: none; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ruta-qa); outline-offset: 2px; }
+
+    .maqueta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: var(--fondo-codigo); border-bottom: 1px solid var(--linea);
+      font-size: 12px; color: var(--secundario);
+    }
+    .maqueta-bar strong { color: var(--texto); }
+    .modo-grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modo-btn {
+      min-height: 30px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12px; font-weight: 600;
+    }
+    .modo-btn[aria-pressed="true"] { border-color: var(--ruta-qa); background: var(--qa-suave); color: var(--ruta-qa); }
+
+    .aula-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 24px; background: var(--superficie); border-bottom: 1px solid var(--linea);
+    }
+    .head-izq { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14.5px; text-decoration: none; letter-spacing: 0.04em; white-space: nowrap; }
+    .logo svg { width: 22px; height: 22px; flex: none; }
+    .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secundario); flex-wrap: wrap; }
+    .crumb a { text-decoration: none; }
+    .ruta-chip {
+      display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px;
+      background: var(--qa-suave); border: 1px solid var(--qa-borde);
+      color: var(--ruta-qa); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .head-der { display: flex; align-items: center; gap: 10px; flex: none; }
+    .pill-engine {
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--linea);
+      background: var(--superficie-elevada); color: var(--secundario); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .btn-ghost {
+      min-height: 36px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--borde-control); background: transparent;
+      color: var(--texto); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+    }
+
+    .page-wrap {
+      flex: 1; max-width: 1440px; width: 100%; margin-inline: auto;
+      padding: 18px 24px 26px; display: flex; flex-direction: column; gap: 16px;
+    }
+    @media (max-width: 1320px) { .page-wrap { padding: 16px 18px 22px; } }
+
+    .intro-row {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .intro-row h1 { margin: 2px 0 4px; font-size: 22px; letter-spacing: -0.015em; }
+    .intro-row p { margin: 0; font-size: 13.5px; color: var(--secundario); max-width: 72ch; }
+    .kicker { font-size: 12px; font-weight: 800; color: var(--ruta-qa); font-family: var(--mono); }
+
+    .split-2 {
+      display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr); gap: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--superficie); border: 1px solid var(--linea);
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 11px 16px; background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    .panel-head h2 { margin: 0; font-size: 14px; font-weight: 800; }
+    .panel-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .st-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--linea); background: var(--superficie); color: var(--secundario); white-space: nowrap;
+    }
+    .st-pill.ok { color: var(--exito-texto); background: var(--exito-fondo); border-color: var(--exito); }
+    .st-pill.err { color: var(--error); background: var(--error-fondo); border-color: var(--error-borde); }
+    .st-pill.warn { color: var(--aviso-texto); background: var(--aviso-fondo); border-color: var(--aviso-borde); }
+    .st-pill.qa { color: var(--ruta-qa); background: var(--qa-suave); border-color: var(--qa-borde); }
+
+    /* Código con marcas de cobertura */
+    .cov-code {
+      background: var(--fondo-codigo); padding: 10px 0; overflow-x: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 1.72;
+    }
+    .cov-line {
+      display: grid; grid-template-columns: 34px 24px minmax(0, 1fr) auto; gap: 8px;
+      padding: 0 12px 0 0; white-space: pre; align-items: center; border-left: 4px solid transparent;
+    }
+    .cov-line.hit { background: var(--exito-fondo); border-left-color: var(--exito); }
+    .cov-line.part { background: var(--aviso-fondo); border-left-color: var(--aviso-borde); }
+    .cov-line.miss { background: var(--error-fondo); border-left-color: var(--error-borde); }
+    .cov-line.neu { border-left-color: transparent; }
+    .ln { text-align: right; color: var(--c-linea); user-select: none; }
+    .mk { text-align: center; font-weight: 800; font-size: 12px; }
+    .cov-line.hit .mk { color: var(--exito-texto); }
+    .cov-line.part .mk { color: var(--aviso-texto); }
+    .cov-line.miss .mk { color: var(--error); }
+    .cov-tag {
+      font-family: var(--fuente); font-size: 11px; font-weight: 700;
+      padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+    }
+    .cov-tag.part { background: var(--superficie); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
+    .cov-tag.miss { background: var(--superficie); color: var(--error); border: 1px solid var(--error-borde); }
+    .k { color: var(--c-clave); font-weight: 600; }
+    .s { color: var(--c-cadena); }
+    .n { color: var(--c-numero); }
+    .cm { color: var(--c-comentario); font-style: italic; }
+
+    .leyenda {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 10px 16px; border-top: 1px solid var(--linea); background: var(--superficie-elevada);
+      font-size: 12px; color: var(--secundario);
+    }
+
+    /* KPIs de cobertura */
+    .kpi-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .kpi-card {
+      padding: 14px; border-radius: 11px; border: 1px solid var(--linea); background: var(--fondo-codigo);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kpi-card .k-lbl { font-size: 12px; font-weight: 700; color: var(--secundario); }
+    .kpi-card .k-val { font-family: var(--mono); font-size: 26px; font-weight: 800; color: var(--texto); line-height: 1.1; }
+    .kpi-card .k-sub { font-size: 12px; color: var(--secundario); }
+    progress.qa-progress {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 8px; border: 0 solid; border-radius: 999px;
+      background: var(--superficie-elevada); overflow: clip;
+    }
+    progress.qa-progress::-webkit-progress-bar { background: transparent; }
+    progress.qa-progress::-webkit-progress-value { background: var(--ruta-qa); border-radius: 999px; }
+    progress.qa-progress::-moz-progress-bar { background: var(--ruta-qa); border-radius: 999px; }
+    progress.warn-progress {
+      appearance: none; -webkit-appearance: none;
+      width: 100%; height: 8px; border: 0 solid; border-radius: 999px;
+      background: var(--superficie-elevada); overflow: clip;
+    }
+    progress.warn-progress::-webkit-progress-bar { background: transparent; }
+    progress.warn-progress::-webkit-progress-value { background: var(--aviso-borde); border-radius: 999px; }
+    progress.warn-progress::-moz-progress-bar { background: var(--aviso-borde); border-radius: 999px; }
+
+    /* Tabla MWG */
+    .table-wrapper { overflow-x: auto; max-inline-size: 100%; border: 1px solid var(--linea); border-radius: 10px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    caption { text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--secundario); background: var(--superficie-elevada); border-bottom: 1px solid var(--linea); }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--linea); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    thead th { font-size: 12px; color: var(--secundario); font-weight: 700; background: var(--fondo-codigo); }
+    tbody th { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--texto); }
+
+    .nota-ped {
+      padding: 11px 13px; border-radius: 10px; border: 1px solid var(--aviso-borde);
+      background: var(--aviso-fondo); color: var(--aviso-texto); font-size: 12.5px; line-height: 1.5;
+    }
+    .nota-ped strong { color: var(--texto); }
+    .nota-ped.ok { border-color: var(--exito); background: var(--exito-fondo); color: var(--exito-texto); }
+
+    /* Pestañas Mutación / Propiedades */
+    .tablist {
+      display: flex; align-items: stretch; gap: 2px; padding: 0 12px;
+      background: var(--superficie-elevada); border-bottom: 1px solid var(--linea);
+    }
+    .tablist [role="tab"] {
+      position: relative; background: transparent; border: 0;
+      padding: 11px 14px; font-size: 13px; font-weight: 700; color: var(--secundario);
+      white-space: nowrap; flex: none; min-height: 44px;
+    }
+    .tablist [role="tab"][aria-selected="true"] { color: var(--texto); }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--ruta-qa);
+    }
+
+    .mut-list { display: flex; flex-direction: column; gap: 9px; }
+    .mut-item {
+      width: 100%; text-align: left; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--linea); background: var(--fondo-codigo);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .mut-item.esc { border-color: var(--error-borde); border-width: 1.5px; background: var(--error-fondo); }
+    .mut-item.det { border-left: 3px solid var(--exito); }
+    .mut-item[aria-pressed="true"] { outline: 2px solid var(--ruta-qa); outline-offset: -1px; }
+    .mut-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .mut-diff { font-family: var(--mono); font-size: 12px; color: var(--texto); }
+    .mut-sub { font-size: 12px; color: var(--secundario); }
+    .mut-item.esc .mut-sub { color: var(--texto); }
+
+    /* Conmutador de errores */
+    .err-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .err-chip {
+      text-align: left; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--borde-control); background: var(--superficie);
+      display: flex; flex-direction: column; gap: 3px; min-height: 62px;
+    }
+    .err-chip strong { font-size: 12.5px; color: var(--texto); }
+    .err-chip span { font-size: 11.5px; color: var(--secundario); }
+    .err-chip[aria-pressed="true"] { border-color: var(--ruta-qa); background: var(--qa-suave); }
+    .err-chip[aria-pressed="true"] strong { color: var(--ruta-qa); }
+
+    .err-card {
+      padding: 16px; border-radius: 12px; border: 1px solid var(--error-borde);
+      background: var(--error-fondo); display: flex; flex-direction: column; gap: 10px;
+    }
+    .err-card.warn { border-color: var(--aviso-borde); background: var(--aviso-fondo); }
+    .err-card.vacio { border-color: var(--borde-control); border-style: dashed; background: var(--fondo-codigo); }
+    .err-card h3 { margin: 0; font-size: 15px; color: var(--error); }
+    .err-card.warn h3 { color: var(--aviso-texto); }
+    .err-card.vacio h3 { color: var(--texto); }
+    .err-card p { margin: 0; font-size: 13px; color: var(--texto); }
+    .btn-prim {
+      align-self: flex-start; min-height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid var(--ruta-qa); background: var(--ruta-qa);
+      color: var(--tinta-qa); font-size: 13px; font-weight: 800;
+    }
+    .code-err-box {
+      padding: 10px 12px; border-radius: 8px; background: var(--fondo-codigo);
+      border: 1px solid var(--linea); font-family: var(--mono); font-size: 12px; color: var(--error);
+      white-space: pre; overflow-x: auto;
+    }
+
+    .summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mini-st {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo-codigo);
+    }
+    .mini-st strong { display: block; font-size: 12.5px; color: var(--texto); margin-bottom: 3px; }
+    .mini-st span { font-size: 12px; color: var(--secundario); }
+  </style>
+</head>
+<body>
+  <div class="maqueta-bar" role="region" aria-label="Selector de estados de maqueta">
+    <span><strong>Etapa 37 · 37_2 Aula QA avanzado (PC 1440 px)</strong> · Cobertura, mutación y errores</span>
+    <div class="modo-grupo">
+      <button type="button" class="modo-btn" data-est="est-cobertura" aria-pressed="true">Cobertura (QA-7)</button>
+      <button type="button" class="modo-btn" data-est="est-mutacion" aria-pressed="false">Mutación y propiedades (QA-8)</button>
+      <button type="button" class="modo-btn" data-est="est-errores" aria-pressed="false">Estados de error</button>
+      <button type="button" class="modo-btn" id="btn-tema">Tema claro</button>
+    </div>
+  </div>
+
+  <header class="aula-head">
+    <div class="head-izq">
+      <a class="logo" href="#inicio">
+        <svg class="isotipo" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <path d="M28 74V26L72 74V26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="28" cy="74" r="8.5" fill="var(--superficie)" stroke="currentColor" stroke-width="5.5"/>
+          <circle cx="72" cy="26" r="10.5" fill="var(--senal)"/>
+        </svg>
+        NEXUS LABS
+      </a>
+      <nav class="crumb" aria-label="Ruta actual">
+        <a href="#rutas">Rutas</a>
+        <span aria-hidden="true">/</span>
+        <span class="ruta-chip">09 · Pruebas y Calidad (QA)</span>
+        <span aria-hidden="true">/</span>
+        <strong id="crumb-nivel">QA-7 · Cobertura</strong>
+      </nav>
+    </div>
+    <div class="head-der">
+      <span class="pill-engine" id="pill-eng">Python · coverage 7.18</span>
+      <button type="button" class="btn-ghost" id="btn-tema-cab">Tema claro</button>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- ESTADO 1: COBERTURA (QA-7) -->
+    <section id="vista-cobertura" aria-labelledby="tit-cov">
+      <div class="intro-row">
+        <div>
+          <span class="kicker">QA-7.2 · Parte 3 · ¿Tus pruebas sirven?</span>
+          <h1 id="tit-cov">Cobertura de líneas y ramas en Python</h1>
+          <p>Las líneas verdes sí pasaron por tus pruebas. La línea amarilla tiene una rama sin probar y la roja nunca se ejecutó. La cobertura mide solo Python.</p>
+        </div>
+        <span class="st-pill qa">Solo Python · coverage 7.18</span>
+      </div>
+
+      <div class="split-2">
+        <section class="panel" aria-label="Programa con marcas de cobertura">
+          <div class="panel-head">
+            <h2>envio.py · Solo lectura</h2>
+            <span class="st-pill warn">Faltan 1 línea y 1 rama</span>
+          </div>
+          <div class="cov-code">
+            <div class="cov-line neu"><span class="ln">1</span><span class="mk">·</span><span><span class="cm"># Cobertura medida al ejecutar test_envio.py</span></span><span></span></div>
+            <div class="cov-line hit"><span class="ln">2</span><span class="mk">✓</span><span><span class="k">def</span> costo_envio(total, socio):</span><span></span></div>
+            <div class="cov-line hit"><span class="ln">3</span><span class="mk">✓</span><span>    <span class="k">if</span> total &lt; <span class="n">0</span>:</span><span></span></div>
+            <div class="cov-line miss"><span class="ln">4</span><span class="mk">✕</span><span>        <span class="k">raise</span> ValueError(<span class="s">"Total negativo"</span>)</span><span class="cov-tag miss">Sin ejecutar</span></div>
+            <div class="cov-line part"><span class="ln">5</span><span class="mk">◐</span><span>    <span class="k">if</span> total &gt;= <span class="n">100000</span> <span class="k">or</span> socio:</span><span class="cov-tag part">Falta socio=True</span></div>
+            <div class="cov-line hit"><span class="ln">6</span><span class="mk">✓</span><span>        <span class="k">return</span> <span class="n">0</span></span><span></span></div>
+            <div class="cov-line hit"><span class="ln">7</span><span class="mk">✓</span><span>    <span class="k">return</span> <span class="n">12000</span></span><span></span></div>
+          </div>
+          <div class="leyenda">
+            <span><strong style="color:var(--exito-texto);">✓</strong> Probada</span>
+            <span><strong style="color:var(--aviso-texto);">◐</strong> Rama parcial</span>
+            <span><strong style="color:var(--error);">✕</strong> Sin ejecutar</span>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Resumen de cobertura">
+          <div class="panel-head">
+            <h2>Informe de coverage 7.18</h2>
+            <span class="st-pill">Ejecutado en 0,14 s</span>
+          </div>
+          <div class="panel-body">
+            <div class="kpi-2">
+              <div class="kpi-card">
+                <span class="k-lbl" id="lbl-lin">Líneas probadas</span>
+                <span class="k-val">83 %</span>
+                <progress class="qa-progress" value="83" max="100" aria-labelledby="lbl-lin"></progress>
+                <span class="k-sub">5 de 6 líneas ejecutadas</span>
+              </div>
+              <div class="kpi-card">
+                <span class="k-lbl" id="lbl-ram">Ramas probadas</span>
+                <span class="k-val">75 %</span>
+                <progress class="warn-progress" value="75" max="100" aria-labelledby="lbl-ram"></progress>
+                <span class="k-sub">3 de 4 ramas recorridas</span>
+              </div>
+            </div>
+
+            <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-cov">
+              <table>
+                <caption id="cap-cov">Detalle de cobertura por archivo Python</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Archivo</th>
+                    <th scope="col">Líneas</th>
+                    <th scope="col">Ramas</th>
+                    <th scope="col">Pendiente</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">envio.py</th>
+                    <td class="mono">5 / 6 (83 %)</td>
+                    <td class="mono">3 / 4 (75 %)</td>
+                    <td>Línea 4 y rama socio=True</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="nota-ped">
+              <strong>Recuerda:</strong> llegar al 100 % de cobertura <strong>no significa que el programa no tenga errores</strong>. Solo demuestra que cada línea y rama se ejecutó al menos una vez; para validar que tus pruebas atrapan fallos reales usarás mutación en QA-8.
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: MUTACIÓN Y PROPIEDADES (QA-8) -->
+    <section id="vista-mutacion" aria-labelledby="tit-mut" hidden>
+      <div class="intro-row">
+        <div>
+          <span class="kicker">QA-8.1 · Parte 3 · ¿Tus pruebas sirven?</span>
+          <h1 id="tit-mut">Mutación y propiedades con semilla fija</h1>
+          <p>El generador cambia una pieza pequeña de envio.py cada vez para comprobar si tus pruebas lo detectan. En propiedades, un generador propio crea 50 casos reproducibles.</p>
+        </div>
+        <span class="st-pill warn">3 de 4 detectados · 1 se escapó</span>
+      </div>
+
+      <div class="split-2">
+        <section class="panel" aria-label="Código bajo mutación">
+          <div class="panel-head">
+            <h2>envio.py · Línea del cambio seleccionado</h2>
+            <span class="st-pill err" id="mut-focus-pill">Línea 7 · Se escapó</span>
+          </div>
+          <div class="cov-code" id="mut-code"></div>
+          <div class="panel-body">
+            <div class="nota-ped" id="mut-expl">
+              <strong>Cambio que se escapó:</strong> al cambiar <code>return 12000</code> por <code>return 0</code> en la línea 7, ninguna prueba falló porque faltó revisar el retorno de una compra estándar.
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Resultados de mutación y propiedades">
+          <div class="tablist" focusgroup="tablist nomemory" aria-label="Herramientas de QA-8">
+            <button type="button" role="tab" id="qtab-mut" aria-selected="true" focusgroupstart>Mutación (4 cambios)</button>
+            <button type="button" role="tab" id="qtab-prop" aria-selected="false">Propiedades · semilla 42</button>
+          </div>
+
+          <div role="tabpanel" id="qpanel-mut" aria-labelledby="qtab-mut" tabindex="0">
+            <div class="panel-body">
+              <div class="mut-list" id="mut-list"></div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="qpanel-prop" aria-labelledby="qtab-prop" hidden>
+            <div class="panel-body">
+              <div class="nota-ped ok">
+                <strong>Generador propio (semilla 42):</strong> 50 pares aleatorios de total y socio comprobados en 0,08 s. Todas las reglas se mantuvieron.
+              </div>
+              <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="cap-prop">
+                <table>
+                  <caption id="cap-prop">Propiedades comprobadas con semilla fija 42</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Propiedad</th>
+                      <th scope="col">Casos</th>
+                      <th scope="col">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">costo &gt;= 0</th>
+                      <td class="mono">50</td>
+                      <td><span class="st-pill ok">✓ Cumple</span></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">socio=True → 0</th>
+                      <td class="mono">24</td>
+                      <td><span class="st-pill ok">✓ Cumple</span></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">total &gt;= 100000 → 0</th>
+                      <td class="mono">18</td>
+                      <td><span class="st-pill ok">✓ Cumple</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ESTADO 3: ESTADOS DE ERROR Y RECUPERACIÓN -->
+    <section id="vista-errores" aria-labelledby="tit-err" hidden>
+      <div class="intro-row">
+        <div>
+          <span class="kicker">Aula QA · Recuperación sin perder tu código</span>
+          <h1 id="tit-err">Estados de error, vacío y corte por tiempo</h1>
+          <p>El aula conserva siempre lo que escribiste. Pulsa cualquier tarjeta para ver el mensaje exacto que recibe el estudiante.</p>
+        </div>
+        <span class="st-pill">5 estados verificables</span>
+      </div>
+
+      <div class="err-grid" role="group" aria-label="Selector de estado de error">
+        <button type="button" class="err-chip" data-err="syntax" aria-pressed="true">
+          <strong>Error de escritura</strong>
+          <span>SyntaxError · línea 14</span>
+        </button>
+        <button type="button" class="err-chip" data-err="notests" aria-pressed="false">
+          <strong>Sin pruebas halladas</strong>
+          <span>0 pruebas detectadas</span>
+        </button>
+        <button type="button" class="err-chip" data-err="timeout" aria-pressed="false">
+          <strong>Bucle cortado (10 s)</strong>
+          <span>Ejecución detenida</span>
+        </button>
+        <button type="button" class="err-chip" data-err="network" aria-pressed="false">
+          <strong>Paquetes no bajaron</strong>
+          <span>Botón Reintentar</span>
+        </button>
+        <button type="button" class="err-chip" data-err="empty" aria-pressed="false">
+          <strong>Sin ejecutar</strong>
+          <span>Estado inicial vacío</span>
+        </button>
+      </div>
+
+      <div class="split-2">
+        <section class="panel" aria-label="Editor con código conservado">
+          <div class="panel-head">
+            <h2>test_envio.py · Código conservado</h2>
+            <span class="st-pill err" id="err-line-pill">Línea 14 marcada</span>
+          </div>
+          <div class="cov-code" id="err-code"></div>
+        </section>
+
+        <section class="panel" aria-label="Detalle del estado activo">
+          <div class="panel-head">
+            <h2>Panel de resultado</h2>
+            <span class="st-pill" id="err-head-pill">Error de escritura</span>
+          </div>
+          <div class="panel-body">
+            <div id="err-detail-host" role="status" aria-live="polite"></div>
+            <div class="summary-cards">
+              <div class="mini-st"><strong>No se encontró ninguna prueba</strong><span>Revisa que el archivo empiece por test_ y cada función por def test_.</span></div>
+              <div class="mini-st"><strong>Bucle sin fin cortado a los 10 s</strong><span>Tu pestaña sigue fluida y puedes editar el bucle al instante.</span></div>
+              <div class="mini-st"><strong>Paquetes no bajaron</strong><span>Pulsa «Reintentar» sin perder una sola línea de tu archivo.</span></div>
+              <div class="mini-st"><strong>Sin ejecutar</strong><span>Estado limpio al abrir el reto por primera vez.</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const ENVIO_BASE = [
+        `<span class="cm"># Programa bajo prueba (solo lectura)</span>`,
+        `<span class="k">def</span> costo_envio(total, socio):`,
+        `    <span class="k">if</span> total &lt; <span class="n">0</span>:`,
+        `        <span class="k">raise</span> ValueError(<span class="s">"Total negativo"</span>)`,
+        `    <span class="k">if</span> total &gt;= <span class="n">100000</span> <span class="k">or</span> socio:`,
+        `        <span class="k">return</span> <span class="n">0</span>`,
+        `    <span class="k">return</span> <span class="n">12000</span>`
+      ];
+
+      const MUTANTES = [
+        { id: "m1", line: 3, diff: "total < 0  →  total <= 0", estado: "det", badge: "✓ Detectado", sub: "Lo atrapó test_total_cero_no_socio (esperaba 12000, recibió ValueError)." },
+        { id: "m2", line: 5, diff: "total >= 100000  →  total > 100000", estado: "det", badge: "✓ Detectado", sub: "Lo atrapó test_limite_exacto_es_gratis (esperaba 0, recibió 12000)." },
+        { id: "m3", line: 5, diff: "or socio  →  and socio", estado: "det", badge: "✓ Detectado", sub: "Lo atrapó test_socio_compra_pequena (esperaba 0, recibió 12000)." },
+        { id: "m4", line: 7, diff: "return 12000  →  return 0", estado: "esc", badge: "✕ Se escapó", sub: "Ninguna prueba revisó el costo de una compra estándar." }
+      ];
+      let selMut = "m4";
+
+      function renderMutacion() {
+        const list = document.getElementById("mut-list");
+        list.innerHTML = MUTANTES.map(m => `
+          <button type="button" class="mut-item ${m.estado}" data-mut="${m.id}" aria-pressed="${m.id === selMut}">
+            <div class="mut-top">
+              <span class="mut-diff">${m.diff}</span>
+              <span class="st-pill ${m.estado === "det" ? "ok" : "err"}">${m.badge}</span>
+            </div>
+            <span class="mut-sub">Línea ${m.line} · ${m.sub}</span>
+          </button>`).join("");
+        const m = MUTANTES.find(x => x.id === selMut);
+        const pill = document.getElementById("mut-focus-pill");
+        pill.textContent = `Línea ${m.line} · ${m.estado === "det" ? "Detectado" : "Se escapó"}`;
+        pill.className = `st-pill ${m.estado === "det" ? "ok" : "err"}`;
+        document.getElementById("mut-code").innerHTML = ENVIO_BASE.map((html, i) => {
+          const ln = i + 1;
+          const cls = ln === m.line ? (m.estado === "det" ? "cov-line hit" : "cov-line miss") : "cov-line neu";
+          const mk = ln === m.line ? (m.estado === "det" ? "✓" : "✕") : "·";
+          return `<div class="${cls}"><span class="ln">${ln}</span><span class="mk">${mk}</span><span>${html}</span><span></span></div>`;
+        }).join("");
+        document.getElementById("mut-expl").innerHTML = m.estado === "det"
+          ? `<strong>Cambio detectado:</strong> al aplicar <code>${m.diff}</code> en la línea ${m.line}, tu batería falló y avisó del defecto.`
+          : `<strong>Cambio que se escapó:</strong> al cambiar <code>${m.diff}</code> en la línea ${m.line}, ninguna prueba falló. Añade una comprobación para ese caso.`;
+        document.getElementById("mut-expl").className = m.estado === "det" ? "nota-ped ok" : "nota-ped";
+      }
+
+      const ERR_STATES = {
+        syntax: {
+          pill: "Error de escritura",
+          pillCls: "st-pill err",
+          linePill: "Línea 14 marcada",
+          line: 14,
+          code: [
+            `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+            ``,
+            `<span class="k">def</span> test_total_alto_es_gratis():`,
+            `    <span class="k">assert</span> costo_envio(<span class="n">120000</span>, <span class="k">False</span>) == <span class="n">0</span>`,
+            ``,
+            `<span class="cm"># ... otras pruebas ...</span>`,
+            `<span class="k">def</span> test_cliente_estandar():`,
+            `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span> == <span class="n">12000</span>`
+          ],
+          nums: [1, 2, 10, 11, 12, 13, 14, 15],
+          html: `<div class="err-card"><h3>Error de escritura en test_envio.py (línea 14)</h3><p>Python no pudo leer el archivo porque falta un paréntesis de cierre antes de <code>==</code>.</p><div class="code-err-box">SyntaxError: falta ")" en test_envio.py, línea 14
+    assert costo_envio(50000, False == 12000
+                                    ^</div><p>No se borró nada de tu código. Cierra el paréntesis y vuelve a ejecutar.</p></div>`
+        },
+        notests: {
+          pill: "0 pruebas halladas",
+          pillCls: "st-pill warn",
+          linePill: "Nombre sin prefijo test_",
+          line: 3,
+          code: [
+            `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+            ``,
+            `<span class="k">def</span> revisar_envio():`,
+            `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span>) == <span class="n">12000</span>`
+          ],
+          nums: [1, 2, 3, 4],
+          html: `<div class="err-card warn"><h3>No se encontró ninguna prueba</h3><p>pytest busca funciones cuyo nombre empiece por <strong>test_</strong> dentro de archivos <strong>test_*.py</strong>.</p><p>Renombra <code>revisar_envio</code> a <code>test_revisar_envio</code> para que se ejecute.</p></div>`
+        },
+        timeout: {
+          pill: "Cortado a los 10 s",
+          pillCls: "st-pill warn",
+          linePill: "Bucle detenido",
+          line: 4,
+          code: [
+            `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+            ``,
+            `<span class="k">def</span> test_bucle():`,
+            `    <span class="k">while</span> <span class="k">True</span>:`,
+            `        costo_envio(<span class="n">50000</span>, <span class="k">False</span>)`
+          ],
+          nums: [1, 2, 3, 4, 5],
+          html: `<div class="err-card warn"><h3>Ejecución cortada a los 10 segundos</h3><p>Una prueba quedó atrapada en un bucle sin fin y la detuvimos para no congelar tu pestaña.</p><p>Tu archivo sigue intacto. Revisa la condición del <code>while</code> y vuelve a intentar.</p></div>`
+        },
+        network: {
+          pill: "Fallo de descarga",
+          pillCls: "st-pill err",
+          linePill: "Código intacto",
+          line: 0,
+          code: [
+            `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+            ``,
+            `<span class="k">def</span> test_cliente_estandar():`,
+            `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span>) == <span class="n">12000</span>`
+          ],
+          nums: [1, 2, 3, 4],
+          html: `<div class="err-card"><h3>No pudimos descargar los paquetes de prueba</h3><p>La descarga de pytest y coverage (2,07 MB) se interrumpió antes de terminar. No perdiste nada de lo que escribiste.</p><button type="button" class="btn-prim" id="btn-reintentar">Reintentar descarga</button></div>`
+        },
+        empty: {
+          pill: "Sin ejecutar",
+          pillCls: "st-pill",
+          linePill: "Listo para probar",
+          line: 0,
+          code: [
+            `<span class="k">from</span> envio <span class="k">import</span> costo_envio`,
+            ``,
+            `<span class="k">def</span> test_cliente_estandar():`,
+            `    <span class="k">assert</span> costo_envio(<span class="n">50000</span>, <span class="k">False</span>) == <span class="n">12000</span>`
+          ],
+          nums: [1, 2, 3, 4],
+          html: `<div class="err-card vacio"><h3>Aún no has ejecutado tus pruebas</h3><p>Pulsa «Ejecutar» para correr test_envio.py o «Comprobar» para evaluar si detecta defectos.</p></div>`
+        }
+      };
+
+      function renderErr(key) {
+        const st = ERR_STATES[key];
+        document.querySelectorAll(".err-chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.err === key ? "true" : "false"));
+        const hp = document.getElementById("err-head-pill");
+        hp.textContent = st.pill; hp.className = st.pillCls;
+        document.getElementById("err-line-pill").textContent = st.linePill;
+        document.getElementById("err-line-pill").className = st.line ? "st-pill err" : "st-pill";
+        document.getElementById("err-code").innerHTML = st.code.map((h, i) => {
+          const ln = st.nums[i];
+          const isBad = st.line && (key === "syntax" ? ln === 14 || i === st.code.length - 1 : ln === st.line);
+          return `<div class="${isBad ? "cov-line miss" : "cov-line neu"}"><span class="ln">${ln}</span><span class="mk">${isBad ? "✕" : "·"}</span><span>${h}</span><span></span></div>`;
+        }).join("");
+        document.getElementById("err-detail-host").innerHTML = st.html;
+        const retry = document.getElementById("btn-reintentar");
+        if (retry) retry.addEventListener("click", () => {
+          document.getElementById("err-detail-host").innerHTML = `<div class="nota-ped ok"><strong>Descarga reiniciada:</strong> conectando con los paquetes locales de pytest y coverage.</div>`;
+        });
+      }
+
+      // Tabs QA-8
+      const qtabs = [...document.querySelectorAll('.tablist [role="tab"]')];
+      const qpanels = [document.getElementById("qpanel-mut"), document.getElementById("qpanel-prop")];
+      function selectQTab(tab) {
+        qtabs.forEach((t, i) => {
+          const sel = t === tab;
+          t.setAttribute("aria-selected", sel ? "true" : "false");
+          t.toggleAttribute("focusgroupstart", sel);
+          qpanels[i].hidden = !sel;
+          qpanels[i].tabIndex = sel ? 0 : -1;
+        });
+      }
+      qtabs.forEach((t, i) => {
+        t.addEventListener("click", () => selectQTab(t));
+        t.addEventListener("keydown", e => {
+          let next = null;
+          if (e.key === "ArrowRight") next = qtabs[(i + 1) % qtabs.length];
+          else if (e.key === "ArrowLeft") next = qtabs[(i - 1 + qtabs.length) % qtabs.length];
+          else if (e.key === "Home") next = qtabs[0];
+          else if (e.key === "End") next = qtabs[qtabs.length - 1];
+          if (next) { e.preventDefault(); selectQTab(next); next.focus(); }
+        });
+      });
+
+      function applyState(est) {
+        document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.setAttribute("aria-pressed", b.dataset.est === est ? "true" : "false"));
+        document.getElementById("vista-cobertura").hidden = est !== "est-cobertura";
+        document.getElementById("vista-mutacion").hidden = est !== "est-mutacion";
+        document.getElementById("vista-errores").hidden = est !== "est-errores";
+        const crumb = document.getElementById("crumb-nivel");
+        const peng = document.getElementById("pill-eng");
+        if (est === "est-cobertura") { crumb.textContent = "QA-7 · Cobertura"; peng.textContent = "Python · coverage 7.18"; }
+        else if (est === "est-mutacion") { crumb.textContent = "QA-8 · Mutación y propiedades"; peng.textContent = "Python · semilla fija 42"; }
+        else { crumb.textContent = "Estados de error y recuperación"; peng.textContent = "Python · pytest 9.2"; }
+      }
+
+      document.getElementById("mut-list").addEventListener("click", e => {
+        const btn = e.target.closest("[data-mut]");
+        if (!btn) return;
+        selMut = btn.dataset.mut;
+        renderMutacion();
+      });
+      document.querySelectorAll(".err-chip").forEach(b => b.addEventListener("click", () => renderErr(b.dataset.err)));
+      document.querySelectorAll(".modo-btn[data-est]").forEach(b => b.addEventListener("click", () => applyState(b.dataset.est)));
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const lbl = theme === "claro" ? "Tema oscuro" : "Tema claro";
+        document.getElementById("btn-tema").textContent = lbl;
+        document.getElementById("btn-tema-cab").textContent = lbl;
+      }
+      const toggleTheme = () => setTheme(document.documentElement.getAttribute("data-theme") === "claro" ? "oscuro" : "claro");
+      document.getElementById("btn-tema").addEventListener("click", toggleTheme);
+      document.getElementById("btn-tema-cab").addEventListener("click", toggleTheme);
+
+      renderMutacion();
+      renderErr("syntax");
+      applyState("est-cobertura");
+    })();
+  </script>
+</body>
+</html>
