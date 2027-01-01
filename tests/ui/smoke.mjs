@@ -2360,6 +2360,14 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
     await page.waitForSelector('#resultado:not([hidden])', { timeout: 60000 });
     ok(`${id}: RED-7.1.1 aprueba con lo que se ve en la terminal`, (await page.locator('#resultado.aula-resultado-exito').count()) === 1, (await page.textContent('#resultado')).slice(0, 200));
 
+    // RED-2.2.1: un cable recién encendido no se queda dibujado como apagado (Linux tarda hasta un segundo en decirlo).
+    if (!vista.isMobile) {
+      await abrir('RED-2.2.1');
+      await teclear(sol['RED-2.2.1'].bien.join(' && '));
+      const encendido = await marco.locator('#dibujo[aria-label*="10.30.0.2/24"]:not([aria-label*="Enlace apagado"])').waitFor({ state: 'attached', timeout: 40000 }).then(() => true, () => false);
+      ok(`${id}: el cable recién encendido sale encendido en el mapa`, encendido, await marco.locator('#dibujo').getAttribute('aria-label'));
+    }
+
     // RED-2.3.1: otros equipos, otro dibujo.
     await abrir('RED-2.3.1');
     ok(`${id}: el mapa dibuja los equipos de cada reto`, /^pc1, 10\.30\.0\.1\/24.*pc3.*switch/.test(await marco.locator('#dibujo').getAttribute('aria-label')), await marco.locator('#dibujo').getAttribute('aria-label'));

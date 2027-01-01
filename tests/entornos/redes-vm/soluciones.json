@@ -556,6 +556,14 @@
         "sudo ip link add eth0 netns casa type veth peer name eth0 netns router",
         "sudo ip link add eth1 netns router type veth peer name eth0 netns internet",
         "sudo ip link add eth1 netns internet type veth peer name eth0 netns web"
+      ],
+      [
+        "for e in casa router internet web; do sudo ip netns add $e; done",
+        "sudo ip link add eth0 netns casa type veth peer name eth0 netns router",
+        "sudo ip link add eth1 netns router type veth peer name eth0 netns internet",
+        "sudo ip link add eth1 netns internet type veth peer name eth0 netns web",
+        "for e in casa router internet web; do sudo ip -n $e link set eth0 up; done",
+        "sudo ip -n router link set eth1 up"
       ]
     ]
   },
