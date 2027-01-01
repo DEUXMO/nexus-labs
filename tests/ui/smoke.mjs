@@ -2184,7 +2184,7 @@ if (process.env.LENGUAJES === '1' && (partes === 1 || parte === 2)) {
       // Sin conexión con los paquetes: avisa, ofrece reintentar y el código no se pierde.
       await ctx.route('**/entornos/qa/paquetes-1.0.0/**', (r) => r.abort());
       const sinRed = await ctx.newPage();
-      await ir(sinRed, `${BASE}/aula/qa/QA-3.3.1`);
+      await ir(sinRed, `${BASE}/aula/qa/QA-2.1.1`); // QA-3.3.1 guarda el bucle sin fin de antes
       await sinRed.waitForFunction(() => !document.getElementById('comprobar').disabled, null, { timeout: 15000 });
       const m2 = sinRed.frameLocator('#entorno');
       await sinRed.click('#ejecutar');
